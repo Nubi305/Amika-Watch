@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T11:09:07.059Z"
+through: "2026-12-03T12:25:18.967Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I don't have speed numbers for the shorter context block yet. The first Intel run (47083959856) failed at the new step because of my bug: I sent Ollama `keep_alive` as the string "-1", which it rejects. That's fixed in cdf329fe, and the test fake now rejects the string too (the test fails without the fix). check_all passed, and the new Intel run 47093047196 is going. The character results are in (held-out run 47083964583, seeds 1 and 2): | block | seed 1 | seed 2 | context questions (10 replies) | |---|---|---|---| | shipped | 0.681 | 0.647 | 0.671 | | now-lean | 0.680 | 0.668 | 0.642 | |…
-- **Next action** (the librarian's reading at 2026-12-03 11:09): [in progress] Waiting on Intel Mac run 47093047196 (background wait bk15u6osd) to finish. Done: the `keep_alive` fix is committed as cdf329fe and pushed to `claude/v15-mac-brain`, check_all passed, and the character held-out results are read. Next: read the run's first-word timings for the shorter context block, decide whether `now-lean` ships, then push the notes commit 9c5d8925.
+- **Last step**: The shorter context block is now what Amika's brain ships. The Intel numbers showed a clear gain and her character score held, so both of the lead's conditions are met. It's pushed as dfdc23c5, after `check_all` passed. Intel run 47105380032 and CI runs 47105383063, 47105382952 and 47105382930 are checking it now, and their results aren't in yet. The re-run of Intel 47093047196 succeeded. For a typical Watch Talk (a calendar event, the weather, Home Assistant on, two things she remembers), 3 rounds of 6 Talks each: | context block | tokens | her first word (median) | tokens read per Talk |…
+- **Next action** (the librarian's reading at 2026-12-03 12:25): [in progress] Waiting on the background wait (task be5xaj1wx) for four runs on dfdc23c5: Intel Mac 47105380032, CI 47105383063, amika-brain 47105382952 and Character 47105382930. Finished: the lean now.md ships as commit dfdc23c5, check_all passed, and the Intel confirmation run was dispatched. Remaining: read the four conclusions, then report the results and send the lead the summary.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -31,12 +31,12 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-078 [in progress] Shorter now block: Intel run 47093047196 (intel-mac.yml, gemma3:4b, threads 4, on cdf329fe, branch claude/v15-mac-brain) is running; background watcher bk15u6osd writes to /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/bk15u6osd.output. When it ends, read the moment-block step's first-word medians for shipped against now-lean. Ship now-lean only if first word drops and its character score stays within 0.04 of shipped (held-out now-lean 0.680/0.668 vs shipped 0.681/0.647); otherwise ship only the measurement. now-lean-noday is out.
-- [ ] T-077 [blocked] Lead's go needed: try putting the now_block in one system message after the history, so a window drop does not re-read the history. Idea only; needs its own character run.
+- [ ] T-079 [in progress] Wait for background task be5xaj1wx (output at /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/be5xaj1wx.output) on dfdc23c5: Intel run 47105380032 and CI runs 47105383063, 47105382952, 47105382930. When they end, read the Intel moment-block first-word medians and the CI results, then send the lead one report on the shipped lean block.
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
 - [ ] T-072 [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-066 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
@@ -47,7 +47,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
 - [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
-- [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
+- [ ] T-070 Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
 - [ ] T-058 Lead: renumber one of the two notes numbered F-mac-12 (the Intel run 47012242010 note and the iOS 27 install-ways note); both use the same number.
 - [ ] T-067 [in progress, other session] Background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-065 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do…
@@ -57,7 +57,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-025 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-031 Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS; the macOS swift test job is skipped on the mac-brain branch, so it is not compiled yet.
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
-- [ ] T-070 Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
 - [ ] T-057 [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
 
 ## Still open, off the lists
@@ -76,24 +75,28 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `amika-brain/tools/slot_check.py`: the moment-block check now sends keep_alive -1 as a JSON number on /api/generate; the string "-1" failed in Intel run 47083959856. Fixed in cdf329fe.
-- `amika-brain/tests/conftest.py`: FakeOllama refuses a unitless keep_alive string on /api/generate too; test_slot_check fails with the old code (1 failed, 5 passed) and passes with the fix (6 passed).
-- `memory/` (STATE.md, decisions.md, findings/mac.md, others): notes commit 9c5d8925 'Notes [skip ci]', pushed with claude/v15-mac-brain.
-- `testkit/evals/character/variants/now-lean-noday/`: dropped after held-out run 47083964583 (context 0.537; 'Almost seven' at 23:48 on both seeds); kept as a record, not shipped.
-- `testkit/evals/character/variants/now-lean/`: the only lean candidate; held-out 0.680/0.668 vs shipped 0.681/0.647; ships only on a first-word gain.
-- `.github/workflows/intel-mac.yml`: moment-block step (timeout-minutes 60); dispatched as run 47093047196 on cdf329fe with gemma3:4b, threads 4.
-- `amika-brain/amika_brain/persona.py`: lean_context and the short clock_short/context_lean forms for now.md; shipped block unchanged (bb7ab01d, pushed).
-- `amika-brain/tests/test_persona.py`: tests for the lean context; plain block still four lines (bb7ab01d).
+- `amika-brain/amika_brain/persona/now.md`: now the lean moment block (testkit's now-lean, copied at L5346); shipped in dfdc23c5 after the Intel and character numbers.
+- `amika-brain/amika_brain/persona/README.md`: says now.md is the lean layout and that the variant `now` is the one before (L5379).
+- `docs/CHARACTER.md`: 'What ships' now says now.md is the lean layout: 194 tokens instead of 295, first word 7.5 s instead of 10.3 s (run 47093047196), character within noise (L5384).
+- `testkit/evals/character/variants/now-lean/README.md`: says it ships as amika-brain's persona/now.md (L5379).
+- `amika-brain/tools/slot_check.py`: the moment-block split keeps only the clock line up to its first period, so the lean clock line still splits into parts (L5362).
+- amika-brain/tests/test_brain_protocol.py (unverified): assertions moved from the old '[Context: Time ...]' label to the Bridge's words 'Time 4pm.' (L5359).
+- amika-brain/tests/test_slot_check.py (unverified): expects the lean block to start with '[Known now' and the lean clock line (L5359).
+- `tests/test_character.py` in testkit/evals: the lean test compares against the variant `now` as 'before' and checks that now.md equals the lean variant (L5366).
+- `memory/decisions.md`: D-081 'Her moment block ships lean' saved (L5385); notes went out with commit dfdc23c5.
+- `testkit/evals/character/variants/now-lean-noday/`: dropped after held-out run 47083964583; kept as a record, not shipped.
+- `amika-brain/amika_brain/persona.py`: lean_context and the clock_short and context_lean forms for now.md (bb7ab01d, pushed).
+- `amika-brain/tests/conftest.py`: FakeOllama refuses a unitless keep_alive string on /api/generate (cdf329fe).
 
 ## Done (recent)
+- [x] T-078 Shorter now block measured and shipped. Intel run 47093047196 (attempt 2, success): typical Watch Talk block shipped 295 tokens, first word median 10.29 s; now-lean 194 tokens, 7.48 s; now-lean-noday 161 tokens, 6.68 s, rejected because it said 'Almost seven' at 23:48 on both seeds. Character held-out run 47083964583: shipped 0.681 and 0.647; now-lean 0.680 and 0.668, within the 0.04 noise.
+- [x] now-lean shipped as amika-brain's persona/now.md in dfdc23c5, pushed to claude/v15-mac-brain after check_all.sh exited 0 (ALL PASSED). amika-brain 400 passed, 1 skipped; testkit evals 195 passed.
+- [x] Intel run 47093047196 attempt 1 measured nothing: the gemma3:4b pull was cut off, so the runner said 'not pulled'. The failed job was re-run; attempt 2 measured. Not a code fault.
+- [x] Notes pushed only while no macOS run was in progress (R-010), at L5316 and in dfdc23c5.
 - [x] (part): character held-out run 47083964583 read: shipped 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667; context 0.671 / 0.642 / 0.537. now-lean-noday dropped.
 - [x] (part): Intel run 47083959856 (bb7ab01d) failed in its moment-block step on the keep_alive string; fixed in cdf329fe with the fake check; check_all.sh ALL PASSED before the push (L5280).
-- [x] Pushed claude/v15-mac-brain (notes 9c5d8925 and the slot_check fix) after checking no macOS run was in progress (L5283).
 - [x] T-076 Exact-as-sent history measured and left off: Intel run 47074084807 and character run 47074107463 both succeeded; the brain was not changed; report sent to the lead; head then f728d868.
-- [x] (part) Lean now-block built and pushed as bb7ab01d to claude/v15-mac-brain (merge of the lead's branch). check_all.sh ALL PASSED before the push: Bridge 2810 passed, 19 skipped; amika-brain 400 passed, 1 skipped; testkit evals 195 passed. Both measurement runs dispatched on bb7ab01d.
 - [x] T-075 Exact-history change committed and pushed as 8d35235b to claude/v15-mac-brain after merging the lead's branch; check_all.sh ALL PASSED before the push (also R-010)
-- [x] T-073 Read Intel run 47062525164 (61db26e, passed) and reported to the lead: the extra 1 to 2 s after a learn call does not come from the restore or the learn call; llama-server re-reads each Talk's history (145 to 242 tokens); proposed exact-as-sent history, unmeasured.
-- [x] T-074 Notes commit eb74e682 pushed to claude/v15-mac-brain after run 47062525164 ended (also R-010)
 
 ## Open questions
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -102,9 +105,9 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it in its log.
 
 ## Key context
+- The user's Mac is an Intel 2019 MacBook Pro with no Tahoe and Xcode 26.3 at most. The Intel runner (GitHub macos-15-intel) is not the user's Mac.
 - Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
 - Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- amika-brain tests: `../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider tests` gave 397 passed, 1 skipped after the exact-history change (392 before).
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
