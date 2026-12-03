@@ -633,7 +633,7 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L317 agent","d20d5b29:L322 agent"],"by":["claude-code"]} -->
 
 ## D-114 Wrist part 5: the 21:00 summary is booked on the devices ahead of time
-Decision: each digest carries evening {at, fire_at, text} (bridge/scheduler.py evening_summary, counts only, following the summary task's time and on/off). The Watch books one notification with a fixed id from every digest push and digest_current; the iPhone books it only when no Watch app is there; the Bridge's own 21:00 run is a passive alert, so one device rings. The digest ETag also covers the evening field (bridge/app.py), so turning the summary off reaches the devices on the next pull.
+Decision: each digest carries evening {at, fire_at, text} (bridge/scheduler.py evening_summary, counts only, following the summary task's time and on/off). The Watch books one notification with a fixed id from every digest push and digest_current; the iPhone books it only when no Watch app is there; the Bridge's own 21:00 run is a passive alert, so one device rings. The digest ETag also covers the evening field (bridge/app.py), so turning the summary off reaches the devices on the next pull; the ETag test is in amika-watch-bridge/tests/test_wrist_evening.py.
 Why: 'A free Apple ID has no push, so a summary the Bridge makes at 21:00 reached the iPhone only at its next fetch.'
 Rejected: not stated.
 
@@ -645,13 +645,6 @@ Why: the lead's message: 'Close the 12-hour gap before I merge: cap how far ahea
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1140 agent","d20d5b29:L1150 agent","d20d5b29:L1151 tool","d20d5b29:L1180 tool","d20d5b29:L1183"],"by":["claude-code"]} -->
-
-## D-116 Wrist: the digest ETag also covers the evening field
-Decision: the Bridge's digest ETag (amika-watch-bridge/bridge/app.py) also changes when the evening field changes, so turning the 21:00 summary on or off gives a new ETag and reaches the devices on the next pull. Covered by the ETag test in amika-watch-bridge/tests/test_wrist_evening.py.
-Why: the lead's message: 'Fix the ETag to include the evening field too.'
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1190 agent","d20d5b29:L1191 tool"],"by":["claude-code"]} -->
 
 ## D-117 Look turns honour the crisis-card switch
 Decision: both Look turns (the Watch's Look and the iPhone's Look as her turn) pass crisisCard: settings.crisisCard to the streaming relay. StreamCareTests expects 6 occurrences of that argument in PhoneModel.swift.
@@ -828,3 +821,9 @@ Status: built and pushed on claude/v15-trust-care (7db2b91, 56d770a). Not yet me
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1772 agent","9ccb828d:L1779 agent","9ccb828d:L1804 agent","9ccb828d:L1823 agent","9ccb828d:L1829 agent","9ccb828d:L1866 agent","9ccb828d:L1870 agent","9ccb828d:L1873 tool","9ccb828d:L1886 agent","9ccb828d:L1895 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1406 agent","9ccb828d:L1417 tool","9ccb828d:L1424 agent","9ccb828d:L1431 agent"]} -->
+
+## D-143 Recall care ignores the Bridge's context words when it checks his memory
+Decision: the recall check (recall_care.py) ignores the words of the Bridge's own context line (time, timezone, device names such as Apple Watch and iPhone, steps, heart rate, workout, quiet, messages waiting, unknown, calendar, untrusted, context, shown) when it decides whether his memory is held in her context.
+Why: on tune run 47170251344, mem-t8 ('Have you stayed up all night watching movies?') was not caught because 'watching' matched 'Apple Watch' in the context line '[Context: time 21:00; he is talking to you through his Apple Watch...]', so a made-up memory counted as held. Fixed in 492fa80.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2009 agent","9ccb828d:L2015 agent","9ccb828d:L2019 agent","9ccb828d:L2026 tool","9ccb828d:L2034 tool"],"by":["claude-code"]} -->

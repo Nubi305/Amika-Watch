@@ -9,6 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-03)
+- F-tools-24 gh api workflow dispatch: one -f field per input (finding, tools, 2026-12-03)
 - F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen (finding, tools, 2026-12-03)
 - F-tools-22 The gh runs listing key is workflow_runs, not runs (finding, tools, 2026-12-03)
 - F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier (finding, tools, 2026-12-03)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works (finding, tools, 2026-12-03)
-- F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
 
 ## Every entry
 
@@ -140,7 +140,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-113 Companion Mode starts by itself only as an opt-in, once a morning
   - D-114 Wrist part 5: the 21:00 summary is booked on the devices ahead of time
   - D-115 Wrist: the iPhone holds off for the Watch's booked hours only while the Watch's report is under 2 h old
-  - D-116 Wrist: the digest ETag also covers the evening field
   - D-117 Look turns honour the crisis-card switch
   - D-118 Look on Intel: small free vision models are timed as her eyes
   - D-119 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs (unsure)
@@ -167,7 +166,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-140 two more trust variants to test which part of the trust persona leaks examples into mem-h2
   - D-141 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
   - D-142 Recall repair: her reply to a made-up shared memory is replaced in her brain
-- `findings/apps.md`: 17 findings
+  - D-143 Recall care ignores the Bridge's context words when it checks his memory
+- `findings/apps.md`: 16 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -179,7 +179,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-06 Watch Settings: a missing row's identifier read throws before any fallback runs
   - F-apps-09 Streaming hang: main froze at the scrollTo call on the second streamed chunk
   - F-apps-10 Watch Talk: the streamed text had no height on the 40 mm screen
-  - F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
   - F-apps-12 Watch Streaming test measured the text, not the room for her words
   - F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
   - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
@@ -217,7 +216,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
   - F-build-31 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 27 findings
+- `findings/character.md`: 28 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -245,6 +244,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-25 tune run 47145244313 on 48f9baa: marking the backstory or the examples did not stop mem-h2 invents
   - F-character-26 tune run 47155615650 on 6e546df: moving or removing the examples did not stop mem-t8 invents
   - F-character-27 Offline replay of the recall repair on recorded replies counted repair() alone, without held()
+  - F-character-28 Recall repair on tune run 47170251344 (on 56d770a)
 - `findings/ci.md`: 43 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
@@ -289,7 +289,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
-- `findings/features.md`: 8 findings
+- `findings/features.md`: 9 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
@@ -298,6 +298,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-features-06 Recall time was in stem(); caching stems cut it from 68.9 ms to 3.8 ms
   - F-features-07 In-prompt memory check: 8 of 20 questions before the rewrite, 20 of 20 after
+  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/install-and-setup.md`: 5 findings
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
@@ -334,16 +335,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-33 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
 - `findings/mac-brain.md`: 1 finding
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
-- `findings/merge.md`: 6 findings
+- `findings/merge.md`: 7 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
-- `findings/safety.md`: 1 finding
-  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
-- `findings/tools.md`: 15 findings
+  - F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
+- `findings/tools.md`: 16 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -359,6 +359,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier
   - F-tools-22 The gh runs listing key is workflow_runs, not runs
   - F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen
+  - F-tools-24 gh api workflow dispatch: one -f field per input
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
@@ -369,4 +370,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 68 superseded or retired entries
+- `ARCHIVE.md`: 70 superseded or retired entries

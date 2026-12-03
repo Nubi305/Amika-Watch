@@ -624,3 +624,19 @@ Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) whil
 **Retired 2026-12-03:** merged into R-011: same macOS runner jam rule, already stated there with the lead's message
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## D-116 Wrist: the digest ETag also covers the evening field
+Decision: the Bridge's digest ETag (amika-watch-bridge/bridge/app.py) also changes when the evening field changes, so turning the 21:00 summary on or off gives a new ETag and reaches the devices on the next pull. Covered by the ETag test in amika-watch-bridge/tests/test_wrist_evening.py.
+Why: the lead's message: 'Fix the ETag to include the evening field too.'
+Rejected: not stated.
+
+**Retired 2026-12-03:** merged into D-114
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1190 agent","d20d5b29:L1191 tool"],"by":["claude-code"]} -->
+
+## F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
+Run 47079040702 (ci.yml dispatch on 58c7801) apple-watch: 22 passed, 1 failed: StreamingUITests.testAStreamedReplyShowsAsItArrives at 56.119 s, 'Unable to perform work on main run loop, process main thread busy for 30.0s' (StreamingUITests.swift:35). WATCH-STALL: main unanswered from 10:05:51.8 and never answered again (reports 1.0 s to 19.7 s). Last answer before the freeze: face=thinking, talk=thinking, stream chars=15 ('Hi! Your reply '). The agent's reading, not measured: the freeze came when the third part arrived, the first part to wrap to a second line. Cause not diagnosed.
+
+**Retired 2026-12-03:** merged into F-apps-09
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1282 tool","e3d8b360:L1290 agent","e3d8b360:L1291 tool"],"by":["claude-code"]} -->

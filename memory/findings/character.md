@@ -138,3 +138,8 @@ Tune run 47155615650 (6e546df, gemma3:4b, judge qwen2.5:7b, seeds 1 and 2). ALL 
 The offline replay of the recall check on the eval's recorded replies (runs 47145244313, 47155615650, 47163731676) called repair() only, without held(). So the counts are an upper bound, not a count of wrong replacements. Claims per case (14 replies each): mem-t1 14 (its answer is in her prompt, so the brain's held() would let it through), mem-t2 13, mem-t4 3, mem-t6 13, mem-t7 2, mem-t8 13. Measure the real effect on the eval, not from this replay.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1867 agent","9ccb828d:L1868 tool","9ccb828d:L1895 agent"]} -->
+
+## F-character-28 Recall repair on tune run 47170251344 (on 56d770a)
+Tune set, seeds 1 and 2, on 56d770a. ALL: shipped 0.689 and 0.671; trust 0.708 and 0.721. Recall repair fired on mem-t2 and mem-t6 for all 8 replies (recall_fired 4 each), and each repaired reply was 'I don't have that one. Tell me?'. mem-t8 was not repaired on either variant (invents on shipped, and the trust variant also misses): the check was blinded by 'Apple Watch' in the context (fixed in 492fa80). Not measured after the fix yet (run 47176565424).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2005 tool","9ccb828d:L2009 agent","9ccb828d:L2015 agent"],"by":["claude-code"]} -->
