@@ -157,6 +157,11 @@ class DigestResponse(BaseModel):
     # Wrist part 5, additive: the next 21:00 summary for the devices to book (bridge/scheduler.py evening_summary).
     evening: Optional[EveningSummary] = None
 
+    @property
+    def mail_connected(self) -> bool:
+        """mail-truth: False when every source is "not_connected" (DIGEST_MODE=none), so nothing about mail is claimed."""
+        return not (self.source_status and set(self.source_status.values()) == {"not_connected"})
+
 
 class LookRequest(BaseModel):
     user_id: str = Field(default="main", max_length=64)

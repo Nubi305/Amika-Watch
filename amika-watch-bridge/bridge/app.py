@@ -219,7 +219,7 @@ def create_app(
         feed = ctx.state.get("digest_feed")  # bridge/messages.py: mock or live (DIGEST_MODE), with mute/snooze/done
         digest = await feed.digest(device, force_refresh) if feed is not None else build_digest(inbox.items(), now(), device)
         if (evening := ctx.state.get("evening_summary")) is not None:  # wrist part 5: the 21:00 summary to book ahead
-            digest = digest.model_copy(update={"evening": evening(digest.needs_reply_count)})
+            digest = digest.model_copy(update={"evening": evening(digest.needs_reply_count, mail=digest.mail_connected)})
         etag = f'"{digest.digest_id}"'
         if digest.evening is not None:  # the summary moved, turned on or off, or tomorrow's: the devices hear it
             mark = hashlib.sha256(digest.evening.model_dump_json().encode()).hexdigest()[:12]

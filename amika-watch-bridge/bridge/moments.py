@@ -284,7 +284,7 @@ def _first_approval(ctx: AppContext) -> str | None:
 
 def _mail_connected(digest) -> bool:
     """mail-truth: False when no mail account is connected, so she claims nothing about mail ("Nothing needs you")."""
-    return not (digest is not None and digest.source_status and set(digest.source_status.values()) == {"not_connected"})
+    return digest is None or digest.mail_connected
 
 
 async def morning_brief(ctx: AppContext, now: datetime, sleep_minutes: int | None = None, *,

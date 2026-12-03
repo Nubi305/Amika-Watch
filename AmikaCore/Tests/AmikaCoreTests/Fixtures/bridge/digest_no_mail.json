@@ -1,6 +1,11 @@
 {
   "alert_count": 0,
   "digest_id": "34f12bd890f0c8c0",
+  "evening": {
+    "at": "21:00",
+    "fire_at": "2026-12-01T21:00:00-05:00",
+    "text": "Good evening. No mail connected yet."
+  },
   "items": [],
   "more_count": 0,
   "needs_reply_count": 0,
