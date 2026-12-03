@@ -15,7 +15,7 @@ Where each clip comes from, first that works (the approved design):
 1. PRESENCE_DIR (default ~/AmikaStudio/presence) `<id>.wav`: recorded or made by hand. The breath exists only this
    way: there is no synthetic breath.
 2. A line made ahead of time in her own voice, `ctx.state["premade_lines"].get(text)` (bridge/fallback_voice.py),
-   for the exact texts "Mm.", "Hmm.", "Okay.", "Let me think.".
+   for the exact texts "Mm.", "Hmm.", "Okay.", "Let me think.", "Let me see." (a Look's).
 3. Her TTS (`ctx.state["tts"]`, else `ctx.openamika.synthesize`), as the hourly clip does (bridge/hourly_voice.py).
 A clip longer than MAX_SECONDS is not an acknowledgment and is left out. Rendered clips are kept in memory only
 (a RAM store, so Delete All forgets them); nothing is written to disk. Text is never logged (it is fixed anyway).
@@ -42,7 +42,9 @@ from .storage import StoreSpec
 SCHEMA = "amika-presence/1"
 # (id, text). The breath has no text: only a recorded file can be it.
 CLIPS: tuple[tuple[str, Optional[str]], ...] = (
-    ("mm", "Mm."), ("hmm", "Hmm."), ("okay", "Okay."), ("think", "Let me think."), ("breath", None))
+    ("mm", "Mm."), ("hmm", "Hmm."), ("okay", "Okay."), ("think", "Let me think."),
+    ("see", "Let me see."),  # a Look's only (AmikaCore LookPresence, docs/LOOK.md)
+    ("breath", None))
 CLIP_IDS = frozenset(cid for cid, _ in CLIPS)
 MAX_SECONDS = 3.0  # longer than this is a sentence, not an acknowledgment
 MAX_FILE_BYTES = 2_000_000

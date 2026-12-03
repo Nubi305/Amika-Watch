@@ -9,7 +9,7 @@ import Foundation
 
 /// The clips, by the id the Bridge uses (amika-watch-bridge/bridge/presence.py CLIPS).
 public enum PresenceClipID: String, Codable, Sendable, CaseIterable, Hashable {
-    case mm, hmm, okay, think, breath
+    case mm, hmm, okay, think, see, breath
 
     /// The words, or nil for the breath (it exists only as a recorded file on the PC; no synthetic breath).
     public var text: String? {
@@ -18,6 +18,7 @@ public enum PresenceClipID: String, Codable, Sendable, CaseIterable, Hashable {
         case .hmm: "Hmm."
         case .okay: "Okay."
         case .think: "Let me think."
+        case .see: "Let me see."  // a Look's only (LookPresence, docs/LOOK.md): never a Talk turn's
         case .breath: nil
         }
     }

@@ -57,7 +57,7 @@ def line_key(text: str) -> str:
     return hashlib.sha256(normalise(text).encode("utf-8")).hexdigest()
 
 
-ACK_LINES = ["Mm.", "Hmm.", "Okay.", "Let me think."]  # her short acknowledgments (the presence piece asks for these
+ACK_LINES = ["Mm.", "Hmm.", "Okay.", "Let me think.", "Let me see."]  # her short acknowledgments (the presence piece asks for these
 # exact texts first on every turn), so they are made before anything else
 
 

@@ -160,7 +160,7 @@ then. (The brief's "Lite on the PC" has no Bridge-side reply path to attach it t
 On an Intel Mac her CPU voice is too slow to talk with (table at the top), so `amika-studio lines` renders lines
 whose words are known beforehand, once, into `voice/lines/<SHA-256 of the text>.wav` (24 kHz mono) with
 `lines/index.json` (hashes and lengths only, no text). Built in, 52 lines: first her four short acknowledgments
-("Mm.", "Hmm.", "Okay.", "Let me think."), which the presence piece asks for by these exact texts on every turn,
+("Mm.", "Hmm.", "Okay.", "Let me think.", and a Look's "Let me see."), which the presence piece asks for by these exact texts on every turn,
 then the hourly time line for every hour in the two forms the iPhone uses, "It's 3pm." and "It's 15:00.". `--lines FILE` adds your own, one per row (a
 greeting, the wind-down); `--language` says what language the lines are in (default English; her reference clip
 keeps its own language).

@@ -65,12 +65,12 @@ public enum LookTiming {
     public static func isAnsweredAsTurn(_ answer: LookAnswer) -> Bool { answer.error == answeredAsTurnError }
 }
 
-/// Her first sound on a Look (docs/LOOK.md): once the iPhone has the photo, one of her own short clips ("Hmm.",
-/// "Okay.", docs/PRESENCE.md) on the device that will say her answer, so a slow look (an Intel Mac: about a minute) is
-/// not a silent one. The presence rules that still apply: the Presence switch, Voice, haptics only, quiet hours, and
-/// never the same clip twice running. Not "Mm." (a spoken turn's) or "Let me think." (she is looking, not thinking).
+/// Her first sound on a Look (docs/LOOK.md): once the iPhone has the photo, "Let me see." (docs/PRESENCE.md; "Hmm."
+/// until the Bridge has made it) on the device that will say her answer, so a slow look (an Intel Mac: about a
+/// minute) is not a silent one. The presence rules that still apply: the Presence switch, Voice, haptics only, quiet
+/// hours, and never the same clip twice running. Not "Mm." (a spoken turn's) or "Let me think." (she is looking).
 public enum LookPresence {
-    public static let clips: [PresenceClipID] = [.hmm, .okay]
+    public static let clips: [PresenceClipID] = [.see, .hmm]
 
     public static func choose(settings s: AmikaSettings, now: Date, calendar: Calendar, speaksHere: Bool,
                               available: Set<PresenceClipID>, last: PresenceClipID?,

@@ -79,9 +79,10 @@ struct LookTurnTests {
                     last: PresenceClipID? = nil) -> PresenceClipID? {
             LookPresence.choose(settings: s, now: noon, calendar: calendar, speaksHere: here, available: available, last: last)
         }
-        #expect(choose(settings) == .hmm)  // "Hmm." or "Okay.": never "Mm." (a spoken turn's) or "Let me think."
-        #expect(choose(settings, last: .hmm) == .okay && choose(settings, last: .okay) == .hmm)
-        #expect(choose(settings, available: [.mm, .think]) == nil)  // only her own clips, made on the Bridge
+        #expect(choose(settings) == .see)  // "Let me see.": never "Mm." (a spoken turn's) or "Let me think."
+        #expect(choose(settings, available: [.mm, .hmm, .okay, .think]) == .hmm)  // until "Let me see." is made
+        #expect(choose(settings, last: .see) == .hmm)  // never the same clip twice running
+        #expect(choose(settings, available: [.mm, .think]) == nil)  // only these clips, made on the Bridge
         #expect(choose(settings, here: false) == nil)  // the other device says her answer (D-57)
         var off = settings
         off.presence = false

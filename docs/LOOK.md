@@ -61,3 +61,12 @@ thinking...", and the Watch shows it. **Known gap:** that line is shown, not spo
 `amika-brain/tools/look_check.py` times the describer and her own look on three generated images (shapes, objects,
 text; no people, no photos) at several sizes. It runs in `.github/workflows/intel-mac.yml` (step "Look") and in
 `.github/workflows/intel-look.yml` (on demand; dispatchable once that file is on the default branch).
+
+## Her first sound
+
+Once the iPhone has the photo (the `looking` note), the Watch plays "Let me see." (presence clip `see`, AmikaCore
+`LookPresence`) on the device that will say her answer (D-57). It plays "Hmm." until the Bridge has made "Let me see.".
+Like the other clips, it is labelled `stock` until her own voice makes it (`amika-studio lines`). The presence rules
+apply: the switch, Voice, haptics only, quiet hours, no repeat. A Talk turn never gets it. **Not measured:** the time
+from the tap to this sound on a real Watch and iPhone.
+
