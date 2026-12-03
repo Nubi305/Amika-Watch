@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 86 decisions
+- `decisions.md`: 87 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -124,6 +124,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
   - D-100 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
   - D-101 The reading ahead reads the context line after context_guard, never a raw title that gives orders
+  - D-102 Reading ahead ships without a server-side stop
 - `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -232,8 +233,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
   - F-mac-30 Intel runner: lean moment block first word not repeated (runs 47093047196 vs 47105380032)
   - F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
-- `findings/mac-brain.md`: 1 finding
+- `findings/mac-brain.md`: 2 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
+  - F-mac-brain-02 ollama._stable sends examples.json as real earlier chat turns, so the model can treat an example as something he said
 - `findings/merge.md`: 6 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns

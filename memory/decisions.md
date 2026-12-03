@@ -543,3 +543,10 @@ Decision: brain.py passes `context_guard.guard(context).strip()` to _preread_lat
 Why: the new test test_reading_ahead_reads_the_guarded_line_never_a_title_that_gives_orders failed without the guard ("1 failed, 44 deselected in 0.63s") and passes with it (merge a658cf78).
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6205 agent","984b05f9:L6213 agent","984b05f9:L6217 agent","984b05f9:L6218 tool"],"by":["claude-code"]} -->
+
+## D-102 Reading ahead ships without a server-side stop
+Decision: the reading ahead on claude/v15-mac-brain has no server-side stop for a Talk that starts during it, for now.
+Why: a Talk during the reading ahead was not slower on the Intel runner (median 13.86 s against 14.11 s with none), so the lead agreed to ship without it. The cost: stopping the reading ahead does not free the CPU, so his speech-to-text waits about 6.9 s instead of 1.0 s while the prompt read finishes.
+Rejected: a server-side abort of the prompt read, not added for now.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6282 agent","984b05f9:L6306 agent"],"by":["claude-code"]} -->
