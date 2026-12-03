@@ -51,3 +51,6 @@ amika-watch-bridge/studio/.venv-motion/
 # Smart Turn model, fetched at install time (bridge/smart_turn.py), and the
 # Lite Amika voice/VAD models the Bridge fetched (bridge/model_files.py): ~96 MB, re-fetched on demand
 amika-watch-bridge/models/
+
+# resideload.sh output (Amika.ipa is signed with your own team; never commit it)
+/build/

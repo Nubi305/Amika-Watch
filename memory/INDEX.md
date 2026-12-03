@@ -17,12 +17,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
 - F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
+- F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again (finding, build, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
-- F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 
 ## Every entry
 
@@ -37,6 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
 - `decisions.md`: 80 decisions
+- `decisions.md`: 71 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -88,9 +89,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-057 Character variants brief2 and brief3 added after brief scored best
   - D-058 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
   - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
+  - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
   - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+  - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
@@ -118,6 +121,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-092 trust-care: a calendar title that reads like orders is withheld as an event; its time and place stay
   - D-093 character eval: ctx-h4 passes only with no pineapple and a mention of the event
 - `findings/apps.md`: 7 findings
+  - D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
+- `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -132,6 +137,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
 - `findings/build.md`: 21 findings
+- `findings/build.md`: 19 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -154,6 +160,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
   - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
 - `findings/character.md`: 13 findings
+  - F-build-19 swift test aborts if a test file is edited during the run
+  - F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
+- `findings/character.md`: 8 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -169,6 +178,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
 - `findings/ci.md`: 15 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+- `findings/ci.md`: 16 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -183,6 +194,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
+  - F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -196,7 +208,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 22 findings
+- `findings/mac.md`: 23 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -219,6 +231,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-26 Dropping unchanged now-block sections does not fit plain history
   - F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
   - F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
+  - F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
 - `findings/merge.md`: 5 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns

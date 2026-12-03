@@ -9,9 +9,13 @@
 #                                  make Amika.ipa, install it with pymobiledevice3 or ideviceinstaller (no developer
 #                                  disk image needed), else say how with Apple Configurator. docs/INSTALL.md, way 1b.
 #   ./resideload.sh --auto-way     way 1 or 1b by the --check verdict (1b only when this Xcode has no developer
-#                                  services for the iPhone's iOS); the every-6-days agent runs it this way.
+#                                  services for the iPhone's iOS), and only when the installed app has 48 hours or
+#                                  less left (or no install is on record); the daily agent runs it this way.
+#   ./resideload.sh --register-watch   once: builds the Watch app for the Watch itself, so Xcode registers the Watch
+#                                  with your free team and the signing profile lists it (docs/INSTALL.md, "The Watch").
 #   AMIKA_TEAM_ID=... AMIKA_BUNDLE_PREFIX=... ./resideload.sh --install-agent
-#                                  run it by itself every 6 days (a launchd agent; your values go in its plist in
+#                                  run it by itself: a launchd agent checks daily and at login, and re-installs when
+#                                  48 hours or less are left (your values go in its plist in
 #                                  ~/Library/LaunchAgents, never in git). ./resideload.sh --remove-agent stops that.
 #
 # Needs: a Mac with Xcode (signed in to your Apple ID: Xcode > Settings > Accounts), xcodegen (brew install xcodegen),
@@ -21,27 +25,30 @@
 #                        which must not be the placeholder com.yourname). Keep it the same every week: a new prefix
 #                        makes a new app, and the old one's settings stay behind.
 #   AMIKA_DEVICE_ID      optional: which iPhone, when more than one is connected (xcrun devicectl list devices).
+#   AMIKA_WATCH_ID       optional: the Watch's UDID, when Xcode does not list the Watch (Devices and Simulators).
 # It builds AmikaPhone (the Watch app is inside it), installs it with devicectl, and prints the new expiry date.
 # Settings and the Bridge key survive a re-sideload (same bundle ID: UserDefaults and Keychain stay).
 set -eu
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
-DRY=0 AGENT="" CHECK=0 WAY=1 WAY_WHY="the default"
+DRY=0 AGENT="" CHECK=0 REGISTER=0 WAY=1 WAY_WHY="the default"
 for arg in "$@"; do
     case "$arg" in
         --dry-run|-n) DRY=1 ;;
         --check) CHECK=1 ;;
+        --register-watch) REGISTER=1 ;;
         --way-1b) WAY=1b WAY_WHY="asked for" ;;
         --auto-way) WAY=auto ;;
         --install-agent) AGENT=install ;;
         --remove-agent) AGENT=remove ;;
-        -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,/^# Settings and the Bridge key/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (see ./resideload.sh --help)" >&2; exit 1 ;;
     esac
 done
 OS=${AMIKA_RESIDELOAD_OS:-$(uname -s)}
 DERIVED="$ROOT/build/resideload"
 PROBLEMS=0
+tab=$(printf '\t')
 
 say() { printf '%s\n' "$*"; }
 problem() { printf 'PROBLEM  %s\n' "$*" >&2; PROBLEMS=$((PROBLEMS + 1)); }
@@ -51,10 +58,13 @@ run() {
     [ "$DRY" = 1 ] || "$@"
 }
 
-# ------------------------------------------------------------------ the every-6-days launchd agent
+# ------------------------------------------------------------------ the daily launchd agent
 AGENT_LABEL=com.amika.resideload
 AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
 AGENT_LOG="$HOME/Library/Logs/AmikaResideload/resideload.log"
+# When the last good install's profile expires (seconds since 1970): --auto-way does nothing while more than 48 h are left.
+STATE="$HOME/Library/Application Support/AmikaResideload/installed-until"
+RENEW_BELOW=$((48 * 3600))
 xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 if [ "$AGENT" = remove ]; then
     if [ -f "$AGENT_PLIST" ]; then
@@ -65,6 +75,20 @@ if [ "$AGENT" = remove ]; then
         say "ok       no resideload agent installed"
     fi
     exit 0
+fi
+
+if [ "$WAY" = auto ] && [ "$CHECK" = 0 ] && [ "$REGISTER" = 0 ] && [ -z "$AGENT" ]; then
+    until_s=$(tr -cd '0-9' 2>/dev/null <"$STATE") || until_s=""
+    now_s=$(date +%s)
+    if [ -n "$until_s" ] && [ $((until_s - now_s)) -gt "$RENEW_BELOW" ]; then
+        say "$(date '+%Y-%m-%d %H:%M')  Renewal  not needed: the installed app has $(((until_s - now_s) / 3600)) h left; it re-installs at 48 h or less."
+        exit 0
+    fi
+    if [ -n "$until_s" ]; then
+        say "$(date '+%Y-%m-%d %H:%M')  Renewal  due: $(((until_s - now_s) / 3600)) h left (48 h or less)."
+    else
+        say "$(date '+%Y-%m-%d %H:%M')  Renewal  due: no install on record."
+    fi
 fi
 
 # ------------------------------------------------------------------ checks (all of them, then stop if any failed)
@@ -107,6 +131,21 @@ if [ "$AGENT" = install ]; then
     if [ -n "${AMIKA_DEVICE_ID:-}" ]; then
         device_env="<key>AMIKA_DEVICE_ID</key><string>$(xml "$AMIKA_DEVICE_ID")</string>"
     fi
+    if [ -n "${AMIKA_WATCH_ID:-}" ]; then
+        device_env="$device_env<key>AMIKA_WATCH_ID</key><string>$(xml "$AMIKA_WATCH_ID")</string>"
+    fi
+    # launchd's PATH is bare: add the folders where this Mac has xcodegen (or the project is stale after a git pull)
+    # and the installers (pip --user puts pymobiledevice3 in ~/Library/Python/3.x/bin).
+    agent_path=""
+    add_path() { case ":$agent_path:" in *":$1:"*) ;; *) agent_path="${agent_path:+$agent_path:}$1" ;; esac; }
+    for tool in xcodegen pymobiledevice3 ideviceinstaller; do
+        where=$(command -v "$tool" 2>/dev/null) && case "$where" in /*) add_path "$(dirname "$where")" ;; esac
+    done
+    for dir in "$HOME/.local/xcodegen/bin" "$HOME"/Library/Python/*/bin; do [ -d "$dir" ] && add_path "$dir"; done
+    for dir in /opt/homebrew/bin /usr/local/bin /usr/bin /bin /usr/sbin /sbin; do add_path "$dir"; done
+    if ! command -v xcodegen >/dev/null 2>&1 && [ ! -d "$HOME/.local/xcodegen/bin" ]; then
+        say "note     xcodegen is not found: install it (docs/INSTALL.md step 4) and run --install-agent again, or each run builds the existing project, which can be older than project.yml."
+    fi
     old_umask=$(umask)
     umask 077  # the plist holds your team ID: only you read it
     cat > "$AGENT_PLIST" <<EOF
@@ -120,10 +159,10 @@ if [ "$AGENT" = install ]; then
     <key>AMIKA_TEAM_ID</key><string>$(xml "$TEAM")</string>
     <key>AMIKA_BUNDLE_PREFIX</key><string>$(xml "$PREFIX")</string>
     $device_env
-    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>PATH</key><string>$(xml "$agent_path")</string>
   </dict>
-  <key>StartInterval</key><integer>518400</integer>
-  <key>RunAtLoad</key><false/>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>17</integer></dict>
+  <key>RunAtLoad</key><true/>
   <key>StandardOutPath</key><string>$(xml "$AGENT_LOG")</string>
   <key>StandardErrorPath</key><string>$(xml "$AGENT_LOG")</string>
 </dict>
@@ -132,9 +171,10 @@ EOF
     umask "$old_umask"
     launchctl unload -w "$AGENT_PLIST" >/dev/null 2>&1 || true
     launchctl load -w "$AGENT_PLIST" || { problem "launchctl could not load $AGENT_PLIST"; exit 1; }
-    say "ok       resideload.sh now runs by itself every 6 days while you are logged in on this Mac"
-    say "         (the iPhone must be reachable then: same Wi-Fi, \"Connect via network\" on in Xcode, unlocked)."
-    say "         Each run picks way 1 or way 1b by the --check verdict and its log says which (a line \"Way      ...\")."
+    say "ok       resideload.sh --auto-way now runs by itself every day at 12:17, at each login and once now. A Mac asleep"
+    say "         at 12:17 runs it when it wakes. It re-installs only when the app has 48 hours or less left (or no install"
+    say "         is on record), so the 7 days never run out unnoticed; the iPhone must be reachable then (same Wi-Fi,"
+    say "         \"Connect via network\" on in Xcode, unlocked). Each run picks way 1 or 1b and its log says which (\"Way      ...\")."
     say "         Its log: $AGENT_LOG. Check the expiry date there after the first run. Stop: ./resideload.sh --remove-agent"
     exit 0
 fi
@@ -143,6 +183,7 @@ fi
 DEVICE=${AMIKA_DEVICE_ID:-}
 DEVICE_NAME=""
 DEVICE_OS=""
+DEVICE_STATE=""
 MANY=0
 if [ -z "$DEVICE" ] && command -v xcrun >/dev/null 2>&1 && [ "$OS" = Darwin ]; then
     list=$(mktemp)
@@ -155,13 +196,15 @@ for d in data.get("result", {}).get("devices", []):
     hw, conn, props = d.get("hardwareProperties", {}), d.get("connectionProperties", {}), d.get("deviceProperties", {})
     if hw.get("platform") != "iOS" or hw.get("deviceType", "iPhone") != "iPhone":
         continue
-    if conn.get("pairingState") != "paired" or conn.get("tunnelState") == "unavailable":
+    state = conn.get("pairingState")
+    # "unsupported": paired, but this Xcode cannot serve its iOS. Way 1b still installs to it (no devicectl needed).
+    if state not in ("paired", "unsupported") or (state == "paired" and conn.get("tunnelState") == "unavailable"):
         continue
     phones.append((hw.get("udid") or d.get("identifier", ""), props.get("name", "iPhone"),
-                   str(props.get("osVersionNumber") or "")))
+                   str(props.get("osVersionNumber") or ""), state))
 print(len(phones))
-for udid, name, version in phones:
-    print(udid + "\t" + name + "\t" + version)
+for udid, name, version, state in phones:
+    print(udid + "\t" + name + "\t" + version + "\t" + state)
 EOF
 ) || found=0
         count=$(printf '%s\n' "$found" | head -n 1)
@@ -169,6 +212,7 @@ EOF
             DEVICE=$(printf '%s\n' "$found" | sed -n 2p | cut -f1)
             DEVICE_NAME=$(printf '%s\n' "$found" | sed -n 2p | cut -f2)
             DEVICE_OS=$(printf '%s\n' "$found" | sed -n 2p | cut -f3)
+            DEVICE_STATE=$(printf '%s\n' "$found" | sed -n 2p | cut -f4)
         elif [ "${count:-0}" -gt 1 ] 2>/dev/null; then
             MANY=1
             problem "More than one iPhone is connected. Pick one: AMIKA_DEVICE_ID=<udid> ./resideload.sh"
@@ -176,6 +220,9 @@ EOF
         fi
     fi
     rm -f "$list"
+fi
+if [ "$DEVICE_STATE" = unsupported ]; then
+    say "iPhone   Xcode lists it as \"unsupported\" (this Xcode cannot serve its iOS): way 1b can still install"
 fi
 if [ -z "$DEVICE" ] && [ "$MANY" = 0 ] && [ "$OS" = Darwin ]; then
     problem "No iPhone found. Connect it by cable, unlock it, tap Trust, and turn on Developer Mode (Settings > Privacy & Security). Then run this again."
@@ -197,7 +244,6 @@ if [ -n "$DEVICE" ] && [ "$OS" = Darwin ] && command -v xcrun >/dev/null 2>&1 &&
         --device "$DEVICE" --ddi-services "$pre/ddi.json" --ddi-status "$ddi_status" --ddi-stderr "$pre/ddi.txt" \
         --preferred-ddi "$pre/preferred.json" --preferred-text "$pre/preferred.txt" 2>/dev/null) || ready=""
     rm -rf "$pre"
-    tab=$(printf '\t')
     while IFS="$tab" read -r kind a b c; do
         case "$kind" in
             iphone) say "iPhone   $b, iOS $c" ;;
@@ -207,17 +253,48 @@ if [ -n "$DEVICE" ] && [ "$OS" = Darwin ] && command -v xcrun >/dev/null 2>&1 &&
     done <<READY
 $ready
 READY
-    [ -n "$WATCH_UDID" ] || say "Watch    not seen by Xcode: its watchOS version not read (it shows up with the iPhone once paired and unlocked)"
+    [ -n "$WATCH_UDID" ] || [ -n "${AMIKA_WATCH_ID:-}" ] || say "Watch    not seen by Xcode: its watchOS version not read (it shows up with the iPhone once paired and unlocked)"
     case "$VERDICT" in
         works) say "Verdict  $VERDICT_LINE." ;;
         no-services)
             say "Verdict  $VERDICT_LINE."
-            say "         Way 1 (Xcode installs) will likely be refused. Next: ./resideload.sh --way-1b (docs/INSTALL.md, way 1b)." ;;
+            say "         Way 1 (Xcode installs) will likely be refused. Next, in this order (docs/INSTALL.md, \"The order to try\"):"
+            say "         1. xcrun devicectl manage ddis update   (fetches the newest developer disk images this Xcode can use;"
+            say "            then ./resideload.sh --check again, and follow its new verdict)"
+            say "         2. still no developer services: ./resideload.sh --way-1b" ;;
         *) say "Verdict  ${VERDICT_LINE:-devicectl said nothing readable: not known whether way 1 works; try it}." ;;
     esac
 fi
+WATCH_UDID=${AMIKA_WATCH_ID:-$WATCH_UDID}
 if [ "$CHECK" = 1 ]; then
     [ "$PROBLEMS" -eq 0 ] || exit 1
+    exit 0
+fi
+
+# ------------------------------------------------------------------ once: register the Watch with the free team
+if [ "$REGISTER" = 1 ]; then
+    if [ -z "$WATCH_UDID" ] && [ "$OS" = Darwin ]; then
+        problem "The Watch is not seen by Xcode: wear it, unlock it, keep it near the iPhone, open Xcode > Window > Devices and Simulators until it stops preparing, then run this again. Or name it: AMIKA_WATCH_ID=<the Watch's Identifier there> ./resideload.sh --register-watch"
+    fi
+    if [ "$PROBLEMS" -gt 0 ] && [ "$DRY" = 0 ]; then exit 1; fi
+    cd "$ROOT"
+    if command -v xcodegen >/dev/null 2>&1 || [ ! -d "$ROOT/AmikaWatch.xcodeproj" ]; then
+        run xcodegen generate --spec "$ROOT/project.yml"
+    fi
+    # A build with the Watch itself as the run destination is what makes Xcode register a device with the team.
+    if ! run xcodebuild build -project "$ROOT/AmikaWatch.xcodeproj" -scheme AmikaWatch -configuration Debug \
+            -destination "id=${WATCH_UDID:-<Watch udid>}" -derivedDataPath "$DERIVED" \
+            -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+            DEVELOPMENT_TEAM="${TEAM:-<AMIKA_TEAM_ID>}" AMIKA_BUNDLE_PREFIX="${PREFIX:-<AMIKA_BUNDLE_PREFIX>}" CODE_SIGN_STYLE=Automatic; then
+        {
+            printf 'PROBLEM  Xcode did not build for the Watch, so it may not have registered it. Its own lines are above.\n'
+            printf '         Turn on Developer Mode on the Watch (docs/INSTALL.md, "The Watch"), keep it unlocked, and run this again.\n'
+            printf '         Still refused (this Xcode may not serve its watchOS: not measured): register it in Xcode by hand, docs/INSTALL.md.\n'
+        } >&2
+        exit 1
+    fi
+    say "ok       the Watch build ran with -allowProvisioningDeviceRegistration. Now run ./resideload.sh (or --way-1b):"
+    say "         its line \"Profile  lists this Watch\" confirms the Watch is in the signing profile."
     exit 0
 fi
 if [ "$WAY" = auto ]; then
@@ -262,11 +339,32 @@ if command -v xcodegen >/dev/null 2>&1 || [ ! -d "$ROOT/AmikaWatch.xcodeproj" ];
     run xcodegen generate --spec "$ROOT/project.yml"
 fi
 APP="$DERIVED/Build/Products/Debug-iphoneos/Amika.app"
+check_profiles() {
+    # The profile must list the iPhone (or it will not install) and the Watch (or the Watch app will not run there).
+    # A missing device is a PROBLEM (the run ends with exit 1), but the iPhone app is still installed.
+    watch_app=""
+    for candidate in "$APP"/Watch/*.app; do [ -d "$candidate" ] && watch_app=$candidate; done
+    for who in iPhone Watch; do
+        if [ "$who" = iPhone ]; then prof="$APP/embedded.mobileprovision" udid=$DEVICE
+        else prof="$watch_app/embedded.mobileprovision" udid=$WATCH_UDID; fi
+        if [ -z "$udid" ] || [ ! -f "$prof" ]; then say "Profile  whether it lists this $who: not read"; continue; fi
+        if security cms -D -i "$prof" 2>/dev/null | python3 -c '
+import plistlib, sys
+sys.exit(0 if sys.argv[1] in plistlib.loads(sys.stdin.buffer.read()).get("ProvisionedDevices", []) else 1)' "$udid"; then
+            say "Profile  lists this $who"
+        elif [ "$who" = Watch ]; then
+            problem "The signing profile does not list this Watch, so the Watch app will not run there. Once: ./resideload.sh --register-watch (the Watch unlocked, Developer Mode on; docs/INSTALL.md, \"The Watch\"), then run this again."
+        else
+            problem "The signing profile does not list this iPhone, so Amika will not install there. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked, wait until it stops preparing, then run this again."
+        fi
+    done
+}
 if [ "$WAY" = 1 ]; then
     run xcodebuild build -project "$ROOT/AmikaWatch.xcodeproj" -scheme AmikaPhone -configuration Debug \
         -destination "id=$DEVICE" -derivedDataPath "$DERIVED" \
         -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
         DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic || refused build
+    [ "$DRY" = 1 ] || check_profiles
     run xcrun devicectl device install app --device "$DEVICE" "$APP" || refused install
 else
     # Way 1b: no run destination (Xcode need not know this iOS), signed with the same free team: the profile lists the
@@ -289,24 +387,19 @@ else
                 && (cd "$DERIVED/ipa" && zip -qry "$IPA" Payload); }; then
             refused_1b "making Amika.ipa"
         fi
-        # The profile must list the iPhone (or it will not install) and the Watch (or the Watch app will not run).
-        watch_app=""
-        for candidate in "$APP"/Watch/*.app; do [ -d "$candidate" ] && watch_app=$candidate; done
-        for who in iPhone Watch; do
-            if [ "$who" = iPhone ]; then prof="$APP/embedded.mobileprovision" udid=$DEVICE
-            else prof="$watch_app/embedded.mobileprovision" udid=$WATCH_UDID; fi
-            if [ -z "$udid" ] || [ ! -f "$prof" ]; then say "Profile  whether it lists this $who: not read"; continue; fi
-            if security cms -D -i "$prof" 2>/dev/null | python3 -c '
-import plistlib, sys
-sys.exit(0 if sys.argv[1] in plistlib.loads(sys.stdin.buffer.read()).get("ProvisionedDevices", []) else 1)' "$udid"; then
-                say "Profile  lists this $who"
-            else
-                problem "The signing profile does not list this $who, so Amika will not install or run there. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked (its Watch nearby, unlocked), wait until it stops preparing, then run ./resideload.sh --way-1b again."
-            fi
-        done
+        check_profiles
     fi
+    # pymobiledevice3: the command on PATH, else where `pip install --user` puts it (not on PATH), else the module.
+    pmd=""
     if command -v pymobiledevice3 >/dev/null 2>&1; then
-        run pymobiledevice3 apps install --udid "$DEVICE" "$IPA" || refused_1b "pymobiledevice3 apps install"
+        pmd=pymobiledevice3
+    else
+        for candidate in "$HOME"/Library/Python/*/bin/pymobiledevice3; do [ -x "$candidate" ] && pmd=$candidate; done
+    fi
+    if [ -n "$pmd" ]; then
+        run "$pmd" apps install --udid "$DEVICE" "$IPA" || refused_1b "pymobiledevice3 apps install"
+    elif python3 -c 'import importlib.util, sys; sys.exit(0 if importlib.util.find_spec("pymobiledevice3") else 1)' 2>/dev/null; then
+        run python3 -m pymobiledevice3 apps install --udid "$DEVICE" "$IPA" || refused_1b "pymobiledevice3 apps install"
     elif command -v ideviceinstaller >/dev/null 2>&1; then
         run ideviceinstaller -u "$DEVICE" -i "$IPA" || refused_1b "ideviceinstaller"
     else
@@ -316,7 +409,7 @@ sys.exit(0 if sys.argv[1] in plistlib.loads(sys.stdin.buffer.read()).get("Provis
         say "or Apple Configurator (free, Mac App Store): select the iPhone > Add > Apps > Choose from my Mac > that file."
         say "Then the Watch app: on the iPhone, the Watch app > Available Apps > Amika > Install."
         [ "$WAY_WHY" = "asked for" ] || { problem "Way 1b made Amika.ipa but has no installer to put it on the iPhone (see above)."; exit 1; }
-        exit 0
+        [ "$PROBLEMS" -eq 0 ] || exit 1; exit 0
     fi
 fi
 
@@ -333,21 +426,35 @@ expiry() {
 import datetime, plistlib, sys
 end = plistlib.loads(sys.stdin.buffer.read())["ExpirationDate"].replace(tzinfo=datetime.timezone.utc)
 days = (end - datetime.datetime.now(datetime.timezone.utc)).total_seconds() / 86400
-print(end.strftime("%Y-%m-%d %H:%M UTC") + " (in %.1f days)" % days)'
+print("%d\t" % end.timestamp() + end.strftime("%Y-%m-%d %H:%M UTC") + " (in %.1f days)" % days)'
 }
 say ""
 say "Installed."
+UNTIL=""
 if phone_end=$(expiry "$APP/embedded.mobileprovision"); then
-    say "iPhone app expires: $phone_end"
+    UNTIL=${phone_end%%"$tab"*}
+    say "iPhone app expires: ${phone_end#*"$tab"}"
 else
     say "iPhone app expiry: could not read the profile (not measured). Xcode > Window > Devices shows it."
 fi
 for watch_app in "$APP"/Watch/*.app; do
     [ -d "$watch_app" ] || continue
-    if watch_end=$(expiry "$watch_app/embedded.mobileprovision"); then say "Watch app expires:  $watch_end"; fi
+    if watch_end=$(expiry "$watch_app/embedded.mobileprovision"); then
+        say "Watch app expires:  ${watch_end#*"$tab"}"
+        [ -n "$UNTIL" ] && [ "${watch_end%%"$tab"*}" -lt "$UNTIL" ] && UNTIL=${watch_end%%"$tab"*}
+    fi
 done
 say "Run ./resideload.sh again before then (a day early is safest). Your settings and Bridge key stay."
 say "The Watch app installs from the iPhone: if it does not appear, open the Watch app on the iPhone > Available Apps > Amika > Install."
+if [ -n "$UNTIL" ] && [ "$PROBLEMS" -eq 0 ]; then
+    # What the daily agent reads (--auto-way): not written after a run with problems, so it tries again tomorrow.
+    mkdir -p "$(dirname "$STATE")" && printf '%s\n' "$UNTIL" > "$STATE"
+fi
 if [ ! -f "$AGENT_PLIST" ]; then
-    say "To do this by itself every 6 days: ./resideload.sh --install-agent (with the same AMIKA_TEAM_ID and AMIKA_BUNDLE_PREFIX)."
+    say "To do this by itself (checked daily, re-installed with 48 h left): ./resideload.sh --install-agent (with the same AMIKA_TEAM_ID and AMIKA_BUNDLE_PREFIX)."
+fi
+if [ "$PROBLEMS" -gt 0 ]; then
+    say ""
+    say "Installed, but with $PROBLEMS problem(s) above (PROBLEM lines): fix them and run this again."
+    exit 1
 fi

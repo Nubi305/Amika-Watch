@@ -89,4 +89,12 @@ On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad a
 ## F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
 Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
 
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code"]} -->
+
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code","person"]} -->
+
+## F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
+shellcheck is not installed in the session containers (installing it was refused for install-week), so tests/test_setup_mac_sh.py::test_shellcheck_clean skips locally and passes check_all. A shell change to setup-mac.sh, resideload.sh or install scripts is only linted by CI's bridge/install-lint jobs; a failure there skips the macOS jobs. Before dispatching macOS CI on a branch that changed a shell script, wait for the bridge job, or read the script for SC2015-style A && B || C.
+Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 failed test_setup_mac_sh.py::test_shellcheck_cl
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

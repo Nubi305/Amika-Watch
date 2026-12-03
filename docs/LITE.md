@@ -147,7 +147,7 @@ CoreML chain, `vocab.json`, `af_heart.bin`, the G2P pair and `us_lexicon_cache.j
 oids from Hugging Face; small files hashed after download). `GET /models/manifest` and `GET /models/files/{sha256}`
 (X-API-Key; Range supported) serve them; the Bridge fetches a file from huggingface.co at the pinned commit the first
 time and keeps it only if size and SHA-256 match (`python -m bridge.model_files fetch` gets all at once; MODEL_DIR,
-default `amika-watch-bridge/models/`, git-ignored). The iPhone downloads only when you tap "Download her voice from
+default `amika-watch-bridge/models/`, git-ignored). The iPhone downloads only when you tap "Download the Kokoro voice from
 your PC" in Settings > Lite Amika, checks every SHA-256 again, and writes the files where FluidAudio looks.
 FluidAudio only checks that files exist, so it downloads nothing; its registry is pointed at `models.invalid` so a
 missing file fails instead of reaching Hugging Face.
@@ -158,7 +158,7 @@ FluidAudio runs FluidInference's CoreML conversion, a different repository, so i
 **Crash guard.** FluidAudio's own code warns that on iOS 26.4 and later Kokoro "can intermittently crash synthesis
 in libBNNS" and that no OS version is shown safe for long sessions (our target is iOS 26.5). AmikaCore
 `LiteVoiceGuard` marks each synthesis on disk; if the app starts with the mark still set, Kokoro is switched off and
-the Watch's system voice is used until "Use her voice again" in Settings. The mark counts syntheses (a timed-out one
+the Watch's system voice is used until "Use the Kokoro voice again" in Settings. The mark counts syntheses (a timed-out one
 can still be running when the next starts). Kokoro gets 6 s per answer (AmikaCore `Deadline`); later than that the
 answer goes as text and the Watch speaks it with the system voice.
 

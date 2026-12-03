@@ -322,11 +322,14 @@ public struct VoiceAtHourSample: Codable, Sendable, Equatable {
     public var hour: TimeInterval
     public var audioStart: TimeInterval?
     public var route: VoiceRoute
+    /// Which voice was heard (her own, stock, or the system voice); nil while nothing started, and in older samples.
+    public var voice: HourlyVoiceLabel?
 
-    public init(hour: TimeInterval, audioStart: TimeInterval?, route: VoiceRoute) {
+    public init(hour: TimeInterval, audioStart: TimeInterval?, route: VoiceRoute, voice: HourlyVoiceLabel? = nil) {
         self.hour = hour
         self.audioStart = audioStart
         self.route = route
+        self.voice = voice
     }
 
     /// Audio start minus the top of the hour, in ms (negative = before :00).
@@ -395,10 +398,14 @@ public enum VoiceLab {
         return (missed, next)
     }
 
-    /// "5 spoken, 1 late, 2 missed": the Lab line under the number.
+    /// "5 spoken, 1 late, 2 missed; own 4, stock 1, system 1": the Lab line under the number (at most 58 characters
+    /// with two-digit counts, under the Bridge's 60). The voices
+    /// part says which voice was heard in the hours that started (docs/briefs/own-voice.md); absent when none says.
     public static func summary(_ samples: [VoiceAtHourSample]) -> String {
-        VoiceHourOutcome.allCases.map { outcome in "\(samples.filter { $0.outcome == outcome }.count) \(outcome.rawValue)" }
+        let outcomes = VoiceHourOutcome.allCases.map { outcome in "\(samples.filter { $0.outcome == outcome }.count) \(outcome.rawValue)" }
             .joined(separator: ", ")
+        let voices = HourlyVoiceLabel.summary(samples.filter { $0.audioStart != nil }.compactMap(\.voice))
+        return voices.isEmpty ? outcomes : "\(outcomes); \(voices)"
     }
 
     public static func add(_ sample: VoiceAtHourSample, to samples: [VoiceAtHourSample]) -> [VoiceAtHourSample] {
