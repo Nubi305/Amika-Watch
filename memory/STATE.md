@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T13:18:00.553Z"
+through: "2026-12-03T13:25:37.431Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,7 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Commit 1 is pushed, and commit 2 is saved locally but not pushed yet. Two jobs are running in the background: - **The Intel measurement:** run 47113700359, the `intel-mac` workflow, which includes the new Look step. I couldn't start the separate `intel-look.yml` workflow: GitHub answered 404 because that file isn't on the default branch yet. - **`check_all.sh` on commit 2.** When both finish, I'll: 1. Send the Intel numbers to the lead, each marked measured or not measured, with the run id. 2. Set the Intel vision timeout from those numbers, in `setup-mac.sh` and in the Swift timing to…
-- **Next action** (the librarian's reading at 2026-12-03 13:18): [in progress] Waiting on two background jobs: the Intel measurement run 47113700359 (task b8ng51wmo, which includes the Look step) and `check_all.sh` on commit 2 (task btxpb9ct9). Commit 1 is pushed; commit 2 (1241ff4) is local only. Once both finish: send the Intel numbers to the lead (marked measured or not, with run id), set the Intel `VISION_TIMEOUT_S` from them in `setup-mac.sh` and the Swift timing (currently a 60 s placeholder), add before/after Look numbers to `docs/PERF.md`, push, then start one macOS CI run.
+- **Last step**: look-her: commit 1 pushed (1f0b526). Commit 2 (Look as her turn) amended with LookStreamRequest split after the contract test failed; check_all rerunning (check3.log). Intel run 47113700359 (intel-mac incl. Look step) in progress; intel-look.yml can't be dispatched (404, not on the default branch). Next: Intel numbers -> lead, set VISION_TIMEOUT_INTEL and Swift .intelMac, PERF.md, push, one macOS CI run, final report.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,12 +28,12 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-079 [in progress] Background check_all.sh on commit 1241ff4 (whole Look change as committed): output `/tmp/claude-0/-home-user-Amika-Watch/5104b33b-2d3d-5348-8a4c-475f88a6dac0/scratchpad/check2.log`, task btxpb9ct9. Read its `rc=` line; gate the push on the exit code (F-tools-16). Do not start a second copy.
-- [ ] T-076 [in progress] Intel run 47113700359 (intel-mac.yml on claude/v15-look-her; includes the Look step) was in_progress at the last check. Background wait b8ng51wmo writes to `/tmp/claude-0/-home-user-Amika-Watch/5104b33b-2d3d-5348-8a4c-475f88a6dac0/tasks/b8ng51wmo.output`. When it ends, read the Look rows (first-word and look timings), mark each number measured or not, and send the lead one report…
+- [ ] T-079 [in progress] check_all.sh is being rerun on the amended commit 2 of claude/v15-look-her (the commit was amended after a contract test failed on the LookStreamRequest split). Output goes to the scratchpad file check3.log (earlier run: check2.log, on 1241ff4, now superseded). Read its rc= line; push only when rc=0 (F-tools-16). Do not start a second copy.
+- [ ] T-076 [in progress] Intel run 47113700359 (intel-mac.yml on claude/v15-look-her; includes the Look step) was in progress at the last check. Background wait b8ng51wmo writes to /tmp/claude-0/-home-user-Amika-Watch/5104b33b-2d3d-5348-8a4c-475f88a6dac0/tasks/b8ng51wmo.output. When it ends, read the Look rows (first-word and look timings), mark each number measured or not, and send the lead one…
+- [ ] T-080 [blocked] Push claude/v15-look-her (amended commit 2 on top of pushed 1f0b526) once run 47113700359 has finished and check3.log shows rc=0 (R-010: no push during a macOS run). intel-look.yml cannot be dispatched until it is on the default branch (404 until then); intel-mac.yml already runs the Look step.
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the…
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not…
 - [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the…
-- [ ] T-080 [blocked] Push claude/v15-look-her (local commit 1241ff4) once run 47113700359 has finished and check2.log shows rc=0 (R-010: no push during a macOS run). intel-look.yml cannot be dispatched until it is on the default branch (404 until then); intel-mac.yml already runs the Look step.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 
@@ -54,25 +53,24 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `docs/LOOK.md`: new; explains Look as her turn (Watch to iPhone to POST /look/stream; her model sees the photo once, describer fallback; Watch waits longer than the Bridge). Written at L585, committed in 1241ff4.
-- `AmikaWatch/ViewModels/WatchViewModel.swift`: Look wiring, committed in 1241ff4. lookStillLooking() replaces the old 10 s 'is it locked?' check (lab.lookStillLooking call removed: WatchLab has no such method). swiftc -parse passes; not compiled.
-- `AmikaPhone/Models/PhoneModel.swift`: lookAsHerTurn, calls only; committed in 1241ff4. swiftc -parse passes; not compiled.
-- `AmikaCore/Sources/AmikaCore/LookTurn.swift`: added LookTiming tooSlow line "I couldn't get a good look in time. Try again?" (the Bridge's LOOK_TOO_SLOW text); committed in 1241ff4.
-- `AmikaCore/Tests/AmikaCoreTests/LookTurnTests.swift`: 5 tests pass on Linux (swift test --filter LookTurnTests).
-- `amika-watch-bridge/tests/test_look_timing.py`: now also checks tooSlow against LOOK_TOO_SLOW; 14 Bridge tests pass with test_look_turn.py.
-- `setup-mac.sh`: VISION_TIMEOUT_INTEL="60" on Intel, placeholder, not measured; committed in 1241ff4 with the Look work.
-- commit `1241ff4` on `claude/v15-look-her` (local, not pushed): Look as her turn, Bridge /look/stream, VISION_TIMEOUT_S per tier, Watch waits longer, docs/LOOK.md.
-- commit `1f0b526` on `claude/v15-look-her` (pushed): her brain takes a Look's photo once; tools/look_check.py; intel-look.yml.
+- `docs/LOOK.md`: new; explains Look as her turn (Watch to iPhone to POST /look/stream; her model sees the photo once, describer fallback; Watch waits longer than the Bridge). Committed in 1241ff4 before the amend.
+- `AmikaWatch/ViewModels/WatchViewModel.swift`: Look wiring (lookStillLooking replaces the old 10 s 'is it locked?' check). Compiled only in macOS CI; swiftc -parse passes.
+- `AmikaPhone/Models/PhoneModel.swift`: lookAsHerTurn, calls only. swiftc -parse passes; not compiled.
+- `AmikaCore/Sources/AmikaCore/LookTurn.swift`: LookTiming tooSlow line "I couldn't get a good look in time. Try again?" (matches the Bridge's LOOK_TOO_SLOW).
+- `AmikaCore/Tests/AmikaCoreTests/LookTurnTests.swift`: 5 tests pass on Linux.
+- `amika-watch-bridge/tests/test_look_timing.py`: checks tooSlow against LOOK_TOO_SLOW; 14 Bridge tests pass with test_look_turn.py.
+- `setup-mac.sh`: VISION_TIMEOUT_INTEL="60" on Intel, a placeholder, not measured.
+- Branch `claude/v15-look-her`: commit 1f0b526 pushed; commit 2 (Look as her turn, earlier 1241ff4) amended after the LookStreamRequest split and not pushed.
 
 ## Done (recent)
+- [x] Commit 2 (Look as her turn) amended after the contract test failed on the LookStreamRequest split; check_all rerun started to check3.log (C1).
+- [x] Look step 1 (commit 1f0b526) pushed to claude/v15-look-her.
+- [x] Intel run 47113700359 (intel-mac.yml, claude/v15-look-her, Look step included) dispatched after intel-look.yml returned 404.
+- [x] docs/LOOK.md written.
 - [x] T-077 Look as her turn, Watch and Phone side written and committed locally in 1241ff4 (not compiled; not pushed) (also F-voice-02)
-- [x] Look step 1 (commit 1f0b526) pushed to claude/v15-look-her at L544.
-- [x] Intel run 47113700359 (intel-mac.yml, claude/v15-look-her, Look step included) dispatched at L556 after intel-look.yml returned 404.
-- [x] docs/LOOK.md written at L585.
 - [x] T-073, T-061, T-074, T-053 (earlier Intel and mac-brain work): reported and pushed as recorded before this session.
 - [x] Look step 1 committed locally (not pushed) on `claude/v15-look-her`: amika-brain takes a Look's photo on his newest message; the photo is never kept (L244). Also tools/look_check.py and intel-look.yml.
 - [x] Bridge `/look/stream` (bridge/look_turn.py) with VISION_TIMEOUT_S (default 10): tests pass (11 look turn, 3 timing). AmikaCore LookTurn.swift and LookTurnTests.swift written; Phone wired through PhoneModel.swift calls only (L500).
-- [x] T-073 Read Intel run 47062525164 (61db26e, passed) and reported to the lead: the extra 1 to 2 s after a learn call does not come from the restore or the learn call; llama-server re-reads each Talk's history (145 to 242 tokens); proposed exact-as-sent history, unmeasured.
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -81,17 +79,17 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured.
 
 ## Key context
-- Intel waiter b8ng51wmo output: `/tmp/claude-0/-home-user-Amika-Watch/5104b33b-2d3d-5348-8a4c-475f88a6dac0/tasks/b8ng51wmo.output`.
-- Look tests on Linux: 14 passed (test_look_timing.py + test_look_turn.py) and 5 Swift LookTurnTests passed. The iOS/watchOS build and Look UI tests have not run; macOS CI is the compile check.
-- Watch's Look line 'Still looking... give me a moment.' is shown on screen only, not spoken.
+- Intel run 47113700359 is on the GitHub macos-15-intel runner, not the user's Mac; numbers are not measured on the user's Mac.
+- intel-look.yml 404 on dispatch: `gh: Not Found (HTTP 404)` because it is not on the default branch yet (F-art-proof-01 trap 1).
+- Look tests on Linux: 14 Bridge tests (test_look_timing.py + test_look_turn.py) and 5 Swift LookTurnTests passed before the amend. The iOS/watchOS build and Look UI tests have not run; macOS CI is the compile check.
+- Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
+- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
+- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+- Branch claude/v15-mac-setup-c was created from origin/claude/epic-brown-wgr4lg (2d4e4dff), not origin/claude/v15-mac-setup (c55e95f).
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
-- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
-- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
-- Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
 - Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
-- Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 
 ## Changed by the checks

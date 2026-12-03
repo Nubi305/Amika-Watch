@@ -418,8 +418,9 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L545 tool","5104b33b:L556 agent"],"by":["claude-code"]} -->
 
 ## D-081 Look as her turn Watch wiring committed locally before the Intel numbers
-Decision: the Watch and Phone Look-as-her-turn code (lookStillLooking, lookAsHerTurn, LookTiming tooSlow line) is committed in 1241ff4 on claude/v15-look-her, with the push held until the Intel run ends and check_all rc=0.
+Decision: the Watch and Phone Look-as-her-turn code (lookStillLooking, lookAsHerTurn, LookTiming tooSlow line) is committed locally as the amended commit 2 on claude/v15-look-her, on top of the pushed 1f0b526. The amend added the LookStreamRequest split, so the earlier 1241ff4 is superseded. The push is held until the Intel run ends and check_all rc=0.
 Why: R-010 (no push while a macOS run is in progress) and R-003 (tests pass before push).
 Rejected: pushing commit 2 alone before the Intel run finished.
+Corrected 2026-12-03 by the self-check (C1); it said: "Decision: the Watch and Phone Look-as-her-turn code (lookStillLooking, lookAsHerTurn, LookTiming tooSlow line) is committed in 1241ff4 on claude/v15-look-her, with the push held until the Intel run ends and check_all rc=0. Why: R-010 (no p…"
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L563 agent","5104b33b:L599 agent","5104b33b:L603 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L563 agent","5104b33b:L599 agent","5104b33b:L603 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
