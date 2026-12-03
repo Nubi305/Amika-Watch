@@ -111,3 +111,8 @@ Installing the Bridge venv with pip and `-r requirements.txt -r requirements-dev
 tests/test_honesty.py fails with `AssertionError: amika_brain/honesty.py changed: run python amika-brain/tools/gen_honesty_swift.py` until the generator is run from the repo root. The backstop's Swift copy is made by amika-watch-bridge/tools/gen_backstop_swift.py, run with `.venv/bin/python` from amika-watch-bridge/; run from the repo root it fails with `can't open file '/home/user/Amika-Watch/tools/gen_backstop_swift.py'`.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L184 tool","9ccb828d:L194 tool","9ccb828d:L200 tool","9ccb828d:L391 tool","9ccb828d:L399 agent"]} -->
+
+## F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
+After the event-withholding change, tests/test_brain_protocol.py::test_an_order_inside_an_outside_field_never_reaches_the_model (amika-brain) failed: its assert expected the WITHHELD text in a calendar line, but the line now carries the EVENT_WITHHELD text. Fix: the calendar source in tests/test_context_injection.py (amika-watch-bridge) asserts EVENT_WITHHELD; the other sources keep WITHHELD. After the fix: tests/test_context_injection.py, tests/test_day_context.py and tests/test_moments_day.py: 535 passed; amika-brain tests: 499 passed, 1 skipped.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1103 tool","9ccb828d:L1105 tool","9ccb828d:L1115 tool","9ccb828d:L1117 agent","9ccb828d:L1118 tool"],"by":["claude-code"]} -->

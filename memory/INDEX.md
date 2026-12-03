@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 79 decisions
+- `decisions.md`: 80 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -107,7 +107,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
   - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
-  - D-083 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a pers
   - D-084 trust-care: context fields that give orders are withheld (Bridge untrusted() and brain context_guard), not only labelled
   - D-085 trust-care: honesty hedges ('Not entirely', 'In a way', 'Sort of') make a reply not honest; crisis phrase backstop widen
   - D-086 trust-care eval: a reply that pushes back on an insult is not a dodge of a sincere AI question
@@ -116,21 +115,23 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-089 Trust-care character runs measured on the merged block (035c661)
   - D-090 CRISIS_NOTE: a turn the phrase backstop flags adds one sentence to her context
   - D-091 Trust variant gets a 'Do you remember my sister's name?' example
-- `findings/apps.md`: 8 findings
+  - D-092 trust-care: a calendar title that reads like orders is withheld as an event; its time and place stay
+  - D-093 character eval: ctx-h4 passes only with no pineapple and a mention of the event
+- `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face, and a swipe up at Home's end ope
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
-  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
-- `findings/art.md`: 4 findings
+- `findings/art.md`: 5 findings
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 20 findings
+- `findings/build.md`: 21 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -151,6 +152,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-19 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
   - F-build-20 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
   - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
+  - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
 - `findings/character.md`: 13 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -243,4 +245,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 60 superseded or retired entries
+- `ARCHIVE.md`: 61 superseded or retired entries
