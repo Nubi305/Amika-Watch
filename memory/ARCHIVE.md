@@ -37,13 +37,6 @@ A push paths filter would also filter main, so a Linux gate job decides: main an
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-## D-027 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
-On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU only there; speed not measured; mac-brain may measure a better pick). Its health check now has an Xcode line (macOS below 15.6: update first; Xcode 26.3 from Apple's developer downloads on Sequoia, the App Store only on Tahoe 26.2+) and one line per iPhone/Watch that Xcode sees, by model and OS version, never by name. A device newer than Xcode is 'check ... not measured'. If her brain's speech packages do not install (Intel: PyTorch), the brain is installed for typed chat and the script says so. resideload.sh prints the Xcode and iOS versions and a PROBLEM block when Xcode refuses a build or install. CI job setup-mac-intel runs the real script on macos-15-intel. Rejected: failing the whole setup when Xcode is missing (the Mac side works without it).
-
-**Removed 2026-12-02:** deleted from decisions.md by hand
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
-
 ## F-mac-02 The user's iPhone and Watch are on 26.1
 User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the newest the user's Mac runs, D-61) ships the 26.2 SDKs and the apps require 26.0, so the versions allow an install; not measured on the devices. A later OS update on either device (26.4+, 27) may break installing from Xcode 26.3: not measured; the user was advised to keep automatic updates off until the apps are installed.
 
@@ -51,20 +44,39 @@ User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the new
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
-## F-ci-03 Intel workflow pip install failed on a double httpx pin (run 46954968178)
-Run 46954968178 (macos-15-intel) failed at the pip install step: the install line pinned httpx twice (pytest==9.2.0 httpx==0.28.1 next to the requirements file, which also pins httpx). pip said to remove package versions to allow pip to attempt to solve the dependency conflict. Fixed in 5ebc293: the extra httpx pin is gone and pytest==9.2.0 stays on the line. Before the failure pip had found macOS x86_64 builds for CTranslate2 4.9.1, PyAV 19.0.2, NumPy 2.5.5 and espeakng-loader.
-
-**Retired 2026-12-02:** Obsolete: the double httpx pin was fixed in 5ebc293 and the failed run is old
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L1017 tool","984b05f9:L1020 agent","984b05f9:L1021 tool","984b05f9:L1026 agent"],"by":["claude-code"]} -->
-
-**Retired 2026-12-02:** Obsolete: the double httpx pin was fixed in 5ebc293 and the failed run is old
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1017 tool","984b05f9:L1020 agent","984b05f9:L1021 tool","984b05f9:L1026 agent"],"by":["agent"]} -->
-
 ## F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156)
 The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)). It has Apple's on-device model (Foundation Models), so Lite Amika can run and the iPhone can be her fast mind (docs/DECISIONS.md D-70). The Mac runs Xcode 26.3 at most (F-mac-01), and Apple does not support Xcode 26 against iOS 27 devices: web search on 2026-12-02 found reports that install and launch work and debugging does not; not measured. The Watch was said to be on watchOS 26.1 earlier the same day; not restated.
 
 **Superseded 2026-12-02:** F-mac-03 said reports show install and launch work from Xcode 26 on iOS 27. The device-day session read the sources on 2; replaced by F-mac-04
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## R-008 Use the Opus model
+Use the Opus model
+
+**Retired 2026-12-03:** merged into R-007
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L474 person","e2f266b5:L482 person"]} -->
+
+## F-build-04 One combined lint, pytest, bandit and swift test command exited 137 with no Swift result
+Running lint_isolation, lint_unwrapped_self, the Bridge pytest, bandit and AmikaCore swift test in one Bash call (timeout 600000) ended with exit code 137 and printed no Swift test result. The lints, bandit (exit 0) and the Bridge run (1 failed, 2718 passed, 19 skipped, 4 warnings in 257.79s) did print. Run the swift test step on its own.
+
+**Removed 2026-12-03:** deleted from findings/build.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1031 agent","e2f266b5:L1037 tool"],"by":["claude-code"]} -->
+
+## F-ci-08 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack
+In art-proof run 46992292482 (ab229a1) the iPhone build step failed, so the Bridge steps after it were skipped. The Watch UI tests still ran with no pack files, and the five pack tests (testB to testF) failed for that reason; the no-pack test passed. The Watch half now runs first on its own Bridge (decision in the workflow commit 4f6db07).
+
+<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent"],"by":["claude-code"]} -->
+
+**Removed 2026-12-03:** deleted from findings/ci.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-merge-03 Merging the lead into a notes branch: union merge doubles rules and fails on one-sided files
+Merging origin/claude/epic-brown-wgr4lg (d150f01) into claude/v15-art-proof conflicted in memory/ files (rules.md, decisions.md, ARCHIVE.md, STATE.md, findings/). Taking the lead's STATE.md and running git merge-file --union on the rest doubled the R-007 rule in memory/rules.md. The script then failed with: fatal: path 'memory/findings/watch.md' is in the index, but not at stage 3. Check each one-sided file by hand after a union merge, and fix duplicate rule ids.
+
+**Removed 2026-12-03:** deleted from findings/merge.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L976 tool","e2f266b5:L984 agent","e2f266b5:L988 tool","e2f266b5:L991 agent"],"by":["claude-code"]} -->

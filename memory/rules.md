@@ -36,11 +36,12 @@ Original: "No paid models, only free models." Later the user said "Use opus" [L4
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-## R-007 Use the Opus model
-Use the Opus model
-
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L474 person","e2f266b5:L482 person"],"by":["claude-code"]} -->
 ## R-007 Use the opus model
 User said: "Use opus" [L404]. Run the work on the opus model.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L404 person"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L474 person","e2f266b5:L482 person","L404"],"by":["claude-code"]} -->
+
+## R-009 Use the Opus model
+Use the Opus model
+
+<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L474 person","e2f266b5:L482 person"]} -->
