@@ -40,6 +40,9 @@ def tagged(segments: list[Segment]) -> str:
     return "".join(segment.tagged() for segment in segments)
 
 
+NO_NAME = "the person you talk to"  # his name when none is set: no pronoun assumed
+
+
 class Persona:
     def __init__(self, folder: Path = PERSONA_DIR, user_name: str = "", city: str = ""):
         self.folder = Path(folder)
@@ -59,8 +62,13 @@ class Persona:
         self.now_template = now.read_text(encoding="utf-8").strip() if now.is_file() else ""
 
     def _fill(self, text: str, user_name: Optional[str] = None) -> str:
+        """`{user_name}` and `{city}` filled in. With no name set, he is "the person you talk to" (capitalised where a
+        sentence starts: "The person you talk to calls you Amika."), which assumes no pronoun he never gave; a name he
+        states fills `user_name` (brain.py)."""
         name = _plain_name(user_name or "") or self.user_name
-        return text.replace("{user_name}", name or "him").replace("{city}", self.city or "his city")
+        if not name:
+            text = re.sub(r"(^|[.!?]\s+|\n\s*)\{user_name\}", r"\1The person you talk to", text)
+        return text.replace("{user_name}", name or NO_NAME).replace("{city}", self.city or "his city")
 
     def period(self, now: datetime) -> str:
         hour = now.hour

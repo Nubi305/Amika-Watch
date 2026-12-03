@@ -147,3 +147,8 @@ gemma3:4b, 4 threads, base.en, Kokoro ONNX, 18 Talks (tools/first_sound.py). Med
 Look on the GitHub macos-15-intel runner (gemma3:4b on CPU, three made-up images: shapes, desk objects, a sign; JPEG 70%) at 1024, 768 and 512 px long edge. Describer (Look today; its first sound equals its whole time): 46 to 72 s. Her turn: 65 to 79 s. No clear change with image size. Not measured on the user's Mac.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
+
+## F-mac-33 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
+gemma3:4b, one slot, slot_check --after-learn, 3 rounds: first word after a plain Talk 8.21/14.5/7.34 s, after the learn call (shipped body, no persona) 9.26/8.13/8.14 s, after learn with persona first 9.11/14.29/14.64 s; learn call 13.24/13.95/9.02 s. Before (47062525164): after a plain Talk 9.63-10.84 s, after learn 10.25-12.22 s. memory_check over 423 facts: words only 13.6 ms median, 35.4 ms max; all-minilm 100.6/128.7 ms (load 62 s, embedding the facts 661 s this run; 193/521 ms in 47117477592); nomic-embed-text 187.9/260.2 ms. The runner is noisy (a 6-thread row did not finish in 900 s).
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

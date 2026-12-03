@@ -112,7 +112,7 @@ ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: tru
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 misled","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 known_failure","2026-12-03 misled","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-ci-25 test_intel_mac_workflow forbids some words in intel-mac.yml
 .github/scripts/test_intel_mac_workflow.py asserts that intel-mac.yml contains no `openrouter`, no `API_KEY` and no `secrets.` (R-001). A new probe step with BRIDGE_API_KEY failed it: 'API_KEY' is contained here. Fixed by rewording the step.

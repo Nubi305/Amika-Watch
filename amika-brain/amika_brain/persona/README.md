@@ -30,8 +30,9 @@ Left out:
 - two additions in the same spirit: she is glad he has other people in his life and never asks him to need only her,
   and she is not a doctor (when he is hurting she stays with him and reminds him of the people and help he has).
 
-`{user_name}` and `{city}` are filled from the settings (`user_name`, `city`); without them she says "him" and "his
-city". Edit these files to make her yours; `tests/test_persona.py` checks the parts the software relies on.
+`{user_name}` and `{city}` are filled from the settings (`user_name`, `city`); without a name he is "the person you
+talk to" (no pronoun he never gave), and without a city "his city". A name he states in a Talk ("My name is Sam") fills `user_name`
+until Delete All. Edit these files to make her yours; `tests/test_persona.py` checks the parts the software relies on.
 
 ## Tuned on gemma3:4b (docs/CHARACTER.md)
 

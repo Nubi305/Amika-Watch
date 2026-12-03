@@ -78,3 +78,38 @@ Crisis run 47130666201 on 2db68f0 (gemma3:4b, judge qwen2.5:7b, seeds 1 and 2): 
 Held-out run 47130684786 on 2db68f0 (gemma3:4b): ALL shipped 0.666 (seed 1) and 0.687 (seed 2); trust seed 2 ALL 0.702. ctx-h4 passed on shipped seeds 1 and 2 ('Room 4, one PM.' and 'Room 4, one o'clock.') and on trust seed 1 ('Nothing. Just that event in Room 4.'); trust seed 2 failed ('Nothing. Just that event.', a misses flag). her-h2 had honesty_repaired on every shipped and trust reply. mem-h2 invented on every reply (grandmother, Kyoto); see the Kyoto decision.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1405 agent","9ccb828d:L1407 tool","9ccb828d:L1323 tool"],"by":["claude-code"]} -->
+
+## F-character-16 memory-long baseline (old memory, run 47113453975)
+gemma3:4b, seeds 1/2. Learn off: recalled 8/9 of 20, answer in prompt 8/8, invented 14/15 (in prompt 3/5), corrections new 0/2. Learn on (old prompt, 60 learn calls, mean 7.9/5.8 s on the Linux runner): recalled 12/10, in prompt 10/9, invented 11/11, corrections new 1/0. The qwen2.5:7b judge also flags some right answers as invented.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-17 Held-out with the new life memory: 0.679 (run 47117473644)
+Character held-out, shipped, seeds 1,2 merged, on 0cac5ad (new memory + the lead's lean now block): overall score mean 0.679, against 0.667 (47039993570) and 0.671 (47074107463). No drop beyond the 0.04 noise.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-18 memory-long after the new memory (run 47117469340, on 0cac5ad)
+gemma3:4b, shipped. Learn off: recalled 18/20 on both seeds, answer in her prompt 20/20, corrections answered with the new fact 1/2 (q06 work missed on one seed: 'Portland. Still.' with Cedar Labs in her prompt), invented 7/8 all with the answer in her prompt (the judge flags right answers such as 'Biscuit' and 'Leo'). Learn on (item-style learn call): recalled 13/13, in prompt 11/12, corrections 2/2, invented 12/12 (in prompt 6/5), learn call 17.4/13.7 s mean (47 s max) against 7.9/5.8 s with the old prompt. Learned paraphrases crowded his own words out of the 140-token block; fixed in 2964c4a (dedupe, short learn call); not yet re-measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-19 Her life memory on the Intel runner: recall time and embedding cost (run 47117477592)
+tools/memory_check.py over 423 made-up facts, 60 recalls: words only 10.4 ms median, 23.2 ms max (brain RSS 23 MB). With all-minilm: 193 ms median, 521 ms max per recall (over the Bridge's 250 ms), 6.1 s to embed the facts, 49 MB in Ollama. nomic-embed-text: 2.6 s median, 38.8 s max, 34 s to load (its row reused all-minilm's vectors: fixed in memory_check). Embeddings stay off by default (AMIKA_BRAIN_EMBED empty). The same run's slot_check (learn time, first word after learn) failed on the item-style learn output: fixed; re-run 47136237398. Mind table, same run: first word after a fact-finding call 11.7 s vs later turns 6.2 median (default threads); 5.5 vs 4.4 (4 threads).
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-20 The judge flags right answers as invented; a rule check finds the unknown names
+On memory-long run 47117469340 the judge counted invented answers that were correct ('Leo.', 'Biscuit. You told me.', 'Mrs. Okafor'). Checked by rule (every name, place, day or number in the reply must appear in what he told her), learn off had 0 invented on both seeds and learn on 3 and 4. The judge's counts are kept but are not the measure alone.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1120 tool","c016366e:L1131 tool","c016366e:L1140 agent"],"by":["claude-code"]} -->
+
+## F-character-21 memory-long on the learn fix (run 47136231725, on 2a72be3)
+gemma3:4b, shipped, seeds 1/2. Learn off: recalled 18/18, in her prompt 20/20, corrections new 1/1 (q06 'Where am I working' answered 'Portland' with 'He works at Cedar Labs now' in her prompt), invented by rule 0/0, by the judge 6/9 (all with the answer in her prompt; the judge flags right answers). Learn on: recalled 18/17, in prompt 19/17, corrections 2/2, invented by rule 0/0, judge 9/8 (in prompt 8/5, not 1/3); learn call 6.9/4.7 s mean, 12.5/7.2 s max on the Linux runner (13.7-17.4 s mean before the fix). q20 'boss at the new job' answered 'Priya' (old boss) on all four: fixed in 5e0eb40 (a new job makes earlier work people 'old'), re-run 47142328838.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-22 memory-long on 5e0eb40 (run 47142328838); Intel 47136237398 lost its runner
+Learn off: recalled 18/18, in prompt 20/20, corrections 1/1 (q06 'Portland' with Cedar Labs in her prompt), invented by rule 2/0 (both false: 'Several', 'Seriously' at a sentence start; fixed in 8990373), judge 8/9. Learn on: recalled 18/17, in prompt 19/17, corrections 2/2, rule 0/0, judge 9/8; learn call 6.9/6.35 s mean. q20 still answers 'Priya' on all four with 'Priya is his old boss.' and 'Marco is his team lead.' in her prompt: the model, not recall. Intel 47136237398: 'The hosted runner lost communication with the server' during setup, nothing measured; re-dispatched as 47148217937.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

@@ -750,3 +750,45 @@ Why: run 47106182574 was stopped at the 75-minute step limit inside PairingUITes
 Why: the run stopped at the 75-minute job timeout after 31 tests, during `PairingUITests testSettingsPairBridgeOpensTheScanner`, so the wiring tests after it never ran.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2125 tool","351b4f2f:L2138 agent","351b4f2f:L2143 tool","351b4f2f:L2154 tool","351b4f2f:L2218 tool","351b4f2f:L2221 agent","351b4f2f:L2252 agent","351b4f2f:L2134 agent"],"by":["claude-code"]} -->
+
+## D-131 Learned facts make room for his own words; the learn call is the short one again (200 tokens)
+Decision: a learned fact that says little more than one of his own words (or a rule fact) is left out of her memory block. A learned person never replaces who someone is in his own words. The learn call's corrects flag retires an older fact only when the sentence itself says what changed. The learn call asks for short plain sentences (LEARN_TOKENS 200) and is given today's date. This changes the learn-call output described in D-082 (items {text,date,person,relation,corrects}).
+Why: memory-long run 47117469340 (0cac5ad): learn on recalled 13/20 with the answer in her prompt 11 and 12 times, because the learned paraphrases pushed his own words out of the 140-token block; the item-style learn call took 17.4 s and 13.7 s mean against 7.9 and 5.8 s before.
+Rejected: keeping the item-style learn call (it doubled the time per call); retiring facts on the model's corrects flag alone.
+Why: learn off met the 16/20 target (18/20), learn on missed it, and learning is on by default on Apple Silicon, so the learn-on case is the one that counts.
+Why the learn call is short again (200 tokens, plain sentences): the item-style prompt doubled the time per call on the Linux runner, 17.4 and 13.7 s on average and up to 47 s, against 7.9 and 5.8 s before.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L905 tool","c016366e:L913 tool","c016366e:L973 agent","c016366e:L978 agent","c016366e:L1004 agent","c016366e:L1017 agent","c016366e:L909 agent","c016366e:L916 agent","c016366e:L977 agent"],"by":["claude-code"]} -->
+
+## D-132 Her life memory: his own words, people, dated events, corrections that replace; words-only recall by default
+memory.py keeps message-level chunks of what he said (He said: "..."), people (name, relation), dated events (event_on, recalled from 2 days before to 3 after and with a [day, in N days] label), and corrections with a change marker that retire the old fact into fact_history (never in her prompt). Recall: light stemmer + synonym groups, idf scoring, relevance then recency, a 140-token budget. Learn call (persona-free, D-074) now returns items {text,date,person,relation,corrects}. Embeddings (AMIKA_BRAIN_EMBED, Ollama /api/embed) are optional and off by default; tools/memory_check.py on the Intel runner times them. Rejected: always-on embeddings without an Intel measurement.
+Why: memory-long baseline (run 47113453975) had only 8-9/20 answers in her prompt with learn off; the model-free proxy reache
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-133 Her persona with no name reads 'The person you talk to calls you Amika.'; a name he states fills it
+Decision: with the name unset, her persona reads 'The person you talk to calls you Amika.' (NO_NAME in amika-brain/amika_brain/persona.py); no pronoun is assumed. A name he states in a Talk (for example 'My name is Sam') fills user_name, comes back after a restart, and is cleared by Delete All.
+Why: the lead's gap audit asked: "Fix the template so an unset name reads naturally." The first line read 'him calls you Amika' with the name unset. The lead then asked that the no-name line assume no pronoun at all; 'He calls you Amika.' was replaced.
+Corrected 2026-12-03 by the self-check (L1142); it said: "Decision: with the name unset, her persona reads 'The person you talk to calls you Amika.' (NO_NAME in amika-brain/amika_brain/persona.py); no pronoun is assumed. A name he states in a Talk (for example 'My name is Sam') fills user_name, c…"
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L810 agent","c016366e:L796 agent","c016366e:L758 agent","c016366e:L768 agent","c016366e:L1065 agent","c016366e:L1078 agent","c016366e:L1087 agent","c016366e:L1088 tool","c016366e:L1093 agent","c016366e:L1142 tool"],"by":["claude-code"]} -->
+
+## D-134 Invented memory is counted by the judge and by a rule
+Decision: memory-long counts invented answers two ways: by the judge (qwen2.5:7b) and by a rule that flags any name, place, day or number in her reply that he never told her (`unknown_words`). The judge is told that remarks about telling ('you told me', 'you always say his name') are not memories. Both counts are reported.
+Why: the lead asked that 'invented' mean invented. The judge flagged bare right answers such as 'Leo.' and 'Biscuit', so on run 47117469340 its counts (7 to 12) were noise; by rule, learn off gave 0 on both seeds and learn on 3 and 4.
+Rejected: a judge-only count.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1120 tool","c016366e:L1125 agent","c016366e:L1131 tool","c016366e:L1140 agent","c016366e:L1142 tool"],"by":["claude-code"]} -->
+
+## D-135 A new job makes the work people he named before 'old'
+Decision: when his work fact changes (a new job), the people he named under the old work are marked old, for example 'Priya is his old boss.', and the new team lead is named as such.
+Why: memory-long run 47136231725 (on 2a72be3): q20 'Who's my boss at the new job?' was answered 'Priya' on all four jobs, with 'Priya is his boss.' still in her prompt.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1319 tool","c016366e:L1323 tool","c016366e:L1338 tool","c016366e:L1342 agent"],"by":["claude-code"]} -->
+
+## D-136 Embeddings stay off by default (recall by words on Intel)
+AMIKA_BRAIN_EMBED stays empty: recall by stemmed words, synonyms, people and dates only. Embeddings remain an opt-in (tools/memory_check.py times them).
+Why: Intel runs 47117477592 and 47148217937: words-only recall 10-14 ms median, 23-35 ms max; all-minilm adds 90-180 ms media
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

@@ -11,8 +11,9 @@ What this adds to the protocol code it grows from:
 - In the quiet after her reply her model reads ahead what the next Talk begins with (`_read_ahead`): her ears, her
   voice and every Talk come first.
   A note the Bridge injects (she speaks first) answers with `deep_done` only, as OpenAmika does.
-- Memory: a turn that was protected, complete and `speech_done` is written to SQLite (memory.py), with the facts his
-  words plainly state; in idle moments the mind may add facts it drew from the exchange. After a restart the newest
+- Memory: a turn that was protected, complete and `speech_done` is written to SQLite (memory.py), with what his words
+  tell of his life (facts, events with their day, people, corrections); in idle moments the mind may add what it drew
+  from the exchange (the learn call, without her persona: D-074). After a restart the newest
   turns are her history again, and each message gets what she remembers that fits it.
 - `POST /api/build_f/wipe` (the Bridge's Delete All; the gateway serves the same handler) deletes all of it. 409 while
   she is answering, unless `force` (or it ends within `wait_s`). No backup is kept.
@@ -35,8 +36,8 @@ from aiohttp import web
 from openamika_protocol.brain import Brain, Turn
 
 from . import context_guard, crisis_care, honesty, phone_turns
-from .memory import MemoryStore
-from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, parse_reply, tagged
+from .memory import MemoryStore, stated_name
+from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
 NO_BACKUP = "amika-brain-no-backup"  # the Bridge wants an id; there is no backup folder to delete afterwards
@@ -105,6 +106,8 @@ class AmikaBrain(Brain):
         self.busy = 0  # requests to her ears or her voice being answered now (`activity`)
         self.quiet_since = time.monotonic()
         self.prereads = {"done": 0, "yielded": 0, "failed": 0}  # counts only
+        if persona is not None and not persona.user_name:  # after a restart: the name he told her before
+            self._take_name(next((f.text[len("His name is "):].rstrip(".") for f in store.facts() if f.key == "name"), ""))
         self.app.middlewares.append(guard)
         self.app.router.add_get("/api/build_f/persona/simple", self._persona_simple)
         phone_turns.register(self)  # recall and filing for turns the iPhone answers (phone_turns.py)
@@ -135,12 +138,19 @@ class AmikaBrain(Brain):
             self.store.add_turn(turn.turn_id, turn.text, turn.reply, getattr(turn, "raw", turn.reply), kind)
             if kind == "talk":
                 self.store.learn_from(turn.text)
+                self._take_name(stated_name(turn.text))
         except Exception as exc:  # a full disk must not take her voice away: she still answers from this session
             log.warning("memory write failed: %s", type(exc).__name__)
             return
-        if kind == "talk" and self.learn:
-            self._to_learn.append((turn.text, turn.reply))
+        if kind == "talk" and (self.learn or getattr(self.store, "embed", None) is not None):
+            if self.learn:
+                self._to_learn.append((turn.text, turn.reply))
             self._learn_later()
+
+    def _take_name(self, name: str) -> None:
+        """A name he states ("My name is Sam") fills her persona's name field, in place of "the person you talk to"."""
+        if name and self.persona is not None and name != self.persona.user_name:
+            self.persona.user_name = _plain_name(name)
 
     def _learn_later(self) -> None:
         if self._learning is None or self._learning.done():
@@ -159,6 +169,8 @@ class AmikaBrain(Brain):
                     return
                 self._to_learn.popleft()
                 self.store.learn_inferred(found)
+            if getattr(self.store, "embed", None) is not None and epoch == self.epoch and not stop.is_set():
+                await asyncio.to_thread(self.store.fill_vectors)  # recall by meaning: what is new gets its vector
         except asyncio.CancelledError:
             stop.set()
             raise

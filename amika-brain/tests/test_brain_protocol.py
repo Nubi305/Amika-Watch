@@ -269,7 +269,7 @@ def test_the_mind_adds_facts_in_a_quiet_moment(start, clients, fake_ollama):
     brain, url, store = start(ollama_mind(fake_ollama), learn_idle_s=0.05)
     clients(url).say("Ana had us over in Tampa again.", "t1")
     deadline = time.monotonic() + 5
-    while not any("Ana" in fact.text for fact in store.facts()) and time.monotonic() < deadline:
+    while not any(fact.text == "His sister Ana lives in Tampa." for fact in store.facts()) and time.monotonic() < deadline:
         time.sleep(0.05)
     assert any(fact.text == "His sister Ana lives in Tampa." for fact in store.facts())
 
@@ -685,3 +685,14 @@ def test_without_the_bridges_mark_her_reply_is_left_alone(start, clients):
     brain, url, _store = start(StubMind('[intimate_worried]"That sounds…heavy. Why?"'))
     events = clients(url).say("I wrote goodbye letters to my family today.", "t1", "[Context: time 21:00]")
     assert events[1][1]["reply"] == "That sounds…heavy. Why?" and brain.crisis_fired == 0
+
+def test_with_an_embedding_model_her_idle_time_gives_what_he_said_its_vector_even_without_learning(start, clients):
+    brain, url, store = start(StubMind('[casual_happy]"Noted."'), learn=False, learn_idle_s=0.05)
+    asked: list[list[str]] = []
+    store.embed = lambda texts: asked.append(list(texts)) or [[1.0, 0.0] for _ in texts]
+    clients(url).say("I drive an old red Volvo. It makes a weird noise in the cold.", "t1")
+    deadline = time.monotonic() + 5
+    while not asked and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert asked == [["I drive an old red Volvo. It makes a weird noise in the cold."]]
+    assert store.fill_vectors() == 0  # done already

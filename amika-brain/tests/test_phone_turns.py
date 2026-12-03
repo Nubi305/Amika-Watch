@@ -34,7 +34,8 @@ def test_recall_through_the_route_is_recall_in_her_brain(start, clients):
         assert got["ok"] is True
         assert (tuple(got["facts"]), tuple(got["moments"]), got["block"]) == (mine.facts, mine.moments, mine.block())
     got = recall(url, "Remember that Appalachian trail last summer?")
-    assert any("Diego" in moment for moment in got["moments"]) and "His name is Sam." in got["facts"]
+    # what he said then is what she knows now (a fact in his words), not only an old exchange
+    assert any("Diego" in line for line in got["facts"] + got["moments"]) and "His name is Sam." in got["facts"]
     assert got["core"] == ["His name is Sam."]  # what the iPhone keeps for when the Mac is away
 
 
@@ -82,7 +83,8 @@ def test_a_filed_turn_comes_back_as_a_moment_and_survives_a_restart(start, clien
     client = clients(url)
     for index in range(3):
         client.say(f"Filler number {index}.", f"f{index}")
-    assert any("Diego" in moment for moment in recall(url, "Remember that Appalachian trail last summer?")["moments"])
+    got = recall(url, "Remember that Appalachian trail last summer?")
+    assert any("Diego" in line for line in got["facts"] + got["moments"])
     client.close()
     host.stop(url)
     store.close()

@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 117 decisions
+- `decisions.md`: 123 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -155,6 +155,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-128 Mail Accounts Disconnect buttons use the palette's danger colour, not system red
   - D-129 Demo Mode banner sits above each tab's navigation bar, not inside the stack
   - D-130 iOS build + UI tests step: 100 min; apple job: 125 min (ci.yml)
+  - D-131 Learned facts make room for his own words; the learn call is the short one again (200 tokens)
+  - D-132 Her life memory: his own words, people, dated events, corrections that replace; words-only recall by default
+  - D-133 Her persona with no name reads 'The person you talk to calls you Amika.'; a name he states fills it
+  - D-134 Invented memory is counted by the judge and by a rule
+  - D-135 A new job makes the work people he named before 'old'
+  - D-136 Embeddings stay off by default (recall by words on Intel)
 - `findings/apps.md`: 17 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -204,7 +210,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-28 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
   - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
-- `findings/character.md`: 15 findings
+- `findings/character.md`: 22 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -220,6 +226,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
   - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
+  - F-character-16 memory-long baseline (old memory, run 47113453975)
+  - F-character-17 Held-out with the new life memory: 0.679 (run 47117473644)
+  - F-character-18 memory-long after the new memory (run 47117469340, on 0cac5ad)
+  - F-character-19 Her life memory on the Intel runner: recall time and embedding cost (run 47117477592)
+  - F-character-20 The judge flags right answers as invented; a rule check finds the unknown names
+  - F-character-21 memory-long on the learn fix (run 47136231725, on 2a72be3)
+  - F-character-22 memory-long on 5e0eb40 (run 47142328838); Intel 47136237398 lost its runner
 - `findings/ci.md`: 43 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
@@ -264,20 +277,22 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
-- `findings/features.md`: 6 findings
+- `findings/features.md`: 8 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-03 Instruction regex misses 18 of 25 rewrites
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
+  - F-features-06 Recall time was in stem(); caching stems cut it from 68.9 ms to 3.8 ms
+  - F-features-07 In-prompt memory check: 8 of 20 questions before the rewrite, 20 of 20 after
 - `findings/install-and-setup.md`: 5 findings
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 26 findings
+- `findings/mac.md`: 27 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -304,6 +319,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-30 Intel runner: lean moment block first word not repeated (runs 47093047196 vs 47105380032)
   - F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
   - F-mac-32 Look on the Intel runner: first sound by route and image size (run 47113700359)
+  - F-mac-33 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
 - `findings/mac-brain.md`: 1 finding
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
 - `findings/merge.md`: 6 findings

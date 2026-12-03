@@ -1,0 +1,347 @@
+"""Her memory of his life (docs/briefs/memory-life.md): stemming and everyday synonyms, people, dated events, corrections
+that replace what they correct, a fixed budget in her prompt, relevance before recency, Delete All, and nothing of his
+words in her logs. All made up."""
+from __future__ import annotations
+
+import logging
+import sqlite3
+from datetime import date, datetime
+from pathlib import Path
+
+import pytest
+
+from amika_brain import memory
+from amika_brain.memory import MemoryStore, chunks_from, event_date, people_from, stem, stems, tokens, when_label
+
+
+def at(day: str, clock: str = "19:30") -> float:
+    return datetime.fromisoformat(f"{day}T{clock}").timestamp()
+
+
+class Clock:
+    def __init__(self, day: str):
+        self.now = at(day)
+
+    def __call__(self) -> float:
+        return self.now
+
+    def set(self, day: str, clock: str = "19:30") -> None:
+        self.now = at(day, clock)
+
+
+@pytest.fixture
+def life(home):
+    clock = Clock("2026-10-19")
+    store = MemoryStore(home / "memory.sqlite3", clock=clock)
+    store.test_clock = clock  # type: ignore[attr-defined]
+    yield store
+    store.close()
+
+
+def tell(store: MemoryStore, day: str, *said: str) -> None:
+    store.test_clock.set(day)  # type: ignore[attr-defined]
+    for index, text in enumerate(said):
+        store.add_turn(f"{day}-{index}", text, "Mm.", "Mm.")
+        store.learn_from(text)
+
+
+# ------------------------------------------------------------------------------------------------ words
+@pytest.mark.parametrize("word, root", [("dog's", "dog"), ("dogs", "dog"), ("running", "run"), ("married", "marry"),
+                                        ("baking", "bake"), ("stories", "story"), ("planned", "plan"), ("gave", "give"),
+                                        ("glass", "glass"), ("bus", "bus"), ("tomatoes", "tomato")])
+def test_stemming_finds_the_same_word_in_another_form(word, root):
+    assert stem(word) == root
+
+
+def test_recall_finds_a_word_in_another_form_and_an_everyday_synonym(life):
+    tell(life, "2026-10-20", "My dog's vet is on Alder Street and she is lovely.", "My mum Linda lives in Spokane.",
+         "I fixed the bike chain this afternoon.")
+    assert "vet is on Alder Street" in life.recall("How are the dogs?").block()           # dog's / dogs
+    assert "Spokane" in life.recall("Where does my mother live again?").block()           # mother / mum
+    assert "Alder" not in life.recall("Where does my mother live again?").block()         # nothing that does not fit
+
+
+# ------------------------------------------------------------------------------------------------ what he told her
+def test_his_life_is_kept_in_his_words_and_questions_and_small_talk_are_not():
+    assert chunks_from("My interview at Cedar Labs is on Friday. I'm nervous.") == [
+        "My interview at Cedar Labs is on Friday. I'm nervous."]  # how he felt stays with what it is about
+    assert chunks_from("Night, Amika.") == [] and chunks_from("What's the weather like?") == []
+    assert chunks_from("Long day. I just want to watch a film.") == ["Long day. I just want to watch a film."]
+
+
+def test_people_by_name_and_relation():
+    assert people_from("My sister Nora is a nurse in Denver.", {}) == [("Nora", "sister")]
+    assert people_from("My boss there is Priya. She's strict.", {}) == [("Priya", "boss")]
+    assert people_from("My team lead is called Marco.", {}) == [("Marco", "team lead")]
+    assert people_from("My neighbour Mrs. Okafor gave me tomatoes.", {}) == [("Mrs. Okafor", "neighbour")]
+    assert people_from("Jake is my best friend.", {}) == [("Jake", "best friend")]
+    assert people_from("Nora has a baby boy called Leo.", {"nora": "sister"}) == [("Leo", "nephew")]
+    assert people_from("My mum's lasagne is the best. My dad is retired.", {}) == []
+
+
+def test_a_relation_word_brings_the_person_to_mind(life):
+    tell(life, "2026-10-22", "My sister Nora is a nurse in Denver.", "Nora has a baby boy called Leo. He's eight months old.")
+    assert "Leo is his nephew." in life.people().get("leo", "") or life.people()["leo"] == "nephew"
+    block = life.recall("What's my nephew's name?").block()
+    assert "Leo" in block
+    assert "Nora is his sister." in life.recall("What does my sister do for a living?").facts
+
+
+# ------------------------------------------------------------------------------------------------ events
+@pytest.mark.parametrize("said, on, day", [
+    ("My interview is on Friday.", "2026-10-21", "2026-10-23"),          # said on a Wednesday
+    ("Football is on Friday.", "2026-10-23", "2026-10-23"),              # said on that Friday: today
+    ("Nora is coming next Saturday.", "2026-10-24", "2026-10-31"),       # said on a Saturday: a week on
+    ("The dentist is tomorrow.", "2026-10-30", "2026-10-31"),
+    ("I booked the dentist for November 20th.", "2026-10-30", "2026-11-20"),
+    ("Jake is getting married on the 5th of December.", "2026-11-02", "2026-12-05"),
+    ("The plumber comes on the 12th.", "2026-11-14", "2026-12-12"),      # the 12th has passed this month
+    ("My exam is January 9th.", "2026-11-20", "2027-01-09"),             # next year
+])
+def test_a_dated_event_gets_its_day_from_when_he_said_it(said, on, day):
+    assert event_date(said, date.fromisoformat(on)) == date.fromisoformat(day)
+
+
+@pytest.mark.parametrize("said", ["My birthday is March 3rd.", "Last Friday was awful.", "I like Fridays.", "No date here."])
+def test_no_event_without_a_day_to_come(said):
+    assert event_date(said, date(2026, 11, 2)) is None
+
+
+def test_an_event_is_recallable_on_and_after_its_day(life):
+    tell(life, "2026-10-30", "I booked the dentist for November 20th. I've put it off for ages.")
+    (fact,) = [f for f in life.facts() if f.event_on]
+    assert fact.event_on == "2026-11-20"
+    life.test_clock.set("2026-11-01")
+    assert "dentist" not in life.recall("What shall we cook tonight?").block()      # weeks before: only when it fits
+    assert "[Fri 20 Nov, in 19 days]" in life.recall("When's the dentist?").block()
+    for day, label in (("2026-11-20", "today"), ("2026-11-21", "yesterday"), ("2026-11-23", "3 days ago")):
+        life.test_clock.set(day)
+        block = life.recall("What shall we cook tonight?").block()  # nothing in it is about teeth: the day brings it
+        assert f"[Fri 20 Nov, {label}]" in block and "dentist" in block
+    life.test_clock.set("2026-12-15")
+    assert "dentist" not in life.recall("What shall we cook tonight?").block()
+    assert "[Fri 20 Nov, 25 days ago]" in life.recall("How did the dentist go?").block()  # still there when asked
+
+
+def test_when_label():
+    assert when_label(date(2026, 11, 20), date(2026, 11, 18)) == "Fri 20 Nov, in 2 days"
+    assert when_label(date(2026, 11, 18), date(2026, 11, 18)) == "Wed 18 Nov, today"
+
+
+# ------------------------------------------------------------------------------------------------ corrections
+def test_a_correction_replaces_what_it_corrects_and_the_old_one_is_history_only(life):
+    tell(life, "2026-10-20", "I work at Harbor Books, the bookshop on Alder Street.",
+         "I play five-a-side football on Tuesdays with some guys from work.", "I play chess online most nights before bed.")
+    tell(life, "2026-11-05", "Big news. I quit Harbor Books. I start at Cedar Labs on Monday, testing their app.")
+    tell(life, "2026-11-09", "They moved football to Thursday nights now.")
+    block = life.recall("Where do I work, and which night is football?").block()
+    assert "Cedar Labs" in block and "Thursday" in block
+    assert "Harbor Books, the bookshop" not in block and "Tuesdays" not in block
+    assert [f.text for f in life.facts() if f.key == "work"] == ["He works at Cedar Labs now (a new job)."]
+    gone = [f.text for f in life.history()]
+    assert any("Tuesdays" in t for t in gone) and any("Harbor Books, the bookshop" in t for t in gone)
+    assert any("chess" in f.text for f in life.facts())  # "nights" alone did not retire it
+
+
+def test_i_moved_to_leeds_replaces_where_he_lives(life):
+    tell(life, "2026-10-20", "I live in Portland, near the river.")
+    tell(life, "2026-11-20", "I moved to Leeds last month.")
+    assert [f.text for f in life.facts() if f.key == "home"] == ["He lives in Leeds last month (he moved there)."] or \
+        [f.text for f in life.facts() if f.key == "home"][0].startswith("He lives in Leeds")
+    assert "Portland" not in life.recall("Where do I live?").block()
+    assert any("Portland" in f.text for f in life.history())
+
+
+def test_history_of_his_life_is_not_a_correction(life):
+    tell(life, "2026-10-27", "My friend Jake from college plays guitar in a covers band.")
+    tell(life, "2026-11-01", "I grew up in Bend. Moved to Portland for college.")
+    assert "guitar" in life.recall("Which of my friends plays guitar?").block() and life.history() == []
+
+
+def test_what_the_mind_learned_can_be_an_event_a_person_or_a_correction(life):
+    tell(life, "2026-10-20", "I play five-a-side football on Tuesdays. My sister Nora is a nurse.")
+    life.test_clock.set("2026-11-02")
+    assert life.learn_inferred([{"text": "His friend Jake is getting married.", "date": "2026-12-05", "person": "Jake",
+                                 "relation": "friend", "corrects": False},
+                                {"text": "He plays football on Thursdays now instead.", "date": None, "corrects": True},
+                                {"text": "x"}, 7, {"text": 3}, "He has a cat called Pixel.",
+                                "His half marathon is on 2026-11-22.",
+                                {"text": "Nora works with him.", "person": "Nora", "relation": "coworker"}]) == 6
+    facts = {f.text: f for f in life.facts()}
+    assert facts["His friend Jake is getting married."].event_on == "2026-12-05" and life.people()["jake"] == "friend"
+    assert facts["His half marathon is on 2026-11-22."].event_on == "2026-11-22"  # the day written in the sentence
+    assert life.people()["nora"] == "sister"  # who someone is in his own words stays
+    assert "He has a cat called Pixel." in facts and not any("Tuesdays" in t for t in facts)  # "instead": a correction
+
+
+def test_the_minds_corrects_flag_alone_retires_nothing(life):
+    tell(life, "2026-10-20", "I got allergic to shrimp as a kid.")
+    life.test_clock.set("2026-11-02")
+    life.learn_inferred([{"text": "He is allergic to shrimp.", "corrects": True}])
+    assert any("shrimp as a kid" in f.text for f in life.facts()) and not life.history()
+
+
+def test_a_learned_fact_that_repeats_his_own_words_takes_no_room(life):
+    tell(life, "2026-10-20", "My mum Linda lives in Spokane. She's a retired teacher.")
+    life.learn_inferred(["He says his mum Linda lives in Spokane.", "His mum Linda is a retired teacher in Spokane."])
+    life.learn_inferred(["He drives an old red Volvo."])
+    lines = life.recall("Where does my mother live?").facts
+    assert sum("Spokane" in line for line in lines) == 1 and any(line.startswith("He said:") for line in lines)
+
+
+# ------------------------------------------------------------------------------------------------ budget and ranking
+def test_her_memory_block_keeps_to_its_budget_and_core_facts_come_first(life):
+    tell(life, "2026-10-19", "My name is Sam.")
+    for index in range(80):
+        tell(life, "2026-10-20", f"My running club met at the park number {index} and we ran the river loop.")
+    recall = life.recall("How was running club?", budget_tokens=120)
+    assert recall.facts[0] == "His name is Sam."
+    assert tokens(recall.block()) <= 120 + 10  # the header and line marks are not counted
+    assert 2 <= len(recall.facts) <= 8
+
+
+def test_relevance_first_then_the_newest(life):
+    tell(life, "2026-10-01", "My guitar is a red Fender I bought in college.")
+    tell(life, "2026-10-10", "Jake lent me his guitar amp for the weekend.")
+    tell(life, "2026-11-10", "I took my guitar amp to the repair shop.")
+    facts = life.recall("Tell me about my guitar amp.", budget_tokens=20).facts
+    assert len(facts) == 1 and "repair shop" in facts[0]  # both fit equally; only room for one: the newest
+
+
+def test_a_memory_from_before_is_read_into_his_life_once(home):
+    old = sqlite3.connect(home / "memory.sqlite3")
+    old.executescript("""CREATE TABLE turns (id INTEGER PRIMARY KEY AUTOINCREMENT, turn_id TEXT NOT NULL, at REAL NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'talk', user_text TEXT NOT NULL, reply_text TEXT NOT NULL, reply_raw TEXT NOT NULL);
+        CREATE TABLE facts (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
+        text TEXT NOT NULL, at REAL NOT NULL);""")
+    old.execute("INSERT INTO turns (turn_id, at, kind, user_text, reply_text, reply_raw) VALUES ('t', ?, 'talk', ?, 'Ok.', 'Ok.')",
+                (at("2026-10-20"), "I drive an old red Volvo. It makes a weird noise in the cold."))
+    old.commit()
+    old.close()
+    store = MemoryStore(home / "memory.sqlite3", clock=lambda: at("2026-11-18"))
+    assert "Volvo" in store.recall("What car have I got?").block()
+    count = store.counts()["facts"]
+    store.close()
+    again = MemoryStore(home / "memory.sqlite3")
+    assert again.counts()["facts"] == count
+    again.close()
+
+
+# ------------------------------------------------------------------------------------------------ by meaning
+def test_an_embedding_model_adds_closeness_of_meaning_when_set(life):
+    tell(life, "2026-10-21", "I'm allergic to shellfish, shrimp nearly killed me once.", "I hate cilantro, it tastes like soap.")
+    life.embed = lambda texts: [[1.0, 0.0] if ("shellfish" in t or "seafood" in t) else [0.0, 1.0] for t in texts]
+    assert life.fill_vectors() == 2 and life.fill_vectors() == 0
+    assert "shellfish" in life.recall("Can I order the seafood platter?").block()
+    life.embed = lambda texts: (_ for _ in ()).throw(RuntimeError("model gone"))
+    life.recall("Can I order the seafood platter?")  # words only, no error
+
+
+# ------------------------------------------------------------------------------------------------ Delete All, logs
+def test_delete_all_wipes_his_life_its_history_and_people(life, home):
+    tell(life, "2026-10-20", "My sister Nora is a nurse in Denver.", "I work at Harbor Books.")
+    tell(life, "2026-11-05", "I quit Harbor Books. I start at Cedar Labs on Monday.")
+    life.embed = lambda texts: [[0.5, 0.5] for _ in texts]
+    life.fill_vectors()
+    assert life.history() and life.people()
+    life.wipe()
+    assert life.counts() == {"turns": 0, "facts": 0} and life.history() == [] and life.people() == {}
+    left = b"".join(p.read_bytes() for p in Path(home).iterdir() if p.is_file())
+    for word in (b"Nora", b"Harbor", b"Cedar", b"Denver"):
+        assert word not in left
+
+
+def test_no_word_of_his_reaches_her_log(life, caplog):
+    caplog.set_level(logging.DEBUG)
+    tell(life, "2026-10-20", "My sister Nora is a nurse in Denver.", "I quit Harbor Books.")
+    life.learn_inferred([{"text": "His sister Nora lives in Denver.", "corrects": True}])
+    life.recall("Where does my sister live?")
+    assert "Nora" not in caplog.text and "Denver" not in caplog.text
+
+
+def test_the_month_of_the_eval_fits_and_recalls_fast(life):
+    import json
+    import time
+
+    case = json.loads((Path(__file__).resolve().parents[2] / "testkit/evals/character/cases/memory-long.json").read_text())
+    for day in case["days"]:
+        tell(life, day["date"], *[user for user, _r, _c in day["said"]])
+    life.test_clock.set(case["ask_at"][:10], case["ask_at"][11:])
+    started = time.perf_counter()
+    for q in case["questions"]:
+        assert tokens(life.recall(q["ask"]).block()) <= memory.BUDGET_TOKENS + 10
+    assert (time.perf_counter() - started) / len(case["questions"]) < 0.1  # the iPhone's recall gives the Bridge 250 ms
+    assert len(stems("the a of")) == 0
+
+
+# ------------------------------------------------------------------------------------------------ his name (lead's gap audit)
+def test_with_no_name_set_her_persona_assumes_no_pronoun():
+    import re
+
+    from amika_brain.persona import Persona
+
+    persona = Persona()
+    first = persona.stable_prompt().splitlines()[0]
+    assert "The person you talk to calls you Amika." in first and "him calls" not in persona.stable_prompt()
+    assert "{user_name}" not in persona.stable_prompt()
+    assert "You had met the person you talk to online" in persona.stable_prompt()
+    assert not re.search(r"\b(He|he|him) calls you\b", persona.stable_prompt())
+    assert "Sam calls you Amika." in Persona(user_name="Sam").stable_prompt()
+
+
+def test_a_name_he_states_fills_her_persona_and_survives_a_restart_but_not_delete_all(tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+
+    from amika_brain.brain import AmikaBrain
+    from amika_brain.memory import stated_name
+    from amika_brain.persona import Persona
+
+    assert stated_name("Hi! My name is sam, by the way.") == "Sam"
+    assert stated_name("What's my name?") == "" and stated_name("Call me tired.") == ""
+
+    async def go():
+        store = MemoryStore(tmp_path / "m.sqlite3", repo_root=tmp_path)
+        persona = Persona()
+        brain = AmikaBrain(object(), store, persona, learn=False)
+        brain._archive(SimpleNamespace(protected=True, complete=True, speech_done=True, reply="Hi Sam!", archived=False,
+                                       turn_id="t1", text="My name is Sam.", raw="Hi Sam!", kind="talk"))
+        assert persona.user_name == "Sam" and "Sam calls you Amika." in persona.stable_prompt()
+        again = Persona()
+        AmikaBrain(object(), store, again, learn=False)  # a restart: the name comes back from her memory
+        assert again.user_name == "Sam"
+        await brain._forget()
+        assert persona.user_name == "" and "The person you talk to calls you Amika." in persona.stable_prompt()
+        store.close()
+
+    asyncio.run(go())
+
+
+def test_the_intel_memory_check_embeds_every_fact_again_for_each_model(tmp_path, monkeypatch, capsys):
+    import json as _json
+    import sys as _sys
+
+    _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import memory_check
+    from amika_brain.ollama import Ollama
+
+    sizes = {"a": 3, "b": 5}
+    monkeypatch.setattr(Ollama, "embed", lambda self, model, texts, keep_alive="30m": [[1.0] * sizes[model] for _ in texts])
+    monkeypatch.setattr(Ollama, "_json", lambda self, *a, **k: {"models": []})
+    monkeypatch.setattr(_sys, "argv", ["memory_check", "--embed", "a,b", "--facts", "60", "--json", str(tmp_path / "o.json")])
+    assert memory_check.main() == 0
+    rows = _json.loads((tmp_path / "o.json").read_text())["rows"]
+    assert [r["how"] for r in rows] == ["words only", "words and a", "words and b"]
+    assert rows[1]["embedded"] == rows[2]["embedded"] > 50  # the second model did not reuse the first one's vectors
+    assert all("error" not in r for r in rows)
+
+
+def test_a_new_job_makes_the_boss_he_named_before_his_old_boss(life):
+    tell(life, "2026-10-20", "I work at Harbor Books. My boss there is Priya.")
+    tell(life, "2026-10-28", "I got the job! I work at Cedar Labs now.")
+    tell(life, "2026-11-02", "My team lead is called Marco.")
+    people = life.people()
+    assert people["priya"] == "old boss" and people["marco"] == "team lead"
+    assert any(f.text == "Priya is his boss." for f in life.history())
+    life.test_clock.set("2026-11-18")
+    assert "Priya is his old boss." in life.recall("Who's my boss at the new job?").facts

@@ -197,6 +197,21 @@ jobs:
           echo "--- llama-server's calls during the first sound check (warm-up, then per Talk: reading ahead if any, the Talk) ---"
           python tools/llama_log.py "$RUNNER_TEMP/ollama-sound.log" | tail -80 || true
           cat "$RUNNER_TEMP"/slots-np*.json 2>/dev/null || true
+      - name: Her life memory on this CPU (recall by words, and by meaning with two small embedding models)
+        if: always()
+        timeout-minutes: 20
+        working-directory: amika-brain
+        run: |
+          # docs/briefs/memory-life.md: one recall's time over 400 made-up facts, words only and with each embedding model
+          # (Ollama's resident memory for it from /api/ps); the iPhone's recall call gives the Bridge 250 ms
+          pkill -x ollama || true; pkill -f llama-server || true
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
+          (OLLAMA_KEEP_ALIVE=30m ollama serve > "$RUNNER_TEMP/ollama-memory.log" 2>&1 &)
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
+          for model in all-minilm nomic-embed-text; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 || echo "::warning::could not pull $model"; done
+          python tools/memory_check.py --embed all-minilm,nomic-embed-text --facts 400 --summary "$GITHUB_STEP_SUMMARY" \
+            --json "$RUNNER_TEMP/memory.json" || echo "not measured: memory check failed"
+          ps -axo rss,command | grep -i -E "[l]lama-server|[o]llama runner" | awk '{printf "%.0f MB  %s %s\n", $1/1024, $2, $3}'
       - name: Numbers and logs
         if: always()
         run: |

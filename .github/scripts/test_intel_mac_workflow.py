@@ -52,3 +52,9 @@ def test_the_look_check_runs_nightly_and_has_a_sparing_workflow_of_its_own():
     body = look.read_text(encoding="utf-8")
     assert "secrets." not in body and "openrouter" not in body.lower() and "requirements-voice.txt" not in body
     assert "OLLAMA_NUM_PARALLEL=1" in body and "OLLAMA_CONTEXT_LENGTH=4096" in body  # as setup-mac.sh on Intel
+
+def test_her_life_memory_is_timed_with_free_local_embedding_models_only():
+    steps = load()["jobs"]["intel-mac"]["steps"]
+    step = [s for s in steps if "memory_check.py" in str(s.get("run", ""))][0]
+    assert step["if"] == "always()" and "--embed all-minilm,nomic-embed-text" in step["run"]
+    assert "for model in all-minilm nomic-embed-text; do ollama pull" in step["run"]

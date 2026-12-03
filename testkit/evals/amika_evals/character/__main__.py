@@ -3,6 +3,7 @@ python -m amika_evals.character merge   --out DIR PART.json...           (the sh
 python -m amika_evals.character noise   --out FILE REPORT.json...        (the same variant, different seeds)
 python -m amika_evals.character compare --before A.json... --after B.json... [--noise FILE] [--out FILE]
 python -m amika_evals.character agree   --labels FILE REPORT.json        (the judge against a person's labels)
+python -m amika_evals.character memory-long --learn off|on --seed N --out DIR   (a month of his life, then 20 questions)
 
 `run` needs Ollama on this machine (127.0.0.1:11434) with her model and the judge's pulled; free local models only.
 """
@@ -154,6 +155,12 @@ def cost(args: argparse.Namespace) -> int:
     return 0
 
 
+def memory_long(args: argparse.Namespace) -> int:
+    from . import memory_long as long_memory
+
+    return long_memory.run(args)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="amika_evals.character")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -199,6 +206,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     p.add_argument("--out", required=True)
     p.set_defaults(func=cost)
+    p = sub.add_parser("memory-long")
+    p.add_argument("--variant", default="shipped")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--learn", choices=("off", "on"), default="off", help="off: his Intel Mac (rules only); on: Apple Silicon")
+    p.add_argument("--model", default=harness.HER_MODEL)
+    p.add_argument("--num-ctx", type=int, default=4096)
+    p.add_argument("--judge-model", default=judging.JUDGE_MODEL)
+    p.add_argument("--no-judge", action="store_true")
+    p.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=memory_long)
     p = sub.add_parser("lines")
     p.add_argument("report")
     p.set_defaults(func=lines)
