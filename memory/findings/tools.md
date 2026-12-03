@@ -38,3 +38,8 @@ Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four du
 Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped with 'You've hit your Fable limit · resets Dec 5, 1am (UTC)' (seen in presence's session events). Work a stopped session had not pushed stays in that session until it can run again (presence lost its whole first pass). On 2026-12-03 02:42 the lead restarted watch-ui-green (new), mac-setup-c, device-day-c, desktop-c, character-c and presence-c on claude-opus-5-5 with handoff --continue. Lesson: workers should push early and often.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-tools-10 save re-renders memory/STATE.md and can drop sections written by others
+The notes tool's save re-renders memory/STATE.md from the current session's view and can drop sections another session wrote, such as the lead's 'Tasks (the agent's own list)' section (14 lines). That went into commit d116187 unnoticed. Before committing memory/ files, check `git diff HEAD~1 HEAD -- memory/STATE.md`. Restore with `git checkout HEAD~1 -- memory/STATE.md` and commit with [skip ci] (done as 625821b). Flagged with cli.mjs flag.
+
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1688 agent","61181598:L1689 agent","61181598:L1690 tool","61181598:L1692 agent","61181598:L1693 agent","61181598:L1694 tool"],"by":["claude-code"]} -->

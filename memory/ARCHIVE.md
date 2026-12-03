@@ -218,3 +218,10 @@ ci.yml has concurrency: group: ci-${{ github.ref }} (unverified) with cancel-in-
 **Retired 2026-12-03:** merged into F-ci-11
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L1365 tool","61181598:L1367 agent"],"by":["claude-code"]} -->
+
+## F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
+Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python -m pytest`, which failed with `No module named pytest`. Worked: `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt`, after which tests/test_setup_mac_sh.py ran. The same venv had earlier failed with `ModuleNotFoundError: No module named 'cryptography'` (see F-tests-01).
+
+**Retired 2026-12-03:** merged into F-tests-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code"]} -->
