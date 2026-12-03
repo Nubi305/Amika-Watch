@@ -232,7 +232,7 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code","person"]} -->
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"],"by":["claude-code","person"]} -->
 
 ## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
 Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed. Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s, and mail sorting and journal read in 12.38 / 7.62 s; llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model; the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. The Bridge's calls on her model did not make her re-read her persona (the check ran Talk, mail sorting, Talk, journal, Talk), so the fix is a server setting, not code; her persona (65 s to read) was never read again. Rejected: two slots (737 MB more memory, no gain in one run).
@@ -248,29 +248,16 @@ Why: the lead asked, quoted: "Make it take the same verdict --check prints: way 
 
 <!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L504 tool","bc738fe8:L519 agent","bc738fe8:L543 agent","bc738fe8:L553 agent","bc738fe8:L558 agent"],"by":["claude-code"]} -->
 
-## D-049 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
-head.max_turn_deg in (0, 8], absent = 1.8, written by art/alive.py group (--max-turn-deg). HeadMotion.turnLimit scales the whole turn (listening tilt, sway, speech, nod) by limit/8 and clamps it, so it keeps its character; the shifts (x 3%, y 2.5%, nod dip) are not scaled, or the nod would be under a pixel on a Watch. The drawn face keeps 8. AliveSpritePlayer sets the limit from AliveManifest.headTurnLimit. Rejected: scaling the shifts too. Also: long hair below the head cut goes into hair_band_1..6 groups (follow 0.8/0.6/0.4/0.2 for four), cut from --hair-mask; base is kept because an app from before groups requires it (it would show the drawn face).
-Why: The lead: cap the head's turn at 1.8 degrees on all targets, as a manifest value; long hair showed a smear when the head
-
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
-
-## D-050 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
-Decision: when his message ends, the device that will speak her reply plays one short acknowledgment in her voice ("Mm.", "Hmm.", "Okay.", "Let me think.", or a breath) and her face nods. AmikaCore Presence.choose decides; a clip is never an answer. No clip on a crisis, in quiet hours, Haptics Only, on the other device, on a stop, on a Look, on the first turn with a Bridge, when Always Listening is on the other device, or when she has been fast. The Bridge serves the clips (GET /presence/clips, GET /presence/clip/{id}); source order is the PRESENCE_DIR file, then premade_lines, then TTS. The Settings switch (presence_enabled) is on by default.
-Why: on an Intel Mac her first words take about 8 s (runner numbers, not the user's Mac); eight silent seconds do not feel like someone is there.
-
-<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"]} -->
-<!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L504 tool","bc738fe8:L519 agent","bc738fe8:L543 agent","bc738fe8:L553 agent","bc738fe8:L558 agent"],"by":["claude-code","person"]} -->
-
 ## D-049 art-proof: rerun at the current head after the iPhone build failure
 Decision: cancel run 47010327710 (549b3ee, stage=both) and dispatch art-proof.yml at 06055dc with stage=both.
 Why: the run stopped at the iPhone build (`'rolePlayTurns' is inaccessible due to 'internal' protection level`), the lead's fix 76682f6 was not in 549b3ee, and the run was still queued for Mac runners.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1370 tool","e2f266b5:L1386 agent","e2f266b5:L1387 tool","e2f266b5:L1394 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
 ## D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
 Decision: .github/workflows/art-proof.yml starts evening.py pair-refresh in the background, which makes a new pairing code every 90 s into /tmp/amika-evening until the UI test writes /tmp/amika-evening/stop. FirstEveningUITests reads the newest code. Why: the pairing code expires after 5 minutes, and in run 47012074203 the UI test started 7 minutes after the code was read, so the app reported it as used or expired.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1699 agent","e2f266b5:L1566 tool","e2f266b5:L1584 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"],"by":["claude-code","person"]} -->
 
 ## D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
 Decision: art-proof stage 2 runs Ollama on 11435 and ollama_tap.py on 11434, a pass-through that writes one line per model call: caller, options sent (model, context size, threads, keep_alive) and Ollama's own timings (prompt tokens read, read seconds, load seconds, reply tokens, total). It never logs message text. Why: the lead asked for her brain's timing per Talk and the tier it picked; amika-brain/amika_brain/brain.py:325 calls mind.stream without stats, so the brain logs no per-Talk counts. Rejected: changing amika-brain's logging, which is another session's code.
@@ -372,3 +359,17 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent","984b05f9:L4082 agent","984b05f9:L4086 agent","984b05f9:L4115 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+
+## D-066 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
+head.max_turn_deg in (0, 8], absent = 1.8, written by art/alive.py group (--max-turn-deg). HeadMotion.turnLimit scales the whole turn (listening tilt, sway, speech, nod) by limit/8 and clamps it, so it keeps its character; the shifts (x 3%, y 2.5%, nod dip) are not scaled, or the nod would be under a pixel on a Watch. The drawn face keeps 8. AliveSpritePlayer sets the limit from AliveManifest.headTurnLimit. Rejected: scaling the shifts too. Also: long hair below the head cut goes into hair_band_1..6 groups (follow 0.8/0.6/0.4/0.2 for four), cut from --hair-mask; base is kept because an app from before groups requires it (it would show the drawn face).
+Why: The lead: cap the head's turn at 1.8 degrees on all targets, as a manifest value; long hair showed a smear when the head
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-067 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
+Decision: when his message ends, the device that will speak her reply plays one short acknowledgment in her voice ("Mm.", "Hmm.", "Okay.", "Let me think.", or a breath) and her face nods. AmikaCore Presence.choose decides; a clip is never an answer. No clip on a crisis, in quiet hours, Haptics Only, on the other device, on a stop, on a Look, on the first turn with a Bridge, when Always Listening is on the other device, or when she has been fast. The Bridge serves the clips (GET /presence/clips, GET /presence/clip/{id}); source order is the PRESENCE_DIR file, then premade_lines, then TTS. The Settings switch (presence_enabled) is on by default.
+Why: on an Intel Mac her first words take about 8 s (runner numbers, not the user's Mac); eight silent seconds do not feel like someone is there.
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L504 tool","bc738fe8:L519 agent","bc738fe8:L543 agent","bc738fe8:L553 agent","bc738fe8:L558 agent"]} -->

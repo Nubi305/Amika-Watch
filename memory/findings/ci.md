@@ -50,25 +50,19 @@ The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.y
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
-## F-ci-12 Push runs skip the macOS jobs; dispatch the workflow to run them
-On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad and wc-pair jobs are skipped; push run 47025592574 on 012d736 ran only install-lint, changes, bridge and latency (all green). To run the macOS jobs on a branch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-presence-c (run 47027933453 started on 2167990).
-
-<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code","person"]} -->
-
-## F-ci-13 Presence CI: two more Xcode-only errors, a Swift 6 'sending' error and a key path on a main-actor property
-Run 47027933453 on 2167990 failed in the apple, wc-pair and apple-watch jobs with `Shared/PresencePlayer.swift:69:32: error: sending 'player' risks causing data races`: the AVAudioPlayer delegate passed the player into a @MainActor Task. Fixed in d8e2fc1 by comparing ObjectIdentifier(player) inside the Task. Run 47035800550 (d8e2fc1) then failed the apple job at `AmikaPhoneUITests/FirstEveningUITests.swift:59:66: error: cannot form key path to main actor-isolated property 'label'`; the lead's branch already had `map { $0.label }` at that line, and the merge 54662bc brought it in. No Linux check for these two shapes was added in this session.
-
-<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L740 tool","fc17cccc:L744 agent","fc17cccc:L761 agent","fc17cccc:L790 tool","fc17cccc:L804 tool","fc17cccc:L806 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
-
 ## F-ci-12 A push cancels the dispatched CI run on the same branch
 ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: true (.github/workflows/ci.yml lines 12-14, checked 2026-12-03). A push to a branch cancels the run still going there, including a run started by workflow_dispatch: pushing cc73250 cancelled dispatched run 47005966724 before its apple job began (it ended cancelled). Dispatch again after the last push, and wait for that run.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
+
+## F-ci-13 Presence CI: two more Xcode-only errors, a Swift 6 'sending' error and a key path on a main-actor property
+Run 47027933453 on 2167990 failed in the apple, wc-pair and apple-watch jobs with `Shared/PresencePlayer.swift:69:32: error: sending 'player' risks causing data races`: the AVAudioPlayer delegate passed the player into a @MainActor Task. Fixed in d8e2fc1 by comparing ObjectIdentifier(player) inside the Task. Run 47035800550 (d8e2fc1) then failed the apple job at `AmikaPhoneUITests/FirstEveningUITests.swift:59:66: error: cannot form key path to main actor-isolated property 'label'`; the lead's branch already had `map { $0.label }` at that line, and the merge 54662bc brought it in. No Linux check for these two shapes was added in this session.
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L740 tool","fc17cccc:L744 agent","fc17cccc:L761 agent","fc17cccc:L790 tool","fc17cccc:L804 tool","fc17cccc:L806 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L740 tool","fc17cccc:L744 agent","fc17cccc:L761 agent","fc17cccc:L790 tool","fc17cccc:L804 tool","fc17cccc:L806 agent"],"by":["claude-code","person"]} -->
 
 ## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
 In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.
@@ -98,3 +92,10 @@ In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
+
+## F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
+On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad and wc-pair jobs are skipped; push run 47025592574 on 012d736 ran only install-lint, changes, bridge and latency (all green). To run the macOS jobs on a branch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-presence-c (run 47027933453 started on 2167990).
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"]} -->

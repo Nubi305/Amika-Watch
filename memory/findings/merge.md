@@ -19,19 +19,20 @@ Streaming and crisis care each passed their own tests. Merged (2026-12-02), the 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"by":["claude-code","person"]} -->
 
-## F-merge-05 Merging the lead into a branch with memory/ edits: conflict markers stripped, both sides kept
-`git merge --no-edit origin/claude/epic-brown-wgr4lg` on claude/v15-presence-c (2026-12-03) conflicted in eight memory/ files: STATE.md, decisions.md, findings/art.md, build.md, ci.md, features.md, tools.md and voice.md. Memory/ was committed first (as F-merge-03 says), and the merge still conflicted. What worked: a script removed the lines starting with the conflict markers from each file, keeping both sides; git add, then commit gave 54662bc, and a grep found no markers left. Whether any entry was lost was not checked; compare the Done lines of memory/STATE.md after such a merge.
-
-<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L776 tool","fc17cccc:L779 agent","fc17cccc:L808 tool","fc17cccc:L811 agent","fc17cccc:L815 agent","fc17cccc:L816 tool"],"by":["claude-code"]} -->
 ## F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
 The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-039, D-040, D-042 and D-048 to D-051. They remain in memory/.field.jsonl and memory/.librarian/librarian.db. The ids collide with the lead's D-043, D-046 and D-047, and each re-render keeps one side. Not re-added by hand; flagged with `node .context-librarian/cli.mjs flag`.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L2076 agent","e2f266b5:L2082 tool","e2f266b5:L2086 agent"],"by":["claude-code"]} -->
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"by":["person","claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2076 agent","e2f266b5:L2082 tool","e2f266b5:L2086 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L776 tool","fc17cccc:L779 agent","fc17cccc:L808 tool","fc17cccc:L811 agent","fc17cccc:L815 agent","fc17cccc:L816 tool"],"by":["claude-code","person"]} -->
 
 ## F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
 Taking the lead's memory/STATE.md during the merge dropped 8 done lines from this branch's memory/STATE.md (e.g. the honesty and persona shipped lines). Restored from the pre-merge version and pushed as 4bd35d2 [skip ci]. After any memory/ merge, check the Done (recent) section.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L766 agent","15d24ad3:L768 tool","15d24ad3:L772 agent","15d24ad3:L780 agent"],"by":["claude-code"]} -->
+
+## F-merge-07 Merging the lead into a branch with memory/ edits: conflict markers stripped, both sides kept
+`git merge --no-edit origin/claude/epic-brown-wgr4lg` on claude/v15-presence-c (2026-12-03) conflicted in eight memory/ files: STATE.md, decisions.md, findings/art.md, build.md, ci.md, features.md, tools.md and voice.md. Memory/ was committed first (as F-merge-03 says), and the merge still conflicted. What worked: a script removed the lines starting with the conflict markers from each file, keeping both sides; git add, then commit gave 54662bc, and a grep found no markers left. Whether any entry was lost was not checked; compare the Done lines of memory/STATE.md after such a merge.
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L776 tool","fc17cccc:L779 agent","fc17cccc:L808 tool","fc17cccc:L811 agent","fc17cccc:L815 agent","fc17cccc:L816 tool"]} -->

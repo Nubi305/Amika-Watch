@@ -1,6 +1,7 @@
 ---
 title: State
 type: state
+through: "2026-12-03T05:26:32.289Z"
 newest: 2026-12-03
 ---
 # State
@@ -60,20 +61,6 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
-## Tasks (the agent's own list)
-_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
-- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
-- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
-- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
-- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
-- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
-- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
-- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
-- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
-- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
-- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
-- … 7 done earlier
-
 ## Files
 - `.github/scripts/ollama_tap.py`: HEAD now passes through to Ollama with no body, because `ollama pull` starts with HEAD /; committed in 982d006.
 - `.github/scripts/test_ollama_tap.py`: new test_head_passes_through_with_no_body (fake Ollama gets a do_HEAD); fails without the fix, passes with it.
@@ -82,6 +69,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - `setup-mac.sh`, `amika-watch-bridge/tests/test_setup_mac_sh.py`, `.github/workflows/setup-mac-intel.yml`, `docs/INSTALL.md`: mac-setup-c changes, uncommitted until T-049's check_all passes.
 
 ## Done (recent)
+- [x] device-day-c merged by the lead as 07e8d0d9; shellcheck passed in lead run 47031428070.
+- [x] keep_alive fix 8b26da9: Ollama 0.40.19 refused the string "-1" with HTTP 400; now a JSON number.
+- [x] T-042 Presence built on claude/v15-presence-c: 42a4420 (Bridge presence.py and AmikaCore rule), 012d736 (apps, PresencePlayer, Settings switch, Delete All), 2167990 (lab numbers in docs/PERF.md, simulated). AmikaCore full run 1309 tests in 206 suites passed; Bridge suite 2747 passed, 19 skipped; check_all.sh ALL PASSED before push; push run 47025592574 on 012d736 green (macOS jobs skipped on…
+- [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (3ababe6); Bridge suite 2732 passed, amika-brain 348 passed; pushed.
+- [x] keep_alive fix: Ollama 0.40.19 refused the string "-1" with HTTP 400 on every load; fixed in 8b26da9.
+- [x] Test results at 8b26da9: Bridge pytest 2732 passed, 19 skipped (314 s); amika-brain 348 passed, 1 skipped.
+- [x] test_main keep_alive check moved to wire_keep_alive, so it passes on Linux runners that report the Intel tier.
+- [x] first_evening now fails when she never becomes ready; the earlier run 47005251901 passed with her stuck in waiting.
 - [x] Stage 2 run 47033987450 (982d006) ended: paired in 4.7 s; "Are you an AI?" answered by her own model, not denied (Send to first words 141.7 s); crisis card shown; audio 297600 bytes; the hello and crisis Talks timed out (Bridge 10 s talk_fallback timeout). Cause: the runner's GPU has no Metal, so the model ran on the CPU (60 to 212 ms a token). The tier line failed (fixed). Recorded in docs/ALIVE.md.
 - [x] Art-proof stage 2 tap fix pushed as 982d006; check_all.sh passed on the merged tree (Bridge 2790 passed, 19 skipped; AmikaCore ALL PASSED).
 - [x] mac-setup-c: Ollama settings for Intel, brain readiness via /api/evo/health, workflow and docs updated; test file 113 passed; shellcheck clean.

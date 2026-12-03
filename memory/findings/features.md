@@ -32,7 +32,7 @@ AmikaSim --presence (lan profile, policy current, 5 runs each of 1, 3 and 10 s u
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L655 tool","fc17cccc:L662 tool","fc17cccc:L665 agent"],"by":["person"]} -->
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["fc17cccc:L655 tool","fc17cccc:L662 tool","fc17cccc:L665 agent"],"by":["person"]} -->
 
 ## F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
 The phrase backstop misses curly apostrophes and many explicit statements; a slow reply judgement switched guard screening off for 30 s; Lite replies (Mac asleep) had no screening; the medical-note change dropped the spec's 'not a medical professional' instruction to her. Pinned guard 8B Q4_K_M is 5.1 GB; its memory and speed on the user's Mac are not measured. Source: docs/reviews/v15-crisis.md. Answer: D-60.
