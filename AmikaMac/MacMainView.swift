@@ -117,9 +117,10 @@ struct MacHomeView: View {
                             .amikaFont(AmikaType.phoneCallout)
                             .foregroundStyle(Color(palette.textSecondary))
                     }
+                    // Primary text: in secondary grey at caption size it failed the audit's contrast (run 47036877480).
                     Text(model.hotkeyMessage)
                         .amikaFont(AmikaType.phoneCaption)
-                        .foregroundStyle(Color(palette.textSecondary))
+                        .foregroundStyle(Color(palette.text))
                     HStack(spacing: AmikaSpacing.s) {
                         MacTalkButton(model: model)
                         if model.phase == .talking {
@@ -139,7 +140,9 @@ struct MacHomeView: View {
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(spacing: AmikaSpacing.s) {
+                    // Not lazy: at most 200 lines (MacModel), and a LazyVStack's rows were reported as children their
+                    // parent does not list ("Parent/Child mismatch", every Home audit in Mac UI run 47036877480).
+                    VStack(spacing: AmikaSpacing.s) {
                         if model.chat.isEmpty {
                             EmptyState(symbol: "bubble.left.and.bubble.right", title: MacText.chatEmpty, message: MacText.comingLater)
                         }
@@ -157,6 +160,7 @@ struct MacHomeView: View {
                     }
                     .padding(AmikaSpacing.l)
                 }
+                .accessibilityLabel("Conversation")
                 .onChange(of: model.chat.last?.id) { _, last in
                     if let last { proxy.scrollTo(last, anchor: .bottom) }
                 }
