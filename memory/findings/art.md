@@ -14,3 +14,9 @@ art/alive.py counted only alpha 255 as solid, so on a real matte (max 254) no pa
 Why: The lead's run on the private pack: every patch was dropped and art/alive.py group still exited 0
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
+On real art (long hair over bare shoulders), 4 hair bands with a fill under them showed a jagged dark line along the shoulder at +-1.8 and +-3 degrees: the fill does not redraw the shoulder's outline. A head mask fading out over about 110 px above its cut, without bands, looked cleaner, and the lead uses that. Now the body keeps the picture under the bands (where solid), so a band moves over a copy of itself; on the stand-in the band drifts off its copy by up to 11.6 px at 1.8 degrees (34 px at 5), phone 1024 px, and no outline shows. Bands are off by default (--hair-bands N is needed with --hair-mask) and the tool says to check them on the art.
+Why: The lead's run on the real art with 49da45b
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

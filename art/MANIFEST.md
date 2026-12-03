@@ -116,11 +116,16 @@ Drawn in place with no movement, the groups give `base` back to within 2 levels 
 (`solidified_levels`, at most 5), and measures `rest_error` against the base so made solid.
 
 Long hair that hangs across the head cut (over the shoulders) would show a step there when her head moves. With
-a hair mask the tool cuts what of it hangs below the cut into bands, each 0.12 face heights tall and feathered
-into the next over half of that, that follow the head less the further down they hang; hair further down stays
-with the body. On the synthetic long-hair test (phone, 1024 px, the head turned 5 degrees) the largest jump in
-the hair's movement over 8 rows was 39 px at the cut without bands and 6.4 px with four (`art/test_groups.py`,
-measured on rendered frames; not measured on real art).
+a hair mask and `--hair-bands N` the tool cuts what of it hangs below the cut into bands, each 0.12 face heights
+tall and feathered into the next over half of that, that follow the head less the further down they hang; hair
+further down stays with the body. Under the bands the body keeps the picture itself (where it is solid), not a
+fill: a band moves over a copy of itself. On the synthetic long-hair test (phone, 1024 px, `art/test_groups.py`,
+measured on rendered frames) the largest jump in the hair's movement over 8 rows at 5 degrees was 39 px at the cut
+without bands and 6.4 px with four; the band drifts off its copy by up to 11.6 px at 1.8 degrees (34 px at 5),
+and no outline from under the hair shows. Bands are off by default: on real art (the lead, 2026-12-03, an earlier
+version that filled under the bands) hair over bare skin showed a dark line along the shoulder, and a head mask
+that fades out over a long distance above its cut looked cleaner. Check bands turned on the art before keeping
+them.
 
 Making them (CPU only, numpy and Pillow): `art/alive.py export(..., groups=GroupMasks(...))`, or on a set that is
 already exported:
@@ -137,7 +142,7 @@ of the portrait's size: white (or, if it has transparency, opaque) is the layer.
 everything drawn above the neck line under the face box; hair hanging below that line then stays with the
 shoulders. With no `--portrait` the head layers end at the canvas, and a head whose hair touches the canvas edge
 shows that edge as a straight cut when it moves (the command says so). `--hair-mask` is the long hair (bands:
-`--hair-bands`, 0 to 6, default 4); `--max-turn-deg` is written as `head.max_turn_deg` (default 1.8). It prints,
+`--hair-bands`, 1 to 6, needed with it; 4 is a start); `--max-turn-deg` is written as `head.max_turn_deg` (default 1.8). It prints,
 per target, `rest_error`, `solidified_levels`, `dropped_patch_pixels` and `dropped_share` (patch pixels that lay
 off the solid head and were dropped; none is the aim), `lost_states` (patches dropped whole), the margin and the
 bytes before and after. It exits 1 if a target is more than 2 levels off its base, if `eyes.closed` or `mouth.a`

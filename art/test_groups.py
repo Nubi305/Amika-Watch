@@ -489,9 +489,23 @@ def _strands(size=600):
             & (yy > 140 * s) & (yy < 392 * s)).astype(np.float64)
 
 
-def _long_hair_set():
-    """The synthetic set with textured long hair crossing the head cut (and the shoulders)."""
+OUTLINE = (60, 20, 30)
+
+
+def _long_hair_set(bare=False):
+    """The synthetic set with textured long hair crossing the head cut (and the shoulders). bare: the shoulders
+    are skin with a dark outline, and the outline runs on under the hair, across the bands."""
     a = _alive_set()
+    if bare:
+        s = 600 / 400
+        base = a.base.copy()
+        shoulders = (np.abs(base[:, :, :3].astype(int) - (90, 110, 170)).max(axis=2) <= 6) & (base[:, :, 3] == 255)
+        free = shoulders | (base[:, :, 3] == 0)              # not the face, not the hair
+        outer = alive.ellipse_mask((600, 600), [Ellipse(200 * s, 340 * s, 152 * s, 72 * s)], 1e-6) > 0.5
+        inner = alive.ellipse_mask((600, 600), [Ellipse(200 * s, 340 * s, 149 * s, 69 * s)], 1e-6) > 0.5
+        base[free & outer & ~inner] = (*OUTLINE, 255)
+        base[free & inner] = (*SKIN, 255)
+        a.base = base
     strands = _strands()[..., None]
     rng = np.random.default_rng(7)
     tex = np.array(Image.fromarray(rng.integers(0, 256, (600, 600), dtype=np.uint8)).resize((600, 600)))
@@ -578,7 +592,9 @@ def long_hair(tmp_path_factory):
     a = _long_hair_set()
     t = {"phone": 1024}
     alive.export(a, root / "none", t, groups=GroupMasks(_head_mask()))
-    alive.export(a, root / "bands", t, groups=GroupMasks(_head_mask(), hair=_strands()))
+    alive.export(a, root / "bands", t, groups=GroupMasks(_head_mask(), hair=_strands()), hair_bands=4)
+    alive.export(_long_hair_set(bare=True), root / "bare", t, groups=GroupMasks(_head_mask(), hair=_strands()),
+                 hair_bands=4)
     return root
 
 
@@ -600,3 +616,70 @@ def test_hair_bands_make_the_jump_across_the_cut_smaller(long_hair):
     print(f"jumps over 8 rows at +-5 deg on phone (1024 px), top to bottom: no bands {without} px, 4 bands {banded} px")
     assert max(without) > 20                                        # one hard step at the head cut
     assert len(banded) >= 4 and max(banded) < 0.25 * max(without)   # a step at each boundary, each a fifth or so
+
+
+
+def _left_strand(folder):
+    """The left strand on this target: its centre column, half width and the rows it hangs over, px."""
+    side = json.loads((folder / "manifest.json").read_text())["canvas"]["width"]
+    crop_box = alive.portrait_box(_alive_set().face)
+    k = side / crop_box.w
+    return (97.5 * 1.5 - crop_box.x) * k, 15.5 * 1.5 * k, k
+
+
+def test_under_the_bands_the_body_keeps_the_hair_and_no_outline_shows(long_hair):
+    """The lead's finding on real art: hair over bare shoulders showed a jagged dark line when the head turned (the
+    fill under the bands did not redraw the shoulder's outline). The body now keeps the picture under the bands."""
+    folder = long_hair / "bare" / "phone"
+    m = json.loads((folder / "manifest.json").read_text())
+    assert [e["name"] for e in m["groups"]][1:5] == ["hair_band_4", "hair_band_3", "hair_band_2", "hair_band_1"]
+    base = alive.load_rgba(folder / "base.png")
+    rest = alive.render_groups(folder)
+    assert alive.visible_difference(rest, _solid(base)) <= alive.GROUP_REST_LEVELS
+    body = alive.load_rgba(folder / "body.png")
+    cx, half, k = _left_strand(folder)
+    strand = (slice(round((380 - 120) * k), 1010), slice(round(cx - half + 2), round(cx + half - 2)))
+    head = next(e for e in m["groups"] if e["name"] == "head")
+    head = alive._canvas(alive.Patch(alive.load_rgba(folder / head["file"]), head["x"], head["y"]), base.shape[:2])
+    # below the head's solid part the body keeps the hair itself, not a fill
+    keep = (base[strand][:, :, 3] == 255) & (head[strand][:, :, 3] < 255)
+    assert keep.mean() > 0.8 and np.array_equal(body[strand][keep], base[strand][keep])
+    for degrees in (1.8, -1.8, 5.0, -5.0):
+        moved = alive.render_groups(folder, head=(degrees, 0.0, 0.0))[strand].astype(int)
+        dark = (np.abs(moved[:, :, :3] - OUTLINE).max(axis=2) <= 30).sum()
+        assert dark == 0, f"{dark} outline pixels show through the hair at {degrees} degrees"
+
+
+def test_the_doubling_under_a_band_is_a_few_pixels(long_hair):
+    """A band moves over a copy of itself: how far apart they get is the band's own movement, measured on the
+    rendered strand over the bands' rows. It grows with the turn and with the distance from the neck."""
+    folder = long_hair / "bare" / "phone"
+    cx, half, k = _left_strand(folder)
+    cut = round((375 - 120) * k)           # the head cut at the strand, in this canvas (below_the_cut on the stand-in)
+    rest = alive.render_groups(folder)
+    out = {}
+    for degrees in (1.8, 5.0):
+        worst = 0.0
+        for sign in (1, -1):
+            d = block_motion(rest, alive.render_groups(folder, head=(sign * degrees, 0.0, 0.0)),
+                             round(cx - 8 * k), round(cx + 8 * k), cut + 20, 1000, reach=(round(10 * k), round(20 * k)))
+            worst = max(worst, float(np.hypot(*d.T).max()))
+        out[degrees] = round(worst, 1)
+    print(f"doubling under the bands, phone (1024 px): at 1.8 deg {out[1.8]} px, at 5 deg {out[5.0]} px")
+    assert out[1.8] < 0.45 * out[5.0] + 1          # in proportion to the turn: the 1.8 degree cap keeps it small
+
+
+def test_hair_bands_are_asked_for_and_the_tool_says_to_check_them(tmp_path, capsys):
+    a = _long_hair_set()
+    alive.export(a, tmp_path / "set", {"watch-40": 240})
+    face = _write_inputs(tmp_path, a)
+    Image.fromarray((np.dstack([_strands()] * 3) * 255).astype(np.uint8), "RGB").save(tmp_path / "hair.png")
+    args = ["group", str(tmp_path / "set"), "--face", face, "--portrait", str(tmp_path / "portrait.png"),
+            "--head-mask", str(tmp_path / "head.png"), "--hair-mask", str(tmp_path / "hair.png")]
+    assert alive.main(args) == 2                              # a hair mask alone: no bands by default
+    assert "--hair-bands" in capsys.readouterr().err
+    assert alive.main(args + ["--hair-bands", "4"]) == 0
+    out = capsys.readouterr()
+    assert "check them turned" in out.err
+    assert json.loads(out.out)[str(tmp_path / "set")]["watch-40"]["groups"][1:5] == [
+        "hair_band_4", "hair_band_3", "hair_band_2", "hair_band_1"]

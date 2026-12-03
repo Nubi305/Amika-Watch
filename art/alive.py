@@ -782,7 +782,7 @@ def _face_on_target(face: Box, crop_box: Box, side: int) -> Box:
 
 def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
            quantize_watch: bool = False, watch_sequences: bool = False,
-           groups: "GroupMasks | None" = None) -> dict[str, dict]:
+           groups: "GroupMasks | None" = None, hair_bands: int = 0) -> dict[str, dict]:
     """Write one folder per target: manifest.json, base.png and the patches.
     Sequences go to the iPhone only unless `watch_sequences` (on the Watch the
     runtime breathes and sways the whole drawing; frames cost too many bytes).
@@ -843,7 +843,7 @@ def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
         if groups is not None:
             margin = group_margin(side)
             write_groups(tdir, m, _masks_on_target(groups, crop_box, side, margin), q,
-                         extended_canvas(alive.base, crop_box, side, base_t, margin))
+                         extended_canvas(alive.base, crop_box, side, base_t, margin), hair_bands)
         manifests[target] = m
     return manifests
 
@@ -860,7 +860,8 @@ HAIR_BANDS_MAX = 6
 HAIR_BAND_NAMES = tuple(f"hair_band_{i}" for i in range(1, HAIR_BANDS_MAX + 1))
 GROUP_ORDER = ("body", *reversed(HAIR_BAND_NAMES), "back_hair", "head", "front_hair")
 GROUP_FOLLOW = {"body": 0.0, "back_hair": 0.7, "head": 1.0, "front_hair": 1.15}   # share of the head's movement
-HAIR_BANDS = 4                 # default number of hair bands (with a hair mask)
+HAIR_BANDS = 0                 # default number of hair bands: none unless asked (they need checking on the art)
+HAIR_BANDS_SUGGESTED = 4       # what --hair-bands suggests: follow 0.8, 0.6, 0.4, 0.2
 HAIR_BAND_STEP = 0.12          # each band's height below the head cut, in face heights
 SOLID_ALPHA = 250              # alpha at or above this is solid: a real soft matte tops out at 254, not 255
 BAND_CAP = 0.97                # the cut's soft band never makes the layer solid outside its mask (247 < SOLID_ALPHA)
@@ -1098,12 +1099,19 @@ def cut_hair_bands(rest: np.ndarray, hair: np.ndarray, head: np.ndarray, face: B
     each HAIR_BAND_STEP face heights tall and feathered into the next over half
     of that, so that the hair bends gradually when the head moves (each band takes
     less of the head's movement, hair_band_follow). Hair further down stays with
-    the body, feathered into the last band. Returns ({name: layer}, rest) with the
-    bands, drawn lowest first, over rest == the given rest."""
+    the body, feathered into the last band. Under a band the body keeps the
+    picture where it is solid (not a fill): a band then moves over a copy of
+    itself, a few px of soft doubling instead of a hole or a fill's edge (a fill
+    does not redraw what lies under the hair, such as a shoulder's outline).
+    Returns ({name: layer}, rest) with the bands, drawn lowest first, over
+    rest == the given rest."""
     step = HAIR_BAND_STEP * face.h
     d = below_the_cut(head)
     below = np.clip(hair * (1 - np.clip(head, 0, 1)), 0, 1)
-    layer, rest = cut_layer(rest, below * _smooth_below(d, n * step, step / 2), 0)
+    layer, cut = cut_layer(rest, below * _smooth_below(d, n * step, step / 2), 0, fill=False)
+    solid = rest[:, :, 3] == 255
+    cut[solid] = rest[solid]
+    rest = cut
     bands = {}
     for i in range(1, n + 1):
         m = _smooth_below(d, i * step, step / 2) if i < n else np.ones_like(d)
@@ -1622,10 +1630,15 @@ def _group_command(args) -> int:
         problems.append(f"--max-turn-deg must be in (0, {MAX_TURN_LIMIT:g}]")
     if not 0 <= args.hair_bands <= HAIR_BANDS_MAX:
         problems.append(f"--hair-bands must be 0 to {HAIR_BANDS_MAX}")
+    if args.hair_mask is not None and args.hair_bands == 0:
+        problems.append(f"--hair-mask needs --hair-bands N (1 to {HAIR_BANDS_MAX}; {HAIR_BANDS_SUGGESTED} is a start)")
     for msg in problems:
         print(f"error: {msg}", file=sys.stderr)
     if problems:
         return 2
+    if args.hair_mask is not None:
+        print("note: hair bands move over a copy of the hair left in the body; check them turned against what lies "
+              "under the hair (skin, an outline) before you keep them", file=sys.stderr)
     bad = 0
     report = {}
     for d in args.sets:
@@ -1674,7 +1687,7 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--hair-mask", type=Path, help="optional: long hair; what of it hangs below the head cut is "
                    "cut into --hair-bands bands that follow the head less the further down they hang")
     g.add_argument("--hair-bands", type=int, default=HAIR_BANDS, help=f"bands of long hair (0 to {HAIR_BANDS_MAX}, "
-                   f"default {HAIR_BANDS}: follow 0.8, 0.6, 0.4, 0.2)")
+                   f"default {HAIR_BANDS}; {HAIR_BANDS_SUGGESTED} gives follow 0.8, 0.6, 0.4, 0.2). Check them on the art")
     g.add_argument("--max-turn-deg", type=float, default=MAX_TURN_DEG, help="head.max_turn_deg: the most her head "
                    f"turns, all movements together (default {MAX_TURN_DEG}, at most {MAX_TURN_LIMIT:g})")
     g.add_argument("--pivot", help="the neck x,y in the portrait's px (default: under the chin, from the face box)")

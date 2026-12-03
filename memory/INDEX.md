@@ -9,6 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead (finding, lipsync, 2026-12-03)
+- F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them (finding, art, 2026-12-03)
 - F-art-02 A real soft matte tops out at alpha 254: solid means >= 250 (finding, art, 2026-12-03)
 - D-028 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled (decision, 2026-12-03)
 - D-027 Grouped art: body/head/hair groups added to amika-alive/1, base kept (decision, 2026-12-03)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-02)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
-- F-mac-02 The user's iPhone and Watch are on 26.1 (finding, mac, 2026-12-02)
 
 ## Every entry
 
@@ -59,9 +59,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
   - D-027 Grouped art: body/head/hair groups added to amika-alive/1, base kept
   - D-028 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
-- `findings/art.md`: 2 findings
+- `findings/art.md`: 3 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-02 A real soft matte tops out at alpha 254: solid means >= 250
+  - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
 - `findings/audio.md`: 1 finding
   - F-audio-01 D-47 upload rate travels in audio_format
 - `findings/ci.md`: 1 finding
