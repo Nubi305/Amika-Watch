@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 42 decisions
+- `decisions.md`: 43 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -78,6 +78,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-048 Streaming UI test waits up to 60 s for the whole reply, with a fresh match each time
   - D-049 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
   - D-050 Watch UI merge: ScreensUITests uses the lead's version with CrownScroll for every scroll
+  - D-051 Streaming hang: a main-thread watchdog for UI-test builds instead of a longer timeout
 - `findings/apps.md`: 9 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -101,7 +102,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
-- `findings/ci.md`: 8 findings
+- `findings/ci.md`: 9 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -110,6 +111,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-09 CI does not always start on push: dispatch ci.yml instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
+  - F-ci-13 A push to a branch cancels the run already going on it
 - `findings/features.md`: 5 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts

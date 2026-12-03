@@ -48,3 +48,8 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md), so some pushes start
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## F-ci-13 A push to a branch cancels the run already going on it
+Pushing claude/v15-watch-ui-green at 6d4d166 while run 47045202376 was still running cancelled that run's last job, `apple` (iPhone), with conclusion `cancelled`. Its apple-watch job had already finished. The push run 47060999515 skipped apple-watch, so ci.yml was dispatched by hand (run 47061241966) to run the Watch UI job. Check that a run is finished before pushing (the watch-ui-green brief says the same).
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L852 tool","e3d8b360:L854 tool","e3d8b360:L856 agent","e3d8b360:L857 agent"],"by":["claude-code"]} -->

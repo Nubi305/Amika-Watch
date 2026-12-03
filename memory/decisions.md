@@ -249,3 +249,10 @@ Why: the lead's run 47031428070 (07e8d0d9, without this branch) passed ScreensUI
 Why: watch-screens had already fixed the same three spots in the Screens test on the lead's branch, so their version was taken rather than redoing the fix; the merged reach(), Sam Ortiz's row and the "About > Version" row then all use the shared CrownScroll helper, which takes small Digital Crown steps with a check after each step.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L547 agent","e3d8b360:L550 agent","e3d8b360:L576 agent","e3d8b360:L578 agent","e3d8b360:L607 tool"],"by":["claude-code"]} -->
+
+## D-051 Streaming hang: a main-thread watchdog for UI-test builds instead of a longer timeout
+Decision: when the Streaming UI test hung a second time, the agent added MainStallWatch (AmikaWatch/Interaction/MainStallWatch.swift, commit 6d4d166): UI-test builds only (DEBUG and the `-AmikaStallWatch` launch argument). It logs a WATCH-STALL line when the main thread has not answered for over 1 s, with the face state, talk state case, stream state and animation intervals. Rejected: raising the test's timeout. Why: the lead said, 'If it comes back: don't just raise the timeout. Add a main-thread watchdog for UI-test builds only,' so the loop can be found without a profiler.
+Why: the job log only captures the test runner's output, so the agent first checked how text the app prints would reach the CI log before writing the watchdog.
+Rejected: merging with the hang written up as seen once, because the hang came back on the rerun, so the lead's fallback plan (merge as seen once if it did not recur) did not apply.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L764 tool","e3d8b360:L782 tool","e3d8b360:L793 agent","e3d8b360:L818 agent","e3d8b360:L817 agent","e3d8b360:L766 agent"],"by":["claude-code"]} -->

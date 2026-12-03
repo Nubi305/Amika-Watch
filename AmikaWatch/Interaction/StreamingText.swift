@@ -9,21 +9,24 @@ struct StreamingTextView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                // Paused once the reply is final (no cursor left to blink) or with Reduce Motion: no ticking for nothing.
-                TimelineView(.animation(minimumInterval: StreamingText.blinkPeriod / 2, paused: text.isFinal || reduceMotion)) { context in
-                    Text(text.display(elapsed: context.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion))
-                        .font(.system(size: 15, design: .rounded))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel(text.accessibilityText)
-                        .accessibilityIdentifier("streamingText")
-                }
-                Color.clear.frame(height: 1).id("end")
+        // Run 47061241966 (MainStallWatch): main froze for good within 250 ms of the second chunk, the first change of
+        // the text while this view was on screen, which was when `onChange` called `proxy.scrollTo("end")`. So no
+        // programmatic scroll: the scroll view keeps to its bottom as the text grows (as Talk's transcript does), and
+        // the cursor keeps its width when it blinks off (drawn clear, not removed), so a blink never re-wraps the text.
+        ScrollView {
+            // Paused once the reply is final (no cursor left to blink) or with Reduce Motion: no ticking for nothing.
+            TimelineView(.animation(minimumInterval: StreamingText.blinkPeriod / 2, paused: text.isFinal || reduceMotion)) { context in
+                let lit = StreamingText.cursorVisible(elapsed: context.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)
+                let cursor = Text(text.isFinal ? "" : StreamingText.cursor).foregroundStyle(lit ? Color.primary : Color.clear)
+                Text("\(text.text)\(cursor)")
+                    .font(.system(size: 15, design: .rounded))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel(text.accessibilityText)
+                    .accessibilityIdentifier("streamingText")
             }
-            .focusable()  // the Crown scrolls this text
-            .onChange(of: text.text) { proxy.scrollTo("end", anchor: .bottom) }
         }
+        .defaultScrollAnchor(.bottom)
+        .focusable()  // the Crown scrolls this text
     }
 }
 
