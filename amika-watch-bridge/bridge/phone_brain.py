@@ -157,11 +157,13 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         return out
 
     def add_line(session_id: str, role: str, text: str, at: str) -> bool:
-        seen = ctx.storage.query(f"SELECT 1 FROM {table} WHERE session_id = ? AND role = ? AND text = ? AND at = ?",
+        # `table` is chat_history.TABLE, a module constant; every value is a ? parameter (docs/SECURITY.md, B608).
+        seen = ctx.storage.query(f"SELECT 1 FROM {table} WHERE session_id = ? AND role = ? AND text = ? AND at = ?",  # nosec B608
                                  (session_id, role, text, at))
         if seen:
             return False
-        ctx.storage.execute(f"INSERT INTO {table} (session_id, role, text, at) VALUES (?, ?, ?, ?)", (session_id, role, text, at))
+        ctx.storage.execute(f"INSERT INTO {table} (session_id, role, text, at) VALUES (?, ?, ?, ?)",  # nosec B608
+                            (session_id, role, text, at))
         return True
 
     @app.post("/brain/turns", response_model=PhoneTurnsOut, dependencies=ctx.authed)

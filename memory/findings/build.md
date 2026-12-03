@@ -23,3 +23,13 @@ System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py
 A new fixture makes check() in tests/test_contract.py write the file and fail with `phone_recall_response.json did not exist; written. Run again.` (tests/test_phone_brain.py calls it). Run once with UPDATE_FIXTURES=1 to write the new fixtures, then run plain pytest, which passed (22 passed).
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["e544daad:L206 tool","e544daad:L210 agent"],"by":["claude-code"]} -->
+
+## F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
+`swift build --build-tests` (Swift 6.2.4, Linux, AmikaCore) failed in the new tests with `cannot use mutating member on immutable value: '$0' is immutable` inside #expect closures. Fixed in the test code by naming the value before the #expect (L569). A second error: `value of type 'AmikaSettings' has no member 'quietHoursEnabled'`. Quiet hours live at AmikaSettings.quietHours (a QuietHours with enabled, start, end; Sources/AmikaCore/Settings.swift:70). Fixed in the test (L569).
+
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L551 tool","e544daad:L554 tool","e544daad:L558 tool","e544daad:L565 tool","e544daad:L569 agent"],"by":["claude-code"]} -->
+
+## F-build-03 AmikaCore full swift test on this Linux PC
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"by":["claude-code"]} -->

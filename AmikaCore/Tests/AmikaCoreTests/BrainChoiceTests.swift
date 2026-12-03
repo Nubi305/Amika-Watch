@@ -313,6 +313,19 @@ struct PhoneLabelTests {
         #expect(BrainChoice.label(iPhoneWasChosen: true) == .phone && BrainChoice.label(iPhoneWasChosen: false) == .lite)
     }
 
+    @Test func theChatKeepsTheLabelThroughARelaunchAndTheBridgesHistory() throws {
+        let line = CachedChatLine(fromAmika: true, text: "Hi Sam.", at: Date(timeIntervalSince1970: 100), phone: true)
+        let back = try JSONDecoder().decode(CachedChatLine.self, from: try JSONEncoder().encode(line))
+        #expect(back.mode == .phone && CachedChatLine(fromAmika: true, text: "x", at: Date(), lite: true).mode == .lite)
+        let old = #"{"fromAmika":true,"text":"Hi","at":0,"lite":false}"#
+        #expect(try JSONDecoder().decode(CachedChatLine.self, from: Data(old.utf8)).mode == .full)  // saved by an older build
+        // The turn was filed through the Bridge (POST /brain/turns): its chat history holds the same words, unlabelled.
+        let history = ChatHistory(turns: [ChatTurn(id: 1, sessionId: "phone-a", role: .amika, text: "Hi Sam.",
+                                                   at: ISO8601.string(Date(timeIntervalSince1970: 101), timeZone: .gmt))])
+        let merged = ChatCache.merged(local: [line], history: history, now: Date(timeIntervalSince1970: 200))
+        #expect(merged.map(\.mode) == [.phone])
+    }
+
     @Test func theWatchGetsTheLabelOnEveryChunk() {
         var relay = StreamRelay(id: "t", sessionId: "s")
         relay.mode = .phone

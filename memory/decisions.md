@@ -134,8 +134,14 @@ Why: the phone-brain brief (docs/briefs/phone-brain.md, read at L26) needs her t
 
 <!-- librarian {"since":"2026-12-02","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
 
-## D-028 Phone-brain: which brain answers a live turn is a setting: auto, mac or iPhone
-Decision (written, not yet compiled or tested): AmikaCore BrainChoice.swift sets the brain with the setting auto (default), mac or iPhone, and returns the brain with a reason line for the Lab. A Look, mail, messages, approvals and anything her tools do always go to the Mac, whatever the setting. Auto picks from BrainSpeed, the last 10 turns per brain (firstWordMs, firstSoundMs, at), in one UserDefaults key that presence is asked to share. The iPhone's prompt gets only digest.summary (D-59), as Lite does.
+## D-028 which brain answers a live turn is a setting: auto, mac or iPhone
+Decision: which brain answers a live turn is a setting: auto (default), mac or iPhone. AmikaCore BrainChoice.swift (compiled with Swift 6.2.4; full AmikaCore swift test passes, 1234 tests) sets the brain and returns it with a reason line for the Lab. A Look, mail, messages, approvals and anything her tools do always go to the Mac, whatever the setting. Auto picks from BrainSpeed, the last 10 turns per brain (firstWordMs, firstSoundMs, at), in one UserDefaults key that presence is asked to share. Mac speed is probed by the Bridge's POST /brain/probe (amika-brain /api/build_f/probe: her model's first token on a fixed short prompt), so Auto does not send a slow turn just to measure the Mac. The iPhone's prompt gets only digest.summary (D-59), as Lite does.
 Why: his Intel Mac starts a reply after about 8 s (docs/KNOWN_ISSUES.md "Your Mac", quoted in docs/briefs/phone-brain.md), and the iPhone has Apple's on-device model (D-70).
+Rejected: sending a turn to the Mac only to time it (the probe replaces it).
 
-<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L126 agent","e544daad:L257 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L126 agent","e544daad:L257 agent","e544daad:L457 agent","e544daad:L464 agent","e544daad:L497 tool","e544daad:L516 tool","e544daad:L523 tool","e544daad:L576 tool"],"by":["claude-code"]} -->
+
+## D-029 phone-brain uses the lead's Honesty and MedicalRule on the iPhone
+Decision: live turns answered on the iPhone use AmikaCore Honesty (Honesty.holdsReply, Honesty.said) and MedicalRule from the lead, not a copy. An honesty question no longer routes to the Mac (MacNeed.honesty removed). Why: the lead's message said: "Use those; so the medical note holds with the Mac away." Rejected: the phone-brain's own honesty route to the Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L411 tool","e544daad:L424 tool","e544daad:L453 agent","e544daad:L457 agent"],"by":["claude-code"]} -->

@@ -8,6 +8,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-build-03 AmikaCore full swift test on this Linux PC (finding, build, 2026-12-03)
+- F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name (finding, build, 2026-12-03)
+- D-029 phone-brain uses the lead's Honesty and MedicalRule on the iPhone (decision, 2026-12-03)
+- D-028 which brain answers a live turn is a setting: auto, mac or iPhone (decision, 2026-12-03)
 - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not (finding, voice, 2026-12-02)
 - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code (finding, voice, 2026-12-02)
 - F-voice-01 Stale Watch report moved Talk replies to the iPhone (finding, voice, 2026-12-02)
@@ -19,28 +23,19 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, openamika, 2026-12-02)
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-02)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-02)
-- F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, safety, 2026-12-02)
-- F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156) (finding, mac, 2026-12-02)
-- F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
-- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, apple-platform, 2026-12-02)
-- F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, mail, 2026-12-02)
-- F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-02)
-- F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app (finding, mac, 2026-12-02)
-- F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
-- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, listening, 2026-12-02)
-- F-journal-01 Journal grounding still keeps recombined count facts (finding, journal, 2026-12-02)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 6 rules
-  - R-001 Free models only
+- `rules.md`: 7 rules
+  - R-001 Free models only (model choice overridden by opus)
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-- `decisions.md`: 24 decisions
+  - R-007 Use the opus model
+- `decisions.md`: 25 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -64,44 +59,33 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
   - D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
   - D-027 Phone-brain: the iPhone's answers reach her memory through the Bridge and brain routes
-  - D-028 Phone-brain: which brain answers a live turn is a setting: auto, mac or iPhone
+  - D-028 which brain answers a live turn is a setting: auto, mac or iPhone
+  - D-029 phone-brain uses the lead's Honesty and MedicalRule on the iPhone
 - `findings/apple-platform.md`: 2 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
 - `findings/art.md`: 1 finding
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 4 findings
+- `findings/build.md`: 6 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv; system Python fails
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
-- `findings/audio.md`: 1 finding
-  - F-audio-01 D-47 upload rate travels in audio_format
-- `findings/ci.md`: 2 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+  - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
+  - F-build-03 AmikaCore full swift test on this Linux PC
+- `findings/ci.md`: 1 finding
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
-- `findings/crisis.md`: 1 finding
-  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
 - `findings/heart.md`: 1 finding
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
 - `findings/install.md`: 2 findings
   - F-install-01 No-Mac install: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
-- `findings/mac.md`: 4 findings
+- `findings/mac.md`: 5 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
-  - F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156)
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
-- `findings/journal.md`: 1 finding
-  - F-journal-01 Journal grounding still keeps recombined count facts
-- `findings/listening.md`: 1 finding
-  - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
-- `findings/mac.md`: 3 findings
-  - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
-- `findings/mail.md`: 1 finding
-  - F-mail-01 Instruction regex misses 18 of 25 rewrites
 - `findings/merge.md`: 2 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -116,4 +100,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
-- `ARCHIVE.md`: 6 superseded or retired entries
+- `ARCHIVE.md`: 7 superseded or retired entries
