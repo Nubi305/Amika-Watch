@@ -24,7 +24,7 @@ struct WarmingStatusTests {
 
     @Test func warmingIsNotADownBrainForLite() {
         var lite = LiteSwitch()
-        #expect(!lite.recordHealth(reachable: true, openamika: "warming", now: 0))
-        #expect(lite.mode != .lite)
+        let ended = lite.recordHealth(reachable: true, openamika: "warming", now: 0)
+        #expect(!ended && lite.mode != .lite)
     }
 }
