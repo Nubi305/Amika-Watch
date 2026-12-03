@@ -472,3 +472,9 @@ Why: memory-long run 47136231725 (on 2a72be3): q20 'Who's my boss at the new job
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1319 tool","c016366e:L1323 tool","c016366e:L1338 tool","c016366e:L1342 agent"],"by":["claude-code"]} -->
+
+## D-089 Embeddings stay off by default (recall by words on Intel)
+AMIKA_BRAIN_EMBED stays empty: recall by stemmed words, synonyms, people and dates only. Embeddings remain an opt-in (tools/memory_check.py times them).
+Why: Intel runs 47117477592 and 47148217937: words-only recall 10-14 ms median, 23-35 ms max; all-minilm adds 90-180 ms media
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

@@ -127,3 +127,8 @@ Intel run 47083959856 (bb7ab01d): the moment-block step printed 'not measured: m
 Intel run 47093047196 (attempt 1, on cdf329fe): the gemma3:4b pull from registry.ollama.ai was cut off at 851 MB with `read: connection reset by peer`. The runner then reported gemma3:4b as not pulled, and every measure step said not measured. Fix: re-run the failed job of the same run (attempt 2 measured fine). Not a code fault.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5313 tool","984b05f9:L5317 tool"],"by":["claude-code"]} -->
+
+## F-mac-30 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
+gemma3:4b, one slot, slot_check --after-learn, 3 rounds: first word after a plain Talk 8.21/14.5/7.34 s, after the learn call (shipped body, no persona) 9.26/8.13/8.14 s, after learn with persona first 9.11/14.29/14.64 s; learn call 13.24/13.95/9.02 s. Before (47062525164): after a plain Talk 9.63-10.84 s, after learn 10.25-12.22 s. memory_check over 423 facts: words only 13.6 ms median, 35.4 ms max; all-minilm 100.6/128.7 ms (load 62 s, embedding the facts 661 s this run; 193/521 ms in 47117477592); nomic-embed-text 187.9/260.2 ms. The runner is noisy (a 6-thread row did not finish in 900 s).
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
