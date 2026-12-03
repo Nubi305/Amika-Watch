@@ -75,6 +75,12 @@ final class ScreensUITests: XCTestCase {
         // Talk: her last answer can be replayed; the mic is denied, so the next step is typing.
         let talkLink = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
         reach(talkLink, in: app, "Tap to Talk")
+        // A scroll that began on her face must be silent: no mic, no Listening (HoldTouch.pressDelay). The trace is
+        // what the hold area made of the last touch on it, with its timing in this simulator.
+        let trace = app.staticTexts["holdTrace"].firstMatch
+        let traced = trace.exists ? trace.label : "no drag started on her"
+        print("AUDIT-WATCH [screens-scroll] hold area after scrolling Home: \(traced)")
+        XCTAssertFalse(traced.hasPrefix("held"), "a scroll on Home opened the mic: \(traced)")
         talkLink.tap()
         let talk = app.buttons["talkButton"].firstMatch
         XCTAssertTrue(talk.waitForExistence(timeout: 10))

@@ -20,8 +20,8 @@ struct AppFacingAPITests {
 
     @Test func interactionValues() {
         var touch = HoldTouch()
-        let input = touch.moved(dx: 0, dy: 0)
-        #expect(input == .pressDown)
+        #expect(touch.moved(dx: 0, dy: 0, at: 0) == nil)
+        #expect(touch.tick(at: HoldTouch.pressDelay) == .pressDown)
         #expect(TalkMachine().state == .idle)
     }
 }

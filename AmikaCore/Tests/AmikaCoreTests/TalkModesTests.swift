@@ -252,7 +252,9 @@ struct TalkModeIsWatchOnlyTests {
 @Suite("Review fixes: hold touch, Look routing, idea lengths, Voice Chat text")
 struct ReviewFixTests {
     /// Drives HoldTouch -> TalkModeController -> TalkMachine like the app does; returns (mic starts, haptics).
-    private func replay(_ moves: [Double], endWith end: Bool = true, battery: Float? = 0.8) -> (starts: Int, haptics: Int, listening: Bool) {
+    /// `moves` are vertical translations, one every `step` seconds from touch-down; `ticks` are the view's timer.
+    private func replay(_ moves: [Double], step: TimeInterval = 0, endWith end: Bool = true, battery: Float? = 0.8)
+        -> (starts: Int, haptics: Int, listening: Bool) {
         var touch = HoldTouch()
         var controller = TalkModeController()
         var machine = TalkMachine()
@@ -277,25 +279,73 @@ struct ReviewFixTests {
                 break
             }
         }
-        for dy in moves { if let input = touch.moved(dx: 0, dy: dy) { feed(input) } }
-        if end, let input = touch.ended() { feed(input) }
+        var now: TimeInterval = 0
+        for dy in moves {
+            if let input = touch.moved(dx: 0, dy: dy, at: now) { feed(input) }
+            // The view's timer fires pressDelay after touch-down, between drag changes.
+            if now < HoldTouch.pressDelay, now + step >= HoldTouch.pressDelay, let input = touch.tick(at: HoldTouch.pressDelay) {
+                feed(input)
+            }
+            now += step
+        }
+        if end { for input in touch.ended(at: now) { feed(input) } }
         if case .listening = machine.state { return (starts, haptics, true) }
         return (starts, haptics, false)
     }
 
-    @Test func b2_aScrollStartsTheMicAtMostOnce() {
-        let r = replay([0, 6, 12, 18, 30, 40, 50, 60, 70, 80])  // the reviewer's scroll
-        #expect(r.starts == 1)
-        #expect(r.haptics == 2)  // click on press, click on discard
+    @Test func b2_aScrollFromHerFaceGivesNoInput() {
+        // The reviewer's scroll, one drag change every 10 ms: past the slop at 40 ms, before the 150 ms delay.
+        let r = replay([0, 6, 12, 18, 30, 40, 50, 60, 70, 80], step: 0.01)
+        #expect(r.starts == 0)
+        #expect(r.haptics == 0)  // no click: scrolling Home is silent and still
         #expect(!r.listening)
+        // The UI test's reach() drag: 50 ms still, then 30 pt (15% of a 40 mm screen) in about 30 ms.
+        var touch = HoldTouch()
+        #expect(touch.moved(dx: 0, dy: 0, at: 0) == nil)
+        #expect(touch.moved(dx: 0, dy: -12, at: 0.065) == nil)
+        #expect(touch.moved(dx: 0, dy: -25, at: 0.075) == nil)
+        #expect(touch.tick(at: 0.15) == nil)  // the timer after the scroll: still nothing
+        #expect(touch.ended(at: 0.08).isEmpty)
+        #expect(touch.lastOutcome == .scrolled(after: 0.075))
+    }
+
+    @Test func aStillHoldPressesAfterTheDelay() {
+        var touch = HoldTouch()
+        #expect(touch.moved(dx: 0, dy: 0, at: 10) == nil)
+        #expect(touch.moved(dx: 2, dy: 3, at: 10.05) == nil)  // a little wobble is still a hold
+        #expect(touch.tick(at: 10.14) == nil)
+        #expect(touch.tick(at: 10.15) == .pressDown)
+        #expect(touch.tick(at: 10.3) == nil)  // one pressDown per touch
+        #expect(touch.ended(at: 11) == [.release])
+        let r = replay(Array(repeating: 0, count: 30), step: 0.02, endWith: false)  // held still for 0.6 s
+        #expect(r.starts == 1 && r.haptics == 1 && r.listening)
+        // Moving away after the press has opened the mic cancels it, as before.
+        var moved = HoldTouch()
+        _ = moved.moved(dx: 0, dy: 0, at: 0)
+        #expect(moved.tick(at: 0.2) == .pressDown)
+        #expect(moved.moved(dx: 0, dy: 40, at: 0.3) == .pressCancelled)
+        #expect(moved.ended(at: 0.4).isEmpty)
+    }
+
+    @Test func aQuickTapIsUnchanged() {
+        var touch = HoldTouch()
+        #expect(touch.moved(dx: 0, dy: 0, at: 0) == nil)
+        #expect(touch.ended(at: 0.08) == [.pressDown, .release])
+        #expect(touch.lastOutcome == .tapped(after: 0.08))
+        // Same as before the delay: the controller throws it away as shorter than minimumHold.
+        var controller = TalkModeController()
+        #expect(controller.handle(.pressDown, talk: .idle, now: 5) == TalkStep(.startListening, haptic: .click))
+        #expect(controller.handle(.release, talk: .listening(startedAt: 5), now: 5) == TalkStep(.discardTurn, haptic: .click))
     }
 
     @Test func b1_aCancelledGestureEndsTheTouchLikeARelease() {
         var touch = HoldTouch()
-        #expect(touch.moved(dx: 0, dy: 0) == .pressDown)
-        #expect(touch.ended() == .release)  // from the GestureState reset on a cancel
-        #expect(touch.ended() == nil)  // onEnded after it does nothing
-        #expect(touch.moved(dx: 0, dy: 0) == .pressDown)  // the next touch starts fresh
+        #expect(touch.moved(dx: 0, dy: 0, at: 0) == nil)
+        #expect(touch.tick(at: 0.2) == .pressDown)
+        #expect(touch.ended(at: 0.5) == [.release])  // from the GestureState reset on a cancel
+        #expect(touch.ended(at: 0.6).isEmpty)  // onEnded after it does nothing
+        #expect(touch.moved(dx: 0, dy: 0, at: 1) == nil)  // the next touch starts fresh
+        #expect(touch.tick(at: 1.15) == .pressDown)
     }
 
     @Test func nb2_lowBatteryRefusesOncePerTouch() {
