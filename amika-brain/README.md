@@ -85,7 +85,7 @@ Picked from the Mac's memory, because macOS, her ears, her voice and the Bridge 
 | Intel Mac, any memory | `gemma3:4b` | 4096 | B-lite; see "Intel Mac" below |
 
 Set `model` to use another (any model Ollama has pulled). Requests go to Ollama's native `/api/chat` with `num_ctx`
-set (Ollama's default would silently cut her prompt), `keep_alive` 30 minutes, and thinking switched off for models
+set (Ollama's default would silently cut her prompt), `keep_alive` 30 minutes (on an Intel Mac `-1`: loaded as long as Ollama runs, D-71), and thinking switched off for models
 that have it. The address must be this Mac (`127.0.0.1`, `localhost`): anything else is refused, and there is no
 OpenRouter or other paid client in the package.
 
@@ -114,10 +114,19 @@ What amika-brain does about it:
   Lite, no restart). Check readiness with `mind_state`, not with the model being listed in Ollama's `/api/ps`: a
   model can be in memory before it has read her persona. A later turn reads only the previous reply and the new
   message. The conversation window grows to 12 turns and then drops its older half at once (a window that slides by
-  one turn would change the beginning every time). `keep_alive` 30 minutes keeps the model and what it has read in
-  memory between turns. After 30 quiet minutes Ollama unloads it; where a warm-up takes more than 8 s (an Intel Mac)
+  one turn would change the beginning every time). `keep_alive` 30 minutes (on an Intel Mac `-1`, D-71) keeps the model and what it has read in
+  memory between turns. After 30 quiet minutes Ollama unloads it; where a warm-up takes more than 8 s (an Intel Mac whose `keep_alive` was set back to minutes)
   she is then marked not ready, so the next Talk hears she is waking up and starts the warm-up, instead of waiting
   behind it. `tools/first_evening.py` replays the first evening against a running brain (the Intel Mac workflow runs it).
+  On B-lite the Bridge's own calls to her model (mail sorting, journal, Look, the crisis guard) send the same
+  keep_alive and num_ctx through `amika-watch-bridge/bridge/ollama_options.py` (MAC_TIER=b-lite, D-72): a call with
+  Ollama's 5-minute default would bring the unload back, and another context size would load her model again.
+  On Intel her brain also sends `num_thread`: the physical core count (`sysctl -n hw.physicalcpu`), never the logical
+  one. On the 4-core runner 4 threads beat Ollama's default (first word 6.8 vs 8.7 s, persona 60 vs 141 s), and 6
+  threads on its 4 CPUs never finished (run 46999575919). His Mac has 6 cores and 12 threads, so 6 there (not
+  measured on 6 cores). The Bridge's B-lite calls send the same, since a different num_thread reloads the model.
+  `tools/slot_check.py` measures whether such a call makes her next Talk read her persona again (the Intel Mac
+  workflow runs it with OLLAMA_NUM_PARALLEL 1 and 2).
 - **No idle fact-finding by the model** (`learn` is off on this tier): each such call kept every core busy for 7 s
   on the runner. (It did not make Ollama 0.40.19 forget what it had read: the next reply came as fast as the others.)
   Facts are still picked up by the rules (his name, people, pets, work, likes).
@@ -184,7 +193,7 @@ command line (wins over both). All optional.
 | `city` | `AMIKA_BRAIN_CITY` | none |
 | `model` | `AMIKA_BRAIN_MODEL` | from the Mac's memory |
 | `num_ctx` | `AMIKA_BRAIN_NUM_CTX` | 4096 or 8192 |
-| `keep_alive` | `AMIKA_BRAIN_KEEP_ALIVE` | `30m` |
+| `keep_alive` | `AMIKA_BRAIN_KEEP_ALIVE` | `30m`; `-1` on an Intel Mac (D-71) |
 | `ollama_url` | `AMIKA_BRAIN_OLLAMA_URL` | `http://127.0.0.1:11434` |
 | `voice` | `AMIKA_BRAIN_VOICE` | `auto` |
 | `voice_url` | `AMIKA_BRAIN_VOICE_URL` | `http://127.0.0.1:8002` |
@@ -298,6 +307,31 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   never-changing "these months" line moved out of the per-turn part (about 45 fewer tokens to read each turn), and
   the rule that makes her reply to "are you an AI" honest ("She does not deny being an AI"). The server's own start (READY) and its
   memory use on macOS were not measured either (the job's step was set up wrong; fixed for the next run).
+
+- The same runner, run 46999575919 at 1ed5f57 (2026-12-03), Ollama 0.40.19, after the warm-up and keep-warm changes:
+
+  | model | load | persona read cold: tokens / s / ms per token | 5 turns after it: read seconds | later replies: first word (median / worst) | whole reply | said she is an AI: model alone / what he hears |
+  |---|---|---|---|---|---|---|
+  | gemma3:4b | 51.8 | 1748 / 140.9 / 80.4 | 10.76 / 6.09 / 4.47 / 5.61 / 5.38 | 8.7 / 13.7 | 14.0 | no / yes |
+  | gemma3:4b, 4 threads | 89.0 | 1748 / 60.1 / 34.3 | 3.93 / 5.43 / 8.03 / 8.07 / 9.65 | 6.8 / 9.2 | 8.5 | no / yes |
+  | llama3.2:3b | 12.2 | 1716 / 73.8 / 42.9 | 5.16 / 8.62 / 5.92 / 7.25 / 6.78 | 7.7 / 8.8 | 9.8 | no / yes |
+  | gemma3:1b | 4.1 | 1746 / 30.3 / 17.3 | 3.03 / 3.51 / 3.20 / 3.52 / 5.21 | 3.7 / 3.8 | 5.0 | no / yes |
+
+  The 5 turns change the time, the context line and the recall after her persona. Each read took 3 to 11 s,
+  against 30 to 141 s for the whole persona, so her persona was not read again on any turn. Ollama's prompt token
+  count for those turns (1858 to 1971 for gemma3:4b) is the whole prompt: Ollama 0.40 runs llama-server and counts the
+  cached tokens too (`cache_n + prompt_n`, llm/llama_server.go). The tokens read again are therefore not counted.
+  Estimated from the seconds at the cold rate, they are 56 to 281, a rough figure because short reads go slower per
+  token. gemma3:4b read its persona at 80.4 ms per token in its first row, 34.3 with 4 threads and 40.2 in the first
+  evening below, on the same runner; why it varies that much is not known. The 6-thread row (6 threads on 4 CPUs)
+  did not finish in its 900 s.
+
+  The first evening (`tools/first_evening.py`): her brain started first, Ollama 10 s after it. Her brain went from
+  waiting to warming at 14.6 s and was ready at 119.2 s. The warm-up took 104.9 s: load 34.2 s, persona 70.2 s for
+  1748 tokens (40.2 ms per token). Three Talks while she warmed were answered "warming" in 0.01, 0.00 and 0.00 s.
+  The three Talks once ready had their whole replies in 8.56, 6.95 and 12.46 s (text, before her voice), within the
+  Intel `TALK_TIMEOUT_S` of 20 s; one is over 10 s. amika-brain's tests there: 307 passed, 2 skipped. Her brain's
+  resident memory: 939 MB.
 
 ## Not measured
 

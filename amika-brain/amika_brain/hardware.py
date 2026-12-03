@@ -24,6 +24,7 @@ class Tier:
     learn: bool = True   # may the model also pick out facts in idle moments? Not on a CPU-only Mac (see INTEL)
     ear: str = "small.en"  # the faster-whisper model that hears him
     own_voice_live: bool = True  # with `voice: auto`, may live replies use her own voice through Genie? (D-69)
+    keep_alive: str = "30m"  # how long Ollama keeps her model loaded after a reply ("-1": as long as Ollama runs)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -52,7 +53,10 @@ TIERS = (
 INTEL = Tier("Intel", "gemma3:4b", 4096, "B-lite",
              "An Intel Mac: the model runs on the CPU only, so a 4B model whatever the memory; live replies in the "
              "Kokoro voice (her own voice through Genie is slower than speech on this CPU; `own_voice_live` turns it "
-             "on anyway; OpenAmika's voice server has no Intel-Mac build).", learn=False, ear="base.en", own_voice_live=False)
+             "on anyway; OpenAmika's voice server has no Intel-Mac build).", learn=False, ear="base.en", own_voice_live=False,
+             # D-71: reading her persona after a load takes about 100 s on a 4-core Intel runner, so her model stays
+             # loaded (about 2.9 GB for gemma3:4b) instead of the waking line after every quiet half hour
+             keep_alive="-1")
 
 
 def memory_gb() -> Optional[float]:
@@ -62,6 +66,27 @@ def memory_gb() -> Optional[float]:
             out = subprocess.run(["/usr/sbin/sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=5)
             return int(out.stdout.strip()) / 2**30
         return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**30
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def physical_cores() -> Optional[int]:
+    """Physical cores (not hyper-threads): `sysctl -n hw.physicalcpu` on a Mac, distinct (package, core) pairs in
+    /proc/cpuinfo on Linux. None when it cannot be read."""
+    try:
+        if platform.system() == "Darwin":
+            out = subprocess.run(["/usr/sbin/sysctl", "-n", "hw.physicalcpu"], capture_output=True, text=True, timeout=5)
+            n = int(out.stdout.strip())
+            return n if n > 0 else None
+        pairs, package = set(), "0"
+        with open("/proc/cpuinfo", encoding="utf-8") as f:
+            for line in f:
+                key, _, value = line.partition(":")
+                if key.strip() == "physical id":
+                    package = value.strip()
+                elif key.strip() == "core id":
+                    pairs.add((package, value.strip()))
+        return len(pairs) or None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
 

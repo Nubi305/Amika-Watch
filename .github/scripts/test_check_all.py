@@ -1,0 +1,17 @@
+"""check_all.sh runs every Linux check of ci.yml (the lead missed the Bridge suite once and bandit once, 2026-12-03)."""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CI = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+ALL = (ROOT / ".github" / "scripts" / "check_all.sh").read_text(encoding="utf-8")
+
+
+def test_every_lint_and_check_ci_runs_is_in_check_all():
+    for script in sorted(set(re.findall(r"\.github/scripts/((?:lint_|check_)\w+\.py)", CI))):
+        assert script in ALL, f"ci.yml runs {script}; check_all.sh does not"
+
+
+def test_the_scanners_and_suites_are_there():
+    for word in ("bandit", "pip_audit", "pytest tests/", "swift test", "amika-brain", ".github/scripts", "swiftc -parse"):
+        assert word in ALL, word

@@ -21,6 +21,7 @@ from .config import Settings
 from .features import FEATURES, AppContext
 from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
+from .ollama_options import OllamaCalls
 from .openamika_watch import probe_status
 from .reply_rules import with_english_note
 from .openamika import (DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaClient, OpenAmikaDown, OpenAmikaWarming,
@@ -56,7 +57,8 @@ def create_app(
     openamika = openamika or make_openamika(settings, logger)  # OPENAMIKA_MODE: mock | live
     describer = describer or make_describer(settings.vision_provider, ollama_base_url=settings.ollama_base_url,
                                             vision_model=settings.vision_model, openamika_base_url=settings.openamika_base_url,
-                                            openamika_vision_url=settings.openamika_vision_url)
+                                            openamika_vision_url=settings.openamika_vision_url,
+                                            calls=OllamaCalls.from_settings(settings))
     guard = AuthGuard(settings.api_key, logger, clock, next_key=settings.api_key_next)
     storage = storage or Storage(settings.db_path)
     inbox = MockInbox(now=now())

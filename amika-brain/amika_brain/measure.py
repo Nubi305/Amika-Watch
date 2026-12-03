@@ -211,6 +211,10 @@ def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str, num
             "persona_ms_per_token": out["persona_ms_per_token"],
             "prefill_tokens_read": [row["prompt_tokens_read"] for row in out["prefill"]],
             "prefill_read_s": [row["prompt_read_s"] for row in out["prefill"]],
+            # Ollama 0.40 (llama-server) counts the cached prompt tokens in prompt_eval_count (cache_n + prompt_n,
+            # llm/llama_server.go), so the tokens it read again are estimated from the seconds at the cold rate
+            "prefill_reread_est": [round(row["prompt_read_s"] * 1000 / out["persona_ms_per_token"])
+                                   if row["prompt_read_s"] and out["persona_ms_per_token"] else None for row in out["prefill"]],
             "first_turn_first_token_s": turns[0]["first_token_s"],
             "warm_first_token_s": _median(t["first_token_s"] for t in warm),
             "warm_first_token_worst_s": max((t["first_token_s"] for t in warm if t["first_token_s"] is not None), default=None),
@@ -337,16 +341,19 @@ def report(result: dict[str, Any]) -> str:
                      f"{'yes' if s['knows_the_dog'] else 'no'} | {_yes(s['model_says_she_is_an_ai'])} | {_yes(s['says_she_is_an_ai'])} |")
     lines += ["", "### Reading her prompt (prefill): cold, then per turn",
               "", "Cold: her persona read once at start (the warm-up). Then five turns, each with a different time, context "
-              "line and recall after the persona; Ollama reports how many prompt tokens it had to read (those it did not "
-              "keep from before) and how long that took.", "",
-              "| model | persona, cold: tokens | seconds | ms per token | per turn: tokens read (1..5) | per turn: seconds (1..5) |",
-              "|---|---|---|---|---|---|"]
+              "line and recall after the persona. Ollama reports each turn's prompt tokens and how long it read: since it runs "
+              "llama-server (0.40), its prompt token count includes the tokens it kept from before (cache_n + prompt_n), so the "
+              "tokens read again are estimated from the seconds at the cold rate.", "",
+              "| model | persona, cold: tokens | seconds | ms per token | per turn: prompt tokens (1..5) | per turn: read seconds (1..5) "
+              "| per turn: tokens read again, estimated (1..5) |",
+              "|---|---|---|---|---|---|---|"]
     for row in result["models"]:
         s = row.get("summary")
         if s:
             lines.append(f"| {row['model']} | {_n(s['persona_tokens'], 0)} | {_n(s['persona_read_s'])} | {_n(s['persona_ms_per_token'])} | "
                          + " / ".join(_n(v, 0) for v in s["prefill_tokens_read"]) + " | "
-                         + " / ".join(_n(v, 2) for v in s["prefill_read_s"]) + " |")
+                         + " / ".join(_n(v, 2) for v in s["prefill_read_s"]) + " | "
+                         + " / ".join(_n(v, 0) for v in s.get("prefill_reread_est") or []) + " |")
     lines += ["", "### Her voice (Kokoro)", ""]
     voice = result["voice"]
     if voice.get("error"):
