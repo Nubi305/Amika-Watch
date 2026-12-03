@@ -4,22 +4,18 @@ import AmikaCore
 
 struct MacMainView: View {
     @Bindable var model: MacModel
+    @Environment(\.amikaPalette) private var palette
 
+    // A plain sidebar beside the section, not NavigationSplitView: its AppKit column panes have no description and
+    // SwiftUI cannot give them one (Mac UI run 47035176393: four audits failed on them alone), and its vibrant
+    // sidebar put system grey text on the desktop's colours (contrast failed for "Status"). Here every colour is a
+    // pair from the palette's tested contrast list.
     var body: some View {
-        NavigationSplitView {
-            List(selection: Binding(get: { Optional(model.section) }, set: { model.section = $0 ?? .home })) {
-                ForEach(MacSection.allCases) { section in
-                    Label(section.title, systemImage: section.symbol)
-                        .badge(badge(for: section))
-                        .tag(section)
-                        .accessibilityIdentifier("sidebar-\(section.rawValue)")
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 240)
-            // The sidebar column as one named container (the audit found it with no description).
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Sections")
-        } detail: {
+        HStack(spacing: 0) {
+            MacSidebar(model: model)
+                .frame(width: 190)
+                .background(Color(palette.surface))
+            Divider()
             VStack(spacing: 0) {
                 if let notice = model.notice {
                     Banner(.info, title: notice, actionTitle: "OK") { model.notice = nil }
@@ -37,13 +33,58 @@ struct MacMainView: View {
             // Texts are measured at least this wide, so a long banner never asks for a page-tall window.
             .frame(minWidth: 520, maxWidth: .infinity, maxHeight: .infinity)
             .amikaScreenBackground()
-            .navigationTitle(model.section.title)
         }
         .frame(minWidth: 760, minHeight: 520)
         // The window's content as one named container (the audit found it with no description).
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Amika")
         .accessibilityIdentifier("amikaMainContent")
+    }
+}
+
+/// The sections, one button each; the chosen one sits on the accent wash (text on accent wash: a tested pair).
+struct MacSidebar: View {
+    @Bindable var model: MacModel
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(MacSection.allCases) { section in
+                let chosen = model.section == section
+                let count = badge(for: section)
+                Button { model.section = section } label: {
+                    HStack(spacing: AmikaSpacing.s) {
+                        Image(systemName: section.symbol)
+                            .foregroundStyle(Color(palette.accentText))
+                            .frame(width: 20)
+                            .accessibilityHidden(true)
+                        Text(section.title)
+                            .amikaFont(AmikaType.phoneCallout)
+                            .foregroundStyle(Color(palette.text))
+                        Spacer(minLength: 0)
+                        if count > 0 {
+                            Text("\(count)")
+                                .amikaFont(AmikaType.phoneCaption)
+                                .foregroundStyle(Color(palette.text))
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .padding(.horizontal, AmikaSpacing.s)
+                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                    .background(chosen ? Color(palette.accentFill.over(palette.surface, alpha: palette.chipTintAlpha)) : .clear,
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(count > 0 ? "\(section.title), \(count) waiting" : section.title)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+                .accessibilityIdentifier("sidebar-\(section.rawValue)")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(AmikaSpacing.s)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Sections")
     }
 
     private func badge(for section: MacSection) -> Int {
