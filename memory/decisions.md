@@ -467,3 +467,10 @@ Why: the stall logs gave face and talk state but no stack, so where main is stuc
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1391 agent","e3d8b360:L1401 agent","e3d8b360:L1409 agent"],"by":["claude-code"]} -->
+
+## D-087 Watch stall sampler: acts only on the app's own stall line; printing samples never fails the step
+Decision: .github/scripts/watch_stall_sampler.sh reacts only to the app's own WATCH-STALL line, not to the log tool's own command line. Printing samples cannot fail the step, and the Ultra step prints the Ultra's WATCH-STALL lines from the simulator log too (63b9f21).
+Why: in run 47103960044 the Ultra step ended with '##[error]Process completed with exit code 1.' Its search text matched the log command itself, so it sampled processes that were not stalled, and the sampler's printing then failed the step. Tests had passed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1431 tool","e3d8b360:L1442 tool","e3d8b360:L1446 agent","e3d8b360:L1447 agent","e3d8b360:L1451 agent","e3d8b360:L1464 agent"],"by":["claude-code"]} -->

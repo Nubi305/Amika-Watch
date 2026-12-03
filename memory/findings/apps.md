@@ -80,3 +80,13 @@ Run 47079040702 (ci.yml dispatch on 58c7801) apple-watch: 22 passed, 1 failed: S
 Tried: the test checked the room with the frame of the text element. That element is one line (18 pt) at first, so the check measured the wrong thing. Fixed in 774a883: the test measures the area from the top of her words to the face row and, once the reply is whole, checks that at least three lines show. Also in run 47092278555 (eb48a68) Send to Phone sat in the scroll, leaving about 10 pt of her words visible on the 40 mm (screenshot watch-stream-whole).
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1350 tool","e3d8b360:L1380 agent","e3d8b360:L1388 agent","e3d8b360:L1409 agent"],"by":["claude-code"]} -->
+
+## F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
+The sampler's log show search for WATCH-STALL matched the log command line, which contains the search text, so it reported stalls that were not real and ran samples on processes with no stall. Both Watches printed 'WATCH-SAMPLE a stall was logged but no Amika.app process on <device> was found' repeatedly. Fixed in 63b9f21 by matching only the app's own stall line (see the sampler decision). Not measured: whether any real stall happened on the Ultra in that run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1431 tool","e3d8b360:L1437 tool","e3d8b360:L1442 tool","e3d8b360:L1447 agent","e3d8b360:L1448 tool"],"by":["claude-code"]} -->
+
+## F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
+40 mm: room for her words 61.75 pt, her words 52.5 pt (three lines need 51), words end at y=90.75 above her face row at 96. Ultra: room 86.25 pt, words 77 pt, end at y=115.25 above the face row at 120.5. The scroll followed the newest words (127 pt on the 40 mm, 48 pt on the Ultra). Both Streaming tests passed (40.7 s and 42.2 s). No freeze on the 40 mm; the Ultra's stall was not checked. The 40 mm margin is thin (52.5 against 51).
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1440 tool","e3d8b360:L1469 agent"],"by":["claude-code"]} -->
