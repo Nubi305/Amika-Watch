@@ -21,8 +21,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
+- F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself' (finding, safety, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
-- F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 
 ## Every entry
 
@@ -248,6 +248,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
+- `findings/safety.md`: 1 finding
+  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/tools.md`: 9 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
