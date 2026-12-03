@@ -14,7 +14,7 @@ struct CameraPermissionRow: View {
 
     var body: some View {
         let row = permission.row
-        Text(row.text).font(.footnote).foregroundStyle(.primary)
+        Text(row.text).font(.footnote).foregroundStyle(.amikaText)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("cameraPermissionText")
             .onChange(of: looking) { permission = PhoneWiring.cameraPermission }
@@ -33,7 +33,7 @@ struct DeskModePlaceholder: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(DeskMode.title)
-            Text(DeskMode.note).font(.footnote).foregroundStyle(.primary)
+            Text(DeskMode.note).font(.footnote).foregroundStyle(.amikaText)
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)

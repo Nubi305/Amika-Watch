@@ -690,3 +690,63 @@ Rejected: keeping the Bridge's httpx==0.28.1 pin beside the Intel voice pin http
 Result: pushed in d5bf8f6 (commit b049042); Intel eyes run 47139750928 is queued; not yet measured.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L880 agent","9ccb828d:L884 tool","9ccb828d:L892 agent"],"by":["claude-code","person"]} -->
+
+## D-122 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
+Decision: AmikaPhoneUITests/AuditRules.swift logs (AUDIT-IGNORED) a contrast issue on an element under the floating tab bar; every other issue still fails. Two cases: (a) an element whose centre is at or below the bar's top edge, within the bar's width, when it is past the screen's bottom (Home's "Our Story" at y 873 to 931 on an 874 pt screen, CI run 47009983251; D-25 widened, D-74); (b) an element partly under the bar at rest: its top above the bar's top edge, its centre below it, within the bar's width (D-75; run 47040633621: "Our Story" frame y 857 to 915 on an 874 pt screen). Rejected: failing on half-covered elements; scrolling every screen to its end before the audit. Not measured: no audit yet measures an element wholly on screen.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L367 agent","351b4f2f:L376 agent","351b4f2f:L468 tool","351b4f2f:L470 agent","351b4f2f:L473 tool","351b4f2f:L563 agent"]} -->
+
+## D-123 Chat search is an in-list field, as Digest's search is (D-25 applied to Chat)
+Decision: Chat's search is an in-list text field (the UI test finds it as chatSearchField), not the system searchable bar. Why: run 47040633621's dark audit flagged Chat's system search field (UISearchBarTextField) as "Contrast nearly passed"; the dark audit flags the system search field's placeholder contrast. Not measured until run 47058656717 ends.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L831 tool","351b4f2f:L986 agent","351b4f2f:L1026 agent"],"by":["claude-code"]} -->
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed. Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s, and mail sorting and journal read in 12.38 / 7.62 s; llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model; the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. The Bridge's calls on her model did not make her re-read her persona (the check ran Talk, mail sorting, Talk, journal, Talk), so the fix is a server setting, not code; her persona (65 s to read) was never read again. Rejected: two slots (737 MB more memory, no gain in one run).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["claude-code","person"]} -->
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Confirmed on macos-15-intel run 47023882878 (launchctl getenv showed OLLAMA_NUM_PARALLEL 1; see F-setup-mac-01). Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. Bridge calls on her model did not make her re-read her persona, so the fix is a server setting, not code. Rejected: two slots.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"]} -->
+
+## D-124 Crisis card audit judges her reply and the card together (D-76)
+Decision: CrisisUITests judges her crisis reply and the card together, in two audits. The first runs with her reply clear of the navigation bar and the Demo Mode banner; the second with the card's bottom clear of the composer and tab bar. Each issue on an element touching her reply or the card is counted, contrast included, where the element sits wholly in the clear band. Only D-46 is skipped. Every text of her reply and the card must have been wholly in the band in one of the two audits, or the test fails naming it. The rest of Chat is printed, not counted (DesignUITests judges it). A debug-only faint line behind -AmikaUITestLowContrastProbe in Shared/CrisisCardView.swift, checked by testALowContrastLineInTheCardIsCounted, shows that a failure on the card's own text is still counted. Why: the lead's cross-session message asked that a Crisis card failure still count and that her reply be audited; 73bbcf6 had narrowed the test to the card alone. Run 47061838427 showed one scroll position cannot hold her reply (y 360), the 536 pt card (from y 415) and the composer (from about y 720). Rejected: keeping the card-only narrowing from 73bbcf6; logging her reply as AUDIT-IGNORED before trying to bring it clear; a single-position audit. Not measured: the two-audit version until run 47076194160 reports.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1112 agent","351b4f2f:L1143 agent","351b4f2f:L1149 agent","351b4f2f:L1157 agent","351b4f2f:L1210 agent","351b4f2f:L1147 tool","351b4f2f:L1419 agent","351b4f2f:L1425 agent","351b4f2f:L1431 agent","351b4f2f:L1433 agent"],"by":["claude-code"]} -->
+
+## D-125 Pair Bridge discovery starts once per screen
+Decision: BridgeBrowser.start() runs from onAppear on the List in AmikaPhone/Views/PairingView.swift (lines 56 and 57), and stop() on onDisappear, not from the 'On this Wi-Fi' section. Why: the 'Enter the address' button moved 160 pt between the test's printout and the audit, because the browser reset to 'Looking for your Bridge' each time the section redrew. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1471 agent","351b4f2f:L1474 agent","351b4f2f:L1481 agent","351b4f2f:L1482 tool"],"by":["claude-code"]} -->
+
+## D-126 Every iPhone audit takes a screenshot before it measures
+Decision: AuditRules.evidence takes a screenshot just before each iPhone accessibility audit (LookUITests, DesignUITests, PhoneWiringUITests, OnboardingUITests), and the apple job of .github/workflows/ci.yml prints the audit- screenshots first. Why: run 47061838427 had Contrast failed lines that named no element (Settings, Debug, Mail Accounts, the thread screen) and Chat's empty state, with no picture of the screen to read the cause from.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1394 agent","351b4f2f:L1395 agent","351b4f2f:L1411 agent","351b4f2f:L1358 agent"],"by":["claude-code"]} -->
+
+## D-127 iPhone crisis card rows use the accent wash, not .bordered
+Decision: on the iPhone, the crisis card's Call, Text and Chat rows (Shared/CrisisCardView.swift) sit on the accent wash over the card's surface, the same pink-tinted ground her reply bubble uses. Each row is a filled RoundedRectangle (radius 12) with a label at least AmikaSpacing.minTap (44 pt) tall, with .buttonStyle(.plain) so the button trait stays. The Watch keeps .buttonStyle(.bordered).
+Why: the .bordered button draws its own tinted fill at a system opacity, which is not one of the text/ground pairs in the palette's contrast proof (Palette.contrastPairs, DesignTokensTests). The wash pair is in that proof, and CrisisContrastTests pins the crisis pairs at 4.5:1 or better in all 7 palettes. The lead first ruled no colour change without a settled audit flagging it; then said to keep the change if the rows still read as buttons, with the next run's crisis screenshot as the check.
+Rejected: keeping .bordered on the iPhone (the fill's contrast was not proven).
+Not measured on the screen itself. Run 47076194160 ran on 468a028, before this change, so the restyle has no CI run yet. Committed locally as 5f1f61f; not pushed.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1571 tool","351b4f2f:L1584 agent","351b4f2f:L1574 agent","351b4f2f:L1611 agent","351b4f2f:L1633 tool","351b4f2f:L1638 agent","351b4f2f:L1639 agent","351b4f2f:L1642 agent","351b4f2f:L1714 agent","351b4f2f:L1878 agent"],"by":["claude-code"]} -->
+
+## D-128 Mail Accounts Disconnect buttons use the palette's danger colour, not system red
+Decision: MailAccountsScreen (AmikaPhone/Views/SettingsWiringViews.swift) draws its Disconnect buttons in the palette's danger colour on the palette's row surface, as the Delete All section does.
+Why: run 47076194160's apple job logged 'Contrast nearly passed' on Mail Accounts with no element named; the red Disconnect buttons were read as the only coloured text on that screen. Not measured until the next run.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1852 agent","351b4f2f:L1853 agent","351b4f2f:L1855 agent","351b4f2f:L1868 agent"],"by":["claude-code"]} -->
+
+## D-129 Demo Mode banner sits above each tab's navigation bar, not inside the stack
+Decision: `demoModeBanner(_:)` in AmikaPhone/Views/DemoModeBanner.swift is a VStack of the banner over the screen, and PhoneViews.swift applies it to each tab's content. The per-screen calls inside each NavigationStack are removed. A UI test (AmikaPhoneUITests/PairingUITests.swift) requires each tab's navigation title to lie wholly below the banner's frame; Home has no title, so it checks the greeting.
+Why: the lead's cross-session message: a title lying wholly under an opaque banner is a real bug; Settings' large title sat at y 119-159 under the banner at 0-199 in run 47091853132.
+Rejected: keeping the safe-area inset inside each NavigationStack (the old code), which drew over the bar.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2040 agent","351b4f2f:L2044 tool","351b4f2f:L2046 tool","351b4f2f:L2056 agent","351b4f2f:L2064 agent","351b4f2f:L2079 agent"],"by":["claude-code"]} -->
+
+## D-130 iOS build + UI tests step: 100 min; apple job: 125 min (ci.yml)
+Decision: in .github/workflows/ci.yml the iOS build + UI tests step timeout goes from 75 to 100 minutes, and the apple job from 100 to 125 minutes.
+Why: run 47106182574 was stopped at the 75-minute step limit inside PairingUITests testSettingsPairBridgeOpensTheScanner, with about 25 tests not run; the DynamicType test passed for the first time at 1243 s.
+Why: the run stopped at the 75-minute job timeout after 31 tests, during `PairingUITests testSettingsPairBridgeOpensTheScanner`, so the wiring tests after it never ran.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2125 tool","351b4f2f:L2138 agent","351b4f2f:L2143 tool","351b4f2f:L2154 tool","351b4f2f:L2218 tool","351b4f2f:L2221 agent","351b4f2f:L2252 agent","351b4f2f:L2134 agent"],"by":["claude-code"]} -->

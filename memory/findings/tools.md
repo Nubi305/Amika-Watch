@@ -36,7 +36,7 @@ Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped 
 ## F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
 `gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"missed":["2026-12-03 known_failure"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"]} -->
 
 ## F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
 The notes tool's save re-renders memory/STATE.md from the current session's view and can drop sections another session wrote, such as the lead's 'Tasks (the agent's own list)' section (14 lines). That went into commit d116187 unnoticed. Before committing memory/ files, check `git diff HEAD~1 HEAD -- memory/STATE.md`. Restore with `git checkout HEAD~1 -- memory/STATE.md` and commit with [skip ci] (done as 625821b). Flagged with cli.mjs flag.
@@ -69,3 +69,13 @@ Run check_all on a commit while the working tree has other uncommitted edits: `g
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L243 agent","5104b33b:L244 agent","5104b33b:L250 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"missed":["2026-12-03 known_failure"],"by":["person"]} -->
+
+## F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier
+Overwriting memory/STATE.md with this branch's pre-merge copy (a shell redirect from git show) was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." What worked instead: moving the 8 misplaced done task lines from Changed by the checks to Done (recent) with a short script, then committing with [skip ci]. The lead's lines remain under Changed by the checks until the file is fixed by hand.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1232 agent","351b4f2f:L1233 tool","351b4f2f:L1236 agent","351b4f2f:L1239 agent"],"by":["claude-code"]} -->
+
+## F-tools-22 The gh runs listing key is workflow_runs, not runs
+Filtering the gh API runs listing with jq `.runs[]` failed with 'cannot iterate over: null' in a background loop, which was then stopped. The listing's array is under `workflow_runs`; the same listing with `.workflow_runs[]` worked.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2230 tool","351b4f2f:L2237 tool","351b4f2f:L2240 tool","351b4f2f:L2241 agent"],"by":["claude-code"]} -->

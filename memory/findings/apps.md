@@ -85,3 +85,9 @@ The sampler's log show search for WATCH-STALL matched the log command line, whic
 The AmikaCore test everyStoringCallInTheAppsIsAListedStore (DeleteAllTests.swift:37) failed when Shared/ReminderBooking.swift added a .add(UNNotificationRequest call that was not listed. Fixed by listing "Shared/ReminderBooking.swift .add(UNNotificationRequest" as .notifications in DeleteAll.knownStoringCalls (AmikaCore/Sources/AmikaCore/DeleteAll.swift). Every new storing call in the apps needs an entry.
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L953 tool","d20d5b29:L956 agent","d20d5b29:L960 agent"],"by":["claude-code"]} -->
+
+## F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen)
+AmikaCore's CrisisContrastTests (in 5f1f61f, local) measures the crisis screen's text/ground pairs with Contrast.ratio in all 7 palettes, light and dark, including the card's rows. Lowest: textSecondary on the accent wash over the surface, 5.31:1 (card detail line, light palette); her reply 13.76 to 17.57; the user's bubble 17.01 to 17.62; card button labels 11.75 to 15.21; the card's country note 7.07 to 7.97. The test-only version (80dcc94, before the row change) had lowest 5.72:1. These are design-colour numbers; the screen itself was not measured.
+Unsure (self-check): The note says the 5.31:1 lowest pair is the card detail line in the light palette, but the commit message that pins it says it is the Watch's row detail, and the light palette is not named. The transcript: "lowest 5.31:1, the Watch's row detail" (L1639).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1571 tool","351b4f2f:L1590 agent","351b4f2f:L1615 tool","351b4f2f:L1618 tool","351b4f2f:L1640 tool","351b4f2f:L1639 agent"],"by":["claude-code"]} -->

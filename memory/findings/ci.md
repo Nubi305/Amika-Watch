@@ -7,7 +7,7 @@ type: findings
 ## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
 Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) `Shared/AmikaFace.swift`: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) `AmikaWatch/Services/WatchResilience.swift`: self?. after guard let self (lint_unwrapped_self.py); (3) `AmikaPhoneUITests/OnboardingUITests.swift`: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py); (4) `AmikaPhoneUITests/FirstEveningUITests.swift:59`: a key path to an XCUIElement property (`.map(\.label)`), 'cannot form key path to main actor-isolated property 'label'' (run 47020459526); fixed with `.map { $0.label }`, and test_ui_tests_use_no_key_paths_to_element_properties in .github/scripts/test_art_proof.py fails if it happens again. The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"missed":["2026-12-02 known_failure"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 known_failure","2026-12-02 known_failure"],"by":["agent","person"]} -->
 
 ## F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
 On run 46951518192 (head 0d88981) the bridge job failed tests/test_moments.py::test_the_log_holds_no_text_and_no_health with AssertionError: 433. The test passed 3 of 3 local runs. The agent's guess: a chance match on the string 433 in a log line; not diagnosed. `gh api -X POST repos/nubi305/amika-watch/actions/runs/46951518192/rerun-failed-jobs` returned 403 with "This workflow is already running"; the run was later cancelled.
@@ -60,7 +60,7 @@ Run 47012074203 (06055dc), stage 2: the iPhone app's pairing reported "That code
 ## F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
 The Bridge writes the same JSON line to two log files under the AmikaBridge logs folder. evening.py judge counted each event from both, so run 47012074203 reported 4 finished turns and 2 waking lines where there were 2 and 1. Fixed in 72e6e27: bridge_events counts each line once (lines are keyed by their time to the second).
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1686 agent","e2f266b5:L1690 agent","e2f266b5:L1566 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1686 agent","e2f266b5:L1690 agent","e2f266b5:L1566 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
 In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "ModuleNotFoundError: No module named 'amika_brain'". Worked: the line now runs inside amika-brain (cd amika-brain, then .venv/bin/python). The test test_the_brain_tier_line_runs_where_amika_brain_can_be_imported in .github/scripts/test_ollama_tap.py fails before the fix (1 failed, 4 passed) and passes after (5 passed).
@@ -112,7 +112,7 @@ ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: tru
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 misled","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-ci-25 test_intel_mac_workflow forbids some words in intel-mac.yml
 .github/scripts/test_intel_mac_workflow.py asserts that intel-mac.yml contains no `openrouter`, no `API_KEY` and no `secrets.` (R-001). A new probe step with BRIDGE_API_KEY failed it: 'API_KEY' is contained here. Fixed by rewording the step.
@@ -150,3 +150,91 @@ check8 (run for the httpx fix) ended `2 failed, 2825 passed, 19 skipped, 4 warni
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1093 agent","5104b33b:L1120 agent","5104b33b:L1142 tool","5104b33b:L1144 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code","person"]} -->
+
+## F-ci-32 The crisis two-audit test passes on CI (run 47076194160)
+In run 47076194160 (468a028) apple job: CrisisUITests testCrisisCardShowsBesideHerReplyAndPassesTheAudit passed (audit 1 reply y 360, card from y 415; audit 2 card 184 to 720 inside the band 148 to 745), 15 of 15 texts judged and no issue counted; testALowContrastLineInTheCardIsCounted passed (only the seeded 'Contrast probe' counted); testSettingsHasTheCrisisSupportRows passed. The rows' restyle (5f1f61f) was not in this run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1704 agent","351b4f2f:L1708 tool","351b4f2f:L1714 agent"],"by":["claude-code"]} -->
+
+## F-ci-33 PhoneWiringUITests stops at its first audit failure, so the element-less evidence after the audit never prints
+PhoneWiringUITests.setUp sets continueAfterFailure = false, so when the audit on Debug Info or the thread screen failed, the test stopped inside performAccessibilityAudit and the AuditRules.describeElementless evidence after it never ran (run 47091853132: no evidence for those two screens). b0737e4 sets continueAfterFailure = true inside the audit, then resets it, and fails the test after the evidence prints. Not measured until run 47106182574 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1972 agent","351b4f2f:L2005 agent","351b4f2f:L2008 agent","351b4f2f:L2031 agent"],"by":["claude-code"]} -->
+
+## F-ci-34 At accessibilityXXXL, a 70 % scroll drag pushes a reached row out of the lazy list before the tap
+In run 47091853132 the largest-text test reached Pair Bridge, then the 70 % drag used to clear the tab bar pushed its row out of the lazy list: 'Failed to tap "pairBridgeButton" Button: No matches found for Elements matching predicate '"pairBridgeButton" IN identifiers''. b0737e4 uses a 20 % nudge (scroll span 0.2 in tapAfterScrolling) and looks again if the element is gone. Not measured until run 47106182574 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1995 tool","351b4f2f:L1998 agent","351b4f2f:L2029 agent"],"by":["claude-code"]} -->
+
+## F-ci-35 Mail Accounts' 'Contrast nearly passed' cleared after the Disconnect buttons changed to the palette's danger co
+Run 47091853132 (ca82afa) passed the Mail Accounts audit after the Disconnect buttons in AmikaPhone/Views/SettingsWiringViews.swift changed from system red to the palette's danger colour (D-128). Run 47076194160 had failed that audit with 'Contrast nearly passed' and no element named.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1962 agent","351b4f2f:L2031 agent"],"by":["claude-code"]} -->
+
+## F-ci-36 A stopped iOS test run leaves no result bundle, so no screenshots
+When the iOS step is stopped at its time limit, xcodebuild leaves no result bundle, so the screenshot export has nothing to read. Run 47106182574 printed no screenshots and no Debug or thread evidence after its 75-minute stop.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2135 agent","351b4f2f:L2143 tool","351b4f2f:L2218 tool","351b4f2f:L2252 agent"],"by":["claude-code"]} -->
+
+## F-ci-37 DynamicType test: Pair Bridge search scrolled the wrong way first
+At accessibilityXXXL, the DynamicType test's search for Pair Bridge made 48 downward drags per size that moved nothing, because Settings was already at its bottom (the Lab link); the drags back up then found it. That cost about 96 useless drags and most of the 1243 s the test took in run 47106182574. Fixed in f2c7404: the search scrolls up first.
+Unsure (self-check): The claim says the wasted drags cost most of the 1243 s, but the transcript never measured where the time went: the agent found the log had no per-step timing, so the share of time from the drags is unconfirmed. The transcript: "The log output is buffered, so it has no per-step timing." (L2156).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2153 agent","351b4f2f:L2154 tool","351b4f2f:L2205 agent","351b4f2f:L2218 tool","351b4f2f:L2156 agent"],"by":["claude-code"]} -->
+
+## F-ci-38 On iOS 26 a confirmationDialog from a Send button hides its Cancel button
+In CI run 47009983251 the reply confirmation (confirmationDialog in AmikaPhone/Views/DigestWiringViews.swift) showed as a popover from the Send button with no visible Cancel. Changed to .alert, which keeps Cancel visible (spec 18.3).
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L212 agent","351b4f2f:L224 agent"],"by":["claude-code"]} -->
+
+## F-ci-39 at accessibilityXXXL, Settings, Lab and Pair Bridge read zero height in run 47040633621; cause not found
+AUDIT-DT-SCALE in the apple job of run 47040633621 logged Settings, Lab and Pair at accessibilityXXXL=0.0 (default 44.0, 52.0 and 61.67). DynamicTypeUITests testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize failed at DynamicTypeUITests.swift:65, :68 and :82. Cause not found. 73bbcf6 prints AUDIT-DT-UNREACHED and a screenshot when a key text is unreachable; not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1043 agent","351b4f2f:L1047 tool","351b4f2f:L1066 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1043 agent","351b4f2f:L1047 tool","351b4f2f:L1066 agent"],"by":["claude-code","person"]} -->
+
+## F-ci-40 Apple's accessibility audit checks decorative text too
+Apple's accessibility audit checks decorative text too. The sleeping "z" letters drawn as Text in Shared/AmikaFace.swift failed contrast and text size in CI run 47009983251. Hiding them with .accessibilityHidden(true) (522110e) did not stop it: run 47040633621 on 260bb41 still logged AUDIT [Amika] Contrast failed | label='z'. 73bbcf6 draws the letters as stroked paths, not Text. Not measured until run 47058656717 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L139 tool","351b4f2f:L149 agent","351b4f2f:L831 tool","351b4f2f:L865 agent","351b4f2f:L868 agent"]} -->
+
+## F-ci-41 UI tests: a chat seeded by one test is saved and shows in later tests
+-AmikaSeedCrisis saved its seeded chat to UserDefaults, so later tests (DynamicTypeUITests) found the crisis chat instead of the empty-state text "Say Hi to Amika to start". Fix: PhoneWiring does not persist under -AmikaSeedCrisis, and DynamicTypeUITests launches with -AmikaUITestResetCaches.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L199 agent","351b4f2f:L317 agent","351b4f2f:L362 agent"]} -->
+
+## F-ci-42 Onboarding audit failures in lead run 47019368397 and the agent's unconfirmed reading
+Lead run 47019368397 (apple job, 20 failed) had OnboardingUITests failures not in run 47009983251: testAFailedBridgeTestSaysWhyAndHowToFix and testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit failed 'Contrast failed' on the 'Test Connection' button (onboardingTest, frame y 577.7); testShowSetupAgainAndStartingOverAfterDeleteAll failed 'Failed to tap "Amika" Button' at OnboardingUITests.swift:251; testDemoModeShowsTheMockDigestAndAMockReply failed 'Text clipped' on NEEDS REPLY. Not confirmed: the agent read the contrast failures as the audit measuring while the screen was still moving, since the same button passed in run 47009983251. Changes made: AmikaPhoneUITests/AuditRules.swift settle 0.5 s to 1.2 s; the test scrolls down until the minimized tab bar shows Amika before tapping it. Not measured until run 47031433364 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L492 tool","351b4f2f:L495 tool","351b4f2f:L544 agent","351b4f2f:L595 agent"]} -->
+
+## F-ci-43 Lead run 47031428070: the apple job's failures before the af08741 fixes
+Read from the lead's message and its log (run 47031428070, apple job, on the lead's branch without the af08741 fixes): LiteChat testSettingsOffersHerVoiceAndBargeIn failed at LiteUITests.swift:37 'a fresh install offers the download', because the voice download and barge-in rows sit below the liteVoiceStatus row and exist only after scrolling. PairingUITests.swift:68 testSettingsPairBridgeOpensTheScanner failed 'Contrast nearly passed' with no element named. AUDIT-DARK on Chat: UISearchBarTextField 'Contrast nearly passed'. Digest 'NEEDS REPLY' text clipped (dark). Settings: an unlabeled zero-frame node 'Contrast failed' (dark). AUDIT-DT-SCALE: Amika and Chat 0.0 at both sizes; Settings, Lab and Pair 0.0 at accessibilityXXXL. The 260bb41 LiteUITests scroll is not measured until run 47040633621 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L674 tool","351b4f2f:L678 tool"]} -->
+
+## F-ci-44 a tap on the keyboard tip's Continue button fails after XCTest's interruption handling
+Run 47040633621 (apple job): DeleteAllUITests.swift:53, testABusyAmikaOffersDeleteAnywayWithAWarning failed with `Failed to tap "Continue" Button: Targeted element Button, {{89.0, 819.0}, {224.0, 21.0}}, label: 'Continue' is no longer valid after interruption handling.` Fix in 73bbcf6: tap the field instead, so XCTest dismisses the tip. Not measured until run 47058656717 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L837 tool","351b4f2f:L1029 agent","351b4f2f:L1033 agent"]} -->
+
+## F-ci-45 check_all.sh fails `app files parse` when the lead's branch has Swift files this branch lacks
+The step `app files parse` in .github/scripts/check_all.sh runs swiftc -parse on every Swift file that differs from origin/claude/epic-brown-wgr4lg outside AmikaCore/. A missing file makes it exit 1 with `FAILED: app files parse`, even though every file present parses. On claude/v15-phone-ui-green the lead's Mac and presence files were absent (AmikaMac/*, AmikaMacUITests/*, Shared/PresencePlayer.swift and others). Fix: merge origin/claude/epic-brown-wgr4lg into the branch (merge 8b367b9); then check_all.sh exited 0.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1158 tool","351b4f2f:L1166 tool","351b4f2f:L1173 tool","351b4f2f:L1175 agent","351b4f2f:L1183 agent","351b4f2f:L1185 tool"],"by":["claude-code"]} -->
+
+## F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
+In run 47061838427 the probe test (testALowContrastLineInTheCardIsCounted) failed because its faint line sits at the card's bottom, below the screen's bottom, so the audit never measured it. The probe audit also read positions about 42 pt off from where the test had read them just before. The two-audit version (D-124, D-76 revised) brings the card's bottom on screen; not measured until run 47076194160 reports.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1590 agent"],"by":["claude-code"]} -->
+
+## F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
+Run 47076194160 (apple job) logged 'Contrast failed' with label='' and frame zero on Settings (light and dark), Debug Info and the thread screen, and 'Contrast nearly passed' on Mail Accounts. The test now prints every text, button and field with its frame and takes a full-resolution screenshot in that case (AuditRules.swift, ci.yml). Run 47091853132 (ca82afa): Settings printed its evidence; most of its listed texts measure 7:1 or more, but the dark measure also printed 'Bridge offline - Check Mac is on' (frame y 399) at 1.52:1 and 'Wrong IP?...' (frame y 667) at 1.51:1, which the agent's report did not mention; not resolved. Debug Info and the thread screen printed no evidence, because their tests stopped at the first failure (see F-ci-33). Mail Accounts' 'Contrast nearly passed' is gone (see F-ci-35).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1727 tool","351b4f2f:L1826 agent","351b4f2f:L1865 agent","351b4f2f:L1871 agent","351b4f2f:L1982 tool","351b4f2f:L2031 agent","351b4f2f:L1962 agent"],"by":["claude-code"]} -->
+
+## F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
+Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link unreached at accessibilityXXXL. The drags covered about a third of the screen each and Settings is about 30 screens long at that size, so 36 drags per direction fell short. Changed to drags of about 70% of the screen with up to 48 per direction. Not measured until the next run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1806 tool","351b4f2f:L1849 agent"],"by":["claude-code"]} -->

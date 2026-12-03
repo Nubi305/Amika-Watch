@@ -50,6 +50,9 @@ final class ResilienceUITests: XCTestCase {
         XCTAssertTrue(problem.exists, "a failed activation must be shown in Settings > Debug")
         XCTAssertEqual(problem.label, "WatchConnectivity failed - restart both apps")
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Failed (error 7001)")).firstMatch
+        // The row sits under the problem line, in a lazy List: when the swipes stop with the problem at the screen's
+        // bottom the row is not built yet (CI run 47061838427, after Settings grew a Presence section).
+        for _ in 0..<3 where !row.exists { app.swipeUp() }
         XCTAssertTrue(row.exists, "the WatchConnectivity row must carry the error code")
         screenshot(app, "resilience-debug-watch-link")
     }

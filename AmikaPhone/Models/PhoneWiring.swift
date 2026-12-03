@@ -34,7 +34,9 @@ final class PhoneWiring {
     /// never changes what the next one sees. -AmikaUITestKeepCaches: the one test that checks a relaunch.
     private let persists: Bool = {
         let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-AmikaSeedLite") { return false }
+        // Seeded lines are made up for one test: -AmikaSeedCrisis's saved chat replaced "Say Hi to Amika" in the
+        // tests that ran after it (DynamicTypeUITests, CI run 47009983251).
+        if arguments.contains("-AmikaSeedLite") || arguments.contains("-AmikaSeedCrisis") { return false }
         return !arguments.contains("-AmikaUITestBridge") || arguments.contains("-AmikaUITestKeepCaches")
     }()
     @ObservationIgnored private var cameraLog = CameraLog(now: Date())

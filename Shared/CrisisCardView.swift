@@ -36,6 +36,16 @@ struct CrisisCardView: View {
                     CrisisRowButton(row: row)
                 }
             }
+            #if DEBUG
+            // UI-test probe only (D-76): one line that fails contrast on purpose, so CrisisUITests can prove that a
+            // failure on the card's own text is still counted. Debug builds with -AmikaUITestLowContrastProbe only.
+            if ProcessInfo.processInfo.arguments.contains("-AmikaUITestLowContrastProbe") {
+                Text("Contrast probe")
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(Color(palette.text).opacity(0.12))
+                    .accessibilityIdentifier("crisisContrastProbe")
+            }
+            #endif
             Text(card.countryNote)
                 .amikaFont(amikaOnWatch ? AmikaType.watchCaption : AmikaType.phoneCaption)
                 .foregroundStyle(Color(palette.textSecondary))
@@ -67,7 +77,16 @@ private struct CrisisRowButton: View {
             .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap, alignment: .leading)
             .contentShape(.rect)
         }
+        #if os(watchOS)
         .buttonStyle(.bordered)
+        #else
+        // Not .bordered: its fill is the tint at a system opacity, a text/ground pair no contrast proof covers. The
+        // accent wash over the card's surface is in the palette proof (Palette.contrastPairs, CrisisContrastTests),
+        // for her text and the detail's secondary text, in every palette, light and dark.
+        .buttonStyle(.plain)
+        .padding(.horizontal, AmikaSpacing.s)
+        .background(palette.colors.wash(over: palette.surface), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        #endif
         .accessibilityLabel(row.accessibilityLabel)
         .accessibilityIdentifier("crisisRow-\(row.id)")
     }

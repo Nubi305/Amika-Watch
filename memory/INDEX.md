@@ -9,6 +9,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-03)
+- F-tools-22 The gh runs listing key is workflow_runs, not runs (finding, tools, 2026-12-03)
+- F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier (finding, tools, 2026-12-03)
 - F-tools-20 check_all.sh can run on one commit in a git worktree while the working tree has other edits (finding, tools, 2026-12-03)
 - F-tools-19 A sandbox container restart stops background watchers; the git commits survive (finding, tools, 2026-12-03)
 - F-tools-18 Two similar IDs: --replaces D-041 superseded the wrong note (finding, tools, 2026-12-03)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works (finding, tools, 2026-12-03)
 - F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
 - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again (finding, build, 2026-12-03)
-- F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
-- F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 108 decisions
+- `decisions.md`: 117 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -146,7 +146,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-119 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs (unsure)
   - D-120 Her first sound on a Look: 'Let me see.' for Looks only
   - D-121 Intel look step installs only the Bridge's Pillow
-- `findings/apps.md`: 16 findings
+  - D-122 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
+  - D-123 Chat search is an in-list field, as Digest's search is (D-25 applied to Chat)
+  - D-124 Crisis card audit judges her reply and the card together (D-76)
+  - D-125 Pair Bridge discovery starts once per screen
+  - D-126 Every iPhone audit takes a screenshot before it measures
+  - D-127 iPhone crisis card rows use the accent wash, not .bordered
+  - D-128 Mail Accounts Disconnect buttons use the palette's danger colour, not system red
+  - D-129 Demo Mode banner sits above each tab's navigation bar, not inside the stack
+  - D-130 iOS build + UI tests step: 100 min; apple job: 125 min (ci.yml)
+- `findings/apps.md`: 17 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -163,6 +172,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
   - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
   - F-apps-15 A new notification store must be listed in DeleteAll.knownStoringCalls
+  - F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen) (unsure)
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
@@ -210,7 +220,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
   - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
-- `findings/ci.md`: 26 findings
+- `findings/ci.md`: 43 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -237,6 +247,23 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-29 intel-look.yml also runs on a push to a Look branch
   - F-ci-30 Intel look install: httpx pins clash on the Intel runner
   - F-ci-31 Editing files while check_all.sh runs can fail it
+  - F-ci-32 The crisis two-audit test passes on CI (run 47076194160)
+  - F-ci-33 PhoneWiringUITests stops at its first audit failure, so the element-less evidence after the audit never prints
+  - F-ci-34 At accessibilityXXXL, a 70 % scroll drag pushes a reached row out of the lazy list before the tap
+  - F-ci-35 Mail Accounts' 'Contrast nearly passed' cleared after the Disconnect buttons changed to the palette's danger co
+  - F-ci-36 A stopped iOS test run leaves no result bundle, so no screenshots
+  - F-ci-37 DynamicType test: Pair Bridge search scrolled the wrong way first (unsure)
+  - F-ci-38 On iOS 26 a confirmationDialog from a Send button hides its Cancel button
+  - F-ci-39 at accessibilityXXXL, Settings, Lab and Pair Bridge read zero height in run 47040633621; cause not found
+  - F-ci-40 Apple's accessibility audit checks decorative text too
+  - F-ci-41 UI tests: a chat seeded by one test is saved and shows in later tests
+  - F-ci-42 Onboarding audit failures in lead run 47019368397 and the agent's unconfirmed reading
+  - F-ci-43 Lead run 47031428070: the apple job's failures before the af08741 fixes
+  - F-ci-44 a tap on the keyboard tip's Continue button fails after XCTest's interruption handling
+  - F-ci-45 check_all.sh fails `app files parse` when the lead's branch has Swift files this branch lacks
+  - F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
+  - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
+  - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
 - `findings/features.md`: 6 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -288,7 +315,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
 - `findings/safety.md`: 1 finding
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
-- `findings/tools.md`: 12 findings
+- `findings/tools.md`: 14 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -301,6 +328,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-18 Two similar IDs: --replaces D-041 superseded the wrong note
   - F-tools-19 A sandbox container restart stops background watchers; the git commits survive
   - F-tools-20 check_all.sh can run on one commit in a git worktree while the working tree has other edits
+  - F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier
+  - F-tools-22 The gh runs listing key is workflow_runs, not runs
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
