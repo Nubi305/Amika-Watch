@@ -248,3 +248,8 @@ Lead ci.yml run 47190752670 on 8cc58d15 (watch voice fix, mail-truth, wrist part
 A cancel POST on character run 47204699825 (tune on 5a137e6) landed partway: half its jobs ended cancelled, the run completed as cancelled, and it gives no tune result. The fix was a new tune dispatch on 19c05c3 (run 47207080076) instead.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2478 agent","9ccb828d:L2479 tool","9ccb828d:L2527 tool"],"by":["claude-code"]} -->
+
+## F-ci-51 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
+Lead ci.yml run 47208824525 on 252e920d (phone-ui-green's c6485528 fixes and trust-care 1; not 2197acc3, trust-care 2 or memory-life): apple-watch success, bridge success; apple 5 failed / 53 passed, counted from the job log's Test Case lines (47190752670's log: 17 failed / 41 passed). Left: DeleteAllUITests busy-delete confirmation not D-29 word for word (DeleteAllUITests.swift:41); OnboardingUITests failed-bridge-test Contrast on 'Test Connection'; PairingUITests Settings pair scanner -902 'Invalid target app' after its one retry (:84); PhoneWiringUITests debug info element-less Contrast, where AUDIT-STRADDLE showed rows straddling barTop 791 before and after a 12 pt drag but the second audit also failed top rows (Status y 84, version y 166) and rows below the bar, so straddling is not the whole cause; PhoneWiringUITests mark-done 'Text clipped' x2 at wiring-thread with nothing straddling. CrisisUITests and AliveBlinkUITests passed in this run. wc-pair (experiment, continue-on-error) printed not measured: iPhone received 0 pings, Watch 0 replies, watch_app=false.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
