@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 68 decisions
+- `decisions.md`: 70 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -105,6 +105,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-077 Watch UI merge: ScreensUITests uses the lead's version with CrownScroll for every scroll
   - D-078 Streaming hang: a main-thread watchdog for UI-test builds instead of a longer timeout
   - D-079 Streaming Talk: no programmatic scroll in StreamingTextView
+  - D-080 Streaming test goes back to the c6fcbe2 form; the whole-tree query is not the cause
+  - D-081 Watch branch push waits for run 47069135932 and one more Watch dispatch
 - `findings/apps.md`: 12 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

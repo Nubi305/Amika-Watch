@@ -416,3 +416,16 @@ Rejected: merging with the hang written up as seen once, because the hang came b
 Decision: StreamingTextView (AmikaWatch/Interaction/StreamingText.swift) no longer calls proxy.scrollTo on text change. It uses .defaultScrollAnchor(.bottom), as Talk's transcript does, and the blinking cursor is drawn clear when off instead of removed, so a blink does not re-wrap the text. Commit c6fcbe2 on claude/v15-watch-ui-green. Why: the WATCH-STALL lines from run 47061241966 showed main frozen for good within 250 ms of the second streamed chunk, the first text change on screen, when onChange called proxy.scrollTo (see F-apps-07). Rejected: raising the Streaming test's timeout (D-051). Not measured as fixed yet: run 47069135932 on c6fcbe2 is the first test.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L882 tool","e3d8b360:L902 agent","e3d8b360:L910 agent","e3d8b360:L913 agent"],"by":["claude-code"]} -->
+
+## D-080 Streaming test goes back to the c6fcbe2 form; the whole-tree query is not the cause
+Decision: StreamingUITests.swift is kept at its c6fcbe2 form (2026704). The element-scoped wait is not used. Why: the lead withdrew the theory that the whole-tree `descendants(matching: .any)` query held the main thread, because run 47035232161 passed Streaming with that query. Rejected: keeping the element-scoped 60 s wait from 45f7530.
+Why: the Streaming test and the stream view are reset to match c6fcbe2 exactly, so the next run differs from run 47069135932 only by the lead's merge.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L955 agent","e3d8b360:L990 tool","e3d8b360:L993 agent","e3d8b360:L994 tool","e3d8b360:L996 agent"],"by":["claude-code"]} -->
+
+## D-081 Watch branch push waits for run 47069135932 and one more Watch dispatch
+Decision: the push of claude/v15-watch-ui-green waits until run 47069135932 (on c6fcbe2) has completed and check_all.sh prints ALL PASSED. After the push, the agent dispatches ci.yml once more so the Streaming result is seen twice before the lead merges.
+Rejected: pushing the Watch branch now, because a push would cancel run 47069135932, which is still running its `apple-watch` job, and that run is the one result that shows whether the `scrollTo` fix alone stops the hang.
+Why: the local checks on the merged tree were still running when the push was considered, so the push waits for them to finish as well as for the run.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L990 tool","e3d8b360:L996 agent","e3d8b360:L982 tool","e3d8b360:L985 agent"],"by":["claude-code"]} -->
