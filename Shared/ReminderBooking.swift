@@ -10,6 +10,20 @@ enum ReminderBooking {
     /// Books the reminder on this device. The id is the reminder's, so a second copy replaces the first.
     static func book(_ push: ReminderPush, now: Date = Date()) {
         guard let note = ReminderPlan.notification(for: push, now: now) else { return }
+        book(note)
+        AmikaLog.app.info("reminder booked")
+    }
+
+    /// Wrist part 5: the 21:00 summary from the digest just received, booked (its words refreshed) or removed.
+    static func evening(eveningAt: TimeInterval?, text: String?, settings: AmikaSettings, now: Date = Date()) {
+        switch EveningSummaryPlan.action(eveningAt: eveningAt, text: text, now: now, settings: settings) {
+        case .book(let note): book(note)
+        case .remove: UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [EveningSummaryPlan.identifier])
+        }
+    }
+
+    /// One notification at its time; the same id replaces what was booked.
+    static func book(_ note: ReminderNotification) {
         let content = UNMutableNotificationContent()
         content.title = note.title
         content.body = note.body
@@ -19,13 +33,12 @@ enum ReminderBooking {
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: note.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger)) { @Sendable _ in }
-        AmikaLog.app.info("reminder booked")
     }
 
     /// Delete All: the pending reminders carry his words.
     static func wipe() async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests().map(\.identifier)
-        center.removePendingNotificationRequests(withIdentifiers: ReminderPlan.ours(pending))
+        center.removePendingNotificationRequests(withIdentifiers: ReminderPlan.ours(pending) + [EveningSummaryPlan.identifier])
     }
 }

@@ -52,6 +52,7 @@ from .features import AppContext, add_lifespan
 from .logging_setup import log_event
 from .openamika import OpenAmikaDown
 from .sanitize import UNTRUSTED_RULE, untrusted
+from .schemas import EveningSummary
 from .storage import StoreSpec
 
 DELIVER_KIND = {"call": "call", "notify": "notify", "digest": "passive"}
@@ -61,6 +62,11 @@ TICK_S = 20.0
 INJECT_TIMEOUT_S = 90.0
 HOURLY_ID = "builtin-hourly"
 SUMMARY_ID = "builtin-daily-summary"
+# Wrist part 5: the devices ring the 21:00 summary from a local notification booked ahead of time (EveningSummary on
+# each digest), so the Bridge's own run of it at 21:00 is kept in the app as a passive alert and rings nothing.
+EVENING_NONE = "Good evening. Nothing is waiting on you tonight."
+EVENING_SOME = "Good evening. {count} still {verb} you; the rest can wait until tomorrow."
+
 SUMMARY_PROMPT = ("It is evening. In two or three short sentences, sum up his day for him and wish him a good evening. "
                   "Do not ask him to reply.")
 
@@ -249,6 +255,8 @@ class BuiltinTask:
     # A schedule that follows settings (heart's bedtime = quiet-hours start): asked on every tick and listing, it wins
     # over `cron` and over the user's cron edit. A bad or failing answer falls back to the stored cron.
     cron_from: Optional[Callable[[], str]] = None
+    # The devices ring it from a notification they booked (wrist part 5): the Bridge's alert is passive.
+    rings_on_devices: bool = False
 
 
 # ------------------------------------------------------------------------------------------------ the scheduler
@@ -393,7 +401,7 @@ class Scheduler:
         return status, delivery
 
     async def _make_alert(self, row: sqlite3.Row, builtin: Optional[BuiltinTask], local: datetime) -> tuple[Optional[Alert], str]:
-        kind = DELIVER_KIND[row["deliver"]]
+        kind = "passive" if builtin and builtin.rings_on_devices else DELIVER_KIND[row["deliver"]]
         proactive = bool(builtin and builtin.proactive)
         if proactive and self.hub.proactive_left() <= 0:
             return None, "capped"  # do not wake her brain for an alert that cannot go out
@@ -573,6 +581,34 @@ def _error(status: int, error: str) -> JSONResponse:
     return JSONResponse({"error": error}, status_code=status)
 
 
+def evening_text(needs_reply: int) -> str:
+    """The summary's words for the devices' 21:00 notification: counts only, no names or subjects (they rest on the
+    Watch's lock screen). Her own summary, from her brain at 21:00, waits in the app."""
+    if needs_reply <= 0:
+        return EVENING_NONE
+    if needs_reply == 1:
+        return EVENING_SOME.format(count="1 message", verb="needs")
+    return EVENING_SOME.format(count=f"{needs_reply} messages", verb="need")
+
+
+def evening_summary(scheduler: "Scheduler", needs_reply: int, now: Optional[datetime] = None) -> Optional[EveningSummary]:
+    """The next summary for the devices to book, or None when it is off or not once a day at a fixed time."""
+    row = scheduler.row(SUMMARY_ID)
+    if row is None or not row["enabled"]:
+        return None
+    fields = scheduler.cron_text(row, scheduler.builtins.get(SUMMARY_ID)).split()
+    if len(fields) != 5 or fields[2:] != ["*", "*", "*"] or not fields[0].isdigit() or not fields[1].isdigit():
+        return None
+    hour, minute = int(fields[1]), int(fields[0])
+    if hour > 23 or minute > 59:
+        return None
+    local = (now or scheduler.ctx.now()).astimezone(scheduler.tz)
+    when = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if when <= local:
+        when = (when.replace(tzinfo=None) + timedelta(days=1)).replace(tzinfo=scheduler.tz)
+    return EveningSummary(at=f"{hour:02d}:{minute:02d}", fire_at=when.isoformat(timespec="seconds"), text=evening_text(needs_reply))
+
+
 def _digest_context(ctx: AppContext) -> Callable[[], Awaitable[str]]:
     """The digest summary line (already counts and names only), marked UNTRUSTED like every mail-derived text."""
     async def line() -> str:
@@ -602,7 +638,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     scheduler.register_builtin(BuiltinTask(id=HOURLY_ID, title="Hourly digest", cron="0 * * * *", deliver="notify",
                                            prompt="", runs_on="devices"))
     scheduler.register_builtin(BuiltinTask(id=SUMMARY_ID, title="Daily summary", cron="0 21 * * *", deliver="notify",
-                                           prompt=SUMMARY_PROMPT, context=_digest_context(ctx)))
+                                           prompt=SUMMARY_PROMPT, context=_digest_context(ctx), rings_on_devices=True))
+    ctx.state["evening_summary"] = lambda needs_reply: evening_summary(scheduler, needs_reply)
 
     @app.get("/scheduled-tasks", response_model=TasksResponse, dependencies=ctx.authed)
     async def list_tasks():

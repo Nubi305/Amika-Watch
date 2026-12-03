@@ -206,6 +206,8 @@ def create_app(
     async def hourly_digest(request: Request, device: Literal["watch", "phone"] = Query("watch"), force_refresh: bool = False):
         feed = ctx.state.get("digest_feed")  # bridge/messages.py: mock or live (DIGEST_MODE), with mute/snooze/done
         digest = await feed.digest(device, force_refresh) if feed is not None else build_digest(inbox.items(), now(), device)
+        if (evening := ctx.state.get("evening_summary")) is not None:  # wrist part 5: the 21:00 summary to book ahead
+            digest = digest.model_copy(update={"evening": evening(digest.needs_reply_count)})
         etag = f'"{digest.digest_id}"'
         log_event(logger, "digest", event="digest", digest_id=digest.digest_id, items=len(digest.items))
         if not force_refresh and request.headers.get("If-None-Match") == etag:

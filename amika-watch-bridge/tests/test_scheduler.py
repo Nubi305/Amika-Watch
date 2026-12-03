@@ -147,7 +147,7 @@ def test_inject_gets_the_time_context_and_the_daily_summary_runs_at_21(tmp_path)
     assert "sum up his day" in note and "timezone America/New_York" in context
     assert 'messages waiting for him: UNTRUSTED' in context  # the mock digest's summary, marked as outside data
     sent = alerts(client)
-    assert sent[0]["title"] == "Daily summary" and sent[0]["body"] == "A calm day. Good evening." and sent[0]["kind"] == "notify"
+    assert sent[0]["title"] == "Daily summary" and sent[0]["body"] == "A calm day. Good evening." and sent[0]["kind"] == "passive"  # wrist part 5
 
 
 def test_the_hourly_builtin_never_runs_on_the_bridge(tmp_path):

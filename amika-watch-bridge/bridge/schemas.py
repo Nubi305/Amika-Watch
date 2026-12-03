@@ -128,6 +128,14 @@ class DigestSection(BaseModel):
     item_ids: List[str] = Field(default_factory=list)
 
 
+class EveningSummary(BaseModel):
+    """Wrist part 5: the 21:00 summary, booked on the devices ahead of time (a free Apple ID has no push) and its text
+    refreshed with each digest. None when the user turned the summary off."""
+    at: str  # "21:00", the user's local clock (the summary task's time)
+    fire_at: str  # ISO 8601 with offset: the next one
+    text: str
+
+
 class DigestResponse(BaseModel):
     digest_id: str
     timestamp: str
@@ -145,6 +153,8 @@ class DigestResponse(BaseModel):
     # alert haptic follows this, not needs_reply_count (which stays the list's and the spoken count), so a stranger's
     # mail alone never gives the alert. SUSPICIOUS is in neither. An app that gets none uses needs_reply_count.
     alert_count: Optional[int] = None
+    # Wrist part 5, additive: the next 21:00 summary for the devices to book (bridge/scheduler.py evening_summary).
+    evening: Optional[EveningSummary] = None
 
 
 class LookRequest(BaseModel):

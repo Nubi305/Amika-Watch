@@ -1,6 +1,11 @@
 {
   "alert_count": 0,
   "digest_id": "2fee3ef13d3705ea",
+  "evening": {
+    "at": "21:00",
+    "fire_at": "2026-12-01T21:00:00-05:00",
+    "text": "Good evening. Nothing is waiting on you tonight."
+  },
   "items": [
     {
       "has_attachment": true,

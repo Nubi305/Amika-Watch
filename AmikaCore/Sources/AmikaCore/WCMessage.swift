@@ -255,6 +255,9 @@ public struct DigestPush: Sendable, Equatable {
     public var moreCount: Int
     /// D-59: see `DigestResponse.alertCount`. nil from an older iPhone app or Bridge.
     public var alertCount: Int?
+    /// Wrist part 5: the next summary to book (seconds since 1970) and its words. nil: none to ring.
+    public var eveningAt: TimeInterval? = nil
+    public var eveningText: String? = nil
 
     /// What the alert haptic counts: `alertCount`, or `needsReplyCount` when none was sent.
     public var alertingCount: Int { alertCount ?? needsReplyCount }
@@ -282,6 +285,10 @@ public struct DigestPush: Sendable, Equatable {
         self.init(id: id, digestId: digest.digestId, timestamp: timestamp, needsReplyCount: digest.needsReplyCount,
                   waitingCount: digest.waitingCount, items: items, summary: digest.summary,
                   moreCount: digest.moreCount + max(0, digest.items.count - 10), alertCount: digest.alertCount)
+        if let evening = digest.evening, let at = evening.fireDate {
+            eveningAt = at.timeIntervalSince1970
+            eveningText = evening.text
+        }
     }
 
     /// Spec 16.6: "Do NOT include full body on Watch, only snippet 120 chars." The Bridge sends up to 200 (25.4).
@@ -417,6 +424,10 @@ extension WCMessage {
                   "waiting_count": m.waitingCount, "items": m.items.map(\.wcDictionary), "summary": m.summary,
                   "more_count": m.moreCount]
             if let alerts = m.alertCount { d["alert_count"] = alerts }
+            if let at = m.eveningAt, let text = m.eveningText {
+                d["evening_at"] = at
+                d["evening_text"] = text
+            }
         case .settings(let m):
             d += m.settings.wcDictionary()
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_url": m.bridgeURL, "bridge_connected": m.bridgeConnected]
@@ -535,6 +546,11 @@ extension WCMessage {
                                           waitingCount: r.int("waiting_count") ?? 0, items: items.compactMap(DigestItem.init(wc:)),
                                           summary: r.string("summary") ?? "", moreCount: r.int("more_count") ?? 0,
                                           alertCount: r.int("alert_count")))
+            if case .digestPush(var push) = self, let at = r.double("evening_at"), let text = r.string("evening_text") {
+                push.eveningAt = at
+                push.eveningText = text
+                self = .digestPush(push)
+            }
         case "settings":
             self = .settings(SettingsSync(id: id, timestamp: ts, settings: AmikaSettings(wc: d),
                                           bridgeURL: r.string("bridge_url") ?? "", bridgeConnected: r.bool("bridge_connected") ?? false))

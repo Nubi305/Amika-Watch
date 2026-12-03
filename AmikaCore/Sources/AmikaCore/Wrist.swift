@@ -123,3 +123,51 @@ public enum ReminderPlan {
     /// Ours among pending notification ids (Delete All removes them).
     public static func ours(_ pending: [String]) -> [String] { pending.filter { $0.hasPrefix(prefix) } }
 }
+
+// MARK: - the 21:00 summary (part 5)
+
+/// The `evening` field of the digest (bridge/scheduler.py evening_summary): the next summary and its words.
+public struct EveningSummary: Codable, Sendable, Equatable {
+    public var at: String
+    public var fireAt: String
+    public var text: String
+
+    enum CodingKeys: String, CodingKey { case at, fireAt = "fire_at", text }
+
+    public init(at: String, fireAt: String, text: String) {
+        self.at = at
+        self.fireAt = fireAt
+        self.text = text
+    }
+
+    public var fireDate: Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: fireAt)
+    }
+}
+
+/// The summary booked ahead as one local notification (a free Apple ID has no push): one fixed id, so each digest
+/// replaces it with fresher words, and a digest with none removes it (the user turned it off).
+public enum EveningSummaryPlan {
+    public static let identifier = "amika-evening-summary"
+
+    public enum Action: Sendable, Equatable {
+        case book(ReminderNotification)
+        case remove
+    }
+
+    /// What to do with the digest held now. A time already past moves on a day at a time (the summary is daily), so
+    /// a digest that has not changed since yesterday still books tonight's. Quiet hours: nothing rings then.
+    public static func action(eveningAt: TimeInterval?, text: String?, now: Date, settings: AmikaSettings,
+                              calendar: Calendar = .current) -> Action {
+        guard let eveningAt, let text, !text.isEmpty else { return .remove }
+        var date = Date(timeIntervalSince1970: eveningAt)
+        for _ in 0..<400 where date <= now {
+            guard let next = calendar.date(byAdding: .day, value: 1, to: date) else { return .remove }
+            date = next
+        }
+        guard date > now, !settings.quietHours.contains(date, calendar: calendar) else { return .remove }
+        return .book(ReminderNotification(identifier: identifier, fireDate: date, title: "Amika", body: String(text.prefix(200))))
+    }
+}

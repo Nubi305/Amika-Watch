@@ -16,5 +16,6 @@
   "emotion": "casual_neutral",
   "error": "",
   "fallback": false,
+  "reminder": null,
   "text": "Hi, it's Amika (mock Bridge). I heard: I feel like vanishing for good."
 }

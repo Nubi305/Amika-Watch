@@ -199,3 +199,49 @@ struct WristReminderTests {
         #expect(ReminderPlan.ours(["amika-reminder-r1", "amika-hourly-x"]) == ["amika-reminder-r1"])
     }
 }
+
+@Suite("Wrist part 5: the 21:00 summary, booked ahead")
+struct WristEveningTests {
+    let now = Date(timeIntervalSince1970: 1_796_148_300)  // 2026-12-01 13:05 New York
+    let json = #"{"digest_id":"d1","timestamp":"2026-12-01T13:00:00-05:00","needs_reply_count":2,"waiting_count":1,"items":[],"summary":"2 need you","evening":{"at":"21:00","fire_at":"2026-12-01T21:00:00-05:00","text":"Good evening. 2 messages still need you; the rest can wait until tomorrow."}}"#
+
+    var cal: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/New_York")!
+        return c
+    }
+
+    @Test func eachDigestPushCarriesTheSummaryAndTheWatchBooksItAt2100() throws {
+        let digest = try JSONDecoder().decode(DigestResponse.self, from: Data(json.utf8))
+        let push = DigestPush(id: "p", digest: digest, timestamp: now.timeIntervalSince1970)
+        guard case .digestPush(let got)? = WCMessage(dictionary: WCMessage.digestPush(push).dictionary()) else {
+            Issue.record("digest_push did not round-trip"); return
+        }
+        #expect(got.eveningText == digest.evening?.text && got.eveningAt == push.eveningAt)
+        guard case .book(let note) = EveningSummaryPlan.action(eveningAt: got.eveningAt, text: got.eveningText, now: now,
+                                                               settings: AmikaSettings(), calendar: cal) else {
+            Issue.record("not booked"); return
+        }
+        #expect(cal.dateComponents([.day, .hour, .minute], from: note.fireDate) == DateComponents(day: 1, hour: 21, minute: 0))
+        #expect(note.identifier == EveningSummaryPlan.identifier && note.body.hasPrefix("Good evening. 2 messages"))
+        // A digest unchanged since yesterday still books tonight's (one day on), with the same id: one ring.
+        let late = now.addingTimeInterval(86_400)
+        guard case .book(let next) = EveningSummaryPlan.action(eveningAt: got.eveningAt, text: got.eveningText, now: late,
+                                                               settings: AmikaSettings(), calendar: cal) else {
+            Issue.record("not re-booked"); return
+        }
+        #expect(cal.dateComponents([.day, .hour], from: next.fireDate) == DateComponents(day: 2, hour: 21))
+    }
+
+    @Test func offOrInQuietHoursItIsRemovedAndAnOldBridgeDecodes() throws {
+        #expect(EveningSummaryPlan.action(eveningAt: nil, text: nil, now: now, settings: AmikaSettings(), calendar: cal) == .remove)
+        var settings = AmikaSettings()
+        settings.quietHours = QuietHours(enabled: true, start: ClockTime(hour: 20, minute: 0), end: ClockTime(hour: 7, minute: 0))
+        let at = try #require(EveningSummary(at: "21:00", fireAt: "2026-12-01T21:00:00-05:00", text: "Good evening.").fireDate)
+        #expect(EveningSummaryPlan.action(eveningAt: at.timeIntervalSince1970, text: "Good evening.", now: now, settings: settings,
+                                          calendar: cal) == .remove)
+        let old = #"{"digest_id":"d1","timestamp":"t","needs_reply_count":0,"waiting_count":0,"items":[],"summary":""}"#
+        #expect(try JSONDecoder().decode(DigestResponse.self, from: Data(old.utf8)).evening == nil)
+        #expect(DigestPush(id: "p", digest: try JSONDecoder().decode(DigestResponse.self, from: Data(old.utf8)), timestamp: 0).eveningAt == nil)
+    }
+}

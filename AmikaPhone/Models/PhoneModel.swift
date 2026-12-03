@@ -174,7 +174,9 @@ final class PhoneModel {
                 petDigestAt = Date()
                 publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
+                bookEveningWithoutWatch()
             case .notModified:
+                bookEveningWithoutWatch()
                 // Resilience (day-in-life finding): nothing new to push, but the Watch must hear that its digest is
                 // still current, or its hourly line stops naming who waits 75 minutes after the last push. A
                 // digest_current is about 100 bytes; the whole digest goes again only when the Watch asked for it.
@@ -1043,6 +1045,15 @@ extension PhoneModel {
         case .watch: connectivity.sendOrQueue(.reminderSet(push))
         case .phone: ReminderBooking.book(push)
         }
+    }
+
+    /// Wrist part 5: the 21:00 summary rings on one device; this iPhone books it only when there is no Watch app (the
+    /// Watch books it from its digest push otherwise).
+    private func bookEveningWithoutWatch() {
+        let link = connectivity.linkStatus
+        guard ReminderPlan.device(watchPaired: link.paired, watchAppInstalled: link.watchAppInstalled) == .phone else { return }
+        let evening = digest?.evening
+        ReminderBooking.evening(eveningAt: evening?.fireDate?.timeIntervalSince1970, text: evening?.text, settings: settings)
     }
 
     /// Chat lines and the Lite switch after a streamed turn that sent something.

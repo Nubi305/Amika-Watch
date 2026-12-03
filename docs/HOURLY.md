@@ -258,3 +258,18 @@ same "I can't set that one yet" line (BrainChoice `MacNeed.reminder`).
 Checked: AmikaCore tests (decode, round trip over WatchConnectivity, the 16:00 notification, one device), Bridge
 pytest (`tests/test_reminders.py`) and the stub day (`DAY_IN_LIFE=stub`: one alert on the Watch at 16:00). Not
 measured: the alert on a real Watch.
+
+## Wrist part 5: the 21:00 summary, booked ahead
+
+A free Apple ID has no push, so a summary the Bridge makes at 21:00 reached the iPhone only at its next fetch. Now
+each digest carries `evening` (`{at, fire_at, text}`, bridge/scheduler.py `evening_summary`): the next summary's
+time (the summary task's own cron, when it is once a day at a fixed time) and its words, counts only ("Good evening.
+2 messages still need you; the rest can wait until tomorrow."). The Watch books one notification from each digest
+push and each digest_current (fixed id `amika-evening-summary`, so newer words replace older ones; a time already
+past moves on a day); with no Watch app the iPhone books it from its own fetch. Summary off: `evening` is null and
+the booked one is removed; in quiet hours nothing is booked. The Bridge still runs her summary at 21:00, kept in
+the app as a passive alert, so 21:00 rings once.
+
+Checked: Bridge pytest (`tests/test_wrist_evening.py`), AmikaCore tests (`WristEveningTests`). Not measured: the
+notification on a real Watch. Known gap: the digest ETag is the digest id, so turning the summary off reaches the
+devices with the next changed digest (or a pull to refresh).

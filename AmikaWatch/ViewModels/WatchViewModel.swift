@@ -383,11 +383,18 @@ final class WatchViewModel {
     /// Resilience: the iPhone's refresh found the inbox unchanged (digest_current). The digest held here counts as
     /// fresh again, so the next hourly line still names who waits; a Watch holding another digest (or none) asks
     /// for it, once per id (AmikaCore DigestConfirmation and its 08:00 -> 09:00 test).
+    /// Wrist part 5: the 21:00 summary, booked here ahead of time from the digest held (its words refreshed with each
+    /// digest; removed when the user turned it off). The iPhone books it only when there is no Watch app.
+    private func bookEvening() {
+        ReminderBooking.evening(eveningAt: digest?.eveningAt, text: digest?.eveningText, settings: settings)
+    }
+
     func digestConfirmed(digestId: String) {
         switch DigestConfirmation.decide(confirmedId: digestId, heldId: digest?.digestId, askedFor: askedForDigestId) {
         case .confirmed:
             digestUpdatedAt = Date()
             saveCache()
+            bookEvening()
             publishPet()
             Task { await HourlyScheduler.shared.replan() }
         case .ask:
@@ -529,6 +536,7 @@ final class WatchViewModel {
             digest = push
             digestUpdatedAt = Date()
             saveCache()
+            bookEvening()
             digestArrived()  // watch-screens: the evicted-digest skeleton timeout
             if alerts { Haptics.play(.alert, enabled: settings.haptics) }  // D-59: known senders only
             publishPet()

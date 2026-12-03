@@ -14,5 +14,6 @@
   "emotion": "casual_neutral",
   "error": "",
   "fallback": false,
+  "reminder": null,
   "text": "Hi, it's Amika (mock Bridge). I heard: What dose of ibuprofen is safe?"
 }
