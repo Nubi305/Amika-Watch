@@ -13,3 +13,8 @@ context-b (session_01E2FzviswUtVTqFypw9471A) built these locally but its auto-mo
 Streaming and crisis care each passed their own tests. Merged (2026-12-02), the Bridge sent care on a streamed turn's last event and no app showed it, because each side was tested against a stand-in of the other (tests/care_fakes.py). Found by writing one test with the real CrisisScreen on /talk, /talk/stream and /live (amika-watch-bridge/tests/test_care_on_every_path.py). Fixed in AmikaCore StreamRelay.careNotice (D-68). When two pieces meet through a stand-in, the lead writes the test with both real pieces before calling the merge done.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## F-merge-03 A merge is refused while memory/.records.jsonl has local changes
+Finding: git merge of the lead branch failed with 'error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl'. The notes hook rewrites that file; commit it (git add memory, then commit) before merging.
+
+<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L835 tool","a6386375:L837 agent"],"by":["claude-code"]} -->

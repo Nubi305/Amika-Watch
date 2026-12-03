@@ -57,7 +57,7 @@ Why: the spec audit found these as spec conflicts or likely device failures; eac
 ## D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings
 Branch claude/v15-lab. Lab WC messages (lab_ping, lab_pong, lab_arm_talk, lab_talk_marks, lab_result) are a separate LabWire enum appended to WCMessage.swift; the connectivity managers hand lab_* to the Lab first. Timings judged on the mean (spec 23.2 '10 trials, average'), p95 shown. Cross-device Talk legs use an NTP-style offset from the tightest ping (error <= RTT/2); the total uses the Watch clock only. Battery drain = least-squares slope, >= 2 samples over >= 30 min, a charge => not measured; samples only while the app is in front, plus manual readings. Mic pass threshold -30 dBFS peak is ours, not the spec's. Rejected: new WCMessage cases (merge conflicts); estimates without samples.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-013 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
 Chose: Quick Ideas (#17) go Watch -> iPhone -> Bridge, each hop keeping the idea in an IdeaOutbox (capacity 200, persisted) until the next hop acknowledges it (quick_idea_ack, then the Bridge's 200/201). The Watch sends with WCSession.transferUserInfo (system-queued, delivered in the background). Why: the brief requires Quick Idea to work offline; transferUserInfo survives the iPhone being away and the app being suspended; ids make resends harmless (iPhone and Bridge drop duplicates). Rejected: OfflineQueue (5 items, memory only: would drop ideas) and a 30-minute refresh timer. Accepted by the lead (decisions 1-9).
@@ -127,3 +127,63 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 bridge/journal.py grounded(): a kept sentence is only (1) count facts restated: the fact's words in the fact's order from its first word, whole, or stopped at the fact's own 'and N ...', or without a last 'in 1 conversation'; allowed differences are singular/plural, number words, 'her' for Amika, 'no' for 0, and the added words a/an/the/today/also/too/your; clauses need and/but/punctuation between them; after a you-clause the next may drop 'you'; (2) the user's quotes whole, in quotation marks, after 'you said|mentioned|told amika' / 'idea' / '... ideas:'; before the introduction only restated facts, after the quote only a separator and a clause that itself starts with 'you'. Rejected: in-order subsequence with skips (lets 'You asked Amika 2 times' through); be-forms as free words (passive flips roles). Limits: joining true clauses with 'but' or by order can suggest a link; a true quote can mislead. Price: nearly every free retelling is dropped; on the r3 review's listed true sentences 9 of 25 are kept. Real Ollama: not measured.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["person"]} -->
+
+## D-027 Design: Watch secondary text is #AEAEB2, not the spec's #8E8E93
+Decision: Watch textSecondary is #AEAEB2 (AmikaCore DesignTokens.swift). Spec 19.1's #8E8E93 is not used.
+Why: #8E8E93 fails 4.5:1 on the pink wash and stage glow (3.1 to 4.1:1 in the contrast proof). The deviation is recorded in docs/DESIGN.md.
+Rejected: the spec's #8E8E93.
+
+<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L709 tool","a6386375:L712 tool","a6386375:L716 agent","a6386375:L748 agent"],"by":["claude-code"]} -->
+
+## D-028 Design: pink text is #B3125A in light mode; #FF6FAE is for fills only
+Decision: light-mode pink text uses #B3125A; the bright #FF6FAE is only for fills. Primary buttons are a pink capsule with dark text.
+Why: white text on pink is 2.58:1, which fails 4.5:1; the first palette put pink text below 4.5:1.
+
+<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L133 agent","a6386375:L138 tool","a6386375:L400 agent"],"by":["claude-code"]} -->
+
+## D-029 Design: the design haptic map is named DesignHaptic
+Decision: the design haptic map is DesignHaptic (AmikaCore DesignTokens.swift). M3's HapticEvent in AccessibilityText.swift keeps its name.
+Why: after merging the lead branch, swift test failed with 'error: emit-module command failed with exit code 1' because the two HapticEvent types clashed.
+Rejected: renaming M3's HapticEvent.
+
+<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L363 tool","a6386375:L365 agent","a6386375:L371 agent","a6386375:L374 tool"],"by":["claude-code"]} -->
+
+## D-030 Design: Digest state comes from ListScreenState; an error never shows as All caught up
+Decision: AmikaCore ListScreenState (ScreenStates.swift) picks loading, error, empty or items for the iPhone and Watch Digest. On the Watch only offline or failed banners count as the error; Queued or Sent while nothing has loaded stays loading.
+Why: review item B1 found an error shown as 'All caught up'; the CI screenshot showed 'Queued - will send when iPhone connects' as a red error with Retry.
+
+<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L592 agent","a6386375:L599 agent","a6386375:L915 agent","a6386375:L926 agent","a6386375:L936 agent"],"by":["claude-code"]} -->
+
+## D-031 Design: three themes (Amika Pink, Dark, Light) stored with @AppStorage
+Decision: three themes, Amika Pink, Dark and Light, chosen in Settings and stored with @AppStorage("amikaTheme").
+Why: steal list #38 (docs/DESIGN.md).
+
+<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L194 agent","a6386375:L401 agent"],"by":["claude-code"]} -->
+
+## D-032 CI simulator picker takes the newest runtime first
+Decision: pick_simulator.py chooses the newest runtime first, so the 40mm-class and Ultra screenshots use current devices.
+Why: with a fake xcrun, the old script printed OLD-40 (watchOS-11-5) before NEW-46 (watchOS-26-5).
+
+<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L744 agent","a6386375:L745 tool"],"by":["claude-code"]} -->
+
+## D-033 iPhone audits: ignore only Dynamic Type 'partially unsupported' and under-tab-bar contrast
+Decision: the iPhone audits (light, dark, Lab) share AmikaPhoneUITests/AuditRules.swift and skip only two issues, each logged as AUDIT-IGNORED: the Dynamic Type 'partially unsupported' issue, and contrast on elements whose centre is under the tab bar (D-25). Everything else fails. DynamicTypeUITests checks the largest accessibility text size instead: each screen's key text is reachable and passes Apple's text-clipped audit with no ignores.
+Why: the bisect (run 46856037649) showed the flagged rows fail with every Amika modifier off, so the warning is not from our styling; the lead decided (D-46) to stop failing on it and check large text directly.
+Why: Apple's audit flags stock text styles too, so the 'Dynamic Type partially unsupported' warning is not specific to Amika's styling; this is the reason the lead's D-46 ignore was applied to it.
+Why: the dark audit previously lacked the under-the-tab-bar contrast rule, which explains its Quiet Hours / Haptics only failures; one shared rule set for the light, dark and Lab audits fixes that.
+Why: the bisect result holds because Camera with all modifiers off is effectively the same plain code as bc3537a, where it passed, and it still fails; a default-styled 'Look Now' button is still flagged as clipped.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["a6386375:L1100 agent","a6386375:L1286 agent","a6386375:L1296 agent","a6386375:L1465 agent"],"by":["claude-code"]} -->
+
+## D-034 Camera screen is a ScrollView of cards, not a List
+Decision: CameraView is a ScrollView of cards, like Home, instead of a List.
+Why: after the vertical fixedSize fix, Apple's audit still reported the two List rows ('Amika hasn't looked yet - Tap Look Now' and 'Look Now') as text clipped (run 46932585760).
+
+<!-- librarian {"since":"2026-12-02","evidence":["a6386375:L1552 agent","a6386375:L1613 agent"],"by":["claude-code"]} -->
+
+## D-035 Demo Mode banner is set inside each screen, not on the TabView
+Decision: .demoModeBanner(model.isDemoMode) is applied inside each screen's NavigationStack (Chat, Digest, Camera, Settings) and on Home's ScrollView, not on the TabView.
+Why: on the TabView it covered 'Good morning' and failed contrast (lead's review). The accessibilityIdentifier demoModeBanner is unchanged.
+Why: the Pair test only logs frames and doesn't check overlap, so moving the banner cannot break it; the pairing session confirmed the new placement works for them and needs no changes.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["a6386375:L1285 agent","a6386375:L1296 agent","a6386375:L1304 agent","a6386375:L1302 agent"],"by":["claude-code"]} -->
