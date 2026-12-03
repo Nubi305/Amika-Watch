@@ -249,6 +249,15 @@ Non-blocking:
   (`HourlyGreeting`, `MomentsWatch.greetingOpened`).
 - Not measured: whether a sound-less notification taps on the wrist at all (the light tap may be no tap).
 
+## Wrist part 2: Amika on the watch face
+
+The iPhone's first run asks for the complication on its last step (Pick your defaults), under the Hourly switches:
+"Put Amika on your watch face", why (her hourly comes from the wrist with the latest messages, and her face shows on
+each wrist raise; without it the Watch gets no background time, 1c), and the three taps on the Watch. Shown while a
+paired Watch has the app and `WCSession.isComplicationEnabled` is false (AmikaCore `WatchFaceSetup`), read again when
+the user comes back to the app; Finish works either way. UI test: `OnboardingUITests
+testTheWatchFaceStepAsksWithWhyAndPassesTheAudit` (`-AmikaUITestWatchFace` stands in for the paired Watch).
+
 ## Wrist part 4: reminders
 
 "Remind me at 4pm to stretch" is read by the Bridge (`bridge/reminders.py`) before her brain sees the turn: her

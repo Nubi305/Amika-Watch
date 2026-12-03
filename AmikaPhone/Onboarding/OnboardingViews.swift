@@ -3,6 +3,7 @@
 // (OnboardingFlow, OnboardingPermission, OnboardingText, ConnectionTest, DemoMode); the state is PhoneOnboarding.
 // Each screen is one scrolling column, so nothing is cut off at the largest text size.
 import SwiftUI
+import WatchConnectivity
 import AmikaCore
 
 /// Wraps the app's root: first-run when it is due, the app otherwise. Never both.
@@ -418,8 +419,60 @@ private struct DefaultsStep: View {
             .frame(minHeight: AmikaSpacing.minTap)
         }
         .foregroundStyle(palette.colors.text)
+        WatchFaceCard()
         AmikaButton(OnboardingText.finish) { onboarding.send(.next) }
             .accessibilityIdentifier("onboardingFinish")
+    }
+}
+
+/// docs/briefs/wrist.md part 2: put Amika on the watch face, with why. Shown under the Hourly switches while a paired
+/// Watch has the app and Amika is not on its active face (WatchFaceSetup, AmikaCore); read again when the user comes
+/// back from the Watch. Finish works either way: it is asked, never required.
+private struct WatchFaceCard: View {
+    @Environment(\.amikaPalette) private var palette
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var link = WatchFaceCard.read()
+
+    private struct Link: Equatable {
+        var paired = false, installed = false, onFace = false
+    }
+
+    private static func read() -> Link {
+        guard WCSession.isSupported() else { return Link() }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return Link() }
+        return Link(paired: session.isPaired, installed: session.isWatchAppInstalled, onFace: session.isComplicationEnabled)
+    }
+
+    var body: some View {
+        Group {
+            if WatchFaceSetup.shows(watchPaired: link.paired, watchAppInstalled: link.installed, complicationEnabled: link.onFace,
+                                    arguments: ProcessInfo.processInfo.arguments) {
+                AmikaCard {
+                    VStack(alignment: .leading, spacing: AmikaSpacing.m) {
+                        Text(WatchFaceSetup.title)
+                            .amikaFont(AmikaType.phoneHeadline)
+                            .foregroundStyle(palette.colors.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("onboardingWatchFace")
+                        StepText(WatchFaceSetup.why)
+                            .accessibilityIdentifier("onboardingWatchFaceWhy")
+                        ForEach(Array(WatchFaceSetup.steps.enumerated()), id: \.offset) { index, step in
+                            StepText("\(index + 1). \(step)")
+                        }
+                        if let done = WatchFaceSetup.status(complicationEnabled: link.onFace) {
+                            StepText(done).accessibilityIdentifier("onboardingWatchFaceDone")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .contain)
+                }
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { link = Self.read() }
+        }
     }
 }
 

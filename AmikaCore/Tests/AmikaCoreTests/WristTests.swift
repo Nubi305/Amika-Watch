@@ -126,6 +126,14 @@ struct WristWatchFaceTests {
         #expect(WatchFaceSetup.steps.count == 3 && WatchFaceSetup.status(complicationEnabled: true) == WatchFaceSetup.done)
         #expect(WatchFaceSetup.status(complicationEnabled: false) == nil)
     }
+
+    @Test func theIPhoneShowsItOnAPairedWatchOrInTheUITest() {
+        #expect(WatchFaceSetup.shows(watchPaired: true, watchAppInstalled: true, complicationEnabled: false, arguments: []))
+        #expect(!WatchFaceSetup.shows(watchPaired: true, watchAppInstalled: true, complicationEnabled: true, arguments: []))
+        #expect(!WatchFaceSetup.shows(watchPaired: false, watchAppInstalled: false, complicationEnabled: false, arguments: ["-AmikaUITest"]))
+        #expect(WatchFaceSetup.shows(watchPaired: false, watchAppInstalled: false, complicationEnabled: false,
+                                     arguments: ["-AmikaUITest", WatchFaceSetup.uiTestArgument]))
+    }
 }
 
 @Suite("Wrist part 3: Companion Mode starts by itself in the morning (opt-in)")
