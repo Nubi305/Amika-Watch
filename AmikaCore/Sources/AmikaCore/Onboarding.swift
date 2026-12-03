@@ -125,7 +125,7 @@ public struct ConnectionTest: Sendable, Equatable, Codable {
             return ConnectionTest(bridge: .failed, openAmika: .unknown, error: error.userMessage, hints: hints(for: error))
         case .success(let response):
             let brain = response.openamika.lowercased()
-            let brainUp = ["up", "ok", "mock"].contains(brain)
+            let brainUp = ["up", "ok", "mock", "warming"].contains(brain)  // warming: up, her model still loading
             var hints: [String] = []
             if !brainUp { hints.append(OnboardingCheck.openAmikaUp.fix) }
             if brain == "mock" { hints.append("The Bridge is using its mock Amika: set it up for the real one (Bridge README)") }

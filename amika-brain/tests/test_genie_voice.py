@@ -132,6 +132,14 @@ def test_auto_takes_openamika_then_genie_then_kokoro_then_nothing(studio, host, 
     assert choose_voice("auto", nothing) == "genie" and choose_voice("genie", nothing) == "genie"
     assert choose_voice("kokoro", nothing) == "kokoro" and choose_voice("none", nothing) == "none"
     assert "nothing answers at" in why_this_voice("auto", "genie", nothing) and "her converted voice in" in why_this_voice("auto", "genie", nothing)
+    # D-69, an Intel Mac (own_voice_live off): live replies take Kokoro before her own voice; asked for by name, Genie stays
+    assert choose_voice("auto", nothing, own_voice_live=False) == "kokoro" and choose_voice("genie", nothing, own_voice_live=False) == "genie"
+    why = why_this_voice("auto", "kokoro", nothing, own_voice_live=False)
+    assert "too slow to talk with" in why and "own_voice_live is off" in why and "her converted voice in" in why
+    monkeypatch.setattr("amika_brain.voice.kokoro_installed", lambda: False)  # ... and without Kokoro, her own voice beats silence
+    assert choose_voice("auto", nothing, own_voice_live=False) == "genie"
+    assert why_this_voice("auto", "genie", nothing, own_voice_live=False).endswith("Kokoro is not installed")
+    monkeypatch.setattr("amika_brain.voice.kokoro_installed", lambda: True)
 
     async def app():
         a = web.Application()
@@ -177,6 +185,7 @@ def _ask_for_a_sentence(url: str) -> dict:
 
 def test_the_server_starts_with_her_genie_voice_and_check_says_which_and_why(studio, home, fake_ollama, monkeypatch):
     monkeypatch.setenv("AMIKA_BRAIN_HOME", str(home))
+    monkeypatch.setenv("AMIKA_BRAIN_OWN_VOICE_LIVE", "true")  # as on Apple Silicon, or the switch on an Intel Mac
     monkeypatch.setenv("AMIKA_BRAIN_OLLAMA_URL", fake_ollama.url)
     monkeypatch.setenv("AMIKA_BRAIN_MODEL", "qwen3:8b")
     brain, gateway, voice = free_port(), free_port(), free_port()
@@ -226,3 +235,13 @@ def test_a_genie_voice_that_does_not_start_leaves_her_the_next_voice(studio, hom
     finally:
         process.terminate()
         process.wait(10)
+
+
+def test_the_switch_follows_the_machine_and_can_be_set(home):
+    from amika_brain import config, hardware
+
+    assert hardware.INTEL.own_voice_live is False and all(t.own_voice_live for t in hardware.TIERS)
+    base = {"AMIKA_BRAIN_HOME": str(home)}
+    assert config.load(base).own_voice_live is config.load(base).tier.own_voice_live
+    assert config.load({**base, "AMIKA_BRAIN_OWN_VOICE_LIVE": "true"}).own_voice_live is True
+    assert config.load({**base, "AMIKA_BRAIN_OWN_VOICE_LIVE": "false"}).own_voice_live is False

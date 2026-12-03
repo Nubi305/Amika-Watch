@@ -17,6 +17,9 @@ from .schemas import TalkContext, TalkResponse
 FALLBACK_TEXT = "Amika is sleeping, Bridge is up but brain is down"  # spec 8.3
 THINKING_TEXT = "Amika is thinking..."  # spec 4.6, after 10 s
 DID_NOT_HEAR = "I didn't catch that - try again"  # spec 16.10
+# Her brain is up but its model is still loading and reading her persona (amika-brain's warm-up: on an Intel Mac a
+# minute or more). True, and said at once: the Talk is not queued behind the read.
+WAKING_TEXT = "I'm still waking up. Give me a minute."
 # Spec 18.2 "Medical": the note is decided in one place, bridge/crisis.py (MEDICAL), and shown by the app under her
 # reply for any medical question, with or without Health Context.
 # Spec 18.2: an instruction to her, added by build_context_line when bridge/medical.py says so (health values in the
@@ -28,11 +31,16 @@ class OpenAmikaDown(Exception):
     """OpenAmika could not be reached or failed the turn."""
 
 
+class OpenAmikaWarming(OpenAmikaDown):
+    """Her brain answered at once that her model is still warming up (amika-brain: the error "warming"). A kind of
+    OpenAmikaDown, so a caller that does not know it still falls back; the routes say WAKING_TEXT instead."""
+
+
 class OpenAmikaClient(Protocol):
     mode: str
 
     async def health(self) -> str:
-        """"up", "down" or "mock"."""
+        """"up", "down", "warming" (her brain is up, her model still loading: amika-brain) or "mock"."""
         ...
 
     async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:

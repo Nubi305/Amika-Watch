@@ -435,6 +435,9 @@ public enum OpenAmikaStatus {
         switch raw.lowercased() {
         case "up", "ok": "Connected"
         case "mock": "Mock Amika (Bridge test mode)"
+        // amika-brain on a Mac: up, her model still loading and reading her persona (a minute or more on Intel).
+        // A Talk now gets her "I'm still waking up" line at once; nothing to fix.
+        case "warming": "Waking up (her model is loading)"
         case "down": ErrorMatrix.row(.openAmikaDown).phoneText ?? "OpenAmika down"
         case "-", "": "Not checked"
         default: raw

@@ -76,10 +76,12 @@ class FakeOllama:
         self.thinking: set[str] = set()
         self.chats: list[dict] = []
         self.loads: list[dict] = []
+        self.forgot = False  # as after a restart: nothing is loaded any more
         self.warms: list[dict] = []  # the read of her persona at start: a chat that may write one token
         self.script: Callable[[dict], str] = lambda body: '[casual_happy]"Hi there."'
         self.facts: Callable[[dict], list] = lambda body: []
         self.delay_s = 0.0
+        self.warm_s = 0.0  # how long reading her persona takes (on an Intel Mac's CPU, a minute or more)
         self.status = 200
         self.error = ""
         self.cut_short = False
@@ -87,6 +89,7 @@ class FakeOllama:
         self.app = web.Application()
         self.app.router.add_get("/api/version", self.version)
         self.app.router.add_get("/api/tags", self.tags)
+        self.app.router.add_get("/api/ps", self.ps)
         self.app.router.add_post("/api/show", self.show)
         self.app.router.add_post("/api/chat", self.chat)
 
@@ -97,6 +100,9 @@ class FakeOllama:
         return web.json_response({"models": [{"name": name, "model": name, "size": 5_200_000_000,
                                               "details": {"parameter_size": "8B", "quantization_level": "Q4_K_M"}}
                                              for name in self.models]})
+
+    async def ps(self, _request: web.Request) -> web.Response:
+        return web.json_response({"models": [{"name": body.get("model"), "model": body.get("model")} for body in self.loads[-1:] if not self.forgot]})
 
     async def show(self, request: web.Request) -> web.Response:
         model = (await request.json()).get("model")
@@ -111,8 +117,11 @@ class FakeOllama:
             return web.json_response({"model": body.get("model"), "done": True, "done_reason": "load"})
         if (body.get("options") or {}).get("num_predict") == 1 and self.status == 200 and body.get("model") in self.models:
             self.warms.append(body)
+            if self.warm_s:
+                await asyncio.sleep(self.warm_s)
             return web.Response(body=json.dumps({"model": body["model"], "message": {"role": "assistant", "content": ""},
-                                                 "done": True, "prompt_eval_count": 880}).encode() + b"\n",
+                                                 "done": True, "prompt_eval_count": 880,
+                                                 "prompt_eval_duration": int(self.warm_s * 1e9)}).encode() + b"\n",
                                 content_type="application/x-ndjson")
         self.chats.append(body)
         if self.status != 200:
