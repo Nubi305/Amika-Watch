@@ -49,3 +49,8 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the 
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L709 tool","61181598:L713 agent","61181598:L722 tool","61181598:L726 agent","61181598:L727 tool","61181598:L755 tool"],"by":["claude-code","person"]} -->
+
+## F-ci-13 Apple UI test failures change from run to run on claude/v15-motion
+Run 47039646540 (625821b, claude/v15-motion): the apple job failed AmikaPhoneUITests.CrisisUITests testCrisisCardShowsBesideHerReplyAndPassesTheAudit and OnboardingUITests testAFailedBridgeTestSaysWhyAndHowToFix, which passed on lead run 47031428070; that lead run failed LiteChatUITests testSettingsOffersHerVoiceAndBargeIn instead. The apple-watch job failed FirstRunUITests testFirstRunThenDemoMode and DesignUITests testEveryWatchScreen. Failed UI lines: 22 on 47039646540, 21 on 47031428070. The cause is not diagnosed. The wc-pair job also failed on 47039646540 (iPhone received 0 pings, Watch got 0 replies).
+
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1756 tool","61181598:L1759 tool"],"by":["claude-code"]} -->
