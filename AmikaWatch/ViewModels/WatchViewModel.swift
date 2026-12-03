@@ -569,6 +569,8 @@ final class WatchViewModel {
             UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
         case .speechEnded(let id, _) where id == talkId:
             talkInput(.silenceDetected)  // the iPhone heard the end of speech; Hold-to-Talk ignores it (the finger decides)
+        case .reminderSet(let push):
+            ReminderBooking.book(push)  // wrist part 4: her reminder, on the wrist at its time
         case .calendarPush(let push):
             DayStore.write(push)  // the next-event complication (docs/CONTEXT.md)
         default:
@@ -636,6 +638,7 @@ final class WatchViewModel {
         WatchPresence.shared.wipe()  // her acknowledgment clips (DeleteAll.Store.presenceClips)
         IdeaStore.shared.wipe()
         Task { await HourlyScheduler.shared.wipe() }
+        Task { await ReminderBooking.wipe() }
         wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go
         MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
         PetStore.clear()

@@ -161,10 +161,14 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     case look
     case mail
     case approvals
+    /// Wrist part 4: "remind me at 4pm to stretch". The Bridge reads it (bridge/reminders.py) and sends the reminder
+    /// back for the Watch to book; no mind on the iPhone can promise one.
+    case reminder
     case tools
 
     public var line: String {
         switch self {
+        case .reminder: "reminders are set through the Mac"
         case .look: "a Look needs the Mac"
         case .mail: "mail and messages need the Mac"
         case .approvals: "approvals need the Mac"
@@ -183,6 +187,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         if has(lookWords) { return .look }
         if has(mailWords) { return .mail }
         if has(approvalWords) { return .approvals }
+        if has(reminderWords) { return .reminder }
         if has(toolWords) { return .tools }
         return nil
     }
@@ -195,9 +200,10 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                             "who wrote", "who emailed", "who texted", "needs a reply", "need a reply", "waiting on me"]
     static let approvalWords = ["approve", "approval", "approvals", "approved", "deny it", "reject it", "allow it", "go ahead with it",
                                 "permission", "confirm it"]
-    /// Things her tools do. Kept to words that ask for one ("remind me", "what's the weather"), not words of ordinary
-    /// talk ("my job", "an idea"): a turn sent to the Mac for nothing is a slow turn.
-    static let toolWords = ["remind", "reminder", "reminders", "timer", "alarm", "calendar", "schedule", "meeting", "meetings",
+    static let reminderWords = ["remind", "reminder", "reminders"]
+    /// Things her tools do. Kept to words that ask for one ("what's the weather"), not words of ordinary talk ("my
+    /// job", "an idea"): a turn sent to the Mac for nothing is a slow turn.
+    static let toolWords = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings",
                             "appointment", "appointments", "weather", "forecast", "umbrella", "search", "look up", "look it up",
                             "google", "browse", "website", "news", "play music", "play a song", "play some", "lights",
                             "thermostat", "turn on", "turn off", "switch on", "switch off", "send a", "send him", "send her",
@@ -907,6 +913,8 @@ public enum MacAway {
         case .mail: cannot = "I can't check your messages"
         case .approvals: cannot = "I can't see or answer approvals"
         case .tools: cannot = "I can't do that"
+        // Wrist part 4: the fixed true line, never a bare promise.
+        case .reminder: return "I can't set that one yet: I can't reach your Mac right now. Ask me again when it's back."
         }
         return "I can't reach your Mac right now, so \(cannot). Ask me again when it's back."
     }

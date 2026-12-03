@@ -261,13 +261,14 @@ struct MacAwayTests {
     @Test func everyNeedHasItsOwnTrueLineThatPromisesNothing() {
         for need in MacNeed.allCases {
             let line = MacAway.line(for: need)
-            #expect(line.hasPrefix("I can't reach your Mac right now, so I can't "))
+            // A reminder's line starts with the brief's fixed words (wrist part 4); the others say what she can't do.
+            #expect(line.hasPrefix(need == .reminder ? "I can't set that one yet" : "I can't reach your Mac right now, so I can't "))
             #expect(!line.lowercased().contains("i'll") && !line.lowercased().contains("i will"))  // nothing keeps it for later
         }
         #expect(Set(MacNeed.allCases.map(MacAway.line(for:))).count == MacNeed.allCases.count)
         #expect(MacAway.answer(choose("take a look at this"), macAway: true)?.contains("I can't look") == true)
         #expect(MacAway.answer(choose("approve it"), macAway: true)?.contains("approvals") == true)
-        #expect(MacAway.answer(choose("remind me at six"), macAway: true)?.contains("I can't do that") == true)
+        #expect(MacAway.answer(choose("remind me at six"), macAway: true)?.hasPrefix("I can't set that one yet") == true)
     }
 
     @Test func onlyWhenTheMacIsAwayAndTheTurnNeedsIt() {

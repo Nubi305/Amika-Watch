@@ -157,3 +157,45 @@ struct WristCompanionTests {
         #expect(AmikaSettings(wc: settings().wcDictionary()).companionAutoStart)
     }
 }
+
+@Suite("Wrist part 4: reminders")
+struct WristReminderTests {
+    // What the Bridge sends for "Remind me at 4pm to stretch" at 13:05 in New York (bridge/reminders.py).
+    let json = #"{"text":"Okay. I'll remind you at 4pm to stretch.","reminder":{"id":"r1","at":"16:00","day":"2026-12-01","fire_at":"2026-12-01T16:00:00-05:00","text":"stretch"}}"#
+    let now = Date(timeIntervalSince1970: 1_796_148_300)  // 2026-12-01 13:05 New York
+
+    @Test func theStreamDoneCarriesTheReminderAndTheWatchBooksOneNotificationAt1600() throws {
+        let done = try JSONDecoder().decode(StreamDone.self, from: Data(json.utf8))
+        let reminder = try #require(done.reminder)
+        #expect(reminder.at == "16:00" && reminder.text == "stretch")
+        // iPhone -> Watch over WatchConnectivity and back.
+        let push = try #require(reminder.push(now: now))
+        guard case .reminderSet(let got)? = WCMessage(dictionary: WCMessage.reminderSet(push).dictionary()) else {
+            Issue.record("reminder_set did not round-trip"); return
+        }
+        #expect(got == push)
+        let note = try #require(ReminderPlan.notification(for: got, now: now))
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/New_York")!
+        let parts = cal.dateComponents([.year, .month, .day, .hour, .minute], from: note.fireDate)
+        #expect(parts == DateComponents(year: 2026, month: 12, day: 1, hour: 16, minute: 0))
+        #expect(note.identifier == "amika-reminder-r1" && note.body == "Reminder: stretch")
+        // A second copy (sendMessage and the queued transferUserInfo) has the same id: it replaces, one alert.
+        #expect(ReminderPlan.notification(for: got, now: now)?.identifier == note.identifier)
+        // A copy that arrives after 16:00 books nothing.
+        #expect(ReminderPlan.notification(for: got, now: note.fireDate.addingTimeInterval(1)) == nil)
+    }
+
+    @Test func exactlyOneDeviceRingsAndOldBridgesStillDecode() throws {
+        #expect(ReminderPlan.device(watchPaired: true, watchAppInstalled: true) == .watch)
+        #expect(ReminderPlan.device(watchPaired: true, watchAppInstalled: false) == .phone)
+        #expect(ReminderPlan.device(watchPaired: false, watchAppInstalled: false) == .phone)
+        // No field, a null and a malformed one: her reply still decodes, no reminder.
+        for body in [#"{"text":"Hi"}"#, #"{"text":"Hi","reminder":null}"#, #"{"text":"Hi","reminder":{"at":4}}"#] {
+            #expect(try JSONDecoder().decode(StreamDone.self, from: Data(body.utf8)).reminder == nil)
+            #expect(try JSONDecoder().decode(TalkResponse.self, from: Data(body.utf8)).reminder == nil)
+        }
+        #expect(try JSONDecoder().decode(TalkResponse.self, from: Data(json.utf8)).reminder?.id == "r1")
+        #expect(ReminderPlan.ours(["amika-reminder-r1", "amika-hourly-x"]) == ["amika-reminder-r1"])
+    }
+}

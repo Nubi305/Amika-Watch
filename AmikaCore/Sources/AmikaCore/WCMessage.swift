@@ -49,6 +49,8 @@ public enum WCMessage: Sendable, Equatable {
     case threadActionResult(ThreadActionResult)
     /// docs/CONTEXT.md: the next events for the Watch's next-event complication (iPhone -> Watch).
     case calendarPush(CalendarPush)
+    /// Wrist part 4: iPhone -> Watch, a reminder to book as a local notification (Wrist.swift).
+    case reminderSet(ReminderPush)
     case unknown(type: String)
 
     public var type: String {
@@ -85,6 +87,7 @@ public enum WCMessage: Sendable, Equatable {
         case .threadAction: "thread_action"
         case .threadActionResult: "thread_action_result"
         case .calendarPush: "calendar_push"
+        case .reminderSet: ReminderPush.type
         case .unknown(let type): type
         }
     }
@@ -453,6 +456,8 @@ extension WCMessage {
             d += threadActionDictionary() ?? [:]
         case .calendarPush(let m):
             d += m.fields
+        case .reminderSet(let m):
+            d += m.fields
         case .unknown:
             break
         }
@@ -577,6 +582,9 @@ extension WCMessage {
         case "calendar_push":
             guard let push = CalendarPush(d) else { return nil }
             self = .calendarPush(push)
+        case ReminderPush.type:
+            guard let push = ReminderPush(d) else { return nil }
+            self = .reminderSet(push)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

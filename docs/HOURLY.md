@@ -243,3 +243,18 @@ Non-blocking:
   arriving with the app open) records the morning: the morning moment's sheet is not laid on top that day
   (`HourlyGreeting`, `MomentsWatch.greetingOpened`).
 - Not measured: whether a sound-less notification taps on the wrist at all (the light tap may be no tap).
+
+## Wrist part 4: reminders
+
+"Remind me at 4pm to stretch" is read by the Bridge (`bridge/reminders.py`) before her brain sees the turn: her
+fixed line ("Okay. I'll remind you at 4pm to stretch.") and a `reminder` field on /talk, /audio and the stream's
+`done` (`{id, at, day, fire_at, text}`). A time it cannot read gets "I can't set that one yet. ...", never a promise.
+Today or tomorrow only (48 h). The iPhone hands the reminder to the Watch (`reminder_set`, sent now or queued), and
+the Watch books one local notification at `fire_at` (`ReminderBooking`); with no Watch app the iPhone books it
+(AmikaCore `ReminderPlan.device`). The id is the notification's, so a second copy replaces the first. Delete All
+removes pending reminders on both devices. When the iPhone brain answers and the Mac is away, a reminder gets the
+same "I can't set that one yet" line (BrainChoice `MacNeed.reminder`).
+
+Checked: AmikaCore tests (decode, round trip over WatchConnectivity, the 16:00 notification, one device), Bridge
+pytest (`tests/test_reminders.py`) and the stub day (`DAY_IN_LIFE=stub`: one alert on the Watch at 16:00). Not
+measured: the alert on a real Watch.

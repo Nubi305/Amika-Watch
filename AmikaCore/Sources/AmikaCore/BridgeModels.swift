@@ -106,10 +106,12 @@ public struct TalkResponse: Codable, Sendable, Equatable {
     /// Crisis care (D-31): present when the crisis card goes beside this reply (Crisis.swift). Additive: absent or
     /// null from a Bridge without it.
     public var care: CareNotice? = nil
+    /// Wrist part 4: "remind me at 4pm to stretch" (Wrist.swift TalkReminder). Absent from a Bridge without it.
+    public var reminder: TalkReminder? = nil
 
     enum CodingKeys: String, CodingKey {
         case text, audioBase64 = "audio_base64", audioFormat = "audio_format", avatarState = "avatar_state", fallback, error
-        case emotion, care
+        case emotion, care, reminder
     }
 
     public init(text: String, audioBase64: String? = nil, audioFormat: String = "pcm16_24k_mono",
@@ -135,6 +137,7 @@ public struct TalkResponse: Codable, Sendable, Equatable {
         // A malformed `care` never costs the user her reply; an unreadable one is dropped (CareNotice drops unknown
         // categories itself, so a newer Bridge's extra category still shows the card).
         care = (try? c.decodeIfPresent(CareNotice.self, forKey: .care)) ?? nil
+        reminder = (try? c.decodeIfPresent(TalkReminder.self, forKey: .reminder)) ?? nil
     }
 
     /// The PCM bytes of her voice, if the Bridge sent any.

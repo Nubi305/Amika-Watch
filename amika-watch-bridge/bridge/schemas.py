@@ -10,6 +10,8 @@ from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .reminders import Reminder
+
 MAX_TEXT = 2000
 SNIPPET_MAX = 200  # spec 25.4: "Only snippet (max 200 chars)"
 
@@ -62,6 +64,9 @@ class TalkResponse(BaseModel):
     # Crisis care (D-31, bridge/crisis.py): present when the app should show the crisis card beside this reply.
     # {kind: "crisis", categories: [...], sources: [...], version: 1}; null otherwise. Her text is never changed.
     care: Optional["Care"] = None
+    # Wrist part 4 (bridge/reminders.py): "Remind me at 4pm to stretch" -> {id, at, day, fire_at, text}; the apps book
+    # it as a local notification on the Watch. null on every other turn.
+    reminder: Optional[Reminder] = None
 
 
 MAX_AUDIO_B64 = 1_100_000  # sized for 15 s at 24 kHz (720,000 bytes = 960,000 base64 chars), which an older Watch still

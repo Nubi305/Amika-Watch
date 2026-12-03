@@ -24,6 +24,7 @@ from .logging_setup import hash_ip, log_event, setup_logging
 from .ollama_options import OllamaCalls
 from .openamika_watch import probe_status
 from .reply_rules import with_english_note
+from . import reminders
 from .openamika import (DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaClient, OpenAmikaDown, OpenAmikaWarming,
                         build_context_line, make_openamika)
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
@@ -135,11 +136,22 @@ def create_app(
         # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
         crisis = ctx.state.get("crisis_screen")
         screening = crisis.start(body.text, medical=medical_question) if crisis is not None else None
+        # Wrist part 4: "remind me ..." is answered here, not by her brain (it has no tools): her fixed line and the
+        # reminder for the Watch, or the true "I can't set that one yet". His words are still screened above.
+        asked = reminders.answer(body.text, body.context.time, body.context.timezone)
         try:
             try:
-                # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
-                answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
-                                                request_scope.remaining(settings.talk_timeout_s))
+                if asked is not None:
+                    answer = TalkResponse(text=asked.text, avatar_state="talking", emotion="casual_happy", reminder=asked.reminder)
+                    history = ctx.state.get("chat_history")
+                    if history is not None:
+                        history.add(body.session_id, "user", body.text)
+                        history.add(body.session_id, "amika", asked.text)
+                    log_event(logger, "reminder", event="reminder", session_id=body.session_id, status="set" if asked.reminder else "unread")
+                else:
+                    # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
+                    answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
+                                                    request_scope.remaining(settings.talk_timeout_s))
                 ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
                 if isinstance(answer, TalkResponse) and not answer.fallback:  # spec 16.4-h (bridge/reply_rules.py)
                     answer = answer.model_copy(update={"text": with_english_note(answer.text)})

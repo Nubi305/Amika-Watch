@@ -528,6 +528,7 @@ final class PhoneModel {
     /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care))
+        bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
         petReplied(mood: AvatarState(bridge: reply.avatarState),
@@ -1033,11 +1034,25 @@ extension PhoneModel {
         return true
     }
 
+    /// Wrist part 4: the reminder she just set rings on one device: the Watch when its app is there (sent now, or
+    /// queued while it is away), else this iPhone (AmikaCore ReminderPlan).
+    private func bookReminder(_ reminder: TalkReminder?) {
+        guard let push = reminder?.push(now: Date()) else { return }
+        let link = connectivity.linkStatus
+        switch ReminderPlan.device(watchPaired: link.paired, watchAppInstalled: link.watchAppInstalled) {
+        case .watch: connectivity.sendOrQueue(.reminderSet(push))
+        case .phone: ReminderBooking.book(push)
+        }
+    }
+
     /// Chat lines and the Lite switch after a streamed turn that sent something.
     private func finishStreamedTurn(_ relay: StreamRelay, spoken: Bool) {
         if spoken, !relay.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: relay.transcript, at: Date())) }
         var answered = false
-        if case .finished(let done) = relay.outcome { answered = !done.fallback }
+        if case .finished(let done) = relay.outcome {
+            answered = !done.fallback
+            bookReminder(done.reminder)  // wrist part 4
+        }
         // Her line and the crisis card beside it (D-31, D-60): StreamRelay.chatLine decides, tested in AmikaCore.
         if let line = relay.chatLine { chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care)) }
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
