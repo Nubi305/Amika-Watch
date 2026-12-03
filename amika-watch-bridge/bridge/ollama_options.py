@@ -14,6 +14,7 @@ tests/test_ollama_options.py fails when a module posts to /api/chat or /api/gene
 from __future__ import annotations
 
 import platform
+import re
 import subprocess  # nosec B404: one fixed command, below (docs/SECURITY.md)
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -47,6 +48,14 @@ def physical_cores() -> Optional[int]:
         return None
 
 
+def wire_keep_alive(keep_alive: Any) -> Any:
+    """keep_alive as Ollama takes it (as amika-brain's ollama.wire_keep_alive): a plain number of seconds goes as a JSON
+    number. Ollama 0.40.19 parses a string as a Go duration and refuses one without a unit ("-1", "300") with HTTP 400."""
+    if isinstance(keep_alive, str) and re.fullmatch(r"\s*-?\d+\s*", keep_alive):
+        return int(keep_alive)
+    return keep_alive
+
+
 def same_model(a: str, b: str) -> bool:
     """Ollama names: "gemma3:4b" and "gemma3:4b" match, "llama3.2" and "llama3.2:latest" match."""
     def norm(name: str) -> str:
@@ -71,7 +80,7 @@ class OllamaCalls:
         return self.mac_tier == B_LITE and same_model(model, self.her_model)
 
 
-def ollama_body(calls: Optional[OllamaCalls], body: dict, keep_alive: Optional[str] = None) -> dict:
+def ollama_body(calls: Optional[OllamaCalls], body: dict, keep_alive: Optional[Any] = None) -> dict:
     """`body` as it goes to Ollama. Her model on B-lite: keep_alive -1 and her num_ctx. Otherwise `keep_alive` when
     the caller names one (the crisis guard's 30m), else none (Ollama's own default, as before)."""
     out = dict(body)
@@ -82,4 +91,6 @@ def ollama_body(calls: Optional[OllamaCalls], body: dict, keep_alive: Optional[s
             out["options"]["num_thread"] = int(calls.num_thread)
     elif keep_alive is not None:
         out["keep_alive"] = keep_alive
+    if "keep_alive" in out:
+        out["keep_alive"] = wire_keep_alive(out["keep_alive"])
     return out

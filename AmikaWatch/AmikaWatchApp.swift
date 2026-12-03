@@ -22,6 +22,9 @@ struct AmikaWatchApp: App {
     init() {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         WatchConnectivityManager.shared.activate()
+        #if DEBUG && targetEnvironment(simulator)
+        ArtPackReceiver.uiTestSideload()  // the art-pack proof: her art without WatchConnectivity (ArtPackReceiver.swift)
+        #endif
         // Hourly (docs/HOURLY.md): the notification delegate must be set before launch finishes, for action taps.
         HourlyScheduler.shared.configure()
         WatchFirstRunStore.shared.attach()  // first run (spec 16.2): Amika says hi, then the Watch's two prompts with why

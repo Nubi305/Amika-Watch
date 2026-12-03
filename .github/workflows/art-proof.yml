@@ -1,0 +1,269 @@
+# The art-pack proof (docs/ALIVE.md "Proof on a simulator"): the whole path of Amika's art from the Mac, on real
+# simulators. Her real art is private (D-009: never in git, never in CI), so every simulator shows the drawn face;
+# this run shows that a pack served by a real Bridge is downloaded, checked, drawn and deleted by the apps.
+# The pack is made up (art/proofpack.py: flat shapes drawn in code, one colour per eye and mouth state).
+#
+# By hand only (macOS runners are scarce, and ci.yml's gates are not touched):
+#   gh api -X POST repos/OWNER/REPO/actions/workflows/art-proof.yml/dispatches -f ref=BRANCH
+# Read the run with: python3 .github/scripts/ci_summary.py --run <id>; the screenshots are in the log
+# (.github/scripts/screens_from_log.py).
+#
+# Not measured here: the iPhone-to-Watch transfer itself (WatchConnectivity between paired simulators is not reliable
+# on CI). The Watch is handed the files the Bridge served by a DEBUG, simulator-only launch switch, through the same
+# ArtPackReceiver code a transfer ends in.
+name: Art pack proof
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "art: her art from the Mac (stage 1); evening: her first evening (stage 2); both"
+        type: choice
+        options: [both, art, evening]
+        default: both
+
+concurrency:
+  group: art-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  art-proof:
+    if: ${{ inputs.stage != 'evening' }}
+    runs-on: macos-15  # D-61: Xcode 26.3, the user's toolchain
+    timeout-minutes: 75
+    env:
+      # A made-up key for a Bridge that lives for this job on 127.0.0.1 and holds nothing. Not a secret.
+      BRIDGE_API_KEY: art-proof-made-up-key-0123456789abcdef
+      BRIDGE_PORT: "8765"
+      BRIDGE_HOST: 127.0.0.1
+      BONJOUR: "off"
+      OPENAMIKA_MODE: mock
+      BRIDGE_URL: http://127.0.0.1:8765
+      PHONE_TESTS: AmikaPhoneUITests/ArtProofUITests
+      WATCH_TESTS: AmikaWatchUITests/ArtProofUITests
+      TEST_A: testA_WithNoPackOnTheBridgeSheIsTheDrawnFace
+      TEST_B: testB_HomeShowsThePackFromTheBridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          .github/scripts/install_xcodegen.sh
+          python -m pip install -q -r amika-watch-bridge/requirements.txt
+      - name: The made-up pack (art/proofpack.py)
+        run: |
+          python art/proofpack.py "$RUNNER_TEMP/pack"
+          mkdir -p "$RUNNER_TEMP/nopack" /tmp/amika-art-proof build
+          find "$RUNNER_TEMP/pack" -name manifest.json | wc -l
+      - name: Generate project, pick simulators
+        run: |
+          xcodegen
+          echo "IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)" >> $GITHUB_ENV
+          echo "WATCH=$(python3 .github/scripts/pick_simulator.py watchOS '40mm|41mm|42mm|Watch')" >> $GITHUB_ENV
+      # The Watch half first, with its own Bridge: it needs only the files the Bridge serves, so an iPhone build failure
+      # does not hide it (run 46992292482: the iPhone UI tests did not compile and the Watch was tested with no files).
+      - name: "Watch half: the Bridge serves the pack, the Watch's size is fetched from it"
+        id: watchfetch
+        run: |
+          cd amika-watch-bridge
+          ART_PACK_DIR="$RUNNER_TEMP/pack" BRIDGE_DB_PATH="$RUNNER_TEMP/watch.db" BRIDGE_LOG_DIR="$RUNNER_TEMP/logs-watch" \
+            nohup python main.py > "$RUNNER_TEMP/bridge-watch.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/bridge.pid"
+          cd ..
+          for i in $(seq 1 30); do curl -fsS "$BRIDGE_URL/health" >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS "$BRIDGE_URL/health"; echo
+          echo "index without the key: HTTP $(curl -s -o /dev/null -w '%{http_code}' "$BRIDGE_URL/art/manifest") (401 expected)"
+          python3 .github/scripts/art_proof.py fetch "$BRIDGE_URL" /tmp/amika-art-proof/watch
+          # Stopped for good before the next Bridge starts on the same port.
+          kill "$(cat "$RUNNER_TEMP/bridge.pid")" || true
+          for i in $(seq 1 30); do curl -fsS "$BRIDGE_URL/health" >/dev/null 2>&1 || break; sleep 1; done
+      - name: "Watch: the pack handed over (no WatchConnectivity), drawn, blinking, talking, deleted"
+        if: ${{ !cancelled() && steps.watchfetch.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
+          xcrun simctl bootstatus "$WATCH" -b
+          TEST_RUNNER_AMIKA_ART_PROOF=pack TEST_RUNNER_AMIKA_ART_PROOF_WATCH_DIR=/tmp/amika-art-proof/watch \
+            xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -derivedDataPath build/dd-watch \
+            -resultBundlePath build/watch-pack.xcresult -only-testing:"$WATCH_TESTS" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-pack.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|ART-PROOF|ALIVE" | head -400
+
+      - name: Build the iPhone app and its UI tests
+        id: iosbuild
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd-ios \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios-build.log | grep -E "error:|BUILD|xcodebuild: error" | head -200
+
+      - name: "Phase 1, the Bridge serves NO pack: the drawn face shows, and the pack check must fail"
+        if: ${{ !cancelled() && steps.iosbuild.outcome == 'success' }}
+        run: |
+          cd amika-watch-bridge
+          ART_PACK_DIR="$RUNNER_TEMP/nopack" BRIDGE_DB_PATH="$RUNNER_TEMP/nopack.db" BRIDGE_LOG_DIR="$RUNNER_TEMP/logs-nopack" \
+            nohup python main.py > "$RUNNER_TEMP/bridge-nopack.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/bridge.pid"
+          cd ..
+          for i in $(seq 1 30); do curl -fsS "$BRIDGE_URL/health" >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS "$BRIDGE_URL/health"; echo
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "X-API-Key: $BRIDGE_API_KEY" "$BRIDGE_URL/art/manifest")
+          echo "index without a pack: HTTP $CODE (404 expected)"
+          [ "$CODE" = 404 ] || { echo "ART-PROOF the no-pack Bridge serves an index"; exit 1; }
+          echo nopack > /tmp/amika-art-proof/mode
+          # No first-keyboard tips over the Delete All alert (they appear once per fresh simulator).
+          xcrun simctl boot "$IPHONE" 2>/dev/null || true
+          xcrun simctl bootstatus "$IPHONE" -b > /dev/null
+          for k in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
+            xcrun simctl spawn "$IPHONE" defaults write com.apple.keyboard.preferences "$k" -bool true || true
+          done
+          # xcodebuild fails here on purpose: testB must fail. The verdict is art_proof.py's.
+          TEST_RUNNER_AMIKA_ART_PROOF=nopack xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" \
+            -derivedDataPath build/dd-ios -resultBundlePath build/ios-nopack.xcresult \
+            -only-testing:"$PHONE_TESTS/$TEST_A" -only-testing:"$PHONE_TESTS/$TEST_B" CODE_SIGNING_ALLOWED=NO > build/ios-nopack.log 2>&1 || true
+          grep -E "error:|Test Case|TEST|xcodebuild: error|ART-PROOF" build/ios-nopack.log | sed 's/^/[phase 1, failure expected] /' | head -200
+          # Stopped for good before the next Bridge starts on the same port.
+          kill "$(cat "$RUNNER_TEMP/bridge.pid")" || true
+          for i in $(seq 1 30); do curl -fsS "$BRIDGE_URL/health" >/dev/null 2>&1 || break; sleep 1; done
+          python3 .github/scripts/art_proof.py served "$RUNNER_TEMP/bridge-nopack.log"
+          python3 .github/scripts/art_proof.py must-fail build/ios-nopack.log "$TEST_A" "$TEST_B" "Home does not show the pack's art"
+
+      - name: "Phase 2, the Bridge serves the pack: start it"
+        id: iospack
+        if: ${{ !cancelled() && steps.iosbuild.outcome == 'success' }}
+        run: |
+          cd amika-watch-bridge
+          ART_PACK_DIR="$RUNNER_TEMP/pack" BRIDGE_DB_PATH="$RUNNER_TEMP/pack.db" BRIDGE_LOG_DIR="$RUNNER_TEMP/logs-pack" \
+            nohup python main.py > "$RUNNER_TEMP/bridge-pack.log" 2>&1 &
+          cd ..
+          for i in $(seq 1 30); do curl -fsS "$BRIDGE_URL/health" >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS "$BRIDGE_URL/health"; echo
+          echo pack > /tmp/amika-art-proof/mode
+      - name: "iPhone: Home shows the pack, she blinks, her mouth moves, Delete All brings the drawn face back"
+        if: ${{ !cancelled() && steps.iospack.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          TEST_RUNNER_AMIKA_ART_PROOF=pack xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" \
+            -derivedDataPath build/dd-ios -resultBundlePath build/ios-pack.xcresult -only-testing:"$PHONE_TESTS" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios-pack.log | grep -E "error:|Test Case|TEST|xcodebuild: error|ART-PROOF|ALIVE" | head -400
+      - name: What the Bridge saw
+        if: always()
+        run: |
+          for b in watch nopack pack; do
+            echo "== the Bridge for the $b phase"
+            python3 .github/scripts/art_proof.py served "$RUNNER_TEMP/bridge-$b.log" || true
+            grep -E '"level": "(WARNING|ERROR)"' "$RUNNER_TEMP/bridge-$b.log" 2>/dev/null | head -20 || true
+          done
+      - name: Screenshots into the log
+        if: always()
+        run: |
+          for r in ios-nopack ios-pack watch-pack; do
+            [ -d build/$r.xcresult ] && xcrun xcresulttool export attachments --path build/$r.xcresult --output-path build/screens-$r || true
+          done
+          python3 .github/scripts/name_screens.py build/screens-* || true
+          # Artifacts live on a blob host this project's sessions cannot reach, so the screenshots go into the log:
+          # downscaled JPEGs, base64, between markers (decode with .github/scripts/screens_from_log.py).
+          for f in $(find build/screens-* -name "art-proof*.png" 2>/dev/null | sort | head -90); do
+            sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
+
+  # Stage 2 (docs/briefs/art-proof.md): her first evening, rehearsed the way the user will live it. setup-mac.sh sets
+  # her up for real (Ollama with gemma3:4b, her brain from amika-brain/, the Bridge as a login item); the iPhone
+  # simulator pairs through the app's own pairing; then she is talked to in Chat. Not the user's Mac: a 3-core runner,
+  # so the times are an indication, not a measurement of his Mac. Never fails on speed.
+  first-evening:
+    if: ${{ inputs.stage != 'art' }}
+    runs-on: macos-15
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain and this runner
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          .github/scripts/install_xcodegen.sh
+          uname -m; sysctl -n hw.memsize hw.ncpu; sw_vers -productVersion
+          mkdir -p /tmp/amika-evening build
+      - name: Generate project, pick a simulator, build the iPhone app and its UI tests
+        run: |
+          set -o pipefail
+          xcodegen
+          echo "IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)" >> $GITHUB_ENV
+          IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
+          xcodebuild build-for-testing -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd-ios \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios-build.log | grep -E "error:|BUILD|xcodebuild: error" | head -200
+      - name: Ollama and gemma3:4b, as setup-mac.sh expects them
+        run: |
+          brew install ollama > brew.log 2>&1 || { tail -20 brew.log; exit 1; }
+          (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:11434/api/version >/dev/null 2>&1 && break; sleep 1; done
+          START=$(date +%s)
+          ollama pull gemma3:4b > pull.log 2>&1 || { tail -5 pull.log; exit 1; }
+          echo "EVENING gemma3:4b downloaded in $(( $(date +%s) - START )) s"
+      - name: setup-mac.sh --yes, for real
+        run: |
+          set -o pipefail
+          AMIKA_SETUP_WAIT=240 AMIKA_VOICE_WAIT=300 ./setup-mac.sh --yes 2>&1 | tee setup.log
+          grep -E "^(Setting up|Language model|Bridge|Ollama model|Her brain|Her voice|Look|Xcode) " setup.log || true
+          grep -Eq "^Bridge +ok " setup.log
+          PORT=$(grep -E '^BRIDGE_PORT=' amika-watch-bridge/.env | cut -d= -f2 | tr -d "\"' ")
+          echo "BRIDGE_PORT=${PORT:-8000}" >> $GITHUB_ENV
+      - name: "Talk while she is still waking up: 'I'm still waking up' at once (error warming), then wait for ready"
+        run: |
+          # Her brain's own readiness route (amika-brain, GET /api/evo/health mind_state): a Talk sent before
+          # "ready" must be answered at once with the waking line; the first Chat message waits for "ready".
+          python3 .github/scripts/evening.py warming "http://127.0.0.1:$BRIDGE_PORT" amika-watch-bridge/.env http://127.0.0.1:5202
+          python3 .github/scripts/evening.py ready http://127.0.0.1:5202 900
+      - name: The Mac's pairing code, read as the iPhone's camera would (Core Image on the runner)
+        run: |
+          # GET /pair.txt is what `python main.py --pair` prints (this Mac only). The link holds a one-time token
+          # (5 minutes): it goes to a file for the UI test and is never printed. The UI test starts minutes after
+          # this step (run 47012074203: 7 minutes, and the code had expired), so a fresh code is read every 90 s
+          # until the test writes /tmp/amika-evening/stop, as a user would make a new code on the Mac.
+          swiftc -O .github/scripts/decode_qr.swift -o "$RUNNER_TEMP/decode_qr"
+          rm -rf /tmp/amika-evening && mkdir -p /tmp/amika-evening
+          python3 .github/scripts/evening.py pair-link "http://127.0.0.1:$BRIDGE_PORT" /tmp/amika-evening "$RUNNER_TEMP/decode_qr"
+          nohup python3 .github/scripts/evening.py pair-refresh "http://127.0.0.1:$BRIDGE_PORT" /tmp/amika-evening 90 \
+            "$RUNNER_TEMP/decode_qr" > "$RUNNER_TEMP/pair-refresh.log" 2>&1 &
+      - name: "iPhone: pair through the app, then her first evening in Chat"
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd-ios \
+            -resultBundlePath build/evening.xcresult -only-testing:AmikaPhoneUITests/FirstEveningUITests \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/evening.log | grep -E "error:|Test Case|TEST|xcodebuild: error|EVENING" | head -200
+      - name: Her voice made sound (bytes, not ears), on one more streamed Talk
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/evening.py audio "http://127.0.0.1:$BRIDGE_PORT" amika-watch-bridge/.env
+      - name: The verdict on her evening
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/evening.py judge build/evening.log "$HOME/Library/Logs/AmikaBridge"
+      - name: Screenshots into the log
+        if: always()
+        run: |
+          [ -d build/evening.xcresult ] && xcrun xcresulttool export attachments --path build/evening.xcresult --output-path build/screens-evening || true
+          python3 .github/scripts/name_screens.py build/screens-* || true
+          for f in $(find build/screens-* -name "evening*.png" 2>/dev/null | sort | head -20); do
+            sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
+      - name: Logs (no key, no token)
+        if: always()
+        run: |
+          tail -n 40 "$HOME/Library/Logs/Amika/setup.log" 2>/dev/null || true
+          grep -v "aiohttp.access" "$HOME/Library/Logs/Amika/brain.log" 2>/dev/null | tail -n 40 || true
+          cat "$RUNNER_TEMP/pair-refresh.log" 2>/dev/null || true
+          grep -hE '"event": "(timing|talk_fallback|pair_issued|paired|pair_refused|auth_failed|ip_blocked)"' "$HOME"/Library/Logs/AmikaBridge/*.log 2>/dev/null | tail -n 30 || true
+      - name: Remove the login items
+        if: always()
+        run: |
+          ./setup-mac.sh --uninstall || true
+          ./amika-watch-bridge/uninstall.sh || true

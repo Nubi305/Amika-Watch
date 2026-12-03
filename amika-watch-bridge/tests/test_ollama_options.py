@@ -135,6 +135,18 @@ def _name(func: ast.AST) -> str:
     return func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
 
 
+def _outermost_functions(tree: ast.AST) -> list:
+    out, stack = [], [tree]
+    while stack:
+        node = stack.pop()
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                out.append(child)
+            else:
+                stack.append(child)
+    return out
+
+
 def test_no_module_posts_to_ollama_without_the_helper():
     """The guard: a post to /api/chat or /api/generate whose json= is not built by ollama_body (directly, through a
     function that returns it, or through a variable assigned from one in the same function) fails this test."""
@@ -142,7 +154,7 @@ def test_no_module_posts_to_ollama_without_the_helper():
     for path in sorted(BRIDGE.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         builders = _builders(tree)
-        for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
+        for fn in _outermost_functions(tree):  # a nested post() sees the body its enclosing function built
             built = {t.id for a in ast.walk(fn) if isinstance(a, ast.Assign) and isinstance(a.value, ast.Call)
                      and _name(a.value.func) in builders for t in a.targets if isinstance(t, ast.Name)}
             for call in [c for c in ast.walk(fn) if isinstance(c, ast.Call) and _name(c.func) == "post" and _posts_to_ollama(c)]:
@@ -167,3 +179,27 @@ def test_on_b_lite_her_threads_go_too_or_ollama_would_load_her_model_again(monke
     monkeypatch.setattr(options, "physical_cores", lambda: 6)
     settings = load_settings({"BRIDGE_API_KEY": "k" * 40, "OLLAMA_MODEL": "gemma3:4b", "MAC_TIER": "b-lite"})
     assert OllamaCalls.from_settings(settings).num_thread == 6
+
+
+def test_a_keep_alive_without_a_unit_goes_as_a_number():
+    """Ollama 0.40.19 refuses keep_alive "-1" (a string, HTTP 400); the body carries a plain number of seconds as a
+    JSON number whichever caller named it."""
+    from bridge.ollama_options import wire_keep_alive
+
+    assert [wire_keep_alive(v) for v in ("-1", " 300 ", "0", "30m", -1, 0)] == [-1, 300, 0, "30m", -1, 0]
+    assert ollama_body(None, {"model": "m"}, keep_alive="-1")["keep_alive"] == -1
+    assert ollama_body(None, {"model": "m", "keep_alive": "600"})["keep_alive"] == 600
+    assert ollama_body(None, {"model": "m"}, keep_alive="30m")["keep_alive"] == "30m"
+
+
+def test_every_fake_ollama_in_these_tests_refuses_it_as_ollama_does():
+    """conftest makes every httpx.MockTransport answer a unitless keep_alive string at /api/chat or /api/generate
+    with Ollama's 400, so a test whose code sends one fails as it would on a Mac."""
+    import httpx
+
+    ok = httpx.MockTransport(lambda request: httpx.Response(200, json={"done": True}))
+    with httpx.Client(transport=ok) as client:
+        bad = client.post("http://127.0.0.1:11434/api/chat", json={"model": "m", "keep_alive": "-1"})
+        assert bad.status_code == 400 and "missing unit" in bad.json()["error"]
+        assert client.post("http://127.0.0.1:11434/api/generate", json={"model": "m", "keep_alive": -1}).status_code == 200
+        assert client.post("http://127.0.0.1:11434/api/chat", json={"model": "m", "keep_alive": "30m"}).status_code == 200

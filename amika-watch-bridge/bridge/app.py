@@ -243,6 +243,11 @@ def create_app(
         log_event(logger, "look", event="look", source=body.source, photo_deleted=True, error_kind=error or None)
         return LookResponse(description=description, timestamp=stamp, error=error)
 
+    # Talk first (bridge/talk_first.py): on B-lite the Bridge's background calls to her model wait for a Talk.
+    from .talk_first import TalkFirst, TalkFirstMiddleware
+
+    ctx.state.setdefault("talk_first", TalkFirst())
+    app.add_middleware(TalkFirstMiddleware, gate=ctx.state["talk_first"])
     for module_path in (FEATURES if features is None else features):
         importlib.import_module(module_path).register(app, ctx)
     for hook in ctx.state.pop("after_features", []):  # work that needs every feature loaded (bridge/features.py)
