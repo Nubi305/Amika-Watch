@@ -65,4 +65,4 @@ Run 46999575919 (green, 00:00 to 00:40Z) on macos-15-intel, i7-8700B, 4 logical 
 ## F-mac-12 Intel runner run 47012242010 on 3ababe6: her first evening is ready in 172.5 s; whole replies 7.6 to 10.1 s
 Run 47012242010 (3ababe6; keep_alive -1 sent as a number; num_thread 4, the physical cores; Ollama 0.40.19; macos-15-intel): every step passed. Her brain was ready 172.5 s after it started. Warm-up 158.5 s: load 92.8 s, persona read 65.4 s for 1748 tokens (37.4 ms per token). Talks during the warm-up got 'warming' at once (0.01 s or less). Whole replies after ready: 7.57, 9.16 and 10.05 s, inside the 20 s Intel timeout but the last one is over the Bridge's 10 s limit. Not measured: a Talk sent during mail sorting (about 20 s, holds her one slot), and RAM over a whole evening. Numbers: amika-brain/README.md Measured and docs/OPENAMIKA_ON_MAC.md.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3417 tool","984b05f9:L3423 agent","984b05f9:L3457 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["claude-code","person"]} -->
