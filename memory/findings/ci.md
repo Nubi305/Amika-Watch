@@ -18,3 +18,18 @@ Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, s
 On run 46951518192 (head 0d88981) the bridge job failed tests/test_moments.py::test_the_log_holds_no_text_and_no_health with AssertionError: 433. The test passed 3 of 3 local runs. The agent's guess: a chance match on the string 433 in a log line; not diagnosed. `gh api -X POST repos/nubi305/amika-watch/actions/runs/46951518192/rerun-failed-jobs` returned 403 with "This workflow is already running"; the run was later cancelled.
 
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L610 tool","984b05f9:L614 agent","984b05f9:L626 tool","984b05f9:L913 tool"]} -->
+
+## F-ci-05 Swift 6.2 on Linux rejects a mutating call inside #expect
+The amika-brain honesty-swift job (Swift 6.2 on Ubuntu) failed on run 46999558188 (1ed5f57): "macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable", from WarmingStatusTests calling recordHealth (a mutating method) inside #expect. Fixed by calling it outside #expect and asserting the result (ecf0b95); run 46999983638 passed. Same family as F-ci-02: fix it, then keep the Linux check.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2352 tool","984b05f9:L2356 agent","984b05f9:L2359 agent","984b05f9:L2363 agent","984b05f9:L2368 tool"],"by":["claude-code"]} -->
+
+## F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
+context-b (session_01E2FzviswUtVTqFypw9471A) built these locally but its auto-mode check refused the push (2026-12-02 18:53); not retried. If the user doesn't approve it there, the lead does them at the context merge: (1) bridge/moments.py morning_brief reads day_context.brief() (lines into the template, parts into her inject context with the UNTRUSTED rule), GET /moments/morning refreshes a stale forecast for at most 2 s, a claim's brief never calls Open-Meteo; (2) wipeThisWatch calls DayStore.clear() and sweeps App Group keys with DeleteAll.keysToRemove; (3) CalendarPush.isAccepted(storedAt:wipedAt:) drops a push made before the handled wipe (DeleteAll.handledAtKey); (4) wipeThisPhone calls DayContextRelay.shared.wipe(), and the relay re-checks the switch after its awaits.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+## F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
+Streaming and crisis care each passed their own tests. Merged (2026-12-02), the Bridge sent care on a streamed turn's last event and no app showed it, because each side was tested against a stand-in of the other (tests/care_fakes.py). Found by writing one test with the real CrisisScreen on /talk, /talk/stream and /live (amika-watch-bridge/tests/test_care_on_every_path.py). Fixed in AmikaCore StreamRelay.careNotice (D-68). When two pieces meet through a stand-in, the lead writes the test with both real pieces before calling the merge done.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->

@@ -15,9 +15,9 @@ The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)); i
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1215 agent","984b05f9:L1222 tool","984b05f9:L1335 tool","984b05f9:L1385 agent"],"by":["agent"]} -->
 
 ## F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
-Run 46991146148 (macos-15-intel, 4 cores, setup-mac.sh for real, Ollama installed after her brain, as the docs order it): three POST /talk each 503 openamika_timeout after 20.0 s, brain_ms about 19990, no sound. Her brain logged 'model not loaded yet: Ollama is not answering' at start and never warmed later; Ollama had gemma3:4b in memory from a direct call, so a check on /api/ps reads warm when her brain is not. The first reply pays her persona's prefill (105.9 s in run 46958678644) and later Talks queue behind it. Being fixed by mac-brain (background re-warm with a real prefill, a warming/ready status, a true 'still waking up' line from the Bridge, stable prompt prefix) and mac-setup (wait on her brain's readiness). Not measured on the user's 6-core Mac.
+Run 46991146148 (macos-15-intel, 4 cores, setup-mac.sh for real, Ollama installed after her brain, as the docs order it): three POST /talk each 503 openamika_timeout after 20.0 s, brain_ms about 19990, no sound. Her brain logged 'model not loaded yet: Ollama is not answering' at start and never warmed later. The first reply pays her persona's prefill (105.9 s in run 46958678644). Fix in amika-brain (f706844, 1ed5f57, ecf0b95): Talks during the warm-up are answered at once with the waking-up line, and /api/evo/health gives mind_state. Not measured on the user's 6-core Mac. The first-evening replay on the Intel runner (run 46999575919) is not measured yet.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2305 agent","984b05f9:L2359 agent","984b05f9:L2372 agent"],"by":["agent","claude-code"]} -->
 
 ## F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
 Runner: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, all models on CPU. Not the user's Mac.
@@ -26,3 +26,8 @@ qwen3:4b wrote its reasoning as the reply on every turn (cause not found). qwen3
 Voice and ears: see the Intel decisions. Source: the run's log and the measure JSON.
 
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L1215 agent","984b05f9:L1222 tool","984b05f9:L1335 tool","984b05f9:L1385 agent"]} -->
+
+## F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit
+Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ran from 2026-12-02T21:44:12Z to 2026-12-02T23:49:12Z with the Measure step still running and no table written. Agent's guess, not confirmed: the 6-thread row on the runner's 4 logical CPUs. Fix: each model's measure run is capped at --budget 900 s and stopped with how far it got, and the thread rows run last (1ed5f57). Run 46999575919 is the retest.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2265 agent","984b05f9:L2271 tool","984b05f9:L2274 agent","984b05f9:L2286 agent","984b05f9:L2291 agent"],"by":["claude-code"]} -->

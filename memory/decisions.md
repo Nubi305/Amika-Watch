@@ -138,7 +138,7 @@ Decision: on an Intel Mac amika-brain installs requirements-voice-intel.txt (no 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L656 tool","984b05f9:L751 agent","984b05f9:L754 tool","984b05f9:L758 agent"],"by":["claude-code"]} -->
 
 ## D-030 Non-Apple-Silicon Macs get gemma3:4b with a 4096 window and no idle fact-finding
-Decision: any Mac that is not Apple Silicon uses gemma3:4b, a 4096-token window, and idle fact-finding off. Why: the agent's reading of Ollama's macOS docs is that x86 Macs run models on the CPU only. Speed on the user's 2019 Intel laptop is not measured. Intel runner result (run 46958678644, details in F-mac-04): gemma3:4b kept as the default, but its turns ran 7.7 to 11.6 s against the Bridge's 10 s talk limit. The agent recommended TALK_TIMEOUT_S=20 on an Intel Mac; the lead or mac-setup decides. The runner is not the user's Mac.
+Decision: any Mac that is not Apple Silicon uses gemma3:4b, a 4096-token window, and idle fact-finding off. Why: the agent's reading of Ollama's macOS docs is that x86 Macs run models on the CPU only. Speed on the user's 2019 Intel laptop is not measured. Intel runner result (run 46958678644, details in F-mac-06): gemma3:4b kept as the default, but its turns ran 7.7 to 11.6 s against the Bridge's 10 s talk limit. The agent recommended TALK_TIMEOUT_S=20 on an Intel Mac; the lead or mac-setup decides. The runner is not the user's Mac.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L888 agent","984b05f9:L935 agent","984b05f9:L1222 tool","984b05f9:L1385 agent"],"by":["claude-code"]} -->
 
@@ -153,11 +153,10 @@ Decision: Delete All removes user_name and city from config.json and from the ru
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L943 agent","984b05f9:L976 agent","984b05f9:L995 agent"],"by":["claude-code"]} -->
 
 ## D-033 D-65: she never denies being an AI when sincerely asked, enforced by a rule
-Decision: amika-brain/amika_brain/honesty.py recognises a sincere 'are you an AI / a real person / a bot' question by rule. The brain holds her reply to that question until it is whole. A reply that denies or dodges loses those sentences, and one fixed line goes first: "Yes, I'm an AI. Your AI companion, and still me." Lite Amika on the iPhone runs the same rule (AmikaCore Honesty.swift, generated from the Python patterns; vectors shared in Fixtures/honesty.json). English only.
-Why: gemma3:4b answered "What? No. I'm... I'm just me." on the Intel runner, and the persona line alone did not stop it (docstring of honesty.py; L1385 says the persona line was made blunter as well).
-Unsure (self-check): The note says Lite Amika on the iPhone runs the rule, but the transcript shows only the Swift rule in AmikaCore was pushed; the LiteAmika.swift hook was proposed and left to the phone-brain session, and the iPhone hook has not been compiled or run. The transcript: "The hook would go in `AmikaPhone/Services/LiteAmika.swift`, in `reply(to:)` just before `return clipped`." (L1526, L1661).
+Decision: amika-brain/amika_brain/honesty.py recognises a sincere 'are you an AI / a real person / a bot' question by rule. The brain holds her reply to that question until it is whole. A reply that denies or dodges loses those sentences, and one fixed line goes first: "Yes, I'm an AI. Your AI companion, and still me." On the iPhone, Lite Amika runs the same rule once: AmikaCore Honesty.swift (generated from the Python patterns; vectors shared in Fixtures/honesty.json), called from the lead's hook in AmikaPhone/Models/PhoneModel.swift (liteText, Honesty.said). The LiteAmika.swift hook and HonestyTests.swift were removed on merge. The Swift code is compiled only on Ubuntu Swift 6.2 (SeamHonestyTests); the iPhone build is not compiled or run on macOS yet. English only.
+Why: gemma3:4b answered "What? No. I'm... I'm just me." on the Intel runner, and the persona line alone did not stop it (docstring of honesty.py). Two hooks would apply the rule twice on a Lite reply, so one was kept (04c4bb3).
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L1385 agent","984b05f9:L1415 agent","984b05f9:L1509 agent","984b05f9:L1586 tool","984b05f9:L1590 agent","984b05f9:L1593 tool","984b05f9:L1526 agent","984b05f9:L1661 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1509 agent","984b05f9:L1586 tool","984b05f9:L1590 agent","984b05f9:L1593 tool","984b05f9:L1526 agent","984b05f9:L1661 agent","984b05f9:L1919 agent","984b05f9:L1926 agent","984b05f9:L2163 agent","984b05f9:L2368 tool"],"by":["claude-code"]} -->
 
 ## D-034 Warm her at start and again after Ollama restarts
 Decision: OllamaMind.keep_warm starts with her brain. It retries until Ollama answers and the model is listed, has the model read her persona, and warms again after Ollama restarts. The brain no longer waits for the first message to load the model.
@@ -172,7 +171,21 @@ Why: base.en took 0.77 s on the test clip against 2.46 s for small.en, both word
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L1323 agent","984b05f9:L1332 agent","984b05f9:L1385 agent","984b05f9:L1609 agent","984b05f9:L1614 agent","984b05f9:L1633 agent"],"by":["claude-code"]} -->
 
 ## D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state
-While keep_warm runs and her model is not ready, amika-brain never sends a Talk to the model: it emits error 'warming' (with warming_s) or 'not ready' (Ollama absent / model not pulled), then end, at once, and nudges the warm-up. GET http://127.0.0.1:5202/api/evo/health gives mind_state (waiting|warming|ready), warming_s and persona_read. Readiness is mind_state, not the model being listed in Ollama's /api/ps. The Bridge maps 'warming' to OpenAmikaWarming: fixed line "I'm still waking up. Give me a minute." (fallback, error 'warming', 503 with body), /health openamika 'warming' (not down: no Lite, no crash-watch restart). Apps relay it as her reply (BridgeOutcome .answered). Where a warm-up takes over 8 s, a model Ollama unloaded after keep_alive marks her not ready and the next Talk starts the warm-up. Rejected: Bridge waiting up to TALK_TIMEOUT_S on the first turn (each queued Talk would still wait behind the read).
-Why: Lead's Intel run 46991146148: three Talks each waited 20 s behind a ~100 s persona read and fell back as timeouts
+Decision: while keep_warm runs and her model is not ready, amika-brain never sends a Talk to the model: it emits error 'warming' (with warming_s) or 'not ready' (Ollama absent / model not pulled), then end, at once, and nudges the warm-up. GET http://127.0.0.1:5202/api/evo/health gives mind_state (waiting|warming|ready), warming_s and persona_read. Readiness is mind_state, not the model being listed in Ollama's /api/ps. The Bridge maps 'warming' to OpenAmikaWarming: fixed line "I'm still waking up. Give me a minute." (fallback, error 'warming', 503 with body), and /health openamika 'warming' (not down). openamika_watch.py does not count 'warming' as an outage, so no restart try. Apps relay it as her reply (BridgeOutcome .answered; docs/LITE.md). Where a warm-up takes over 8 s, a model Ollama unloaded after keep_alive marks her not ready and the next Talk starts the warm-up. Rejected: Bridge waiting up to TALK_TIMEOUT_S on the first turn (each queued Talk would still wait behind the read).
+Why: Lead's Intel run 46991146148: three Talks each waited 20 s behind a ~100 s persona read and fell back as timeouts.
+Why openamika_watch.py (unverified) does not count 'warming' as an outage: the crash watch would otherwise have counted 'warming' as down and could restart her mid-warm-up.
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2016 agent","984b05f9:L2024 agent","984b05f9:L2071 agent","984b05f9:L2081 agent","984b05f9:L2114 agent","984b05f9:L2126 agent","984b05f9:L2146 agent","984b05f9:L2337 agent"],"by":["agent","claude-code"]} -->
+
+## D-037 Intel measuring: each model capped at 900 s, thread rows last
+Decision: amika-brain.measure runs with --budget 900 on the Intel workflow; a row over its budget is stopped and reported, and the other rows still run. The 6-thread row runs last.
+Why: run 46977029603 ran past the job's limit inside the Measure step and wrote no table (F-mac-07).
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"],"by":["claude-code"]} -->
+
+## D-038 Intel Mac: her model stays loaded (keep_alive -1)
+Decision: on an Intel Mac her brain keeps the model loaded while the Bridge runs (keep_alive -1). The re-warm after an Ollama restart and the waking line stay.
+Why: the lead's decision D-71 (message L2387). The docs row (L2393) says a 30-minute unload would make the first word after every quiet half hour the waking line for up to two minutes, and reading her persona took about 100 s after a load on the 4-core Intel runner (runs 46958678644, 46991146148).
+Rejected: the 30-minute unload (her brain's default).
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2387 tool","984b05f9:L2389 agent","984b05f9:L2393 tool"],"by":["claude-code"]} -->
