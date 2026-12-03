@@ -101,6 +101,7 @@ class Settings:
     triage_provider: str = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:7b"
+    ollama_num_thread: int | None = None  # OLLAMA_NUM_THREAD: B-lite only; unset = physical cores, as her brain
     mac_tier: str = ""  # MAC_TIER: a, b-hybrid or b-lite (setup-mac.sh); "" on a PC. b-lite: D-72, bridge/ollama_options.py
     vision_provider: str = "mock"
     vision_model: str = "qwen2.5vl:7b"
@@ -340,6 +341,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         problems.append(f"HOME_ASSISTANT_URL must look like http://homeassistant.local:8123, got {home_url!r}.")
 
     mac_tier = (env.get("MAC_TIER") or "").strip().lower()
+    num_thread = _int(env, "OLLAMA_NUM_THREAD", 0, problems)
+    if num_thread < 0:
+        problems.append(f"OLLAMA_NUM_THREAD must be a positive number (or empty), got {num_thread}.")
     if mac_tier not in MAC_TIERS:
         problems.append(f"MAC_TIER must be a, b-hybrid or b-lite (or empty), got {mac_tier!r}.")
 
@@ -360,6 +364,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         ollama_base_url=(env.get("OLLAMA_BASE_URL") or "http://127.0.0.1:11434").rstrip("/"),
         ollama_model=(env.get("OLLAMA_MODEL") or "qwen2.5:7b").strip(),
         mac_tier=mac_tier,
+        ollama_num_thread=num_thread or None,
         vision_provider=vision,
         vision_model=(env.get("VISION_MODEL") or "qwen2.5vl:7b").strip(),
         timezone=tz,

@@ -121,6 +121,10 @@ What amika-brain does about it:
   On B-lite the Bridge's own calls to her model (mail sorting, journal, Look, the crisis guard) send the same
   keep_alive and num_ctx through `amika-watch-bridge/bridge/ollama_options.py` (MAC_TIER=b-lite, D-72): a call with
   Ollama's 5-minute default would bring the unload back, and another context size would load her model again.
+  On Intel her brain also sends `num_thread`: the physical core count (`sysctl -n hw.physicalcpu`), never the logical
+  one. On the 4-core runner 4 threads beat Ollama's default (first word 6.8 vs 8.7 s, persona 60 vs 141 s), and 6
+  threads on its 4 CPUs never finished (run 46999575919). His Mac has 6 cores and 12 threads, so 6 there (not
+  measured on 6 cores). The Bridge's B-lite calls send the same, since a different num_thread reloads the model.
   `tools/slot_check.py` measures whether such a call makes her next Talk read her persona again (the Intel Mac
   workflow runs it with OLLAMA_NUM_PARALLEL 1 and 2).
 - **No idle fact-finding by the model** (`learn` is off on this tier): each such call kept every core busy for 7 s

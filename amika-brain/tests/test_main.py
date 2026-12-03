@@ -251,3 +251,32 @@ def test_on_an_intel_mac_her_model_stays_loaded_while_ollama_runs(home, monkeypa
     (home / "config.json").unlink()
     monkeypatch.setattr(config, "chip", lambda: "arm64")
     assert config.load(base).keep_alive == "30m" and all(t.keep_alive == "30m" for t in hardware.TIERS)
+
+
+def test_on_an_intel_mac_she_uses_the_physical_cores_never_the_logical(home, monkeypatch):
+    """On the 4-core Intel runner 4 threads beat Ollama's default (first word 6.8 vs 8.7 s, persona 60 vs 141 s) and 6
+    threads on its 4 CPUs never finished (run 46999575919). His Mac: 6 cores, 12 threads -> 6 (not measured there)."""
+    base = {"AMIKA_BRAIN_HOME": str(home)}
+    monkeypatch.setattr(config, "chip", lambda: "x86_64")
+    monkeypatch.setattr(config, "memory_gb", lambda: 16.0)
+    monkeypatch.setattr(config, "physical_cores", lambda: 6)
+    assert config.load(base).num_thread == 6
+    assert config.load({**base, "AMIKA_BRAIN_NUM_THREAD": "4"}).num_thread == 4
+    bad = config.load({**base, "AMIKA_BRAIN_NUM_THREAD": "-2"})
+    assert bad.num_thread == 6 and any("num_thread" in p for p in bad.problems)
+    monkeypatch.setattr(config, "physical_cores", lambda: None)
+    assert config.load(base).num_thread is None  # not readable: Ollama's own choice
+    monkeypatch.setattr(config, "physical_cores", lambda: 8)
+    monkeypatch.setattr(config, "chip", lambda: "arm64")
+    assert config.load(base).num_thread is None  # Apple Silicon: Ollama's own (Metal)
+
+
+def test_physical_cores_reads_the_mac_or_proc_cpuinfo(monkeypatch, tmp_path):
+    import subprocess
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(hardware.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(hardware.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="6\n"))
+    assert hardware.physical_cores() == 6
+    monkeypatch.setattr(hardware.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(subprocess.SubprocessError()))
+    assert hardware.physical_cores() is None

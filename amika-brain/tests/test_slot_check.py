@@ -29,6 +29,10 @@ def test_slot_check_reports_each_call_and_sends_the_bridges_bodies(fake_ollama, 
     assert len(bridge) == 2 and all((c["keep_alive"], c["options"]["num_ctx"]) == ("-1", 4096) for c in bridge)
     talks = [c for c in fake_ollama.chats if not c.get("format")]
     assert len(talks) == 3 and all(c["keep_alive"] == "-1" and c["options"]["num_ctx"] == 4096 for c in talks)
-    assert fake_ollama.loads[0]["options"] == {"num_ctx": 4096}  # loaded with her context window from the start
+    from amika_brain.hardware import physical_cores
+
+    threads = physical_cores()
+    assert fake_ollama.loads[0]["options"] == {"num_ctx": 4096, **({"num_thread": threads} if threads else {})}
+    assert all(c["options"].get("num_thread") == threads for c in fake_ollama.chats)  # her Talks and the Bridge's: one runner
     text = summary.read_text()
     assert "(OLLAMA_NUM_PARALLEL=1)" in text and "| mail sorting (Bridge) | 900 | not measured | not measured |" in text

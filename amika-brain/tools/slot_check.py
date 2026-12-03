@@ -41,7 +41,9 @@ def bridge_bodies(model: str) -> list[tuple[str, dict]]:
     from bridge.ollama_options import OllamaCalls
     from bridge.triage_llm import OllamaTriage
 
-    calls = OllamaCalls("b-lite", model)
+    from amika_brain.hardware import physical_cores
+
+    calls = OllamaCalls("b-lite", model, physical_cores())  # as the Bridge sends them on B-lite
     thread = MailThread(source="gmail", thread_id="t1", message_id="m1", sender_name="Ana Ruiz", sender_email="ana@example.com",
                         subject="Dinner on Friday?", snippet="Hi! Are you free on Friday evening? We were thinking of the "
                         "new place on Main Street around 7. Let me know so I can book a table.",
@@ -65,6 +67,9 @@ def check(ollama: Ollama, model: str, num_ctx: int) -> dict[str, Any]:
     persona = Persona(user_name="Sam", city="Larkhaven")
     clock = [datetime(2026, 12, 2, 20, 40)]
     mind = OllamaMind(ollama, model, persona, num_ctx=num_ctx, keep_alive="-1", clock=lambda: clock[0])
+    from amika_brain.hardware import physical_cores
+
+    mind.num_thread = physical_cores()  # as her brain sends them on Intel
     stop = threading.Event()
     said: list[str] = []
     mind._warm_now(stop, said.append)

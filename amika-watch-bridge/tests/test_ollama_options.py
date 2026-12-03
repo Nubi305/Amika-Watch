@@ -50,7 +50,12 @@ def test_mac_tier_is_read_from_the_bridge_settings():
     base = {"BRIDGE_API_KEY": "k" * 40, "OLLAMA_MODEL": "gemma3:4b"}
     assert load_settings(base).mac_tier == ""
     settings = load_settings({**base, "MAC_TIER": "B-lite"})
-    assert settings.mac_tier == "b-lite" and OllamaCalls.from_settings(settings) == B_LITE
+    calls = OllamaCalls.from_settings(settings)
+    assert settings.mac_tier == "b-lite" and (calls.mac_tier, calls.her_model) == ("b-lite", "gemma3:4b")
+    assert OllamaCalls.from_settings(load_settings({**base, "MAC_TIER": "b-lite", "OLLAMA_NUM_THREAD": "6"})).num_thread == 6
+    assert OllamaCalls.from_settings(load_settings(base)).num_thread is None  # a PC: never sent
+    with pytest.raises(ConfigError, match="OLLAMA_NUM_THREAD"):
+        load_settings({**base, "OLLAMA_NUM_THREAD": "-1"})
     with pytest.raises(ConfigError, match="MAC_TIER"):
         load_settings({**base, "MAC_TIER": "intel"})
 
@@ -105,7 +110,8 @@ def test_the_factories_pass_the_settings_on():
     describer = make_describer("ollama", ollama_base_url=settings.ollama_base_url, vision_model=settings.vision_model,
                                openamika_base_url=settings.openamika_base_url, openamika_vision_url=settings.openamika_vision_url,
                                calls=OllamaCalls.from_settings(settings))
-    assert describer.calls == B_LITE and make_guard(settings).calls == B_LITE
+    assert describer.calls == make_guard(settings).calls == OllamaCalls.from_settings(settings)
+    assert describer.calls.keeps_her("gemma3:4b")
 
 
 def _posts_to_ollama(call: ast.Call) -> bool:
@@ -148,3 +154,16 @@ def test_no_module_posts_to_ollama_without_the_helper():
     assert not wrong, f"posts to Ollama without ollama_body: {wrong}"
     # the guard sees every call it is meant to: mail sorting, journal, Look, crisis guard
     assert {f.split(":")[0] for f in found} >= {"triage_llm.py", "journal.py", "vision.py", "crisis.py"}, found
+
+
+def test_on_b_lite_her_threads_go_too_or_ollama_would_load_her_model_again(monkeypatch):
+    """num_thread is a runner option in Ollama (server/sched.go reloadReason: "runner options changed"); her brain
+    sends the physical core count on Intel, so the Bridge's calls to her model send the same."""
+    import bridge.ollama_options as options
+
+    body = ollama_body(OllamaCalls("b-lite", "gemma3:4b", 6), {"model": "gemma3:4b", "options": {"temperature": 0}})
+    assert body["options"] == {"temperature": 0, "num_ctx": 4096, "num_thread": 6}
+    assert "num_thread" not in ollama_body(OllamaCalls("b-lite", "gemma3:4b", 6), {"model": "qwen2.5vl:7b"}).get("options", {})
+    monkeypatch.setattr(options, "physical_cores", lambda: 6)
+    settings = load_settings({"BRIDGE_API_KEY": "k" * 40, "OLLAMA_MODEL": "gemma3:4b", "MAC_TIER": "b-lite"})
+    assert OllamaCalls.from_settings(settings).num_thread == 6

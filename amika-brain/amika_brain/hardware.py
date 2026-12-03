@@ -70,6 +70,27 @@ def memory_gb() -> Optional[float]:
         return None
 
 
+def physical_cores() -> Optional[int]:
+    """Physical cores (not hyper-threads): `sysctl -n hw.physicalcpu` on a Mac, distinct (package, core) pairs in
+    /proc/cpuinfo on Linux. None when it cannot be read."""
+    try:
+        if platform.system() == "Darwin":
+            out = subprocess.run(["/usr/sbin/sysctl", "-n", "hw.physicalcpu"], capture_output=True, text=True, timeout=5)
+            n = int(out.stdout.strip())
+            return n if n > 0 else None
+        pairs, package = set(), "0"
+        with open("/proc/cpuinfo", encoding="utf-8") as f:
+            for line in f:
+                key, _, value = line.partition(":")
+                if key.strip() == "physical id":
+                    package = value.strip()
+                elif key.strip() == "core id":
+                    pairs.add((package, value.strip()))
+        return len(pairs) or None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def chip() -> str:
     """"arm64" (Apple Silicon), "x86_64" (an Intel Mac or a PC), or what the system says."""
     return platform.machine() or "unknown"

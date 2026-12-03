@@ -289,7 +289,7 @@ class OllamaMind:
         self.warming_since = started = time.monotonic()
         try:
             # her num_ctx at load too: a load with Ollama's default context, then a chat with hers, loads it twice (D-72)
-            self.ollama.load(self.model, self.keep_alive, {"num_ctx": self.num_ctx})
+            self.ollama.load(self.model, self.keep_alive, {"num_ctx": self.num_ctx, **({"num_thread": int(self.num_thread)} if self.num_thread else {})})
             loaded = time.monotonic()
             stats: dict = {}
             self.warm(stop, stats)

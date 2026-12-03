@@ -305,3 +305,12 @@ def test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_i
     finally:
         stop.set()
         thread.join(5)
+
+
+def test_her_threads_go_with_the_load_and_every_chat(fake_ollama):
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), num_ctx=4096, keep_alive="-1")
+    mind.num_thread = 6
+    mind._warm_now(threading.Event(), lambda line: None)
+    mind.reply([], "Hi", "", threading.Event())
+    assert fake_ollama.loads[-1]["options"] == {"num_ctx": 4096, "num_thread": 6}
+    assert fake_ollama.warms[-1]["options"]["num_thread"] == 6 and fake_ollama.chats[-1]["options"]["num_thread"] == 6

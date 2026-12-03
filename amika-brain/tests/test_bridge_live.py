@@ -247,3 +247,11 @@ def test_the_bridge_keeps_her_model_as_her_brain_does_on_intel():
     from bridge.ollama_options import B_LITE_KEEP_ALIVE, B_LITE_NUM_CTX
 
     assert INTEL.route == "B-lite" and (B_LITE_KEEP_ALIVE, B_LITE_NUM_CTX) == (INTEL.keep_alive, INTEL.num_ctx)
+
+
+def test_the_bridge_counts_cores_as_her_brain_does():
+    """D-72: on B-lite both send the physical core count as num_thread; a different one would reload her model."""
+    from amika_brain.hardware import physical_cores as hers
+    from bridge.ollama_options import physical_cores as bridges
+
+    assert hers() == bridges()
