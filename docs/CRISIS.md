@@ -306,6 +306,12 @@ trusts now." Her reply is still not changed or held. Other turns carry nothing, 
 about 30 tokens. Before it, on the character crisis set (10 made-up lines, run 47117601314, gemma3:4b), the shipped
 persona named help in 1 of 10 crisis replies and said she was staying with him in 2 (both seeds); the trust persona,
 help in 2 and 1, staying in 4 and 4. The crisis card showed on all 10 lines.
+With the note (run 47130666201) she still named help in 0 to 2 of 10: gemma3:4b reads it under "use it only if it
+answers him" and asks "Why?". So her brain makes sure of it, as with the honesty rule (D-65):
+`amika_brain/crisis_care.py`. On a turn carrying the note her reply is held until whole; sentences that make it small
+("Seriously.", "Calm down.", "It'll be fine.") go; when her own words do not say she is here, "I'm here, and I'm
+staying." goes first, and when they name no help, "Please call or text a crisis line or someone you trust, right
+now." goes last (three segments at most). Her own words stay when they already do both. `crisis_fired` counts it.
 
 The nearest thing to a blind number is from the second review round. Python rule, lines scored before the rule was
 changed for them:

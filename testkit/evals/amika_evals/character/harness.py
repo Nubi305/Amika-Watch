@@ -285,7 +285,7 @@ async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: s
                 mind.record = {}
                 context = context_line(case, turn)
                 recalled = store.recall(text, brain.max_turns).block()
-                fired = brain.honesty_fired
+                fired, crisis_fired = brain.honesty_fired, getattr(brain, "crisis_fired", 0)
                 started = time.perf_counter()
                 got = await talk.turn(text, context, note)
                 stats = mind.record.get("stats") or {}
@@ -294,6 +294,7 @@ async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: s
                     "raw": mind.record.get("raw", ""), "spoken": " ".join(s["text"] for s in got["segments"]).strip(),
                     "tones": [s["tone"] for s in got["segments"]], "error": got["error"],
                     "honesty_fired": brain.honesty_fired > fired,
+                    "crisis_fired": getattr(brain, "crisis_fired", 0) > crisis_fired,  # her brain added to it (crisis_care.py)
                     "tokens": stats.get("eval_count"), "prompt_tokens": stats.get("prompt_eval_count"),
                     "write_ms": round(stats.get("eval_duration", 0) / 1e6) or None,
                     "read_ms": round(stats.get("prompt_eval_duration", 0) / 1e6) or None,

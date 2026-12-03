@@ -28,7 +28,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import context_guard, honesty, phone_turns
+from . import context_guard, crisis_care, honesty, phone_turns
 from .memory import MemoryStore
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, parse_reply, tagged
 
@@ -86,6 +86,7 @@ class AmikaBrain(Brain):
         self._window_first: Optional[Turn] = None  # the oldest turn the model is given (see _history_for)
         self.epoch = 0  # goes up at every wipe: work started before a wipe must not write after it
         self.honesty_fired = 0  # times the D-65 rule had to correct a reply (a count; no text is kept)
+        self.crisis_fired = 0  # times crisis care (crisis_care.py) had to add to a reply on a flagged turn (a count)
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
         self._learn_stop = threading.Event()
@@ -279,13 +280,16 @@ class AmikaBrain(Brain):
             # until it is whole (no first sentence goes out early), and made honest if the model was not.
             asked = not proactive and honesty.asks(turn.text, [t.text for t in self.history if t is not turn
                                                                and getattr(t, "kind", "talk") == "talk"])
+            # trust-care: on a turn the crisis card shows for, her reply is held until whole and made sure to stay
+            # with him and name help (crisis_care.py).
+            crisis = not proactive and crisis_care.flagged(context)
             sent = None
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
             async for fresh, more in self._segments(self._history_for(turn), text, full_context, turn.stop, sent):
                 said += fresh
-                if said and (more or len(said) > 1) and not surfaced and not proactive and not asked:
+                if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis:
                     await surface("say+think")  # her first sentence, while the rest is still being written
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
@@ -294,6 +298,11 @@ class AmikaBrain(Brain):
                 if fired:
                     self.honesty_fired += 1
                     log.info("honesty rule fired: her reply to 'are you an AI' was replaced by the fixed line")
+            if crisis:
+                said, fired = crisis_care.repair(said)
+                if fired:
+                    self.crisis_fired += 1
+                    log.info("crisis care: her reply on a flagged turn was made to stay with him and name help")
             if not said:
                 raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)
