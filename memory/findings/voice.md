@@ -19,6 +19,13 @@ Run 46971494324 (macos-15-intel, i7-8700B 4 cores, 14 GB, stand-in voice model).
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
+## F-audio-01 D-47 upload rate travels in audio_format
+D-47 implemented in f3e9cf0 (claude/v15-perf): uploads 16 kHz PCM16 in 6,400-byte chunks (AudioFormat.upload*), replies 24 kHz (AudioFormat.reply*; old sampleRate/bytesPerSecond = reply). The rate is carried in the existing audio_format string (pcm16_16k_mono) on talk_request and POST /audio, not a new field: request fixtures' model_dump equality stays intact and an older Bridge 422s a 16 kHz upload instead of mis-hearing it. Missing/pcm16_24k_mono = 24 kHz. Bridge transcribe(pcm, sample_rate=) sends the WAV at that rate unconverted. UtteranceRecorder default stays 24 kHz (existing WakeWord tests); PhoneWakeCapture passes the upload rate. Lab default upload is 16 kHz; budget re-recorded.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
 ## F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
 On the Linux build machine (4 cores), Kokoro-82M through ONNX Runtime 1.23.2 with no PyTorch made speech in 0.21-0.24 of its length, and whisper heard it back word for word. The voice is the stock af_heart, not her own. Not measured on the user's Mac.
 
@@ -32,18 +39,6 @@ Stand-in talk loop after the move: 7 of 7 (its own models, L500). Against amika-
 ## F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
 docs/PERF.md. Simulated with assumed delays (fake OpenAmika: brain 700 ms first sentence +450/sentence, TTS 120 ms + RTF 0.15, 3x2 s reply; WatchConnectivity 60 ms, 120 KB/s). /audio p50 3.6-4.6 s for 1-15 s utterances, 63-79% = waiting for whole reply + all TTS: misses spec 16.4's 2.5 s. Sentence-first lab prototype: 1.78/1.90/2.37/2.70 s (meets 2.5 s up to 10 s). Raw 48 KB/s mic PCM needs WatchConnectivity faster than that (not measured). Relay fixes D-20. CI job 'latency' gates p50 vs perf/budget.json (+10% +150 ms).
 
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
-
-## F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-Read from source at OpenAmika commit eaf2a641 (not run: needs Windows + NVIDIA). Ports are localhost-only with no auth; API_SERVER_KEY in the spec belongs to Hermes Agent, a helper OpenAmika calls. OpenAmika is single-user (one brain, one memory). Talk = Socket.IO to the brain on :5202, event message {text, turn_id, context, channel, voice}, then protect and speech_done (only speech_done archives the turn into memory). STT = POST :53000/api/v1/asr. TTS /api/tts_say is origin-guarded. Vision has no single-photo endpoint (stream via /ws/camera, read :8014/api/latest; default prompt is Chinese). Details: docs/OPENAMIKA_API.md.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
-
-## F-audio-01 D-47 upload rate travels in audio_format
-D-47 implemented in f3e9cf0 (claude/v15-perf): uploads 16 kHz PCM16 in 6,400-byte chunks (AudioFormat.upload*), replies 24 kHz (AudioFormat.reply*; old sampleRate/bytesPerSecond = reply). The rate is carried in the existing audio_format string (pcm16_16k_mono) on talk_request and POST /audio, not a new field: request fixtures' model_dump equality stays intact and an older Bridge 422s a 16 kHz upload instead of mis-hearing it. Missing/pcm16_24k_mono = 24 kHz. Bridge transcribe(pcm, sample_rate=) sends the WAV at that rate unconverted. UtteranceRecorder default stays 24 kHz (existing WakeWord tests); PhoneWakeCapture passes the upload rate. Lab default upload is 16 kHz; budget re-recorded.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
