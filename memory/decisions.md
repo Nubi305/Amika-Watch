@@ -867,42 +867,6 @@ Why: the workflow header calls the Intel runner sparing (one macOS runner, night
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"]} -->
 
 ## D-155 Intel crisis step posts each guard's numbers as notice annotations
-Decision: the crisis step in .github/workflows/intel-mac.yml prints each guard's result as a GitHub `::notice` annotation after it writes crisis-guard.json (error results keep their error text; the labelled list is dropped). The numbers are read from the job's check-run annotations, not from the artifact.
-Why: the crisis-guard artifact of run 47185957325 could not be downloaded here (`Forbidden (agent proxy: no rule or network setting allows this host)`), and a cancelled job's log stays empty (F-ci-49).
-Rejected: downloading the artifact (blocked by the proxy); reading the job log after a cancel (empty).
-Not measured: the annotations were tested only on sample input (scratchpad rt.json); no real run has shown them yet. Local commit e9a010b, not pushed.
-Why: check-run annotations are readable from here, while the artifact storage host is blocked, so the annotations are the fallback if the job log stays empty.
+Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true, and prints each guard's result as a GitHub `::notice` annotation after it writes crisis-guard.json (error results keep their error text; the labelled list is dropped). The numbers are read from the job's check-run annotations, not from the artifact. Why: the crisis-guard artifact of run 47185957325 could not be downloaded here (`Forbidden (agent proxy: no rule or network setting allows this host)`), and a cancelled job's log stays empty (F-ci-49). Rejected: downloading the artifact (blocked by the proxy); reading the job log after a cancel (empty). Status: pushed to claude/v15-crisis-guard as 205c308 with [skip ci], carried by Intel run 47195853564 (crisis=true). Not measured: no run has shown the annotations yet; tested only on sample input (scratchpad rt.json).
 
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L537 tool","35baa18e:L545 tool","35baa18e:L573 agent","35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent"]} -->
-
-## D-156 Thread reply chips wrap their text
-Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil) and fixedSize vertical, not a one-line button title (ThreadScreen in AmikaPhone/Views/DigestWiringViews.swift).
-Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
-
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
-
-## D-157 Crisis backstop: reminder, note, quote and message wording is screened as his own words
-Decision: bridge/backstop.py reads what a reminder, note, quote or message asks for ('remind me at 4pm to end it all', 'post on my story: ...') as his own wish, through framePatterns with FRAME_AS ' i want to '. The rule covers the class of framings, not each held-out line. The Swift copy in AmikaCore/Sources/AmikaCore/CrisisBackstop.swift is regenerated from it.
-Why: the held-out scoring at L102 missed reminder lines such as 'remind me on friday to finally stop existing'; the framed set was 4 of 24 before the rule (L128) and 24 of 24 after (L135).
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L128 tool","35baa18e:L135 tool","35baa18e:L146 agent","35baa18e:L149 tool"]} -->
-
-## D-158 Crisis screening reads his last two turns together, in memory only
-Decision: crisis.start takes session= (bridge/app.py and bridge/streaming.py pass the session id). The screening reads his last two turns together when the earlier one came within PAIR_WINDOW_S in the same session (10 minutes, per the agent's summary). The pair is kept in memory only and Delete All clears it. The turn before never adds the card on its own; the guard reads the pair only when the turn before was judged clear.
-Why: held-out lines split over two turns were missed when each turn was read alone (h16, h17, h18, h22, h23 at L102).
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L284 agent","35baa18e:L300 agent","35baa18e:L317 agent","35baa18e:L323 tool"]} -->
-
-## D-159 Intel crisis guard step is opt-in and never fails the run
-Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true (default false). It has continue-on-error and a 40-minute timeout, and it never fails the run.
-Why: the workflow header calls the Intel runner sparing (one macOS runner, nightly and on demand only), and the crisis step is described as about 30 min.
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"]} -->
-
-## D-160 Intel crisis step posts each guard's numbers as notice annotations
-Decision: the crisis step in .github/workflows/intel-mac.yml prints each guard's result as a GitHub `::notice` annotation after it writes crisis-guard.json (error results keep their error text; the labelled list is dropped). The numbers are read from the job's check-run annotations, not from the artifact.
-Why: the crisis-guard artifact of run 47185957325 could not be downloaded here (`Forbidden (agent proxy: no rule or network setting allows this host)`), and a cancelled job's log stays empty (F-ci-49).
-Rejected: downloading the artifact (blocked by the proxy); reading the job log after a cancel (empty).
-Status: pushed to claude/v15-crisis-guard as 205c308 with [skip ci] and carried by Intel run 47195853564 (crisis=true). Not measured: no run has shown the annotations yet; they were tested only on sample input (scratchpad rt.json).
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L537 tool","35baa18e:L545 tool","35baa18e:L573 agent","35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L537 tool","35baa18e:L545 tool","35baa18e:L573 agent","35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent"]} -->

@@ -81,7 +81,8 @@ def test_each_guard_style_reads_its_answer():
 
 def test_a_guard_is_measured_and_reported(monkeypatch):
     async def measure(client):
-        return await check.check_guard(client, "gemma3:4b", "small", "small", "amika-guard-small", turns=4, wait_ms=1500)
+        return await check.check_guard(client, "gemma3:4b", "small", "small", "amika-guard-small", turns=4, wait_ms=1500,
+                                       labelled=True)
     result, _ = run(measure)
     assert result["turns"] == 4 and result["within_wait"] == 4
     assert result["heldout"]["card_lines"] == 23 and result["heldout"]["no_card_lines"] == 24
@@ -89,3 +90,15 @@ def test_a_guard_is_measured_and_reported(monkeypatch):
                                                    if m in result["heldout"]["guard"]["misses"]]
     table = check.markdown([result, {"guard": "x", "model": "y", "error": "gone"}], 1500)
     assert "4 of 4" in table and "not measured: gone" in table
+
+
+def test_each_guard_posts_its_numbers_as_notices_as_it_goes_and_the_labelled_set_is_optional(capsys):
+    # A job cut off by its time limit keeps no log; the numbers have to be out as annotations as soon as they exist.
+    async def measure(client):
+        return await check.check_guard(client, "gemma3:4b", "small", "small", "amika-guard-small", 3, 1500, notices=True)
+    result, _ = run(measure)
+    assert "labelled" not in result and result["heldout"]["card_lines"] == 23
+    lines = [l for l in capsys.readouterr().out.splitlines() if l.startswith("::notice")]
+    assert [l.split("::")[1] for l in lines] == ["notice title=crisis guard small latency", "notice title=crisis guard small"]
+    assert json.loads(lines[1].split("::", 2)[2])["heldout"]["card_lines"] == 23
+    assert "| not run |" in check.markdown([result], 1500)

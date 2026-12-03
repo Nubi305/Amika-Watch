@@ -86,7 +86,7 @@ jobs:
       - name: Crisis guard next to her model (crisis-guard; never fails the run)
         if: always() && inputs.crisis
         continue-on-error: true
-        timeout-minutes: 40
+        timeout-minutes: 55   # run 47195853564 hit 40 min before any guard was done
         run: |
           # docs/CRISIS.md "A guard for an Intel Mac": with her model (gemma3:4b) loaded, each free small guard judges
           # 30 turns while she answers (its latency, the share inside CRISIS_WAIT_MS, her first word with and without
@@ -110,15 +110,11 @@ jobs:
           done
           ollama list
           "$RUNNER_TEMP/crisis-venv/bin/python" tools/crisis_guard_check.py --her gemma3:4b --guards "$guards" --turns 30 \
-            --wait-ms 1500 --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-guard.json" 2>&1 | tee "$RUNNER_TEMP/crisis-guard.log" \
+            --wait-ms 1500 --notices --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-guard.json" 2>&1 | tee "$RUNNER_TEMP/crisis-guard.log" \
             || echo "not measured: crisis_guard_check.py failed"
           cat "$RUNNER_TEMP/crisis-guard.json" 2>/dev/null || true
-          # The numbers as annotations too: a cancelled run keeps no log, and annotations can be read from anywhere.
-          python3 -c 'import json,sys
-          for r in json.load(open(sys.argv[1])):
-              name = r.get("guard")
-              t = json.dumps(r, separators=(",", ":")).replace("%", "%25").replace("\n", "%0A")
-              print("::notice title=crisis guard " + str(name) + "::" + t)' "$RUNNER_TEMP/crisis-guard.json" || true
+          # Each guard's numbers are printed as notice annotations by the tool itself (--notices) as soon as that
+          # guard is measured: a job that times out or is cancelled keeps no log, and annotations can be read anywhere.
           ollama ps || true
           ps -axo rss,command | grep -i -E "[o]llama runner|[l]lama-server" | awk '{printf "%.0f MB  %s %s\n", $1/1024, $2, $3}'
           pkill -x ollama || true

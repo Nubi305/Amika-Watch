@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 141 decisions
+- `decisions.md`: 136 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -174,11 +174,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-153 Crisis screening reads his last two turns together, in memory only
   - D-154 Intel crisis guard step is opt-in and never fails the run
   - D-155 Intel crisis step posts each guard's numbers as notice annotations
-  - D-156 Thread reply chips wrap their text
-  - D-157 Crisis backstop: reminder, note, quote and message wording is screened as his own words
-  - D-158 Crisis screening reads his last two turns together, in memory only
-  - D-159 Intel crisis guard step is opt-in and never fails the run
-  - D-160 Intel crisis step posts each guard's numbers as notice annotations
 - `findings/apps.md`: 20 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -235,7 +230,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
-- `findings/character.md`: 33 findings
+- `findings/character.md`: 32 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -249,7 +244,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-11 Plain imperative calendar and mail lines are not withheld
   - F-character-12 Trust-care character runs on 035c661: crisis, tune and held-out, seeds 1 and 2
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
-  - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
   - F-character-16 memory-long baseline (old memory, run 47113453975)
   - F-character-17 Held-out with the new life memory: 0.679 (run 47117473644)
@@ -316,7 +310,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-49 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed, two new
   - F-ci-50 Check-run annotations of a cancelled job are readable from the sandbox
   - F-ci-52 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
-- `findings/features.md`: 10 findings
+- `findings/features.md`: 11 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
@@ -327,6 +321,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-07 In-prompt memory check: 8 of 20 questions before the rewrite, 20 of 20 after
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
+  - F-features-08 Crisis held-out set: backstop-only score after the framing rules (tools/score_heldout.py)
 - `findings/install-and-setup.md`: 5 findings
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
@@ -400,4 +395,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 77 superseded or retired entries
+- `ARCHIVE.md`: 83 superseded or retired entries

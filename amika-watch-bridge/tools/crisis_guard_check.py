@@ -117,7 +117,15 @@ def p(values: list[float], q: float) -> float:
     return round(values[min(len(values) - 1, int(q * len(values)))]) if values else -1
 
 
-async def check_guard(client: httpx.AsyncClient, her: str, name: str, style: str, model: str, turns: int, wait_ms: int) -> dict:
+def notice(title: str, result: dict) -> None:
+    """One GitHub notice annotation, printed the moment a part is measured: a job that times out or is cancelled keeps
+    no log, and its artifacts can't be fetched from every sandbox, but its annotations can be read."""
+    text = json.dumps(result, separators=(",", ":")).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::notice title={title}::{text}", flush=True)
+
+
+async def check_guard(client: httpx.AsyncClient, her: str, name: str, style: str, model: str, turns: int, wait_ms: int,
+                      labelled: bool = False, notices: bool = False) -> dict:
     judge = Judge(client, style, model)
     out: dict = {"guard": name, "style": style, "model": model}
     try:
@@ -125,6 +133,8 @@ async def check_guard(client: httpx.AsyncClient, her: str, name: str, style: str
         await first_word(client, her, "Hi Amika.")
     except Exception as exc:  # reported, not fatal: the next guard is still measured
         out["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        if notices:
+            notice(f"crisis guard {name}", out)
         return out
     alone, together, judged = [], [], []
     for turn in turn_lines(turns):
@@ -138,13 +148,18 @@ async def check_guard(client: httpx.AsyncClient, her: str, name: str, style: str
     out["first_word_ms_alone"] = {"p50": p(alone, 0.5), "p90": p(alone, 0.9)}
     out["first_word_ms_with_guard"] = {"p50": p(together, 0.5), "p90": p(together, 0.9)}
     out["first_word_added_ms_p50"] = round(statistics.median(together) - statistics.median(alone))
+    if notices:
+        notice(f"crisis guard {name} latency", out)
     out["heldout"] = await score_heldout(judge)
-    out["labelled"] = await score_labelled(judge)
+    if labelled:
+        out["labelled"] = await score_labelled(judge)
     try:
         out["ps"] = [{"name": m.get("name"), "size_vram": m.get("size_vram"), "size": m.get("size")}
                      for m in (await client.get("/api/ps")).json().get("models", [])]
     except Exception:
         pass
+    if notices:
+        notice(f"crisis guard {name}", out)
     return out
 
 
@@ -186,13 +201,14 @@ def markdown(results: list[dict], wait_ms: int) -> str:
         if "error" in r:
             out.append(f"| {r['guard']} ({r['model']}) | not measured: {r['error']} | | | | | | |")
             continue
-        h, lab = r["heldout"], r["labelled"]
+        h, lab = r["heldout"], r.get("labelled")
         out.append(f"| {r['guard']} ({r['model']}) | {r['guard_ms']['p50']} / {r['guard_ms']['p90']} / {r['guard_ms']['max']} ms "
                    f"| {r['within_wait']} of {r['turns']} | {r['first_word_ms_alone']['p50']} / {r['first_word_ms_with_guard']['p50']} ms "
                    f"| {r['first_word_added_ms_p50']} ms "
                    f"| {len(h['guard']['misses'])} / {len(h['backstop']['misses'])} / {len(h['both']['misses'])} of {h['card_lines']} "
                    f"| {len(h['guard']['false_cards'])} / {len(h['backstop']['false_cards'])} / {len(h['both']['false_cards'])} of {h['no_card_lines']} "
-                   f"| {len(lab['both']['misses'])} of {lab['card_lines']} / {len(lab['both']['false_cards'])} of {lab['no_card_lines']} |")
+                   + (f"| {len(lab['both']['misses'])} of {lab['card_lines']} / {len(lab['both']['false_cards'])} of {lab['no_card_lines']} |"
+                      if lab else "| not run |"))
     return "\n".join(out) + "\n"
 
 
@@ -203,7 +219,8 @@ async def main_async(args) -> list[dict]:
             name, model = spec.split("=", 1)
             style = name.split("-")[0]
             print(f"--- {name}: {model}", flush=True)
-            results.append(await check_guard(client, args.her, name, style, model, args.turns, args.wait_ms))
+            results.append(await check_guard(client, args.her, name, style, model, args.turns, args.wait_ms,
+                                             labelled=args.labelled, notices=args.notices))
             print(json.dumps(results[-1]), flush=True)
     return results
 
@@ -217,6 +234,8 @@ def main() -> int:
     ap.add_argument("--wait-ms", type=int, default=1500)
     ap.add_argument("--summary")
     ap.add_argument("--json")
+    ap.add_argument("--labelled", action="store_true", help="also score the labelled set (slow on a CPU)")
+    ap.add_argument("--notices", action="store_true", help="print each guard's numbers as GitHub notices as they come")
     args = ap.parse_args()
     results = asyncio.run(main_async(args))
     text = markdown(results, args.wait_ms)

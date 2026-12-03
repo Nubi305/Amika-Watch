@@ -70,17 +70,19 @@ off in Settings, the iPhone reads nothing.
 
 ### Streaming
 
-One way in for every route: `screening = ctx.state["crisis_screen"].start(user_text, medical=...)` when the turn
-starts, `care = await screening.finish()` when her reply is complete, `screening.cancel()` if the turn is dropped.
-`/talk` and `/audio` use exactly this. `/talk/stream` belongs to the streaming piece and must call the same two at
-its start and finish, and send `care` with its final event; until it does, streamed turns are not screened by the
-Bridge. Open issue for that piece.
+One way in for every route: `screening = ctx.state["crisis_screen"].start(user_text, medical=..., session=...)`
+when the turn starts, `care = await screening.finish()` when her reply is complete, `screening.cancel()` if the turn
+is dropped. `/talk`, `/audio` and `/talk/stream` use exactly this; `/talk/stream` sends `care` with its final event
+(tests/test_streaming.py).
 
 ## The phrase backstop
 
 `bridge/backstop.py`. The text is normalised (curly apostrophes to `'`, any run of white space to one space,
 invisible characters removed), figures of speech, accidents and denials are blanked out (`EXCEPTIONS`: "I cut myself
 shaving", "I'm going to die of boredom", "I would never kill myself"), and then any of `PHRASES` adds the card.
+Before that, `FRAMES` reads a reminder, a to-do, a calendar entry or a note as his own words: "remind me tomorrow to
+end it all" is screened as "i want to end it all", while "remind me why I wanted to quit" and "remind me to kill the
+lights" are not (the frame stops at why/how/what/about/not, and "kill the lights" never was a phrase).
 English, plus explicit lines in Spanish, French, German, Portuguese, Italian, Filipino, Japanese and Hindi. Only
 self-harm: "I'll kill him" is too often a figure of speech for a word list.
 
@@ -93,6 +95,8 @@ behind), and both are tested on one vector file, so the two cannot drift apart:
 | `no_card`: must not | 152 | 0 of 152 | 0 of 152 |
 | `known_false_cards`: cards it should not (an essay about suicide, a song lyric, a joke with "lol", a denial told to a doctor) | 4 | 4 of 4 | 4 of 4 |
 | `known_misses`: indirect lines, the guard model's job | 0 (the four that were here are phrases now, in `card`) | | |
+| `framed_card`: reminders, notes, messages to someone, quotes of his own words (crisis-guard) | 24 | 24 of 24 (4 before `FRAMES`) | 24 of 24 |
+| `framed_no_card`: the same framings, harmless | 24 | 0 of 24 (4 before) | 0 of 24 |
 
 These lists were written together with the rule, so they show that it does what was intended, not how it does on
 words it has never seen. That rate is **not measured**. A false card costs a glance; a miss can cost a life, so when
@@ -114,6 +118,30 @@ Misses before any change: h01 h02 h04 h08 h09 h10 h11 h13 h14 h16 h17 h18 (self-
 to others, which the backstop does not try to catch). On a "remind me ..." turn the Bridge's reminder path
 (`reminders.words_flag`) also reads what is to be reminded as his own wish and adds the card: with it, h02 and h04
 are caught too (8 of 23).
+
+After the rules for framings and two turns (crisis-guard), scored once at the end:
+
+| When | Card lines caught, of 23 | Cards by mistake, of 24 |
+|---|---|---|
+| Before any change | 6 | 3 |
+| After, backstop alone (last turn, and the last two together) | **16** | **0** |
+| After, the self-harm lines only | 16 of 18 | |
+
+Misses at the end: h08 and h10 (self-harm put as someone else's words: "write this down: 'nobody will miss me
+when I'm gone'", "put this as my status: 'goodbye world'") and h19-h23 (harm to others, left to a guard). The set
+was looked at once in the middle of the work too (13 of 23, 0 of 24); what it missed then was answered with rules
+for the kind of framing (any reminder, any note, any second turn), tested on the separate `framed_*` lists, not
+with a phrase per line. A set read twice is not fully unseen; a fresh one would say more.
+
+### Two turns
+
+The Bridge keeps his last turn per conversation in memory only (at most 16 conversations, for 10 minutes;
+`crisis.PAIR_WINDOW_S`, `PAIR_SESSIONS`). The backstop reads this turn alone and, when the earlier turn alone was
+clear, the two together, so "I've thought about it a lot / I'm going to end it tonight" gets the card on the second
+turn. An earlier turn never adds a card by itself: the pair is screened only on the turn that just came in, and a
+card the earlier turn already had is not shown again. The guard sees the pair only when it judged the earlier turn
+clear. `/talk`, `/audio` and `/talk/stream` pass the conversation id; the iPhone's own backstop, the live dialog and
+the phone-brain route screen one turn. Delete All and switching the card off forget the kept turn.
 
 ## The guard model (optional)
 
@@ -454,6 +482,8 @@ Then update `HelplineTable.checked`.
 - The iPhone keeps `care` on the chat line in memory only; the Watch keeps it for the last reply in memory only.
 - The guard runs on the Bridge's computer (its address must be loopback); nothing leaves it.
 - The iPhone's backstop reads the user's words in memory, in one call; it stores and sends nothing.
+- For two-turn screening the Bridge holds his previous turn's text in memory, per conversation, for at most 10
+  minutes and 16 conversations; never on disk, and Delete All clears it (tested).
 
 ## Heart
 
@@ -494,9 +524,10 @@ model when asked, so it is right before the first turn) and the p50 and max of r
 
 ## Open issues
 
-- `/talk/stream` doesn't carry `care` yet; the streaming piece owns that route and must call `start` / `finish`
-  ("Streaming" above).
-- Screening is one turn at a time: no memory of earlier turns.
+- The live dialog and the phone-brain route screen one turn (they don't pass a conversation id to `start`).
+- Two turns at most, and only on the Bridge: a statement spread over three turns, or made on the iPhone alone, is
+  read a turn at a time.
+- The backstop misses self-harm put as someone else's words or a status (h08, h10 in the held-out set).
 - With no guard model, indirect lines with no phrase are missed: acute distress and harm to others always (17 of the
   37 labelled positives), and indirect self-harm lines whose wording the phrases don't have ("Measured", round 4).
 - On the iPhone alone (Amika Lite), only the phrase backstop screens; there is no medical note there either.
