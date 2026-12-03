@@ -175,7 +175,7 @@ jobs:
           # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
           xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY" | head -600
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM" | head -600
       - name: Watch main-thread stalls (WATCH-STALL)
         if: always()
         timeout-minutes: 5
@@ -192,9 +192,11 @@ jobs:
           mkdir -p build
           [ -n "$WATCH_ULTRA" ] || { echo "no Ultra simulator on this runner"; exit 0; }
           xcrun simctl bootstatus "$WATCH_ULTRA" -b
+          # Streaming too: her streamed words must have three lines' room on the Ultra as well (watch-ui-green).
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
+            -only-testing:AmikaWatchUITests/StreamingUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
-            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY" | head -500
+            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM" | head -500
       - name: watchOS pet screenshots (smallest + Ultra)
         if: always()
         timeout-minutes: 15
