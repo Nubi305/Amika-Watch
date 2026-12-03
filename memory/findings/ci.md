@@ -38,3 +38,13 @@ Run 46994252834 (2026-12-03): the iPhone build and UI tests took 47 minutes, the
 Finding: on the Watch, a swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom). A UI test that swipes past Home's end can therefore land in Settings and fail to find the Settings row. Seen by reading the code during the run 46986745974 analysis; not reproduced on a device or in CI.
 
 <!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent"],"by":["claude-code"]} -->
+
+## F-ci-09 Settings 'Amika at :00' row on the 40 mm Watch: press-then-drag scroll did not reach it
+In lead run 47005188688, DesignUITests.testEveryWatchScreen failed on the 40 mm: 'missing Amika at :00 row' (DesignUITests.swift:78) and 'No matches found' for voiceAtHourRow (:79). The Ultra reached the row. The alternating press-then-drag fallback is the suspected cause (a press may land on the 'Always Listening' row above it); not confirmed. Fix committed locally, not yet run on CI: plain swipes first (they reached the row on the 40 mm before), press-then-drags only as fallback, back to Settings when a drag leaves it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2341 tool","a6386375:L2364 agent","a6386375:L2368 tool","a6386375:L2376 agent"],"by":["claude-code"]} -->
+
+## F-ci-10 lead run 47005188688 iOS build fails on PhoneBrain.swift:106 ('rolePlayTurns' inaccessible)
+The lead's apple job (run 47005188688, head 191720c) failed the iOS build: `AmikaPhone/Services/PhoneBrain.swift:106:45: error: 'rolePlayTurns' is inaccessible due to 'internal' protection level`. The file came in with 9a4428e5 (the iPhone answers as her mind). The macOS job is the first place this code compiles, so it is the first check of that code.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2333 tool","a6386375:L2347 agent"],"by":["claude-code"]} -->

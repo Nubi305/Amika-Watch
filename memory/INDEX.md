@@ -21,8 +21,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, proactive, 2026-12-03)
 - F-demo-01 The thread screen's reply path skipped the Demo Mode check (finding, demo, 2026-12-03)
 - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, guards, 2026-12-03)
-- F-ci-08 a swipe up at the end of Watch Home opens Settings (finding, ci, 2026-12-03)
-- F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes (finding, ci, 2026-12-03)
+- F-ci-10 lead run 47005188688 iOS build fails on PhoneBrain.swift:106 ('rolePlayTurns' inaccessible) (finding, ci, 2026-12-03)
+- F-ci-09 Settings 'Amika at :00' row on the 40 mm Watch: press-then-drag scroll did not reach it (finding, ci, 2026-12-03)
 
 ## Every entry
 
@@ -84,7 +84,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-- `findings/ci.md`: 7 findings
+- `findings/ci.md`: 9 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -92,6 +92,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-08 a swipe up at the end of Watch Home opens Settings
+  - F-ci-09 Settings 'Amika at :00' row on the 40 mm Watch: press-then-drag scroll did not reach it
+  - F-ci-10 lead run 47005188688 iOS build fails on PhoneBrain.swift:106 ('rolePlayTurns' inaccessible)
 - `findings/demo.md`: 1 finding
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
 - `findings/guards.md`: 3 findings
