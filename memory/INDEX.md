@@ -164,6 +164,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-137 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
   - D-138 Thread reply chips wrap their text
 - `findings/apps.md`: 19 findings
+  - D-138 Reminders: a turn the crisis screening flags books no reminder
+- `findings/apps.md`: 17 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON

@@ -221,7 +221,7 @@ final class HourlyScheduler: NSObject {
                                               source: .systemVoice)
         speech.delegate = self
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.voice = SystemVoice.englishIfReady  // never looked up on main (SystemVoice)
         utterance.rate = settings.voiceSpeed.speechRate
         speech.speak(utterance)
     }

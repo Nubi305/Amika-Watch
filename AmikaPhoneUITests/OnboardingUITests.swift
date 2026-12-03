@@ -167,6 +167,24 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertFalse(again.staticTexts["onboardingTitle"].exists)
     }
 
+    /// docs/briefs/wrist.md part 2: the last step asks to put Amika on the watch face, says why (her hourly and her face
+    /// on the wrist) and how, and passes the audit. `-AmikaUITestWatchFace` stands in for a paired Watch with the app.
+    func testTheWatchFaceStepAsksWithWhyAndPassesTheAudit() throws {
+        let app = launch(["-AmikaResetOnboarding", "-AmikaUITestBridgeOK", "-AmikaUITestWatchFace"])
+        try walkWholeFlow(app) { step in
+            guard step == "defaults" else { return }
+            let card = app.staticTexts["onboardingWatchFace"].firstMatch
+            for _ in 0..<14 where !(card.exists && card.isHittable) { app.swipeUp() }
+            XCTAssertTrue(card.waitForExistence(timeout: 10), "the watch-face step is on Pick your defaults")
+            XCTAssertEqual(card.label, "Put Amika on your watch face")
+            XCTAssertTrue(labelled(app, "her hourly comes from your wrist").exists, "the why: her hourly")
+            XCTAssertTrue(labelled(app, "see her face every time you raise your wrist").exists, "the why: her face")
+            XCTAssertTrue(labelled(app, "Choose Amika.").exists, "the how")
+            shot(app, "watch-face")
+            try audit(app, "watch-face")
+        }
+    }
+
     func testEveryStepWorksAtTheLargestTextSize() {
         let app = launch(["-AmikaResetOnboarding", "-AmikaUITestBridgeOK", "-UIPreferredContentSizeCategoryName", Self.largest])
         walkWholeFlow(app) { step in

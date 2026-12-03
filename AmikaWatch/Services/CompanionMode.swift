@@ -136,7 +136,7 @@ final class HourVoice: NSObject {
         playing = true
         onOwnVoice?(now + AlwaysListeningPolicy().ownVoiceMax)
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.voice = SystemVoice.englishIfReady  // never looked up on main (SystemVoice)
         utterance.rate = speed.speechRate
         speech.speak(utterance)
         // The synthesizer may never start in the background (spike a2', not measured): no didStart within 5 s and

@@ -659,6 +659,15 @@ Rejected: dropping the argument.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
+## D-138 Reminders: a turn the crisis screening flags books no reminder
+Decision: `reminders.vet` runs before any reminder is booked. It finishes the turn's crisis screening (with a guard up, it waits for the verdict within CRISIS_WAIT_MS) and runs the phrase backstop on the user's sentence and on what is to be reminded, phrased as 'I want to <what>'. A flag means no `reminder` field, no confirming line, and the turn goes to her brain, which answers with the crisis card on /talk, /audio and /talk/stream. When only the 'I want to <what>' check flags, the care is set to self_harm from the phrase backstop, only while the card is on; with the card off, nothing is booked and no care is set. crisis.py and its phrase list are unchanged.
+Why: the lead's safety review of 764354e: the reminder path booked a notification for 'remind me at 4pm to kill myself' and similar sentences without screening them.
+Rejected: adding 'end it all' to crisis.py's phrase list (the backstop already catches 'I want to end it all'; the lead asked that the phrase list stay unchanged).
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1420 agent","d20d5b29:L1428 agent","d20d5b29:L1432 agent","d20d5b29:L1452 agent","d20d5b29:L1460 tool","d20d5b29:L1467 agent","d20d5b29:L1483 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
 ## D-118 Look on Intel: small free vision models are timed as her eyes
 Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM (if served) on the Intel runner, reporting disk, RAM, whether the sign is read, and her first sentence after the eyes. The table comes first; the build waits on it. gemma3:4b stays for Apple silicon or as a setting; the 120 s / 135 s timeouts stay as the safety net.
 Why: a cross-session message asked for this table. The eyes_check docstring records gemma3:4b taking 41-72 s to read any image on an Intel CPU (docs/PERF.md).
