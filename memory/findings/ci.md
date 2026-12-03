@@ -85,3 +85,8 @@ On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad a
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## F-ci-20 Unquoted off and on in a workflow matrix parse as booleans
+In a workflow matrix, unquoted off and on read as booleans (YAML 1.1), so learn: [off, on] gave the wrong values. The test test_memory_long_runs_one_plain_variant_on_each_seed_with_learning_off_and_on in .github/scripts/test_character_workflow.py failed (1 failed, 5 passed). Quoting them as "off" and "on" fixed it (200 passed with the testkit tests).
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L139 tool","c016366e:L142 agent"],"by":["claude-code"]} -->

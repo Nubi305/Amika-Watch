@@ -95,3 +95,8 @@ Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_he
 <!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["person"]} -->
+
+## F-build-17 pip install of amika-brain's requirements with the Bridge's failed; installing them alone worked
+In amika-watch-bridge/.venv, pip install -r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt (unverified) failed with 'ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts'. What worked: amika-watch-bridge/.venv/bin/pip install -q -r amika-brain/requirements.txt PyYAML. Then testkit/evals tests ran in that venv: 200 passed.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L118 agent","c016366e:L119 tool","c016366e:L128 agent","c016366e:L142 agent"],"by":["claude-code"]} -->

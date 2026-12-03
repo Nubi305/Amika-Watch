@@ -398,3 +398,27 @@ Decision: while her reply streams, and after it ends until the next turn, the st
 Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her streamed text got about zero height between the tra
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-077 Her memory keeps what he tells of his life in his words and recalls it within a budget
+Decision: her memory (amika-brain/amika_brain/memory.py, branch claude/v15-memory-life) keeps what he says of his life as facts in his own words, the people in his life and who they are to him, dated events (the day is worked out from 'on Friday'), and corrections that replace the fact they correct. Recall matches stemmed words and synonyms and people, is capped to a fixed budget, and puts relevance before recency.
+Why: docs/briefs/memory-life.md: recall was 'by keyword with no stemming ("dog's" does not find "dog")' and 'a moment needs 2 shared words'; the brief asks that she knows him after weeks.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L28 tool","c016366e:L180 agent","c016366e:L340 agent","c016366e:L348 agent","c016366e:L355 tool"],"by":["claude-code"]} -->
+
+## D-078 Learn call asks for dated events, people and corrections as JSON items
+Decision: her idle learn call asks for JSON items {text, date, person, relation, corrects} (amika-brain/amika_brain/ollama.py `facts`). The learn call stays without her persona (D-074).
+Why: the brief (memory-life) requires dated events, people and corrections to be remembered; test_the_learn_call_knows_today_and_asks_for_events_people_and_corrections covers it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L286 agent","c016366e:L417 agent"],"by":["claude-code"]} -->
+
+## D-079 First start reads only the newest 1500 talk turns of an old memory file
+Decision: when an old memory file is first read into her life memory, only the newest 1500 talk turns are read (ORDER BY id DESC LIMIT 1500).
+Why: a backfill of 5000 turns took 6.1 s on a Linux runner ('backfill 5000 turns: 6.1 s'), and her facts cannot hold more than that anyway (code comment).
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L400 tool","c016366e:L403 agent"],"by":["claude-code"]} -->
+
+## D-080 Recall by meaning is off until an embedding model is set
+Decision: recall by meaning uses an Ollama embedding model set in config `embed` (environment AMIKA_BRAIN_EMBED). The default is empty, so recall is by words only.
+Why: not stated. The Intel workflow now times recall with and without each embedding model (all-minilm, nomic-embed-text); not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L302 agent","c016366e:L380 agent","c016366e:L381 tool"],"by":["claude-code"]} -->
