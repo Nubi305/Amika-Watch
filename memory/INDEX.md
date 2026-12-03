@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 138 decisions
+- `decisions.md`: 143 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -176,6 +176,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
   - D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
   - D-154 Test variant story-mine: her story in her own first-person voice
+  - D-155 Recall: a learned fact that only adds the day to his own words takes no room
+  - D-156 Recall: a learned fact that says his own words in other words takes no room
+  - D-157 Recall: at equal fit his own words come before what was learned from them
+  - D-158 Recall: everyday synonym groups and food-question words added so his words in other forms reach her prompt
+  - D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
 - `findings/apps.md`: 20 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -231,7 +236,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
   - F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 35 findings
+- `findings/character.md`: 38 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -267,6 +272,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-32 Recall check harness: offline, no model, made-up case files
   - F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
   - F-character-35 The persona's Lite summary finds her story by its section headings
+  - F-character-36 memory-long learn on 16/20: dated learned repeats passed the repeat check and crowded the recall budget
+  - F-character-37 Character runners: two CPU types in memory-long jobs
+  - F-character-38 memory-long learn on meets the bar on c57646b: 19/19 and 19/18, 20/20 in her prompt on every job, both learn outputs
 - `findings/ci.md`: 45 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
@@ -359,6 +367,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/mac-brain.md`: 2 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
+- `findings/memory-eval.md`: 5 findings
+  - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
+  - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
+  - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
+  - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
+  - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
 - `findings/merge.md`: 7 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -396,4 +410,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 69 superseded or retired entries
+- `ARCHIVE.md`: 70 superseded or retired entries
