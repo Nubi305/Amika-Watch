@@ -780,11 +780,13 @@ public struct HourlyClipMeta: Sendable, Equatable {
     /// The spoken line (the summary only, never message bodies). Also the notification body.
     public var text: String
     public var durationMs: Int
-    public var voice: String  // "amika" | "tone"
+    public var voice: String  // "amika" (her own voice) | "stock" (Kokoro) | "tone" (HourlyVoiceLabel)
     public var digestId: String
+    /// A stock clip whose line her own voice is still making on the Bridge: the iPhone asks again before the hour.
+    public var ownVoicePending: Bool
 
     public init(id: String, timestamp: TimeInterval, hourStart: TimeInterval, fileName: String, text: String, durationMs: Int,
-                voice: String, digestId: String) {
+                voice: String, digestId: String, ownVoicePending: Bool = false) {
         self.id = id
         self.timestamp = timestamp
         self.hourStart = hourStart
@@ -793,11 +795,13 @@ public struct HourlyClipMeta: Sendable, Equatable {
         self.durationMs = durationMs
         self.voice = voice
         self.digestId = digestId
+        self.ownVoicePending = ownVoicePending
     }
 
     public func dictionary() -> [String: Any] {
         ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp, "hour_start": hourStart,
-         "file_name": fileName, "text": text, "duration_ms": durationMs, "voice": voice, "digest_id": digestId]
+         "file_name": fileName, "text": text, "duration_ms": durationMs, "voice": voice, "digest_id": digestId,
+         "own_voice_pending": ownVoicePending]
     }
 
     public init?(dictionary d: [String: Any]) {
@@ -806,7 +810,7 @@ public struct HourlyClipMeta: Sendable, Equatable {
               HourlyRuntime.hour(fromClipName: name) != nil, !name.contains("/") else { return nil }
         self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, hourStart: hour, fileName: name,
                   text: r.string("text") ?? "", durationMs: r.int("duration_ms") ?? 0, voice: r.string("voice") ?? "tone",
-                  digestId: r.string("digest_id") ?? "")
+                  digestId: r.string("digest_id") ?? "", ownVoicePending: r.bool("own_voice_pending") ?? false)
     }
 }
 

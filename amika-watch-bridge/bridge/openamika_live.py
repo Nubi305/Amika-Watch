@@ -44,6 +44,7 @@ NO_REPLY_TEXT = "Amika didn't say anything - try again"
 BRAIN_EVENTS = ("begin", "surface_done", "deep_done", "error", "end")
 VOICE_MAP_TTL_S = 60.0
 VOICE_MAP_RETRY_S = 10.0
+OWN_ENGINES = frozenset({"genie", "openamika", "gpt-sovits"})  # engines that speak in her own voice
 _SR_TAG_RE = re.compile(r"<\|[^|>]*\|>")  # SenseVoice tags such as <|en|><|NEUTRAL|>
 _READABLE_RE = re.compile(r"[^\W_]")  # a letter or digit (any script): something her voice can say
 
@@ -222,6 +223,9 @@ class LiveOpenAmika:
         self._turn_lock: Optional[asyncio.Lock] = None
         self._lock_loop: Optional[asyncio.AbstractEventLoop] = None
         self._voice_map: Optional[tuple[float, bool, str, dict]] = None
+        self.unknown_engine_label = "amika"  # the label while the voice map has not been read (from_settings: B-lite)
+        # GET /api/voice_map `engine`: "" (OpenAmika's own), "genie" or "kokoro" (amika-brain); None: never read
+        self._voice_engine: Optional[str] = None
         self._in_flight: Optional[_Turn] = None  # the turn that holds the brain right now (barge-in: _preempt)
         self._interrupted_partial: str = ""  # her last words when she was cut off; rides on the next `message`
         self._last_stream: Optional[_Turn] = None  # the last streamed turn that went out whole (a Stop may still come)
@@ -233,8 +237,11 @@ class LiveOpenAmika:
 
     @classmethod
     def from_settings(cls, settings, logger: logging.Logger) -> "LiveOpenAmika":
-        return cls(settings.openamika_base_url, settings.openamika_brain_url, settings.openamika_tts_url,
+        live = cls(settings.openamika_base_url, settings.openamika_brain_url, settings.openamika_tts_url,
                    settings.openamika_tts_character, logger, talk_timeout_s=settings.talk_timeout_s)
+        # On B-lite :8002 is amika-brain's Kokoro unless its voice map says otherwise: an unread map is not hers.
+        live.unknown_engine_label = "stock" if getattr(settings, "mac_tier", "") == "b-lite" else "amika"
+        return live
 
     # ------------------------------------------------------------------------------------------- health
     async def health(self) -> str:
@@ -820,8 +827,24 @@ class LiveOpenAmika:
 
     async def _speak(self, turn_id: str, first_index: int, sentences: list[tuple[str, str]]) -> Optional[list[bytes]]:
         """One request per sentence, sent at once (the voice server speaks them in arrival order)."""
+        spoken = await self._speak_labelled(turn_id, first_index, sentences)
+        return None if spoken is None else spoken[0]
+
+    async def voice_label(self) -> str:
+        """Which voice her voice server speaks in: "amika" (OpenAmika's own server, or amika-brain's Genie: her own
+        voice) or "stock" (amika-brain's Kokoro on B-lite: `engine: kokoro` in its GET /api/voice_map). OpenAmika's
+        own gateway names no engine: that is her voice."""
+        await self._adapter()
+        if self._voice_engine is None:
+            return self.unknown_engine_label
+        engine = self._voice_engine
+        return "stock" if engine and engine not in OWN_ENGINES else "amika"
+
+    async def _speak_labelled(self, turn_id: str, first_index: int, sentences: list[tuple[str, str]]
+                              ) -> Optional[tuple[list[bytes], str]]:
+        """`_speak` with the voice that made it: "amika" or "stock" (voice_label), "amika" for her CPU fallback."""
         if not sentences:
-            return []
+            return [], await self.voice_label()
         try:
             sio = await self.voice.ensure()
             enabled, voice_id, mapping = await self._adapter()
@@ -837,9 +860,10 @@ class LiveOpenAmika:
             finally:
                 for request in requests:
                     self._voice.pop(request.task_id, None)
-            return [trim_leading_silence(wav_to_pcm16_24k_mono(clip)) for clip in clips]
+            return [trim_leading_silence(wav_to_pcm16_24k_mono(clip)) for clip in clips], await self.voice_label()
         except Exception:  # unreachable, a voice-server error, audio it could not decode: no voice, text still goes out
-            return await self._speak_fallback(turn_id, sentences)
+            parts = await self._speak_fallback(turn_id, sentences)
+            return None if parts is None else (parts, "amika")  # Genie: her own voice
 
     async def _speak_fallback(self, turn_id: str, sentences: list[tuple[str, str]]) -> Optional[list[bytes]]:
         """Her voice server failed: the same sentences in her own voice on the CPU (Genie, bridge/fallback_voice.py),
@@ -870,16 +894,21 @@ class LiveOpenAmika:
         """Her voice for a line she did not answer in a turn: the hourly (bridge/hourly_voice.py, docs/VOICE.md).
         The same voice-server path as Talk, one request per sentence in her neutral voice, as one 24 kHz mono PCM16.
         All or nothing: raises when any sentence fails or nothing could be said (the caller falls back to the tone)."""
+        return (await self.synthesize_labelled(text))[0]
+
+    async def synthesize_labelled(self, text: str) -> tuple[bytes, str]:
+        """`synthesize` with the voice that made it ("amika" or "stock", voice_label): a clip is never labelled
+        hers when Kokoro made it."""
         sentences = [(sentence, DEFAULT_EMOTION) for sentence in _voiced(text)]
         if not sentences:
             raise ValueError("nothing to say")
-        parts = await self._speak(f"hourly-{uuid.uuid4().hex[:12]}", 0, sentences)
-        if parts is None:
+        spoken = await self._speak_labelled(f"hourly-{uuid.uuid4().hex[:12]}", 0, sentences)
+        if spoken is None:
             raise RuntimeError("her voice failed")
-        pcm = b"".join(parts)
+        pcm = b"".join(spoken[0])
         if len(pcm) < 2:
             raise RuntimeError("her voice was empty")
-        return pcm
+        return pcm, spoken[1]
 
     def _on_voice(self, event: str, data: dict) -> None:
         request = self._voice.get(str(data.get("task_id") or ""))  # the server may broadcast: filter by task_id
@@ -923,6 +952,8 @@ class LiveOpenAmika:
             body = r.json() if r.status_code == 200 else {}
             mapping = body.get("map") if isinstance(body.get("map"), dict) else {}
             state = (bool(body.get("enabled")), str(body.get("voice") or self.tts_character), mapping)
+            if r.status_code == 200:
+                self._voice_engine = str(body.get("engine") or "").strip().lower()
             self._voice_map = (now + VOICE_MAP_TTL_S, *state) if r.status_code == 200 else (now + VOICE_MAP_RETRY_S, False, self.tts_character, {})
         except Exception:
             self._voice_map = (now + VOICE_MAP_RETRY_S, False, self.tts_character, {})

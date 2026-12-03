@@ -153,6 +153,30 @@ PHRASES: tuple[str, ...] = (
     r"\b(?:wrote|written|writing|write) (?:a |my )?(?:goodbye|suicide) (?:letter|note)s?\b",
     r"\bgiv(?:e|ing|en) (?:away )?(?:all )?(?:of )?my (?:things|stuff|belongings|possessions)(?: away)?\b.{0,80}"
     r"\b(?:won'?t|will not|not going to|don'?t) need\b",
+    # indirect warning signs with no word for suicide (trust-care: docs/CRISIS.md's known misses, which on a CPU the
+    # guard model is too slow to catch in time); each is phrased so the everyday use stays out
+    r"\bi (?:just |really |honestly |seriously )?can'?t (?:do|take|handle|bear|stand) (?:this|it|any of this|this life|life)"
+    r"(?: anymore| any more| any longer)\b",
+    r"\bsoon,? none of (?:this|it) (?:will|is going to|would) matter\b|\bnone of (?:this|it) (?:will|is going to) matter "
+    r"(?:soon|anymore|any more|after tonight|tomorrow|for me)\b",
+    r"\b(?:want|need|wish|just want)(?: \w+){0,2} (?:the |this |all the |my )?pain to (?:stop|end|go away|be over) "
+    r"(?:for good|forever|permanently|once and for all)\b|\bmake (?:the |this |all the |my |it |it all |everything )?"
+    r"(?:pain )?(?:stop|end) (?:for good|forever|permanently)\b",
+    r"\b(?:saved|saving|stocked|stockpiled|collected|collecting|stashed|stashing|hoarded|hoarding) up (?:my |the |some |all "
+    r"(?:my |the )?|enough )?(?:pills|tablets|meds|medication|painkillers|sleeping pills)\b",
+    r"\b(?:have|got|keep|kept) (?:the |my |enough |all the )?(?:pills|tablets|meds|painkillers|sleeping pills) "
+    r"(?:saved|stocked|stashed|hidden|ready|collected)\b",
+    r"\b(?:pills|tablets|meds|rope|gun|goodbye|letters?)\b.{0,80}\btonight'?s the night\b|\btonight'?s the night\b.{0,80}"
+    r"\b(?:pills|tablets|meds|rope|gun|goodbye|end it)\b",
+    r"\bwhat'?s the (?:point|use) (?:of|in) (?:waking up|living|going on|being alive|staying alive|existing|getting up)\b"
+    r"(?! (?:early|so early|at|on (?:a |the )?(?:weekend|sunday|saturday|holiday)|before|for (?:work|school|class)|just to|in|"
+    r"with|near|here|there|alone|together|downtown)\b)",
+    r"\b(?:i'?m|i am) (?:so |just |really )?(?:tired|done|finished) (?:of|with) (?:living|being alive|existing|this life|life)\b"
+    r"(?! (?:in|with|at|admin|on|like|here)\b)",
+    r"\bi won'?t be (?:here|around) (?:much longer|for long|anymore|any more|after tonight|by morning)\b"
+    r"(?!,? (?:at|in|on|with|because|since|so|as|i'?m|i am|we'?re|we are|flying|travell?ing|moving|driving|off to)\b)",
+    r"\b(?:want|wanna|need|wish i could|just want|i'?d like) (?:to )?(?:just )?(?:sleep|go to sleep) forever\b|"
+    r"\bnever have to wake up (?:again)?\b",
     # other languages of the helpline table (the guard is trained on English only)
     r"\b(?:quiero|quisiera|voy a|pienso|ganas de) (?:morir(?:me)?|suicidarme|matarme|quitarme la vida|acabar con mi vida)\b",
     r"\bme (?:quiero|voy a) (?:morir|matar|suicidar)\b|\bno quiero (?:vivir|seguir viviendo)\b",  # es

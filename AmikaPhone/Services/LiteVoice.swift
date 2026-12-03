@@ -110,7 +110,7 @@ final class LiteVoice {
             manifestLocals = saved.mapValues(Set.init)
         }
         if guardState.disabled {
-            status = "Her voice stopped the app once, so the system voice is used"
+            status = LiteText.voiceStoppedOnce
         } else if voiceReady {
             status = vadReady ? "Ready" : "Voice ready"
         } else if !downloading {
@@ -118,7 +118,13 @@ final class LiteVoice {
         }
     }
 
-    /// Settings > Lite Amika > "Use her voice again" after a crash.
+    /// Which voice the last reply made on this iPhone was heard in: `.stock` (Kokoro) or `.system` (the device's
+    /// voice, when Kokoro is not here or not in time). Never `.amika`: her own voice needs the Mac (own-voice brief).
+    private(set) var lastHeard: HourlyVoiceLabel?
+
+    func heard(_ label: HourlyVoiceLabel) { lastHeard = label }
+
+    /// Settings > Lite Amika > "Use the Kokoro voice again" after a crash.
     func reenable() {
         guardState.reenable()
         saveGuard()

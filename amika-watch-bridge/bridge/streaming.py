@@ -40,7 +40,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import medical
+from . import backstop, medical
 from .care_hook import care_json
 from .features import AppContext
 from .logging_setup import log_event
@@ -124,14 +124,14 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     ctx.storage.register(StoreSpec("cut_replies", "", purge=lambda conn, now: 0, wipe=forget_cut_replies,
                                    count=lambda conn: len(getattr(client, "last_cut", None) or {})))
 
-    def context_line(context: TalkContext, medical_question: bool) -> str:
+    def context_line(context: TalkContext, medical_question: bool, crisis: bool = False) -> str:
         """Her per-turn context, built as /talk builds it (bridge/app.py): health values when opted in, the day
         context (bridge/day_context.py: cached values only) and the medical instruction (bridge/medical.py)."""
         for enrich in ctx.state.get("talk_context_hooks", ()):  # bridge/health_context.py
             context = enrich(context)
         extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
         return build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
-                                  medical_question=medical_question)
+                                  medical_question=medical_question, crisis=crisis)
 
     def unknown_user(user_id: str) -> Optional[JSONResponse]:
         """Spec 24.1, as on /talk: one user per Bridge; another id is refused, never mixed into that user's memory."""
@@ -209,7 +209,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         then not his words (it is not screened) and `user_line` is what his chat history keeps."""
         streamed = hasattr(client, "talk_stream")
         medical_question = look is None and medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
-        line = context_line(context, medical_question)
+        line = context_line(context, medical_question,
+                            crisis=look is None and ctx.state.get("crisis_screen") is not None and backstop.matches(text))
         if look is not None:
             source = look(line)
         else:

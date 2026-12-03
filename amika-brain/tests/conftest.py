@@ -77,6 +77,7 @@ class FakeOllama:
         self.thinking: set[str] = set()
         self.vision: set[str] = set()  # models that take images (Ollama's capability "vision")
         self.chats: list[dict] = []
+        self.generates: list[dict] = []
         self.loads: list[dict] = []
         self.forgot = False  # as after a restart: nothing is loaded any more
         self.warms: list[dict] = []  # the read of her persona at start: a chat that may write one token
@@ -96,7 +97,6 @@ class FakeOllama:
         self.app.router.add_post("/api/show", self.show)
         self.app.router.add_post("/api/chat", self.chat)
         self.app.router.add_post("/api/generate", self.generate)
-        self.generates: list[dict] = []
 
     async def version(self, _request: web.Request) -> web.Response:
         return web.json_response({"version": "0.99.0-fake"})
@@ -117,6 +117,22 @@ class FakeOllama:
             return web.json_response({"error": f"model '{model}' not found"}, status=404)
         return web.json_response({"capabilities": ["completion"] + (["thinking"] if model in self.thinking else [])
                                   + (["vision"] if model in self.vision else [])})
+
+    async def generate(self, request: web.Request) -> web.Response:
+        """A raw prompt (tools/slot_check.py counts tokens with it): its words as tokens, and a start token."""
+        body = await request.json()
+        keep = body.get("keep_alive")
+        if isinstance(keep, str) and re.fullmatch(r"\s*-?\d+(\.\d+)?\s*", keep) and keep.strip() != "0":
+            return web.json_response({"error": f'time: missing unit in duration "{keep}"'}, status=400)  # as /api/chat
+        self.generates.append(body)
+        if body.get("images"):  # the Bridge's describer (tools/look_check.py, tools/eyes_check.py streams it)
+            lines = [{"response": "A red circle", "done": False}, {"response": " and a blue square.", "done": False},
+                     {"response": "", "done": True, "prompt_eval_count": 300, "prompt_eval_duration": 2_000_000_000,
+                      "load_duration": 1_000_000, "eval_count": 9}]
+            return web.Response(body=b"".join(json.dumps(line).encode() + b"\n" for line in lines),
+                                content_type="application/x-ndjson")
+        return web.json_response({"model": body.get("model"), "response": ".", "done": True,
+                                  "prompt_eval_count": len(body.get("prompt", "").split()) + 1})
 
     async def chat(self, request: web.Request) -> web.StreamResponse:
         body = await request.json()
@@ -159,15 +175,6 @@ class FakeOllama:
             self.aborted += 1  # the brain hung up: a newer message, or a wipe
             raise
         return response
-
-    async def generate(self, request: web.Request) -> web.Response:
-        """/api/generate as the Bridge's describer calls it (tools/look_check.py streams it)."""
-        body = await request.json()
-        self.generates.append(body)
-        lines = [{"response": "A red circle", "done": False}, {"response": " and a blue square.", "done": False},
-                 {"response": "", "done": True, "prompt_eval_count": 300, "prompt_eval_duration": 2_000_000_000,
-                  "load_duration": 1_000_000, "eval_count": 9}]
-        return web.Response(body=b"".join(json.dumps(line).encode() + b"\n" for line in lines), content_type="application/x-ndjson")
 
     def system_of(self, index: int = -1) -> str:
         return self.chats[index]["messages"][0]["content"]

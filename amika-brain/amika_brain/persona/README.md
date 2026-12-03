@@ -38,3 +38,8 @@ city". Edit these files to make her yours; `tests/test_persona.py` checks the pa
 `examples.json` (eleven short exchanges, read once after her character) and `now.md` (the layout of each turn's
 moment block: her own day only if he asks) came from the character measure on the tune set; `persona.md`'s honesty
 line says the truth to "are you a real person" as well (D-065). See docs/CHARACTER.md for the numbers.
+
+`now.md` is the lean layout (testkit's `now-lean`): shorter labels, `{clock_short}` (the Bridge's time when it gives
+one) and `{context_lean}` (the Bridge's line in fewer words, persona.py `lean_context`). `{clock}` and `{context}`
+still give the long forms. A typical Watch Talk's block went from 295 to 194 tokens, her first word from 10.3 s to
+7.5 s (median) on the Intel runner (run 47093047196), her held-out score within the noise (character run 47083964583).

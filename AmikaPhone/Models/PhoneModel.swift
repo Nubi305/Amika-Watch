@@ -517,6 +517,7 @@ final class PhoneModel {
         // Kokoro gets 6 s; later than that her reply goes as text and the Watch speaks it (docs/LITE.md).
         let voice = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(answer) }
         if let voice { reply.audioBase64 = voice.audio.base64EncodedString() }
+        LiteVoice.shared.heard(voice == nil ? .system : .stock)  // Kokoro is a stock voice, never called hers
         relay(reply, id: id, sessionId: sessionId, mode: .lite, mouth: voice?.mouth)
         // Barge-in is for her voice on the Watch; on the iPhone's own turn she speaks here, and Stop is on screen.
         guard let voice, TurnOrigin(sessionId: sessionId).repliesToWatch, !PhoneListening.shared.isListening else { return }  // or the iPhone mic is already busy
@@ -1242,7 +1243,9 @@ extension PhoneModel {
             let ending = await PhoneBrainTurn.run(
                 snapshots: snapshots, holdWhole: holds, repair: PhoneHonesty.repair(for: heard),
                 voice: { sentence in
-                    await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
+                    let audio = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
+                    await MainActor.run { LiteVoice.shared.heard(audio == nil ? .system : .stock) }
+                    return audio
                 },
                 care: {  // the Bridge's verdict if it came in time (never holds her words: asked after her last sentence)
                     let screen = await Deadline.value(within: 2) { await screening?.value ?? nil }

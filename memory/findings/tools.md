@@ -40,7 +40,7 @@ Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped 
 ## F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
 `gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"missed":["2026-12-03 known_failure"]} -->
 
 ## F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
 The notes tool's save re-renders memory/STATE.md from the current session's view and can drop sections another session wrote, such as the lead's 'Tasks (the agent's own list)' section (14 lines). That went into commit d116187 unnoticed. Before committing memory/ files, check `git diff HEAD~1 HEAD -- memory/STATE.md`. Restore with `git checkout HEAD~1 -- memory/STATE.md` and commit with [skip ci] (done as 625821b). Flagged with cli.mjs flag.
@@ -61,3 +61,4 @@ Note IDs saved on a branch collide with the lead's IDs on merge, and saved notes
 Run check_all on a commit while the working tree has other uncommitted edits: `git worktree add -q --detach $W HEAD` in the scratchpad, symlink the Bridge venv into the worktree as `amika-watch-bridge/.venv`, then run `.github/scripts/check_all.sh` in the background, writing its output to a log file. Read the log's rc line for the result.
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L243 agent","5104b33b:L244 agent","5104b33b:L250 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"missed":["2026-12-03 known_failure"],"by":["person"]} -->

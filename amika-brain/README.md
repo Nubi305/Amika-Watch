@@ -414,6 +414,23 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   after a history, 0.661 and 0.756 against 0.723 and 0.708. Within the noise (up to 0.04). So `exact_history` stays
   off. One run each.
 
+- The same runner, run 47093047196 (attempt 2) at cdf329fe (2026-12-03): her moment block (now.md, in front of his
+  newest message) for a typical Watch Talk (a calendar event, the weather, Home Assistant on, two things she
+  remembers), counted by gemma3:4b: header 24 tokens, her own day 62, clock 11, the Bridge's time and device 42,
+  calendar 28, weather 11, home 43, the rule about UNTRUSTED text 27, what she remembers 25, footer 12; 295 in all.
+  The lean block (shorter labels, the Bridge's time in her clock line, its line in fewer words) is 194, without her
+  own day 161. Three rounds of 6 Talks each, in turn, one slot, plain history:
+
+  | block | tokens | first word, median (s) | tokens read a Talk, median |
+  |---|---|---|---|
+  | as shipped before | 295 | 10.29 (9.24 to 11.02) | 345 |
+  | lean (ships) | 194 | 7.48 (6.47 to 8.65) | 245 |
+  | lean, without her own day | 161 | 6.68 (5.90 to 7.64) | 212.5 |
+
+  Held-out character run 47083964583 (seeds 1 and 2): before 0.681 and 0.647, lean 0.680 and 0.668, without her own
+  day 0.691 and 0.667. Without her day she answered "Almost seven" to "Do you know what time it is?" at 23:48 on both
+  seeds, so the lean block with her day ships. One run each.
+
 ## Not measured
 
 Built and tested on Linux. On the user's own Mac, nothing has been run. On Apple Silicon nothing has been run at
