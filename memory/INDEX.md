@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 74 decisions
+- `decisions.md`: 75 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -111,6 +111,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-084 The Mac app streams its turns like the iPhone
   - D-085 The Bridge renders the morning greeting ahead of the 07:00 claim
   - D-086 Auto compares a probe with a turn through a scale
+  - D-087 The Watch gives up on a reply after 40 s (BridgeClient.turnTimeout + 5)
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

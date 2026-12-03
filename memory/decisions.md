@@ -187,14 +187,6 @@ Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto r
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code","person"]} -->
 
-## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
-Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the height the screen leaves under the time line (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn. The height now comes from the screen's height (WKInterfaceDevice) less where the time line ends on screen, not from the scroll view's visible frame.
-Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch. Lead run 47019368397 then left her face at the 72 pt floor on both Watches: the scroll view's frame less its safe area gave 82 pt on the Ultra and 94 pt on the 40 mm.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code","person"]} -->
-
 ## D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
 Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1); other values such as "30m" go as duration strings. The load and chat bodies use it. The Bridge's ollama_body in amika-watch-bridge/bridge/ollama_options.py converts every keep_alive, whichever caller passes it (402e5f0). The test fakes refuse a unitless keep_alive string: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and .github/scripts/test_ollama_keep_alive.py, which fails if a workflow, shell script or JSON file writes one. The moment-block check in amika-brain/tools/slot_check.py follows the same rule (sends -1 as a number on /api/generate; fixed in cdf329fe). Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded. Workflows were left unchanged: none put keep_alive in a request; two set OLLAMA_KEEP_ALIVE, which Ollama reads separately and accepts -1.
 Why the fix was needed here: the first Intel run 47083959856 failed at the new step because the code sent Ollama `keep_alive` as the string "-1", which Ollama rejects.
@@ -459,3 +451,15 @@ Decision: BrainSpeed.probeScale scales a probe (POST /brain/probe) before BrainC
 Why: a probe times her brain only (no network, speech or context block), so it is faster than a real turn of the same Mac.
 
 <!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L274 agent","a80d0bf1:L317 agent","a80d0bf1:L332 tool"],"by":["claude-code"]} -->
+
+## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
+Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the height the screen leaves under the time line (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn. The height now comes from the screen's height (WKInterfaceDevice) less where the time line ends on screen, not from the scroll view's visible frame.
+Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch. Lead run 47019368397 then left her face at the 72 pt floor on both Watches: the scroll view's frame less its safe area gave 82 pt on the Ultra and 94 pt on the 40 mm.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code"]} -->
+
+## D-087 The Watch gives up on a reply after 40 s (BridgeClient.turnTimeout + 5)
+TalkMachine.giveUpAfter = BridgeClient.turnTimeout + 5 = 40 s (was 30 s). 'Still thinking...' stays at 10 s. The iPhone waits turnTimeout = longestBridgeTalkTimeout (30 s, setup-mac.sh's Intel TALK_TIMEOUT_S, D-73) + 5 = 35 s for a talk/audio request; the Watch waits 5 s longer for the relay, so the Bridge's fallback line reaches the Watch before it gives up. Rejected: 30 s (the Watch gave up while the fallback line was 5 s away). Code: e6b95de on claude/v15-intel-waits. Replaces the 30 s give-up of docs/DECISIONS.md D-41 (Talk timers), which has no note of its own here.
+Why: the Watch must outlast the Bridge's turnTimeout (35 s) so its fallback line arrives; decided by the lead.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
