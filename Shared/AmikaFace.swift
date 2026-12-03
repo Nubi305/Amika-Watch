@@ -55,8 +55,14 @@ struct AmikaDrawing: View {
             let s = min(geo.size.width, geo.size.height) / 100
             let look = PetLook.of(state)
             ZStack {
+                // Her shoulders (the collar) breathe and stay; her head turns about the neck and shifts on them
+                // (AliveFrame.headRoll, headX, headY: docs/briefs/motion.md).
+                collar(s: s)
+                    .scaleEffect(frame.scale, anchor: .bottom)
+                    .offset(y: frame.bounce * s)
                 head(look: look, s: s)
-                    .rotationEffect(.degrees(look.headTilt + (alive?.swayDegrees ?? 0)), anchor: UnitPoint(x: 0.5, y: 0.9))
+                    .rotationEffect(.degrees(look.headTilt + (alive?.headRoll ?? 0)), anchor: UnitPoint(x: 0.5, y: 0.86))
+                    .offset(x: CGFloat(alive?.headX ?? 0) * s, y: CGFloat(alive?.headY ?? 0) * s)
                     .scaleEffect(frame.scale, anchor: .bottom)
                     .offset(y: frame.bounce * s)
                 extra(look.extra, s: s)
@@ -67,11 +73,10 @@ struct AmikaDrawing: View {
 
     // MARK: head
 
+    /// Her shoulders: a kimono-style collar, white inner edge, red outer, crossing under the chin.
     @ViewBuilder
-    private func head(look: PetLook, s: CGFloat) -> some View {
-        let hair = AmikaColor.hair
+    private func collar(s: CGFloat) -> some View {
         ZStack {
-            // Kimono-style collar: white inner edge, red outer, crossing under the chin.
             UnitShape { p in
                 p.move(to: CGPoint(x: 26, y: 100))
                 p.addLine(to: CGPoint(x: 38, y: 84))
@@ -86,6 +91,13 @@ struct AmikaDrawing: View {
                 p.addLine(to: CGPoint(x: 60, y: 85))
             }
             .stroke(AmikaColor.collarWhite, style: StrokeStyle(lineWidth: 2.6 * s, lineJoin: .round))
+        }
+    }
+
+    @ViewBuilder
+    private func head(look: PetLook, s: CGFloat) -> some View {
+        let hair = AmikaColor.hair
+        ZStack {
             // Back hair and the two short twin tails: her silhouette, readable even as a single colour.
             UnitShape { p in
                 p.addEllipse(in: CGRect(x: 8, y: 12, width: 84, height: 78))

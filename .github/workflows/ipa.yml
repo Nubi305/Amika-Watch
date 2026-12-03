@@ -12,6 +12,10 @@ on:
         description: "Bundle ID prefix, e.g. com.yourname (empty: the repository variable AMIKA_BUNDLE_PREFIX, else Config/Base.xcconfig's)"
         required: false
         default: ""
+      xcode:
+        description: "Xcode version to archive with, e.g. 26.3 (the newest an Intel Mac on Sequoia runs). Not on the runner: the newest Xcode 26 is used and the run says so"
+        required: false
+        default: "26.3"
   push:
     branches: [main]
 
@@ -31,10 +35,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
+        env:
+          WANT_XCODE: ${{ inputs.xcode || '26.3' }}
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_"$WANT_XCODE"*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$XCODE" ]; then
+            XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+            echo "::warning::Xcode $WANT_XCODE is not on this runner; archiving with $XCODE instead"
+          fi
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
+          { echo "Asked for Xcode $WANT_XCODE; archived with: $(xcodebuild -version | tr '\n' ' ')"; echo; echo "Xcodes on the runner: $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"; } >> "$GITHUB_STEP_SUMMARY"
           brew install xcodegen
       - name: Generate project
         run: xcodegen

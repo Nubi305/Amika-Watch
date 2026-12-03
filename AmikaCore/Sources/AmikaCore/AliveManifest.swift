@@ -57,6 +57,41 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         public var frames: [Patch]
     }
 
+    /// One piece of a grouped picture (art/MANIFEST.md "Groups"): an RGBA image with its top-left at (x, y), canvas
+    /// pixels. Head and hair pieces may reach beyond the canvas (negative x or y); the result is clipped to it.
+    public struct Group: Codable, Sendable, Equatable {
+        public var name: String
+        public var file: String
+        public var x: Double
+        public var y: Double
+        public var width: Double
+        public var height: Double
+        /// The share of the head's movement this piece takes: body 0, back hair 0.7, head 1, front hair 1.15.
+        public var follow: Double
+    }
+
+    /// Her chin: an ellipse (canvas pixels) whose head pixels are drawn `drop` px lower at a wide-open mouth.
+    public struct Jaw: Codable, Sendable, Equatable {
+        public var cx: Double
+        public var cy: Double
+        public var rx: Double
+        public var ry: Double
+        public var drop: Double
+    }
+
+    public struct Head: Codable, Sendable, Equatable {
+        /// The neck, canvas pixels: the head turns about it.
+        public var pivot: Point
+        public var jaw: Jaw?
+        /// The most her head turns, degrees, everything together (listening tilt, sway, speech, a nod). Absent: 1.8.
+        public var maxTurnDeg: Double?
+
+        enum CodingKeys: String, CodingKey {
+            case pivot, jaw
+            case maxTurnDeg = "max_turn_deg"
+        }
+    }
+
     /// The layer states one emotion asks for (eyes, mouth, brows, blush); the director may override.
     public typealias Emotion = [String: String]
 
@@ -66,6 +101,8 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public var canvas: Canvas
     public var base: String
     public var pivot: Point?
+    public var groups: [Group]?
+    public var head: Head?
     public var layers: [String: Layer]
     public var sequences: [String: Sequence]?
     public var emotions: [String: Emotion]?
@@ -74,7 +111,7 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public var credits: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case schema, target, method, canvas, base, pivot, layers, sequences, emotions, credits
+        case schema, target, method, canvas, base, pivot, groups, head, layers, sequences, emotions, credits
         case bytesTotal = "bytes_total"
         case budgetBytes = "budget_bytes"
     }
@@ -195,6 +232,132 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public func blush(_ on: Bool) -> Patch? {
         guard on, let patch = layers["blush"]?.states["on"] else { return nil }
         return patch.file == nil ? nil : patch
+    }
+
+    // MARK: groups: her head moves on her shoulders
+
+    /// Bottom to top. Long hair below the head cut comes in bands (hair_band_1 nearest the head), the lowest first.
+    public static let groupOrder = ["body"] + (1...6).reversed().map { "hair_band_\($0)" } + ["back_hair", "head", "front_hair"]
+    /// head.max_turn_deg when a grouped manifest leaves it out, and the most one may ask for (the drawn face's limit).
+    public static let defaultMaxTurn = 1.8
+    public static let maxTurnLimit = HeadMotion.rollLimit
+    /// Head and hair pieces may reach this share of the canvas side beyond it.
+    public static let groupMargin = 0.10
+
+    /// Why the groups cannot be drawn, nil when they can (or when there are none). A pack whose groups are wrong is
+    /// still drawn, flat from `base` as before: she never falls back to the drawn face over a bad head layer.
+    public var groupProblem: String? {
+        guard let groups else { return head == nil ? nil : "head without groups" }
+        guard let head else { return "groups without head" }
+        var last = -1
+        for group in groups {
+            guard let index = Self.groupOrder.firstIndex(of: group.name), index > last else { return "group order: \(group.name)" }
+            last = index
+            guard !group.file.isEmpty, group.width > 0, group.height > 0, (0...2).contains(group.follow) else {
+                return "group \(group.name)"
+            }
+            let mx = group.name == "body" ? 0 : Self.groupMargin * canvas.width + 1
+            let my = group.name == "body" ? 0 : Self.groupMargin * canvas.height + 1
+            guard group.x >= -mx - 0.5, group.y >= -my - 0.5, group.x + group.width <= canvas.width + mx + 0.5,
+                  group.y + group.height <= canvas.height + my + 0.5 else { return "group \(group.name) off the canvas" }
+        }
+        guard let body = groups.first, body.name == "body", body.x == 0, body.y == 0,
+              abs(body.width - canvas.width) <= 0.5, abs(body.height - canvas.height) <= 0.5 else { return "body is not the canvas" }
+        guard groups.contains(where: { $0.name == "head" }) else { return "no head group" }
+        guard (0...canvas.width).contains(head.pivot.x), (0...canvas.height * 1.2).contains(head.pivot.y) else { return "head.pivot" }
+        if let jaw = head.jaw {
+            guard jaw.rx > 0, jaw.ry > 0, jaw.drop >= 0, jaw.drop <= canvas.height * 0.1 else { return "head.jaw" }
+        }
+        if let turn = head.maxTurnDeg {
+            guard turn > 0, turn <= Self.maxTurnLimit else { return "head.max_turn_deg" }
+        }
+        return nil
+    }
+
+    /// How far the director may turn her head for this art, degrees: the manifest's head.max_turn_deg for grouped
+    /// art (1.8 when absent); flat art does not turn her head, and keeps the director's own limit.
+    public var headTurnLimit: Double {
+        guard drawnGroups != nil else { return HeadMotion.rollLimit }
+        return head?.maxTurnDeg ?? Self.defaultMaxTurn
+    }
+
+    /// The pieces to draw, bottom to top; nil = draw flat (`base` plus patches).
+    public var drawnGroups: [Group]? {
+        guard let groups, groupProblem == nil else { return nil }
+        return groups
+    }
+
+    /// A movement in canvas pixels: a turn of `roll` degrees (clockwise on screen) about `about`, then a shift.
+    public struct Placement: Sendable, Equatable {
+        public var roll: Double
+        public var about: Point
+        public var dx: Double
+        public var dy: Double
+
+        /// Where a canvas point is drawn.
+        public func apply(_ p: Point) -> Point {
+            let r = roll * .pi / 180
+            let (vx, vy) = (p.x - about.x, p.y - about.y)
+            return Point(x: about.x + vx * cos(r) - vy * sin(r) + dx, y: about.y + vx * sin(r) + vy * cos(r) + dy)
+        }
+    }
+
+    /// How far the neck rises with the body's breath (the body scales about `pivot`), canvas pixels.
+    public func neckRise(scale: Double) -> (dx: Double, dy: Double) {
+        guard let head else { return (0, 0) }
+        return ((head.pivot.x - anchor.x * canvas.width) * (scale - 1), (head.pivot.y - anchor.y * canvas.height) * (scale - 1))
+    }
+
+    /// Where a piece that takes `follow` of the head's movement is drawn in this frame. The frame's head shift is in
+    /// hundredths of the canvas width, like `bobY`.
+    public func placement(follow: Double, frame: AliveFrame) -> Placement {
+        let about = head?.pivot ?? Point(x: anchor.x * canvas.width, y: anchor.y * canvas.height)
+        guard follow > 0 else { return Placement(roll: 0, about: about, dx: 0, dy: 0) }
+        let rise = neckRise(scale: frame.scale)
+        return Placement(roll: follow * frame.headRoll, about: about,
+                         dx: follow * frame.headX * canvas.width / 100 + rise.dx,
+                         dy: follow * frame.headY * canvas.width / 100 + rise.dy)
+    }
+
+    /// The head's own movement: its patches are drawn with it.
+    public func headPlacement(_ frame: AliveFrame) -> Placement {
+        placement(follow: groups?.first { $0.name == "head" }?.follow ?? 1, frame: frame)
+    }
+
+    /// How far the chin is drawn lower in this frame, canvas pixels.
+    public func jawDrop(_ frame: AliveFrame) -> Double { (head?.jaw?.drop ?? 0) * min(1, max(0, frame.jaw)) }
+
+    /// How far the jaw moves the head's pixel at canvas point `p` down, canvas pixels: `jawDrop` at the ellipse's
+    /// centre, fading linearly to nothing at its edge (the players draw it as the head shifted down under an elliptical
+    /// gradient mask with these stops).
+    public func jawShift(at p: Point, frame: AliveFrame) -> Double {
+        guard let jaw = head?.jaw else { return 0 }
+        let d = hypot((p.x - jaw.cx) / jaw.rx, (p.y - jaw.cy) / jaw.ry)
+        return jawDrop(frame) * max(0, 1 - d)
+    }
+
+    /// The patches' movement: the head's own (they are drawn inside the head's piece).
+    public func patchPlacement(_ frame: AliveFrame) -> Placement { headPlacement(frame) }
+
+    /// A patch and how solid it is drawn (a mouth shape fading in over the one before).
+    public struct DrawnPatch: Sendable, Equatable {
+        public var patch: Patch
+        public var opacity: Double
+    }
+
+    /// The patches to draw, in order, with the mouth's cross-fade: eyes, brows, the mouth being left, the mouth, blush.
+    public func drawnPatches(for frame: AliveFrame) -> [DrawnPatch] {
+        var out: [DrawnPatch] = []
+        for patch in [eyes(frame.eyes), brows(frame.brows)] { if let patch { out.append(DrawnPatch(patch: patch, opacity: 1)) } }
+        let mix = min(1, max(0, frame.mouthMix))
+        let to = mouth(frame.mouth)
+        if let from = frame.mouthFrom, mix < 1, let old = mouth(from), old != to {
+            // Under a new shape the old one stays whole until covered; fading to the base's closed mouth it thins.
+            out.append(DrawnPatch(patch: old, opacity: to == nil ? 1 - mix : 1))
+        }
+        if let to { out.append(DrawnPatch(patch: to, opacity: frame.mouthFrom == nil ? 1 : mix)) }
+        if let patch = blush(frame.blush) { out.append(DrawnPatch(patch: patch, opacity: 1)) }
+        return out.filter { $0.opacity > 0.004 }
     }
 
     /// Sway sequences (pose art, `phone` only) are decoded and validated but not drawn: the eye and mouth patches are

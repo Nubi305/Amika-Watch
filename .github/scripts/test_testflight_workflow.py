@@ -1,0 +1,66 @@
+"""Way 3 (TestFlight) is an option for a paid account that does not exist: without its secrets the workflow must do
+nothing. Its gate job's own script is run here with no secrets and with all of them."""
+import os
+import subprocess
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOW = ROOT / ".github/workflows/testflight.yml"
+SECRETS = ("ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_P8_BASE64", "AMIKA_TEAM_ID", "AMIKA_BUNDLE_PREFIX")
+
+
+def load() -> dict:
+    data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    data["on"] = data.pop(True, data.get("on"))  # YAML 1.1 reads the key `on` as True
+    return data
+
+
+def gate(tmp_path, **values):
+    step = load()["jobs"]["gate"]["steps"][0]
+    out, summary = tmp_path / "out", tmp_path / "summary"
+    out.unlink(missing_ok=True)
+    env = {k: v for k, v in os.environ.items() if k not in SECRETS}
+    env.update(values, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summary))
+    result = subprocess.run(["bash", "-e", "-c", step["run"]], env=env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    return out.read_text(), result.stdout
+
+
+def test_only_by_hand_never_on_a_push_or_schedule():
+    assert set(load()["on"]) == {"workflow_dispatch"}
+
+
+def test_without_its_secrets_it_does_nothing(tmp_path):
+    output, said = gate(tmp_path)
+    assert output.strip() == "ready=false"
+    assert "nothing was built or uploaded" in said and "ASC_KEY_ID" in said
+
+
+def test_one_missing_secret_is_enough_to_stop(tmp_path):
+    values = {name: "x" for name in SECRETS}
+    for name in SECRETS:
+        output, said = gate(tmp_path, **{k: v for k, v in values.items() if k != name})
+        assert output.strip() == "ready=false" and name in said
+
+
+def test_with_every_secret_it_would_go_on(tmp_path):
+    output, _ = gate(tmp_path, **{name: "x" for name in SECRETS})
+    assert output.strip() == "ready=true"
+
+
+def test_the_mac_job_waits_on_the_gate_and_the_gate_runs_on_linux():
+    jobs = load()["jobs"]
+    assert jobs["gate"]["runs-on"].startswith("ubuntu")
+    assert jobs["upload"]["needs"] == "gate" and jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true'"
+    assert set(jobs) == {"gate", "upload"}
+
+
+def test_the_key_never_reaches_the_log_or_the_repo():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    steps = load()["jobs"]["upload"]["steps"]
+    assert "echo \"$ASC_KEY_P8_BASE64" not in text and "set -x" not in text
+    remove = [s for s in steps if s.get("name") == "Remove the API key"]
+    assert remove and remove[0]["if"] == "always()" and steps[-1] is remove[0]
+    assert "RUNNER_TEMP/AuthKey.p8" in text and "upload-artifact" not in text
