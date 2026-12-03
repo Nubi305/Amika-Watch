@@ -793,3 +793,9 @@ Decision: the Watch shows 'Gmail disconnected' or 'Outlook disconnected' from a 
 Why: the lead asked for 'the field and badge only' with the -AmikaUITestGmailDisconnected UI test (cross-session message).
 
 <!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent"],"by":["claude-code"]} -->
+
+## D-138 Thread reply chips wrap their text
+Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil) and fixedSize vertical, not a one-line button title (ThreadScreen in AmikaPhone/Views/DigestWiringViews.swift).
+Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2676 tool","351b4f2f:L2716 agent"],"by":["claude-code"]} -->

@@ -95,3 +95,8 @@ AmikaCore's CrisisContrastTests (in 5f1f61f, local) measures the crisis screen's
 Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 1 passed, 17 failed. Errors included `Failed to get matching snapshots: Timed out while evaluating UI query.` and `Element has no description`. The borderless panel was not listed among the windows, so app.windows["amikaDesk"] found nothing; the fix finds the desk by its content identifier. The full window grew past the top of the screen and the desk window covered Delete All. Not measured on a device.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"]} -->
+
+## F-apps-17 DynamicType Pair case: Settings cannot be scrolled back up from the Lab link to Pair Bridge
+At the largest text size, scrolling Settings back up from the Lab link did not reach Pair Bridge. The comment in AmikaPhoneUITests/DynamicTypeUITests.swift says: 'Scrolling back up from the Lab link did not work: the drag toward the top starts at 16 % of the window'. The Pair case now relaunches the app so Settings opens at its top, and the drag start changed. Fixed in the working tree; not measured in CI.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2699 agent"],"by":["claude-code"]} -->
