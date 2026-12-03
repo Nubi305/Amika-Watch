@@ -17,16 +17,28 @@ struct PhoneRootView: View {
 
     var body: some View {
         TabView(selection: $navigator.tab) {
-            Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) { HomeView(model: model) }
-            Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) { ChatView(model: model) }
-            Tab("Digest", systemImage: "envelope.fill", value: PhoneTab.digest) { PhoneDigestView(model: model) }
-            Tab("Camera", systemImage: "eye.fill", value: PhoneTab.camera) { CameraView(model: model) }
-            Tab("Settings", systemImage: "gearshape.fill", value: PhoneTab.settings) { PhoneSettingsView(model: model) }
+            Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) {
+                HomeView(model: model).demoModeBanner(model.isDemoMode)
+            }
+            Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) {
+                ChatView(model: model).demoModeBanner(model.isDemoMode)
+            }
+            Tab("Digest", systemImage: "envelope.fill", value: PhoneTab.digest) {
+                PhoneDigestView(model: model).demoModeBanner(model.isDemoMode)
+            }
+            Tab("Camera", systemImage: "eye.fill", value: PhoneTab.camera) {
+                CameraView(model: model).demoModeBanner(model.isDemoMode)
+            }
+            Tab("Settings", systemImage: "gearshape.fill", value: PhoneTab.settings) {
+                PhoneSettingsView(model: model).demoModeBanner(model.isDemoMode)
+            }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
-        // The Demo Mode banner is set per screen (inside each NavigationStack, below its bar): on the TabView it
-        // didn't inset the tabs' content on iOS 26 and covered "Good morning" (CI audit, lead run 46865233056).
+        // The Demo Mode banner sits above each tab's NavigationStack in a VStack (DemoModeBanner.swift), so the
+        // navigation bar and title lay out below it. As a safe-area inset inside each stack it was drawn over the
+        // bar: the large titles lay wholly under the yellow (Settings' "Settings" at y 119-159, banner 0-199, CI run
+        // 47091853132). On the TabView itself it didn't inset the tabs' content on iOS 26 (lead run 46865233056).
         .amikaAppLock()
     }
 }
@@ -96,7 +108,6 @@ struct HomeView: View {
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.vertical, AmikaSpacing.l)
         }
-        .demoModeBanner(model.isDemoMode)  // a top inset of the ScrollView: content starts below it
         .amikaScreenBackground()
     }
 
@@ -162,7 +173,6 @@ struct ChatView: View {
             // through it (the audit failed the last bubble's time there, CI run 47009983251).
             .safeAreaBar(edge: .bottom) { ChatComposer(model: model) }
             .amikaScreenBackground()
-            .demoModeBanner(model.isDemoMode)
             .navigationTitle("Chat")
         }
     }
@@ -276,7 +286,6 @@ struct PhoneDigestView: View {
                 try? await Task.sleep(for: .seconds(10))
                 loadingTooLong = true
             }
-            .demoModeBanner(model.isDemoMode)
             .navigationTitle(model.digest.map { "\($0.needsReplyCount) need you" } ?? "Digest")
         }
     }
@@ -405,7 +414,6 @@ struct CameraView: View {
             }
             .onChange(of: model.settings) { model.pushSettings() }
             .amikaScreenBackground()
-            .demoModeBanner(model.isDemoMode)
             .navigationTitle("Eyes")
         }
     }
@@ -540,7 +548,6 @@ struct PhoneSettingsView: View {
             .onChange(of: model.settings) { model.pushSettings() }
             .headerProminence(.increased)
             .amikaScreenBackground()
-            .demoModeBanner(model.isDemoMode)
             .navigationTitle("Settings")
         }
     }

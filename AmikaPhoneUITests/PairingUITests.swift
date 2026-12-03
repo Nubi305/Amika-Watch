@@ -100,4 +100,32 @@ final class PairingUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["demoModeBanner"].waitForExistence(timeout: 5))
         shot(app, "phone-demo-mode")
     }
+
+    /// The lead: in Demo Mode every screen's title and content lay out below the banner, not under it. Settings'
+    /// large title lay wholly under the yellow (y 119-159, banner 0-199, CI run 47091853132) while the audit
+    /// reported an element-less contrast failure there; the user could not see which screen they were on.
+    func testDemoModeBannerLeavesEveryTitleVisible() {
+        let app = launch()
+        let banner = app.descendants(matching: .any)["demoModeBanner"].firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 5), "no Demo Mode banner")
+        for tab in ["Amika", "Chat", "Digest", "Camera", "Settings"] {
+            app.tabBars.buttons[tab].tap()
+            sleep(1)
+            XCTAssertTrue(banner.exists, "\(tab): no Demo Mode banner")
+            let below = banner.frame.maxY - 1
+            if tab == "Amika" {  // Home has no navigation bar: its greeting is the title
+                let greeting = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Good' OR label BEGINSWITH 'Hi, night owl'")).firstMatch
+                XCTAssertTrue(greeting.waitForExistence(timeout: 5), "Amika: no greeting")
+                if greeting.exists {
+                    XCTAssertGreaterThanOrEqual(greeting.frame.minY, below, "Amika: greeting \(greeting.frame) under the banner \(banner.frame)")
+                }
+                continue
+            }
+            let title = app.navigationBars.staticTexts[tab].firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "\(tab): no navigation title")
+            print("AUDIT FRAMES [demo-\(tab)] banner=\(banner.frame) title=\(title.frame)")
+            XCTAssertGreaterThanOrEqual(title.frame.minY, below, "\(tab): title \(title.frame) under the banner \(banner.frame)")
+            shot(app, "phone-demo-\(tab.lowercased())")
+        }
+    }
 }
