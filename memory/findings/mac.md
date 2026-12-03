@@ -101,11 +101,6 @@ Runs 47049006218 (97a2bb9) and 47051041042 (dbb0d99) fail the Home, desk and dar
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
-## F-mac-20 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows
-Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 1 passed, 17 failed. Errors included `Failed to get matching snapshots: Timed out while evaluating UI query.` and `Element has no description`. The borderless panel was not listed among the windows, so app.windows["amikaDesk"] found nothing; the fix finds the desk by its content identifier. The full window grew past the top of the screen and the desk window covered Delete All. Not measured on a device.
-
-<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"]} -->
-
 ## F-mac-21 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
 Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver" and torch's "Skipping device Apple Paravirtual device that does not support Metal 2.0". Ollama ran gemma3:4b on the CPU: persona read 105.0 s for 1748 tokens (60.1 ms per token). After the iPhone simulator booted, Ollama stopped answering and her persona read took 370.9 s (212.2 ms per token). A Talk sent during warm-up was answered 'warming' in 0.1 s; she was ready after 122 s. Not measured with Metal; not the user's Mac.
 

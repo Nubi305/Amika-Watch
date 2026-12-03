@@ -467,3 +467,10 @@ Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServi
 **Retired 2026-12-03:** moved to topic mac
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L752 agent","e2f266b5:L956 agent","e2f266b5:L688 agent","e2f266b5:L1235 agent","e2f266b5:L1220 agent","e2f266b5:L1221 tool","e2f266b5:L1263 agent","e2f266b5:L1236 agent","e2f266b5:L1196 tool","e2f266b5:L1199 agent"]} -->
+
+## D-054 art-proof stage 2 logs Ollama's prompt cache and memory, to tell a dropped cache from a restart
+Decision: the agent did not rerun art-proof stage 2 after run 47033987450. The lead agreed no rerun (cross-session message, L2244). Why: this runner has no Metal (see the art finding on the CPU run), so a rerun would repeat CPU times. Ollama ran gemma3:4b on the CPU's 3 cores: reading her 1,748-token persona took 105 s (60 ms per token); after the iPhone simulator booted, her brain re-read it in about 371 s (212 ms per token) while the first Talks waited. The stage still failed its final verdict: two of three replies timed out ('Hi Amika' and the crisis sentence hit the Bridge's 10-second timeout), and the crisis turn had no reply text after 420 s.
+
+**Retired 2026-12-03:** merged into D-053
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2265 agent","e2f266b5:L2269 agent","e2f266b5:L2281 agent","e2f266b5:L2287 agent","e2f266b5:L2290 agent","e2f266b5:L2291 agent"],"by":["claude-code"]} -->

@@ -183,3 +183,13 @@ At accessibilityXXXL, the DynamicType test's search for Pair Bridge made 48 down
 Unsure (self-check): The claim says the wasted drags cost most of the 1243 s, but the transcript never measured where the time went: the agent found the log had no per-step timing, so the share of time from the drags is unconfirmed. The transcript: "The log output is buffered, so it has no per-step timing." (L2156).
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2153 agent","351b4f2f:L2154 tool","351b4f2f:L2205 agent","351b4f2f:L2218 tool","351b4f2f:L2156 agent"],"by":["claude-code"]} -->
+
+## F-ci-38 macOS hosted runners can leave a dispatched run's app jobs queued for hours, then cancel them without running
+Run 47125869466 (805b938, dispatched 2026-12-03 14:22 UTC): its apple and apple-watch jobs sat queued from 14:22 to 17:21 UTC, then GitHub cancelled both. The annotation read: 'The job was not acquired by Runner of type hosted even after multiple attempts', with 'Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.' Nothing ran, so nothing was measured. Other macOS runs were queued at the same time (47146622937, 47130785346, 47125971976). Run 47162100197 (dispatched on 03fbedf) was also cancelled while queued, at the lead's request; its apple and apple-watch jobs showed completed/cancelled with no runner (L2428). Nothing has been measured on a macOS runner since run 9.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2338 tool","351b4f2f:L2381 agent","351b4f2f:L2382 tool","351b4f2f:L2384 agent","351b4f2f:L2385 tool","351b4f2f:L2399 tool","351b4f2f:L2428 tool","351b4f2f:L2421 tool"],"by":["claude-code"]} -->
+
+## F-ci-39 check_all.sh's AmikaCore swift test step can pass on a failing run; the lead's fix is pending
+The lead reported that check_all.sh's AmikaCore swift test step grepped only the last 3 lines of output, so it could report pass on a failing swift test. Its fix (a95a8e59) is local to the lead and pushes after the lead's macOS run. Until it lands: when AmikaCore is changed, also run the AmikaCore swift test directly, then echo its exit code, and report that code. At a6dab04 this gave exit code 0 with 1387 tests in 219 suites passed.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2294 tool","351b4f2f:L2299 agent","351b4f2f:L2306 agent","351b4f2f:L2310 tool","351b4f2f:L2317 agent"],"by":["claude-code"]} -->

@@ -261,17 +261,9 @@ Why: a simulator has no camera to scan the pairing QR code.
 <!-- librarian {"since":"2026-12-02","evidence":[]} -->
 
 ## D-053 Art-proof stage 2 is not rerun on the GitHub runner for now
-Decision: the agent did not rerun art-proof stage 2 after run 47033987450. The lead agreed no rerun: the runner can't give Metal numbers (cross-session message, L2244).
-Why: this runner has no Metal (see the art finding on the CPU run), so a rerun would repeat the CPU times.
-Why: the runner's GPU can't run Metal, so Ollama ran the model on the CPU's 3 cores. Reading her 1,748-token persona took 105 s (60 ms per token), and after the iPhone simulator booted her brain re-read it in 371 s (212 ms per token) while the first Talks waited.
-Why: the stage still failed its final verdict because two of her three replies timed out. "Hi Amika" and the crisis sentence both hit the Bridge's 10-second timeout, and the crisis turn had no reply text after 420 s.
+Decision: the agent did not rerun art-proof stage 2 after run 47033987450; the lead agreed no rerun (cross-session message, L2244). Why: this runner has no Metal (see the art finding on the CPU run), so a rerun would repeat CPU times. Ollama ran gemma3:4b on the CPU's 3 cores: reading her 1,748-token persona took 105 s (60 ms per token); after the iPhone simulator booted, her brain re-read it in about 371 s (212 ms per token) while the first Talks waited. The stage still failed its final verdict: two of three replies timed out ('Hi Amika' and the crisis sentence hit the Bridge's 10-second timeout), and the crisis turn had no reply text after 420 s.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2236 agent","e2f266b5:L2244 agent","e2f266b5:L2247 agent"],"by":["claude-code","person"]} -->
-
-## D-054 art-proof stage 2 logs Ollama's prompt cache and memory, to tell a dropped cache from a restart
-Decision: the agent did not rerun art-proof stage 2 after run 47033987450. The lead agreed no rerun (cross-session message, L2244). Why: this runner has no Metal (see the art finding on the CPU run), so a rerun would repeat CPU times. Ollama ran gemma3:4b on the CPU's 3 cores: reading her 1,748-token persona took 105 s (60 ms per token); after the iPhone simulator booted, her brain re-read it in about 371 s (212 ms per token) while the first Talks waited. The stage still failed its final verdict: two of three replies timed out ('Hi Amika' and the crisis sentence hit the Bridge's 10-second timeout), and the crisis turn had no reply text after 420 s.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2265 agent","e2f266b5:L2269 agent","e2f266b5:L2281 agent","e2f266b5:L2287 agent","e2f266b5:L2290 agent","e2f266b5:L2291 agent"],"by":["claude-code"]} -->
 
 ## D-055 Character measure reads its numbers from job logs; the report job prints them
 Decision: the character workflow's report job prints the merged report, one JSON line per reply (the `lines` command in `testkit/evals/amika_evals/character/__main__.py`) and the noise to its log, and the numbers are read from the job logs.
@@ -423,3 +415,17 @@ Why: run 47106182574 was stopped at the 75-minute step limit inside PairingUITes
 Why: the run stopped at the 75-minute job timeout after 31 tests, during `PairingUITests testSettingsPairBridgeOpensTheScanner`, so the wiring tests after it never ran.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2125 tool","351b4f2f:L2138 agent","351b4f2f:L2143 tool","351b4f2f:L2154 tool","351b4f2f:L2218 tool","351b4f2f:L2221 agent","351b4f2f:L2252 agent","351b4f2f:L2134 agent"],"by":["claude-code"]} -->
+
+## D-082 Dynamic Type test: if it runs over 400 s, cut its work before raising the iOS step limit again
+Decision: the iOS build + UI tests step stays at 100 minutes and the apple job at 125 (f2c7404). If the Dynamic Type test still takes over 400 s in a run, cut its work before raising either limit again.
+Why: the lead: "Good find on the scroll direction: 1243 s for DynamicType is the real bug, and the limit is only headroom. If run 10 still has DT over 400 s, cut its work before raising the limit again."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2275 tool","351b4f2f:L2277 agent"],"by":["claude-code"]} -->
+
+## D-083 Run 11 cancelled at the lead's request; no ci.yml dispatch until the lead's run is read
+Decision: cancel run 11 (47162100197) while it was queued, and do not dispatch ci.yml again until the lead's next run's apple job has been read.
+Why: the lead's message (L2415): 'Since your run 10 never got a runner, the lead's next ci.yml run decides your changes (D-098). Please cancel run 11 (47162100197) while it is still queued, so it doesn't compete with the lead's run for the jammed arm64 runners, and don't dispatch ci.yml again.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2415 tool","351b4f2f:L2418 agent","351b4f2f:L2421 tool","351b4f2f:L2428 tool"],"by":["claude-code"]} -->
