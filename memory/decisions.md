@@ -808,3 +808,12 @@ Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil
 Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2676 tool","351b4f2f:L2716 agent"]} -->
+
+## D-140 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
+Decision: after an audit issue with no element, AuditRules runs the audit again once, after the list is dragged half a row, and logs both results as AUDIT-STRADDLE lines. The first audit still fails the test; the second run only gathers evidence. Each straddling row's colour names are printed if the view gives them.
+Why: the lead's message: "Log both results as AUDIT-STRADDLE lines. The issue still fails the test in both cases; this run only gathers the evidence." The lead will decide on widening D-122 from that evidence.
+Rejected: not stated.
+Rejected: ignoring the element-less contrast failures, because the lead asked for them to be measured rather than ignored.
+Why the measurement code is committed before pushing: check_all parses the changed Swift files, so the code is committed and check_all is re-run before pushing.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2812 agent","351b4f2f:L2828 agent","351b4f2f:L2843 agent","351b4f2f:L2842 agent"],"by":["claude-code"]} -->
