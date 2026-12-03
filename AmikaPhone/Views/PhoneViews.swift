@@ -303,10 +303,12 @@ struct PhoneDigestRow: View {
                 .fixedSize(horizontal: false, vertical: true)
             // Stacked at the accessibility sizes, side by side otherwise. Not ViewThatFits: inside the List row Apple's
             // audit flagged the chip's "NEEDS REPLY" as "Text clipped" there (CI run 47040633621, Digest and Demo Mode).
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: AmikaSpacing.xs) { StatusChip(item.urgency); ItemBadges(item: item) }
-            } else {
-                HStack(spacing: AmikaSpacing.s) { StatusChip(item.urgency); ItemBadges(item: item) }
+            Group {
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: AmikaSpacing.xs) { StatusChip(item.urgency); ItemBadges(item: item) }
+                } else {
+                    HStack(spacing: AmikaSpacing.s) { StatusChip(item.urgency); ItemBadges(item: item) }
+                }
             }
             .padding(.top, AmikaSpacing.xxs)
         }
