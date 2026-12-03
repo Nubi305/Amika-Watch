@@ -819,3 +819,12 @@ Why: her voice server's synthesis is reached over a WebSocket (Socket.IO), so no
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["f81e0230:L92 tool","f81e0230:L95 tool","f81e0230:L99 agent","f81e0230:L104 tool","f81e0230:L135 agent","f81e0230:L136 agent"],"by":["claude-code"]} -->
+
+## D-144 Second Intel run tests pieces of 64 tokens in place of num_batch 32
+Decision: .github/workflows/intel-mac.yml replaces its num_batch 32 first-sound leg with a leg that reads the reading ahead in pieces of 64 tokens (ollama-sound-64.log, first-sound-64.json). It is measured on the next Intel run.
+Why: Run 47200257323 (F-mac-brain-04): num_batch 32 made the persona read 169.0 s against 58.9 s (2.9x), with Ollama reloads and full re-reads of 2400 to 2600 tokens (98 to 126 s). The 64-token leg tests fewer, larger requests against a slower stop.
+Rejected: num_batch 32 (dropped, as F-mac-brain-04 records).
+Why: with 32-token pieces the reading ahead took 21.4 s to finish, against 7.6 s as one request, because each small request is much slower per token. Larger 64-token pieces are meant to recover some of that cost.
+Why: the 32-token stop was fast (the reading-ahead thread returned in 0.07 s median, worst 0.17 s), but when he spoke during reading her ears took 2.26 s against 1.17 s with no reading ahead (6.61 s in run 47172521947). The bar wanted a stop within about 0.5 s of CPU and the ears figure suggests about 1 s is still busy, so the 64-token leg accepts a slower stop to test this trade.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["f81e0230:L391 agent","f81e0230:L392 tool","f81e0230:L381 tool","f81e0230:L415 agent"],"by":["claude-code"]} -->

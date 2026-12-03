@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 126 decisions
+- `decisions.md`: 127 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -164,6 +164,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-141 Thread reply chips wrap their text
   - D-142 Reading ahead goes in 32-token pieces; a stop lands between pieces (unsure)
   - D-143 Her voice speaking counts as activity through a wrapper on her voice speaker
+  - D-144 Second Intel run tests pieces of 64 tokens in place of num_batch 32
 - `findings/apps.md`: 20 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
