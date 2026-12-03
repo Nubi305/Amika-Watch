@@ -1,0 +1,109 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// docs/briefs/wrist.md: one hourly per hour worth having, the morning greeting once, reminders, the 21:00 summary,
+// and Companion Mode started by itself.
+
+@Suite("Wrist part 1: one hourly per hour, worth having")
+struct WristHourlyTests {
+    let cal = newYork()
+    let settings = AmikaSettings()  // quiet hours 23:00-07:00
+
+    func watchPlan(at now: Date, settings: AmikaSettings? = nil, digest: HourlyDigestInfo? = nil) -> [HourlyNotification] {
+        HourlyNotificationPlan.notifications(after: now, hours: 12, calendar: cal, clock: .twelve, settings: settings ?? self.settings,
+                                             mute: nil, digest: digest)
+    }
+
+    func phone(now: Date, report: WatchStateReport?, settings: AmikaSettings? = nil) -> [HourlyNotification] {
+        HourlyRuntime.phoneNotifications(now: now, hours: 12, calendar: cal, clock: .twelve, settings: settings ?? self.settings,
+                                         phoneMute: nil, digest: nil, watchPaired: true, watchAppInstalled: true, lastReport: report)
+    }
+
+    @Test func oneSenderPerHourWithAWatchReportThreeHoursOld() {
+        var noQuiet = settings
+        noQuiet.quietHours.enabled = false
+        // 09:10: the Watch ran (app open), booked its 12 hours and reported; then no background time (not on the face).
+        let reportAt = at(2026, 12, 1, 9, 10)
+        let booked = HourlyRuntime.watchNotifications(watchPlan(at: reportAt, settings: noQuiet), charging: false)
+        let report = WatchStateReport(id: "w", timestamp: reportAt.timeIntervalSince1970, charging: false, batteryLevel: 0.8,
+                                      bookedThrough: HourlyRuntime.bookedThrough(booked))
+        #expect(report.bookedThrough == at(2026, 12, 1, 21).timeIntervalSince1970)
+        // 12:10, the report 3 h old: before, the iPhone booked every hour (stale = the speaker) and both rang.
+        let now = at(2026, 12, 1, 12, 10)
+        let phoneNotes = phone(now: now, report: report, settings: noQuiet)
+        let watchHours = Set(booked.map(\.fireDate).filter { $0 > now })
+        let phoneHours = Set(phoneNotes.map(\.fireDate))
+        #expect(watchHours.isDisjoint(with: phoneHours), "exactly one device per hour")
+        // ...and between them every hour of the next 12 rings once.
+        let wanted = Set(HourlySchedule.hoursAhead(after: now, count: 12, calendar: cal))
+        #expect(watchHours.union(phoneHours) == wanted)
+        #expect(phoneNotes.first?.fireDate == at(2026, 12, 1, 22))
+        // The report survives the WatchConnectivity dictionary.
+        #expect(WatchStateReport(dictionary: report.dictionary())?.bookedThrough == report.bookedThrough)
+    }
+
+    @Test func onTheChargerTheWatchWithdrawsAndTheIPhoneHasEveryHour() {
+        let now = at(2026, 12, 1, 15, 45)
+        let booked = HourlyRuntime.watchNotifications(watchPlan(at: now), charging: true)
+        #expect(booked.isEmpty && HourlyRuntime.bookedThrough(booked) == nil)
+        let report = WatchStateReport(id: "w", timestamp: now.timeIntervalSince1970 - 3 * 3600, charging: true, batteryLevel: 0.5)
+        #expect(phone(now: now, report: report).map(\.fireDate) == watchPlan(at: now).map(\.fireDate))
+        // An older Watch app (no booked_through) keeps the 2-hour rule.
+        let old = WatchStateReport(id: "w", timestamp: now.timeIntervalSince1970 - 600, charging: false, batteryLevel: 0.5)
+        #expect(phone(now: now, report: old).allSatisfy { $0.fireDate >= now.addingTimeInterval(2 * 3600 - 600) })
+    }
+
+    @Test func anHourWithNothingNewIsALightTapOrSkipped() throws {
+        let now = at(2026, 12, 1, 15, 45)
+        // News at 15:40 (a new NEEDS REPLY): 4pm carries it; 5pm and later bring nothing new.
+        let digest = HourlyDigestInfo(summary: "You have 1 that needs you: Sarah about dinner.", needsReplyCount: 1,
+                                      receivedAt: now, newsAt: at(2026, 12, 1, 15, 40))
+        let notes = watchPlan(at: now, digest: digest)
+        #expect(!notes[0].nothingNew && notes[0].playsSound && notes[0].haptic == .alert)
+        #expect(notes[1].nothingNew && notes[1].haptic == .click && notes[1].body.hasPrefix("It's 5pm."))
+        #expect(HourlyRuntime.sound(for: notes[1], speaks: true, clips: [], customSounds: false) == .silent, "no chime")
+        #expect(HourlyRuntime.sound(for: notes[0], speaks: true, clips: [], customSounds: false) == .systemDefault)
+        var skip = settings
+        skip.nothingNewHour = .skip
+        let slots = HourlyNotificationPlan.plan(after: now, hours: 3, calendar: cal, clock: .twelve, settings: skip, mute: nil,
+                                                digest: digest)
+        #expect(slots[0].notification != nil)
+        #expect(slots[1].notification == nil && slots[1].silentReason == "nothing new")
+        // A digest that only drops a thread is not news; a changed line with a NEEDS REPLY is.
+        #expect(HourlyDigestInfo.newsAt(previousSummary: "a", summary: "b", needsReplyCount: 0, previousNewsAt: nil, now: now) == nil)
+        #expect(HourlyDigestInfo.newsAt(previousSummary: "a", summary: "a", needsReplyCount: 2, previousNewsAt: nil, now: now) == nil)
+        #expect(HourlyDigestInfo.newsAt(previousSummary: "a", summary: "b", needsReplyCount: 2, previousNewsAt: nil, now: now) == now)
+        // The setting syncs and an old saved settings blob decodes as the light tap.
+        #expect(AmikaSettings(wc: skip.wcDictionary()).nothingNewHour == .skip)
+        #expect(AmikaSettings.watchOnlyKeys.isSuperset(of: AmikaSettings.wristKeys))
+        var saved = skip
+        saved.companionAutoStart = true
+        var blob = try JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as? [String: Any] ?? [:]
+        #expect(blob["nothingNewHour"] != nil)
+        blob["nothingNewHour"] = nil
+        blob["companionAutoStart"] = nil
+        let old = try JSONDecoder().decode(AmikaSettings.self, from: JSONSerialization.data(withJSONObject: blob))
+        #expect(old.nothingNewHour == .lightTap && !old.companionAutoStart)
+    }
+
+    @Test func theGreetingHourCarriesTheGreetingAndNoSecondSheet() throws {
+        let night = at(2026, 12, 1, 22, 30)
+        let slots = HourlyNotificationPlan.plan(after: night, hours: 12, calendar: cal, clock: .twelve, settings: settings,
+                                                mute: nil, digest: nil)
+        let greetings = slots.compactMap(\.notification).filter { $0.greeting }
+        let first = try #require(greetings.first)
+        #expect(greetings.count == 1 && cal.component(.hour, from: first.fireDate) == 7)
+        #expect(first.body.hasPrefix("Good morning. It's 7am.") && !first.nothingNew && first.playsSound)
+        #expect(slots.compactMap(\.notification).filter { !$0.greeting }.allSatisfy { !$0.body.contains("Good morning") })
+        // Opened at 07:01: the morning moment's sheet stays away that day, and comes back the next.
+        let opened = at(2026, 12, 2, 7, 1)
+        #expect(HourlyGreeting.suppressesMorningSheet(openedAt: opened, now: at(2026, 12, 2, 7, 2), calendar: cal))
+        #expect(!HourlyGreeting.suppressesMorningSheet(openedAt: opened, now: at(2026, 12, 3, 7, 2), calendar: cal))
+        #expect(!HourlyGreeting.suppressesMorningSheet(openedAt: nil, now: opened, calendar: cal))
+        // No quiet hours: no greeting hour.
+        var noQuiet = settings
+        noQuiet.quietHours.enabled = false
+        #expect(!HourlyNotificationPlan.isGreetingHour(at(2026, 12, 2, 7), settings: noQuiet, calendar: cal))
+    }
+}

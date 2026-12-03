@@ -228,3 +228,18 @@ Non-blocking:
 | 13 | Answered: PhoneServices, WatchConnectivityManager and AmikaPhoneApp are edited, a few lines each, because the receive paths and app entry points live there. The Watch's `setNotificationCategories` is the only Watch registration on the lead branch; the iPhone now adds its category to the existing set. The Watch books background refreshes through M3's planner; if watch-interaction owns that, the hourly's work moves into its wake. |
 | 14 | Done in 355e311: M3's plan and planner are used; `HourlyRuntime.plan/nextRefresh` are gone. |
 | 15 | macOS CI now builds and runs both apps. See the reply to the lead for the run. |
+
+## Wrist part 1 (docs/briefs/wrist.md, 2026-12-03)
+
+- **One device per hour.** The Watch's `watch_state` carries `booked_through`, the last hour it has its own hourly
+  for; the iPhone books only hours after it (`HourlyRuntime.phoneHoursStart`), so a report hours old (no Amika on the
+  face = no background time) no longer gives both. On its charger the Watch withdraws its own hours and the iPhone
+  has every one. An older Watch app (no `booked_through`) keeps the 2-hour rule. Cost: a Watch that dies with hours
+  booked leaves those hours silent (at most its 12).
+- **An hour with nothing new** (no new NEEDS REPLY since the previous top of the hour, `HourlyDigestInfo.newsAt`)
+  is a light tap: the time as text, no chime (`HourlyRuntime.sound` = silent; her own clip on the iPhone still
+  plays), or no notification at all (Settings > Hourly > "Hour with nothing new": Skip the hour).
+- **The first hour after quiet hours** opens with "Good morning." and is always the full one. Opening it (tap, or
+  arriving with the app open) records the morning: the morning moment's sheet is not laid on top that day
+  (`HourlyGreeting`, `MomentsWatch.greetingOpened`).
+- Not measured: whether a sound-less notification taps on the wrist at all (the light tap may be no tap).

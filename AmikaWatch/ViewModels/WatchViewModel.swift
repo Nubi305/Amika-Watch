@@ -525,6 +525,7 @@ final class WatchViewModel {
             }
         case .digestPush(let push):
             let alerts = DigestAlert.shouldAlert(previous: digest, new: push)  // D-59: known senders only
+            HourlyScheduler.shared.noteDigest(previousSummary: digest?.summary, new: push)  // wrist part 1: news or not
             digest = push
             digestUpdatedAt = Date()
             saveCache()
@@ -883,7 +884,8 @@ extension WatchViewModel {
         scheduler.inputs = { [weak self] in
             guard let self else { return (AmikaSettings(), nil) }
             let snapshot = self.digest.map {
-                HourlyDigestInfo(push: $0, receivedAt: self.digestUpdatedAt ?? .distantPast)
+                HourlyDigestInfo(push: $0, receivedAt: self.digestUpdatedAt ?? .distantPast,
+                                 newsAt: HourlyScheduler.shared.digestNewsAt)
             }
             return (self.settings, snapshot)
         }

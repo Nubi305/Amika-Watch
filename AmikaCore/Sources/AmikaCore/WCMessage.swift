@@ -821,18 +821,26 @@ public struct WatchStateReport: Sendable, Equatable {
     /// The Watch's Snooze 1h / Mute Today (spec 16.3), so the iPhone's own hourly obeys it too (review B3).
     public var mute: HourlyMute?
 
-    public init(id: String, timestamp: TimeInterval, charging: Bool, batteryLevel: Double?, mute: HourlyMute? = nil) {
+    /// The last hour the Watch has its own hourly booked for (docs/briefs/wrist.md part 1): the iPhone books only
+    /// hours after it, so exactly one device rings each hour even when this report is hours old. nil: none booked
+    /// (charging: the Watch withdrew them), or an older Watch app.
+    public var bookedThrough: TimeInterval?
+
+    public init(id: String, timestamp: TimeInterval, charging: Bool, batteryLevel: Double?, mute: HourlyMute? = nil,
+                bookedThrough: TimeInterval? = nil) {
         self.id = id
         self.timestamp = timestamp
         self.charging = charging
         self.batteryLevel = batteryLevel
         self.mute = mute
+        self.bookedThrough = bookedThrough
     }
 
     public func dictionary() -> [String: Any] {
         var d: [String: Any] = ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp,
                                 "charging": charging]
         if let batteryLevel { d["battery_level"] = batteryLevel }
+        if let bookedThrough { d["booked_through"] = bookedThrough }
         if let mute {
             d["mute_updated_at"] = mute.updatedAt.timeIntervalSince1970
             if let until = mute.snoozedUntil { d["snoozed_until"] = until.timeIntervalSince1970 }
@@ -849,6 +857,6 @@ public struct WatchStateReport: Sendable, Equatable {
                        updatedAt: Date(timeIntervalSince1970: $0))
         }
         self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, charging: charging,
-                  batteryLevel: r.double("battery_level"), mute: mute)
+                  batteryLevel: r.double("battery_level"), mute: mute, bookedThrough: r.double("booked_through"))
     }
 }
