@@ -21,7 +21,11 @@ final class DesignUITests: XCTestCase {
     /// most likely (not confirmed) because a press landed on the "Always Listening" row just above it and opened that
     /// screen. So: plain swipes first (they reached the row on the 40 mm before), press-then-drags near the leading edge
     /// only as a fallback, and back to Settings whenever a drag left it.
+    /// Lead run 47019368397 (Ultra): the swipes flung past the row to the bottom of the list (Version, Lab), where the
+    /// lazy List no longer had it. So the Digital Crown in small steps first (CrownScroll); the swipes are the fallback.
     private func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 12) -> Bool {
+        if CrownScroll.reach(element) { return true }
+        print("WATCH-SCROLL the Crown did not reach \(element.identifier); swipes next")
         for attempt in 0..<tries where !(element.exists && element.isHittable) {
             if attempt < tries / 2 {
                 app.swipeUp()
