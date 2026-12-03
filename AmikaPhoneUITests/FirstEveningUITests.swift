@@ -13,6 +13,7 @@ import XCTest
 ///
 /// Anywhere else (ci.yml) the test is skipped: it needs the link file the workflow writes.
 final class FirstEveningUITests: XCTestCase {
+    static let folder = "/tmp/amika-evening"
     static let linkFile = "/tmp/amika-evening/pair-link"
     /// The first turn pays for loading her model on a 3-core runner: generous, and each wait says how long it took.
     static let turnTimeout: TimeInterval = 420
@@ -55,7 +56,8 @@ final class FirstEveningUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
         shot(app, "evening-paired")
-        XCTAssertTrue(done.exists, "pairing did not finish: \(error.exists ? error.label : "no answer in 60 s")")
+        let said = app.staticTexts.allElementsBoundByIndex.map(\.label).filter { $0.count > 12 }.joined(separator: " | ")
+        XCTAssertTrue(done.exists, "pairing did not finish: \(error.exists ? said : "no answer in 60 s")")
         print("EVENING paired through the app's own pairing in \(String(format: "%.1f", Date().timeIntervalSince(started))) s")
         done.tap()
     }
@@ -91,7 +93,24 @@ final class FirstEveningUITests: XCTestCase {
         return turn
     }
 
+    /// A pairing code lives 5 minutes, and this test starts minutes after the workflow read the first one (run
+    /// 47012074203: the code had expired). The workflow reads a fresh one every 90 s (evening.py pair-refresh) until
+    /// this writes `stop`; `stopped` says no newer code will replace the one in the file.
+    private func takeTheNewestCode() {
+        let files = FileManager.default
+        guard files.fileExists(atPath: Self.linkFile) else { return }
+        files.createFile(atPath: Self.folder + "/stop", contents: Data())
+        let started = Date()
+        while !files.fileExists(atPath: Self.folder + "/stopped") && Date().timeIntervalSince(started) < 60 {
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        let age = (try? files.attributesOfItem(atPath: Self.linkFile)[.modificationDate] as? Date).map { Date().timeIntervalSince($0) }
+        print("EVENING pairing code taken: refresher stopped \(files.fileExists(atPath: Self.folder + "/stopped")), "
+              + "code \(age.map { String(format: "%.0f", $0) } ?? "?") s old")
+    }
+
     func testHerFirstEvening() throws {
+        takeTheNewestCode()
         guard let link = try? String(contentsOfFile: Self.linkFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
               !link.isEmpty else {
             throw XCTSkip("no pairing link at \(Self.linkFile): only the first-evening job runs this")

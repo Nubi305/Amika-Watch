@@ -13,6 +13,14 @@ docs/briefs/art-proof.md stage 2). Standard library only.
                                           while her brain says it is not ready (GET /api/evo/health mind_state), a
                                           Talk must come back at once as "I'm still waking up" (error "warming")
     evening.py ready BRAIN_URL [SECONDS]  waits until her brain says mind_state "ready"
+    evening.py pair-link BRIDGE_URL DIR DECODER...
+                                          one pairing code from GET /pair.txt, read by the QR reader (DECODER, e.g.
+                                          a compiled decode_qr.swift), into DIR/pair-link
+    evening.py pair-refresh BRIDGE_URL DIR PERIOD DECODER...
+                                          the same every PERIOD seconds until the UI test writes DIR/stop; answers
+                                          with DIR/stopped. A code lives 5 minutes (PAIRING_TTL_S) and the UI test
+                                          starts minutes after this step (run 47012074203: 7 minutes, "That code was
+                                          already used or has expired"); each new code replaces the last on the Bridge
 
 Nothing here prints the key, the pairing token or the pairing link.
 """
@@ -20,8 +28,10 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import struct
+import subprocess  # nosec B404: runs the runner's own QR reader, no shell
 import sys
 import time
 import urllib.error
@@ -152,10 +162,16 @@ def ui_turns(log: str) -> list[dict]:
 
 
 def bridge_events(logs: list[str]) -> dict[str, int]:
+    """Each event once: the Bridge writes the same JSON line to more than one log file (run 47012074203 counted
+    every turn twice). A line holds its time to the second, so two events alike in the same second count once."""
     counts: dict[str, int] = {}
+    seen: set[str] = set()
     for text in logs:
         for line in text.splitlines():
             line = line[line.find("{"):] if "{" in line else ""
+            if line in seen:
+                continue
+            seen.add(line)
             try:
                 entry = json.loads(line)
             except ValueError:
@@ -231,7 +247,45 @@ def local(url: str) -> bool:
     return url.startswith(("http://127.0.0.1:", "http://localhost:"))
 
 
+def pair_link(bridge: str, folder: Path, decoder: list[str]) -> None:
+    """One fresh code from the Bridge, read by the QR reader, then moved into place whole (the UI test may read it)."""
+    with urllib.request.urlopen(bridge.rstrip("/") + "/pair.txt", timeout=10) as response:  # noqa: S310 (local, checked)
+        text = response.read().decode("utf-8")
+    folder.mkdir(parents=True, exist_ok=True)
+    image, fresh = folder / ".pair.png", folder / ".pair-link"
+    image.write_bytes(png(qr_matrix(text)))
+    subprocess.run([*decoder, str(image), str(fresh)], check=True, stdout=subprocess.DEVNULL, timeout=120)  # nosec B603
+    image.unlink()
+    os.replace(fresh, folder / "pair-link")
+
+
+def pair_refresh(bridge: str, folder: Path, period: float, decoder: list[str], limit: float = 3600) -> int:
+    started, codes = time.monotonic(), 0
+    while time.monotonic() - started < limit:
+        if (folder / "stop").exists():
+            break
+        pair_link(bridge, folder, decoder)
+        codes += 1
+        waited = 0.0
+        while waited < period and not (folder / "stop").exists():
+            time.sleep(1)
+            waited += 1
+    (folder / "stopped").write_text(str(codes))
+    print(f"EVENING pairing code refreshed {codes} times until the UI test took one")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) >= 4 and argv[0] in ("pair-link", "pair-refresh"):
+        if not local(argv[1]):
+            print("EVENING pairing: only a Bridge on this machine is asked", file=sys.stderr)
+            return 2
+        if argv[0] == "pair-link":
+            pair_link(argv[1], Path(argv[2]), argv[3:])
+            print("EVENING a pairing code read by the QR reader (not printed: it holds a one-time token)")
+            return 0
+        if len(argv) >= 5:
+            return pair_refresh(argv[1], Path(argv[2]), float(argv[3]), argv[4:])
     if len(argv) == 4 and argv[0] == "warming":
         if not (local(argv[1]) and local(argv[3])):
             print("EVENING warming: only a Bridge and a brain on this machine are asked", file=sys.stderr)

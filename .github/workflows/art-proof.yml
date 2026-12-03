@@ -224,10 +224,14 @@ jobs:
       - name: The Mac's pairing code, read as the iPhone's camera would (Core Image on the runner)
         run: |
           # GET /pair.txt is what `python main.py --pair` prints (this Mac only). The link holds a one-time token
-          # (5 minutes): it goes to a file for the UI test and is never printed.
-          curl -fsS "http://127.0.0.1:$BRIDGE_PORT/pair.txt" > "$RUNNER_TEMP/pair.txt"
-          python3 .github/scripts/evening.py qr-png "$RUNNER_TEMP/pair.txt" "$RUNNER_TEMP/pair.png"
-          swift .github/scripts/decode_qr.swift "$RUNNER_TEMP/pair.png" /tmp/amika-evening/pair-link
+          # (5 minutes): it goes to a file for the UI test and is never printed. The UI test starts minutes after
+          # this step (run 47012074203: 7 minutes, and the code had expired), so a fresh code is read every 90 s
+          # until the test writes /tmp/amika-evening/stop, as a user would make a new code on the Mac.
+          swiftc -O .github/scripts/decode_qr.swift -o "$RUNNER_TEMP/decode_qr"
+          rm -rf /tmp/amika-evening && mkdir -p /tmp/amika-evening
+          python3 .github/scripts/evening.py pair-link "http://127.0.0.1:$BRIDGE_PORT" /tmp/amika-evening "$RUNNER_TEMP/decode_qr"
+          nohup python3 .github/scripts/evening.py pair-refresh "http://127.0.0.1:$BRIDGE_PORT" /tmp/amika-evening 90 \
+            "$RUNNER_TEMP/decode_qr" > "$RUNNER_TEMP/pair-refresh.log" 2>&1 &
       - name: "iPhone: pair through the app, then her first evening in Chat"
         run: |
           set -o pipefail
@@ -256,7 +260,8 @@ jobs:
         run: |
           tail -n 40 "$HOME/Library/Logs/Amika/setup.log" 2>/dev/null || true
           grep -v "aiohttp.access" "$HOME/Library/Logs/Amika/brain.log" 2>/dev/null | tail -n 40 || true
-          grep -hE '"event": "(timing|talk_fallback|pair_issued|paired|pair_refused)"' "$HOME"/Library/Logs/AmikaBridge/*.log 2>/dev/null | tail -n 30 || true
+          cat "$RUNNER_TEMP/pair-refresh.log" 2>/dev/null || true
+          grep -hE '"event": "(timing|talk_fallback|pair_issued|paired|pair_refused|auth_failed|ip_blocked)"' "$HOME"/Library/Logs/AmikaBridge/*.log 2>/dev/null | tail -n 30 || true
       - name: Remove the login items
         if: always()
         run: |

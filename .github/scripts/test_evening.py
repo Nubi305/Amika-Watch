@@ -93,6 +93,8 @@ def test_ui_lines_and_bridge_events_are_read(tmp_path):
     assert evening.bridge_events(["\n".join(logs)]) == {"timing": 2, "talk_fallback": 1}
     warming = '{"event": "talk_fallback", "error_kind": "warming"}'
     assert evening.bridge_events([warming]) == {"talk_warming": 1}  # asked for on purpose: not her failing
+    twice = '{"ts": "02:12:09", "event": "timing"}\n{"ts": "02:12:30", "event": "timing"}'
+    assert evening.bridge_events([twice, twice]) == {"timing": 2}  # the same line in two log files is one turn
     bridge = tmp_path / "bridge"
     bridge.mkdir()
     (bridge / "bridge.log").write_text('{"event": "timing"}\n{"event": "timing"}\n{"event": "timing"}\n')
@@ -150,7 +152,7 @@ def test_the_ui_test_and_the_app_agree_on_the_pairing_switch():
     assert f"pairingCode = {switch}" in swift and f"pairingCode = {switch}" in test
     assert 'linkFile = "/tmp/amika-evening/pair-link"' in test
     workflow = (ROOT / ".github/workflows/art-proof.yml").read_text()
-    assert "/tmp/amika-evening/pair-link" in workflow
+    assert "evening.py pair-link \"http://127.0.0.1:$BRIDGE_PORT\" /tmp/amika-evening " in workflow  # writes DIR/pair-link
 
 
 def test_stage_one_and_stage_two_can_each_run_alone():
@@ -205,3 +207,69 @@ def test_warming_and_ready_against_a_fake(tmp_path, capsys, monkeypatch):
     finally:
         server.shutdown()
         FakeBrainAndBridge.state = "warming"
+
+
+class FakePairPage(BaseHTTPRequestHandler):
+    issued = 0
+
+    def do_GET(self):  # noqa: N802
+        from bridge.pairing import build_payload, qr_text
+
+        assert self.path == "/pair.txt"
+        FakePairPage.issued += 1
+        payload = build_payload("Mac", ["http://127.0.0.1:8000"], f"made-up-token-{FakePairPage.issued}")
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(("\nScan with iPhone\n\n" + qr_text(payload) + "\nBridge: Mac\n").encode())
+
+    def log_message(self, *args):
+        pass
+
+
+def fake_decoder(tmp_path):
+    """Stands in for the compiled decode_qr.swift: checks it was handed a PNG, writes a made-up link."""
+    script = tmp_path / "decoder.py"
+    script.write_text("import sys\nassert open(sys.argv[1], 'rb').read(4) == b'\\x89PNG'\n"
+                      "open(sys.argv[2], 'w').write('amika://pair?v=1&t=made-up')\n")
+    return [sys.executable, str(script)]
+
+
+def test_a_fresh_code_until_the_ui_test_takes_one(tmp_path, capsys, monkeypatch):
+    server = HTTPServer(("127.0.0.1", 0), FakePairPage)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    folder = tmp_path / "evening"
+    decoder = fake_decoder(tmp_path)
+    FakePairPage.issued = 0
+    sleeps = []
+
+    def sleep(seconds):  # the UI test takes its code after the refresher's third 1 s wait (subprocess sleeps less)
+        if seconds != 1:
+            return
+        sleeps.append(1)
+        if len(sleeps) == 3:
+            (folder / "stop").write_text("")
+
+    monkeypatch.setattr(evening.time, "sleep", sleep)
+    try:
+        assert evening.main(["pair-link", url, str(folder), *decoder]) == 0
+        assert (folder / "pair-link").read_text() == "amika://pair?v=1&t=made-up"
+        assert not (folder / ".pair.png").exists() and not (folder / ".pair-link").exists()
+        assert evening.main(["pair-refresh", url, str(folder), "2", *decoder]) == 0
+        assert (folder / "stopped").read_text() == "2"  # a new code at 0 s and after 2 s; none once stop was written
+        assert FakePairPage.issued == 3
+        out = capsys.readouterr().out
+        assert "made-up" not in out and "refreshed 2 times" in out
+        assert evening.main(["pair-link", "http://example.com:8000", str(folder), *decoder]) == 2
+    finally:
+        server.shutdown()
+
+
+def test_the_pairing_code_is_kept_fresh_for_the_ui_test():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/art-proof.yml").read_text())
+    steps = "\n".join(step.get("run", "") for step in workflow["jobs"]["first-evening"]["steps"])
+    assert "evening.py pair-link" in steps and "evening.py pair-refresh" in steps
+    assert steps.index("evening.py pair-refresh") < steps.index("FirstEveningUITests")
+    test = (ROOT / "AmikaPhoneUITests/FirstEveningUITests.swift").read_text()
+    assert 'folder + "/stop"' in test and 'folder + "/stopped"' in test
+    assert test.index("takeTheNewestCode()\n        guard let link") > 0
