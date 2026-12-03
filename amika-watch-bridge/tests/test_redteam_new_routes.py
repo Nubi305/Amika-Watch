@@ -79,6 +79,8 @@ def clip_or_skip():
 
 
 class Tts:
+    voice_label = "amika"  # vouches for her voice (a TTS that does not is labelled "stock")
+
     def __init__(self, fail: Exception | None = None, pcm: bytes = b"\x01\x00" * 2400):
         self.fail, self.pcm, self.texts = fail, pcm, []
 

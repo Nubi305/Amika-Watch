@@ -40,12 +40,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import medical
+from . import backstop, medical
 from .care_hook import care_json
 from .features import AppContext
 from .logging_setup import log_event
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaDown, OpenAmikaWarming, build_context_line
 from .reply_rules import with_english_note
+from . import reminders
 from .schemas import AudioRequest, TalkContext, TalkRequest
 from .storage import StoreSpec
 
@@ -124,14 +125,14 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     ctx.storage.register(StoreSpec("cut_replies", "", purge=lambda conn, now: 0, wipe=forget_cut_replies,
                                    count=lambda conn: len(getattr(client, "last_cut", None) or {})))
 
-    def context_line(context: TalkContext, medical_question: bool) -> str:
+    def context_line(context: TalkContext, medical_question: bool, crisis: bool = False) -> str:
         """Her per-turn context, built as /talk builds it (bridge/app.py): health values when opted in, the day
         context (bridge/day_context.py: cached values only) and the medical instruction (bridge/medical.py)."""
         for enrich in ctx.state.get("talk_context_hooks", ()):  # bridge/health_context.py
             context = enrich(context)
         extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
         return build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
-                                  medical_question=medical_question)
+                                  medical_question=medical_question, crisis=crisis)
 
     def unknown_user(user_id: str) -> Optional[JSONResponse]:
         """Spec 24.1, as on /talk: one user per Bridge; another id is refused, never mixed into that user's memory."""
@@ -202,25 +203,63 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             yield "sentence", sentence
         yield "done", {**reply.model_dump(exclude={"audio_base64"}), "audio_base64": None, "timing": {}}
 
+    async def reminder_reply(text: str, session_id: str, asked: reminders.ReminderAnswer) -> AsyncIterator[tuple[str, dict]]:
+        """Wrist part 4: a reminder request answered by the Bridge (her brain has no tools), as one sentence; the
+        reminder rides on `done`. Both lines go into the chat history here."""
+        remember(session_id, "user", text)
+        remember(session_id, "amika", asked.text)
+        log_event(logger, "reminder", event="reminder", session_id=session_id, status="set" if asked.reminder else "unread")
+        yield "text", {"delta": asked.text}
+        yield "status", {"phase": "speaking", "detail": ""}
+        yield "sentence", {"index": 0, "text": asked.text, "emotion": "casual_happy", "avatar_state": "talking"}
+        yield "done", {"text": asked.text, "audio_base64": None, "audio_format": "pcm16_24k_mono", "avatar_state": "talking",
+                       "fallback": False, "error": "", "emotion": "casual_happy", "care": None,
+                       "reminder": asked.reminder.model_dump() if asked.reminder else None, "timing": {}}
+
     async def events(request: Request, session_id: str, text: str, context: TalkContext, started: float,
-                     transcript: Optional[str] = None, stt_ms: Optional[float] = None) -> AsyncIterator[bytes]:
-        streamed = hasattr(client, "talk_stream")
-        medical_question = medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
-        line = context_line(context, medical_question)
-        source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
-        queue: asyncio.Queue = asyncio.Queue()
+                     transcript: Optional[str] = None, stt_ms: Optional[float] = None,
+                     look=None, user_line: Optional[str] = None) -> AsyncIterator[bytes]:
+        """`look(line)`: a Look (bridge/look_turn.py) gives the turn's events itself from her context line; `text` is
+        then not his words (it is not screened, and is never read as a reminder) and `user_line` is what his chat
+        history keeps."""
+        medical_question = look is None and medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
+        line = context_line(context, medical_question,
+                            crisis=look is None and ctx.state.get("crisis_screen") is not None and backstop.matches(text))
         # Crisis care (bridge/crisis.py, when loaded): his words are screened while she answers, as on /talk; the
         # `care` object rides on the last event (`done`, or `error` when her brain is down). Never changes her reply.
         screening = None
         crisis = ctx.state.get("crisis_screen")
-        if crisis is not None:
+        if crisis is not None and look is None:
             try:
                 screening = crisis.start(text, medical=medical_question)
             except Exception as exc:
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)
+        # Wrist part 4, as on /talk: a reminder only on a turn the screening leaves alone (reminders.vet waits for its
+        # verdict first); a flagged turn books nothing and goes to her brain like any other.
+        asked = reminders.answer(text, context.time, context.timezone) if look is None else None
+        vetted = asked is not None
+        vetted_care = None
+        if vetted:
+            try:
+                asked, vetted_care = await reminders.vet(asked, text, screening)
+            except Exception as exc:  # never a reminder on a screening that could not finish
+                asked = None
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
+        # A reminder turn keeps its own history (reminder_reply) and starts no helper-job watch: as a non-streamed one.
+        streamed = hasattr(client, "talk_stream") and asked is None
+        if look is not None:
+            source = look(line)
+        elif asked is not None:
+            source = reminder_reply(text, session_id, asked)
+        else:
+            source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
+        queue: asyncio.Queue = asyncio.Queue()
 
         async def care_for_turn() -> Optional[dict]:
+            if vetted:  # already finished by reminders.vet
+                return care_json(vetted_care)
             if screening is None:
                 return None
             try:
@@ -251,7 +290,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             nonlocal user_kept
             if not user_kept:
                 user_kept = True
-                remember(session_id, "user", text)
+                remember(session_id, "user", text if user_line is None else user_line)
 
         task = asyncio.get_running_loop().create_task(pump())
         tools_task = asyncio.get_running_loop().create_task(watch_tools(queue)) if streamed else None
@@ -341,6 +380,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 if heard:
                     keep_user_line()
                     remember(session_id, "amika", f"{heard} {INTERRUPTED_MARK}")
+
+    ctx.state["talk_events"] = events  # POST /look/stream (bridge/look_turn.py) streams a Look as her turn through it
+    ctx.state["talk_unknown_user"] = unknown_user
 
     @app.post("/talk/stream", dependencies=ctx.authed)
     async def talk_stream(body: TalkRequest, request: Request):

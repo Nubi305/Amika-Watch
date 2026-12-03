@@ -172,6 +172,8 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
         ollama = Ollama(settings.ollama_url)
         mind = OllamaMind(ollama, settings.model, persona, num_ctx=settings.num_ctx, keep_alive=settings.keep_alive)
         mind.num_thread = settings.num_thread
+        if settings.embed:  # recall by meaning too: her facts are embedded in her idle time (brain.py), his message at recall
+            store.embed = lambda texts, _o=ollama, _m=settings.embed: _o.embed(_m, texts)
     brain = AmikaBrain(mind, store, persona, testing=args.testing, learn=settings.learn)
     brain.on_forget = lambda: config.forget_him(settings.home)  # Delete All: his name and city too
 
@@ -208,12 +210,14 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
 
         server = VoiceServer(speaker, AMIKA_VOICE)
         server.app.middlewares.append(guard)  # as the brain and the gateway: no web page may use her voice
+        server.app.middlewares.append(brain.activity_middleware("voice"))  # her voice speaking: no reading ahead
         services["voice"] = (server.app, args.voice_port)
     state = {"openamika": lambda: openamika_voice_state(settings.voice_character, settings.openamika_dir),
              "genie": genie_state, "kokoro": kokoro_state, "none": no_voice_state}[voice]
     name = getattr(mind, "name", "mind")
-    services = {"brain": (brain.app, args.brain_port), "gateway": (MacGateway(ear, state, brain.wipe, name).app, args.gateway_port),
-                **services}
+    gateway = MacGateway(ear, state, brain.wipe, name).app
+    gateway.middlewares.append(brain.activity_middleware("ear"))  # his voice being heard: a Talk is coming
+    services = {"brain": (brain.app, args.brain_port), "gateway": (gateway, args.gateway_port), **services}
     runners = []
     for app, port in services.values():
         runner = web.AppRunner(app, handle_signals=False, shutdown_timeout=0.5)

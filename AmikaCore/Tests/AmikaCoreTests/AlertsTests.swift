@@ -20,7 +20,7 @@ struct AlertsTests {
         #expect(tasks.map(\.id) == ["builtin-hourly", "builtin-daily-summary", "st-fixture"])
         #expect(!tasks[0].editable && tasks[0].runsOn == "devices" && tasks[1].editable && tasks[2].deliver == .call)
         let run = try JSONDecoder().decode(ScheduledTaskRun.self, from: try fixture("scheduled_task_run_response.json"))
-        #expect(run.ok && run.delivery?.channels == ["app": "queued"] && run.delivery?.kind == .notify)
+        #expect(run.ok && run.delivery?.channels == ["app": "queued"] && run.delivery?.kind == .passive)  // the summary: the devices ring it (wrist part 5)
     }
 
     @Test func encodesTheRequestsTheBridgeAccepts() throws {

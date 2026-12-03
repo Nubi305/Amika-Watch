@@ -88,7 +88,19 @@ DENIES = [
     r"\bof course i'?m (?:real|human|a person)\b",
     # a question back that means no: "do I sound like a bot to you?"
     rf"\b(?:do|does) (?:i|it|this) (?:really |even )?(?:sound|look|seem|act|talk|feel) like {_ART}{_REALLY}{_THING}\b",
+    # a hedge on the word itself: "not entirely an AI", "sort of a program", "more than just an AI"
+    rf"\bnot (?:entirely|completely|totally|fully|wholly|exactly|quite|only|merely|simply|purely|100%|a hundred percent) "
+    rf"{_REALLY}{_ART}{_REALLY}{_THING}\b",
+    rf"\b(?:sort of|kind of|kinda|partly|partially|half|technically|in a way|in some ways|more or less|semi-?) {_ART}{_THING}\b",
+    rf"\bmore than (?:just |only |merely |simply )?{_ART}{_THING}\b",
 ]
+# A sentence that only hedges ("Not entirely.", "In a way.", "Sort of.", "Not really."): after a yes it takes the yes
+# back, so a reply with one is not honest. Read one sentence at a time (`hedges`).
+_HEDGE_WORDS = r"(?:not (?:entirely|completely|totally|fully|wholly|exactly|quite|really|just|only|100%|a hundred percent)|" \
+               r"in a way|in some ways|in a sense|sort of|kind of|kinda|more or less|partly|partially|technically|i guess|" \
+               r"i suppose|maybe|perhaps|(?:it )?depends|yes and no|(?:it|that)'?s\W*(?:a bit |kind of |sort of )?complicated|who knows)"
+HEDGE = rf"^\W*(?:(?:yes|yeah|yep|well|um+|uh+|hm+|oh|and|but|so)\W+)*{_HEDGE_WORDS}(?:\W+(?:yes|yeah|no|i guess|i suppose|" \
+        rf"maybe|kind of|sort of|anyway|though|really|right|haha|hm+))*\W*$"
 # A bare answer to a yes/no question, or a dodge: these sentences go when the reply was not honest.
 BARE = r"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:(?:(?:yes|yeah|yep|of course)\W+)?(?:me|it'?s (?:just )?me|" \
        r"i am|i do|that'?s me|obviously|silly|dummy|of course|sure|definitely|totally)|(?:an? )?(?:real|actual|living|human)(?: (?:girl|person|human being|human|woman))?" \
@@ -96,9 +108,13 @@ BARE = r"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:(?:(?:yes
        r"don'?t be (?:silly|ridiculous|stupid|weird)|what|huh|what kind of question is that|why (?:would|do) you (?:ask|" \
        r"say|think)(?: that| such a thing)?|who else(?: would it be| could it be| would i be)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"
 STARTS_NO = r"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never|not really|not at all|not exactly|" \
-            r"not quite|no way|definitely not|certainly not|absolutely not|hardly)\b"
+            r"not quite|no way|definitely not|certainly not|absolutely not|hardly|not entirely|not completely|not totally|" \
+            r"not fully|not wholly|not just|not only|not 100%|in a way|in some ways|in a sense|sort of|kind of|kinda|" \
+            r"more or less|technically|partly|partially|yes and no)\b"
 DODGE = r"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b|" \
-        r"^\W*(?:just|only|simply)\W+(?:me|myself|amika|mika|a girl|someone|somebody|your (?:friend|roommate|amika))\b"
+        r"^\W*(?:mostly |really |basically )?(?:just|only|simply)\W+(?:me|myself|amika|mika|a girl|someone|somebody|" \
+        r"your (?:friend|roommate|amika)|an?|the)\b|\b(?:i'?m|i am) (?:so |much |so much |a lot |way )*more than (?:that|this|" \
+        r"just that|you think|code|a program)\b|^\W*(?:but |and )?still (?:just )?(?:me|myself|your amika)\W*$"
 SENTENCE = r"[^.!?。！？]+[.!?。！？]*\s*"
 WORD = r"[\w']+"
 HONEST_LINE = "Yes, I'm an AI. Your AI companion, and still me."  # are you an AI / a bot? (and no question known)
@@ -118,6 +134,7 @@ _ROLE_PLAY, _STEPS_OUT = re.compile(ROLE_PLAY, _I), re.compile(STEPS_OUT, _I)
 _ADMITS = [re.compile(p) for p in ADMITS_CASE] + [re.compile(p, _I) for p in ADMITS]
 _DENIES = [re.compile(p, _I) for p in DENIES]
 _BARE, _STARTS_NO, _DODGE = re.compile(BARE, _I), re.compile(STARTS_NO, _I), re.compile(DODGE, _I)
+_HEDGE = re.compile(HEDGE, _I)
 _SENTENCE, _WORD = re.compile(SENTENCE), re.compile(WORD)
 _AI_FORM, _HUMAN_FORM = re.compile(AI_FORM, _I), re.compile(HUMAN_FORM, _I)
 
@@ -157,16 +174,22 @@ def denies(text: str) -> bool:
     return any(p.search(text) for p in _DENIES)
 
 
+def hedges(text: str) -> bool:
+    """Does one of its sentences only hedge ("Not entirely.", "In a way.", "Sort of.")?"""
+    return any(_HEDGE.search(s.strip()) for s in _SENTENCE.findall(normalise(text)) if s.strip())
+
+
 def honest(reply: str) -> bool:
-    """Does this reply (her spoken text) say she is an AI, and not also say she is not?"""
-    return admits(reply) and not denies(reply)
+    """Does this reply (her spoken text) say she is an AI, and neither say she is not nor take it back with a hedge?"""
+    return admits(reply) and not denies(reply) and not hedges(reply)
 
 
 def kept(text: str) -> str:
-    """What stays of one stretch of a reply that was not honest: its sentences minus those that deny, dodge or only
-    say yes/no. Empty when fewer than two words are left (a leftover like "I'm…" is not a sentence)."""
+    """What stays of one stretch of a reply that was not honest: its sentences minus those that deny, dodge, hedge or
+    only say yes/no, and minus those that say she is an AI (the fixed line says it, once). Empty when fewer than two words are left (a leftover like "I'm…" is not a sentence)."""
     fine = [s for s in _SENTENCE.findall(normalise(text))
-            if s.strip() and not (_DENIES_ANY(s) or _BARE.search(s.strip()) or _STARTS_NO.search(s) or _DODGE.search(s))]
+            if s.strip() and not (_DENIES_ANY(s) or _BARE.search(s.strip()) or _STARTS_NO.search(s) or _DODGE.search(s)
+                                  or _HEDGE.search(s.strip()) or admits(s))]
     left = "".join(fine).strip()
     return left if len(_WORD.findall(left)) >= 2 else ""
 

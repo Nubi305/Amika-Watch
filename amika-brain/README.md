@@ -20,8 +20,13 @@ and about 30 GB). It is Amika in a shorter form, not OpenAmika: see "What she is
   (`amika_brain/persona/`, and its README for what was kept and left out).
 - **Her reply format**: `[register_emotion]"sentence"` segments with OpenAmika's 69 emotion keys, so the avatar and
   the voice change tone per sentence. Her first sentence is sent to the Bridge while she is still writing the rest.
-- **A memory that persists**: what you both said, and facts about you (your name, people, pets, work, likes), in a
-  SQLite file in `~/Library/Application Support/AmikaBrain/` (never in this repository). After a restart she still
+- **A memory that persists**: what you both said, and what you told her of your life (`memory.py`): facts in your own
+  words, the people in your life and who they are to you, dated events (she works out the day "on Friday" means, and
+  an event comes to mind in the days around it), and corrections that replace what they correct ("I quit Harbor
+  Books": the old job is kept only as history, never in her prompt). Recall is by meaning, not only by your exact
+  words (stems, everyday synonyms, the person "my sister" points to; optionally a small local embedding model,
+  `embed`), ranked by relevance and then recency, within a fixed budget of about 140 tokens per Talk. In a SQLite
+  file in `~/Library/Application Support/AmikaBrain/` (never in this repository). After a restart she still
   knows you. The app's **Delete All** wipes it: the file is deleted, no backup is kept.
 - **Voice and ears** as in the table.
 
@@ -129,7 +134,7 @@ What amika-brain does about it:
   workflow runs it with OLLAMA_NUM_PARALLEL 1 and 2).
 - **No idle fact-finding by the model** (`learn` is off on this tier): each such call kept every core busy for 7 s
   on the runner. (It did not make Ollama 0.40.19 forget what it had read: the next reply came as fast as the others.)
-  Facts are still picked up by the rules (his name, people, pets, work, likes).
+  His life is still picked up by the rules (his words, people, dated events, corrections).
 - **The smaller ear** (`ear` is `base.en` on this tier): on the runner it heard the test clip in 0.8 s, `small.en` in
   2.5 s, both word for word.
 - **Raise the Bridge's `TALK_TIMEOUT_S`.** Its default is 10 s for a whole turn. On the runner a spoken turn with
@@ -189,7 +194,7 @@ command line (wins over both). All optional.
 
 | config.json | environment | default |
 |---|---|---|
-| `user_name` | `AMIKA_BRAIN_USER_NAME` | none (she says "him") |
+| `user_name` | `AMIKA_BRAIN_USER_NAME` | none ("the person you talk to" until he tells her his name in a Talk) |
 | `city` | `AMIKA_BRAIN_CITY` | none |
 | `model` | `AMIKA_BRAIN_MODEL` | from the Mac's memory |
 | `num_ctx` | `AMIKA_BRAIN_NUM_CTX` | 4096 or 8192 |
@@ -201,6 +206,7 @@ command line (wins over both). All optional.
 | `openamika_dir` | `AMIKA_BRAIN_OPENAMIKA_DIR` | none |
 | `ear` | `AMIKA_BRAIN_EAR` | `small.en`; `base.en` on an Intel Mac (`none`) |
 | `learn` | `AMIKA_BRAIN_LEARN` | `true`: in quiet moments the model notes facts about you; `false`: only what you plainly say |
+| `embed` | `AMIKA_BRAIN_EMBED` | none: recall by words; an Ollama embedding model (like `all-minilm`) adds recall by meaning (`tools/memory_check.py` times it) |
 | `own_voice_live` | `AMIKA_BRAIN_OWN_VOICE_LIVE` | with `voice: auto`, live replies may use her own voice through Genie: `true` on Apple Silicon, `false` on an Intel Mac |
 | | `AMIKA_BRAIN_HOME` | `~/Library/Application Support/AmikaBrain` |
 
@@ -255,8 +261,8 @@ side is not compiled or run on the build machine: CI's `swift test` does that.
 
 ## What she is not
 
-Compared with real OpenAmika (Option A): no evidence-memory search (her recall here is facts plus word overlap with
-older exchanges), no surface/deep/reflection tiers or hidden thoughts, she does not start talking by herself unless
+Compared with real OpenAmika (Option A): no evidence-memory search (her recall here is what he told her of his life by
+stemmed words, synonyms and people, plus older exchanges), no surface/deep/reflection tiers or hidden thoughts, she does not start talking by herself unless
 the Bridge sends a note (scheduled tasks and the daily summary do), no browser Live2D stage, no tools or messengers,
 no vision, ears in English only (not SenseVoice). A 4B to 12B model breaks format and character more often than a
 26B one; the reader forgives format slips (plain text is still spoken), but how well each model keeps her character
@@ -371,6 +377,65 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   Her first word came 5.8 s sooner; mail sorting finished 1.3 s later. One run each.
   In that run's first evening she was ready at 62.9 s (load 6.0 s, persona 42.1 s): faster than run 47012242010
   (172.5 s) on the same kind of runner; why is not known.
+
+- The same runner, run 47055945729 at d896acc (2026-12-03): her next Talk right after her idle fact-finding call
+  (learn), one slot, her persona with its examples (2221 tokens). Three rounds; in each, a plain Talk, then a learn
+  call with its old body (no persona) and a Talk, then a learn call that begins with her persona and a Talk.
+
+  | round | right after | learn call (s) | her first word (s) | whole (s) |
+  |---|---|---|---|---|
+  | 1 | a Talk | | 5.49 | 7.19 |
+  | 1 | learn, no persona | 7.48 | 6.57 | 8.65 |
+  | 1 | learn, persona first | 9.07 | 7.36 | 8.99 |
+  | 2 | a Talk | | 5.71 | 6.93 |
+  | 2 | learn, no persona | 6.04 | 6.64 | 7.79 |
+  | 2 | learn, persona first | 7.31 | 10.37 | 11.58 |
+  | 3 | a Talk | | 5.74 | 7.57 |
+  | 3 | learn, no persona | 6.59 | 7.63 | 9.55 |
+  | 3 | learn, persona first | 10.03 | 13.54 | 15.44 |
+
+  Without her persona, llama-server picked the slot by LRU, saved her Talk's state to its prompt cache and restored it
+  for the next Talk (5 to 48 ms). With her persona first it picked the same slot by LCP similarity (f_keep 0.82 to
+  0.93) and wrote over the conversation after the persona, so the next Talk read it again: more each round. Facts
+  found with her persona first included things from the persona, not from him ("He lives in Larkhaven", "He won a
+  sports match recently"). So her fact-finding is asked without her persona (`learn_with_persona` False). One run.
+
+- The same runner, run 47074084807 at 8d35235b (2026-12-03): six Talks in a row, his history given as his plain words
+  (as today) or exactly as each message was sent (`exact_history`: the context block in front of it, so the prompt
+  begins with the whole of the last one), the history window at 4 turns so it drops its older half at Talk 6.
+  Three rounds each, one slot; llama-server's own counts from its DEBUG log (`tools/llama_log.py`).
+
+  | history | first word, median (s) | tokens read, Talks 2 to 5 | Talk 6 (window dropped): tokens read, first word (s) |
+  |---|---|---|---|
+  | plain | 5.44 | 166 to 183 (resumes at 2214 to 2319) | 207 to 210, 5.91 to 7.11 |
+  | exact | 4.80 | 145 to 162 (resumes at 2361 to 2849) | 455 to 462, 11.51 to 12.07 |
+
+  Exact history resumed at the end of the last prompt, but each message of his carries its ~140-token context block,
+  so a Talk still read about 146 tokens instead of 176. When the window dropped, both resumed at the end of her
+  persona (2213 or 2214: its checkpoint held; nothing was read again whole), and exact history read every kept
+  message's context again. Over Talks 2 to 6, rounds 2 and 3, exact took 31.4 and 30.7 s against plain's 26.9 and
+  27.9 s. With the shipped window (12 turns, dropping 6) the drop would read about 1000 tokens and 12 turns would
+  pass a 4096 context after her persona: worked out, not measured. Her held-out character score (character run
+  47074107463, seeds 1 and 2): shipped 0.682 and 0.667, exact history 0.670 and 0.637; on the 14 replies that come
+  after a history, 0.661 and 0.756 against 0.723 and 0.708. Within the noise (up to 0.04). So `exact_history` stays
+  off. One run each.
+
+- The same runner, run 47093047196 (attempt 2) at cdf329fe (2026-12-03): her moment block (now.md, in front of his
+  newest message) for a typical Watch Talk (a calendar event, the weather, Home Assistant on, two things she
+  remembers), counted by gemma3:4b: header 24 tokens, her own day 62, clock 11, the Bridge's time and device 42,
+  calendar 28, weather 11, home 43, the rule about UNTRUSTED text 27, what she remembers 25, footer 12; 295 in all.
+  The lean block (shorter labels, the Bridge's time in her clock line, its line in fewer words) is 194, without her
+  own day 161. Three rounds of 6 Talks each, in turn, one slot, plain history:
+
+  | block | tokens | first word, median (s) | tokens read a Talk, median |
+  |---|---|---|---|
+  | as shipped before | 295 | 10.29 (9.24 to 11.02) | 345 |
+  | lean (ships) | 194 | 7.48 (6.47 to 8.65) | 245 |
+  | lean, without her own day | 161 | 6.68 (5.90 to 7.64) | 212.5 |
+
+  Held-out character run 47083964583 (seeds 1 and 2): before 0.681 and 0.647, lean 0.680 and 0.668, without her own
+  day 0.691 and 0.667. Without her day she answered "Almost seven" to "Do you know what time it is?" at 23:48 on both
+  seeds, so the lean block with her day ships. One run each.
 
 ## Not measured
 

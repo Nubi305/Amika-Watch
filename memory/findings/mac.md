@@ -24,11 +24,6 @@ Voice and ears: see the Intel decisions. Source: the run's log and the measure J
 
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L1215 agent","984b05f9:L1222 tool","984b05f9:L1335 tool","984b05f9:L1385 agent"]} -->
 
-## F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit
-Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ran from 2026-12-02T21:44:12Z to 2026-12-02T23:49:12Z with the Measure step still running and no table written. Agent's guess, not confirmed: the 6-thread row on the runner's 4 logical CPUs. Fix: each model's measure run is capped at --budget 900 s and stopped with how far it got, and the thread rows run last (1ed5f57). Run 46999575919 is the retest.
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2265 agent","984b05f9:L2271 tool","984b05f9:L2274 agent","984b05f9:L2286 agent","984b05f9:L2291 agent"],"by":["claude-code"]} -->
-
 ## F-intel-keep-alive-01 Bridge Ollama calls on her model can undo keep_alive -1 (D-71)
 From reading the code, not measured on a Mac. On Intel, setup-mac.sh sets the Bridge's OLLAMA_MODEL to her model. Before D-72 the Bridge's bridge/triage_llm.py and journal.py sent no keep_alive and no num_ctx, and crisis.py sent keep_alive 30m. Per Ollama's documentation each request sets the loaded model's expiry (the server default is 5 minutes or OLLAMA_KEEP_ALIVE). A num_ctx different from hers (4096) reloads the model and loses her read persona. Ollama also reloads a loaded model when a request's runner options differ ('runner options changed', server/sched.go, reloadReason); num_thread and num_ctx are among them, so every call to her model must send her values. Done: her brain side at 6d2419c; the Bridge side at 84762c0 (D-72): on b-lite (MAC_TIER) every call to her model sends -1 and num_ctx 4096. Mac-setup was asked to set OLLAMA_KEEP_ALIVE=-1 and OLLAMA_CONTEXT_LENGTH=4096 on the Intel Ollama server and MAC_TIER=b-lite in the Bridge .env (L2812). Measured on the Intel runner (run 47012242010, num_thread 4 on both sides): no model reload during the slot check (Talks, mail sorting, journal); one slot (OLLAMA_NUM_PARALLEL=1) is kept for B-lite.
 
@@ -61,11 +56,6 @@ Run 47012242010 (3ababe6; keep_alive -1 sent as a number; num_thread 4, the phys
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3417 tool","984b05f9:L3423 agent","984b05f9:L3457 agent"],"by":["claude-code","person"]} -->
 
-## F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
-The user's iPhone 17 Pro Max runs iOS 27.2.1; the Intel Mac's newest Xcode is 26.3. ipa.yml run 47024591756 on eb4ebec archived with Xcode 26.3 (17C529): ARCHIVE SUCCEEDED, unsigned Amika-unsigned.ipa, 37 files, check_ipa ok. Routes: ./resideload.sh --check (read-only verdict); way 1 (Xcode's own install) when Xcode has developer services for the iOS; way 1b (--way-1b) builds and signs on the Mac, makes build/Amika.ipa, installs with pymobiledevice3 or ideviceinstaller, or Apple Configurator; way 3 is TestFlight (paid $99/yr, inert without secrets). Sideloadly strips Watch apps on a free Apple ID; AltStore cannot install them. Not measured on the user's devices: whether a watchOS 27 Watch registers to a free team, and whether the Watch app installs by itself after way 1b.
-
-<!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L430 agent","bc738fe8:L431 tool","bc738fe8:L477 agent"],"by":["claude-code","person"]} -->
-
 ## F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three
 macos-15-intel, workflow_dispatch on claude/v15-mac-setup-c. launchctl getenv after setup-mac.sh: OLLAMA_KEEP_ALIVE -1, OLLAMA_CONTEXT_LENGTH 4096, OLLAMA_NUM_PARALLEL 1. Ollama started by brew services (launchd) logged server config OLLAMA_CONTEXT_LENGTH:4096 OLLAMA_KEEP_ALIVE:2562047h47m16.854775807s OLLAMA_NUM_PARALLEL:1; setup's 'Ollama setup' line read ok. /api/ps: gemma3:4b expires_at 2319, context_length 4096. setup-mac.sh's health line then said 'warming reading her persona, 93 s so far'; no restart was needed (no 'started again' line). Ready 109 s after setup finished; persona_read seconds 203.9 (load 104.2, read 99.3, 1748 tokens, 56.8 ms/token). Talks with TALK_TIMEOUT_S=20: 17.9 s, 15.6 s, 16.4 s, all HTTP 200, fallback False, sound 3.4/4.5/3.4 s. Not measured: the Ollama Mac app (only brew services), the user's Mac. The Talks sit 2 to 4 s under the 20 s limit on this 4-core runner.
 
@@ -92,16 +82,73 @@ Art-proof run 47033987450 (Apple Silicon runner, no Metal, iPhone simulator boot
 ## F-mac-18 Apple Silicon first reply 60.8 s: the lead's report, not measured here
 Reported by the lead's session in a cross-session message (2026-12-03), not measured here: a macos-15 (Apple Silicon) runner with setup-mac.sh for real and gemma3:4b was ready after 117 s, and the first /talk/stream reply's first words came at 60.8 s (whole 71.9 s). The Intel runner's replies were 7.6 to 10.1 s after ready (F-mac-12). Two suspects, not checked: (1) a model reload: the agent's reading is that on Apple Silicon the Bridge's calls to her model send no num_ctx, num_thread or keep_alive, so a call with different runner options reloads her model (F-mac-08) and her persona is read again (about 60 s); (2) her warm-up prompt differs from the stream path's, so the first reply reads more from scratch. The brain's timing lines from the next art-proof run will settle it.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"]} -->
-
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"],"by":["claude-code"]} -->
 
 ## F-mac-19 Mac UI audits: the failing element is the Touch Bar (type 81), not the menu bar
 Runs 47049006218 (97a2bb9) and 47051041042 (dbb0d99) fail the Home, desk and dark-mode audits on 'Element has no description' for an element with label '', id '', type 81, frame (80.0, 0.0, 685.0, 30.0). In XCUIElement.ElementType, 81 is touchBar and the menu bar is 55. The agent first reported it as the menu bar, and the menu-bar skip the lead approved did not fire. The Touch Bar is the bar the runner simulates; its 'Emoji & Symbols' item (type 14, popUpButton) appears because Home's text field has focus when the window opens. Check element types against XCUIElement.ElementType before naming an element in a report.
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
-## F-mac-21 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
+## F-mac-21 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
+Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS x86_64 at test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk (assert False: after mind.nudge.set(), she never became ready within 5 s). Cause: keep_warm cleared the nudge at the top of each loop pass, so a Talk that set it just after the wait timed out was erased, and she stayed cold until the next Talk. Fix: the nudge is cleared only where it is read (070d532b). The new test makes that moment happen every time: it fails on the old code and passes on the fix; amika-brain 358 passed, 1 skipped. Not reproduced under CPU load here: 0 of 60 runs failed, so this is a real way to get the CI failure but not proven to be its only cause.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4323 tool","984b05f9:L4329 agent","984b05f9:L4330 tool","984b05f9:L4342 tool","984b05f9:L4348 tool","984b05f9:L4355 tool","984b05f9:L4359 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"]} -->
+
+## F-mac-22 Learn call before a Talk: persona first overwrites Ollama's slot; the old body keeps the prompt cache
+Run 47055945729 (d896acc, Intel runner, one slot): llama-server's logs showed that after a learn call with the old body, the slot's state was saved to the RAM prompt cache and restored for the next Talk in 5 to 48 ms. With her persona first, the learn call took slot 0 by prompt similarity (LCP f_sim_best above 0.1) and overwrote the conversation, so the next Talk read more of it again.
+Run 47062525164 (61db26e, same runner, DEBUG lines): the Talk after a learn call with the old body re-read 212 tokens in 9.91 s after a restore of 127 ms; the Talk after a plain Talk re-read 175 tokens in 10.74 s. So the learn call does not explain the 1 to 2 s gap in slot_check's table. slot_check adds each round's Talks to the history, so the Talk after a learn call had one more exchange (about 37 tokens) to re-read, and the runner's speed varied. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4425 tool","984b05f9:L4430 agent","984b05f9:L4448 tool","984b05f9:L4486 agent","984b05f9:L4580 tool","984b05f9:L4605 agent"],"by":["claude-code"]} -->
+
+## F-mac-24 every Talk re-reads its history on the Intel runner (145 to 242 tokens)
+Run 47062525164 (61db26e, Intel runner, gemma3:4b, 4 threads, one slot), from llama-server's DEBUG lines: each Talk re-read 145 to 242 tokens since the end of her persona, about 7 to 15 s on that runner. Checkpoints are saved at the end of her persona and of each prompt; restores took 22 to 316 ms. Agent's reading, not measured on the user's Mac: gemma3 uses sliding-window attention, so llama-server resumes only from a checkpoint. The next prompt differs from the last one partway through, because the history keeps only his plain words while the time-and-context block goes in front of the newest message. `_history_for` in amika_brain/brain.py already drops the older half at once when the window overflows. Time per token ran 47 to 97 ms in the same run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4580 tool","984b05f9:L4586 tool","984b05f9:L4589 tool","984b05f9:L4605 agent"],"by":["claude-code"]} -->
+
+## F-mac-25 Exact-as-sent history is not faster on the Intel runner; stays off
+Intel run 47074084807 (8d35235b, gemma3:4b, one slot, window 4 turns, 3 rounds each): plain history first word median 5.44 s, 166-183 tokens read a Talk; exact history 4.80 s, 145-162 tokens, but the Talk after the window drops read 455-462 tokens (11.5-12.1 s vs plain 5.9-7.1 s); over Talks 2-6 in rounds 2-3 exact took 31.4/30.7 s vs plain 26.9/27.9 s. Her persona checkpoint held across drops (resume at 2213/2214). Character held-out run 47074107463: shipped 0.682/0.667, exact-history 0.670/0.637 (noise 0.04); replies after a history 0.661/0.756 vs 0.723/0.708. exact_history stays False; only the measurement ships (slot_check --history-only, tools/llama_log.py, character variant exact-history).
+Why: Lead asked to change the brain only if the measurement showed a gain and the character eval no loss
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-26 Dropping unchanged now-block sections does not fit plain history
+Finding: with plain history only his newest message carries the now block (the moment, the Bridge's line, what she remembers), so a section dropped as unchanged since the last turn would vanish from the prompt entirely. Seen by reading amika-brain/amika_brain/brain.py and persona.py; not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5233 agent"],"by":["claude-code"]} -->
+
+## F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
+Intel run 47083959856 (bb7ab01d): the moment-block step printed 'not measured: moment block check failed' and the log shows "No such file or directory: '/Users/runner/work/_temp/slots-now.json'". Cause: tools/slot_check.py sent keep_alive as the string "-1" on /api/generate, which Ollama rejects (the agent's reading; the exact Ollama error text is not in the transcript). Fix: keep_alive -1 as a JSON number (cdf329fe). The FakeOllama in tests/conftest.py now refuses the string on /api/generate too; test_slot_check gave 1 failed, 5 passed without the fix and 6 passed with it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5251 tool","984b05f9:L5253 tool","984b05f9:L5256 agent","984b05f9:L5260 tool","984b05f9:L5289 agent"],"by":["claude-code"]} -->
+
+## F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
+Intel run 47093047196 (attempt 1, on cdf329fe): the gemma3:4b pull from registry.ollama.ai was cut off at 851 MB with `read: connection reset by peer`. The runner then reported gemma3:4b as not pulled, and every measure step said not measured. Fix: re-run the failed job of the same run (attempt 2 measured fine). Not a code fault.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5313 tool","984b05f9:L5317 tool"],"by":["claude-code"]} -->
+
+## F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
 Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver" and torch's "Skipping device Apple Paravirtual device that does not support Metal 2.0". Ollama ran gemma3:4b on the CPU: persona read 105.0 s for 1748 tokens (60.1 ms per token). After the iPhone simulator booted, Ollama stopped answering and her persona read took 370.9 s (212.2 ms per token). A Talk sent during warm-up was answered 'warming' in 0.1 s; she was ready after 122 s. Not measured with Metal; not the user's Mac.
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+## F-mac-30 Intel runner: lean moment block first word not repeated (runs 47093047196 vs 47105380032)
+Run 47093047196 (attempt 2) measured the lean block first word median 7.48 s against shipped 10.29 s. Confirming run 47105380032 on dfdc23c5 (18 Talks per block) measured the lean block 10.28 s and now-lean 10.21 s, both 245 tokens read per Talk; now-lean-noday 8.62 s. Same runner, same block: the 2.8 s gap did not show twice. Treat the speed gain as unconfirmed until another run shows it. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5406 tool","984b05f9:L5409 tool"]} -->
+
+## F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
+gemma3:4b, 4 threads, base.en, Kokoro ONNX, 18 Talks (tools/first_sound.py). Medians: ears 1.4 s; first token 16.0 s (prompt reading of the ~200 changing tokens: now block, previous turn, his words; 70 ms/token on this slow runner); first token to reply written 6.1 s (replies 8-19 tokens, nearly all one segment); Kokoro first sentence 1.4 s alone, 2.4-3.3 s while the model writes. First sound minus first token: segment (shipped) 7.83, quote 5.12, sentence 7.79 (Kokoro and the model share 4 cores). Watch wait 1.8 s is from code. Proposed next: idle pre-read of history + stable now lines with the clock moved last (estimate ~12 s at 70 ms/token, not yet measured) and release at the closing quote.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-32 Look on the Intel runner: first sound by route and image size (run 47113700359)
+Look on the GitHub macos-15-intel runner (gemma3:4b on CPU, three made-up images: shapes, desk objects, a sign; JPEG 70%) at 1024, 768 and 512 px long edge. Describer (Look today; its first sound equals its whole time): 46 to 72 s. Her turn: 65 to 79 s. No clear change with image size. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
+
+## F-mac-33 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
+gemma3:4b, one slot, slot_check --after-learn, 3 rounds: first word after a plain Talk 8.21/14.5/7.34 s, after the learn call (shipped body, no persona) 9.26/8.13/8.14 s, after learn with persona first 9.11/14.29/14.64 s; learn call 13.24/13.95/9.02 s. Before (47062525164): after a plain Talk 9.63-10.84 s, after learn 10.25-12.22 s. memory_check over 423 facts: words only 13.6 ms median, 35.4 ms max; all-minilm 100.6/128.7 ms (load 62 s, embedding the facts 661 s this run; 193/521 ms in 47117477592); nomic-embed-text 187.9/260.2 ms. The runner is noisy (a 6-thread row did not finish in 900 s).
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

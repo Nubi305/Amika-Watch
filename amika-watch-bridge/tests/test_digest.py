@@ -17,7 +17,7 @@ def test_mock_digest_shape_and_order(client, auth):
     d = r.json()
     assert d["needs_reply_count"] == 2 and d["waiting_count"] == 1
     assert [i["urgency"] for i in d["items"]] == ["NEEDS_REPLY", "NEEDS_REPLY", "WAITING", "DONE"]
-    assert d["summary"].startswith("You have 2 that need you: Sarah about dinner, Mike about code review")
+    assert d["summary"].startswith("Sample mail, not yours. You have 2 that need you: Sarah about dinner, Mike about code review")
     assert "body" not in r.text
 
 

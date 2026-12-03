@@ -24,6 +24,7 @@ from .persona import NOTE_LEAD, Persona, parse_reply, tagged
 DEFAULT_URL = "http://127.0.0.1:11434"
 KEEP_ALIVE = "30m"
 ANSWER_TOKENS = 220       # one to three short spoken segments
+LEARN_TOKENS = 200        # the learn call: up to five short sentences about him (memory.py)
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
 
@@ -87,6 +88,11 @@ class Ollama:
         caps = self._json("POST", "/api/show", {"model": model}).get("capabilities")
         return isinstance(caps, list) and "thinking" in caps
 
+    def can_see(self, model: str) -> bool:
+        """Does the model take images (Ollama's capability "vision": gemma3:4b does, gemma3:1b and llama3.2:3b do not)?"""
+        caps = self._json("POST", "/api/show", {"model": model}).get("capabilities")
+        return isinstance(caps, list) and "vision" in caps
+
     def loaded(self, model: str) -> bool:
         """Is the model in memory now (GET /api/ps)? Raises MindError when Ollama does not answer."""
         rows = self._json("GET", "/api/ps").get("models") or []
@@ -97,6 +103,16 @@ class Ollama:
         """Ask Ollama to load the model now (a chat with no messages), so her first reply does not pay for it."""
         body = {"model": model, "messages": [], "keep_alive": wire_keep_alive(keep_alive)}
         self._json("POST", "/api/chat", {**body, "options": options} if options else body, timeout_s=self.timeout_s)
+
+    def embed(self, model: str, texts: list[str], keep_alive: str = KEEP_ALIVE) -> list[list[float]]:
+        """POST /api/embed: one vector per text, from a small local embedding model (her memory's recall by meaning,
+        when config `embed` names one). Raises MindError."""
+        data = self._json("POST", "/api/embed", {"model": model, "input": list(texts), "keep_alive": wire_keep_alive(keep_alive)},
+                          timeout_s=self.timeout_s)
+        vectors = data.get("embeddings")
+        if not isinstance(vectors, list) or len(vectors) != len(texts):
+            raise MindError("Ollama gave no embeddings")
+        return [[float(x) for x in v] for v in vectors]
 
     def chat(self, body: dict, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> Iterator[str]:
         """POST /api/chat with stream=true; yields the content as it comes. Setting `stop` closes the connection, which
@@ -200,9 +216,22 @@ class OllamaMind:
         self.nudge = threading.Event()  # set by a Talk that found her not ready: keep_warm looks again at once
         self._cold_after_unload = False  # Ollama unloaded the model after keep_alive, and a warm-up is slow here
         self._warming = threading.Lock()  # one warm-up at a time: a second would read her persona again behind it
-        # Her idle fact-finding starts with her persona, as every Talk does: with Ollama's one slot (D-72) the slot then
-        # still begins with it afterwards, and the next Talk reads only what is new (the measuring tool turns it off)
-        self.learn_with_persona = True
+        # Her idle fact-finding is asked without her persona (Intel run 47055945729): with it, llama-server reused the
+        # slot in place (same beginning) and wrote over the conversation, so her next Talk read it again (7.4, 10.4,
+        # 13.5 s to her first word, growing each round) and it took facts from her persona. Without it, the Talk's
+        # slot is saved to the prompt cache and restored in milliseconds (6.6 to 7.6 s; after a plain Talk 5.5 to 5.7 s)
+        self.learn_with_persona = False
+        # Her history as it was sent (each message of his with this moment's context in front of it, as he was answered)
+        # instead of his plain words: then each Talk's prompt begins with the whole of the last one, and llama-server
+        # resumes at the end of it instead of reading the conversation again (gemma3's sliding window lets it resume
+        # only at a checkpoint; brain.py keeps the sent form in memory only). Off: on the Intel runner (run 47074084807) it read
+        # 146 tokens a Talk instead of 176 (first word about 0.6 s sooner), but each message carries its ~140-token context,
+        # so the Talk after the window drops read 460 tokens (11.5 to 12.1 s against 5.9 to 7.1 s), and 12 turns of it
+        # would not fit a 4096 context after her persona. Her held-out score was within the noise (character run 47074107463).
+        self.exact_history = False
+        # Can her model see a photo (a Look, docs/LOOK.md)? Asked once, at the first warm-up or the first Look; None:
+        # not asked yet. When it cannot, the Bridge has its describer look and tells her what it saw.
+        self.sees: Optional[bool] = None
 
     @property
     def state(self) -> str:
@@ -237,15 +266,33 @@ class OllamaMind:
             body["format"] = "json"
         return body
 
-    def messages(self, history: list[tuple[str, str]], text: str, context: str) -> list[dict]:
+    def can_see(self) -> bool:
+        """Asked once (Ollama's /api/show); a failed ask is not remembered. Raises nothing: unknown is False."""
+        if self.sees is None:
+            try:
+                self.sees = self.ollama.can_see(self.model)
+            except (MindError, AttributeError):  # Ollama down, or a stand-in client without /api/show
+                return False
+        return bool(self.sees)
+
+    def messages(self, history: list[tuple[str, str]], text: str, context: str, sent: Optional[str] = None,
+                 images: Optional[list[str]] = None) -> list[dict]:
         """Ordered so that a model on a CPU reads as little as possible each turn: first what never changes (her
         character and format), then the conversation so far, and only then what is new: this moment's context and his
-        message. Ollama keeps what it has already read while the beginning of the prompt stays the same."""
+        message. Ollama keeps what it has already read while the beginning of the prompt stays the same. `sent`: his
+        message as `user_content` made it already (the brain keeps that form for the next Talk's history)."""
         messages = self._stable()
         for user, amika in history:
             messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
-        messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context) + "\n\n" + text})
+        newest = {"role": "user", "content": self.user_content(text, context) if sent is None else sent}
+        if images:  # a Look: the photo rides on his newest message only, never in her history (docs/LOOK.md)
+            newest["images"] = list(images)
+        messages.append(newest)
         return messages
+
+    def user_content(self, text: str, context: str) -> str:
+        """His newest message as the model reads it: this moment's context, then his words."""
+        return self.persona.now_block(self.clock(), context) + "\n\n" + text
 
     def _stable(self) -> list[dict]:
         """What never changes: her character and format, then the persona's example exchanges (persona/examples.json)."""
@@ -264,6 +311,21 @@ class OllamaMind:
         for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
             pass
 
+    def preread(self, history: list[tuple[str, str]], context: str, stop: Optional[threading.Event] = None,
+                stats: Optional[dict] = None) -> None:
+        """Read ahead, in the quiet after her reply: the beginning of the next Talk's prompt as far as it is known now
+        (her persona, the conversation with the turn just finished, and the lines of the moment block before its clock:
+        her day and the settled part of the Bridge's line, `context` being the last Talk's). One token is written and
+        thrown away, as in `warm`. The next Talk then reads only its clock, what changed and his words; if the settled
+        part changed meanwhile, it reads from there, as it would have anyway. Setting `stop` closes the request.
+        Raises MindError."""
+        messages = self._stable()
+        for user, amika in history:
+            messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
+        messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context, upto_clock=True)})
+        for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
+            pass
+
     def keep_warm(self, stop: threading.Event, retry_s: float = 5.0, watch_s: float = 20.0,
                   log: Optional[Callable[[str], None]] = None, slow_s: float = 8.0) -> None:
         """Runs until `stop`: loads the model and has it read her persona as soon as Ollama answers and the model is
@@ -279,7 +341,6 @@ class OllamaMind:
         self.watched = True
         try:
             while not stop.is_set():
-                self.nudge.clear()
                 try:
                     if not self.ready and not self._cold_after_unload:
                         if not self.ollama.has_model(self.model):
@@ -316,10 +377,14 @@ class OllamaMind:
                     if str(exc) != waiting_said:
                         waiting_said = str(exc)
                         say(f"model not loaded yet: {exc}; trying again every {retry_s:g} s")
+                # A Talk's nudge is cleared only here, where it is read: cleared at the top of the loop, one set just
+                # as the wait below ran out was lost, and she stayed cold until the next Talk
                 if self.nudge.is_set():
+                    self.nudge.clear()
                     self._cold_after_unload = False  # a Talk came: warm now
                     continue
                 if self.nudge.wait(watch_s if self.ready or self._cold_after_unload else retry_s):
+                    self.nudge.clear()
                     self._cold_after_unload = False
         finally:
             self.watched, self.warming_since = False, None
@@ -352,35 +417,45 @@ class OllamaMind:
                              "read_s": round(read_s, 1), "tokens": tokens,
                              "ms_per_token": round(1000 * read_s / tokens, 1) if tokens else None}
         self.ready, self.last_used = True, done
+        self.can_see()  # one /api/show: the brain's health then says whether she can see a Look's photo
         say(f"persona read: model {self.model} loaded and warm in {done - started:.1f} s (load {loaded - started:.1f} s, "
             f"read {read_s:.1f} s for {tokens} tokens" + (f", {self.persona_read['ms_per_token']} ms per token)" if tokens else ")"))
 
     def stream(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
-               stats: Optional[dict] = None) -> Iterator[str]:
-        yield from self.ollama.chat(self.body(self.messages(history, text, context)), stop, stats)
+               stats: Optional[dict] = None, sent: Optional[str] = None, images: Optional[list[str]] = None) -> Iterator[str]:
+        yield from self.ollama.chat(self.body(self.messages(history, text, context, sent, images)), stop, stats)
         self.last_used = time.monotonic()
 
-    def reply(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event) -> str:
-        raw = "".join(self.stream(history, text, context, stop))
+    def reply(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
+              sent: Optional[str] = None, images: Optional[list[str]] = None) -> str:
+        raw = "".join(self.stream(history, text, context, stop, sent=sent, images=images))
         return "" if stop.is_set() else tagged(parse_reply(raw))
 
     def facts(self, user_text: str, reply_text: str, stop: threading.Event) -> list[str]:
-        """Durable facts about him in one exchange, as short sentences (may be none). JSON mode, temperature 0."""
-        prompt = ("From this exchange, list facts about the man that will still be true next month and that a close friend "
-                  "would remember (his name, people and pets in his life, his work, where he lives, lasting likes and "
-                  "dislikes, plans with a date). Not his mood today, not small talk, nothing about the woman. Write each "
-                  "as one short sentence starting with \"He\" or \"His\". If there is nothing, give an empty list.\n"
+        """Durable facts about him in one exchange, as short sentences (may be none), for memory.py `learn_inferred`.
+        JSON mode, temperature 0, without her persona (D-074). Today's date is given so that a plan's day is written
+        as a date. The prompt is the short one: asking for items with a date, person and correction each took twice
+        as long on the Linux runner (17.4 s against 7.9 s a call, run 47117469340) and crowded his own words out of her
+        prompt; people, days and corrections come from his own words by rule (memory.py)."""
+        today = self.clock()
+        prompt = (f"Today is {today.strftime('%A')} {today.date().isoformat()}. From this exchange, list facts about the "
+                  "man that will still be true next month and that a close friend would remember (his name, people and "
+                  "pets in his life, his work, where he lives, lasting likes and dislikes, plans with a date). Not his "
+                  "mood today, not small talk, nothing about the woman. Write each as one short sentence starting with "
+                  "\"He\" or \"His\"; write a plan's day as YYYY-MM-DD. If there is nothing, give an empty list.\n"
                   "Answer with JSON only: {\"facts\": [\"...\"]}\n\n"
                   f"He said: {json.dumps(user_text[:1200])}\nShe said: {json.dumps(reply_text[:600])}")
         messages = [{"role": "user", "content": prompt}]
-        if self.learn_with_persona:  # the same beginning as every Talk: her character, then the persona's examples
+        if self.learn_with_persona:  # measured only (tools/slot_check.py): her character and examples first
             messages = self._stable() + messages
-        raw = "".join(self.ollama.chat(self.body(messages, num_predict=200, json_format=True), stop))
+        raw = "".join(self.ollama.chat(self.body(messages, num_predict=LEARN_TOKENS, json_format=True), stop))
         try:
             found = json.loads(raw).get("facts")
         except (ValueError, AttributeError):
             return []
-        return [f for f in found if isinstance(f, str)][:5] if isinstance(found, list) else []
+        if not isinstance(found, list):
+            return []
+        return [f for f in found if isinstance(f, str)][:5]
 
     def note(self, note: str) -> str:
         return NOTE_LEAD + note

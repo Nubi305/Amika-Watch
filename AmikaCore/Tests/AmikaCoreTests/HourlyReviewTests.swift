@@ -33,7 +33,8 @@ struct HourlyReviewTests {
                                                         mute: nil, digest: nil)[0]
         let tone = clip(note.fireDate, voice: "tone")
         #expect(HourlyRuntime.clip(for: note.fireDate, in: [tone]) == nil)
-        #expect(HourlyRuntime.sound(for: note, speaks: true, clips: [tone], customSounds: true) == .systemDefault)
+        // No digest: nothing new, so no chime either (wrist part 1); never the tone as her line.
+        #expect(HourlyRuntime.sound(for: note, speaks: true, clips: [tone], customSounds: true) == .silent)
         #expect(HourlyRuntime.body(for: note, clips: [tone]) == note.body)
         let voiced = clip(note.fireDate, voice: "amika", at: 0)
         #expect(HourlyRuntime.clip(for: note.fireDate, in: [tone, voiced]) == voiced)  // an older voiced clip still wins

@@ -49,6 +49,8 @@ public enum WCMessage: Sendable, Equatable {
     case threadActionResult(ThreadActionResult)
     /// docs/CONTEXT.md: the next events for the Watch's next-event complication (iPhone -> Watch).
     case calendarPush(CalendarPush)
+    /// Wrist part 4: iPhone -> Watch, a reminder to book as a local notification (Wrist.swift).
+    case reminderSet(ReminderPush)
     case unknown(type: String)
 
     public var type: String {
@@ -85,6 +87,7 @@ public enum WCMessage: Sendable, Equatable {
         case .threadAction: "thread_action"
         case .threadActionResult: "thread_action_result"
         case .calendarPush: "calendar_push"
+        case .reminderSet: ReminderPush.type
         case .unknown(let type): type
         }
     }
@@ -252,13 +255,21 @@ public struct DigestPush: Sendable, Equatable {
     public var moreCount: Int
     /// D-59: see `DigestResponse.alertCount`. nil from an older iPhone app or Bridge.
     public var alertCount: Int?
+    /// Wrist part 5: the next summary to book (seconds since 1970) and its words. nil: none to ring.
+    public var eveningAt: TimeInterval? = nil
+    public var eveningText: String? = nil
+    /// mail-truth: the Bridge's per-source status ("connected", "disconnected", "not_connected", ...), so an expired
+    /// Gmail token shows "Gmail disconnected" on the Watch rather than "All caught up". Empty from an older iPhone.
+    public var sourceStatus: [String: String]
 
     /// What the alert haptic counts: `alertCount`, or `needsReplyCount` when none was sent.
     public var alertingCount: Int { alertCount ?? needsReplyCount }
 
     public init(id: String, digestId: String, timestamp: TimeInterval, needsReplyCount: Int, waitingCount: Int,
-                items: [DigestItem], summary: String, moreCount: Int, alertCount: Int? = nil) {
+                items: [DigestItem], summary: String, moreCount: Int, alertCount: Int? = nil,
+                sourceStatus: [String: String] = [:]) {
         self.alertCount = alertCount
+        self.sourceStatus = sourceStatus
         self.id = id
         self.digestId = digestId
         self.timestamp = timestamp
@@ -278,7 +289,12 @@ public struct DigestPush: Sendable, Equatable {
         }
         self.init(id: id, digestId: digest.digestId, timestamp: timestamp, needsReplyCount: digest.needsReplyCount,
                   waitingCount: digest.waitingCount, items: items, summary: digest.summary,
-                  moreCount: digest.moreCount + max(0, digest.items.count - 10), alertCount: digest.alertCount)
+                  moreCount: digest.moreCount + max(0, digest.items.count - 10), alertCount: digest.alertCount,
+                  sourceStatus: digest.sourceStatus)
+        if let evening = digest.evening, let at = evening.fireDate {
+            eveningAt = at.timeIntervalSince1970
+            eveningText = evening.text
+        }
     }
 
     /// Spec 16.6: "Do NOT include full body on Watch, only snippet 120 chars." The Bridge sends up to 200 (25.4).
@@ -414,6 +430,11 @@ extension WCMessage {
                   "waiting_count": m.waitingCount, "items": m.items.map(\.wcDictionary), "summary": m.summary,
                   "more_count": m.moreCount]
             if let alerts = m.alertCount { d["alert_count"] = alerts }
+            if let at = m.eveningAt, let text = m.eveningText {
+                d["evening_at"] = at
+                d["evening_text"] = text
+            }
+            if !m.sourceStatus.isEmpty { d["source_status"] = m.sourceStatus }
         case .settings(let m):
             d += m.settings.wcDictionary()
             d += ["id": m.id, "timestamp": m.timestamp, "bridge_url": m.bridgeURL, "bridge_connected": m.bridgeConnected]
@@ -452,6 +473,8 @@ extension WCMessage {
         case .threadAction, .threadActionResult:
             d += threadActionDictionary() ?? [:]
         case .calendarPush(let m):
+            d += m.fields
+        case .reminderSet(let m):
             d += m.fields
         case .unknown:
             break
@@ -529,7 +552,13 @@ extension WCMessage {
             self = .digestPush(DigestPush(id: id, digestId: digestId, timestamp: ts, needsReplyCount: r.int("needs_reply_count") ?? 0,
                                           waitingCount: r.int("waiting_count") ?? 0, items: items.compactMap(DigestItem.init(wc:)),
                                           summary: r.string("summary") ?? "", moreCount: r.int("more_count") ?? 0,
-                                          alertCount: r.int("alert_count")))
+                                          alertCount: r.int("alert_count"),
+                                          sourceStatus: d["source_status"] as? [String: String] ?? [:]))
+            if case .digestPush(var push) = self, let at = r.double("evening_at"), let text = r.string("evening_text") {
+                push.eveningAt = at
+                push.eveningText = text
+                self = .digestPush(push)
+            }
         case "settings":
             self = .settings(SettingsSync(id: id, timestamp: ts, settings: AmikaSettings(wc: d),
                                           bridgeURL: r.string("bridge_url") ?? "", bridgeConnected: r.bool("bridge_connected") ?? false))
@@ -577,6 +606,9 @@ extension WCMessage {
         case "calendar_push":
             guard let push = CalendarPush(d) else { return nil }
             self = .calendarPush(push)
+        case ReminderPush.type:
+            guard let push = ReminderPush(d) else { return nil }
+            self = .reminderSet(push)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }
@@ -780,11 +812,13 @@ public struct HourlyClipMeta: Sendable, Equatable {
     /// The spoken line (the summary only, never message bodies). Also the notification body.
     public var text: String
     public var durationMs: Int
-    public var voice: String  // "amika" | "tone"
+    public var voice: String  // "amika" (her own voice) | "stock" (Kokoro) | "tone" (HourlyVoiceLabel)
     public var digestId: String
+    /// A stock clip whose line her own voice is still making on the Bridge: the iPhone asks again before the hour.
+    public var ownVoicePending: Bool
 
     public init(id: String, timestamp: TimeInterval, hourStart: TimeInterval, fileName: String, text: String, durationMs: Int,
-                voice: String, digestId: String) {
+                voice: String, digestId: String, ownVoicePending: Bool = false) {
         self.id = id
         self.timestamp = timestamp
         self.hourStart = hourStart
@@ -793,11 +827,13 @@ public struct HourlyClipMeta: Sendable, Equatable {
         self.durationMs = durationMs
         self.voice = voice
         self.digestId = digestId
+        self.ownVoicePending = ownVoicePending
     }
 
     public func dictionary() -> [String: Any] {
         ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp, "hour_start": hourStart,
-         "file_name": fileName, "text": text, "duration_ms": durationMs, "voice": voice, "digest_id": digestId]
+         "file_name": fileName, "text": text, "duration_ms": durationMs, "voice": voice, "digest_id": digestId,
+         "own_voice_pending": ownVoicePending]
     }
 
     public init?(dictionary d: [String: Any]) {
@@ -806,7 +842,7 @@ public struct HourlyClipMeta: Sendable, Equatable {
               HourlyRuntime.hour(fromClipName: name) != nil, !name.contains("/") else { return nil }
         self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, hourStart: hour, fileName: name,
                   text: r.string("text") ?? "", durationMs: r.int("duration_ms") ?? 0, voice: r.string("voice") ?? "tone",
-                  digestId: r.string("digest_id") ?? "")
+                  digestId: r.string("digest_id") ?? "", ownVoicePending: r.bool("own_voice_pending") ?? false)
     }
 }
 
@@ -821,18 +857,26 @@ public struct WatchStateReport: Sendable, Equatable {
     /// The Watch's Snooze 1h / Mute Today (spec 16.3), so the iPhone's own hourly obeys it too (review B3).
     public var mute: HourlyMute?
 
-    public init(id: String, timestamp: TimeInterval, charging: Bool, batteryLevel: Double?, mute: HourlyMute? = nil) {
+    /// The last hour the Watch has its own hourly booked for (docs/briefs/wrist.md part 1): the iPhone books only
+    /// hours after it, so exactly one device rings each hour even when this report is hours old. nil: none booked
+    /// (charging: the Watch withdrew them), or an older Watch app.
+    public var bookedThrough: TimeInterval?
+
+    public init(id: String, timestamp: TimeInterval, charging: Bool, batteryLevel: Double?, mute: HourlyMute? = nil,
+                bookedThrough: TimeInterval? = nil) {
         self.id = id
         self.timestamp = timestamp
         self.charging = charging
         self.batteryLevel = batteryLevel
         self.mute = mute
+        self.bookedThrough = bookedThrough
     }
 
     public func dictionary() -> [String: Any] {
         var d: [String: Any] = ["type": Self.type, "protocol_version": wcProtocolVersion, "id": id, "timestamp": timestamp,
                                 "charging": charging]
         if let batteryLevel { d["battery_level"] = batteryLevel }
+        if let bookedThrough { d["booked_through"] = bookedThrough }
         if let mute {
             d["mute_updated_at"] = mute.updatedAt.timeIntervalSince1970
             if let until = mute.snoozedUntil { d["snoozed_until"] = until.timeIntervalSince1970 }
@@ -849,6 +893,6 @@ public struct WatchStateReport: Sendable, Equatable {
                        updatedAt: Date(timeIntervalSince1970: $0))
         }
         self.init(id: r.string("id") ?? "", timestamp: r.double("timestamp") ?? 0, charging: charging,
-                  batteryLevel: r.double("battery_level"), mute: mute)
+                  batteryLevel: r.double("battery_level"), mute: mute, bookedThrough: r.double("booked_through"))
     }
 }

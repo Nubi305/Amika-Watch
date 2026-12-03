@@ -9,7 +9,8 @@ import AmikaCore
 /// It runs at launch, when the app comes to the foreground, at its own background refresh (BGAppRefreshTask, spec
 /// 18.6) and whenever the Watch reports in (`watch_state`, sent at the Watch's wake at about :45). Each run:
 /// 1. refreshes the digest (which also goes to the Watch) and notes when the Bridge last answered,
-/// 2. asks the Bridge for the next hour's line in her voice (`POST /hourly/clip`); a chime ("tone") is dropped,
+/// 2. asks the Bridge for the next hour's line in her voice (`POST /hourly/clip`); a chime ("tone") is dropped, a
+///    stock clip (Kokoro) is kept labelled so, and asked for again while her own voice is still making the line,
 /// 3. sends a voiced clip to the Watch with `transferFile` (played there when the hourly is tapped),
 /// 4. books the iPhone's own hours ahead (`HourlyRuntime.phoneNotifications`): every hour while the Watch is off the
 ///    wrist, absent or silent for 2 h, else only hours from 2 h after its last on-wrist report, so a Watch that dies
@@ -25,6 +26,9 @@ final class HourlyClipRenderer: NSObject {
     private static let clipsKey = "amika.phoneHourlyClips"
     private static let muteKey = "amika.phoneHourlyMute"
     private static let digestAtKey = "amika.phoneDigestConfirmedAt"
+    /// Wrist part 1: the digest id last seen and when the digest last brought news (ids and a time, no text).
+    private static let newsIdKey = "amika.phoneDigestNewsId"
+    private static let newsAtKey = "amika.phoneDigestNewsAt"
     private static let runsKey = "amika.phoneHourlyRefreshRuns"
     private weak var model: PhoneModel?
     private(set) var lastReport: WatchStateReport?
@@ -97,6 +101,7 @@ final class HourlyClipRenderer: NSObject {
         let fetched = model.digestError == nil && !PhoneResilience.shared.lastDigestFetchSkipped
         digestConfirmedAt = HourlyRuntime.digestConfirmedAt(previous: digestConfirmedAt, refreshSucceeded: fetched, now: now)
         UserDefaults.standard.set(digestConfirmedAt, forKey: Self.digestAtKey)
+        if fetched, let digest = model.digest { noteDigest(digest, now: now) }
         let calendar = Calendar.current
         let mute = effectiveMute()
         if let hour = HourlyRuntime.hourToRender(now: now, calendar: calendar, settings: model.settings, mute: mute, existing: clips),
@@ -121,7 +126,17 @@ final class HourlyClipRenderer: NSObject {
 
     private func digestInfo() -> HourlyDigestInfo? {
         guard let digest = model?.digest, let at = digestConfirmedAt else { return nil }
-        return HourlyDigestInfo(digest: digest, receivedAt: at)
+        return HourlyDigestInfo(digest: digest, receivedAt: at, newsAt: UserDefaults.standard.object(forKey: Self.newsAtKey) as? Date)
+    }
+
+    /// News or not (wrist part 1): a changed digest (by id: the iPhone keeps no digest text here) with a NEEDS REPLY.
+    private func noteDigest(_ digest: DigestResponse, now: Date) {
+        let defaults = UserDefaults.standard
+        let at = HourlyDigestInfo.newsAt(previousSummary: defaults.string(forKey: Self.newsIdKey), summary: digest.digestId,
+                                         needsReplyCount: digest.needsReplyCount,
+                                         previousNewsAt: defaults.object(forKey: Self.newsAtKey) as? Date, now: now)
+        defaults.set(digest.digestId, forKey: Self.newsIdKey)
+        defaults.set(at, forKey: Self.newsAtKey)
     }
 
     /// The newer of the Watch's mute (in its report) and the iPhone's own.
@@ -129,13 +144,14 @@ final class HourlyClipRenderer: NSObject {
         [lastReport?.mute, mute].compactMap { $0 }.reduce(nil as HourlyMute?) { a, b in a.map { HourlyMute.latest($0, b) } ?? b }
     }
 
-    private func render(hour: Date, text: String, digestId: String, model: PhoneModel) async {
+    private func render(hour: Date, text: String, digestId: String, model: PhoneModel, askAgain: Bool = true) async {
         do {
             let request = HourlyClipRequest(text: text, hour: hour, timeZone: .current)
             let response = try await model.client().hourlyClip(request)
             // A chime is not her line (review B1): no clip, so the Watch reads the line with the system voice and the
-            // iPhone's notification uses the default sound.
-            guard response.voice == HourlyRuntime.spokenVoice, let wav = response.wav else { return }
+            // iPhone's notification uses the default sound. A stock clip (Kokoro) is kept, labelled "stock": it is
+            // never passed off as hers (docs/briefs/own-voice.md).
+            guard HourlyRuntime.isSpoken(voice: response.voice), let wav = response.wav else { return }
             let name = HourlyRuntime.clipFileName(for: hour)
             try FileManager.default.createDirectory(at: Self.soundsDirectory, withIntermediateDirectories: true)
             let url = Self.soundsDirectory.appendingPathComponent(name)
@@ -147,7 +163,7 @@ final class HourlyClipRenderer: NSObject {
             try? backupURL.setResourceValues(noBackup)
             let meta = HourlyClipMeta(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, hourStart: hour.timeIntervalSince1970,
                                       fileName: name, text: text, durationMs: response.durationMs, voice: response.voice,
-                                      digestId: digestId)
+                                      digestId: digestId, ownVoicePending: response.ownVoicePending)
             clips.removeAll { $0.fileName == name }
             clips.append(meta)
             save()
@@ -155,11 +171,23 @@ final class HourlyClipRenderer: NSObject {
             if session.activationState == .activated, session.isPaired, session.isWatchAppInstalled {
                 session.transferFile(url, metadata: meta.dictionary())
             }
+            // Her own voice is still making the line on the Bridge: when it says it is nearly done, wait and ask once
+            // more in this pass; otherwise the next pass asks (HourlyRuntime.shouldAskAgain).
+            if askAgain, let delay = HourlyRuntime.askAgainDelay(response) {
+                try? await Task.sleep(for: .seconds(delay))
+                await render(hour: hour, text: text, digestId: digestId, model: model, askAgain: false)
+            }
         } catch {
             // The Bridge is down or has no clip: the Watch's hourly still taps with the text, the iPhone's (if any)
             // uses the default sound. Nothing to show here; the Digest screen already says when the Bridge is offline.
             PhoneResilience.shared.noteWriteFailure(error)  // unless the iPhone is out of space (spec 23.5)
         }
+    }
+
+    /// For the Lab: which voice the hours ahead will be heard in ("own 9, stock 2, system 1").
+    func voiceSummary(now: Date = Date(), hours: Int = 12) -> String {
+        let ahead = HourlySchedule.hoursAhead(after: now, count: hours, calendar: .current)
+        return HourlyVoiceLabel.summary(ahead.map { HourlyRuntime.voiceLabel(for: $0, in: clips) })
     }
 
     /// Books the iPhone's own hours (review B2) and removes those no longer wanted. Returns their hours.
@@ -252,7 +280,7 @@ final class HourlyClipRenderer: NSObject {
         mute = nil
         lastReport = nil
         digestConfirmedAt = nil
-        for key in [Self.reportKey, Self.clipsKey, Self.muteKey, Self.digestAtKey, Self.runsKey] {
+        for key in [Self.reportKey, Self.clipsKey, Self.muteKey, Self.digestAtKey, Self.runsKey, Self.newsIdKey, Self.newsAtKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
     }

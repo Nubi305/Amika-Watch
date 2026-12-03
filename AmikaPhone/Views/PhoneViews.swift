@@ -464,6 +464,11 @@ struct PhoneSettingsView: View {
                     Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
                     QuietHoursLink(model: model)
                     Toggle("Haptics only", isOn: $model.settings.hapticsOnly)
+                    // Wrist part 1: an hour with no new message that needs you.
+                    Picker("Hour with nothing new", selection: $model.settings.nothingNewHour) {
+                        ForEach(NothingNewHour.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("nothingNewHourPicker")
                 }
                 Section {
                     ArtPackRow()

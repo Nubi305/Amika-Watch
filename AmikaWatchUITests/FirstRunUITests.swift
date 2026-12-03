@@ -73,9 +73,18 @@ final class FirstRunUITests: XCTestCase {
         shot("demo")
         try audit(app, "demo")
         tap(app, "demoHear")
+        // Her line is a new List row under the button. A watchOS List builds rows lazily, so a row below the screen's
+        // edge may not be in the accessibility tree until it is scrolled to: look first, then turn the Crown.
         let line = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'This is Demo Mode'")).firstMatch
-        XCTAssertTrue(line.waitForExistence(timeout: 10), "her canned line")
+        var heard = line.waitForExistence(timeout: 5)
+        for _ in 0..<6 where !heard {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)
+            heard = line.waitForExistence(timeout: 2)
+        }
+        if !heard { shot("demo-no-line") }
+        XCTAssertTrue(heard, "her canned line")
         let sarah = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Sarah Lee'")).firstMatch
+        for _ in 0..<6 where !sarah.exists { XCUIDevice.shared.rotateDigitalCrown(delta: 0.5) }
         for _ in 0..<8 where !sarah.exists { app.swipeUp() }
         XCTAssertTrue(sarah.exists, "the mock digest")
         shot("demo-digest")

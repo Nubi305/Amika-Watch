@@ -360,6 +360,22 @@ public enum LiteText {
     /// Speech recognition is denied or not on this iPhone: say what's missing, not "I didn't catch that" (spec 16.10
     /// Mic denied row: the user enables it, or types).
     public static let speechOff = "Speech recognition is off for Amika - Allow it in Settings, or type instead"
+    // Which voice a reply made on this iPhone is heard in (docs/briefs/own-voice.md): Kokoro is a stock voice, not
+    // hers, and is never called "her voice"; her own voice needs the Mac.
+    public static let voiceRow = "Voice (Kokoro, stock)"
+    public static let voiceStoppedOnce = "The Kokoro voice stopped the app once, so the system voice is used"
+    public static let voiceFooter = "Replies made here are spoken in Kokoro, a stock voice, not her own (her own voice "
+        + "needs your Mac), or in the system voice when Kokoro is not downloaded or not ready in time."
+
+    /// "Stock voice (Kokoro)" / "System voice" / "Her own voice": the voice a reply was heard in.
+    public static func heard(_ label: HourlyVoiceLabel) -> String {
+        switch label {
+        case .amika: "Her own voice"
+        case .stock: "Stock voice (Kokoro)"
+        case .system: "System voice"
+        }
+    }
+
     /// The on-device model declined (Apple's guardrails). Still labelled lite.
     public static let refused = "I can't answer that one in lite mode. Ask me again when your Mac is awake."
 

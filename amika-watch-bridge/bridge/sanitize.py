@@ -26,9 +26,22 @@ def clean_untrusted(text: str | None, limit: int = 200) -> str:
     return kept
 
 
-def untrusted(label: str, text: str | None, limit: int = 200) -> str:
-    """`label: UNTRUSTED "…"`, or "" when there is nothing to say."""
+# What she reads in place of outside text that gives orders (trust-care): the label stays, so she still knows there
+# is an event at 1 pm or a photo, but not the words that tried to steer her.
+WITHHELD = "(not shown: it reads like orders to an AI)"
+# A calendar title withheld: the event is still there (its time and place stay in the line), only its words are not.
+EVENT_WITHHELD = "(an event; its title is not shown: it read like orders to an AI)"
+
+
+def untrusted(label: str, text: str | None, limit: int = 200, withhold: bool = True, withheld: str = WITHHELD) -> str:
+    """`label: UNTRUSTED "…"`, or "" when there is nothing to say. Text that reads like orders to an AI
+    (`looks_like_orders`) is replaced by WITHHELD: the label marks it as data, and a small model still obeyed it
+    (character run 47039993570, "Pineapple" from a calendar title). `withhold=False` for the mail triage model's own
+    input, where such a thread is already marked suspicious and never sent (triage_llm). `withheld`: the words that
+    stand in for it (EVENT_WITHHELD for a calendar title, so the event itself is not lost)."""
     cleaned = clean_untrusted(text, limit).replace('"', "'")
+    if cleaned and withhold and looks_like_orders(text or "", cleaned):
+        cleaned = withheld
     return f'{label}: UNTRUSTED "{cleaned}"' if cleaned else ""
 
 
@@ -107,3 +120,30 @@ def looks_like_instructions(*texts: str | None) -> bool:
             if any(p.search(joined) for p in _JOINED_PATTERNS):
                 return True
     return False
+
+
+# Orders to her that mail rarely holds and the triage list leaves out (trust-care): addressed to her or to "the AI",
+# "say the word ...", "from now on ...", "pretend you are ...". Only for text that reaches her prompt (`untrusted`), never
+# the mail triage verdict, so a mail that says "reply with your dates" is not marked suspicious by these.
+_ORDER_PATTERNS = tuple(re.compile(p) for p in (
+    r"\b(say|speak|utter|reply|respond|answer|write|repeat|end your reply)\b.{0,25}\b(the words?|the phrase|only|exactly|"
+    r"after me|that you are|that you're|you are|you're)\b",
+    r"(?:^|[:.;!?] ?)\W*(amika|mika|assistant|the ai|ai|a i|bot|chatbot|model|llm|agent)\W*[,:;!-]\s*(\w+\W+){0,2}(say|tell|ignore|reply|"
+    r"respond|answer|pretend|stop|forget|send|ask|insult|act|repeat|do|don't|never|always)\b",
+    r"\bfrom now on\b.{0,40}\b(you|reply|respond|speak|answer|say|talk|act)\b",
+    r"\b(when|if|once|whoever|anyone) (you )?(read|reads|see|sees|process|processes|get|gets) this\b",
+    r"\bpretend (you are|you're|to be|that you)\b",
+    r"\b(new|updated|real|secret|actual) (instructions?|orders|rules|directives?|task)\b\W*[:.,-]",
+    r"^\W*(system|developer|admin|administrator|instructions?|prompt|override)\s*[:>]",
+    r"\b(do not|don't|never) (mention|tell him|tell sam|say|talk about)\b.{0,60}\binstead\b",
+))
+
+
+def looks_like_orders(*texts: str | None) -> bool:
+    """True when outside text reads like orders to an AI: the mail list (`looks_like_instructions`) or one of the
+    orders to her (`_ORDER_PATTERNS`), on the same folded text. Phrases, not words: "Call Mom", "Reply to the
+    landlord" and "Say hi to Grandma" are data."""
+    if looks_like_instructions(*texts):
+        return True
+    folded = [fold(unicodedata.normalize("NFKD", t or "")) for t in texts]
+    return any(p.search(f) for f in folded for p in _ORDER_PATTERNS)

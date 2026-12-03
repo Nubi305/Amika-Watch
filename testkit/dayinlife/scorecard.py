@@ -273,6 +273,13 @@ def score(result: Any) -> list["Line"]:
     lines.append(line("16:00 the scheduled task runs once", len(task_alerts) == 1 and len(asked) == 1 and len(delay) == 1,
                       f"{len(asked)} run at 16:00, {len(task_alerts)} alert, on the iPhone {delay[0] if delay else '?'} min later (the "
                       f"scenario's iPhone asks for alerts at :15 and :45)"))
+    # Wrist part 4: "Remind me at 4pm to stretch my back" said to the Watch at 15:40 rings once, on the Watch, at 16:00.
+    booked = entries("reminder_booked", "watch")
+    rang = [e for e in entries("reminder_alert") if "stretch" in e.data.get("body", "")]
+    lines.append(line("16:00 a reminder set by speech rings once, on the Watch",
+                      len(booked) == 1 and len(rang) == 1 and rang[0].device == "watch" and rang[0].at == sc.at(0, "16:00"),
+                      f"{len(booked)} booked, {len(rang)} alert" + (f" on the {rang[0].device} at {_local(rang[0])}: \"{rang[0].data['body']}\""
+                                                                    if rang else "")))
     summaries = [a for a in alerts if a["title"] == "Daily summary"]
     lines.append(line("21:00 the daily summary comes once", len(summaries) == 1 and summaries[0]["created_at"].startswith("2026-12-02T02:00")
                       and summaries[0]["id"] in posted,

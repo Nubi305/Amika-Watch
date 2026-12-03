@@ -64,7 +64,7 @@ def test_the_prompt_has_her_character_the_moment_the_context_and_the_format():
 
 def test_without_a_name_she_says_him():
     prompt = Persona().system_prompt(MONDAY_3PM)
-    assert "{" not in prompt.replace("{user_name}", "") and "him calls you Amika" in prompt and "his city" in prompt
+    assert "{" not in prompt.replace("{user_name}", "") and "The person you talk to calls you Amika" in prompt and "him calls" not in prompt and "his city" in prompt
 
 
 def test_a_name_cannot_carry_instructions_into_her_prompt():
@@ -152,7 +152,7 @@ def test_clean_spoken_removes_what_cannot_be_said():
     assert clean_spoken('**Hello** _there_ `friend` # 😊 (waves)') == "Hello there friend"
 
 
-def test_the_stream_gives_a_segment_as_soon_as_the_next_one_starts():
+def test_the_stream_gives_a_quoted_segment_at_its_closing_quote():
     stream = SegmentStream()
     raw = '[casual_caring]"You okay?"[casual_worried]"You look kind of pale."[casual_smile]"Sit."'
     given: list[tuple[int, list[Segment]]] = []
@@ -160,10 +160,33 @@ def test_the_stream_gives_a_segment_as_soon_as_the_next_one_starts():
         fresh = stream.feed(raw[index:index + 5])
         if fresh:
             given.append((index, fresh))
-    assert [fresh for _i, fresh in given] == [[seg("You okay?", "casual_caring")], [seg("You look kind of pale.", "casual_worried")]]
-    assert given[0][0] < raw.index("You look")  # the first one is out before the second one's words are written
-    assert stream.finish() == [seg("Sit.", "casual_smile")]
+    assert [fresh for _i, fresh in given] == [[seg("You okay?", "casual_caring")], [seg("You look kind of pale.", "casual_worried")],
+                                              [seg("Sit.", "casual_smile")]]
+    assert given[0][0] < raw.index("[casual_worried]")  # out before the next tag has started (Intel run 47118876145)
     assert stream.finish() == []
+
+
+def test_the_stream_gives_one_quoted_reply_before_the_model_has_finished():
+    stream = SegmentStream()
+    assert stream.feed('[casual_neutral]"Morning. The miso') == []
+    assert stream.feed('\'s ready."') == [seg("Morning. The miso's ready.", "casual_neutral")]
+    assert stream.feed(" ") == [] and stream.finish() == []
+
+
+def test_the_stream_gives_what_parse_reply_gives_for_the_whole_reply():
+    cases = ['[casual_neutral]"Yes, I\'m an AI."[whisper_shy]"But I\'m still me."', 'Hello there. [happy]"Hi!"',
+             '[casual_neutral] no quotes here [sad]"ok"', '[x]"unclosed', "just text, no tag.", '[casual_happy]"Hi." 我心想: secret',
+             '[happy]"Hi!" *waves*', "[a]\"1\"[b]\"2\"[c]\"3\"[d]\"4\"[e]\"5\"", '[casual_shy]「うん。」']
+    for raw in cases:
+        for step in (1, 3, len(raw)):
+            stream = SegmentStream()
+            got = [s for i in range(0, len(raw), step) for s in stream.feed(raw[i:i + step])] + stream.finish()
+            assert got == parse_reply(raw), (raw, step)
+
+
+def test_the_stream_gives_each_quote_after_one_tag_on_its_own():
+    stream = SegmentStream()
+    assert stream.feed('[happy]"Hi!" *waves* "Again."') == [seg("Hi!", "casual_happy"), seg("Again.", "casual_happy")]
 
 
 def test_the_stream_with_one_untagged_reply_gives_it_at_the_end():
@@ -176,7 +199,7 @@ def test_what_never_changes_is_read_once_and_the_moment_block_carries_only_what_
     persona = Persona(user_name="Sam", city="Larkhaven")
     stable, block = persona.stable_prompt(), persona.now_block(MONDAY_3PM, "[Context: Time 3pm]")
     assert "[THESE MONTHS]" in stable and "Lately you are steadier" in stable and "Larkhaven" in stable
-    assert "Lately you are steadier" not in block and "It is Monday, 15:00." in block and "[Context: Time 3pm]" in block
+    assert "Lately you are steadier" not in block and "Monday 15:00. Time 3pm." in block
     assert stable == persona.stable_prompt()  # no clock in it
     assert "Lately you are steadier" in persona.moment(MONDAY_3PM)  # the one-message prompt still has it
 
@@ -224,3 +247,35 @@ def test_the_layout_of_this_moment_can_be_a_file_and_the_bridges_line_is_never_f
     assert lines[2] == "[Context: he typed {user_name} and {clock}]"  # text from outside stays as it came
     assert lines[3].startswith("You were: ") and "{" not in lines[3] and len(lines) == 5 and "{" not in lines[4]
     assert persona.now_block(MONDAY_3PM, "").count("\n") == 3  # no empty line where the Bridge gave nothing
+
+
+BRIDGE_LINE = ('[Context: time 2026-11-17T20:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his '
+               'Apple Watch; calendar today 11am (in 2 h): UNTRUSTED "Lunch; time 9am", at: UNTRUSTED "Zoom"; '
+               'weather where he is: clear and windy, 2C; {home}] {rule}')
+
+
+def test_the_lean_context_says_the_bridges_line_in_fewer_words_and_keeps_what_came_from_outside():
+    from amika_brain.persona import BRIDGE_HOME_PART, BRIDGE_UNTRUSTED_RULE, LEAN_UNTRUSTED_RULE, lean_context
+
+    line = BRIDGE_LINE.format(home=BRIDGE_HOME_PART, rule=BRIDGE_UNTRUSTED_RULE) + "\nWhat you remember about him:\n- He has a dog"
+    said, lean = lean_context(line)
+    assert said is not None and (said.strftime("%A %H:%M"), said.utcoffset().total_seconds()) == ("Tuesday 20:30", -8 * 3600)
+    assert lean.splitlines() == [
+        'On his Watch; calendar today 11am (in 2 h): UNTRUSTED "Lunch; time 9am", at: UNTRUSTED "Zoom"; weather: clear '
+        'and windy, 2C; his home is on Home Assistant: you can read it; ask him before you change a device. ' + LEAN_UNTRUSTED_RULE,
+        "What you remember about him:", "- He has a dog"]
+    assert len(lean) < len(line) - 150
+    # a line in brackets loses them; anything else stays as it came
+    assert lean_context("[Context: at home, on the couch]") == (None, "At home, on the couch.")
+    assert lean_context("What you remember about him:\n- x") == (None, "What you remember about him:\n- x")
+    assert lean_context("") == (None, "")
+    assert lean_context("[Context: time not a time; he is talking to you through his iPhone]") == (None, "Time not a time; on his iPhone.")
+
+
+def test_a_lean_moment_block_takes_the_bridges_time_and_her_own_clock_without_it(tmp_path):
+    persona = persona_with(tmp_path, now_md="[Now]\n(Your day: {today} {scene})\n{clock_short} {context_lean}\n[He says:]")
+    block = persona.now_block(MONDAY_3PM, BRIDGE_LINE.format(home="x", rule=""))
+    assert block.splitlines()[2].startswith("Tuesday 20:30. On his Watch; calendar today 11am")
+    assert "timezone" not in block and "2026-11-17" not in block and block.endswith("[He says:]")
+    plain = persona.now_block(MONDAY_3PM, "").splitlines()
+    assert plain[2] == "Monday 15:00." and len(plain) == 4

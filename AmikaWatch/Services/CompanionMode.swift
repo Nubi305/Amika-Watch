@@ -120,7 +120,8 @@ final class HourVoice: NSObject {
             onOwnVoice?(now + player.duration)
             if player.play() {
                 // play() returned: the audio is queued. The output latency after this is not measured.
-                record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: Date().timeIntervalSince1970, route: route))
+                record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: Date().timeIntervalSince1970, route: route,
+                                         voice: HourlyVoiceLabel(clipVoice: clip.voice)))
                 return true
             }
             self.player = nil
@@ -226,8 +227,9 @@ final class HourVoice: NSObject {
 
     /// An hour spoken by another path of this app (the hourly arriving with the app open, HourlyScheduler): it has
     /// its line in the Lab too (review N8).
-    func recordSpoken(hour: Date, route: VoiceRoute, audioStart: Date = Date()) {
-        record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: audioStart.timeIntervalSince1970, route: route))
+    func recordSpoken(hour: Date, route: VoiceRoute, audioStart: Date = Date(), voice: HourlyVoiceLabel? = nil) {
+        record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: audioStart.timeIntervalSince1970, route: route,
+                                 voice: voice))
     }
 
     private func record(_ sample: VoiceAtHourSample) {
@@ -269,7 +271,8 @@ extension HourVoice: AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
         Task { @MainActor in
             guard let pending = self.pendingSpeech else { return }
             self.pendingSpeech = nil
-            self.record(VoiceAtHourSample(hour: pending.hour.timeIntervalSince1970, audioStart: now, route: pending.route))
+            self.record(VoiceAtHourSample(hour: pending.hour.timeIntervalSince1970, audioStart: now, route: pending.route,
+                                          voice: .system))
         }
     }
 }
@@ -393,6 +396,17 @@ final class CompanionMode: NSObject {
             state = .stopped(.healthDenied)
         }
         updateNextRoute()
+    }
+
+    /// Wrist part 3 (opt-in): the first time the app comes to the front after quiet hours, start as if Start were
+    /// tapped (AmikaCore CompanionAutoStart: once a morning, never against a guard). Called when the app is active.
+    func autoStartIfDue(now: Date = Date()) {
+        guard !uiTestMode else { return }
+        let last = UserDefaults.standard.object(forKey: CompanionAutoStart.lastKey) as? Date
+        guard CompanionAutoStart.shouldStart(now: now, calendar: .current, settings: settings, canStart: canStart,
+                                             lastAutoStart: last) else { return }
+        UserDefaults.standard.set(now, forKey: CompanionAutoStart.lastKey)  // once, even if the start then fails
+        Task { await start() }
     }
 
     func stopTapped() {
@@ -549,6 +563,7 @@ extension WatchViewModel {
     func voiceRoutesRefresh() {
         HourVoice.shared.audit()  // "when the app next runs": the hours it slept through
         CompanionMode.shared.refresh()
+        CompanionMode.shared.autoStartIfDue()  // wrist part 3: the opt-in morning start
         SmartAlarmChain.shared.recheck()  // an armed hour that no longer speaks is disarmed (review B3)
         SmartAlarmChain.shared.armIfPossible()
     }
@@ -556,6 +571,7 @@ extension WatchViewModel {
     /// Delete All: her line stops, Companion Mode ends, the armed alarm is cancelled, and their records go.
     func wipeVoiceRoutes() {
         CompanionMode.shared.stopTapped()
+        UserDefaults.standard.removeObject(forKey: CompanionAutoStart.lastKey)
         SmartAlarmChain.shared.wipe()
         HourVoice.shared.wipe()
     }

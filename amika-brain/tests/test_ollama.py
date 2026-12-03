@@ -66,7 +66,7 @@ def test_the_request_is_native_chat_with_context_window_and_keep_alive(fake_olla
     system, last = messages[0]["content"], messages[3]["content"]
     assert "Sakurai Mika" in system and '[register_emotion]"one or two short spoken sentences"' in system
     assert messages[2]["content"] == '[casual_smile]"Sam. Got it."'
-    assert last.endswith("\n\nWhat's my name?") and "[Context: Time 3pm]" in last and "It is Monday, 15:00." in last
+    assert last.endswith("\n\nWhat's my name?") and "\nMonday 15:00. Time 3pm.\n" in last
 
 
 def test_what_never_changes_comes_first_so_a_cpu_reads_it_once(fake_ollama):
@@ -149,12 +149,9 @@ def test_facts_are_asked_in_json_mode(fake_ollama):
     facts = mind_for(fake_ollama).facts("Max and I visited my sister Ana in Tampa.", "Did Max behave?", threading.Event())
     assert facts == ["He has a dog called Max.", "His sister Ana lives in Tampa."]
     body = fake_ollama.chats[-1]
-    stable = mind_for(fake_ollama)._stable()
-    assert body["format"] == "json" and body["options"]["temperature"] == 0.0 and len(body["messages"]) == len(stable) + 1
-    # her persona comes first only so Ollama's slot keeps it (D-72); the extraction itself is its own user message,
-    # in JSON mode at temperature 0, not a turn in her voice
-    assert body["messages"][:-1] == stable and body["messages"][-1]["role"] == "user"
-    assert "Sakurai" not in body["messages"][-1]["content"] and "Answer with JSON only" in body["messages"][-1]["content"]
+    # its own user message, in JSON mode at temperature 0, without her persona: not a turn in her voice
+    assert body["format"] == "json" and body["options"]["temperature"] == 0.0 and [m["role"] for m in body["messages"]] == ["user"]
+    assert "Sakurai" not in body["messages"][0]["content"] and "Answer with JSON only" in body["messages"][0]["content"]
     fake_ollama.facts = lambda body: "not a list"
     assert mind_for(fake_ollama).facts("x", "y", threading.Event()) == []
 
@@ -294,6 +291,44 @@ def test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the
         thread.join(5)
 
 
+class _TalkAsTheWaitRunsOut(threading.Event):
+    """A nudge that a Talk sets just as keep_warm's wait for it runs out (the wait returns False, the flag is set)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.armed = False
+
+    def wait(self, timeout=None):
+        if self.armed:
+            self.armed = False
+            super().wait(timeout)
+            self.set()
+            return False
+        return super().wait(timeout)
+
+
+def test_a_talk_that_comes_as_the_wait_runs_out_still_starts_the_warm_up(fake_ollama):
+    """Intel run 47050625025: the nudge was cleared at the top of keep_warm's loop, so a Talk that set it just after
+    the wait ran out was lost and she stayed cold. Here that moment is made to happen every time."""
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), keep_alive="1m")
+    mind.nudge = _TalkAsTheWaitRunsOut()
+    said: list[str] = []
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,),
+                              kwargs={"retry_s": 0.05, "watch_s": 0.05, "slow_s": -1.0, "log": said.append}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.state == "ready")
+        mind.last_used = time.monotonic() - 120
+        fake_ollama.forgot = True
+        assert _until(lambda: mind.state == "waiting")
+        mind.nudge.armed = True                                # the next wait runs out, with the Talk's nudge set
+        assert _until(lambda: mind.state == "ready", seconds=2.0) and len(fake_ollama.warms) == 2
+    finally:
+        stop.set()
+        thread.join(5)
+
+
 def test_state_reads_warming_with_seconds_while_the_persona_is_read(fake_ollama):
     fake_ollama.warm_s = 0.6
     mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona())
@@ -391,22 +426,23 @@ def test_a_second_warm_up_does_not_start_while_one_is_running(fake_ollama):
         fake_ollama.warm_s = 0.0
 
 
-def test_her_idle_fact_finding_starts_with_her_persona_as_every_talk_does(fake_ollama):
-    """With Ollama's one slot (D-72) a call between Talks takes the slot; one that starts with her persona leaves it
-    there, so the next Talk reads only what is new (art-proof run 47033987450: 1870 tokens read again otherwise)."""
+def test_her_idle_fact_finding_is_asked_without_her_persona(fake_ollama):
+    """Intel run 47055945729: a fact-finding call that began with her persona made llama-server reuse her slot in place
+    and write over the conversation, so her next Talk read it again (first word 7.4 to 13.5 s, against 6.6 to 7.6 s
+    without), and it found "facts" in her persona. Without it, her Talk's slot is kept in the prompt cache."""
     mind = mind_for(fake_ollama)
     stop = threading.Event()
+    assert mind.learn_with_persona is False
+    mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
+    learn = fake_ollama.chats[-1]
+    assert learn.get("format") == "json" and [m["role"] for m in learn["messages"]] == ["user"]
+    assert "Sakurai" not in learn["messages"][0]["content"]
+    mind.learn_with_persona = True  # measured only (tools/slot_check.py): the same beginning as a Talk
     "".join(mind.stream([], "My dog is called Max.", "[Context: at home]", stop))
     mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
     talk, learn = fake_ollama.chats[-2], fake_ollama.chats[-1]
     stable = mind._stable()
-    assert len(stable) > 1  # her character and the persona's example exchanges
-    assert learn.get("format") == "json" and learn["messages"][:len(stable)] == talk["messages"][:len(stable)] == stable
-    assert len(learn["messages"]) == len(stable) + 1 and learn["messages"][-1]["role"] == "user"
-    assert {k: learn["options"][k] for k in ("num_ctx",)} == {k: talk["options"][k] for k in ("num_ctx",)}
-    mind.learn_with_persona = False  # the measuring tool's "before"
-    mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
-    assert [m["role"] for m in fake_ollama.chats[-1]["messages"]] == ["user"]
+    assert learn["messages"][:len(stable)] == talk["messages"][:len(stable)] == stable and len(learn["messages"]) == len(stable) + 1
 
 
 def test_her_personas_examples_and_sampling_go_into_her_replies_only(fake_ollama, tmp_path):
@@ -430,3 +466,30 @@ def test_her_personas_examples_and_sampling_go_into_her_replies_only(fake_ollama
     assert [m["content"] for m in warm["messages"][:3]] == [m["content"] for m in body["messages"][:3]]  # the same beginning: read once
     facts = mind.body([{"role": "user", "content": "x"}], num_predict=200, json_format=True)  # what facts() sends
     assert facts["options"]["temperature"] == 0.0 and facts["options"]["num_predict"] == 200 and "top_p" not in facts["options"]
+
+
+def test_the_learn_call_knows_today_and_asks_for_short_sentences(fake_ollama):
+    from datetime import datetime
+
+    fake_ollama.facts = lambda body: ["His interview is on 2026-10-23.", {"text": "an item"}, 5, "He has a dog called Max."]
+    mind = mind_for(fake_ollama)
+    mind.clock = lambda: datetime(2026, 10, 21, 19, 30)
+    found = mind.facts("My interview is on Friday.", "You'll be fine.", threading.Event())
+    assert found == ["His interview is on 2026-10-23.", "He has a dog called Max."]
+    body = fake_ollama.chats[-1]
+    prompt = body["messages"][0]["content"]
+    assert prompt.startswith("Today is Wednesday 2026-10-21.") and "YYYY-MM-DD" in prompt and '"corrects"' not in prompt
+    assert body["options"]["num_predict"] == 200 and [m["role"] for m in body["messages"]] == ["user"]  # D-074
+
+
+def test_embeddings_come_from_this_macs_ollama(monkeypatch):
+    from amika_brain.ollama import MindError, Ollama
+
+    sent = []
+    ollama = Ollama("http://127.0.0.1:11434")
+    monkeypatch.setattr(ollama, "_json", lambda method, path, body=None, timeout_s=None: sent.append((method, path, body))
+                        or {"embeddings": [[0.1, 0.2], [0.3, 0.4]]})
+    assert ollama.embed("all-minilm", ["a", "b"]) == [[0.1, 0.2], [0.3, 0.4]]
+    assert sent == [("POST", "/api/embed", {"model": "all-minilm", "input": ["a", "b"], "keep_alive": "30m"})]
+    with pytest.raises(MindError):
+        ollama.embed("all-minilm", ["only one asked, two given? no: three"] * 3)
