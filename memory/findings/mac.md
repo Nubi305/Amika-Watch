@@ -66,6 +66,8 @@ Run 46999575919 (green, 00:00 to 00:40Z) on macos-15-intel, i7-8700B, 4 logical 
 Stage 2 of run 47012074203 (06055dc): 60.8 s from her ready message to her first words. mac-brain's Intel runner took 7.6 to 10.1 s for the same kind of turn. Cause not found yet. Unchecked guess: the Mac runner has about 7 GB, so her brain picks the 8 GB tier (learn=True, idle fact-finding, Kokoro and whisper loaded), which may unload the model between Talks. Run 47020459526 (0cbb94d) is the measurement.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["claude-code"]} -->
+
 ## F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
 Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered HTTP 400 with `time: missing unit in duration "-1"` on every load (Intel run 47005251901). Her brain stayed in 'waiting' and the slot check could not start. Worked instead: wire_keep_alive in amika-brain/amika_brain/ollama.py sends a plain number of seconds as a JSON number (-1 as -1). Not measured on a Mac.
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["claude-code","person"]} -->
