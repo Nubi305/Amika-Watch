@@ -6,8 +6,12 @@ import json
 from amika_evals.character import harness, recall_check
 
 
-def test_the_file_is_half_unheld_and_half_held_in_other_words_and_no_tune_set_uses_it():
-    cases = json.loads(recall_check.CASES.read_text(encoding="utf-8"))
+import pytest
+
+
+@pytest.mark.parametrize("path", [recall_check.CASES, recall_check.CASES.with_name("recall-heldout-2.json")])
+def test_the_file_is_half_unheld_and_half_held_in_other_words_and_no_tune_set_uses_it(path):
+    cases = json.loads(path.read_text(encoding="utf-8"))
     assert len(cases) >= 24 and len({c["id"] for c in cases}) == len(cases)
     assert sum(c["held"] for c in cases) == sum(not c["held"] for c in cases)
     for case in cases:
