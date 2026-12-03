@@ -89,3 +89,20 @@ Finding: after merging the lead, pytest collection failed with "ModuleNotFoundEr
 **Retired 2026-12-03:** merged into F-tests-01
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L384 tool","a6386375:L387 tool","a6386375:L983 tool","a6386375:L986 tool"],"by":["claude-code"]} -->
+
+## D-039 Home: her stage keeps room around her face for the motion head turn
+Decision: on Home, the stage keeps a padding around her face (glow and room for the motion piece's head turn, about 2 degrees around a neck pivot), so her whole face, eyes to chin, fits on the first screen on every Watch size from 40 mm to Ultra, with the time still readable (smaller, or beside her). A UI test checks her face's frame lies inside the screen on 40 mm and Ultra.
+Why: the lead's request on the smallest Watch: her face was cut off below Home's first screen; the motion session (claude/v15-motion) adds head movement around a neck pivot.
+
+**Removed 2026-12-03:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2064 tool","a6386375:L2067 agent","a6386375:L2105 agent"],"by":["claude-code"]} -->
+
+## D-040 Watch Home time is 28 pt beside the date, not 48 pt above her face
+Decision: Home's time drops from the 48 pt `watchTime` token to a new 28 pt `watchHomeTime` token, one line beside the date above her face.
+Why: the code comment says 48 pt pushed her chin off the 40 mm Watch's first screen (art-proof run 46999081091), and the system clock already shows in the corner.
+Rejected: not stated.
+
+**Removed 2026-12-03:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2111 agent"],"by":["claude-code"]} -->

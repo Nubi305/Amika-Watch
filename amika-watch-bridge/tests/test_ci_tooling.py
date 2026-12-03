@@ -9,7 +9,8 @@ INSTALL = (ROOT / ".github" / "scripts" / "install_xcodegen.sh").read_text()
 
 def test_no_unpinned_xcodegen_install():
     assert "brew install xcodegen" not in CI
-    assert CI.count(".github/scripts/install_xcodegen.sh") == 2  # the apple job and the wc-pair job
+    # the iPhone and Watch jobs (split from the apple job in 191720ca) and the wc-pair job
+    assert CI.count(".github/scripts/install_xcodegen.sh") == 3
 
 
 def test_the_install_script_pins_a_version_and_checks_its_hash():
