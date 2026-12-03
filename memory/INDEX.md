@@ -9,6 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
+- F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md (finding, tools, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-merge-04 Merging the lead into claude/v15-design conflicts on the memory/ notes files (finding, merge, 2026-12-03)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, safety, 2026-12-03)
@@ -23,6 +24,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes (finding, ci, 2026-12-03)
 - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line (finding, ci, 2026-12-03)
 - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files (finding, ci, 2026-12-03)
+- F-build-03 AmikaCore full swift test on this Linux PC (finding, build, 2026-12-03)
+- F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name (finding, build, 2026-12-03)
 
 ## Every entry
 
@@ -36,6 +39,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
 - `decisions.md`: 35 decisions
+- `decisions.md`: 33 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -74,6 +78,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/a11y.md`: 1 finding
   - F-a11y-01 iPhone audit flags Dynamic Type on Home, Camera and Settings; cause not found
 - `findings/apple-platform.md`: 3 findings
+  - D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
+- `findings/apple-platform.md`: 2 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -116,10 +122,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-setup-03 Sandbox cannot reach the Ollama registry
-- `findings/tools.md`: 3 findings
+- `findings/tools.md`: 4 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
+  - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
 - `findings/voice.md`: 7 findings
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
