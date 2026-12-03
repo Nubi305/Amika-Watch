@@ -7,7 +7,7 @@ type: findings
 ## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: four found by 2026-12-03; three now have a Linux check
 Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) Shared/AmikaFace.swift: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) AmikaWatch/Services/WatchResilience.swift: self?. after guard let self (lint_unwrapped_self.py); (3) AmikaPhoneUITests/OnboardingUITests.swift: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py). (4) AmikaPhoneUITests/FirstEveningUITests.swift:59 (the lead's file, run 47031433364): `map(\.label)` on allElementsBoundByIndex failed with 'cannot form key path to main actor-isolated property 'label''; the lead fixed it (72e6e27) with `map { $0.label }`. No Linux check for (4) yet. The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["351b4f2f:L623 tool","351b4f2f:L630 tool","351b4f2f:L664 agent","351b4f2f:L678 tool"],"missed":["2026-12-02 known_failure"],"by":["agent","person","claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["351b4f2f:L623 tool","351b4f2f:L630 tool","351b4f2f:L664 agent","351b4f2f:L678 tool"],"missed":["2026-12-03 known_failure","2026-12-02 known_failure"],"by":["agent","person","claude-code"]} -->
 
 ## F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
 On run 46951518192 (head 0d88981) the bridge job failed tests/test_moments.py::test_the_log_holds_no_text_and_no_health with AssertionError: 433. The test passed 3 of 3 local runs. The agent's guess: a chance match on the string 433 in a log line; not diagnosed. `gh api -X POST repos/nubi305/amika-watch/actions/runs/46951518192/rerun-failed-jobs` returned 403 with "This workflow is already running"; the run was later cancelled.
@@ -49,9 +49,7 @@ The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.y
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
 ## F-ci-12 A push cancels the dispatched CI run on the same branch
-ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: true (.github/workflows/ci.yml lines 12-14, checked 2026-12-03). A push to a branch cancels the run still going there, including a run started by workflow_dispatch: pushing cc73250 cancelled dispatched run 47005966724 before its apple job began (it ended cancelled). Dispatch again after the last push, and wait for that run.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
+ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: true (.github/workflows/ci.yml lines 12-14, checked 2026-12-03). A push to a branch cancels the run still going there, including a run started by workflow_dispatch: pushing cc73250 cancelled dispatched run 47005966724 before its apple job began (it ended cancelled). Also: pushing af08741 cancelled dispatched run 47021615176 before its apple job ran any test; dispatching run 47036494407 right after pushing 54ebe5e ended cancelled; 260bb41 pushed while dispatched run 47039803356 was queued also ended cancelled. A push that only changes memory/ (paths-ignore) started no CI run and did not cancel the queued run 47040633621. Dispatch again after the last push, and hold pushes that change app code until that run's apple job ends.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L139 tool","351b4f2f:L149 agent","351b4f2f:L831 tool","351b4f2f:L865 agent","351b4f2f:L868 agent"],"missed":["2026-12-03 misled"],"by":["claude-code","person"]} -->
 
@@ -120,11 +118,6 @@ Lead run 47019368397 (apple job, 20 failed) had OnboardingUITests failures not i
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L492 tool","351b4f2f:L495 tool","351b4f2f:L544 agent","351b4f2f:L595 agent"]} -->
 
-## F-ci-25 A push to a branch cancels its pending dispatched CI run
-Pushing af08741 to claude/v15-phone-ui-green cancelled the earlier dispatched run 47021615176 (on 522110e) before its apple job ran any test: that job was cancelled, not measured. The new run is 47031433364, dispatched after the push. A dispatched run still queued on a branch is replaced by the next push to it that starts CI, so hold pushes that change app code until that run's apple job ends. A push that only changes memory/ (paths-ignore) started no CI run and did not cancel the queued run 47040633621 (L768-L769). Repeated: dispatching run 47036494407 right after pushing 54ebe5e ended cancelled; 260bb41 pushed while the lead's dispatched run 47039803356 (on 9ac9f9e) was queued also ended cancelled (F-ci-18).
-
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent","351b4f2f:L768 agent","351b4f2f:L769 tool","351b4f2f:L772 agent"]} -->
-
 ## F-ci-26 Lead run 47031428070: the apple job's failures before the af08741 fixes
 Read from the lead's message and its log (run 47031428070, apple job, on the lead's branch without the af08741 fixes): LiteChat testSettingsOffersHerVoiceAndBargeIn failed at LiteUITests.swift:37 'a fresh install offers the download', because the voice download and barge-in rows sit below the liteVoiceStatus row and exist only after scrolling. PairingUITests.swift:68 testSettingsPairBridgeOpensTheScanner failed 'Contrast nearly passed' with no element named. AUDIT-DARK on Chat: UISearchBarTextField 'Contrast nearly passed'. Digest 'NEEDS REPLY' text clipped (dark). Settings: an unlabeled zero-frame node 'Contrast failed' (dark). AUDIT-DT-SCALE: Amika and Chat 0.0 at both sizes; Settings, Lab and Pair 0.0 at accessibilityXXXL. The 260bb41 LiteUITests scroll is not measured until run 47040633621 ends.
 
@@ -134,3 +127,8 @@ Read from the lead's message and its log (run 47031428070, apple job, on the lea
 Run 47040633621 (apple job): DeleteAllUITests.swift:53, testABusyAmikaOffersDeleteAnywayWithAWarning failed with `Failed to tap "Continue" Button: Targeted element Button, {{89.0, 819.0}, {224.0, 21.0}}, label: 'Continue' is no longer valid after interruption handling.` Fix in 73bbcf6: tap the field instead, so XCTest dismisses the tip. Not measured until run 47058656717 ends.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L837 tool","351b4f2f:L1029 agent","351b4f2f:L1033 agent"]} -->
+
+## F-ci-28 check_all.sh fails `app files parse` when the lead's branch has Swift files this branch lacks
+The step `app files parse` in .github/scripts/check_all.sh runs swiftc -parse on every Swift file that differs from origin/claude/epic-brown-wgr4lg outside AmikaCore/. A missing file makes it exit 1 with `FAILED: app files parse`, even though every file present parses. On claude/v15-phone-ui-green the lead's Mac and presence files were absent (AmikaMac/*, AmikaMacUITests/*, Shared/PresencePlayer.swift and others). Fix: merge origin/claude/epic-brown-wgr4lg into the branch (merge 8b367b9); then check_all.sh exited 0.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1158 tool","351b4f2f:L1166 tool","351b4f2f:L1173 tool","351b4f2f:L1175 agent","351b4f2f:L1183 agent","351b4f2f:L1185 tool"],"by":["claude-code"]} -->

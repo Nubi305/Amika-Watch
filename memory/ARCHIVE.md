@@ -406,3 +406,36 @@ Dispatching run 47036494407 right after pushing 54ebe5e ended cancelled: the pus
 **Retired 2026-12-03:** merged into F-ci-16
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L648 agent","351b4f2f:L693 tool","351b4f2f:L701 agent","351b4f2f:L729 tool"],"by":["claude-code"]} -->
+
+## D-062 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
+Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the n
+
+**Retired 2026-12-03:** merged into D-064 (identical decision text; D-064 also carries the cost figures)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-art-06 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
+On real art (long hair over bare shoulders), 4 hair bands with a fill under them showed a jagged dark line along the shoulder at +-1.8 and +-3 degrees: the fill does not redraw the shoulder's outline. A head mask fading out over about 110 px above its cut, without bands, looked cleaner, and the lead uses that. Now the body keeps the picture under the bands (where solid), so a band moves over a copy of itself; on the stand-in the band drifts off its copy by up to 11.6 px at 1.8 degrees (34 px at 5), phone 1024 px, and no outline shows. Bands are off by default (--hair-bands N is needed with --hair-mask) and the tool says to check them on the art.
+Why: The lead's run on the real art with 49da45b
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+**Retired 2026-12-03:** merged into F-art-03 (same finding, same body)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
+
+## F-art-07 A real soft matte tops out at alpha 254: solid means >= 250
+art/alive.py counted only alpha 255 as solid, so on a real matte (max 254) no patch lay on the solid head and every one was dropped silently. Now: solidify() makes alpha >= 250 inside the picture 255 before cutting (reported as solidified_levels, at most 5; rest_error is measured against the base so made solid); recut_patch reports dropped_share and lost_states; the group command exits 1 when eyes.closed or mouth.a is dropped whole or any patch loses more than 2% (DROP_LIMIT). Tested on stand-in art capped at 254 (art/test_groups.py).
+Why: The lead's run on the private pack: every patch was dropped and art/alive.py group still exited 0
+
+**Retired 2026-12-03:** merged into F-art-05 (same finding; F-art-05 has the fuller account)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-ci-25 A push to a branch cancels its pending dispatched CI run
+Pushing af08741 to claude/v15-phone-ui-green cancelled the earlier dispatched run 47021615176 (on 522110e) before its apple job ran any test: that job was cancelled, not measured. The new run is 47031433364, dispatched after the push. A dispatched run still queued on a branch is replaced by the next push to it that starts CI, so hold pushes that change app code until that run's apple job ends. A push that only changes memory/ (paths-ignore) started no CI run and did not cancel the queued run 47040633621 (L768-L769). Repeated: dispatching run 47036494407 right after pushing 54ebe5e ended cancelled; 260bb41 pushed while the lead's dispatched run 47039803356 (on 9ac9f9e) was queued also ended cancelled (F-ci-18).
+
+**Retired 2026-12-03:** merged into F-ci-12 (same finding: a push cancels a pending dispatched CI run)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent","351b4f2f:L768 agent","351b4f2f:L769 tool","351b4f2f:L772 agent"]} -->

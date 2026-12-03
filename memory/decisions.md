@@ -228,7 +228,7 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code","person"]} -->
 
 ## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
-Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed. Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model; the one-slot prompt cache restores her conversation in about 60 ms, and the Bridge's mail-sorting call takes her one slot without her persona being read again. So two slots cost 737 MB more for no gain shown, and the fix is a server setting, not code. Rejected: two slots (737 MB more memory, no gain in one run).
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Confirmed on macos-15-intel run 47023882878 (launchctl getenv showed OLLAMA_NUM_PARALLEL 1; see F-setup-mac-01). Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. Rejected: two slots.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"]} -->
 
@@ -317,12 +317,6 @@ Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn ove
 
 <!-- librarian {"since":"2026-12-03","evidence":["61181598:L1540 tool","61181598:L1663 agent","61181598:L1668 agent","61181598:L1639 tool"]} -->
 
-## D-062 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
-Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the n
-
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
-
 ## D-063 Honesty repair also removes a denial or dodge left after its fixed line
 Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
 Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
@@ -402,3 +396,12 @@ Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=
 Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Confirmed on macos-15-intel run 47023882878 (launchctl getenv showed OLLAMA_NUM_PARALLEL 1; see F-setup-mac-01). Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. Bridge calls on her model did not make her re-read her persona, so the fix is a server setting, not code. Rejected: two slots.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"]} -->
+
+## D-075 Crisis card audit judges her reply and the card together (D-76)
+Decision: CrisisUITests judges her crisis reply and the card together. The conversation is first pulled down until her reply is clear of the navigation bar and the Demo Mode banner; then every issue on an element touching her reply or the card is counted, contrast included, wherever it sits. Only D-46 is skipped. The rest of Chat is printed, not counted (DesignUITests judges it). A debug-only faint line behind -AmikaUITestLowContrastProbe in Shared/CrisisCardView.swift, checked by testALowContrastLineInTheCardIsCounted, shows that a failure on the card's own text is still counted.
+Why: the lead's cross-session message asked that a Crisis card failure still count and that her reply beside the card be audited; 73bbcf6 had narrowed the test to issues wholly inside the card, so her reply was printed but not counted.
+Rejected: keeping the card-only narrowing from 73bbcf6; logging her reply as AUDIT-IGNORED before trying to bring it clear.
+Not measured: the probe's failure on CI until run 47061838427 reports.
+Unsure (self-check): The note says only D-46 is skipped, but the shared audit rules the crisis test calls say "only D-46 and D-25 are skipped, and logged", so D-25 is also skipped. The transcript: "Only D-46 is skipped." (L1147).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1112 agent","351b4f2f:L1143 agent","351b4f2f:L1149 agent","351b4f2f:L1157 agent","351b4f2f:L1210 agent","351b4f2f:L1147 tool"],"by":["claude-code"]} -->

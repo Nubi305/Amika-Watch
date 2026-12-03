@@ -89,7 +89,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
   - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
-  - D-062 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
   - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
   - D-065 Her learn call opens with her persona, so the next Talk reads only what is new
@@ -102,6 +101,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-072 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
   - D-073 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
   - D-074 Chat search is an in-list field, as Digest's search is (D-25 applied to Chat)
+  - D-075 Crisis card audit judges her reply and the card together (D-76) (unsure)
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -111,14 +111,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
-- `findings/art.md`: 8 findings
+- `findings/art.md`: 6 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-  - F-art-06 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
-  - F-art-07 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-08 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
 - `findings/build.md`: 16 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
@@ -165,9 +163,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-22 Apple's accessibility audit checks decorative text too
   - F-ci-23 UI tests: a chat seeded by one test is saved and shows in later tests
   - F-ci-24 Onboarding audit failures in lead run 47019368397 and the agent's unconfirmed reading
-  - F-ci-25 A push to a branch cancels its pending dispatched CI run
   - F-ci-26 Lead run 47031428070: the apple job's failures before the af08741 fixes
   - F-ci-27 a tap on the keyboard tip's Continue button fails after XCTest's interruption handling
+  - F-ci-28 check_all.sh fails `app files parse` when the lead's branch has Swift files this branch lacks
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -227,4 +225,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 45 superseded or retired entries
+- `ARCHIVE.md`: 49 superseded or retired entries
