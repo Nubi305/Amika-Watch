@@ -92,6 +92,11 @@ Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details
   Talks while she warmed were answered at once ("I'm still waking up"). Once ready, whole replies took 7.0 to 12.5 s.
   Turns after the warm-up read for 4 to 11 s and did not read her persona again. Table: `amika-brain/README.md`,
   "Measured".
+- Run 47012242010 on the same runner (2026-12-03), with keep_alive -1 sent as a number and 4 threads: she was ready
+  172.5 s after her brain started, and Talks once ready took 7.6 to 10.1 s. On one model (B-lite), the Bridge's mail
+  sorting and journal calls between her Talks did not make her read her persona again with OLLAMA_NUM_PARALLEL 1:
+  llama-server keeps her conversation in its prompt cache and restores it in about 60 ms. Two slots cost 737 MB more
+  memory for no gain that one run can show, so B-lite uses one. Table: `amika-brain/README.md`, "Measured".
 - Her own voice on an Intel Mac (D-63): Genie, her GPT-SoVITS model as ONNX on the CPU. amika-brain's `voice: auto`
   takes OpenAmika's voice server if it answers, else Genie if the studio has converted her voice
   (`FALLBACK_VOICE_DIR`, the studio's voice venv), else Kokoro, else text; it speaks through the studio's worker.

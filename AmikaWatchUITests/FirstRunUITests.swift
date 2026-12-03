@@ -16,7 +16,11 @@ final class FirstRunUITests: XCTestCase {
     private func tap(_ app: XCUIApplication, _ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons[id].firstMatch
         _ = button.waitForExistence(timeout: 15)
-        for _ in 0..<8 where !(button.exists && button.isHittable) { app.swipeUp() }
+        // The Digital Crown first: on Home the Demo Mode row is now under her face (her whole face is on the first
+        // screen), and a swipe from mid-screen starts on her hold area, which took the touch before hold-to-talk became
+        // a simultaneous gesture (CI run 47008121945). The crown never touches her. Swipes stay as the fallback.
+        for _ in 0..<6 where !(button.exists && button.isHittable) { XCUIDevice.shared.rotateDigitalCrown(delta: 0.5) }
+        for _ in 0..<4 where !(button.exists && button.isHittable) { app.swipeUp() }
         XCTAssertTrue(button.exists && button.isHittable, "\(id) is not reachable", file: file, line: line)
         button.tap()
     }

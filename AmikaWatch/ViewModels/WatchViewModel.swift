@@ -767,6 +767,17 @@ private final class LabAudioBox: @unchecked Sendable {
 extension WatchViewModel {
     var isHolding: Bool { talkModes.isPressed }
 
+    /// UI tests only: a touch on the hold area that never pressed (a scroll, a quick tap), with how long it took, so
+    /// ScreensUITests can print what a scroll drag looks like in its own timing. A hold keeps the "held:" trace.
+    func uiTestRecordTouch(_ outcome: HoldTouch.Outcome) {
+        guard uiTestMode else { return }
+        switch outcome {
+        case .scrolled(let after): uiTestHoldTrace = "scrolled after \(Int(after * 1000)) ms: no input"
+        case .tapped(let after): uiTestHoldTrace = "tapped after \(Int(after * 1000)) ms"
+        case .none, .held: break
+        }
+    }
+
     /// Every way of talking goes through here: hold area, Talk button (tap, Double Tap, VoiceOver), App Intent, mic events.
     func talkInput(_ input: TalkInput) {
         talkModes.mode = settings.talkMode

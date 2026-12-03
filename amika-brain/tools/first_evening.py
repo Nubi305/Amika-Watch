@@ -6,7 +6,8 @@ order), and he talks while her model is still reading her persona.
 It reads her brain's own state (GET /api/evo/health: mind_state, warming_s, persona_read), sends Talks while she
 is warming and times each answer, waits until she is ready, then times the first Talks after it. Prints a Markdown
 report. Exits 1 when a Talk sent while she was warming was not answered at once (that is what the Bridge waited
-20 s for on the lead's run 46991146148). The Intel Mac workflow runs it; no model or key of its own.
+20 s for on the lead's run 46991146148), or when she never became ready (run 47005251901: every load was refused
+and she stayed "waiting", yet the step passed). The Intel Mac workflow runs it; no model or key of its own.
 """
 from __future__ import annotations
 
@@ -105,6 +106,7 @@ async def evening(brain: str, talks_while_warming: int = 3, wait_s: float = 900.
             for context, text in EVENING:
                 out["after_ready"].append(await talk(brain, text, context))
     out["warming_seen"] = any(s["state"] == "warming" for s in out["states"])
+    out["ready_seen"] = any(s["state"] == "ready" for s in out["states"])
     out["slow_while_warming"] = [row for row in out["while_warming"]
                                  if row.get("end_s") is None or row["end_s"] > AT_ONCE_S or row.get("error") != "warming"]
     return out
@@ -133,6 +135,8 @@ def report(out: dict[str, Any], talk_timeout_s: float) -> str:
         within = first.get("end_s") is not None and first["end_s"] <= talk_timeout_s
         lines.append(f"\nFirst Talk once ready: whole reply in {n(first.get('end_s'))} s "
                      f"({'within' if within else 'OVER'} TALK_TIMEOUT_S {talk_timeout_s:g} s, before her voice).")
+    if not out.get("ready_seen", True):
+        lines.append("\n**FAILED: she never became ready (her brain's log says why).**")
     if out["slow_while_warming"]:
         lines.append(f"\n**FAILED: a Talk while she warmed was not answered \"warming\" within {AT_ONCE_S:g} s.**")
     return "\n".join(lines) + "\n"
@@ -156,7 +160,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.json:
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump(out, f, indent=1)
-    return 1 if out["slow_while_warming"] else 0
+    return 1 if out["slow_while_warming"] or not out["ready_seen"] else 0
 
 
 if __name__ == "__main__":

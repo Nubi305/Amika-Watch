@@ -71,12 +71,21 @@ case "$1" in
                   touch "$FAKE_STATE/up/voice"; fi ;; esac ;;
     unload) rm -f "$FAKE_STATE/loaded/$(basename "$last" .plist)" ;;
     list) [ -e "$FAKE_STATE/loaded/$2" ] || exit 1 ;;
+    # the login session's settings for apps (launchctl setenv): one file per name
+    setenv) mkdir -p "$FAKE_STATE/env"; printf '%s' "$3" > "$FAKE_STATE/env/$2" ;;
+    getenv) cat "$FAKE_STATE/env/$2" 2>/dev/null; echo ;;
+    unsetenv) rm -f "$FAKE_STATE/env/$2" ;;
 esac""",
     # curl: a URL answers when a file in up/ names its service.
     "curl": """last=""; for a in "$@"; do last=$a; done
 case "$last" in
     *:11434/api/ps) [ -e "$FAKE_STATE/up/ollama" ] || exit 7; cat "$FAKE_STATE/ps" 2>/dev/null || echo '{"models":[]}' ;;
     *:11434/*) [ -e "$FAKE_STATE/up/ollama" ] ;;
+    # her brain's health: the test's own answer (file health), else "ready" once Ollama lists her model, else "waiting"
+    *:5202/api/evo/health) [ -e "$FAKE_STATE/up/brain" ] || exit 7
+        if [ -f "$FAKE_STATE/health" ]; then cat "$FAKE_STATE/health"
+        elif [ -f "$FAKE_STATE/ps" ]; then echo '{"status": "ok", "mind_state": "ready", "mind_ready": true, "persona_read": {"seconds": 101.3, "tokens": 900}}'
+        else echo '{"status": "ok", "mind_state": "waiting", "mind_ready": false}'; fi ;;
     *:5202/*) [ -e "$FAKE_STATE/up/brain" ] ;;
     *:8002/*) [ -e "$FAKE_STATE/up/voice" ] ;;
     */health) [ -e "$FAKE_STATE/up/bridge" ] ;;
@@ -169,7 +178,8 @@ def mac(tmp_path):
     log = tmp_path / "calls.log"
     env = {"HOME": str(home), "PATH": f"{bin_dir}{os.pathsep}/usr/bin{os.pathsep}/bin", "FAKE_LOG": str(log),
            "FAKE_STATE": str(state), "FAKE_BIN": str(bin_dir), "AMIKA_UV": str(bin_dir / "fake-uv"),
-           "FAKE_REAL_PYTHON": os.path.realpath(sys.executable), "AMIKA_SETUP_WAIT": "0"}
+           "FAKE_REAL_PYTHON": os.path.realpath(sys.executable), "AMIKA_SETUP_WAIT": "0",
+           "AMIKA_BRAIN_RECHECK": "0", "AMIKA_OLLAMA_LOG": str(tmp_path / "ollama-server.log")}
     if os.environ.get("LD_LIBRARY_PATH"):  # some CI Pythons need it to start (the fake setup_core.py links to ours)
         env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
     return {"home": home, "repo": repo, "bin": bin_dir, "state": state, "log": log, "env": env, "tmp": tmp_path}
@@ -974,9 +984,9 @@ def test_an_intel_mac_gives_her_20_seconds_to_answer_once_and_says_how_to_measur
     add_brain(mac)
     env_file = mac["repo"] / "amika-watch-bridge/.env"
     result = run(mac, "--yes", **INTEL)
-    assert "TALK_TIMEOUT_S=20" in env_file.read_text() and "TALK_TIMEOUT_S=10" not in env_file.read_text()
-    assert "TALK_TIMEOUT_S=20 (it was 10)" in result.stdout and "python -m amika_brain.measure" in result.stdout
-    env_file.write_text(env_file.read_text().replace("TALK_TIMEOUT_S=20", "TALK_TIMEOUT_S=10"))
+    assert "TALK_TIMEOUT_S=30" in env_file.read_text() and "TALK_TIMEOUT_S=10" not in env_file.read_text()
+    assert "TALK_TIMEOUT_S=30 (it was 10)" in result.stdout and "python -m amika_brain.measure" in result.stdout
+    env_file.write_text(env_file.read_text().replace("TALK_TIMEOUT_S=30", "TALK_TIMEOUT_S=10"))
     run(mac, "--yes", **INTEL)  # once only: a value set back by hand stays
     assert "TALK_TIMEOUT_S=10" in env_file.read_text()
 
@@ -988,13 +998,13 @@ def test_the_talk_wait_is_added_when_unset_kept_when_chosen_and_untouched_on_app
     env_file = mac["repo"] / "amika-watch-bridge/.env"
     installer.write_text(plain.replace("TALK_TIMEOUT_S=10\\n", ""))
     run(mac, "--yes", **INTEL)
-    assert env_file.read_text().count("TALK_TIMEOUT_S=20") == 1
+    assert env_file.read_text().count("TALK_TIMEOUT_S=30") == 1
     for chosen, env in (("TALK_TIMEOUT_S=35", INTEL), ("TALK_TIMEOUT_S=10", {})):
         env_file.unlink()
         (mac["home"] / "Library/Application Support/Amika/bridge-live").unlink()
         installer.write_text(plain.replace("TALK_TIMEOUT_S=10", chosen))
         run(mac, "--yes", **env)
-        assert chosen in env_file.read_text() and "TALK_TIMEOUT_S=20" not in env_file.read_text()
+        assert chosen in env_file.read_text() and "TALK_TIMEOUT_S=30" not in env_file.read_text()
 
 
 # ------------------------------------------------------------------ her look (the private art pack)
@@ -1198,31 +1208,164 @@ def test_the_intel_talk_step_is_on_demand_only_and_never_prints_the_key():
     assert not re.search(r"(print|echo)[^\n]*\bkey\b", talk["run"]) and "cat amika-watch-bridge/.env" not in talk["run"]
 
 
-# ------------------------------------------------------------------ the model is in memory before her first reply
-def test_ollama_that_arrives_after_her_brain_gets_the_model_loaded_once(mac):
+# ------------------------------------------------------------------ her brain says where she is (GET /api/evo/health)
+def health(mac, body):
+    (mac["state"] / "health").write_text(json.dumps(body))
+
+
+def brain_kicks(mac, since=0):
+    return [c for c in calls(mac)[since:] if "kickstart" in c and c.endswith("com.amika.brain")]
+
+
+def test_a_brain_still_waiting_with_ollama_and_the_model_there_is_started_again_once(mac):
     add_brain(mac)
-    first = run(mac, "--yes")  # no Ollama yet: her brain is installed and starts without a model
-    assert "Her brain loads the language model" not in first.stdout and not (mac["state"] / "ps").exists()
+    first = run(mac, "--yes")  # no Ollama yet: her brain is installed and waits for it
+    assert "Her brain loads the language model" not in first.stdout and not brain_kicks(mac)
+    assert line(first, "Her brain").split()[2] == "waiting" and "she loads it by herself" in first.stdout
     (mac["state"] / "up" / "ollama").touch()  # the person installs Ollama and runs the script again
-    second = run(mac, "--yes")
-    assert "her brain was started again so that it loads qwen3:8b now" in second.stdout
-    assert [c for c in calls(mac) if "kickstart" in c and c.endswith("com.amika.brain")] == ["launchctl kickstart -k gui/501/com.amika.brain"]
-    assert "Her brain     ok" in second.stdout
+    second = run(mac, "--yes")  # the model is pulled; she still says "waiting", looked at twice
+    assert 'her brain still said "waiting" with Ollama and qwen3:8b both there' in second.stdout
+    assert brain_kicks(mac) == ["launchctl kickstart -k gui/501/com.amika.brain"]
+    assert line(second, "Her brain") == "Her brain     ok        ready (read her persona in 101 s; model qwen3:8b)"
     before = len(calls(mac))
-    third = run(mac, "--yes")  # in memory now: nothing is restarted
-    assert "Her brain loads the language model" not in third.stdout
-    assert not any("kickstart" in c for c in calls(mac)[before:])
+    third = run(mac, "--yes")  # ready now: nothing is restarted
+    assert "Her brain loads the language model" not in third.stdout and not brain_kicks(mac, before)
+
+
+@pytest.mark.parametrize("body", [
+    {"status": "ok", "mind_state": "warming", "mind_ready": False, "warming_s": 42.7},
+    {"status": "ok", "mind_state": "ready", "mind_ready": True},
+    {"status": "ok"},  # a brain from before mind_state: never restarted for it
+])
+def test_a_brain_that_is_warming_ready_or_does_not_say_is_never_restarted(mac, body):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    run(mac, "--yes")
+    health(mac, body)
+    before = len(calls(mac))
+    result = run(mac, "--yes")
+    assert not brain_kicks(mac, before) and "Her brain loads the language model" not in result.stdout
+    expected = {"warming": "Her brain     warming   reading her persona, 42 s so far (model qwen3:8b)",
+                "ready": "Her brain     ok        ready (model qwen3:8b)"}.get(body.get("mind_state"),
+                                                                           "Her brain     ok        answers on port 5202 (model qwen3:8b)")
+    assert line(result, "Her brain") == expected
+
+
+def test_a_warming_brain_is_the_next_step_and_a_waiting_one_names_what_she_waits_for(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    run(mac, "--yes", "--tier", "b-lite")
+    health(mac, {"mind_state": "warming", "warming_s": None})
+    warming = run(mac, "--check")
+    assert line(warming, "Her brain") == "Her brain     warming   reading her persona, 0 s so far (model qwen3:8b)"
+    assert "Next step: Her brain is reading her persona (on an Intel Mac about two minutes" in warming.stdout
+    (mac["state"] / "up" / "ollama").unlink()  # Ollama quit: the Ollama line's step comes first
+    health(mac, {"mind_state": "waiting"})
+    waiting = run(mac, "--check")
+    assert line(waiting, "Her brain").split()[2] == "waiting"
+    assert "Next step: Open Ollama from Applications" in waiting.stdout
 
 
 def test_check_never_restarts_her_brain_and_a_fresh_install_is_not_restarted_twice(mac):
     (mac["state"] / "up" / "ollama").touch()
     add_brain(mac)
     result = run(mac, "--yes")  # Ollama was there when her brain first started: it loads the model itself
-    assert "Her brain loads the language model" not in result.stdout
-    (mac["state"] / "ps").unlink()  # Ollama dropped the model (its keep-alive ran out)
+    assert "Her brain loads the language model" not in result.stdout and not brain_kicks(mac)
+    health(mac, {"mind_state": "waiting"})
     before = len(calls(mac))
     run(mac, "--check")
     assert not any("kickstart" in c for c in calls(mac)[before:])
+
+
+# ------------------------------------------------------------------ Ollama's server settings on an Intel Mac (D-71, D-72)
+SETTINGS = {"OLLAMA_KEEP_ALIVE": "-1", "OLLAMA_CONTEXT_LENGTH": "4096", "OLLAMA_NUM_PARALLEL": "1"}
+# The shape of Ollama's own "server config" log line (server/routes.go: slog "server config" env=map[...]).
+CONFIG_LINE = ('time=2026-12-03T05:00:00.000Z level=INFO source=routes.go:1331 msg="server config" env="map[HTTPS_PROXY: '
+               'OLLAMA_CONTEXT_LENGTH:{ctx} OLLAMA_DEBUG:INFO OLLAMA_HOST:http://127.0.0.1:11434 OLLAMA_KEEP_ALIVE:{keep} '
+               'OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_NUM_PARALLEL:{par} OLLAMA_ORIGINS:[http://localhost] no_proxy:]"\n')
+
+
+def session_env(mac):
+    folder = mac["state"] / "env"
+    return {p.name: p.read_text() for p in folder.iterdir()} if folder.exists() else {}
+
+
+def test_an_intel_mac_sets_ollamas_settings_for_the_login_session_and_at_each_login(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    result = run(mac, "--yes", **INTEL)
+    assert session_env(mac) == SETTINGS
+    plist = (mac["home"] / "Library/LaunchAgents/com.amika.ollama-env.plist").read_text()
+    assert "<string>/bin/launchctl setenv OLLAMA_KEEP_ALIVE -1; /bin/launchctl setenv OLLAMA_CONTEXT_LENGTH 4096; " \
+           "/bin/launchctl setenv OLLAMA_NUM_PARALLEL 1</string>" in plist
+    assert "<key>RunAtLoad</key><true/>" in plist and "KeepAlive" not in plist  # once at login, never again
+    assert "ok       Ollama's settings for this Mac: OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1" in result.stdout
+    assert "launchctl setenv): OLLAMA_KEEP_ALIVE=-1" in result.stdout  # listed under what this script touches
+    # Ollama runs, and its log has no "server config" line: set, and how to check is named
+    assert line(result, "Ollama setup").startswith("Ollama setup  set       OLLAMA_KEEP_ALIVE=-1")
+    assert "docs/INSTALL.md says how to check" in result.stdout
+
+
+def test_ollamas_log_says_whether_the_running_ollama_started_with_them(mac):
+    log = Path(mac["env"]["AMIKA_OLLAMA_LOG"])
+    (mac["state"] / "up" / "ollama").touch()
+    run(mac, "--yes", **INTEL)
+    # started before they were set: Ollama's defaults
+    log.write_text("older line\n" + CONFIG_LINE.format(ctx=2048, keep="5m0s", par=0))
+    old = run(mac, "--check", **INTEL)
+    assert line(old, "Ollama setup") == ("Ollama setup  waiting   Ollama was started before its settings were set (its log says: "
+                                         "OLLAMA_KEEP_ALIVE=5m0s OLLAMA_CONTEXT_LENGTH=2048 OLLAMA_NUM_PARALLEL=0)")
+    assert "Next step: Quit Ollama (the llama in the menu bar > Quit Ollama) and open it again" in old.stdout
+    # quit and opened again: the newest line counts; -1 is printed as the longest Go duration
+    with log.open("a") as f:
+        f.write(CONFIG_LINE.format(ctx=4096, keep="2562047h47m16.854775807s", par=1))
+    ok = run(mac, "--check", **INTEL)
+    assert line(ok, "Ollama setup") == ("Ollama setup  ok        Ollama started with OLLAMA_KEEP_ALIVE=-1 "
+                                        "OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 (its log says so)")
+    # Ollama not running: set, for its next start
+    (mac["state"] / "up" / "ollama").unlink()
+    off = run(mac, "--check", **INTEL)
+    assert line(off, "Ollama setup") == "Ollama setup  set       OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1, read by Ollama when it starts"
+
+
+def test_check_names_settings_that_are_missing_and_sets_nothing(mac):
+    run(mac, "--yes", **INTEL)
+    shutil.rmtree(mac["state"] / "env")  # a restart without the login item: launchd forgot them
+    before = len(calls(mac))
+    result = run(mac, "--check", **INTEL)
+    assert line(result, "Ollama setup").split()[2] == "missing" and session_env(mac) == {}
+    assert not any(c.startswith("launchctl setenv") for c in calls(mac)[before:])
+
+
+def test_the_bridge_gets_mac_tier_b_lite_on_intel_once_and_a_chosen_value_stays(mac):
+    env_file = mac["repo"] / "amika-watch-bridge/.env"
+    result = run(mac, "--yes", **INTEL)  # the fake .env has no MAC_TIER line: it is added
+    assert env_file.read_text().count("MAC_TIER=b-lite") == 1 and "Bridge .env: MAC_TIER=b-lite" in result.stdout
+    assert "launchctl kickstart -k gui/501/com.amika.bridge" in calls(mac)
+    before = len(calls(mac))
+    again = run(mac, "--yes", **INTEL)
+    assert "MAC_TIER" not in again.stdout and not any("com.amika.bridge" in c and "kickstart" in c for c in calls(mac)[before:])
+    # the .env.example's empty line is filled in
+    env_file.write_text(env_file.read_text().replace("MAC_TIER=b-lite", "MAC_TIER="))
+    run(mac, "--yes", **INTEL)
+    assert "MAC_TIER=b-lite" in env_file.read_text() and "MAC_TIER=\n" not in env_file.read_text()
+    # a value you chose stays, with a note
+    env_file.write_text(env_file.read_text().replace("MAC_TIER=b-lite", "MAC_TIER=a"))
+    chosen = run(mac, "--yes", **INTEL)
+    assert "MAC_TIER=a" in env_file.read_text() and "which you chose: it is kept" in chosen.stdout
+
+
+def test_apple_silicon_gets_no_ollama_settings_and_no_mac_tier(mac):
+    result = run(mac, "--yes")
+    assert session_env(mac) == {} and "com.amika.ollama-env.plist" not in agents(mac)
+    assert "MAC_TIER" not in (mac["repo"] / "amika-watch-bridge/.env").read_text() and "Ollama setup" not in result.stdout
+
+
+def test_uninstall_removes_the_settings_login_item_and_only_the_values_it_set(mac):
+    run(mac, "--yes", **INTEL)
+    (mac["state"] / "env" / "OLLAMA_NUM_PARALLEL").write_text("2")  # you changed one yourself
+    result = run(mac, "--uninstall", **INTEL)
+    assert "com.amika.ollama-env.plist" not in agents(mac) and "Ollama's settings at login" in result.stdout
+    assert session_env(mac) == {"OLLAMA_NUM_PARALLEL": "2"}
 
 
 def test_the_intel_talk_steps_own_request_is_accepted_by_the_real_bridge(client, tmp_path, monkeypatch, capsys):
@@ -1273,3 +1416,14 @@ def test_the_intel_talk_steps_own_request_is_accepted_by_the_real_bridge(client,
     exec(compile(code, "talk-step", "exec"), {"__name__": "talk-step"})
     refused = capsys.readouterr().out
     assert refused.count("not measured: the Bridge answered HTTP 401") == 3 and "wrong-key" not in refused
+
+
+def test_the_intel_workflow_starts_ollama_through_launchd_and_waits_for_her_brain_to_be_ready():
+    import yaml
+
+    steps = yaml.safe_load((REPO / ".github/workflows/setup-mac-intel.yml").read_text())["jobs"]["setup-mac-intel"]["steps"]
+    ollama = next(s for s in steps if s.get("name", "").startswith("gemma3:4b on the processor"))["run"]
+    talk = next(s for s in steps if s.get("name", "").startswith("one Talk through the Bridge"))["run"]
+    assert "brew services start ollama" in ollama and 'msg="server config"' in ollama
+    assert "/api/evo/health" in talk and '"mind_state": *"ready"' in talk and "-ge 300" in talk
+    assert "AMIKA_OLLAMA_LOG=" in talk and "/api/ps | grep -q" not in talk

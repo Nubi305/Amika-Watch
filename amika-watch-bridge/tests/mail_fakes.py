@@ -287,6 +287,17 @@ def router(google: FakeGoogle | None = None, microsoft: FakeMicrosoft | None = N
 
 # ---- Ollama ----
 
+def ollama_refuses(body: Any) -> "httpx.Response | None":
+    """What Ollama 0.40.19 answers a keep_alive string without a unit ("-1", "300"): it parses it as a Go duration
+    and answers HTTP 400. "0" alone parses. None when the body is fine."""
+    import re
+
+    keep = body.get("keep_alive") if isinstance(body, dict) else None
+    if isinstance(keep, str) and re.fullmatch(r"\s*-?\d+\s*", keep) and keep.strip() != "0":
+        return httpx.Response(400, json={"error": f'time: missing unit in duration "{keep}"'})
+    return None
+
+
 class FakeOllama:
     """/api/chat. `answer(prompt_text) -> dict | str` decides the model's reply; `down` makes every call fail."""
 
@@ -303,6 +314,9 @@ class FakeOllama:
             raise httpx.ConnectError("connection refused", request=request)
         body = json.loads(request.content)
         self.bodies.append(body)
+        refused = ollama_refuses(body)
+        if refused:
+            return refused
         reply = self.answer(body["messages"][-1]["content"])
         content = reply if isinstance(reply, str) else json.dumps(reply)
         return httpx.Response(200, json={"model": body["model"], "message": {"role": "assistant", "content": content}, "done": True})

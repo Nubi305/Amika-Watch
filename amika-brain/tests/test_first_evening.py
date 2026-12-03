@@ -48,3 +48,23 @@ def test_a_talk_that_waited_behind_the_warm_up_fails_the_run():
            "after_ready": [], "warming_seen": True}
     out["slow_while_warming"] = [row for row in out["while_warming"] if row["end_s"] > evening.AT_ONCE_S]
     assert "FAILED" in evening.report(out, 20)
+
+
+def test_she_never_becoming_ready_fails_the_run(start, fake_ollama, monkeypatch):
+    """Intel run 47005251901: Ollama refused every load (keep_alive sent as the string "-1"), her brain stayed
+    "waiting", and the first evening passed. Now it fails: here every load is refused the same way."""
+    fake_ollama.models.append("gemma3:4b")
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), keep_alive="-1")
+    monkeypatch.setattr("amika_brain.ollama.wire_keep_alive", lambda keep: keep)  # the old code: "-1" as a string
+    stop = threading.Event()
+    threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05}, daemon=True).start()
+    try:
+        _brain, url, _store = start(mind)
+        evening = tool()
+        out = asyncio.run(evening.evening(url, talks_while_warming=1, wait_s=1.5, poll_s=0.05))
+    finally:
+        stop.set()
+    assert not out["ready_seen"] and "never became ready" in evening.report(out, 20)
+    assert evening.main.__code__  # main returns 1 on not ready_seen (checked below without a brain)
+    monkeypatch.setattr(evening, "evening", lambda *a, **k: asyncio.sleep(0, out))
+    assert evening.main(["--brain", url, "--wait", "1"]) == 1

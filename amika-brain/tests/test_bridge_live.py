@@ -246,7 +246,9 @@ def test_the_bridge_keeps_her_model_as_her_brain_does_on_intel():
     from amika_brain.hardware import INTEL
     from bridge.ollama_options import B_LITE_KEEP_ALIVE, B_LITE_NUM_CTX
 
-    assert INTEL.route == "B-lite" and (B_LITE_KEEP_ALIVE, B_LITE_NUM_CTX) == (INTEL.keep_alive, INTEL.num_ctx)
+    from amika_brain.ollama import wire_keep_alive
+
+    assert INTEL.route == "B-lite" and (B_LITE_KEEP_ALIVE, B_LITE_NUM_CTX) == (wire_keep_alive(INTEL.keep_alive), INTEL.num_ctx)
 
 
 def test_the_bridge_counts_cores_as_her_brain_does():
