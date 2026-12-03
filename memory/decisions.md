@@ -666,7 +666,7 @@ Rejected: adding 'end it all' to crisis.py's phrase list (the backstop already c
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1420 agent","d20d5b29:L1428 agent","d20d5b29:L1432 agent","d20d5b29:L1452 agent","d20d5b29:L1460 tool","d20d5b29:L1467 agent","d20d5b29:L1483 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2676 tool","351b4f2f:L2716 agent"],"by":["claude-code","person"]} -->
 
 ## D-118 Look on Intel: small free vision models are timed as her eyes
 Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM (if served) on the Intel runner, reporting disk, RAM, whether the sign is read, and her first sentence after the eyes. The table comes first; the build waits on it. gemma3:4b stays for Apple silicon or as a setting; the 120 s / 135 s timeouts stay as the safety net.
@@ -803,8 +803,8 @@ Why: the lead asked for 'the field and badge only' with the -AmikaUITestGmailDis
 
 <!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent"],"by":["claude-code"]} -->
 
-## D-138 Thread reply chips wrap their text
+## D-139 Thread reply chips wrap their text
 Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil) and fixedSize vertical, not a one-line button title (ThreadScreen in AmikaPhone/Views/DigestWiringViews.swift).
 Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
 
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2676 tool","351b4f2f:L2716 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2676 tool","351b4f2f:L2716 agent"]} -->
