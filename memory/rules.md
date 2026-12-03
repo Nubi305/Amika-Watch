@@ -6,10 +6,10 @@ type: rules
 
 Standing instructions and preferences from the user. Follow them unless the user says otherwise. Retired rules move to ARCHIVE.md.
 
-## R-001 Free models only
-"No paid models, only free models."
+## R-001 Model choice: Opus (changed from free-only)
+Originally: "No paid models, only free models." Changed by the user later: "Use opus" [L802]. Opus is now the model to use for this work, so the free-only restriction no longer applies.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["3fb22bc2:L802 person"],"by":["agent","claude-code"]} -->
 
 ## R-002 Claim only what was checked
 "Don't claim anything you haven't checked. Say 'not measured' where you haven't measured."
