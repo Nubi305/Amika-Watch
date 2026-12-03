@@ -47,7 +47,7 @@ struct MacMenu: View {
 }
 
 @MainActor
-final class MacAppDelegate: NSObject, NSApplicationDelegate {
+final class MacAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static let model = MacModel()
 
     private var mainWindow: NSWindow?
@@ -110,12 +110,27 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         window.identifier = NSUserInterfaceItemIdentifier("amikaMain")
         window.setAccessibilityIdentifier("amikaMain")
         window.isReleasedWhenClosed = false
-        window.contentViewController = NSHostingController(rootView: MacMainView(model: Self.model).amikaTheme())
-        window.setContentSize(NSSize(width: 920, height: 640))
-        window.center()
-        window.setFrameAutosaveName("AmikaMain")
+        let hosting = NSHostingController(rootView: MacMainView(model: Self.model).amikaTheme())
+        // The window's size is the user's; the content only sets the least. With the default options the window grew
+        // to its content's ideal height, past the top of the screen (first Mac UI run: a sidebar row at y = -1013).
+        hosting.sizingOptions = [.minSize]
+        window.contentViewController = hosting
+        window.delegate = self
+        if Self.model.isUITest, let area = NSScreen.main?.visibleFrame {
+            // UI tests: on screen whatever the runner's display, at the top left, nothing remembered between tests.
+            let size = NSSize(width: min(920, area.width), height: min(640, area.height))
+            window.setFrame(NSRect(x: area.minX, y: area.maxY - size.height, width: size.width, height: size.height), display: false)
+        } else {
+            window.setContentSize(NSSize(width: 920, height: 640))
+            window.center()
+            window.setFrameAutosaveName("AmikaMain")
+        }
         return window
     }
+
+    func windowDidBecomeKey(_ notification: Notification) { desk?.setAboveOtherWindows(false) }
+    func windowDidResignKey(_ notification: Notification) { desk?.setAboveOtherWindows(true) }
+    func windowWillClose(_ notification: Notification) { desk?.setAboveOtherWindows(true) }
 
     @objc private func woke() {
         Task { await Self.model.woke() }

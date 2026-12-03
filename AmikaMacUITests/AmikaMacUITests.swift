@@ -22,7 +22,11 @@ final class AmikaMacUITests: XCTestCase {
     private func mainWindow(_ app: XCUIApplication) -> XCUIElement { app.windows["amikaMain"] }
 
     @MainActor
-    private func deskWindow(_ app: XCUIApplication) -> XCUIElement { app.windows["amikaDesk"] }
+    private func deskWindow(_ app: XCUIApplication) -> XCUIElement {
+        // The desk window's content, not `app.windows["amikaDesk"]`: the borderless panel was not listed among the
+        // windows in the first Mac UI run, its content was.
+        app.descendants(matching: .any)["amikaDeskContent"].firstMatch
+    }
 
     @MainActor
     private func open(_ section: String, in app: XCUIApplication) {
@@ -33,14 +37,21 @@ final class AmikaMacUITests: XCTestCase {
 
     @MainActor
     private func text(_ id: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)[id].firstMatch
+        mainWindow(app).descendants(matching: .any)[id].firstMatch
     }
 
-    /// Any element that shows `words`. macOS gives a text's words as its value, a combined element's as its label.
+    /// Any element in the full window that shows `words`. macOS gives a text's words as its value, a combined
+    /// element's as its label. Asked of the whole app (menu bar, Touch Bar, desk window) the query timed out after
+    /// 60 s in the first Mac UI run; one window answers it.
     @MainActor
     private func says(_ words: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@ OR title CONTAINS %@",
-                                                             words, words, words)).firstMatch
+        says(words, within: mainWindow(app))
+    }
+
+    @MainActor
+    private func says(_ words: String, within scope: XCUIElement) -> XCUIElement {
+        scope.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
+                                                               words, words)).firstMatch
     }
 
     @MainActor
@@ -193,7 +204,7 @@ final class AmikaMacUITests: XCTestCase {
         XCTAssertTrue(mainWindow(app).waitForNonExistence(timeout: 5), "the full window did not close")
         let talk = desk.descendants(matching: .any)["deskTalk"].firstMatch
         talk.click()
-        XCTAssertTrue(says("Send", in: app).waitForExistence(timeout: 5), "pressing Talk on the desk window did not start listening")
+        XCTAssertTrue(says("Send", within: desk).waitForExistence(timeout: 5), "pressing Talk on the desk window did not start listening")
         desk.descendants(matching: .any)["deskTalk"].firstMatch.click()
         XCTAssertTrue(mainWindow(app).waitForExistence(timeout: 10), "the flagged reply did not open the full window")
         XCTAssertTrue(mainWindow(app).descendants(matching: .any)["crisisCard"].firstMatch.waitForExistence(timeout: 10),
@@ -257,14 +268,14 @@ final class AmikaMacUITests: XCTestCase {
         let reply = text("replyButton-m-1", in: app)
         XCTAssertTrue(reply.waitForExistence(timeout: 10), "no message needing a reply")
         reply.click()
-        let notYet = app.buttons["Not yet"].firstMatch
+        let notYet = mainWindow(app).buttons["Not yet"].firstMatch
         XCTAssertTrue(notYet.waitForExistence(timeout: 5), "no confirmation before sending")
         shoot(mainWindow(app), "mac-digest-confirm")
         notYet.click()
         XCTAssertFalse(says("Sent to Sam Rivera.", in: app).waitForExistence(timeout: 2), "sent without a Yes")
         XCTAssertTrue(text("replyButton-m-1", in: app).exists, "the message went away without a reply")
         text("replyButton-m-1", in: app).click()
-        let yes = app.buttons["Yes, send"].firstMatch
+        let yes = mainWindow(app).buttons["Yes, send"].firstMatch
         XCTAssertTrue(yes.waitForExistence(timeout: 5))
         yes.click()
         XCTAssertTrue(says("Sent to Sam Rivera.", in: app).waitForExistence(timeout: 10), "the reply was not sent after Yes")

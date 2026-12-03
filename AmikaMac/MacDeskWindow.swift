@@ -60,6 +60,11 @@ final class MacDeskController: NSObject, NSWindowDelegate {
 
     func setClickThrough(_ on: Bool) { panel.ignoresMouseEvents = on }
 
+    /// She floats above other apps' windows, but not above her own full window while the user works in it: on a
+    /// small screen the desk window would cover its buttons (the first Mac UI run, on a 1024x768 runner, could not
+    /// click Delete All under her).
+    func setAboveOtherWindows(_ above: Bool) { panel.level = above ? .floating : .normal }
+
     func move(to corner: DeskCorner) {
         guard let area = areas().first else { return }
         apply(DeskLayout.inCorner(corner, width: panel.frame.width, height: panel.frame.height, of: area))
@@ -164,6 +169,10 @@ struct MacDeskView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
         }
+        // One named place for VoiceOver and the UI tests (a borderless panel is not always listed as a window).
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Amika on the desk")
+        .accessibilityIdentifier("amikaDeskContent")
     }
 
     private var caption: String {

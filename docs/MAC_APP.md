@@ -7,14 +7,17 @@ Sandbox on). It talks to the Bridge on the same Mac directly through AmikaCore's
 How to build and run it, for someone who has never used Xcode: [BUILD_ON_MAC.md](BUILD_ON_MAC.md), section 4.
 
 **State (2026-12-02): it compiles (run 46978598304: Xcode 26.3 on a macos-15 runner, macOS 15.8.2, "TEST BUILD
-SUCCEEDED" at dc5d5fe). No UI test has finished yet. The rules in AmikaCore are tested on Linux. Nothing here has
+SUCCEEDED" at dc5d5fe). The first UI test run (46990581324, dc969d4) failed 17 of 18 tests: queries over the
+whole app timed out, the borderless desk window was not listed among the windows, the full window grew past the top
+of the 1024x768 runner screen, and the desk window covered Delete All. Branch claude/v15-desktop-c fixes those; see
+its run in the notes. The rules in AmikaCore are tested on Linux. Nothing here has
 run on the user's Mac.** See "Not measured" at the end.
 
 ## What it is
 
 | Face | What it does | Where |
 |---|---|---|
-| On the desk | A small borderless window that floats above other windows: her drawn face, her last words, a Talk button, a small menu (size, corner, take her off the desk). Drag her anywhere; she remembers the place and size. Double-click opens the full window. She does not appear over another app's full-screen space. Optional click-through. | `AmikaMac/MacDeskWindow.swift` |
+| On the desk | A small borderless window that floats above other apps' windows (while her own full window is the active one, it lets that window come above her, so she never covers its buttons on a small screen): her drawn face, her last words, a Talk button, a small menu (size, corner, take her off the desk). Drag her anywhere; she remembers the place and size. Double-click opens the full window. She does not appear over another app's full-screen space. Optional click-through. | `AmikaMac/MacDeskWindow.swift` |
 | Full window | Amika and the conversation (talk, type, chat history), Messages (NEEDS REPLY / WAITING), Approvals, Status (Bridge and OpenAmika, pairing), Settings. | `AmikaMac/MacMainView.swift`, `MacSettingsView.swift` |
 | Menu bar | Show Amika, On the desk, Talk, Quiet until tomorrow, Settings, Quit. | `AmikaMac/AmikaMacApp.swift` |
 
