@@ -44,6 +44,10 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["claude-code","person"]} -->
 
+**Removed 2026-12-02:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
+
 ## F-mac-02 The user's iPhone and Watch are on 26.1
 User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the newest the user's Mac runs, D-61) ships the 26.2 SDKs and the apps require 26.0, so the versions allow an install; not measured on the devices. A later OS update on either device (26.4+, 27) may break installing from Xcode 26.3: not measured; the user was advised to keep automatic updates off until the apps are installed.
 
@@ -143,6 +147,10 @@ Not measured on the user's 6 physical cores.
 **Removed 2026-12-03:** deleted from decisions.md by hand
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2947 agent","984b05f9:L2962 tool","984b05f9:L2974 agent","984b05f9:L2979 agent","984b05f9:L3006 agent","984b05f9:L3010 tool","984b05f9:L3013 agent","984b05f9:L3031 agent","984b05f9:L3042 agent","984b05f9:L3062 agent"],"by":["claude-code","person"]} -->
+
+**Removed 2026-12-03:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2947 agent","984b05f9:L2962 tool","984b05f9:L2974 agent","984b05f9:L2979 agent","984b05f9:L3006 agent","984b05f9:L3010 tool","984b05f9:L3013 agent","984b05f9:L3031 agent","984b05f9:L3042 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
 
 ## F-ci-10 test_no_unpinned_xcodegen_install expects 2 xcodegen installs; ci.yml has 3 since 191720c
 tests/test_ci_tooling.py asserts `.github/scripts/install_xcodegen.sh` appears 2 times in .github/workflows/ci.yml ("the apple job and the wc-pair job"). Since 191720c the lead's ci.yml has 3 uses (the apps split into two macOS jobs). The test fails with `assert 3 == 2` on the lead's own tip too, so it is not from the mac-brain branch. The lead is asked to update the count or the workflow.
@@ -248,17 +256,6 @@ AmikaCore test noPrintInTheApps (ResilienceAuditTests.swift:45) failed: the chec
 **Removed 2026-12-03:** deleted from findings/ci.md by hand
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L297 agent","e2f266b5:L298 tool","e2f266b5:L333 agent","e2f266b5:L346 agent"],"by":["claude-code"]} -->
-
-## F-ci-12 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack
-In art-proof run 46992292482 (ab229a1) the iPhone build step failed, so the Bridge steps after it were skipped. The Watch UI tests still ran with no pack files, and the five pack tests (testB to testF) failed for that reason; the no-pack test passed. The Watch half now runs first on its own Bridge (decision in the workflow commit 4f6db07).
-
-<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
-
-**Retired 2026-12-03:** merged into D-039
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## F-ci-13 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
 `tests/test_ci_tooling.py::test_no_unpinned_xcodegen_install` counted install_xcodegen.sh in ci.yml against a fixed 2; ci.yml at 191720c has three copies (apple and apple-watch split), so it failed with `assert 3...`. The lead has since fixed the test to check per job, and the Bridge suite passes.

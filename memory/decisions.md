@@ -205,7 +205,7 @@ Decision: tools/first_evening.py exits 1 when her brain never reaches ready duri
 Why: run 47005251901 passed its first-evening step while her brain stayed "waiting" (see the keep_alive finding).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code","person"]} -->
 
 ## D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
 On an Intel Mac setup-mac.sh sets OLLAMA_KEEP_ALIVE=-1, OLLAMA_CONTEXT_LENGTH=4096, OLLAMA_NUM_PARALLEL=1 with launchctl setenv and installs com.amika.ollama-env (RunAtLoad, no KeepAlive) to set them at each login; the health line 'Ollama setup' reads the last msg="server config" line of ~/.ollama/logs/server.log (AMIKA_OLLAMA_LOG overrides): ok / waiting (quit and reopen Ollama) / set (not running or no log line) / missing (--check, not in the session). Keep-alive -1 is accepted as printed -1 or 2562047h... MAC_TIER=b-lite goes in the Bridge .env on Intel only (added when missing or empty; a chosen value stays). The 'Her brain' line reads /api/evo/health mind_state/warming_s/persona_read.seconds; the brain is kickstarted only when mind_state is 'waiting' with Ollama up and the model pulled, asked twice AMIKA_BRAIN_RECHECK (12) s apart. Rejected: a setup-managed 'ollama serve' login item (would fight the Ollama app for port 11434); .zshrc exports (never reach the app). Branch claude/v15-mac-setup-c.
@@ -227,13 +227,9 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code","person"]} -->
 
 ## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
-Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed.
-Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown.
-Rejected: two slots (737 MB more memory, no gain in one run).
-Why: the Bridge's calls on her model do not make her re-read her persona (the check ran Talk, mail sorting, Talk, journal, Talk), so the fix is a server setting, not code, and no code change was needed.
-Why: the Bridge's mail-sorting call does take her one slot, but Ollama keeps her conversation in RAM, and her persona (65 s to read) was never read again.
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed. Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s, and mail sorting and journal read in 12.38 / 7.62 s; llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model; the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. The Bridge's calls on her model did not make her re-read her persona (the check ran Talk, mail sorting, Talk, journal, Talk), so the fix is a server setting, not code; her persona (65 s to read) was never read again. Rejected: two slots (737 MB more memory, no gain in one run).
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["claude-code","person"]} -->
 
 ## D-048 The every-6-days agent picks its install way from the same verdict as --check: resideload.sh --auto-way
 Decision: the every-6-days agent (--install-agent, launchd) runs ./resideload.sh --auto-way. It takes way 1b only when the --check verdict is that this Xcode has no developer services for the iPhone's iOS; otherwise way 1. Its log says which way it used (a line Way 1b (chosen: ...) in docs/INSTALL.md).
@@ -327,3 +323,9 @@ Why: art-proof run 47033987450 showed that after a learn call was dropped at 171
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent","984b05f9:L4082 agent","984b05f9:L4086 agent","984b05f9:L4115 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
+
+## D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
+Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn over the hair left under it (rigid rotation about head.pivot, as render_groups and the players draw it). The check allows the turn at which no band slides further than the head's feathered cut slides over the hair at 1.8 degrees, floored to 0.1, written as head.seam_turn_deg. --max-turn-deg over 1.8 without --hair-bands: exit 2; over the check: 1.8 written, FAIL, exit 1. validate_manifest and Swift AliveManifest.groupProblem refuse max_turn_deg over 1.8 without bands and seam_turn_deg at least as large (pack drawn flat). Rejected: an edge-energy seam ratio on the cut lines (measured on stand-ins: 1.0 to 1.3 for both a 39 px jump and banded packs, so it cannot tell them apart). Stand-in result: 2.2 degrees on phone and watch-40; measured on the rendered strand the bands slide 14.6 px at 2.2, the head at its cut 13.3 px at 1.8. Not judged: the head cut over the neck at a larger turn. Not measured on her real art. Committed as d116187 on claude/v15-motion. Why: the lead measured clean edges on her real art up to about 1.8 degrees with a feathered head cut, and asked (L1540) that the default be 1.8 and that packs cut with bands say more only when the tool's seam check passes.
+
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1540 tool","61181598:L1663 agent","61181598:L1668 agent","61181598:L1639 tool"]} -->

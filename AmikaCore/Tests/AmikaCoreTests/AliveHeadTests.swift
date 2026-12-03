@@ -288,6 +288,37 @@ struct HeadTurnCapTests {
         #expect(try GroupedFixture.decode(json).headTurnLimit == HeadMotion.rollLimit)
     }
 
+    @Test func aLargerTurnNeedsBandsAndTheirSeamCheck() throws {
+        var json = try GroupedFixture.json()
+        var head = try #require(json["head"] as? [String: Any])
+        head["max_turn_deg"] = 2.2                                  // no bands: drawn flat
+        json["head"] = head
+        #expect(try GroupedFixture.decode(json).groupProblem == "head.max_turn_deg over 1.8 without a seam check")
+        var groups = try #require(json["groups"] as? [[String: Any]])
+        var band = groups[0]
+        band["name"] = "hair_band_1"
+        band["file"] = "hair_band_1.png"
+        band["follow"] = 0.8
+        groups.insert(band, at: 1)
+        json["groups"] = groups
+        json["head"] = head                                         // bands, but no seam check
+        #expect(try GroupedFixture.decode(json).groupProblem == "head.max_turn_deg over 1.8 without a seam check")
+        head["seam_turn_deg"] = 2.1                                 // a check that allows less
+        json["head"] = head
+        #expect(try GroupedFixture.decode(json).groupProblem == "head.max_turn_deg over 1.8 without a seam check")
+        head["seam_turn_deg"] = 2.2                                 // a check that allows it
+        json["head"] = head
+        let set = try GroupedFixture.decode(json)
+        #expect(set.groupProblem == nil && set.headTurnLimit == 2.2)
+        head["seam_turn_deg"] = 0
+        json["head"] = head
+        #expect(try GroupedFixture.decode(json).groupProblem == "head.seam_turn_deg")
+        head["max_turn_deg"] = 1.8                                  // the default needs no check
+        head.removeValue(forKey: "seam_turn_deg")
+        json["head"] = head
+        #expect(try GroupedFixture.decode(json).groupProblem == nil)
+    }
+
     @Test func longHairBandsAreGroupsInTheirOrder() throws {
         var json = try GroupedFixture.json()
         var groups = try #require(json["groups"] as? [[String: Any]])
