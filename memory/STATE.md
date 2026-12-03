@@ -100,7 +100,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [x] Pushed 315303d1 to claude/v15-design: Watch face check and Digital Crown scroll for the Home tests. Before c3abc055: swift 1248 passed; Bridge pytest 2732 passed, 19 skipped; .github/scripts 137 passed.
 - [x] Merged origin/claude/epic-brown-wgr4lg into claude/v15-design (106922e9, local, not pushed); memory/ conflicts taken from the lead.
 - [x] c3abc055 (local, not pushed): Watch Home sizes her face from the screen's height less where the time line ends.
-- [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (merge 3ababe6); Bridge suite 2732 passed, amika-brain 348 passed; pushed. Intel run 47012242010 queued on 3ababe6 (other session).
+- [x] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (merge 3ababe6); Bridge suite 2732 passed, amika-brain 348 passed; pushed. Intel run 47012242010 queued on 3ababe6 (other session).
 - [x] keep_alive fix in 8b26da9: Ollama 0.40.19 answered HTTP 400 to the string "-1"; now a JSON number.
 - [x] T-036 Home face fix pushed as 7897cfec; lead merged as 53eb4f0d; regular CI run 47007130930 passed.
 - [x] `memory/STATE.md`: restored the 'Tasks (the agent's own list)' section from the last commit after the librarian's rewrite dropped it; committed as e60b1ac [skip ci].
