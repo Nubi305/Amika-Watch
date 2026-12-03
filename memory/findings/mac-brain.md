@@ -31,3 +31,13 @@ Intel run 47172521947 (lead b49bd711, gemma3:4b, Ollama with llama-server, OLLAM
 Why: From the run's own llama_log lines (first-sound step), no new run needed
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-04 Intel run 47200257323 (7873956): reading ahead in 32-token pieces; stop lands 0.07 s, ears in a Talk during it 2.26 s (w
+Intel run 47200257323 on claude/v15-readahead at 7873956 (macos-15-intel, gemma3:4b CPU, ears base.en, Kokoro ONNX), amika-brain/tools/first_sound.py, 4 rounds, 8 Talks per case, medians:
+- Pieces of 32 tokens (default): ears + first sound: none 15.81 s (spread 8.9-20.76), before 9.13 s (6.68 s sooner), during 13.93 s (1.88 s sooner than none). Ears in the during case 2.26 s vs 1.17 s none (run 47172521947: 6.61 vs 0.78). Stop landed (thread returned after his clip reached her ears) median 0.07 s, worst 0.17 s. Its time (reading ahead finished) 21.41 s median, against 7.6 s as one request in run 47172521947: the small requests read at 50-340 ms per token against about 40 ms for a 200-token Talk read.
+- The none case (15.81 s) is 2.9 s slower than run 47172521947's 12.9 s although the change does not touch it: its Talks read at 42 ms per token (40 before) and wrote slower; the brain table also slower (default threads: writing 6.9 tok/s vs 8.6, persona read 170 s vs 130 s; 6 threads did not finish in 900 s). Brain table later turns first word: default 5.5 / 6.9, 4 threads 4.9 / 9.5 (run 47172521947: 4.9 and 5.5).
+- One request with num_batch 32 (2 rounds): persona read 169.0 s vs 58.9 s (2.9x); Ollama reloaded between n_batch 512 and 32 (calls without the option), with full re-reads of 2400-2600 tokens (98-126 s) in Talks. Stop landed 0.12 s. Dropped.
+- When the reading ahead starts vs end of her audio on the Watch (estimate: max(voice done, reply written) + 1 s idle, Watch playing her sentences back to back from her first sound): median -1.25 s (-2.7 to -0.27), 24 of 24 while the Watch still plays her voice. Her voice synthesizes faster than it plays; the Watch's playback is not reported to her brain. Watch playback gaps and hops: not measured.
+- User's 6-core Mac: not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
