@@ -138,8 +138,18 @@ def create_app(
         crisis = ctx.state.get("crisis_screen")
         screening = crisis.start(body.text, medical=medical_question) if crisis is not None else None
         # Wrist part 4: "remind me ..." is answered here, not by her brain (it has no tools): her fixed line and the
-        # reminder for the Watch, or the true "I can't set that one yet". His words are still screened above.
+        # reminder for the Watch, or the true "I can't set that one yet". Only on a turn the screening leaves alone
+        # (reminders.vet waits for its verdict first): a flagged turn books nothing and goes to her brain.
         asked = reminders.answer(body.text, body.context.time, body.context.timezone)
+        vetted = asked is not None
+        care = None
+        if vetted:
+            asked, care = await reminders.vet(asked, body.text, screening)
+
+        async def care_for_turn():
+            if vetted:  # already finished by reminders.vet
+                return care
+            return await screening.finish() if screening is not None else None
         try:
             try:
                 if asked is not None:
@@ -156,8 +166,8 @@ def create_app(
                 ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
                 if isinstance(answer, TalkResponse) and not answer.fallback:  # spec 16.4-h (bridge/reply_rules.py)
                     answer = answer.model_copy(update={"text": with_english_note(answer.text)})
-                if screening is not None:
-                    answer.care = await screening.finish()
+                if screening is not None or vetted:
+                    answer.care = await care_for_turn()
                 return answer
             except asyncio.TimeoutError:
                 reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"
@@ -165,8 +175,8 @@ def create_app(
                 reply, kind = TalkResponse(text=WAKING_TEXT, avatar_state="thinking", fallback=True, error="warming"), "warming"
             except OpenAmikaDown:
                 reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
-            if screening is not None:  # her brain is down, but the user's words are still screened
-                reply.care = await screening.finish()
+            if screening is not None or vetted:  # her brain is down, but the user's words are still screened
+                reply.care = await care_for_turn()
         finally:
             if screening is not None:
                 screening.cancel()

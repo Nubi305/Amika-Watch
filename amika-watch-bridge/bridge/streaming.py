@@ -218,16 +218,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
     async def events(request: Request, session_id: str, text: str, context: TalkContext, started: float,
                      transcript: Optional[str] = None, stt_ms: Optional[float] = None) -> AsyncIterator[bytes]:
-        asked = reminders.answer(text, context.time, context.timezone)
-        # A reminder turn keeps its own history (reminder_reply) and starts no helper-job watch: as a non-streamed one.
-        streamed = hasattr(client, "talk_stream") and asked is None
         medical_question = medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
         line = context_line(context, medical_question)
-        if asked is not None:
-            source = reminder_reply(text, session_id, asked)
-        else:
-            source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
-        queue: asyncio.Queue = asyncio.Queue()
         # Crisis care (bridge/crisis.py, when loaded): his words are screened while she answers, as on /talk; the
         # `care` object rides on the last event (`done`, or `error` when her brain is down). Never changes her reply.
         screening = None
@@ -238,8 +230,29 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             except Exception as exc:
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)
+        # Wrist part 4, as on /talk: a reminder only on a turn the screening leaves alone (reminders.vet waits for its
+        # verdict first); a flagged turn books nothing and goes to her brain like any other.
+        asked = reminders.answer(text, context.time, context.timezone)
+        vetted = asked is not None
+        vetted_care = None
+        if vetted:
+            try:
+                asked, vetted_care = await reminders.vet(asked, text, screening)
+            except Exception as exc:  # never a reminder on a screening that could not finish
+                asked = None
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
+        # A reminder turn keeps its own history (reminder_reply) and starts no helper-job watch: as a non-streamed one.
+        streamed = hasattr(client, "talk_stream") and asked is None
+        if asked is not None:
+            source = reminder_reply(text, session_id, asked)
+        else:
+            source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
+        queue: asyncio.Queue = asyncio.Queue()
 
         async def care_for_turn() -> Optional[dict]:
+            if vetted:  # already finished by reminders.vet
+                return care_json(vetted_care)
             if screening is None:
                 return None
             try:

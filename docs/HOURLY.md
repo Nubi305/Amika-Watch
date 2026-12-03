@@ -252,6 +252,10 @@ Non-blocking:
 "Remind me at 4pm to stretch" is read by the Bridge (`bridge/reminders.py`) before her brain sees the turn: her
 fixed line ("Okay. I'll remind you at 4pm to stretch.") and a `reminder` field on /talk, /audio and the stream's
 `done` (`{id, at, day, fire_at, text}`). A time it cannot read gets "I can't set that one yet. ...", never a promise.
+Safety (lead review): nothing is booked on a turn the crisis screening flags. `reminders.vet` first waits for the
+turn's screening (the guard's verdict when one is up, within CRISIS_WAIT_MS) and reads the phrase backstop on the
+sentence and on what is to be reminded as "I want to <what>"; if any flags, there is no reminder, no confirming line,
+and her brain answers the turn with the crisis card, on /talk, /audio and /talk/stream alike.
 Today or tomorrow only (48 h). The iPhone hands the reminder to the Watch (`reminder_set`, sent now or queued), and
 the Watch books one local notification at `fire_at` (`ReminderBooking`); with no Watch app the iPhone books it
 (AmikaCore `ReminderPlan.device`). The id is the notification's, so a second copy replaces the first. Delete All

@@ -10,16 +10,26 @@ Bridge reads the request here, before her brain sees the turn, and answers itsel
 
 Times are read in the user's zone from the turn's context (`time`, `timezone`). English only, like the other word
 rules. Nothing here is stored: the reminder lives on the Watch.
+
+Safety (lead review of 764354e): a reminder is booked only on a turn the crisis screening leaves alone. `vet` reads
+the guard's verdict and the phrase backstop on his sentence, and the backstop on what is to be reminded said as his
+own wish ("I want to <what>"); if any flags, there is no reminder and her brain answers the turn like any other, so
+her crisis care and the card both apply. Never a confirming line or a 16:00 alert with those words.
 """
 from __future__ import annotations
 
 import re
 import uuid
 from datetime import datetime, timedelta, timezone as dt_timezone
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel
+
+from . import backstop
+
+if TYPE_CHECKING:  # bridge/schemas.py imports Reminder from here
+    from .schemas import Care
 
 CANNOT_SET = "I can't set that one yet. Tell me a time today or tomorrow, like 4pm or in 20 minutes."
 DEFAULT_TEXT = "your reminder"
@@ -184,3 +194,36 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
     line = (f"Okay. I'll remind you {when}." if what == DEFAULT_TEXT
             else f"Okay. I'll remind you {when} {joiner} {_you(what)}.")
     return ReminderAnswer(text=line, reminder=reminder)
+
+
+def asked_for(text: str) -> str:
+    """What he asked to be reminded of, whatever the time words say (also on the "I can't set that one" path)."""
+    rest = _when(text, datetime.now(dt_timezone.utc))[1]
+    return _what(rest)[1]
+
+
+def words_flag(text: str) -> bool:
+    """The phrase backstop on his sentence, and on what is to be reminded said as his own wish: "remind me at 4pm to
+    end it all" does not read as a statement, "I want to end it all" does."""
+    what = asked_for(text)
+    return backstop.matches(text) or (what != DEFAULT_TEXT and backstop.matches(f"I want to {what}"))
+
+
+async def vet(asked: Optional[ReminderAnswer], text: str, screening) -> tuple[Optional[ReminderAnswer], Optional[Care]]:
+    """Before anything is booked: the turn's screening is finished first (the guard's verdict, when one is up, within
+    the usual wait), and the words are read by the backstop. Returns the answer to give (None: her brain answers the
+    turn, no reminder) and the turn's care, already final: the caller must not finish the screening again.
+    `screening` is the turn's crisis.Screening, or None (no crisis screen loaded)."""
+    if asked is None:
+        return None, None
+    care = await screening.finish() if screening is not None else None
+    flagged = words_flag(text) or (care is not None and care.kind == "crisis" and bool(care.sources))
+    if not flagged:
+        return asked, care
+    # The backstop flagged what is to be reminded: the card shows as it would for "I want to <what>". Only while the
+    # card is on (Settings); with it off, nothing is booked all the same.
+    if screening is not None and screening.crisis and (care is None or care.kind != "crisis" or not care.sources):
+        from .schemas import Care
+        notes = list(care.notes) if care is not None else []
+        care = Care(categories=["self_harm"], sources=["phrase"], notes=notes)
+    return None, care

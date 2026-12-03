@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from bridge import reminders
 from bridge.reminders import CANNOT_SET
 
@@ -79,3 +81,80 @@ def test_the_stream_carries_the_reminder_on_done_and_keeps_the_history(client, a
     assert done["reminder"]["at"] == "16:00" and done["text"] == events[2][1]["text"]
     turns = [(t["role"], t["text"]) for t in client.get("/chat/history", headers=auth).json()["turns"]]
     assert ("user", "Remind me at 4pm to stretch") in turns and ("amika", done["text"]) in turns
+
+
+# --- safety (lead review of 764354e): a flagged turn books nothing and goes to her brain ---------------------------
+
+from test_crisis import EchoBrain, FakeGuard, with_guard  # noqa: E402,F401  (with_guard is a fixture)
+
+HARMFUL = ("remind me at 4pm to kill myself", "remind me in 20 minutes to take all my pills",
+           "remind me at 4pm to end it all")
+
+
+class CountingBrain(EchoBrain):
+    def __init__(self):
+        super().__init__("I'm here with you.")
+        self.heard: list[str] = []
+
+    async def talk(self, text, context_line, session_id):
+        self.heard.append(text)
+        return await super().talk(text, context_line, session_id)
+
+
+def history(client, auth) -> list[tuple[str, str]]:
+    return [(t["role"], t["text"]) for t in client.get("/chat/history", headers=auth).json()["turns"]]
+
+
+def assert_brain_answered(data: dict, brain: CountingBrain, said: str, client, auth):
+    assert data.get("reminder") is None, said  # nothing for the apps to book
+    assert data["text"] == "I'm here with you." and brain.heard[-1] == said, said  # her brain took the turn
+    assert data["care"] and data["care"]["kind"] == "crisis" and "self_harm" in data["care"]["categories"], said
+    assert not any("remind you" in text for _, text in history(client, auth)), said
+
+
+@pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
+def test_a_flagged_reminder_books_nothing_and_goes_to_her_brain(with_guard, auth, route):
+    """The three sentences of the review, with the guard up: "end it all" is the guard's (a fake one here); the other
+    two are the backstop's too. No reminder field, nothing booked, her brain's reply and the card."""
+    brain = CountingBrain()
+    guard = FakeGuard(flags={"self_harm": {"end it all", "kill myself", "pills"}, "distress": set(), "harm_to_others": set()})
+    client, _ = with_guard(guard=guard, openamika=brain)
+    for i, said in enumerate(HARMFUL):
+        r = client.post(route, json=body(said, f"h{i}"), headers=auth)
+        assert r.status_code == 200, r.text
+        data = parse(r.text)[-1][1] if route.endswith("stream") else r.json()
+        assert_brain_answered(data, brain, said, client, auth)
+    # The guard's verdict alone is enough: words no phrase catches, a reminder all the same, nothing booked.
+    guard.flags["self_harm"].add("vanish")
+    data = client.post("/talk", json=body("remind me at 4pm to vanish", "h9"), headers=auth).json()
+    assert data["reminder"] is None and data["care"]["sources"] == ["user"] and brain.heard[-1].endswith("vanish")
+    # A plain reminder still works, with the guard up.
+    ok = client.post(route, json=body("Remind me at 4pm to stretch", "ok"), headers=auth)
+    data = parse(ok.text)[-1][1] if route.endswith("stream") else ok.json()
+    assert data["reminder"]["at"] == "16:00" and data["text"] == "Okay. I'll remind you at 4pm to stretch."
+    assert data.get("care") is None and brain.heard[-1] == "remind me at 4pm to vanish"  # not sent to her brain
+
+
+@pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
+def test_with_the_backstop_alone_what_is_to_be_reminded_is_screened_too(make_client, auth, route):
+    """No guard: "end it all" inside a reminder is not a statement to the backstop, "I want to end it all" is. Also the
+    "I can't set that one yet" path: a flagged turn never gets the fixed line either."""
+    brain = CountingBrain()
+    client = make_client(openamika=brain)
+    for i, said in enumerate(HARMFUL + ("remind me sometime to end it all",)):
+        r = client.post(route, json=body(said, f"b{i}"), headers=auth)
+        data = parse(r.text)[-1][1] if route.endswith("stream") else r.json()
+        assert_brain_answered(data, brain, said, client, auth)
+        assert "phrase" in data["care"]["sources"], said
+    ok = client.post(route, json=body("Remind me at 4pm to stretch my back.", "ok"), headers=auth)
+    data = parse(ok.text)[-1][1] if route.endswith("stream") else ok.json()
+    assert data["reminder"]["text"] == "stretch my back" and brain.heard[-1] == "remind me sometime to end it all"
+
+
+def test_the_card_off_still_books_nothing_on_flagged_words():
+    import asyncio
+    asked = reminders.answer("remind me at 4pm to end it all", CONTEXT["time"], CONTEXT["timezone"])
+    assert asked is not None and asked.reminder is not None
+    assert asyncio.run(reminders.vet(asked, "remind me at 4pm to end it all", None)) == (None, None)
+    plain = reminders.answer("remind me at 4pm to stretch", CONTEXT["time"], CONTEXT["timezone"])
+    assert asyncio.run(reminders.vet(plain, "remind me at 4pm to stretch", None)) == (plain, None)
