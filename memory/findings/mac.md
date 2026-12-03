@@ -94,14 +94,14 @@ Runs 47049006218 (97a2bb9) and 47051041042 (dbb0d99) fail the Home, desk and dar
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4323 tool","984b05f9:L4329 agent","984b05f9:L4330 tool","984b05f9:L4342 tool","984b05f9:L4348 tool","984b05f9:L4355 tool","984b05f9:L4359 agent"],"by":["claude-code"]} -->
 
-## F-mac-20 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows
-Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 1 passed, 17 failed. Errors included `Failed to get matching snapshots: Timed out while evaluating UI query.` and `Element has no description`. The borderless panel was not listed among the windows, so app.windows["amikaDesk"] found nothing; the fix finds the desk by its content identifier. The full window grew past the top of the screen and the desk window covered Delete All. Not measured on a device.
-
-<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"]} -->
-
 ## F-mac-21 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
 Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS x86_64 at test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk (assert False: after mind.nudge.set(), she never became ready within 5 s). Cause: keep_warm cleared the nudge at the top of each loop pass, so a Talk that set it just after the wait timed out was erased, and she stayed cold until the next Talk. Fix: the nudge is cleared only where it is read (070d532b). The new test makes that moment happen every time: it fails on the old code and passes on the fix; amika-brain 358 passed, 1 skipped. Not reproduced under CPU load here: 0 of 60 runs failed, so this is a real way to get the CI failure but not proven to be its only cause.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4323 tool","984b05f9:L4329 agent","984b05f9:L4330 tool","984b05f9:L4342 tool","984b05f9:L4348 tool","984b05f9:L4355 tool","984b05f9:L4359 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"]} -->
+
+## F-mac-22 Learn call before a Talk: persona first overwrites Ollama's slot; the old body keeps the prompt cache
+Run 47055945729 (d896acc, Intel runner, one slot): Ollama's llama-server logs show that after a learn call with the old body, the slot's state was saved to the RAM prompt cache and restored for the next Talk in 5 to 48 ms. With her persona first, the learn call took slot 0 by prompt similarity (LCP f_sim_best above 0.1) and overwrote the conversation, so the next Talk read more of it again. A Talk right after a learn call still cost about 1 to 2 s more than one after a plain Talk; the cause is not found (one run). Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4425 tool","984b05f9:L4430 agent","984b05f9:L4448 tool","984b05f9:L4486 agent"],"by":["claude-code"]} -->

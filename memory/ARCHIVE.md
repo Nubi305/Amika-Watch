@@ -437,3 +437,66 @@ In check_all's full run on claude/v15-character-c (2026-12-03) amika-brain pytes
 **Retired 2026-12-03:** merged into F-build-12 (same flaky test, same location; F-build-12 holds the fix)
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## D-065 Her learn call opens with her persona, so the next Talk reads only what is new
+Decision: her idle fact-finding (learn) call in amika-brain/amika_brain/ollama.py opens with the same messages every Talk starts with: her character (system) and the persona's example exchanges (_stable()), then the extraction as its own user message, JSON only, temperature 0.0. This reverses the earlier test that the extraction is not asked in her voice.
+Why: art-proof run 47033987450 showed that after a learn call was dropped at 171 s, the next Talk read about 1870 tokens again (85 s). The lead asked for the persona to come first so Ollama's prefix cache keeps it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent","984b05f9:L4082 agent","984b05f9:L4086 agent","984b05f9:L4115 agent"],"by":["claude-code"]} -->
+
+**Superseded 2026-12-03:** Measured on Intel run 47055945729: a Talk right after the persona-first learn call was slower (first word 7.36 to 13.54
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"missed":["2026-12-03 misled"],"by":["claude-code"]} -->
+
+## D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
+Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
+Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
+Rejected: brief4, whose honesty line does not say no.
+
+**Retired 2026-12-03:** merged into D-064
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
+
+## F-art-06 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
+On real art (long hair over bare shoulders), 4 hair bands with a fill under them showed a jagged dark line along the shoulder at +-1.8 and +-3 degrees: the fill does not redraw the shoulder's outline. A head mask fading out over about 110 px above its cut, without bands, looked cleaner, and the lead uses that. Now the body keeps the picture under the bands (where solid), so a band moves over a copy of itself; on the stand-in the band drifts off its copy by up to 11.6 px at 1.8 degrees (34 px at 5), phone 1024 px, and no outline shows. Bands are off by default (--hair-bands N is needed with --hair-mask) and the tool says to check them on the art.
+Why: The lead's run on the real art with 49da45b
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+**Retired 2026-12-03:** merged into F-art-03
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
+
+## F-art-07 A real soft matte tops out at alpha 254: solid means >= 250
+art/alive.py counted only alpha 255 as solid, so on a real matte (max 254) no patch lay on the solid head and every one was dropped silently. Now: solidify() makes alpha >= 250 inside the picture 255 before cutting (reported as solidified_levels, at most 5; rest_error is measured against the base so made solid); recut_patch reports dropped_share and lost_states; the group command exits 1 when eyes.closed or mouth.a is dropped whole or any patch loses more than 2% (DROP_LIMIT). Tested on stand-in art capped at 254 (art/test_groups.py).
+Why: The lead's run on the private pack: every patch was dropped and art/alive.py group still exited 0
+
+**Retired 2026-12-03:** merged into F-art-05
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
+Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain/tests/test_ollama.py) failed at test_ollama.py:217 on other branches (after host.stop(url), mind.ready did not turn false within _until's 5 s). Measured cause: when the test stops the fake Ollama, a request the fake had already accepted could hang until her brain's 5 s check gave up (84 of 200 stops with 4 threads checking hung for 5.0 s). _until waited the same 5 s for 'not ready', so the two raced. The test also set fake_ollama.forgot back to False from its own thread, which let keep_warm warm a third time. Fix in 27bcc910 (tests only), merged into claude/v15-mac-brain as b5abfdee: the test sets mind.ollama.check_s to 0.5, and FakeOllama in amika-brain/tests/conftest.py clears forgot when a model load arrives. Counts under CPU load, 30 full amika-brain runs each: lead's code 1 of 30 failed; fixed code 0 of 30. Without load, 0 of 30 on the lead's code before its persona merge. Intel run 47042377851 (on 3bf868a) then failed a different test that uses the same forgot flag (test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again, assert False). Not yet verified on Intel with the fix: run 47050625025 on b5abfde.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool","984b05f9:L4210 agent","984b05f9:L4214 tool","984b05f9:L4217 agent","984b05f9:L4223 tool","984b05f9:L4241 tool","984b05f9:L4246 tool","984b05f9:L4251 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
+
+**Retired 2026-12-03:** merged into D-073
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"]} -->
+
+## F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
+The user's iPhone 17 Pro Max runs iOS 27.2.1; the Intel Mac's newest Xcode is 26.3. ipa.yml run 47024591756 on eb4ebec archived with Xcode 26.3 (17C529): ARCHIVE SUCCEEDED, unsigned Amika-unsigned.ipa, 37 files, check_ipa ok. Routes: ./resideload.sh --check (read-only verdict); way 1 (Xcode's own install) when Xcode has developer services for the iOS; way 1b (--way-1b) builds and signs on the Mac, makes build/Amika.ipa, installs with pymobiledevice3 or ideviceinstaller, or Apple Configurator; way 3 is TestFlight (paid $99/yr, inert without secrets). Sideloadly strips Watch apps on a free Apple ID; AltStore cannot install them. Not measured on the user's devices: whether a watchOS 27 Watch registers to a free team, and whether the Watch app installs by itself after way 1b.
+
+**Retired 2026-12-03:** merged into F-install-and-setup-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3677 tool","984b05f9:L3681 tool","984b05f9:L3683 agent","984b05f9:L3719 agent"],"by":["claude-code","person"]} -->
+
+## F-mac-20 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows
+Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 1 passed, 17 failed. Errors included `Failed to get matching snapshots: Timed out while evaluating UI query.` and `Element has no description`. The borderless panel was not listed among the windows, so app.windows["amikaDesk"] found nothing; the fix finds the desk by its content identifier. The full window grew past the top of the screen and the desk window covered Delete All. Not measured on a device.
+
+**Retired 2026-12-03:** merged into F-apps-04
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"]} -->

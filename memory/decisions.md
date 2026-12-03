@@ -266,10 +266,7 @@ Why: a simulator has no camera to scan the pairing QR code.
 <!-- librarian {"since":"2026-12-02","evidence":[]} -->
 
 ## D-053 Art-proof stage 2 is not rerun on the GitHub runner for now
-Decision: the agent did not rerun art-proof stage 2 after run 47033987450. The lead agreed no rerun: the runner can't give Metal numbers (cross-session message, L2244).
-Why: this runner has no Metal (see the art finding on the CPU run), so a rerun would repeat the CPU times.
-Why: the runner's GPU can't run Metal, so Ollama ran the model on the CPU's 3 cores. Reading her 1,748-token persona took 105 s (60 ms per token), and after the iPhone simulator booted her brain re-read it in 371 s (212 ms per token) while the first Talks waited.
-Why: the stage still failed its final verdict because two of her three replies timed out. "Hi Amika" and the crisis sentence both hit the Bridge's 10-second timeout, and the crisis turn had no reply text after 420 s.
+Decision: the agent did not rerun art-proof stage 2 after run 47033987450; the lead agreed no rerun (cross-session message, L2244). Why: the runner's GPU has no Metal, so Ollama ran gemma3:4b on the CPU's 3 cores. The 1,748-token persona read took 105 s (60 ms per token), and after the iPhone simulator booted her brain re-read it in 371 s (212 ms per token) while the first Talks waited. A rerun would repeat CPU times. The stage still failed its final verdict: 'Hi Amika' and the crisis sentence both hit the Bridge's 10-second timeout, and the crisis turn had no reply text after 420 s.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent"],"by":["claude-code","person"]} -->
 
@@ -310,13 +307,6 @@ Decision: brief4 is brief2 with the good-news example cut to one segment ('I got
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L335 agent","15d24ad3:L342 agent","15d24ad3:L351 tool","15d24ad3:L336 tool"]} -->
 
-## D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
-Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
-Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
-Rejected: brief4, whose honesty line does not say no.
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
-
 ## D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
 Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn over the hair left under it (rigid rotation about head.pivot, as render_groups and the players draw it). The check allows the turn at which no band slides further than the head's feathered cut slides over the hair at 1.8 degrees, floored to 0.1, written as head.seam_turn_deg. --max-turn-deg over 1.8 without --hair-bands: exit 2; over the check: 1.8 written, FAIL, exit 1. validate_manifest and Swift AliveManifest.groupProblem refuse max_turn_deg over 1.8 without bands and seam_turn_deg at least as large (pack drawn flat). Rejected: an edge-energy seam ratio on the cut lines (measured on stand-ins: 1.0 to 1.3 for both a 39 px jump and banded packs, so it cannot tell them apart). Stand-in result: 2.2 degrees on phone and watch-40; measured on the rendered strand the bands slide 14.6 px at 2.2, the head at its cut 13.3 px at 1.8. Not judged: the head cut over the neck at a larger turn. Not measured on her real art. Committed as d116187 on claude/v15-motion. Why: the lead measured clean edges on her real art up to about 1.8 degrees with a feathered head cut, and asked (L1540) that the default be 1.8 and that packs cut with bands say more only when the tool's seam check passes.
 
@@ -329,19 +319,9 @@ Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4210 agent","984b05f9:L4217 agent"],"by":["claude-code"]} -->
 
 ## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-Decision: Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
-Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
+Decision: Her persona ships tuned on gemma3:4b: eleven short examples (the 'What did you do today?' example dropped), the moment block, and the honest line to 'are you a person'. The honest line is brief4h's: it says the true answer to 'are you a real person' is that she is an AI companion. brief4, whose honesty line does not say no, was rejected. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`); her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb. Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"]} -->
-
-## D-065 Her learn call opens with her persona, so the next Talk reads only what is new
-Decision: her idle fact-finding (learn) call in amika-brain/amika_brain/ollama.py opens with the same messages every Talk starts with: her character (system) and the persona's example exchanges (_stable()), then the extraction as its own user message, JSON only, temperature 0.0. This reverses the earlier test that the extraction is not asked in her voice.
-Why: art-proof run 47033987450 showed that after a learn call was dropped at 171 s, the next Talk read about 1870 tokens again (85 s). The lead asked for the persona to come first so Ollama's prefix cache keeps it.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent","984b05f9:L4082 agent","984b05f9:L4086 agent","984b05f9:L4115 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"]} -->
 
 ## D-067 The full Mac window sizes only its minimum, not its content's ideal height
 Decision: the full window takes its size from its 920x640 content size, and its hosting controller sizes only the minimum, so the window does not grow past the top of a 1024x768 screen.
@@ -379,15 +359,15 @@ Why: on an Intel Mac her first words take about 8 s (runner numbers, not the use
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"]} -->
 
 ## D-073 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
-Decision: fix the warm-up test race in amika-brain/tests/test_ollama.py and amika-brain/tests/conftest.py (check_s 0.5 in the test; FakeOllama clears forgot when a load arrives). amika-brain's code is unchanged.
-Why: the hang measured in 84 of 200 stops came from the test's fake Ollama, and the test waited on the same 5 s check that the hang overran.
-Rejected: not stated.
-Why: the race is that when the test stops the fake Ollama, a request the fake had already accepted can hang until her brain's check gives up after 5 s, while the test also waited 5 s for her to turn not ready, so the two raced. This was reproduced directly: in 84 of 200 stops, with 4 threads checking, a request hung for 5.0 s.
-Why: the OllamaSlow change from 81fe0d3 made the race slightly worse, because a hung check now keeps her ready, and only the next check marks her not ready.
-Why the test no longer flips the forgot flag itself: flipping it from the test's own thread could cause an extra warm-up. The fake clears forgot when her brain's load arrives instead. Another test had the same race and got the same fix.
+Decision: fix the warm-up test race in amika-brain/tests/test_ollama.py and amika-brain/tests/conftest.py (check_s 0.5 in the test; FakeOllama clears forgot when a model load arrives). amika-brain's code is unchanged. Test: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain. Why: when the test stops the fake Ollama, a request it had already accepted could hang until her brain's 5 s check gave up (84 of 200 stops with 4 threads checking); the test also waited 5 s for 'not ready', so the two raced. The test also set fake_ollama.forgot back to False from its own thread, which could cause an extra warm-up, so the fake clears it when her brain's load arrives instead. The OllamaSlow change from 81fe0d3 made the race slightly worse, because a hung check now keeps her ready. Under CPU load, 30 full runs each: lead's code 1 failed, fixed code 0 failed (commit 27bcc910, merged as b5abfdee). Before the fix, Intel run 47042377851 failed another test on the same forgot flag (test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again). Not yet verified on Intel with the fix: run 47050625025 on b5abfde. Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4210 agent","984b05f9:L4217 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+## D-074 Her fact-finding (learn) call is asked without her persona again
+Decision: her idle fact-finding (learn) call in amika-brain/amika_brain/ollama.py is asked without her character and examples: the extraction is its own user message, JSON only, temperature 0.0 (commit 9be062d8). The persona-first option stays only as the switch the measuring tool (amika-brain/tools/slot_check.py) compares.
+Why: Intel run 47055945729 (d896acc): first word after a plain Talk 5.49 to 5.74 s; after learn with the old body 6.57 to 7.63 s; after learn with her persona first 7.36 to 13.54 s. The persona-first learn also put wrong facts in the list, for example 'He lives in Larkhaven'.
+Rejected: her persona first on the learn call (D-065 earlier), because it made the next Talk slower.
+Why: Ollama's model server logs show that without her persona, the Talk's state is saved to a RAM cache and restored for the next Talk in 5–48 ms, so the old way never loses the cache and the lead's proposed next fix is not needed.
+Why the persona-first learn was slower: the server reuses the slot in place, which overwrites the conversation, so the next Talk reads it again, and the cost grows each round (7.36 / 10.37 / 13.54 s).
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4448 tool","984b05f9:L4481 agent","984b05f9:L4486 agent"],"by":["claude-code"]} -->

@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 63 decisions
+- `decisions.md`: 62 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -88,11 +88,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-057 Character variants brief2 and brief3 added after brief scored best
   - D-058 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
   - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
-  - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
   - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-  - D-065 Her learn call opens with her persona, so the next Talk reads only what is new
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
   - D-069 Mac accessibility audits: three logged skips (frameless/title-bar parent-child, macOS menu bar chrome), contrast measure
@@ -100,6 +98,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-071 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
   - D-072 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
   - D-073 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
+  - D-074 Her fact-finding (learn) call is asked without her persona again
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -109,16 +108,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
-- `findings/art.md`: 8 findings
+- `findings/art.md`: 6 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-  - F-art-06 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
-  - F-art-07 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-08 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
-- `findings/build.md`: 16 findings
+- `findings/build.md`: 15 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -134,7 +131,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-13 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
   - F-build-14 A new RAM store changes the /debug contract fixture
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
-  - F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
 - `findings/character.md`: 6 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -164,12 +160,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-03 Instruction regex misses 18 of 25 rewrites
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
-- `findings/install-and-setup.md`: 6 findings
+- `findings/install-and-setup.md`: 5 findings
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
-  - F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
 - `findings/mac.md`: 18 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
@@ -188,8 +183,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-17 A Talk cancels her idle learn call; the 171 s drop on the Apple Silicon runner did not reproduce on Intel
   - F-mac-18 Apple Silicon first reply 60.8 s: the lead's report, not measured here
   - F-mac-19 Mac UI audits: the failing element is the Touch Bar (type 81), not the menu bar
-  - F-mac-20 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows
   - F-mac-21 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
+  - F-mac-22 Learn call before a Talk: persona first overwrites Ollama's slot; the old body keeps the prompt cache
 - `findings/merge.md`: 5 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -216,4 +211,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 50 superseded or retired entries
+- `ARCHIVE.md`: 57 superseded or retired entries
