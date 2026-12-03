@@ -215,3 +215,10 @@ Why: Lead's decision after Mac app run 47039783714, where 4 Mac UI tests failed 
 **Superseded 2026-12-03:** Lead added the menu bar skip (option 1) after run 47049006218; the rest of D-048 stands; replaced by D-049
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-049 Mac accessibility audits: three logged skips, contrast measured from pixels
+MacAuditRules (AmikaMacUITests/MacAuditRules.swift) handles every Mac audit issue. (a) 'Parent/Child mismatch' is ignored, logged as AUDIT-IGNORED, only on an element with no frame or one inside the window's title bar (top 32 pt, macOS's own window buttons); anywhere else it fails. (b) 'Contrast failed' is never skipped on the palette list's word: the test measures the element's own screenshot with AmikaCore ContrastMeter (WCAG; background = most common colour, each text line's colour = its farthest 5 % of ink pixels, worst line counts) and ignores it only at 4.5:1 or better, with the ratio in the AUDIT-IGNORED line; under 4.5 it fails with the measure. From run 47039783714's screenshot (.github/scripts/measure_contrast.py, same method): hotkey line 8.87:1, 'You' bubbles 6.89:1 and 6.67:1, medical note 4.08:1, so the medical note is in primary text on the Mac (MedicalNoteView.ink). (c) Any issue on macOS's menu bar chrome is ignored, logged: only an element of type menu bar, menu bar item or menu item whose frame lies in the screen's top 30 pt (2 pt slack); any app view with no description still fails. The desk window's hosting view is labelled 'Amika on the desk', and its options are a plain button opening an NSMenu (a SwiftUI Menu failed the audit). Rejected: ignoring contrast because the colours are pairs from the palette's tested list; making Amika an accessory app (a product change).
+
+**Superseded 2026-12-03:** Lead's decisions after Mac app runs 47039783714 and 47051041042. D-049's menu-bar rule rested on a wrong description: th; replaced by D-050
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->

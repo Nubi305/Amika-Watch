@@ -71,3 +71,8 @@ Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered 
 Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 1 passed, 17 failed. Errors included `Failed to get matching snapshots: Timed out while evaluating UI query.` and `Element has no description`. The borderless panel was not listed among the windows, so app.windows["amikaDesk"] found nothing; the fix finds the desk by its content identifier. The full window grew past the top of the screen and the desk window covered Delete All. Not measured on a device.
 
 <!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"],"by":["claude-code"]} -->
+
+## F-mac-14 Mac UI audits: the failing element is the Touch Bar (type 81), not the menu bar
+Runs 47049006218 (97a2bb9) and 47051041042 (dbb0d99) fail the Home, desk and dark-mode audits on 'Element has no description' for an element with label '', id '', type 81, frame (80.0, 0.0, 685.0, 30.0). In XCUIElement.ElementType, 81 is touchBar and the menu bar is 55. The agent first reported it as the menu bar, and the menu-bar skip the lead approved did not fire. The Touch Bar is the bar the runner simulates; its 'Emoji & Symbols' item (type 14, popUpButton) appears because Home's text field has focus when the window opens. Check element types against XCUIElement.ElementType before naming an element in a report.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L618 tool","da8cfe4e:L673 tool","da8cfe4e:L677 agent"],"by":["claude-code"]} -->

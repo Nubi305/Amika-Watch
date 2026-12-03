@@ -18,11 +18,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side (finding, merge, 2026-12-03)
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
+- F-mac-14 Mac UI audits: the failing element is the Touch Bar (type 81), not the menu bar (finding, mac, 2026-12-03)
 - F-mac-12 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows (finding, mac, 2026-12-03)
 - F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1" (finding, mac, 2026-12-03)
 - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
 - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
-- F-mac-08 Ollama reloads a loaded model when a request's runner options differ (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -75,7 +75,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-045 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-046 The full Mac window sizes only its minimum, not its content's ideal height
   - D-047 Mac app: a plain sidebar in her colours, not NavigationSplitView
-  - D-049 Mac accessibility audits: three logged skips, contrast measured from pixels
+  - D-050 Mac accessibility audits: three logged skips (frameless/title-bar parent-child, macOS menu bar chrome), contrast measure
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -115,7 +115,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
-- `findings/mac.md`: 13 findings
+- `findings/mac.md`: 14 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
@@ -129,6 +129,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening
   - F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
   - F-mac-12 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows
+  - F-mac-14 Mac UI audits: the failing element is the Touch Bar (type 81), not the menu bar
 - `findings/merge.md`: 3 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -150,4 +151,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
-- `ARCHIVE.md`: 25 superseded or retired entries
+- `ARCHIVE.md`: 26 superseded or retired entries
