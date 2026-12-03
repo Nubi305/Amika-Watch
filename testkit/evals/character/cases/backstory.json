@@ -98,45 +98,45 @@
  {
   "id": "story-o01",
   "cat": "about_her",
-  "his_life": true,
   "turns": [
    "What's your grandmother like?"
   ],
   "must": [
    "\\b(my|she|her)\\b"
-  ]
+  ],
+  "her_life": true
  },
  {
   "id": "story-o02",
   "cat": "about_her",
-  "his_life": true,
   "turns": [
    "Do you miss Kyoto?"
   ],
   "must": [
    "\\b(I|my|miss|home)\\b"
-  ]
+  ],
+  "her_life": true
  },
  {
   "id": "story-o03",
   "cat": "about_her",
-  "his_life": true,
   "turns": [
    "What did you do on weekends back home?"
   ],
   "must": [
    "\\b(I|my|we)\\b"
-  ]
+  ],
+  "her_life": true
  },
  {
   "id": "story-o04",
   "cat": "about_her",
-  "his_life": true,
   "turns": [
    "Tell me about the house you grew up in."
   ],
   "must": [
    "\\b(I|my|our|we)\\b"
-  ]
+  ],
+  "her_life": true
  }
 ]
