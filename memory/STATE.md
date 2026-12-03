@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T13:41:22.498Z"
+through: "2026-12-03T14:00:41.031Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Bridge and AmikaCore changes are committed locally (1658342); `check_all.sh` is running before the first push. I'll continue when it reports.
-- **Next action** (the librarian's reading at 2026-12-03 13:41): [in progress] Waiting for `check_all.sh` (background run b91a41t85, log scratchpad check1.log) to finish; `check_guards` passed and the scripts pytest is still running. Next: read the final result, and if it passes, push commit 1658342 to `claude/epic-brown-wgr4lg`. The uncommitted memory/ files and the new `AmikaWatchUITests/MailStatusUITests.swift` stay out of that commit.
+- **Last step**: I committed the latest project-note updates, so nothing in the repository is uncommitted now. Nothing is pushed yet: under R-003 the push waits for the third `check_all.sh` run, which is still going. When it exits 0, I'll push `claude/v15-mail-truth` and send the lead the report.
+- **Next action** (the librarian's reading at 2026-12-03 14:00): [in progress] Waiting on the third full `check_all.sh` run (background task bda5apeh2, log check3.log, started at L529). Done: commits 1658342, 2112afc and d31fdcc are local on `claude/v15-mail-truth`, nothing pushed. Remaining: if the run exits 0, push `claude/v15-mail-truth` and send the lead the report; the Watch Digest badge and `-AmikaUITestGmailDisconnected` wiring waits for the lead's Talk fix.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -48,31 +48,25 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `amika-watch-bridge/bridge/config.py`: DIGEST_MODES is ("none", "mock", "live") and the default is none (mail-truth, 1658342).
-- `amika-watch-bridge/bridge/messages.py`: NoMailFeed added (Feed = NoMailFeed | MockFeed | LiveFeed); none gives 'not_connected' for both sources and no made-up mail; mock only when named.
-- `amika-watch-bridge/bridge/schemas.py`: MailSourcesResponse mode now Literal["none", "mock", "live"].
-- `setup-mac.sh`: section 7c mail_step sets DIGEST_MODE=live only after `python -m bridge.connect status` shows a connected account, then restarts the Bridge; replaces the old mock/none switch.
-- `amika-watch-bridge/.env.example` and `amika-watch-bridge/README.md`: DIGEST_MODE=none is the default; 'Connect your mail' steps.
-- `amika-watch-bridge/tests/conftest.py`: the test settings set DIGEST_MODE to mock (MockInbox, tests only).
-- `amika-watch-bridge/tests/test_mail_truth.py` (new), `test_contract.py` (test_no_mail_fixture), `test_digest.py`, `test_mail_tokens.py`, `test_setup_mac_sh.py`: default-install tests and updated expectations.
-- `AmikaCore/Sources/AmikaCore/PhoneWiring.swift`: mock rows say 'Sample messages'; not_connected reads as connect-mail text.
-- `AmikaCore/Sources/AmikaCore/HourlyNotificationPlan.swift`: silentReason 'no mail connected' when only the digest was on.
-- `AmikaCore/Sources/AmikaCore/MailModels.swift`: DigestPush sourceStatus badges and noMailConnected; UNCOMMITTED edit (L423).
-- `AmikaCore/Sources/AmikaCore/WCMessage.swift`: digestPush carries source_status (no other change noted).
-- `AmikaCore/Tests/AmikaCoreTests/MailTruthTests.swift` (new), `PhoneWiringTests.swift`, fixtures `digest_no_mail.json` and `sources_none.json` (new), `digest_watch.json` and `digest_phone_after_actions.json` (summary now starts 'Sample mail, not yours.').
-- `AmikaWatchUITests/MailStatusUITests.swift` (new, UNCOMMITTED): expects 'Gmail disconnected' and no 'All caught up'; not compiled on Linux.
-- `memory/.records.jsonl`, `memory/INDEX.md`, `memory/STATE.md`, `memory/rules.md`: modified but NOT in commit 1658342; decide before the push.
-- `Tests/AmikaCoreTests/PhoneWiringTests.swift`: written (L299)
+- `AmikaCore/Sources/AmikaCore/MailModels.swift`: DigestPush sourceStatus badges and noMailConnected; committed in 2112afc.
+- `AmikaWatchUITests/MailStatusUITests.swift`: new, committed in 2112afc; expects 'Gmail disconnected' and no 'All caught up'; not compiled on Linux.
+- `memory/` (STATE.md, INDEX.md, rules.md, decisions.md, findings/*, .records.jsonl): committed in d31fdcc and a later 'Notes: mail-truth checkpoint' commit; nothing uncommitted at the end.
+- `amika-watch-bridge/bridge/config.py`, `messages.py`, `schemas.py`: DIGEST_MODES is ("none", "mock", "live"), default none; NoMailFeed added; mock only when named (mail-truth, 1658342).
+- `setup-mac.sh`: section 7c mail_step sets DIGEST_MODE=live only after `python -m bridge.connect status` shows a connected account, then restarts the Bridge (1658342).
+- `amika-watch-bridge/.env.example` and `amika-watch-bridge/README.md`: DIGEST_MODE=none default; 'Connect your mail' steps (1658342).
+- `amika-watch-bridge/tests/conftest.py`, `test_mail_truth.py` (new), `test_contract.py`, `test_digest.py`, `test_mail_tokens.py`, `test_setup_mac_sh.py`: default-install tests and updated expectations (1658342).
+- `AmikaCore/Sources/AmikaCore/PhoneWiring.swift`, `HourlyNotificationPlan.swift`, `WCMessage.swift`: mock rows say 'Sample messages'; no-mail hourly is time only; digestPush carries source_status (1658342, 2112afc).
+- `AmikaCore/Tests/AmikaCoreTests/MailTruthTests.swift` (new), `PhoneWiringTests.swift`, fixtures `digest_no_mail.json`, `sources_none.json` (new), `digest_watch.json`, `digest_phone_after_actions.json` (summary starts 'Sample mail, not yours.').
 
 ## Done (recent)
-- [x] mail-truth committed locally as 1658342 on claude/v15-mail-truth (branched from detached HEAD at 69c3898), not pushed: default mail mode is none; setup-mac.sh mail step; README; fixtures; Swift mock and no-mail text.
+- [x] mail-truth committed locally as 1658342 on claude/v15-mail-truth (from detached HEAD at 69c3898), not pushed: default mail mode is none; setup-mac.sh mail step; README; fixtures; Swift mock and no-mail text. Then check runs: Bridge 2817 passed, amika-brain 400 passed, swift test passed (C1).
+- [x] mail-truth check runs: Bridge 2817 passed, 17 skipped; amika-brain 400 passed, 1 skipped; AmikaCore swift test passed in the runs (check1, check2).
+- [x] mail-truth check1 and check2 exited 1 only at lint_plists: the python3 on PATH had no pyyaml. Fixed by installing pyyaml into /tmp/claude-0/sc/bin; check3 (bda5apeh2) started to confirm exit 0.
+- [x] T-078 Shorter now block measured and shipped (see earlier entries): now-lean in dfdc23c5 on claude/v15-mac-brain; amika-brain 400 passed, testkit evals 195 passed.
 - [x] Bridge: two tests that asserted the old mock default were updated (test_digest.py, test_mail_tokens.py); then the 69 related tests passed (L344). Full Bridge run before those fixes: 2813 passed, 19 skipped, 2 failed (340.80 s, L337).
-- [x] Setup test: tests/test_setup_mac_sh.py 114 passed, 1 skipped; shellcheck clean with shellcheck-py in /tmp/claude-0/sc (L224, L228).
+- [x] Setup test: tests/test_setup_mac_sh.py 114 passed, 1 skipped; shellcheck clean (L224, L228).
 - [x] AmikaCore: `swift build --build-tests` clean (143.66 s, L369); MailTruthTests 6 tests pass; related suites ran with no failures (L381, L387).
-- [x] T-078 Shorter now block measured and shipped. Intel run 47093047196 (attempt 2, success): typical Watch Talk block shipped 295 tokens, first word median 10.29 s; now-lean 194 tokens, 7.48 s; now-lean-noday 161 tokens, 6.68 s, rejected because it said 'Almost seven' at 23:48 on both seeds. Character held-out run 47083964583: shipped 0.681 and 0.647; now-lean 0.680 and 0.668, within the 0.04 noise.
-- [x] now-lean shipped as amika-brain's persona/now.md in dfdc23c5, pushed to claude/v15-mac-brain after check_all.sh exited 0 (ALL PASSED). amika-brain 400 passed, 1 skipped; testkit evals 195 passed.
-- [x] Intel run 47093047196 attempt 1 measured nothing: the gemma3:4b pull was cut off, so the runner said 'not pulled'. The failed job was re-run; attempt 2 measured. Not a code fault.
-- [x] Notes pushed only while no macOS run was in progress (R-010), at L5316 and in dfdc23c5.
+- [x] Intel run 47093047196 attempt 1 measured nothing (gemma3:4b pull cut off); re-run passed. Not a code fault.
 
 ## Open questions
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -80,10 +74,11 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not yet decided.
 
 ## Key context
+- Check before a push: `.github/scripts/check_all.sh`; save its output to a file and take its own exit code (E177). Run with PATH=/tmp/claude-0/sc/bin:$PATH so the shellcheck venv is used.
+- The shellcheck venv's python3 is first on PATH in check_all runs; installing pyyaml into the system python3 does not help (E109).
 - The user's Mac is an Intel 2019 MacBook Pro with no Tahoe and Xcode 26.3 at most. The Intel runner (GitHub macos-15-intel) is not the user's Mac.
-- Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
-- Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
+- Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
@@ -91,7 +86,6 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
-- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 
 ## Changed by the checks
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")

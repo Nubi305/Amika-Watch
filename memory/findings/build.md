@@ -96,3 +96,8 @@ Loading one character variant twice into the same tmp_path raised FileExistsErro
 Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (brain protocol x2, Ollama request, persona, slot_check) and 2 testkit character tests, which assert the old labels such as '[Context: Time 4pm]' and '[What you know'. Fix: assert the Bridge's own words ('Time 4pm.', '[Known now') and compare the character test against the variant `now` as before.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code"]} -->
+
+## F-build-19 check_all.sh lint_plists fails when the shellcheck venv lacks pyyaml
+`.github/scripts/check_all.sh` fails only at lint_plists when the Python first on PATH has no pyyaml. The shellcheck-py venv (/tmp/claude-0/sc/bin in the mail-truth session) carries its own python3, so installing pyyaml into the system python3 (/usr/local/bin/python3) does not fix a run with that venv first on PATH. Worked: `/tmp/claude-0/sc/bin/pip install -q pyyaml` into that venv, then lint_plists passes and check_all runs on (Bridge 2817 passed, amika-brain 400 passed, swift test passed in the earlier runs). Check the venv's python3 before a run.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["mcp-2026:C1 agent","c91d15d6:L482 agent","c91d15d6:L491 agent","c91d15d6:L520 tool","c91d15d6:L526 agent","c91d15d6:L527 agent","c91d15d6:L529 agent"],"missed":["2026-12-03 known_failure"],"by":["agent","claude-code"]} -->
