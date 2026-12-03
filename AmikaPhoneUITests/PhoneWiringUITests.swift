@@ -46,10 +46,16 @@ final class PhoneWiringUITests: XCTestCase {
         AuditRules.settle(app)
         let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .zero
         add(AuditRules.evidence(app, "wiring-\(screen)"))
-        try app.performAccessibilityAudit { issue in
+        // Through the audit's own failures, so an issue with no element still gets its evidence printed (Debug
+        // and the thread stopped at the audit in CI run 47091853132, with nothing printed); stops after.
+        continueAfterFailure = true
+        let audited = Result { try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)
-        }
+        } }
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "wiring-\(screen)") { add(shot) }
+        continueAfterFailure = false
+        try audited.get()
+        if testRun?.hasSucceeded == false { XCTFail("wiring-\(screen): the audit failed (lines above)") }  // stops here
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "phone-wiring-\(screen)"
         shot.lifetime = .keepAlways

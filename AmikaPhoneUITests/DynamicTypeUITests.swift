@@ -172,17 +172,21 @@ final class DynamicTypeUITests: XCTestCase {
     /// and the Lab link unreached at accessibilityXXXL in CI run 47076194160, the margin drags moving Settings only
     /// a third of a screen each (the dt-unreached screenshots show the list near its top). The finger may pass over
     /// the Demo Mode banner; the touch stays with the list it started on.
-    private func scroll(_ app: XCUIApplication, up: Bool) {
+    /// `span` 0.2 is a nudge (tapAfterScrolling): a 70 % drag to clear the tab bar pushed the reached Pair Bridge
+    /// row out of the lazy list, and the tap found no "pairBridgeButton" (CI run 47091853132).
+    private func scroll(_ app: XCUIApplication, up: Bool, span: CGFloat = 0.7) {
         let window = app.windows.firstMatch.frame
         let low = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.height * 0.86))
-        let high = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.height * 0.16))
+        let high = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.height * (0.86 - span)))
         let (from, to) = up ? (low, high) : (high, low)
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     private func tapAfterScrolling(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
         guard scrollIntoReach(app, element) else { return false }
-        for _ in 0..<3 where !element.isHittable { scroll(app, up: true) }  // e.g. still under the floating tab bar
+        // e.g. still under the floating tab bar: nudge, and look again if the nudge lost it
+        for _ in 0..<3 where !(element.exists && element.isHittable) { scroll(app, up: true, span: 0.2) }
+        if !(element.exists && element.isHittable) { guard scrollIntoReach(app, element), element.isHittable else { return false } }
         element.tap()
         return true
     }
