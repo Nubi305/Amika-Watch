@@ -226,6 +226,21 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         log_event(logger, "pair code shown", event="pair_issued", source="terminal")
         return PlainTextResponse(terminal_block(service), headers=NO_STORE)
 
+    @app.get("/pair/local", include_in_schema=False)
+    async def pair_local(request: Request):
+        """For an Amika app on this same computer (the Mac app, D-52): the pairing link as JSON, so the app pairs
+        without a camera and without the user typing the key. Same one-time token as the QR, same loopback-only
+        rule as /pair, and never for a browser: a request with any Sec-Fetch-Site header is refused."""
+        if (refused := refuse(request)) is not None:
+            return refused
+        if request.headers.get("sec-fetch-site") is not None:
+            log_event(logger, "pair page refused", logging.WARNING, event="pair_refused", error_kind="browser",
+                      ip_hash=hash_ip(request.client.host if request.client else None))
+            return JSONResponse({"error": "pair_only_on_this_pc"}, status_code=403, headers=NO_STORE)
+        payload, expires = service.issue()
+        log_event(logger, "pair code shown", event="pair_issued", source="local_app")
+        return JSONResponse({"link": payload, "expires_at": expires.isoformat()}, headers=NO_STORE)
+
     @app.post("/pair/verify", response_model=PairVerifyResponse)
     async def pair_verify(body: PairVerifyRequest, request: Request):
         ip = request.client.host if request.client else "?"

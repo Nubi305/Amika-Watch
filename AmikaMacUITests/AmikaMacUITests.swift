@@ -1,0 +1,339 @@
+// Amika on the Mac, driven like a user would (docs/MAC_APP.md). The app runs with -AmikaUITest: a pretend Bridge
+// with made-up mail, no Keychain, no microphone, no hotkey, no notifications. Her face is the drawn one (D-009).
+import XCTest
+
+final class AmikaMacUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        // A clean slate each time: she is on the desk, nothing typed, nothing remembered from the last test.
+        app.launchArguments = ["-AmikaUITest", "-amika.mac.onDesk", "YES", "-amika.mac.clickThrough", "NO",
+                               "-ApplePersistenceIgnoreState", "YES"] + extra
+        app.launch()
+        XCTAssertTrue(mainWindow(app).waitForExistence(timeout: 20), "the full window did not open")
+        return app
+    }
+
+    @MainActor
+    private func mainWindow(_ app: XCUIApplication) -> XCUIElement { app.windows["amikaMain"] }
+
+    @MainActor
+    private func deskWindow(_ app: XCUIApplication) -> XCUIElement { app.windows["amikaDesk"] }
+
+    @MainActor
+    private func open(_ section: String, in app: XCUIApplication) {
+        let row = mainWindow(app).descendants(matching: .any)["sidebar-\(section)"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "no sidebar row for \(section)")
+        row.click()
+    }
+
+    @MainActor
+    private func text(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    /// Any element that shows `words`. macOS gives a text's words as its value, a combined element's as its label.
+    @MainActor
+    private func says(_ words: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@ OR title CONTAINS %@",
+                                                             words, words, words)).firstMatch
+    }
+
+    @MainActor
+    private func shoot(_ element: XCUIElement, _ name: String) {
+        let attachment = XCTAttachment(screenshot: element.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func audit(_ app: XCUIApplication, _ screen: String) throws {
+        Thread.sleep(forTimeInterval: 0.6)  // let the section settle
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element
+            print("AUDIT [Mac \(screen)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
+            return false
+        }
+    }
+
+    // MARK: Every window passes Apple's accessibility audit
+
+    @MainActor
+    func testEverySectionOfTheFullWindowPassesTheAccessibilityAudit() throws {
+        let app = launch()
+        for section in ["home", "digest", "approvals", "status", "settings"] {
+            open(section, in: app)
+            try audit(app, section)
+            shoot(mainWindow(app), "mac-\(section)")
+        }
+    }
+
+    @MainActor
+    func testTheDeskWindowShowsHerAndPassesTheAudit() throws {
+        let app = launch()
+        let desk = deskWindow(app)
+        XCTAssertTrue(desk.waitForExistence(timeout: 10), "she is not on the desk")
+        XCTAssertTrue(desk.descendants(matching: .any)["amikaFace"].firstMatch.exists, "the desk window has no face")
+        XCTAssertTrue(desk.descendants(matching: .any)["deskTalk"].firstMatch.exists, "the desk window has no Talk button")
+        try audit(app, "desk")
+        shoot(desk, "mac-desk")
+    }
+
+    @MainActor
+    func testTheFullWindowInDarkModePassesTheAudit() throws {
+        let app = launch(["-AmikaScheme", "dark"])
+        for section in ["home", "digest"] {
+            open(section, in: app)
+            try audit(app, "\(section) dark")
+            shoot(mainWindow(app), "mac-\(section)-dark")
+        }
+    }
+
+    // MARK: The desk window
+
+    @MainActor
+    func testDoubleClickingHerOpensTheFullWindow() {
+        let app = launch()
+        let desk = deskWindow(app)
+        XCTAssertTrue(desk.waitForExistence(timeout: 10))
+        mainWindow(app).buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(mainWindow(app).waitForNonExistence(timeout: 5), "the full window did not close")
+        desk.descendants(matching: .any)["amikaFace"].firstMatch.doubleClick()
+        XCTAssertTrue(mainWindow(app).waitForExistence(timeout: 5), "double-clicking her did not open the full window")
+    }
+
+    @MainActor
+    func testTakingHerOffTheDeskHidesTheDeskWindow() {
+        let app = launch()
+        XCTAssertTrue(deskWindow(app).waitForExistence(timeout: 10))
+        open("settings", in: app)
+        let toggle = text("onDeskToggle", in: app)
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.click()
+        XCTAssertTrue(deskWindow(app).waitForNonExistence(timeout: 5), "she is still on the desk")
+        toggle.click()
+        XCTAssertTrue(deskWindow(app).waitForExistence(timeout: 5), "she did not come back to the desk")
+    }
+
+    // MARK: Connecting
+
+    @MainActor
+    func testAnUnpairedMacPairsWithOnePressAndNoTyping() {
+        let app = launch(["-AmikaUITestUnpaired"])
+        // Not paired: the window opens on Status with the way to pair.
+        let pair = text("pair", in: app)
+        XCTAssertTrue(pair.waitForExistence(timeout: 10), "no Pair button on an unpaired Mac")
+        XCTAssertTrue(says("This Mac is not paired with the Bridge yet.", in: app).exists)
+        shoot(mainWindow(app), "mac-status-unpaired")
+        pair.click()
+        let message = text("pairingMessage", in: app)
+        XCTAssertTrue(message.waitForExistence(timeout: 10))
+        XCTAssertTrue(says("Paired. The key is in this Mac's Keychain.", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(text("unpair", in: app).waitForExistence(timeout: 5), "still offers to pair after pairing")
+    }
+
+    @MainActor
+    func testABridgeThatIsNotRunningShowsTheOneLineFix() {
+        let app = launch(["-AmikaUITestBridgeDown"])
+        open("status", in: app)
+        XCTAssertTrue(says("Bridge offline", in: app).waitForExistence(timeout: 10))
+        let fix = text("statusFix", in: app)
+        XCTAssertTrue(fix.waitForExistence(timeout: 5))
+        XCTAssertTrue(says(".venv/bin/python main.py", in: app).exists, "the fix does not say how to start the Bridge")
+        shoot(mainWindow(app), "mac-status-bridge-down")
+    }
+
+    // MARK: Talking
+
+    @MainActor
+    func testTypedWordsGetHerAnswer() {
+        let app = launch()
+        open("home", in: app)
+        let field = text("typeField", in: app)
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.click()
+        field.typeText("Where are you?\n")
+        XCTAssertTrue(says("I'm right here on your desk.", in: app).waitForExistence(timeout: 10), "her answer did not appear")
+        shoot(mainWindow(app), "mac-home-answer")
+    }
+
+    /// D-68: the Mac talks through POST /talk, so the reply's `care` puts the crisis card and the medical note
+    /// under her line.
+    @MainActor
+    func testAFlaggedReplyShowsTheCrisisCardAndTheMedicalNote() throws {
+        let app = launch()
+        open("home", in: app)
+        let field = text("typeField", in: app)
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.click()
+        field.typeText("care card test\n")
+        XCTAssertTrue(says("I'm here with you.", in: app).waitForExistence(timeout: 10), "her answer did not appear")
+        let window = mainWindow(app)
+        XCTAssertTrue(window.descendants(matching: .any)["crisisCard"].firstMatch.waitForExistence(timeout: 10), "no crisis card")
+        XCTAssertTrue(window.descendants(matching: .any)["medicalNote"].firstMatch.exists, "no medical note")
+        XCTAssertTrue(window.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'crisisRow-'")).firstMatch.exists,
+                      "the card has no number to call")
+        try audit(app, "Mac home with the crisis card")
+        shoot(window, "mac-home-crisis-card")
+    }
+
+    /// The card is never left behind a click: said out loud to the desk window with the full window closed, a
+    /// flagged reply opens the full window with the card showing.
+    @MainActor
+    func testAFlaggedReplyFromTheDeskWindowOpensTheFullWindowWithTheCard() {
+        let app = launch(["-AmikaUITestCareOnTalk"])
+        let desk = deskWindow(app)
+        XCTAssertTrue(desk.waitForExistence(timeout: 10))
+        mainWindow(app).buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(mainWindow(app).waitForNonExistence(timeout: 5), "the full window did not close")
+        let talk = desk.descendants(matching: .any)["deskTalk"].firstMatch
+        talk.click()
+        XCTAssertTrue(says("Send", in: app).waitForExistence(timeout: 5), "pressing Talk on the desk window did not start listening")
+        desk.descendants(matching: .any)["deskTalk"].firstMatch.click()
+        XCTAssertTrue(mainWindow(app).waitForExistence(timeout: 10), "the flagged reply did not open the full window")
+        XCTAssertTrue(mainWindow(app).descendants(matching: .any)["crisisCard"].firstMatch.waitForExistence(timeout: 10),
+                      "the full window opened without the crisis card showing")
+        shoot(mainWindow(app), "mac-desk-crisis-card")
+    }
+
+    /// Her art pack (made-up flat-colour art here) is fetched from the Bridge, decoded on the Mac and drawn; Delete
+    /// All removes it.
+    @MainActor
+    func testTheArtPackFromTheBridgeIsDrawnAndDeleteAllRemovesIt() {
+        let app = launch(["-AmikaUITestArt"])
+        open("status", in: app)
+        let status = text("artPackStatus", in: app)
+        XCTAssertTrue(status.waitForExistence(timeout: 10))
+        let drawn = NSPredicate(format: "label == %@ OR value == %@", "From the Bridge on this Mac", "From the Bridge on this Mac")
+        wait(for: [expectation(for: drawn, evaluatedWith: status)], timeout: 15)
+        open("home", in: app)
+        XCTAssertTrue(mainWindow(app).descendants(matching: .any)["amikaFace"].firstMatch.waitForExistence(timeout: 5))
+        shoot(mainWindow(app), "mac-home-art-pack")
+        open("settings", in: app)
+        let word = text("deleteWord", in: app)
+        XCTAssertTrue(word.waitForExistence(timeout: 5))
+        word.click()
+        word.typeText("DELETE")
+        text("deleteAll", in: app).click()
+        XCTAssertTrue(says("Deleted. Amika keeps nothing on this Mac.", in: app).waitForExistence(timeout: 10))
+        open("status", in: app)
+        let gone = NSPredicate(format: "label == %@ OR value == %@", "Drawn face", "Drawn face")
+        wait(for: [expectation(for: gone, evaluatedWith: text("artPackStatus", in: app))], timeout: 15)
+    }
+
+    @MainActor
+    func testTheTalkButtonListensThenSends() {
+        let app = launch()
+        open("home", in: app)
+        let talk = mainWindow(app).buttons["talkButton"].firstMatch
+        XCTAssertTrue(talk.waitForExistence(timeout: 10))
+        talk.click()
+        XCTAssertTrue(says("Listening…", in: app).waitForExistence(timeout: 5), "pressing Talk did not start listening")
+        shoot(mainWindow(app), "mac-home-listening")
+        mainWindow(app).buttons["talkButton"].firstMatch.click()
+        XCTAssertTrue(says("You said: Hello Amika", in: app).waitForExistence(timeout: 10), "what was heard is not shown")
+    }
+
+    @MainActor
+    func testADeniedMicrophoneIsExplainedInPlainWords() {
+        let app = launch(["-AmikaUITestMicDenied"])
+        open("home", in: app)
+        XCTAssertTrue(says("System Settings > Privacy & Security > Microphone", in: app).waitForExistence(timeout: 10),
+                      "a denied microphone is not explained")
+        shoot(mainWindow(app), "mac-home-mic-denied")
+    }
+
+    // MARK: Nothing is sent or approved without the user's Yes
+
+    @MainActor
+    func testAReplyIsSentOnlyAfterYes() {
+        let app = launch()
+        open("digest", in: app)
+        let reply = text("replyButton-m-1", in: app)
+        XCTAssertTrue(reply.waitForExistence(timeout: 10), "no message needing a reply")
+        reply.click()
+        let notYet = app.buttons["Not yet"].firstMatch
+        XCTAssertTrue(notYet.waitForExistence(timeout: 5), "no confirmation before sending")
+        shoot(mainWindow(app), "mac-digest-confirm")
+        notYet.click()
+        XCTAssertFalse(says("Sent to Sam Rivera.", in: app).waitForExistence(timeout: 2), "sent without a Yes")
+        XCTAssertTrue(text("replyButton-m-1", in: app).exists, "the message went away without a reply")
+        text("replyButton-m-1", in: app).click()
+        let yes = app.buttons["Yes, send"].firstMatch
+        XCTAssertTrue(yes.waitForExistence(timeout: 5))
+        yes.click()
+        XCTAssertTrue(says("Sent to Sam Rivera.", in: app).waitForExistence(timeout: 10), "the reply was not sent after Yes")
+    }
+
+    @MainActor
+    func testAnApprovalWaitsForItsOwnButton() {
+        let app = launch()
+        open("approvals", in: app)
+        let approve = text("approve-ap-1", in: app)
+        XCTAssertTrue(approve.waitForExistence(timeout: 10), "the waiting approval is not shown")
+        XCTAssertTrue(text("deny-ap-1", in: app).exists, "no way to deny")
+        approve.click()
+        XCTAssertTrue(says("Approved.", in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(says("Nothing is waiting for your Yes.", in: app).waitForExistence(timeout: 5))
+    }
+
+    // MARK: Settings
+
+    @MainActor
+    func testAHotkeyThatWouldSwallowTypingIsRefused() {
+        let app = launch()
+        open("settings", in: app)
+        let field = text("hotkeyField", in: app)
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("A\n")
+        XCTAssertTrue(text("hotkeyError", in: app).waitForExistence(timeout: 5), "a bare letter was accepted as the hotkey")
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("cmd+shift+k\n")
+        XCTAssertTrue(says("Hold Shift+Command+K to talk to Amika.", in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testDeleteAllNeedsTheWordAndClearsTheMac() {
+        let app = launch()
+        open("home", in: app)
+        XCTAssertTrue(says("Good morning, Amika.", in: app).waitForExistence(timeout: 10), "the chat history did not load")
+        open("settings", in: app)
+        let button = text("deleteAll", in: app)
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        XCTAssertFalse(button.isEnabled, "Delete All is enabled before the word is typed")
+        let word = text("deleteWord", in: app)
+        word.click()
+        word.typeText("DELETE")
+        XCTAssertTrue(button.isEnabled)
+        button.click()
+        XCTAssertTrue(says("Deleted. Amika keeps nothing on this Mac.", in: app).waitForExistence(timeout: 10))
+        open("home", in: app)
+        XCTAssertFalse(says("Good morning, Amika.", in: app).exists, "the conversation is still shown after Delete All")
+    }
+
+    // MARK: Menu bar
+
+    @MainActor
+    func testTheMenuBarExtraOffersTheSixThings() throws {
+        let app = launch()
+        let item = app.statusItems.firstMatch
+        guard item.waitForExistence(timeout: 5) else {
+            // Not measured: this runner does not expose the app's menu bar extra to UI tests.
+            throw XCTSkip("AUDIT-NOTE [Mac menu] the menu bar extra is not reachable from UI tests on this runner: not measured")
+        }
+        item.click()
+        for title in ["Show Amika", "On the desk", "Talk", "Quiet until tomorrow", "Settings…", "Quit Amika"] {
+            XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 5), "the menu has no \"\(title)\"")
+        }
+        app.menuItems["Settings…"].firstMatch.click()
+        XCTAssertTrue(text("hotkeyField", in: app).waitForExistence(timeout: 5), "Settings… did not open the settings")
+    }
+}

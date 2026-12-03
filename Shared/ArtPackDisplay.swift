@@ -15,8 +15,23 @@ import Observation
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
+/// A decoded pack image: UIImage on the iPhone and the Watch, NSImage on the Mac (the one platform shim).
+typealias AmikaPlatformImage = UIImage
+#elseif canImport(AppKit)
+import AppKit
+typealias AmikaPlatformImage = NSImage
 #endif
 import AmikaCore
+
+extension Image {
+    init(platformImage: AmikaPlatformImage) {
+        #if canImport(UIKit)
+        self.init(uiImage: platformImage)
+        #else
+        self.init(nsImage: platformImage)
+        #endif
+    }
+}
 
 enum ArtPackFiles {
     /// The pack's folder: the App Group's Application Support when the group is provisioned, else the app's own.
@@ -83,12 +98,8 @@ struct AliveArtSet {
         case .catalog:
             return Image(AliveManifest.imageAsset(target: manifest.target ?? "", file: file))
         case .pack(let folder):
-            #if canImport(UIKit)
             guard let image = AliveImageCache.image(at: folder.appendingPathComponent(file)) else { return nil }
-            return Image(uiImage: image)
-            #else
-            return nil
-            #endif
+            return Image(platformImage: image)
         }
     }
 
@@ -123,22 +134,20 @@ struct AliveArtSet {
     }
 }
 
-#if canImport(UIKit)
 /// Decoded pack images, by path: a face redraws 20 to 30 times a second and must not read files each time.
 @MainActor
 enum AliveImageCache {
-    private static var images: [String: UIImage] = [:]
+    private static var images: [String: AmikaPlatformImage] = [:]
 
-    static func image(at url: URL) -> UIImage? {
+    static func image(at url: URL) -> AmikaPlatformImage? {
         if let image = images[url.path] { return image }
-        guard let image = UIImage(contentsOfFile: url.path) else { return nil }
+        guard let image = AmikaPlatformImage(contentsOfFile: url.path) else { return nil }
         images[url.path] = image
         return image
     }
 
     static func clear() { images.removeAll() }
 }
-#endif
 
 /// The art the alive players draw on this device. Reloaded when a pack is committed or deleted.
 @MainActor
@@ -153,9 +162,7 @@ final class AliveArtLibrary {
     }
 
     func reload() {
-        #if canImport(UIKit)
         AliveImageCache.clear()
-        #endif
         art = AliveArtSet.load(targets: AliveArt.targets)
     }
 }

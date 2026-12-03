@@ -9,6 +9,7 @@ REQUIRED = {
                               "NSHealthUpdateUsageDescription", "WKApplication", "WKCompanionAppBundleIdentifier"],
     "AmikaPhone/Info.plist": ["NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSLocalNetworkUsageDescription",
                               "NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription", "NSBonjourServices"],
+    "AmikaMac/Info.plist": ["NSMicrophoneUsageDescription", "NSAppTransportSecurity"],
 }
 
 
