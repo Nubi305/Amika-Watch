@@ -12,6 +12,7 @@ newest: 2026-12-03
 
 ## Where we left off
 - **Last step**: While that runs: the final check is one macOS CI run (iOS and watchOS builds plus the Look UI tests). It's dispatched automatically if `check_all.sh` passes.
+- **Next action** (the librarian's reading at 2026-12-03 14:46): [in progress] Committing the Look timeout and PERF.md changes, then running `.github/scripts/check_all.sh` in the background (task bosbnotcs). Done so far: VISION_TIMEOUT_INTEL set to 120 in setup-mac.sh and LookTurn.swift, Look numbers added to docs/PERF.md, and the StreamCareTests crisis-switch count updated to 6 with the full AmikaCore suite passing locally. Next: when check_all passes, push claude/v15-look-her and dispatch the macOS CI run, then check its result.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
