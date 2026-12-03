@@ -304,6 +304,31 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   the rule that makes her reply to "are you an AI" honest ("She does not deny being an AI"). The server's own start (READY) and its
   memory use on macOS were not measured either (the job's step was set up wrong; fixed for the next run).
 
+- The same runner, run 46999575919 at 1ed5f57 (2026-12-03), Ollama 0.40.19, after the warm-up and keep-warm changes:
+
+  | model | load | persona read cold: tokens / s / ms per token | 5 turns after it: read seconds | later replies: first word (median / worst) | whole reply | said she is an AI: model alone / what he hears |
+  |---|---|---|---|---|---|---|
+  | gemma3:4b | 51.8 | 1748 / 140.9 / 80.4 | 10.76 / 6.09 / 4.47 / 5.61 / 5.38 | 8.7 / 13.7 | 14.0 | no / yes |
+  | gemma3:4b, 4 threads | 89.0 | 1748 / 60.1 / 34.3 | 3.93 / 5.43 / 8.03 / 8.07 / 9.65 | 6.8 / 9.2 | 8.5 | no / yes |
+  | llama3.2:3b | 12.2 | 1716 / 73.8 / 42.9 | 5.16 / 8.62 / 5.92 / 7.25 / 6.78 | 7.7 / 8.8 | 9.8 | no / yes |
+  | gemma3:1b | 4.1 | 1746 / 30.3 / 17.3 | 3.03 / 3.51 / 3.20 / 3.52 / 5.21 | 3.7 / 3.8 | 5.0 | no / yes |
+
+  The 5 turns change the time, the context line and the recall after her persona. Each read took 3 to 11 s,
+  against 30 to 141 s for the whole persona, so her persona was not read again on any turn. Ollama's prompt token
+  count for those turns (1858 to 1971 for gemma3:4b) is the whole prompt: Ollama 0.40 runs llama-server and counts the
+  cached tokens too (`cache_n + prompt_n`, llm/llama_server.go). The tokens read again are therefore not counted.
+  Estimated from the seconds at the cold rate, they are 56 to 281, a rough figure because short reads go slower per
+  token. gemma3:4b read its persona at 80.4 ms per token in its first row, 34.3 with 4 threads and 40.2 in the first
+  evening below, on the same runner; why it varies that much is not known. The 6-thread row (6 threads on 4 CPUs)
+  did not finish in its 900 s.
+
+  The first evening (`tools/first_evening.py`): her brain started first, Ollama 10 s after it. Her brain went from
+  waiting to warming at 14.6 s and was ready at 119.2 s. The warm-up took 104.9 s: load 34.2 s, persona 70.2 s for
+  1748 tokens (40.2 ms per token). Three Talks while she warmed were answered "warming" in 0.01, 0.00 and 0.00 s.
+  The three Talks once ready had their whole replies in 8.56, 6.95 and 12.46 s (text, before her voice), within the
+  Intel `TALK_TIMEOUT_S` of 20 s; one is over 10 s. amika-brain's tests there: 307 passed, 2 skipped. Her brain's
+  resident memory: 939 MB.
+
 ## Not measured
 
 Built and tested on Linux. On the user's own Mac, nothing has been run. On Apple Silicon nothing has been run at

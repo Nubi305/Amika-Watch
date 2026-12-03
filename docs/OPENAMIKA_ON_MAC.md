@@ -87,6 +87,11 @@ Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details
   but weaker character. Kokoro makes speech in 0.77 of its length; base.en hears a 2.2 s clip in 0.8 s. A spoken turn
   is about 11 s there, over the Bridge's `TALK_TIMEOUT_S` of 10: set it to 20 on an Intel Mac. Full table:
   `amika-brain/README.md`, "Measured".
+- Run 46999575919 on the same runner (2026-12-03). Started after her brain, gemma3:4b was warm in 104.9 s: load
+  34.2 s, persona 70.2 s for 1748 tokens (40.2 ms per token; 34 to 80 ms across that run's rows, why is not known).
+  Talks while she warmed were answered at once ("I'm still waking up"). Once ready, whole replies took 7.0 to 12.5 s.
+  Turns after the warm-up read for 4 to 11 s and did not read her persona again. Table: `amika-brain/README.md`,
+  "Measured".
 - Her own voice on an Intel Mac (D-63): Genie, her GPT-SoVITS model as ONNX on the CPU. amika-brain's `voice: auto`
   takes OpenAmika's voice server if it answers, else Genie if the studio has converted her voice
   (`FALLBACK_VOICE_DIR`, the studio's voice venv), else Kokoro, else text; it speaks through the studio's worker.

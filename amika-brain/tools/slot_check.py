@@ -4,8 +4,9 @@
 
 On B-lite Ollama holds one model, hers, and the Bridge's mail sorting and journal ask that same model with prompts of
 their own. This warms her as her brain does, then: Talk, mail sorting, Talk, journal, Talk. For each, it records
-the prompt tokens Ollama read (it counts only those it did not have cached), how long that took and Ollama's
-load_duration (a large one means Ollama loaded the model again). It ends with GET /api/ps (the model's size in memory).
+Ollama's prompt token count, how long it read the prompt and its load_duration (a large one means Ollama loaded the
+model again). Ollama 0.40 runs llama-server and counts the cached tokens too (cache_n + prompt_n), so the tokens read
+again are estimated from the read seconds at the warm-up's rate (ms per token). It ends with GET /api/ps (the model's size in memory).
 The Bridge's request bodies are its own (bridge/triage_llm.py, bridge/journal.py, through bridge/ollama_options.py
 with MAC_TIER=b-lite), so it needs the Bridge's code importable: the Intel Mac workflow installs fastapi and
 cryptography for it. Run it once per Ollama server setting (OLLAMA_NUM_PARALLEL 1 and 2) and compare.
@@ -85,7 +86,11 @@ def check(ollama: Ollama, model: str, num_ctx: int) -> dict[str, Any]:
     out["ps"] = ollama._json("GET", "/api/ps").get("models") or []
     talks = [r for r in out["rows"] if r["call"].startswith("Talk")]
     out["persona_tokens"] = mind.persona_read.get("tokens")
-    out["reread_after_bridge"] = [r["prompt_tokens_read"] for r in talks[1:]]
+    ms = mind.persona_read.get("ms_per_token")
+    for r in out["rows"]:
+        r["reread_est"] = round(r["prompt_read_s"] * 1000 / ms) if ms and r["prompt_read_s"] is not None else None
+    out["reread_after_bridge"] = [r["reread_est"] for r in talks[1:]]
+    out["read_s_after_bridge"] = [r["prompt_read_s"] for r in talks[1:]]
     return out
 
 
@@ -97,9 +102,11 @@ def report(out: dict[str, Any], label: str) -> str:
     lines = [f"## Her persona and the Bridge's calls on one model ({label})", "",
              f"{out['model']}, num_ctx {out['num_ctx']}. Warm-up: {n(warm.get('seconds'))} s, her persona "
              f"{n(warm.get('tokens'))} tokens.", "",
-             "| call | prompt tokens read | read (s) | load (s) | whole (s) |", "|---|---|---|---|---|"]
+             "| call | prompt tokens (cached ones included) | read (s) | tokens read again, estimated | load (s) | whole (s) |",
+             "|---|---|---|---|---|---|"]
     for r in out["rows"]:
-        lines.append(f"| {r['call']} | {n(r['prompt_tokens_read'])} | {n(r['prompt_read_s'])} | {n(r['load_s'])} | {r['whole_s']} |")
+        lines.append(f"| {r['call']} | {n(r['prompt_tokens_read'])} | {n(r['prompt_read_s'])} | {n(r.get('reread_est'))} | "
+                     f"{n(r['load_s'])} | {r['whole_s']} |")
     for m in out.get("ps") or []:
         lines.append(f"\n/api/ps: {m.get('name')} size {round((m.get('size') or 0) / 2**20)} MiB, "
                      f"in GPU memory {round((m.get('size_vram') or 0) / 2**20)} MiB, context {n(m.get('context_length'))}, "
