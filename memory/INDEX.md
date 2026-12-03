@@ -10,7 +10,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup (finding, tools, 2026-12-03)
 - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
-- F-tools-15 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain test_ollama.py:217) (finding, tools, 2026-12-03)
 - F-tools-14 save re-renders memory/STATE.md and can drop sections written by others (finding, tools, 2026-12-03)
 - F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable (finding, tools, 2026-12-03)
 - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
@@ -23,6 +22,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
+- F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 
 ## Every entry
 
@@ -93,17 +93,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
   - D-062 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
-  - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
   - D-065 Her learn call opens with her persona, so the next Talk reads only what is new
   - D-066 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
   - D-067 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
+  - D-068 Presence-c: let the running macOS run finish, then merge the lead's c2ea4c0 without a new macOS run
 - `findings/apps.md`: 5 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face, and a swipe up at Home's end ope
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
-- `findings/art.md`: 10 findings
+- `findings/art.md`: 8 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
@@ -112,8 +112,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-06 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
-  - F-art-07 A real soft matte tops out at alpha 254: solid means >= 250
-  - F-art-08 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
 - `findings/build.md`: 14 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
@@ -136,7 +134,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
   - F-character-05 Tests that count messages fail once the persona's examples are prepended
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
-- `findings/ci.md`: 16 findings
+- `findings/ci.md`: 17 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -153,6 +151,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-17 Swift 6 on macOS refuses a key path to an XCUIElement property (`.map(\.label)`); Linux swiftc -parse does not catch it
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
+  - F-ci-20 Presence run 47042554014 on 54662bc: iPhone 38 passed / 17 failed; Watch 22 passed / 2 failed
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -190,7 +189,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
   - F-merge-07 Merging the lead into a branch with memory/ edits: conflict markers stripped, both sides kept
-- `findings/tools.md`: 12 findings
+- `findings/tools.md`: 11 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -200,7 +199,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
   - F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
   - F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
-  - F-tools-15 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain test_ollama.py:217)
   - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
   - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
 - `findings/voice.md`: 8 findings
@@ -212,4 +210,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
-- `ARCHIVE.md`: 40 superseded or retired entries
+- `ARCHIVE.md`: 44 superseded or retired entries

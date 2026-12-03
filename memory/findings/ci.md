@@ -99,3 +99,8 @@ On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad a
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"]} -->
+
+## F-ci-20 Presence run 47042554014 on 54662bc: iPhone 38 passed / 17 failed; Watch 22 passed / 2 failed
+Run 47042554014 on claude/v15-presence-c at 54662bc: the apple job had 38 passed and 17 failed, the same 17 as motion run 47016930764, none of them presence or Alive tests. The apple-watch job had 22 passed and 2 failed: the first-run test and the design screenshots test, both already failing on the lead branch. The wc-pair job built both apps and failed at 'WatchConnectivity round trip': the iPhone received 0 pings and the Watch got 0 replies between the simulators, so not measured there. The ScreensUITests.testWatchScreens failure seen in an earlier run was not in this run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L880 tool","fc17cccc:L885 tool","fc17cccc:L887 agent"],"by":["claude-code"]} -->
