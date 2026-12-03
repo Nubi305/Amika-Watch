@@ -206,3 +206,9 @@ Why: run 47005251901 passed its first-evening step while her brain stayed "waiti
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+
+## D-045 Way 3 (TestFlight) is written as an option only and does nothing without its secrets
+Decision: .github/workflows/testflight.yml is the paid-account route (way 3). Without its secrets, its first Linux job says so and stops; the macOS job never starts. .github/scripts/test_testflight_workflow.py checks this.
+Why: the device-day brief asked for way 3 as an option only; a paid Apple Developer account ($99/year) is the user's decision.
+
+<!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L28 tool","bc738fe8:L136 agent","bc738fe8:L139 agent","bc738fe8:L147 agent"],"by":["claude-code"]} -->
