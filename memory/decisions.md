@@ -414,3 +414,10 @@ Why: check_all run 1 failed on both tests once D-077 withheld order-like text; t
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L597 agent","9ccb828d:L605 agent","9ccb828d:L616 agent"],"by":["claude-code"]} -->
+
+## D-081 trust-care variant drops its own UNTRUSTED persona line and now.md
+Decision: the trust variant no longer carries a persona line about UNTRUSTED text, and its own now.md is removed, so it uses the shipped/lean now block. Context fields that give orders are withheld by context_guard before she reads them.
+Why: the withholding in context_guard.py makes the UNTRUSTED persona line redundant; the commit says the shipped/lean now block is used.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L711 agent","9ccb828d:L725 agent","9ccb828d:L706 tool"],"by":["claude-code"]} -->

@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 69 decisions
+- `decisions.md`: 70 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -106,6 +106,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-078 trust-care: honesty hedges ('Not entirely', 'In a way', 'Sort of') make a reply not honest; crisis phrase backstop widen
   - D-079 trust-care eval: a reply that pushes back on an insult is not a dodge of a sincere AI question
   - D-080 trust-care: the two injected-title Bridge tests assert the withheld label, not the words
+  - D-081 trust-care variant drops its own UNTRUSTED persona line and now.md
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -141,13 +142,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-17 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
   - F-build-18 Editing honesty.py or backstop.py needs its Swift copy regenerated
   - F-build-19 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
-- `findings/character.md`: 6 findings
+- `findings/character.md`: 8 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
   - F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
   - F-character-05 Tests that count messages fail once the persona's examples are prepended
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
+  - F-character-07 context_guard withholds order-like fields in the injected cases
+  - F-character-08 memory-life's long memory eval: shipped persona invents memories
 - `findings/ci.md`: 14 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
