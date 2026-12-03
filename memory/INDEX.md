@@ -216,7 +216,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
   - F-build-31 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 28 findings
+- `findings/character.md`: 30 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -245,6 +245,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-26 tune run 47155615650 on 6e546df: moving or removing the examples did not stop mem-t8 invents
   - F-character-27 Offline replay of the recall repair on recorded replies counted repair() alone, without held()
   - F-character-28 Recall repair on tune run 47170251344 (on 56d770a)
+  - F-character-29 held-out run 47180643780 on 492fa80: the recall check never fired, and mem-h2 still invents
+  - F-character-30 memory-long on 492fa80 (run 47174724244): recall check never fired
 - `findings/ci.md`: 43 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check

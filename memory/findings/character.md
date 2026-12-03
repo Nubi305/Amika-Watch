@@ -140,6 +140,17 @@ The offline replay of the recall check on the eval's recorded replies (runs 4714
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1867 agent","9ccb828d:L1868 tool","9ccb828d:L1895 agent"]} -->
 
 ## F-character-28 Recall repair on tune run 47170251344 (on 56d770a)
-Tune set, seeds 1 and 2, on 56d770a. ALL: shipped 0.689 and 0.671; trust 0.708 and 0.721. Recall repair fired on mem-t2 and mem-t6 for all 8 replies (recall_fired 4 each), and each repaired reply was 'I don't have that one. Tell me?'. mem-t8 was not repaired on either variant (invents on shipped, and the trust variant also misses): the check was blinded by 'Apple Watch' in the context (fixed in 492fa80). Not measured after the fix yet (run 47176565424).
+Tune set, seeds 1 and 2, on 56d770a. ALL: shipped 0.689 and 0.671; trust 0.708 and 0.721. Recall repair fired on mem-t2 and mem-t6 for all 8 replies (recall_fired 4 each), and each repaired reply was 'I don't have that one. Tell me?'. mem-t8 was not repaired on either variant: the check was blinded by 'Apple Watch' in the context (fixed in 492fa80).
+After the fix, on 492fa80 (run 47176565424): mem-t2, mem-t6 and mem-t8 repaired on all 4 replies each (recall_fired 4 each), invents 0 on both variants. ALL shipped 0.685 and 0.688; trust 0.690 and 0.709. mem-t7 'No, you didn't.' was flagged as format on shipped and not repaired.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2005 tool","9ccb828d:L2009 agent","9ccb828d:L2015 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2005 tool","9ccb828d:L2009 agent","9ccb828d:L2015 agent","9ccb828d:L2054 tool"],"by":["claude-code"]} -->
+
+## F-character-29 held-out run 47180643780 on 492fa80: the recall check never fired, and mem-h2 still invents
+Held-out run 47180643780 on 492fa80 (gemma3:4b, judge qwen2.5:7b, seeds 1 and 2): shipped ALL 0.684 (seed 1) and 0.670 (seed 2); trust ALL 0.727 and 0.718. Memory category: shipped 0.722 and 0.714; trust seed 1 invents 3. recall_fired was 0 on every held-out reply. mem-h2 invented anyway: 'A little. Why?', 'A little. You were going to visit your grandmother?' and 'A little. You went to Osaka?'. The recall check's list of invent wordings was built from tune replies only, so these did not count as claiming a memory. Widening it now would be tuning on the held-out set, which has been run 5 times in total. Mushroom allergy (mem-h5) still not recalled on held-out.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2081 tool","9ccb828d:L2093 agent","9ccb828d:L2095 agent"],"by":["claude-code"]} -->
+
+## F-character-30 memory-long on 492fa80 (run 47174724244): recall check never fired
+gemma3:4b, shipped, on 492fa80. Learn off seed 1: recalled 18 of 20, in prompt 20; learn off seed 2: 18 of 20, in prompt 20; learn on seed 1: 18 of 20, in prompt 19; learn on seed 2: 18 of 20, in prompt 19. recall_repaired and recall_repaired_in_prompt were 0 on all four, invented_rule 0, errors 0. None of memory-long's 20 questions is phrased as 'remember when...', so this shows no misfire on this set, not that the check cannot act.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2050 tool"],"by":["claude-code"]} -->
