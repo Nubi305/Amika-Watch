@@ -116,6 +116,8 @@ final class VoicePlayer: NSObject {
     private let speech = AVSpeechSynthesizer()
     private var scheduled = 0
     private var finishedScheduling = false
+    /// Bumped by reset(): a reply whose voice lookup ends after a stop is not spoken (speak waits for the lookup).
+    private var speakTurn = 0
     var onFinished: (@MainActor () -> Void)?
     var onFailed: (@MainActor () -> Void)?
     var volume: Float = 1 { didSet { node.volume = volume } }
@@ -144,6 +146,7 @@ final class VoicePlayer: NSObject {
     func reset() {
         node.stop()
         speech.stopSpeaking(at: .immediate)
+        speakTurn += 1
         scheduled = 0
         finishedScheduling = false
         VoiceMouth.shared.stop()  // alive (D-27): her mouth closes with her voice
@@ -190,12 +193,17 @@ final class VoicePlayer: NSObject {
     }
 
     /// Spec 4.6 fallback: no audio from the Bridge, so the system voice reads her text. Never silent.
+    /// The voice is looked up off main (SystemVoice): the lookup held main for 34 s on CI (lead run 47172303568).
     func speak(_ text: String, speed: VoiceSpeed) {
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-        utterance.rate = speed.speechRate
-        utterance.volume = volume  // Settings > Volume (watch-screens)
-        speech.speak(utterance)
+        let turn = speakTurn
+        SystemVoice.withEnglish { [weak self] voice in
+            guard let self, self.speakTurn == turn else { return }  // stopped while the voice was looked up
+            let utterance = AVSpeechUtterance(string: text)
+            utterance.voice = voice
+            utterance.rate = speed.speechRate
+            utterance.volume = self.volume  // Settings > Volume (watch-screens)
+            self.speech.speak(utterance)
+        }
     }
 
     func stop() {

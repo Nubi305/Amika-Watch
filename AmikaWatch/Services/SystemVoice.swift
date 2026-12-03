@@ -1,0 +1,38 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
+// The en-US system voice, looked up once and never on the main thread (watch-ui-green).
+// Lead run 47172303568, macOS `sample` of the Watch app during a 34 s WATCH-STALL: main was in VoicePlayer.speak ->
+// AVSpeechSynthesisVoice(language:) -> TextToSpeech -> AXCoreUtilities -> dispatch_semaphore_wait, from
+// WatchViewModel.handle reading her text-only reply aloud. While main waited, the Talk screen and the UI tests'
+// accessibility queries waited too (StreamingUITests: "main thread busy for 30.0s", and the earlier stalls that
+// looked like the first line wrap: they began when the reply's last part, which starts her speaking, arrived).
+// The lookup itself is AmikaCore's OnceLookup (tested on Linux): made once on its own queue, never waited for.
+import AVFoundation
+import AmikaCore
+
+/// AVSpeechSynthesisVoice is not marked Sendable; the box carries the looked-up voice off its queue. It is only read.
+struct SpeechVoice: @unchecked Sendable {
+    let voice: AVSpeechSynthesisVoice?
+}
+
+enum SystemVoice {
+    static let english = OnceLookup<SpeechVoice>(label: "amika.systemVoice") {
+        SpeechVoice(voice: AVSpeechSynthesisVoice(language: "en-US"))
+    }
+
+    /// At launch: the lookup starts off main, so the voice is usually known before she first speaks.
+    static func warmUp() { english.warmUp() }
+
+    /// The voice if it is known, else nil (the utterance then takes the system's default voice). For the lines that
+    /// must start now (the hour, the welcome): they never wait for the lookup, and never make it on main.
+    static var englishIfReady: AVSpeechSynthesisVoice? { english.ready?.voice }
+
+    /// Calls `then` on main with the voice: at once when it is known, else once the lookup is done (off main).
+    @MainActor
+    static func withEnglish(_ then: @escaping @MainActor @Sendable (AVSpeechSynthesisVoice?) -> Void) {
+        if let ready = english.ready {
+            then(ready.voice)
+            return
+        }
+        english.get { box in Task { @MainActor in then(box.voice) } }
+    }
+}
