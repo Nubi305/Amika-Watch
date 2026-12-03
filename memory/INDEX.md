@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 140 decisions
+- `decisions.md`: 142 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -178,6 +178,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-155 Recall: a learned fact that only adds the day to his own words takes no room
   - D-156 Recall: a learned fact that says his own words in other words takes no room
   - D-157 Recall: at equal fit his own words come before what was learned from them
+  - D-158 Recall: everyday synonym groups and food-question words added so his words in other forms reach her prompt
+  - D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
 - `findings/apps.md`: 20 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -363,11 +365,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/mac-brain.md`: 2 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
-- `findings/memory-eval.md`: 4 findings
+- `findings/memory-eval.md`: 5 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
+  - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
 - `findings/merge.md`: 7 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns

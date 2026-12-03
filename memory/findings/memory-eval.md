@@ -23,3 +23,8 @@ A test of recall for q03 ("When was Mum's operation?") at budget_tokens=70 kept 
 Memory-long run 47211860215, learn on: the seed 2 job with 8 facts after day 1 ran on an AMD EPYC 7763 and recalled 18/20. The seed 1 job on an Intel Xeon 6975P recalled 19/20. The passing jobs the agent checked ran on Intel Xeon or other AMD EPYC runners. Not settled: one runner's output does not show the CPU causes the two learn outputs. character.yml now prints the CPU (71f7a4c).
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2073 agent"],"by":["claude-code"]} -->
+
+## F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
+memory.stem keeps 'revise' whole, but stems 'revising' and 'revised' to 'revis', and 'cramming' to 'cram'. A synonym group must list the -ing and -ed forms as well, or the question's word never links. rc3-h04 ('Do you remember what I'm revising for?') had an empty recall block until 'revising' was added to the exam and study groups in memory.py.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2329 tool","c016366e:L2333 agent","c016366e:L2335 tool","c016366e:L2339 agent"],"by":["claude-code"]} -->

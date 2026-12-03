@@ -916,3 +916,17 @@ Why: the fix was checked with a regression test that fails without it and passes
 Why the question is asked ten days later (a smaller choice in the test): on the day of the question, `I quit Harbor Books today` is due and takes the one slot, so the test failed; moving the question to ten days later avoids that clash.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2082 tool","c016366e:L2116 tool","c016366e:L2138 agent","c016366e:L2137 agent","c016366e:L2122 agent"]} -->
+
+## D-158 Recall: everyday synonym groups and food-question words added so his words in other forms reach her prompt
+Decision: add everyday groups (exam/test/revise/revising, learn/study, flatmate/roommate/housemate, step and grand relations, language names, save/money) to memory.py's synonym groups, and more food words for food questions (cheesecake, satay, sausages, noodles and the like).
+Why: on the merged tree memory-words had 7 of 18 food questions with the fact in her prompt (0 of 6 wrong-in); after the change 18 of 18 and 0 of 6.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2288 tool","c016366e:L2294 agent","c016366e:L2322 tool","c016366e:L2374 tool"],"by":["claude-code"]} -->
+
+## D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
+Decision: new phrasings ('and me don't get along', 'off limits for me', 'a hard no', 'put me in hospital') make a diet fact only when a food or drink word is in the same line. 'I'm allergic to Mondays?' and 'Mondays are a no for me' are not diet facts.
+Why: the agent's own tests in tests/test_memory_diet.py check that non-food dislikes stay out of the diet facts.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2355 tool","c016366e:L2359 agent","c016366e:L2318 agent"],"by":["claude-code"]} -->
