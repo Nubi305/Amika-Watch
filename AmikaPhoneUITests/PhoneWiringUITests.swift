@@ -49,6 +49,7 @@ final class PhoneWiringUITests: XCTestCase {
         try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)
         }
+        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "wiring-\(screen)") { add(shot) }
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "phone-wiring-\(screen)"
         shot.lifetime = .keepAlways

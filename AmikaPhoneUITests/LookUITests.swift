@@ -40,6 +40,7 @@ final class LookUITests: XCTestCase {
             try app.performAccessibilityAudit { issue in
                 AuditRules.handle(issue, prefix: "AUDIT", screen: tab, tabBar: tabBar)
             }
+            if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: tab) { add(shot) }
         }
     }
 }

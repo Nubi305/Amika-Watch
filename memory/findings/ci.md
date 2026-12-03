@@ -137,3 +137,23 @@ The step `app files parse` in .github/scripts/check_all.sh runs swiftc -parse on
 In run 47061838427 the probe test (testALowContrastLineInTheCardIsCounted) failed because its faint line sits at the card's bottom, below the screen's bottom, so the audit never measured it. The probe audit also read positions about 42 pt off from where the test had read them just before. The two-audit version (D-075, D-76 revised) brings the card's bottom on screen; not measured until run 47076194160 reports.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1590 agent"],"by":["claude-code"]} -->
+
+## F-ci-30 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
+Run 47076194160 (apple job) logged 'Contrast failed' with label='' and frame zero on Settings (light and dark), Debug Info and the thread screen, and 'Contrast nearly passed' on Mail Accounts. The audit gives no element to measure. The test now prints every text, button and field with its frame and takes a full-resolution screenshot in that case (AuditRules.swift, ci.yml). Not yet read from a run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1727 tool","351b4f2f:L1826 agent","351b4f2f:L1865 agent","351b4f2f:L1871 agent"],"by":["claude-code"]} -->
+
+## F-ci-31 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
+Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link unreached at accessibilityXXXL. The drags covered about a third of the screen each and Settings is about 30 screens long at that size, so 36 drags per direction fell short. Changed to drags of about 70% of the screen with up to 48 per direction. Not measured until the next run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1806 tool","351b4f2f:L1849 agent"],"by":["claude-code"]} -->
+
+## F-ci-32 The crisis two-audit test passes on CI (run 47076194160)
+In run 47076194160 (468a028) apple job: CrisisUITests testCrisisCardShowsBesideHerReplyAndPassesTheAudit passed (audit 1 reply y 360, card from y 415; audit 2 card 184 to 720 inside the band 148 to 745), 15 of 15 texts judged and no issue counted; testALowContrastLineInTheCardIsCounted passed (only the seeded 'Contrast probe' counted); testSettingsHasTheCrisisSupportRows passed. The rows' restyle (5f1f61f) was not in this run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1704 agent","351b4f2f:L1708 tool","351b4f2f:L1714 agent"],"by":["claude-code"]} -->
+
+## F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code"]} -->

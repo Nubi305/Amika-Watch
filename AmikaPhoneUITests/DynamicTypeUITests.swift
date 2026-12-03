@@ -158,8 +158,8 @@ final class DynamicTypeUITests: XCTestCase {
         }
         // Down the list first, then back up: Settings stays scrolled where the last screen left it (the Lab link
         // is near the bottom, Pair Bridge near the top), and at accessibilityXXXL Settings is about 30 screens long.
-        for _ in 0..<36 where !visible() { scroll(app, up: true) }
-        for _ in 0..<36 where !visible() { scroll(app, up: false) }
+        for _ in 0..<48 where !visible() { scroll(app, up: true) }
+        for _ in 0..<48 where !visible() { scroll(app, up: false) }
         return visible()
     }
 
@@ -168,10 +168,14 @@ final class DynamicTypeUITests: XCTestCase {
     /// URL field (under a Demo Mode banner that takes the top 40 %), so the field scrolled, not the list: 72
     /// swipes left Settings at its top and Appearance, the Lab link and Pair Bridge unreached
     /// (AUDIT-DT-UNREACHED, CI run 47061838427, texts "Bridge"@361 and the URL field beneath).
+    /// The drag spans 70 % of the window: at 34 % (y 0.82 to 0.48), 36 drags down and 36 back up left Appearance
+    /// and the Lab link unreached at accessibilityXXXL in CI run 47076194160, the margin drags moving Settings only
+    /// a third of a screen each (the dt-unreached screenshots show the list near its top). The finger may pass over
+    /// the Demo Mode banner; the touch stays with the list it started on.
     private func scroll(_ app: XCUIApplication, up: Bool) {
         let window = app.windows.firstMatch.frame
-        let low = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.height * 0.82))
-        let high = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.height * 0.48))
+        let low = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.height * 0.86))
+        let high = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.height * 0.16))
         let (from, to) = up ? (low, high) : (high, low)
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
     }

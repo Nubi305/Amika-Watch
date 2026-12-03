@@ -131,8 +131,13 @@ jobs:
           # The shots taken just before an audit, and of what a test could not reach, first: the 90 are otherwise
           # an arbitrary pick of hundreds (DynamicType alone kept 854 in run 47061838427).
           for f in $(find build/screens-* -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null \
-              | awk '{ print ($0 ~ /audit-|dt-unreached|crisis/ ? 0 : 1) " " $0 }' | sort -s -k1,1n | cut -d" " -f2- | head -90); do
-            sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+              | awk '{ print ($0 ~ /fullres-|audit-|dt-unreached|crisis/ ? 0 : 1) " " $0 }' | sort -s -k1,1n | cut -d" " -f2- | head -90); do
+            # "fullres-" shots (AuditRules.describeElementless) keep every pixel: the contrast of a text the audit
+            # named no element for is measured from them against the frames it prints (AUDIT-ELEMENTLESS-ON-SCREEN).
+            case "$(basename "$f")" in
+              fullres-*) sips -s format jpeg -s formatOptions 90 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
+              *) sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
+            esac
             echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
             base64 -i /tmp/shot.jpg | fold -w 1000
             echo "SCREENSHOT-END"

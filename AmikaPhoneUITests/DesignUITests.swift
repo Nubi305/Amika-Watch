@@ -75,6 +75,7 @@ final class DesignUITests: XCTestCase {
             try app.performAccessibilityAudit { issue in
                 AuditRules.handle(issue, prefix: "AUDIT-DARK", screen: tab, tabBar: tabBar)
             }
+            if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-DARK", screen: tab) { add(shot) }
         }
     }
 }

@@ -25,8 +25,34 @@ enum AuditRules {
     /// shots first): element-less "Contrast failed" lines (Settings, Debug, Mail Accounts) and Chat's empty state
     /// failing in run 47061838427 left no picture of the screen to read the cause from.
     static func evidence(_ app: XCUIApplication, _ name: String) -> XCTAttachment {
+        flag.elementless = false  // an audit of another test (Crisis, Journal) may have left it set
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "audit-\(name)"
+        shot.lifetime = .keepAlways
+        return shot
+    }
+
+    /// Set by `handle` when an issue comes with no element (frame zero): Settings and Debug "Contrast failed",
+    /// Mail Accounts "Contrast nearly passed", the thread's "Text clipped" (CI run 47076194160). The audit names
+    /// nothing there, so `describeElementless` prints what was on screen to measure each text against.
+    private final class Flag: @unchecked Sendable {  // only touched on the test's thread and the audit handler
+        var elementless = false
+    }
+    private static let flag = Flag()
+
+    /// After an audit that reported an issue with no element: every text and button on screen with its frame, and a
+    /// full-resolution screenshot ("fullres-", printed at full size by ci.yml) to measure each frame's contrast in.
+    static func describeElementless(_ app: XCUIApplication, prefix: String, screen: String) -> XCTAttachment? {
+        guard flag.elementless else { return nil }
+        flag.elementless = false
+        let items = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+            + app.textFields.allElementsBoundByIndex + app.secureTextFields.allElementsBoundByIndex
+        for item in items where item.exists {
+            let f = item.frame
+            print("AUDIT-ELEMENTLESS-ON-SCREEN \(prefix) [\(screen)] type=\(item.elementType.rawValue) label='\(item.label.prefix(60))' value='\((item.value as? String ?? "").prefix(30))' id='\(item.identifier)' frame=(\(Int(f.minX)), \(Int(f.minY)), \(Int(f.width)), \(Int(f.height)))")
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "fullres-\(prefix.lowercased())-\(screen.lowercased())"
         shot.lifetime = .keepAlways
         return shot
     }
@@ -62,6 +88,7 @@ enum AuditRules {
             print("AUDIT-IGNORED (under the tab bar or below the screen, D-25, D-74, D-75) \(prefix) " + line)
             return true
         }
+        if element == nil { flag.elementless = true }
         print("\(prefix) " + line)
         return false
     }

@@ -91,6 +91,7 @@ struct MailAccountsScreen: View {
     @State private var disconnecting: MessageSource?
     @State private var working = false
     @State private var note = ""
+    @Environment(\.amikaPalette) private var palette
 
     var body: some View {
         Form {
@@ -102,11 +103,17 @@ struct MailAccountsScreen: View {
                             .accessibilityIdentifier("mailReconnect-\(row.source.rawValue)")
                     }
                     if row.canDisconnect {
-                        Button("Disconnect \(row.source.displayName)", role: .destructive) { disconnecting = row.source }
-                            .disabled(working)
-                            .accessibilityIdentifier("mailDisconnect-\(row.source.rawValue)")
+                        // Palette danger on palette surface ("danger on surface", contrast-tested in AmikaCore), as
+                        // Delete All: the system red on the system cell measured "Contrast nearly passed" (CI run
+                        // 47076194160, wiring-mail-accounts, where the Disconnect buttons are the only coloured text).
+                        Button(role: .destructive) { disconnecting = row.source } label: {
+                            Text("Disconnect \(row.source.displayName)").foregroundStyle(Color(palette.danger))
+                        }
+                        .disabled(working)
+                        .accessibilityIdentifier("mailDisconnect-\(row.source.rawValue)")
                     }
                 }
+                .listRowBackground(Color(palette.surface))
             }
             if let muted = model.wiring.mailSources?.mutedSenders, !muted.isEmpty {
                 Section {

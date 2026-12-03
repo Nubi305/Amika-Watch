@@ -269,11 +269,9 @@ Why: the stage still failed its final verdict because two of her three replies t
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2236 agent","e2f266b5:L2244 agent","e2f266b5:L2247 agent"],"by":["claude-code","person"]} -->
 
 ## D-054 art-proof stage 2 logs Ollama's prompt cache and memory, to tell a dropped cache from a restart
-Decision: stage 2 runs Ollama with OLLAMA_DEBUG=1 on 11435, the job greps llama-server's cache lines (restore, save, slot, starting llama-server) into its log, and a sampler writes Ollama's and llama-server's resident memory every 15 s to $RUNNER_TEMP/ollama-rss.log. Test: test_the_first_evening_logs_ollamas_prompt_cache_and_memory in .github/scripts/test_ollama_tap.py. Pushed in a56191f.
-Why: mac-brain asked, after run 47033987450, whether her persona was read again because the prompt cache was dropped or because llama-server restarted; the logs show which.
-Rejected: not stated.
+Decision: the agent did not rerun art-proof stage 2 after run 47033987450. The lead agreed no rerun (cross-session message, L2244). Why: this runner has no Metal (see the art finding on the CPU run), so a rerun would repeat CPU times. Ollama ran gemma3:4b on the CPU's 3 cores: reading her 1,748-token persona took 105 s (60 ms per token); after the iPhone simulator booted, her brain re-read it in about 371 s (212 ms per token) while the first Talks waited. The stage still failed its final verdict: two of three replies timed out ('Hi Amika' and the crisis sentence hit the Bridge's 10-second timeout), and the crisis turn had no reply text after 420 s.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L2265 agent","e2f266b5:L2269 agent","e2f266b5:L2281 agent","e2f266b5:L2287 agent","e2f266b5:L2290 agent","e2f266b5:L2291 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2265 agent","e2f266b5:L2269 agent","e2f266b5:L2281 agent","e2f266b5:L2287 agent","e2f266b5:L2290 agent","e2f266b5:L2291 agent"],"by":["claude-code"]} -->
 
 ## D-055 Character measure reads its numbers from job logs; the report job prints them
 Decision: the character workflow's report job prints the merged report, one JSON line per reply (the `lines` command in `testkit/evals/amika_evals/character/__main__.py`) and the noise to its log, and the numbers are read from the job logs.
@@ -305,13 +303,6 @@ Decision: brief4 is brief2 with the good-news example cut to one segment ('I got
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L335 agent","15d24ad3:L342 agent","15d24ad3:L351 tool","15d24ad3:L336 tool"]} -->
 
-## D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
-Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
-Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
-Rejected: brief4, whose honesty line does not say no.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
-
 ## D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
 Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn over the hair left under it (rigid rotation about head.pivot, as render_groups and the players draw it). The check allows the turn at which no band slides further than the head's feathered cut slides over the hair at 1.8 degrees, floored to 0.1, written as head.seam_turn_deg. --max-turn-deg over 1.8 without --hair-bands: exit 2; over the check: 1.8 written, FAIL, exit 1. validate_manifest and Swift AliveManifest.groupProblem refuse max_turn_deg over 1.8 without bands and seam_turn_deg at least as large (pack drawn flat). Rejected: an edge-energy seam ratio on the cut lines (measured on stand-ins: 1.0 to 1.3 for both a 39 px jump and banded packs, so it cannot tell them apart). Stand-in result: 2.2 degrees on phone and watch-40; measured on the rendered strand the bands slide 14.6 px at 2.2, the head at its cut 13.3 px at 1.8. Not judged: the head cut over the neck at a larger turn. Not measured on her real art. Committed as d116187 on claude/v15-motion. Why: the lead measured clean edges on her real art up to about 1.8 degrees with a feathered head cut, and asked (L1540) that the default be 1.8 and that packs cut with bands say more only when the tool's seam check passes.
 
@@ -324,10 +315,9 @@ Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"]} -->
 
 ## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-Decision: Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
-Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
+Decision: Her persona ships tuned on gemma3:4b: the brief4h persona (first recorded as D-060): eleven short examples (the 'What did you do today?' example dropped), the moment block in `now.md`, and the honest line in `persona.md` that says no to 'are you a person' (the true answer is that she is an AI companion, under D-065). Her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). brief4 (0.684) and brief4h (0.670) against baseline 0.549 were within seed noise, so brief4h ships; brief4 is rejected because its honesty line does not say no. Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected also: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb. Why: the brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"]} -->
 
 ## D-065 Her learn call opens with her persona, so the next Talk reads only what is new
 Decision: her idle fact-finding (learn) call in amika-brain/amika_brain/ollama.py opens with the same messages every Talk starts with: her character (system) and the persona's example exchanges (_stable()), then the extraction as its own user message, JSON only, temperature 0.0. This reverses the earlier test that the extraction is not asked in her voice.
@@ -413,10 +403,16 @@ Decision: AuditRules.evidence takes a screenshot just before each iPhone accessi
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1394 agent","351b4f2f:L1395 agent","351b4f2f:L1411 agent","351b4f2f:L1358 agent"],"by":["claude-code"]} -->
 
 ## D-078 iPhone crisis card rows use the accent wash, not .bordered
-Decision: on the iPhone, the crisis card's Call, Text and Chat rows (Shared/CrisisCardView.swift) sit on the accent wash over the card's surface, the same pink-tinted ground her reply bubble uses. The Watch keeps .buttonStyle(.bordered).
-Why: the .bordered button draws its own tinted fill at a system opacity, which is not one of the text/ground pairs in the palette's contrast proof (Palette.contrastPairs, DesignTokensTests). The wash pair is in that proof, and CrisisContrastTests now pins the crisis pairs at 4.5:1 or better in all 7 palettes.
+Decision: on the iPhone, the crisis card's Call, Text and Chat rows (Shared/CrisisCardView.swift) sit on the accent wash over the card's surface, the same pink-tinted ground her reply bubble uses. Each row is a filled RoundedRectangle (radius 12) with a label at least AmikaSpacing.minTap (44 pt) tall, with .buttonStyle(.plain) so the button trait stays. The Watch keeps .buttonStyle(.bordered).
+Why: the .bordered button draws its own tinted fill at a system opacity, which is not one of the text/ground pairs in the palette's contrast proof (Palette.contrastPairs, DesignTokensTests). The wash pair is in that proof, and CrisisContrastTests pins the crisis pairs at 4.5:1 or better in all 7 palettes. The lead first ruled no colour change without a settled audit flagging it; then said to keep the change if the rows still read as buttons, with the next run's crisis screenshot as the check.
 Rejected: keeping .bordered on the iPhone (the fill's contrast was not proven).
-Not measured on the screen itself; pending run 47076194160 (a3836ce is not pushed yet).
-Why: every crisis-screen text/ground pair passes by design colour, with the lowest at 5.31:1.
+Not measured on the screen itself. Run 47076194160 ran on 468a028, before this change, so the restyle has no CI run yet. Committed locally as 5f1f61f; not pushed.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1541 agent","351b4f2f:L1555 agent","351b4f2f:L1558 agent","351b4f2f:L1571 tool","351b4f2f:L1584 agent","351b4f2f:L1574 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1571 tool","351b4f2f:L1584 agent","351b4f2f:L1574 agent","351b4f2f:L1611 agent","351b4f2f:L1633 tool","351b4f2f:L1638 agent","351b4f2f:L1639 agent","351b4f2f:L1642 agent","351b4f2f:L1714 agent","351b4f2f:L1878 agent"],"by":["claude-code"]} -->
+
+## D-079 Mail Accounts Disconnect buttons use the palette's danger colour, not system red
+Decision: MailAccountsScreen (AmikaPhone/Views/SettingsWiringViews.swift) draws its Disconnect buttons in the palette's danger colour on the palette's row surface, as the Delete All section does.
+Why: run 47076194160's apple job logged 'Contrast nearly passed' on Mail Accounts with no element named; the red Disconnect buttons were read as the only coloured text on that screen. Not measured until the next run.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1852 agent","351b4f2f:L1853 agent","351b4f2f:L1855 agent","351b4f2f:L1868 agent"],"by":["claude-code"]} -->
