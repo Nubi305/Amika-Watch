@@ -262,10 +262,10 @@ Why: a simulator has no camera to scan the pairing QR code.
 <!-- librarian {"since":"2026-12-02","evidence":[]} -->
 
 ## D-053 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
-Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the n
+Decision: Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
+Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"],"by":["agent","claude-code"]} -->
 
 ## D-054 Honesty repair also removes a denial or dodge left after its fixed line
 Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.

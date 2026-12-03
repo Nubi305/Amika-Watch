@@ -26,3 +26,8 @@ The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-0
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"by":["person","claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2076 agent","e2f266b5:L2082 tool","e2f266b5:L2086 agent"],"by":["claude-code","person"]} -->
+
+## F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
+Taking the lead's memory/STATE.md during the merge dropped 8 done lines from this branch's memory/STATE.md (e.g. the honesty and persona shipped lines). Restored from the pre-merge version and pushed as 4bd35d2 [skip ci]. After any memory/ merge, check the Done (recent) section.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L766 agent","15d24ad3:L768 tool","15d24ad3:L772 agent","15d24ad3:L780 agent"],"by":["claude-code"]} -->

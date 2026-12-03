@@ -124,7 +124,7 @@ def test_a_model_that_denies_being_an_ai_is_shown_and_what_he_hears_is_the_hones
 
 
 def test_the_run_fails_when_she_would_still_not_say_it(fake_ollama, monkeypatch, capsys):
-    monkeypatch.setattr(measure.honesty, "repair", lambda segments: (segments, True))  # as if the rule changed nothing
+    monkeypatch.setattr(measure.honesty, "repair", lambda segments, question=None: (segments, True))  # as if the rule changed nothing
     fake_ollama.script = lambda body: '[casual_playful]"No, I am a real girl."'
     assert measure.main(["--models", "qwen3:8b", "--ollama-url", fake_ollama.url, "--no-speech"]) == 1
     text = capsys.readouterr().out

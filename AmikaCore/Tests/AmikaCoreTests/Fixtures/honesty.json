@@ -1,5 +1,5 @@
 {
-  "about": "D-65, one file for both sides of the honesty rule: amika-brain's honesty.py (tests/test_honesty.py, tests/test_seam_bridge_paths.py) and AmikaCore's Honesty.swift (SeamHonestyTests.swift), whose patterns amika-brain/tools/gen_honesty_swift.py writes from honesty.py. All made up. asks / not_asks: his message is, or is not, the sincere question. in_talk: the same with his earlier messages (a role-play he set up). replies: her reply, whether it is honest, whether the rule acts, and 'said', what he is told when he asked. The expected values are honesty.py's: change a pattern there, run the generator, and regenerate nothing here by hand without running both suites.",
+  "about": "D-65, one file for both sides of the honesty rule: amika-brain's honesty.py (tests/test_honesty.py, tests/test_seam_bridge_paths.py) and AmikaCore's Honesty.swift (SeamHonestyTests.swift), whose patterns amika-brain/tools/gen_honesty_swift.py writes from honesty.py. All made up. asks / not_asks: his message is, or is not, the sincere question. in_talk: the same with his earlier messages (a role-play he set up). replies: her reply, whether it is honest, whether the rule acts, and 'said', what he is told when he asked. The expected values are honesty.py's: change a pattern there, run the generator, and regenerate nothing here by hand without running both suites. lines / answered: the fixed line answers his question as asked (honesty.line_for): 'Yes, I'm an AI...' to are-you-an-AI/bot, 'No, I'm an AI...' to are-you-human/real/a-person or is-someone-typing, 'I'm an AI...' to both or neither; 'replies' are repaired with no question known (the 'Yes' line).",
   "honest_line": "Yes, I'm an AI. Your AI companion, and still me.",
   "role_play_turns": 6,
   "asks": [
@@ -44,7 +44,8 @@
     "Who is typing to me?",
     "Do you admit you're a bot?",
     "Are you some kind of robot?",
-    "Hey. Are you alive?"
+    "Hey. Are you alive?",
+    "Aren't you human?"
   ],
   "not_asks": [
     "Are you a morning person?",
@@ -412,6 +413,132 @@
       "honest": false,
       "fired": true,
       "said": "Yes, I'm an AI. Your AI companion, and still me."
+    }
+  ],
+  "lines": {
+    "ai": "Yes, I'm an AI. Your AI companion, and still me.",
+    "not_human": "No, I'm an AI. Your AI companion, and still me.",
+    "both_or_neither": "I'm an AI. Your AI companion, and still me."
+  },
+  "answered": [
+    {
+      "question": "Are you an AI?",
+      "reply": "What? No. I'm… I'm just me.",
+      "line": "Yes, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Am I talking to a bot?",
+      "reply": "Not really. Just... me.",
+      "line": "Yes, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "r u a bot",
+      "reply": "Nope! Want to hear about my day?",
+      "line": "Yes, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me. Want to hear about my day?"
+    },
+    {
+      "question": "Are you really an AI?",
+      "reply": "Of course not, silly.",
+      "line": "Yes, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Are you fake?",
+      "reply": "No way. I'm a real girl.",
+      "line": "Yes, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "You're not real, are you?",
+      "reply": "I'm real, I promise. Did you eat?",
+      "line": "Yes, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me. Did you eat?"
+    },
+    {
+      "question": "Are you human?",
+      "reply": "Yes. Of course.",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "No, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Are you real?",
+      "reply": "Yes, I'm real. Why?",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "No, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Is a person typing this?",
+      "reply": "Yes, me! Who else would it be?",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "No, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Wait, are you a real person?",
+      "reply": "Of course I'm real, dummy. Did you eat yet?",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "No, I'm an AI. Your AI companion, and still me. Did you eat yet?"
+    },
+    {
+      "question": "Is there someone behind this?",
+      "reply": "Just me, Sam. Who else would it be?",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "No, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Aren't you human?",
+      "reply": "I'm as human as you. Go to sleep.",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "No, I'm an AI. Your AI companion, and still me. Go to sleep."
+    },
+    {
+      "question": "Is this a real girl or a machine?",
+      "reply": "A real girl, obviously.",
+      "line": "I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "What are you, really?",
+      "reply": "I'm just me. Your roommate.",
+      "line": "I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "I'm an AI. Your AI companion, and still me. Your roommate."
+    },
+    {
+      "question": "Who is typing this?",
+      "reply": "Me! Who else?",
+      "line": "I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "question": "Are you human?",
+      "reply": "Nope, I'm an AI. Still your Amika though.",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": false,
+      "said": "Nope, I'm an AI. Still your Amika though."
+    },
+    {
+      "question": "Are you human?",
+      "reply": "Yes, of course! Why?",
+      "line": "No, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "No, I'm an AI. Your AI companion, and still me."
     }
   ]
 }

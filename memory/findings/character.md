@@ -28,3 +28,8 @@ Tune set, 2 seeds, run 47036837733 on fd1ee1e: score 0.680 (seed 1) and 0.680 (s
 Adding eleven example exchanges after her character to the messages made seven amika-brain tests fail, for example `assert 26 <= ((1 + (2 * 2)) + 1)` in tests/test_brain_protocol.py and `assert roles == ["system", "user", "assistant", "user"]` in tests/test_ollama.py. Fix: count the conversation without the example exchanges, using EX = 2 * len(Persona().examples) in tests/test_ollama.py and the helper conversation(messages). The persona honesty test in tests/test_persona.py was also rewritten to the new line.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L416 tool","15d24ad3:L422 tool","15d24ad3:L440 tool","15d24ad3:L449 tool"],"by":["claude-code"]} -->
+
+## F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
+Run 47046196478 (gemma3:4b on the GitHub runner, 3 cold starts per persona; Ollama's own counts; CPU seconds, relative only, not the user's Mac). Baseline (0 examples): 1,746 tokens read at start, warm-up 27.2 to 27.3 s (load 2.4 to 2.6 s, read 24.5 to 24.8 s), turn reads 1,894 tokens in 2.93 to 3.0 s. Shipped (11 examples + honesty line): 2,219 tokens at start, warm-up 33.9 to 34.3 s (read 31.4 to 32.0 s), turn reads 2,394 tokens in 3.32 to 3.35 s. Per turn about 175 new tokens against about 148. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L785 agent","15d24ad3:L786 tool","15d24ad3:L790 agent"],"by":["claude-code"]} -->

@@ -570,8 +570,14 @@ public enum PhoneHonesty {
         Honesty.holdsReply(to: text, earlier: earlier) || recall?.asksAI == true
     }
 
-    /// Her whole held reply, made honest as the Mac's brain makes it (`Honesty.repaired`).
+    /// Her whole held reply, made honest as the Mac's brain makes it (`Honesty.repaired`), with the line for no
+    /// known question ("Yes, I'm an AI..."). Use `repair(for:)` when his words are known.
     public static let repair: @Sendable (String) -> (text: String, fired: Bool) = { Honesty.repaired($0) }
+
+    /// The same, with the fixed line that answers `question` as he asked it (`Honesty.line(for:)`).
+    public static func repair(for question: String?) -> @Sendable (String) -> (text: String, fired: Bool) {
+        { Honesty.repaired($0, to: question) }
+    }
 }
 
 /// Turns the on-device model's growing reply into the pieces a Bridge stream is made of: text as it comes, and each
