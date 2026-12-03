@@ -413,9 +413,9 @@ Rejected: merging with the hang written up as seen once, because the hang came b
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
 ## D-079 Streaming Talk: no programmatic scroll in StreamingTextView
-Decision: StreamingTextView (AmikaWatch/Interaction/StreamingText.swift) no longer calls proxy.scrollTo on text change. It uses .defaultScrollAnchor(.bottom), as Talk's transcript does, and the blinking cursor is drawn clear when off instead of removed, so a blink does not re-wrap the text. Commit c6fcbe2 on claude/v15-watch-ui-green. Why: the WATCH-STALL lines from run 47061241966 showed main frozen for good within 250 ms of the second streamed chunk, the first text change on screen, when onChange called proxy.scrollTo (see F-apps-07). Rejected: raising the Streaming test's timeout (D-051). Not measured as fixed yet: run 47069135932 on c6fcbe2 is the first test.
+Decision: StreamingTextView (AmikaWatch/Interaction/StreamingText.swift) no longer calls proxy.scrollTo on text change. It uses .defaultScrollAnchor(.bottom), as Talk's transcript does, and the blinking cursor is drawn clear when off instead of removed, so a blink does not re-wrap the text. Commit c6fcbe2 on claude/v15-watch-ui-green. Why: the WATCH-STALL lines from run 47061241966 showed main frozen for good within 250 ms of the second streamed chunk, the first text change on screen, when onChange called proxy.scrollTo (see F-apps-07). Rejected: raising the Streaming test's timeout (D-051). Result: run 47069135932 on c6fcbe2 passed Streaming in 29.289 s with no WATCH-STALL while the reply streamed (one 1.0 s stall at launch only). That is one pass against three freezes before: suggestive, not proof.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L882 tool","e3d8b360:L902 agent","e3d8b360:L910 agent","e3d8b360:L913 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L882 tool","e3d8b360:L902 agent","e3d8b360:L910 agent","e3d8b360:L913 agent","e3d8b360:L1020 tool","e3d8b360:L1058 agent"],"by":["claude-code"]} -->
 
 ## D-080 Streaming test goes back to the c6fcbe2 form; the whole-tree query is not the cause
 Decision: StreamingUITests.swift is kept at its c6fcbe2 form (2026704). The element-scoped wait is not used. Why: the lead withdrew the theory that the whole-tree `descendants(matching: .any)` query held the main thread, because run 47035232161 passed Streaming with that query. Rejected: keeping the element-scoped 60 s wait from 45f7530.
@@ -429,3 +429,11 @@ Rejected: pushing the Watch branch now, because a push would cancel run 47069135
 Why: the local checks on the merged tree were still running when the push was considered, so the push waits for them to finish as well as for the run.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L990 tool","e3d8b360:L996 agent","e3d8b360:L982 tool","e3d8b360:L985 agent"],"by":["claude-code"]} -->
+
+## D-082 Watch Talk is stream-first: her words get their own area, at least 3 lines high
+Decision: on the Watch, Talk is stream-first. From her first streamed words until her next turn, her words replace the transcript bubble as one text area at least 3 lines high (AmikaCore WatchTalkLayout: 59 pt on the 40 mm, 77 pt on the Ultra, per the agent's report), with her face shrinking beside the state line. The medical note, crisis card and Send to Phone sit under her words in the same scroll. The sizing math is in AmikaCore so Linux tests check every Watch size (talkGivesHerStreamedWordsThreeLinesOnEveryWatch). Why: the lead's call after run 47069135932 showed her streamed words had no height on the 40 mm Watch (see F-apps-10). Rejected: not stated. Not yet built or run on a Mac.
+Why the Talk layout is not committed or built yet: it is held back until the second Watch run on the merged tree has been pushed and dispatched unchanged.
+Why the push waits for the iPhone job: pushing now would cancel the iPhone job of run 47069135932, as happened last time; waiting means that job isn't cancelled.
+Why the seeded test reply is about 190 characters: that is roughly 8 lines on the 40 mm, so the text area has to scroll.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1101 agent","e3d8b360:L1110 tool","e3d8b360:L1115 agent","e3d8b360:L1121 agent","e3d8b360:L1157 agent"],"by":["claude-code"]} -->

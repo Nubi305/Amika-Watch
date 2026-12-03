@@ -65,3 +65,8 @@ The macos-15 runner's screen is 1024x768. Causes found and fixed: (1) predicates
 Observed in CI run 47061241966 (6d4d166) with MainStallWatch: 'WATCH-STALL main has not answered for 20.1 s; at its last answer: face=thinking player=AmikaFace/PNG speaking=false talk=thinking stream: open=true final=false chars=15 intervals: alive=0.050 aliveDebug=0.050 amikaFace=0.033 pngFace=0.050 streamBlink=0.500'. The freeze began within 250 ms of the second chunk ('Your reply '), the first change of the text while the view was on screen. The animation intervals kept their normal rates. The test failed at StreamingUITests.swift:35 with 'Failed to get matching snapshots: Timed out while evaluating UI query' after 61.511 s. Reading: the programmatic proxy.scrollTo in StreamingTextView's onChange is the call that ran at that moment. Not reproduced on a device; the fix is not measured yet.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L882 tool"],"by":["claude-code"]} -->
+
+## F-apps-10 Watch Talk: the streamed text had no height on the 40 mm screen
+On the 40 mm Watch, the Talk screen gave her streamed reply almost no height: two flexible scroll views and her face shared the screen (WatchViews.swift around lines 108-121, before the Talk rewrite). The whole-reply screenshot watch-stream-whole from run 47069135932 shows no reply text, so it cannot show whether the end stays in view as the text grows. The Streaming test passed anyway because it reads the accessibility tree, not the pixels.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1028 agent","e3d8b360:L1031 tool","e3d8b360:L1058 agent"],"by":["claude-code"]} -->
