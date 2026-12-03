@@ -93,14 +93,8 @@ Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handle
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code","person"]} -->
 
-## F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
-shellcheck is not installed in the session containers (installing it was refused for install-week), so tests/test_setup_mac_sh.py::test_shellcheck_clean skips locally and passes check_all. A shell change to setup-mac.sh, resideload.sh or install scripts is only linted by CI's bridge/install-lint jobs; a failure there skips the macOS jobs. Before dispatching macOS CI on a branch that changed a shell script, wait for the bridge job, or read the script for SC2015-style A && B || C.
-Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 failed test_setup_mac_sh.py::test_shellcheck_cl
-
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
-
 ## F-ci-21 check_all.sh's old Swift step could pass a failing swift test
 The step was 'swift test | tail -3 | grep -q passed after': a failed run's last lines can still hold a suite that passed after, so any branch's 'check_all green' before the fix may hide a Swift failure. Since the fix the step passes only on swift test's exit code 0, a passing summary and no failing summary; checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1.
 Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->

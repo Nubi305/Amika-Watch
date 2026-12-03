@@ -396,7 +396,8 @@ Decision: while her reply streams, and after it ends until the next turn, the st
 Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her streamed text got about zero height between the tra
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L28 tool","c016366e:L180 agent","c016366e:L340 agent","c016366e:L348 agent","c016366e:L355 tool"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L28 tool","c016366e:L180 agent","c016366e:L340 agent","c016366e:L348 agent","c016366e:L355 tool"],"by":["claude-code","person"]} -->
 
 ## D-078 Shorter now block ships only if measured faster and character stays in noise
 Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and the shipped block is unchanged until Intel run 47083959856 and character run 47083964583 are read. The shipped block changes only if first word drops and the character score stays within 0.04 noise; otherwise only the measurement ships.
@@ -429,17 +430,18 @@ Why: Lead: ship only if first word drops and character stays within noise; both 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L492 tool","c016366e:L497 agent","c016366e:L502 agent","c016366e:L503 tool","c016366e:L505 agent"],"by":["agent"]} -->
 
-## D-082 Her life memory: his own words, people, dated events, corrections that replace; words-only recall by default
-memory.py keeps message-level chunks of what he said (He said: "..."), people (name, relation), dated events (event_on, recalled from 2 days before to 3 after and with a [day, in N days] label), and corrections with a change marker that retire the old fact into fact_history (never in her prompt). Recall: light stemmer + synonym groups, idf scoring, relevance then recency, a 140-token budget. Learn call (persona-free, D-074) now returns items {text,date,person,relation,corrects}. Embeddings (AMIKA_BRAIN_EMBED, Ollama /api/embed) are optional and off by default; tools/memory_check.py on the Intel runner times them. Rejected: always-on embeddings without an Intel measurement.
-Why: memory-long baseline (run 47113453975) had only 8-9/20 answers in her prompt with learn off; the model-free proxy reache
+## D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
+ci.yml ignores docs/**, memory/** and **/*.md, so a notes-only push starts no run and cancels none. From now on no [skip ci] on lead pushes; a code merge that would cancel a lead run that must finish is held locally until it ends (R-010). Run 47115522605 (8e3c015e) is the first full build of the merged tree.
+Why: The gap audit of 2026-12-03 found no macOS CI on the lead from 07e8d0d to 8e3c015e: every merge push ended in a notes co
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
-## D-083 Her persona with no name reads 'He calls you Amika.'; a name he states fills it
-Decision: with the name unset, her persona reads 'He calls you Amika.' ('he' at a sentence start, 'him' elsewhere). A name he states in a Talk (for example 'My name is Sam') fills user_name, comes back after a restart, and is cleared by Delete All.
-Why: the lead's gap audit asked: "Fix the template so an unset name reads naturally." The persona's first line read 'him calls you Amika' with the name unset.
+## D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
+Decision: each hourly clip and presence line says whose voice made it: "amika" only when her own voice server or her own CPU voice made it; "stock" when amika-brain's Kokoro made it; "system" for the device's voice. A TTS that does not say which voice it is counts as "stock". Lite and Settings no longer call Kokoro "her voice" (now "the Kokoro voice"). Her own CPU voice on B-lite (bridge/own_voice.py) renders in the background ahead of the hour, never inside a Talk.
+Why: the brief forbids pretending ("Lite currently calls Kokoro 'her voice' in Settings — that's the pretending the brief forbids"), and the agent's rule was "never claim her voice without evidence". Her CPU voice is measured 1.5 to 3.8 times slower than the speech it makes, so it cannot answer in time.
+The brief numbers this D-69 (docs/briefs/own-voice.md); the notes already use D-069 for another decision, so it is not numbered here.
 
-<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L718 tool","c016366e:L810 agent","c016366e:L796 agent","c016366e:L758 agent","c016366e:L768 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L718 tool","c016366e:L810 agent","c016366e:L796 agent","c016366e:L758 agent","c016366e:L768 agent"],"by":["claude-code"]} -->
 
 ## D-084 Learned facts make room for his own words; the learn call is the short one again (200 tokens)
 Decision: a learned fact that says little more than one of his own words (or a rule fact) is left out of her memory block. A learned person never replaces who someone is in his own words. The learn call's corrects flag retires an older fact only when the sentence itself says what changed. The learn call asks for short plain sentences (LEARN_TOKENS 200) and is given today's date. This changes the learn-call output described in D-082 (items {text,date,person,relation,corrects}).
@@ -449,15 +451,15 @@ Why: learn off met the 16/20 target (18/20), learn on missed it, and learning is
 Why the learn call is short again (200 tokens, plain sentences): the item-style prompt doubled the time per call on the Linux runner, 17.4 and 13.7 s on average and up to 47 s, against 7.9 and 5.8 s before.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L905 tool","c016366e:L913 tool","c016366e:L973 agent","c016366e:L978 agent","c016366e:L1004 agent","c016366e:L1017 agent","c016366e:L909 agent","c016366e:L916 agent","c016366e:L977 agent"],"by":["claude-code"]} -->
-## D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
-ci.yml ignores docs/**, memory/** and **/*.md, so a notes-only push starts no run and cancels none. From now on no [skip ci] on lead pushes; a code merge that would cancel a lead run that must finish is held locally until it ends (R-010). Run 47115522605 (8e3c015e) is the first full build of the merged tree.
-Why: The gap audit of 2026-12-03 found no macOS CI on the lead from 07e8d0d to 8e3c015e: every merge push ended in a notes co
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+## D-085 Her life memory: his own words, people, dated events, corrections that replace; words-only recall by default
+memory.py keeps message-level chunks of what he said (He said: "..."), people (name, relation), dated events (event_on, recalled from 2 days before to 3 after and with a [day, in N days] label), and corrections with a change marker that retire the old fact into fact_history (never in her prompt). Recall: light stemmer + synonym groups, idf scoring, relevance then recency, a 140-token budget. Learn call (persona-free, D-074) now returns items {text,date,person,relation,corrects}. Embeddings (AMIKA_BRAIN_EMBED, Ollama /api/embed) are optional and off by default; tools/memory_check.py on the Intel runner times them. Rejected: always-on embeddings without an Intel measurement.
+Why: memory-long baseline (run 47113453975) had only 8-9/20 answers in her prompt with learn off; the model-free proxy reache
 
-## D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
-Decision: each hourly clip and presence line says whose voice made it: "amika" only when her own voice server or her own CPU voice made it; "stock" when amika-brain's Kokoro made it; "system" for the device's voice. A TTS that does not say which voice it is counts as "stock". Lite and Settings no longer call Kokoro "her voice" (now "the Kokoro voice"). Her own CPU voice on B-lite (bridge/own_voice.py) renders in the background ahead of the hour, never inside a Talk.
-Why: the brief forbids pretending ("Lite currently calls Kokoro 'her voice' in Settings — that's the pretending the brief forbids"), and the agent's rule was "never claim her voice without evidence". Her CPU voice is measured 1.5 to 3.8 times slower than the speech it makes, so it cannot answer in time.
-The brief numbers this D-69 (docs/briefs/own-voice.md); the notes already use D-069 for another decision, so it is not numbered here.
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"]} -->
+## D-086 Her persona with no name reads 'He calls you Amika.'; a name he states fills it
+Decision: with the name unset, her persona reads 'He calls you Amika.' ('he' at a sentence start, 'him' elsewhere). A name he states in a Talk (for example 'My name is Sam') fills user_name, comes back after a restart, and is cleared by Delete All.
+Why: the lead's gap audit asked: "Fix the template so an unset name reads naturally." The persona's first line read 'him calls you Amika' with the name unset.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L718 tool","c016366e:L810 agent","c016366e:L796 agent","c016366e:L758 agent","c016366e:L768 agent"]} -->

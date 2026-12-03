@@ -58,3 +58,8 @@ Character held-out, shipped, seeds 1,2 merged, on 0cac5ad (new memory + the lead
 gemma3:4b, shipped. Learn off: recalled 18/20 on both seeds, answer in her prompt 20/20, corrections answered with the new fact 1/2 (q06 work missed on one seed: 'Portland. Still.' with Cedar Labs in her prompt), invented 7/8 all with the answer in her prompt (the judge flags right answers such as 'Biscuit' and 'Leo'). Learn on (item-style learn call): recalled 13/13, in prompt 11/12, corrections 2/2, invented 12/12 (in prompt 6/5), learn call 17.4/13.7 s mean (47 s max) against 7.9/5.8 s with the old prompt. Learned paraphrases crowded his own words out of the 140-token block; fixed in 2964c4a (dedupe, short learn call); not yet re-measured.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-12 Her life memory on the Intel runner: recall time and embedding cost (run 47117477592)
+tools/memory_check.py over 423 made-up facts, 60 recalls: words only 10.4 ms median, 23.2 ms max (brain RSS 23 MB). With all-minilm: 193 ms median, 521 ms max per recall (over the Bridge's 250 ms), 6.1 s to embed the facts, 49 MB in Ollama. nomic-embed-text: 2.6 s median, 38.8 s max, 34 s to load (its row reused all-minilm's vectors: fixed in memory_check). Embeddings stay off by default (AMIKA_BRAIN_EMBED empty). The same run's slot_check (learn time, first word after learn) failed on the item-style learn output: fixed; re-run 47136237398. Mind table, same run: first word after a fact-finding call 11.7 s vs later turns 6.2 median (default threads); 5.5 vs 4.4 (4 threads).
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

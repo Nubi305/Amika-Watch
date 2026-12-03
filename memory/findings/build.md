@@ -91,7 +91,8 @@ Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtu
 Loading one character variant twice into the same tmp_path raised FileExistsError: [Errno 17] File exists on its persona folder (persona-now-lean), in testkit/evals/tests/test_character.py. Fix: load each variant once per test and reuse it; the shipped one is loaded separately.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L118 agent","c016366e:L119 tool","c016366e:L128 agent","c016366e:L142 agent"],"by":["claude-code","person"]} -->
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code","person"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L118 agent","c016366e:L119 tool","c016366e:L128 agent","c016366e:L142 agent"],"by":["claude-code","person"]} -->
 
 ## F-build-18 Changing now.md breaks tests that assert its wording
 Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (brain protocol x2, Ollama request, persona, slot_check) and 2 testkit character tests, which assert the old labels such as '[Context: Time 4pm]' and '[What you know'. Fix: assert the Bridge's own words ('Time 4pm.', '[Known now') and compare the character test against the variant `now` as before.
