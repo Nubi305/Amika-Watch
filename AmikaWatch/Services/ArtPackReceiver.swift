@@ -58,3 +58,36 @@ enum ArtPackReceiver {
         changed()
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+/// The art-pack proof (docs/ALIVE.md "Proof on a simulator"). WatchConnectivity between paired simulators is not
+/// reliable on CI, so a UI test hands this Watch its art without the radio: `-AmikaUITestArtPack <folder>` names a
+/// folder on the Mac that holds what the Bridge served (AmikaCore ArtPackSideload). Each file goes through `received`
+/// with the metadata the iPhone would send, so the hashes are checked and the target is committed exactly as after a
+/// transfer. `-AmikaUITestArtPackDelete` removes the art the way `art_pack_delete` does. Never in a Release build or
+/// on a real Watch. Only counts are logged (no file name, no size).
+extension ArtPackReceiver {
+    @MainActor
+    static func uiTestSideload() {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains(ArtProofArguments.watchDelete) {
+            deleteAll()
+            return
+        }
+        guard let path = ArtProofArguments.value(after: ArtProofArguments.watchPack, in: arguments) else { return }
+        do {
+            let deliveries = try ArtPackSideload.deliveries(folder: URL(fileURLWithPath: path, isDirectory: true),
+                                                            watchTargets: AliveArt.targets)
+            var switched = false
+            for delivery in deliveries {
+                guard let wire = ArtPackWire(dictionary: delivery.metadata) else { continue }
+                if received(wire, file: delivery.file) { switched = true }
+            }
+            AmikaLog.app.notice("art proof sideload: \(deliveries.count, privacy: .public) files, switched \(switched, privacy: .public)")
+            if switched { changed() }
+        } catch {
+            AmikaLog.app.error("art proof sideload failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+}
+#endif

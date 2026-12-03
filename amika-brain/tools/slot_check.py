@@ -7,6 +7,8 @@ their own. This warms her as her brain does, then: Talk, mail sorting, Talk, jou
 Ollama's prompt token count, how long it read the prompt and its load_duration (a large one means Ollama loaded the
 model again). Ollama 0.40 runs llama-server and counts the cached tokens too (cache_n + prompt_n), so the tokens read
 again are estimated from the read seconds at the warm-up's rate (ms per token). It ends with GET /api/ps (the model's size in memory).
+With --talk-during-sorting it also sends a Talk 2 s into a mail-sorting call, first without the Bridge's
+Talk-first gate (bridge/talk_first.py), then with it, and times her first word.
 The Bridge's request bodies are its own (bridge/triage_llm.py, bridge/journal.py, through bridge/ollama_options.py
 with MAC_TIER=b-lite), so it needs the Bridge's code importable: the Intel Mac workflow installs fastapi and
 cryptography for it. Run it once per Ollama server setting (OLLAMA_NUM_PARALLEL 1 and 2) and compare.
@@ -34,26 +36,73 @@ TALKS = [("[Context: Time 8:41pm, at home]", "Hey Amika, I'm back."),
          ("[Context: Time 8:46pm, at home]", "Okay. What should I cook tonight?")]
 
 
+def mail_thread():
+    from bridge.mail_sources import MailThread
+
+    return MailThread(source="gmail", thread_id="t1", message_id="m1", sender_name="Ana Ruiz", sender_email="ana@example.com",
+                      subject="Dinner on Friday?", snippet="Hi! Are you free on Friday evening? We were thinking of the "
+                      "new place on Main Street around 7. Let me know so I can book a table.",
+                      received_at=datetime(2026, 12, 2, 18, 0, tzinfo=timezone.utc), last_from_user=False)
+
+
 def bridge_bodies(model: str) -> list[tuple[str, dict]]:
     """The Bridge's own mail-sorting and journal requests for her model on B-lite."""
     from bridge.journal import JournalFact, OllamaJournalWriter
-    from bridge.mail_sources import MailThread
     from bridge.ollama_options import OllamaCalls
     from bridge.triage_llm import OllamaTriage
 
     from amika_brain.hardware import physical_cores
 
     calls = OllamaCalls("b-lite", model, physical_cores())  # as the Bridge sends them on B-lite
-    thread = MailThread(source="gmail", thread_id="t1", message_id="m1", sender_name="Ana Ruiz", sender_email="ana@example.com",
-                        subject="Dinner on Friday?", snippet="Hi! Are you free on Friday evening? We were thinking of the "
-                        "new place on Main Street around 7. Let me know so I can book a table.",
-                        received_at=datetime(2026, 12, 2, 18, 0, tzinfo=timezone.utc), last_from_user=False)
+    thread = mail_thread()
     triage = OllamaTriage("http://127.0.0.1:11434", model, calls=calls).request_body(thread, datetime(2026, 12, 2, 20, 42, tzinfo=timezone.utc))
     facts = [JournalFact(id="f1", kind="talk_count", text="He talked with Amika 6 times."),
              JournalFact(id="f2", kind="talk", text="He said he had a long day at work."),
              JournalFact(id="f3", kind="workout", text="He walked 6,200 steps.")]
     journal = OllamaJournalWriter("http://127.0.0.1:11434", model, calls=calls).request_body(facts, date(2026, 12, 2))
     return [("mail sorting (Bridge)", triage), ("journal (Bridge)", journal)]
+
+
+def talk_during_sorting(ollama: Ollama, mind: OllamaMind, model: str, base_url: str, gate_on: bool, text: str) -> dict[str, Any]:
+    """A Talk sent 2 s into one of the Bridge's mail-sorting calls (its own request body, no cap on its answer).
+    gate_on: the Bridge's Talk-first gate (bridge/talk_first.py) is told the Talk started, as its middleware does
+    for /talk, so the mail sorting is cancelled and asked again after. Off: the Talk waits behind it in the one slot."""
+    import asyncio
+
+    from bridge.ollama_options import OllamaCalls
+    from bridge.talk_first import TalkFirst
+    from bridge.triage_llm import OllamaTriage
+
+    from amika_brain.hardware import physical_cores
+
+    gate = TalkFirst()
+    triage = OllamaTriage(base_url, model, timeout=600, calls=OllamaCalls("b-lite", model, physical_cores()),
+                          talk_first=gate if gate_on else None)
+
+    def talk() -> tuple[Optional[float], float]:
+        stop, first = threading.Event(), None
+        started = time.perf_counter()
+        body = mind.body(mind.messages([], text, "[Context: Time 8:50pm, at home]"), num_predict=40)
+        for piece in ollama.chat(body, stop, {}):
+            if first is None and piece.strip():
+                first = time.perf_counter() - started
+        return first, time.perf_counter() - started
+
+    async def scene() -> dict[str, Any]:
+        started = time.perf_counter()
+        sorting = asyncio.ensure_future(triage.classify(mail_thread(), datetime(2026, 12, 2, 20, 50, tzinfo=timezone.utc)))
+        await asyncio.sleep(2)
+        gate.talk_started()
+        try:
+            first, whole = await asyncio.to_thread(talk)
+        finally:
+            gate.talk_ended()
+        result = await sorting
+        return {"gate": gate_on, "talk_first_word_s": None if first is None else round(first, 2), "talk_whole_s": round(whole, 2),
+                "sorting_done_s": round(time.perf_counter() - started, 2), "sorting_cancelled": gate.cancelled,
+                "sorting_by": result.by}
+
+    return asyncio.run(scene())
 
 
 def _row(what: str, stats: dict, took: float) -> dict[str, Any]:
@@ -63,7 +112,7 @@ def _row(what: str, stats: dict, took: float) -> dict[str, Any]:
             "load_s": s("load_duration"), "whole_s": round(took, 2)}
 
 
-def check(ollama: Ollama, model: str, num_ctx: int) -> dict[str, Any]:
+def check(ollama: Ollama, model: str, num_ctx: int, talk_during_sorting_too: bool = False) -> dict[str, Any]:
     persona = Persona(user_name="Sam", city="Larkhaven")
     clock = [datetime(2026, 12, 2, 20, 40)]
     mind = OllamaMind(ollama, model, persona, num_ctx=num_ctx, keep_alive="-1", clock=lambda: clock[0])
@@ -88,6 +137,10 @@ def check(ollama: Ollama, model: str, num_ctx: int) -> dict[str, Any]:
             started = time.perf_counter()
             "".join(ollama.chat({**body, "options": {**body.get("options", {}), "num_predict": 64}}, stop, stats))
             out["rows"].append(_row(what, stats, time.perf_counter() - started))
+    if talk_during_sorting_too:  # before (the Talk waits) and after (Talk first), on the same warm server
+        out["talk_during_sorting"] = [
+            talk_during_sorting(ollama, mind, model, ollama.base_url, False, "Hey, quick question: is it cold out?"),
+            talk_during_sorting(ollama, mind, model, ollama.base_url, True, "And what should I wear tomorrow?")]
     out["ps"] = ollama._json("GET", "/api/ps").get("models") or []
     talks = [r for r in out["rows"] if r["call"].startswith("Talk")]
     out["persona_tokens"] = mind.persona_read.get("tokens")
@@ -112,6 +165,13 @@ def report(out: dict[str, Any], label: str) -> str:
     for r in out["rows"]:
         lines.append(f"| {r['call']} | {n(r['prompt_tokens_read'])} | {n(r['prompt_read_s'])} | {n(r.get('reread_est'))} | "
                      f"{n(r['load_s'])} | {r['whole_s']} |")
+    if out.get("talk_during_sorting"):
+        lines += ["", "A Talk sent 2 s into a mail-sorting call (the Bridge's own body, its whole answer):", "",
+                  "| Talk first (bridge/talk_first.py) | her first word (s) | her reply whole (s) | mail sorting done (s) | "
+                  "mail sorting cancelled | its answer by |", "|---|---|---|---|---|---|"]
+        for r in out["talk_during_sorting"]:
+            lines.append(f"| {'on' if r['gate'] else 'off'} | {n(r['talk_first_word_s'])} | {r['talk_whole_s']} | "
+                         f"{r['sorting_done_s']} | {r['sorting_cancelled']} | {r['sorting_by']} |")
     for m in out.get("ps") or []:
         lines.append(f"\n/api/ps: {m.get('name')} size {round((m.get('size') or 0) / 2**20)} MiB, "
                      f"in GPU memory {round((m.get('size_vram') or 0) / 2**20)} MiB, context {n(m.get('context_length'))}, "
@@ -127,8 +187,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--label", default="")
     parser.add_argument("--summary")
     parser.add_argument("--json")
+    parser.add_argument("--talk-during-sorting", action="store_true",
+                        help="also send a Talk 2 s into a mail-sorting call, without and with the Bridge's Talk-first gate")
     args = parser.parse_args(argv)
-    out = check(Ollama(args.ollama, timeout_s=600), args.model, args.num_ctx)
+    out = check(Ollama(args.ollama, timeout_s=600), args.model, args.num_ctx, args.talk_during_sorting)
     out["label"] = args.label
     text = report(out, args.label)
     print(text)

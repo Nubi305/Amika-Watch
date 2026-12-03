@@ -1,0 +1,31 @@
+# Task: watch-ui-green (branch claude/v15-watch-ui-green)
+
+Make the Watch UI test suite pass on GitHub's macOS runner (Xcode 26.3, the `apple-watch` job of ci.yml). Its iPhone
+twin is claude/v15-phone-ui-green. Latest result: run 47009983251 (4f82c48c), 20 passed and 3 failed; the lead's run
+47019368397 (026c920b, with the fixes below) is the next reading. `python3 .github/scripts/ci_summary.py --run <id>`
+(job apple-watch) and `.github/scripts/screens_from_log.py` for the screenshots.
+
+## What is open
+
+1. FirstRunUITests.testFirstRunThenDemoMode: ":73 her canned line" on the lead's runs. design found one cause (the
+   Demo Mode row under her face, a swipe that started on the hold area) and changed the test to scroll with the
+   Digital Crown (315303d1); whether "her canned line" has the same cause is not known. The onboarding session
+   stopped before it answered (usage limit).
+2. StreamingUITests.testAStreamedReplyShowsAsItArrives: failed once ("the whole reply once its end came" timed
+   out, run 47005188688), passed on the next run. Make it deterministic, or fix the app if the end can be missed.
+3. DesignUITests (Settings row on 40 mm) and ScreensUITests (Tap to Talk, mic denied): fixed by design and
+   watch-screens on the lead after run 47009983251; confirm on the next run, fix what remains.
+4. Anything new the next runs show on the Watch.
+
+## Files you own
+
+AmikaWatchUITests/, and the Watch app's views and view models where a failure needs an app change. Other sessions
+that may touch the Watch: design, watch-screens, motion, presence. In shared files change only what a failure
+needs and name each app file and line you change in your report.
+
+## How it is checked
+
+- ci.yml by hand on your branch (workflow_dispatch); one run at a time, no push to your branch while it runs.
+- `.github/scripts/check_all.sh` before each push.
+- Done when your branch's `apple-watch` job passes with no UI test failing, or each remaining failure is named with
+  its cause and why it cannot be fixed here.
