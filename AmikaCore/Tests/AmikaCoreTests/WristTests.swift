@@ -121,3 +121,39 @@ struct WristWatchFaceTests {
         #expect(WatchFaceSetup.status(complicationEnabled: false) == nil)
     }
 }
+
+@Suite("Wrist part 3: Companion Mode starts by itself in the morning (opt-in)")
+struct WristCompanionTests {
+    let cal = newYork()
+
+    func settings(autoStart: Bool = true) -> AmikaSettings {
+        var s = AmikaSettings()  // quiet hours 23:00-07:00
+        s.companionMode = true
+        s.companionAutoStart = autoStart
+        return s
+    }
+
+    @Test func theFirstOpenAfterQuietHoursStartsItOnce() {
+        let open = at(2026, 12, 2, 7, 20)
+        // Last started yesterday morning: due.
+        #expect(CompanionAutoStart.shouldStart(now: open, calendar: cal, settings: settings(), canStart: true,
+                                               lastAutoStart: at(2026, 12, 1, 7, 5)))
+        #expect(CompanionAutoStart.shouldStart(now: open, calendar: cal, settings: settings(), canStart: true, lastAutoStart: nil))
+        // Already started this morning (and stopped since): the next open does not start it again.
+        #expect(!CompanionAutoStart.shouldStart(now: at(2026, 12, 2, 13), calendar: cal, settings: settings(), canStart: true,
+                                                lastAutoStart: at(2026, 12, 2, 7, 21)))
+        // Opt-in: off by default, and nothing while it is quiet hours or a guard stops it.
+        #expect(!CompanionAutoStart.shouldStart(now: open, calendar: cal, settings: settings(autoStart: false), canStart: true,
+                                                lastAutoStart: nil))
+        #expect(!AmikaSettings().companionAutoStart)
+        #expect(!CompanionAutoStart.shouldStart(now: at(2026, 12, 2, 6, 30), calendar: cal, settings: settings(), canStart: true,
+                                                lastAutoStart: nil))
+        #expect(!CompanionAutoStart.shouldStart(now: open, calendar: cal, settings: settings(), canStart: false, lastAutoStart: nil))
+        // The morning began at 07:00 today; just after midnight it is still yesterday's.
+        #expect(CompanionAutoStart.morningStart(before: open, calendar: cal, quietHours: QuietHours()) == at(2026, 12, 2, 7))
+        #expect(CompanionAutoStart.morningStart(before: at(2026, 12, 2, 0, 30), calendar: cal, quietHours: QuietHours())
+                == at(2026, 12, 1, 7))
+        // It syncs to the Watch.
+        #expect(AmikaSettings(wc: settings().wcDictionary()).companionAutoStart)
+    }
+}
