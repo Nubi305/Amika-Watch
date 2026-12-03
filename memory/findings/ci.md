@@ -98,3 +98,8 @@ shellcheck is not installed in the session containers (installing it was refused
 Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 failed test_setup_mac_sh.py::test_shellcheck_cl
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-ci-21 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
+Reported by the lead to all workers (cross-session, 2026-12-03): check_all.sh's Swift step grepped only the last 3 lines, so it could report a pass on a failing swift test. The fix (a95a8e59) was on the lead's side until its macOS run ends. Until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1248 tool","9ccb828d:L1253 tool","9ccb828d:L1284 tool"],"by":["claude-code"]} -->

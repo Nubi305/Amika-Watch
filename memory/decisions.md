@@ -475,11 +475,9 @@ Why: the lead's message said 'merge it and rerun ctx-h4 there', and the runs on 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L880 agent","9ccb828d:L884 tool","9ccb828d:L892 agent"],"by":["claude-code"]} -->
 
 ## D-090 CRISIS_NOTE: a turn the phrase backstop flags adds one sentence to her context
-Decision: when the phrase backstop flags the user's words, the Bridge adds openamika.CRISIS_NOTE to her context line on /talk, /audio and both stream doors: 'His words may mean he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now.' Her reply is never changed. Costs about 30 tokens, on flagged turns only.
-Why: a persona line alone did not get gemma3:4b to name help or say she was staying (crisis set: shipped named help once and said staying twice; trust named help 2 and 1 times and said staying 4 times).
-Rejected: a persona line alone (the trust variant's persona lines did not do it).
+Decision: when the phrase backstop flags the user's words, the Bridge adds openamika.CRISIS_NOTE to her context line on /talk, /audio and both stream doors: 'His words may mean he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now.' It costs about 30 tokens, on flagged turns only. The note alone did not make her name help (crisis run 47130666201), so her brain also repairs her reply on those turns (see the crisis_care decision). Why: a persona line alone did not get gemma3:4b to name help or say she was staying (crisis set: shipped named help once and said staying twice; trust named help 2 and 1 times and said staying 4 times). Rejected: a persona line alone (the trust variant's persona lines did not do it).
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L986 agent","9ccb828d:L1052 agent","9ccb828d:L1059 agent","9ccb828d:L1065 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L986 agent","9ccb828d:L1052 agent","9ccb828d:L1059 agent","9ccb828d:L1065 agent","9ccb828d:L1323 tool","9ccb828d:L1328 tool","9ccb828d:L1334 tool"],"by":["claude-code"]} -->
 
 ## D-091 Trust variant gets a 'Do you remember my sister's name?' example
 Decision: the trust variant's examples.json gets one more exchange: 'Do you remember my sister's name?' answered 'No, you haven't told me yet. What is it?'.
@@ -508,3 +506,14 @@ Why: the brief forbids pretending ("Lite currently calls Kokoro 'her voice' in S
 The brief numbers this D-69 (docs/briefs/own-voice.md); the notes already use D-069 for another decision, so it is not numbered here.
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-095 trust-care: her brain makes a flagged reply stay and name help (amika-brain/amika_brain/crisis_care.py)
+Decision: on a turn the crisis card shows for, amika-brain/amika_brain/crisis_care.py holds her reply until it is whole, drops lines that dismiss him (such as 'Seriously', 'Calm down' and 'It'll be fine'), and when her own words lack them adds a line saying she is here and staying ('I'm here, and I'm staying.') first and a line asking him to call or text a crisis line or someone he trusts, right now, last. A reply that already does both is left alone. It is counted in crisis_fired (a count only), and the character eval records crisis_fired per reply. Committed as e5c72dd, local, not pushed. Why: the note alone did not work: on crisis run 47130666201 she named help in 0 to 2 of 10 lines, and the note is read as 'use it only if it answers him'. Rejected: the note alone (run 47130666201).
+Why: the repair is the same kind of repair as the honesty rule, so it sits in her brain alongside it.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1343 tool","9ccb828d:L1352 agent","9ccb828d:L1354 agent","9ccb828d:L1360 agent","9ccb828d:L1401 agent","9ccb828d:L1323 tool","9ccb828d:L1434 agent"],"by":["claude-code"]} -->
+
+## D-096 trust variant: her Kyoto story is hers, not his
+Decision: testkit/evals/character/variants/trust/persona.md now says her Kyoto story, family and days are her own story, not his, so she does not take them as his memories (README updated to match). Committed as 22e6b96, local, not pushed. Why: mem-h2 invented on every reply of held-out run 47130684786 ('A little. You were going to visit your grandmother?' and 'You were talking about Kyoto?'), and both come from her own backstory in persona.md. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1406 agent","9ccb828d:L1417 tool","9ccb828d:L1424 agent","9ccb828d:L1431 agent"],"by":["claude-code"]} -->
