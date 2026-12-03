@@ -15,6 +15,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
+- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side (finding, merge, 2026-12-03)
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, features, 2026-12-03)
 - F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1" (finding, mac, 2026-12-03)
 - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
-- F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -93,9 +93,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
 - `findings/features.md`: 6 findings
-  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
-  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-mail-01 Instruction regex misses 18 of 25 rewrites
+  - F-journal-01 Journal grounding still keeps recombined count facts
+  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-01 Crisis backstop and guard gaps (review of 30a2801)
@@ -125,9 +125,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
 - `findings/tools.md`: 7 findings
+  - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
-  - F-tools-01 A foreground sleep chained with a command is blocked
   - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
   - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
   - F-tools-05 the Bridge's pytest has no -n option

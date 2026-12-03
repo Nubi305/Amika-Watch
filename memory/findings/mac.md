@@ -7,17 +7,17 @@ type: findings
 ## F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
 User, 2026-12-02 (About This Mac): 15-inch 2019 MacBook Pro, Intel Core i7 6-core 2.6 GHz, 16 GB, Radeon Pro 555X 4 GB + Intel UHD 630, macOS Sequoia 15.4. Apple's Tahoe list omits the 15-inch 2019 model; Xcode 26.4+ needs Tahoe 26.2; Xcode 26.3 runs on Sequoia 15.6+ with iOS/watchOS/macOS 26.2 SDKs (Apple's Xcode requirements table, via search). Ollama docs: x86 Macs CPU only. PyTorch: last macOS x86_64 wheels 2.2.2 (PyPI, checked 2026-12-02). onnxruntime: 1.23.2 has a macOS 13+ build (PyPI, checked 2026-12-02); amika-brain's Intel set uses it. Whether Xcode 26.3 installs on devices running 26.4+ or 27: not measured. Led to D-61.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L656 tool","984b05f9:L751 agent"],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
 
 ## F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
 The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)); it has Apple's on-device model (D-70 in docs/DECISIONS.md). His Mac runs Xcode 26.3 at most (F-mac-01). Whether Xcode 26.3 can install onto iOS 27: not known, not measured (Apple's requirements table gives no upper device version; one report seen only as a search summary says Xcode 26.2 had no developer services for an iOS 27.2 beta phone; devicectl install fails when the developer disk image cannot be mounted). If refused: Sideloadly strips Watch apps on a free Apple ID and AltStore does not sign them, so the Watch app has no free route found yet; being checked: sign on the Mac, install with Apple Configurator, ideviceinstaller or pymobiledevice3. A paid Apple Developer account with TestFlight does not depend on the Mac (the user's decision). The Watch's OS version was not restated (26.1 was said earlier that day). Sources: docs/INSTALL.md once the device-day branch merges.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1215 agent","984b05f9:L1222 tool","984b05f9:L1335 tool","984b05f9:L1385 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 ## F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
 Run 46991146148 (macos-15-intel, 4 cores, setup-mac.sh for real, Ollama installed after her brain, as the docs order it): three POST /talk each 503 openamika_timeout after 20.0 s, brain_ms about 19990, no sound. Her brain logged 'model not loaded yet: Ollama is not answering' at start and never warmed later. The first reply pays her persona's prefill (105.9 s in run 46958678644). Fix in amika-brain (f706844, 1ed5f57, ecf0b95): Talks during the warm-up are answered at once with the waking-up line, and /api/evo/health gives mind_state. Not measured on the user's 6-core Mac. The first-evening replay on the Intel runner (run 46999575919) is not measured yet.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2305 agent","984b05f9:L2359 agent","984b05f9:L2372 agent"],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
 
 ## F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
 Runner: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, all models on CPU. Not the user's Mac.
@@ -40,7 +40,7 @@ From reading the code, not measured. On Intel, setup-mac.sh sets the Bridge's OL
 ## F-intel-keep-alive-02 Linux test runners count as Intel, so tests that expected "30m" failed
 Linux test runners report chip x86_64, so the Intel tier's keep_alive -1 applies there. The check in tests/test_main.py asserted `"keep_alive 30m" in items["model"]["detail"]` and failed with detail 'qwen3:8b is pulled (num_ctx 4096, keep_alive -1)'. Fixed by comparing with the test machine's tier keep_alive instead (6d2419c). Later (8b26da9) the same test compares wire_keep_alive(tier keep_alive), the value Ollama accepts (see the JSON-number decision).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2468 tool","984b05f9:L2477 agent","984b05f9:L2481 agent","984b05f9:L3142 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2468 tool","984b05f9:L2477 agent","984b05f9:L2481 agent"],"by":["claude-code","person"]} -->
 
 ## F-intel-keep-alive-03 Ollama's pinned llama.cpp keeps a prompt cache and picks slots by prompt similarity (read from so
 Read from Ollama source at commit 0f111826dd6d09d6c69d2e8f937a48b567bd5d1d (2026-12-02): the llama-server launch sets -np from OLLAMA_NUM_PARALLEL (0 selects the backend default). Pinned llama.cpp is b12910 (commit 6d0716cff4966cb587c758b1c1baec13ee950fcd): its prompt cache is on by default (cache_ram_mib 8192), slot_prompt_similarity is 0.1, and a request takes a slot whose prompt is at least 10% similar; otherwise the free slots are sorted empty first, then least recently used. Whether a Bridge call takes her slot and makes her read her persona again: not measured. The runner has the older Ollama 0.40.19, so these facts may not hold there. tools/slot_check.py (D-72) is the measurement.
