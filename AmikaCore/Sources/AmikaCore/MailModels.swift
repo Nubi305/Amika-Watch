@@ -162,6 +162,17 @@ extension DigestPush {
     /// The Watch's "Gmail disconnected - Reconnect" badges (spec 16.6), from the digest the iPhone passed on.
     public var badges: [String] { MailBadge.badges(sourceStatus) }
     public var noMailConnected: Bool { MailBadge.noMailConnected(sourceStatus) }
+    /// What an empty Digest screen says instead of "All caught up" when that would not be true (spec 16.10): no mail
+    /// connected, or an account that could not be read (its badge says which). nil: "All caught up" is true.
+    public var emptyNote: String? {
+        if noMailConnected { return MailBadge.noMail }
+        return badges.isEmpty ? nil : badges.joined(separator: "\n")
+    }
+}
+
+extension MailBadge {
+    /// The Watch's empty Digest screen when no mail account is connected (mail-truth).
+    public static let noMail = "No mail connected - connect Gmail or Outlook on the Mac"
 }
 
 /// A small badge on a digest row: a word plus an SF Symbol, never the symbol alone (spec 16.9).

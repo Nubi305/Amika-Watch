@@ -53,6 +53,14 @@ import Testing
         let outlook = DigestPush(id: "p2", digestId: "d", timestamp: 1, needsReplyCount: 0, waitingCount: 0, items: [], summary: "",
                                  moreCount: 0, sourceStatus: ["gmail": "connected", "outlook": "disconnected"])
         #expect(outlook.badges == ["Outlook disconnected - Reconnect"])
+        // An empty digest with an account that could not be read is not "All caught up".
+        let empty = DigestPush(id: "p3", digestId: "d", timestamp: 1, needsReplyCount: 0, waitingCount: 0, items: [], summary: "",
+                               moreCount: 0, sourceStatus: ["gmail": "disconnected", "outlook": "not_connected"])
+        #expect(empty.emptyNote == "Gmail disconnected - Reconnect")
+        #expect(DigestPush(id: "p4", digest: try digest("digest_no_mail.json"), timestamp: 1).emptyNote == MailBadge.noMail)
+        let read = DigestPush(id: "p5", digestId: "d", timestamp: 1, needsReplyCount: 0, waitingCount: 0, items: [], summary: "",
+                              moreCount: 0, sourceStatus: ["gmail": "connected", "outlook": "not_connected"])
+        #expect(read.emptyNote == nil)
     }
 
     @Test func noMailMakesTheHourlyTextTimeOnly() throws {
