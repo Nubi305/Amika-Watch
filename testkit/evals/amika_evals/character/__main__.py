@@ -126,6 +126,18 @@ def agree(args: argparse.Namespace) -> int:
     return 0
 
 
+def lines(args: argparse.Namespace) -> int:
+    """One JSON line per reply of a merged report: what a log can carry when the run's files cannot be fetched."""
+    data = _load(args.report)
+    tag = f"{data['meta']['set']}/{data['meta']['variant']['name']}/s{data['meta']['seed']}"
+    for convo in data["conversations"]:
+        for index, turn in enumerate(convo["turns"]):
+            print("REPLY " + json.dumps({"run": tag, "id": convo["id"], "turn": index, "score": turn.get("score"),
+                                         "broke": turn.get("broke"), "warmth": turn.get("warmth"), "answered": turn.get("answered"),
+                                         "tokens": turn.get("tokens"), "user": turn["user"], "raw": turn["raw"]}, ensure_ascii=False))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="amika_evals.character")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -163,6 +175,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out")
     p.add_argument("report")
     p.set_defaults(func=agree)
+    p = sub.add_parser("lines")
+    p.add_argument("report")
+    p.set_defaults(func=lines)
     args = parser.parse_args(argv)
     return args.func(args)
 

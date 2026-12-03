@@ -162,15 +162,16 @@ jobs:
             for seed in ${SEEDS//,/ }; do
               parts=( ../../parts/part-"$variant"-s"$seed"-*/"$SET"-"$variant"-s"$seed"-*.json )
               if [ -e "${parts[0]}" ]; then
-                python -m amika_evals.character merge --out "$out" "${parts[@]}" > /dev/null
+                python -m amika_evals.character merge --out "$out" "${parts[@]}"   # the report, in the log too
                 cat "$out/$SET-$variant-s$seed.md" >> "$GITHUB_STEP_SUMMARY"
+                python -m amika_evals.character lines "$out/$SET-$variant-s$seed.json"   # every reply, one JSON line
                 merged+=( "$out/$SET-$variant-s$seed.json" )
               else
                 echo "no parts for $variant seed $seed" | tee -a "$GITHUB_STEP_SUMMARY"
               fi
             done
             if [ "${#merged[@]}" -gt 1 ]; then
-              python -m amika_evals.character noise --out "$out/$SET-$variant-noise.json" "${merged[@]}" > /dev/null
+              python -m amika_evals.character noise --out "$out/$SET-$variant-noise.json" "${merged[@]}"
             fi
           done
           ls -la "$out"

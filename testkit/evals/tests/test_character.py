@@ -293,6 +293,10 @@ def test_a_whole_run_writes_its_report(fake_ollama, tmp_path, capsys):
     assert main(["merge", "--out", str(tmp_path / "m"), str(tmp_path / "tune-shipped-s1-0of1.json")]) == 0
     merged = json.loads((tmp_path / "m" / "tune-shipped-s1.json").read_text(encoding="utf-8"))
     assert merged["summary"]["overall"]["score"] == result["summary"]["overall"]["score"]
+    capsys.readouterr()
+    assert main(["lines", str(tmp_path / "m" / "tune-shipped-s1.json")]) == 0
+    got = [json.loads(line[6:]) for line in capsys.readouterr().out.splitlines()]
+    assert got and all(set(g) >= {"run", "id", "broke", "raw", "tokens"} for g in got) and got[0]["run"] == "tune/shipped/s1"
     assert main(["compare", "--before", str(tmp_path / "m" / "tune-shipped-s1.json"), "--after", str(tmp_path / "m" / "tune-shipped-s1.json")]) == 0
 
 
