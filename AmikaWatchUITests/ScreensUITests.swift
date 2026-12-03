@@ -115,7 +115,10 @@ final class ScreensUITests: XCTestCase {
 
         // Digest: rows with initial, source and status; the thread; a reply that fails, then the retry.
         XCTAssertTrue(danaRow.waitForExistence(timeout: 10), "missing the NEEDS REPLY row")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam Ortiz'")).firstMatch.exists)
+        // Sam's row is the second: on the 40 mm it is below the first screen, and a watchOS List builds rows lazily
+        // (run 47026430634: not in the tree at first). The Crown brings it in; reach() below brings Dana's row back.
+        let samRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam Ortiz'")).firstMatch
+        XCTAssertTrue(samRow.waitForExistence(timeout: 5) || CrownScroll.reach(samRow), "missing Sam Ortiz's row")
         shot("digest")
         try audit(app, "digest")
         reach(danaRow, in: app, "Dana Lee's row")
@@ -173,8 +176,11 @@ final class ScreensUITests: XCTestCase {
         let settings = app.buttons["Settings"].firstMatch
         reach(settings, in: app, "Settings button")
         settings.tap()
-        XCTAssertTrue(app.buttons["alwaysListeningRow"].firstMatch.waitForExistence(timeout: 10), "Settings did not open")
+        // Settings opens at its top row. "Always Listening" is far down its lazy List, so it was not in the tree yet
+        // (run 47026430634: "Settings did not open" while DesignUITests' screenshot shows it open at the top).
+        XCTAssertTrue(app.staticTexts["Hourly Time Voice"].firstMatch.waitForExistence(timeout: 10), "Settings did not open")
         let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Version'")).firstMatch
+        CrownScroll.reach(version, steps: 30)
         for _ in 0..<12 where !(version.exists && version.isHittable) { app.swipeUp() }
         XCTAssertTrue(version.exists, "missing About > Version")
         shot("settings-about")
