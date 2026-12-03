@@ -23,3 +23,8 @@ This session's stop hook requires unpushed commits to be pushed before a turn ma
 `docker pull -q swift:6.2-noble` from Docker Hub failed: "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests". The public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"],"by":["claude-code"]} -->
+
+## F-tools-03 The sandbox has no Bridge venv; amika-brain tests need their own scratch venv
+`python3 -m pytest -q -x` in the sandbox fails with "ModuleNotFoundError: No module named 'aiohttp'" while loading tests/conftest.py. There is no amika-watch-bridge/.venv in the sandbox. What worked: `uv venv` in the scratchpad, then uv pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1 (unverified) into it, then pytest on amika-brain/tests (308 passed, 3 skipped after D-71). Adding the Bridge's requirements-dev.txt gave 322 passed, 1 skipped.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2455 tool","984b05f9:L2459 tool","984b05f9:L2467 agent","984b05f9:L2488 tool","984b05f9:L2491 agent"],"by":["claude-code"]} -->

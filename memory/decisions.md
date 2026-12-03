@@ -184,8 +184,8 @@ Why: run 46977029603 ran past the job's limit inside the Measure step and wrote 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"],"by":["claude-code"]} -->
 
 ## D-038 Intel Mac: her model stays loaded (keep_alive -1)
-Decision: on an Intel Mac her brain keeps the model loaded while the Bridge runs (keep_alive -1). The re-warm after an Ollama restart and the waking line stay.
-Why: the lead's decision D-71 (message L2387). The docs row (L2393) says a 30-minute unload would make the first word after every quiet half hour the waking line for up to two minutes, and reading her persona took about 100 s after a load on the 4-core Intel runner (runs 46958678644, 46991146148).
+Decision: on an Intel Mac her brain keeps the model loaded while the Bridge runs (keep_alive -1). The Intel tier in `amika_brain/hardware.py` sets keep_alive to "-1"; `amika_brain/config.py` takes the tier's value unless config.json `keep_alive` or AMIKA_BRAIN_KEEP_ALIVE is set. On Intel every Ollama load, warm-up and chat body sends -1 (commit 6d2419c). Under -1 a model that is gone is treated as an Ollama restart: it is warmed again, and the waking line is said meanwhile.
+Why: the lead's decision D-71 (message L2387). The docs row (L2393) says a 30-minute unload would make the first word after every quiet half hour the waking line for up to two minutes; reading her persona took about 100 s after a load on the 4-core Intel runner (runs 46958678644, 46991146148).
 Rejected: the 30-minute unload (her brain's default).
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2387 tool","984b05f9:L2389 agent","984b05f9:L2393 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2387 tool","984b05f9:L2389 agent","984b05f9:L2393 tool","984b05f9:L2477 agent","984b05f9:L2481 agent","984b05f9:L2508 tool","984b05f9:L2558 agent"],"by":["claude-code"]} -->

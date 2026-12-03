@@ -8,10 +8,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-03 The sandbox has no Bridge venv; amika-brain tests need their own scratch venv (finding, tools, 2026-12-03)
 - F-tools-02 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit (finding, mac, 2026-12-03)
 - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-03)
 - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app (finding, mac, 2026-12-03)
+- F-intel-keep-alive-02 Linux test runners count as Intel, so tests that expected "30m" failed (finding, intel-keep-alive, 2026-12-03)
 - F-intel-keep-alive-01 Bridge Ollama calls on her model can undo keep_alive -1 (D-71) (finding, intel-keep-alive, 2026-12-03)
 - F-ci-05 Swift 6.2 on Linux rejects a mutating call inside #expect (finding, ci, 2026-12-03)
 - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check (finding, ci, 2026-12-03)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-033 D-65: she never denies being an AI when sincerely asked, enforced by a rule (decision, 2026-12-03)
 - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en (finding, voice, 2026-12-02)
 - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24 (finding, voice, 2026-12-02)
-- F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not (finding, voice, 2026-12-02)
-- F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code (finding, voice, 2026-12-02)
 
 ## Every entry
 
@@ -77,8 +77,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 Swift 6.2 on Linux rejects a mutating call inside #expect
-- `findings/intel-keep-alive.md`: 1 finding
+- `findings/intel-keep-alive.md`: 2 findings
   - F-intel-keep-alive-01 Bridge Ollama calls on her model can undo keep_alive -1 (D-71)
+  - F-intel-keep-alive-02 Linux test runners count as Intel, so tests that expected "30m" failed
 - `findings/mac.md`: 5 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
@@ -98,11 +99,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-setup-03 Sandbox cannot reach the Ollama registry
-- `findings/tools.md`: 4 findings
+- `findings/tools.md`: 5 findings
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-tools-02 the Swift image cannot be pulled in this sandbox
+  - F-tools-03 The sandbox has no Bridge venv; amika-brain tests need their own scratch venv
 - `findings/voice.md`: 9 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
