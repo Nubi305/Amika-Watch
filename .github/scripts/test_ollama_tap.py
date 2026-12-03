@@ -2,6 +2,7 @@
 and counts, never the words."""
 from __future__ import annotations
 
+import http.client
 import json
 import sys
 import threading
@@ -32,6 +33,11 @@ class FakeOllama(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_HEAD(self):  # noqa: N802  # as Ollama: HEAD / says it is running, with a length and no body
+        self.send_response(200)
+        self.send_header("Content-Length", "17")
+        self.end_headers()
 
     def do_POST(self):  # noqa: N802
         self.rfile.read(int(self.headers["Content-Length"]))
@@ -102,3 +108,20 @@ def test_the_first_evening_job_runs_ollama_behind_the_tap():
     assert "ollama_tap.py serve 11434 http://127.0.0.1:11435" in steps
     assert steps.index("ollama_tap.py serve") < steps.index("./setup-mac.sh --yes")
     assert "ollama_tap.py report" in steps
+
+
+def test_head_passes_through_with_no_body(tmp_path):
+    # Run 47029648006: `ollama pull` starts with HEAD /; the tap answered 501 and the pull stopped with
+    # "something went wrong". A HEAD answer has no body, so the next request on the same connection must still work.
+    upstream = ThreadingHTTPServer(("127.0.0.1", 0), FakeOllama)
+    tap = ThreadingHTTPServer(("127.0.0.1", 0), ollama_tap.make_handler(serve(upstream), tmp_path / "calls.jsonl"))
+    serve(tap)
+    connection = http.client.HTTPConnection("127.0.0.1", tap.server_port, timeout=10)
+    connection.request("HEAD", "/")
+    head = connection.getresponse()
+    assert head.status == 200 and head.read() == b""
+    connection.request("GET", "/api/version")
+    again = connection.getresponse()
+    assert again.status == 200 and json.loads(again.read()) == {"version": "0.0.0"}
+    connection.close()
+    assert not (tmp_path / "calls.jsonl").exists()

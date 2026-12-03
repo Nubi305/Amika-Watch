@@ -212,7 +212,7 @@ jobs:
             > "$RUNNER_TEMP/ollama-tap.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:11434/api/version >/dev/null 2>&1 && break; sleep 1; done
           START=$(date +%s)
-          ollama pull gemma3:4b > pull.log 2>&1 || { tail -5 pull.log; exit 1; }
+          ollama pull gemma3:4b > pull.log 2>&1 || { tail -5 pull.log; tail -20 "$RUNNER_TEMP/ollama-tap.log"; tail -20 "$RUNNER_TEMP/ollama.log"; exit 1; }
           echo "EVENING gemma3:4b downloaded in $(( $(date +%s) - START )) s"
       - name: setup-mac.sh --yes, for real
         run: |
