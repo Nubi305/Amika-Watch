@@ -96,3 +96,8 @@ Unsure (self-check): The note says the 5.31:1 lowest pair is the card detail lin
 Lead run 47172303568 (apple-watch job, 40 mm): the stall sampler caught a 34 s WATCH-STALL with the main thread blocked. The worker's reading of the sample: main in VoicePlayer.speak -> AVSpeechSynthesisVoice(language: "en-US") -> TextToSpeech -> AXCoreUtilities -> dispatch_semaphore_wait. Earlier theories (the first line wrap, the scrollTo call) did not hold. Fixed in e1be1b4 (lookup moved off main). Not yet compiled for the Watch or run on macOS: the next macOS run on e1be1b4 is the check. The claim that this explains every streaming stall is not measured.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1592 agent","e3d8b360:L1594 tool","e3d8b360:L1604 agent","e3d8b360:L1608 tool","e3d8b360:L1612 agent","e3d8b360:L1650 agent","e3d8b360:L1699 agent"],"by":["claude-code"]} -->
+
+## F-apps-18 iPhone's system voice lookup sites and the unmeasured nil-voice question
+Before the fix, the iPhone called AVSpeechSynthesisVoice(language: "en-US") on main at AmikaPhone/Services/StreamingRelay.swift:119 and AmikaPhone/Services/PhoneAlwaysListening.swift:186. Whether AVSpeechUtterance speak with a nil voice does the same lookup inside the synthesizer, and on which thread, is not documented by Apple: not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1729 tool","e3d8b360:L1754 agent"],"by":["claude-code"]} -->

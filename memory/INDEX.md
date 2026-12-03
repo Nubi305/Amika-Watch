@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 125 decisions
+- `decisions.md`: 124 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -103,9 +103,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-074 Her fact-finding (learn call) is asked without her persona again
   - D-076 Measure exact-as-sent history before changing the brain
   - D-077 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
-  - D-078 Shorter now block ships only if measured faster and character stays in noise
   - D-079 Lean now block gives the Bridge's line in fewer words
-  - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
   - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
   - D-084 trust-care: context fields that give orders are withheld (Bridge untrusted() and brain context_guard), not only labelled
@@ -162,8 +160,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-135 A new job makes the work people he named before 'old'
   - D-136 Embeddings stay off by default (recall by words on Intel)
   - D-137 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
-  - D-138 Watch speech: the en-US system voice is looked up once, off main, at launch
-- `findings/apps.md`: 18 findings
+  - D-138 Watch speech: the en-US system voice is looked up once, off main, at launch (unsure)
+  - D-139 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
+- `findings/apps.md`: 19 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -182,13 +181,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-15 A new notification store must be listed in DeleteAll.knownStoringCalls
   - F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen) (unsure)
   - F-apps-17 Watch Streaming stall: the cause was the system voice lookup on main, not the line wrap
+  - F-apps-18 iPhone's system voice lookup sites and the unmeasured nil-voice question
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 25 findings
+- `findings/build.md`: 24 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -205,8 +205,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
   - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
-  - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
-  - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
+  - F-build-22 Tests that assert old injected or withheld text fail after withholding changed
   - F-build-25 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
   - F-build-26 check_all's first run failed on two tests the greeting change touched
   - F-build-27 probe script's Popen fails on a relative venv path
@@ -214,7 +213,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
   - F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
-- `findings/character.md`: 22 findings
+- `findings/character.md`: 20 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -224,7 +223,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-07 Held-out character run 47083964583: lean variants against shipped
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
   - F-character-09 context_guard withholds order-like fields in the injected cases
-  - F-character-10 memory-life's long memory eval: shipped persona invents memories
   - F-character-11 Plain imperative calendar and mail lines are not withheld
   - F-character-12 Trust-care character runs on 035c661: crisis, tune and held-out, seeds 1 and 2
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
@@ -234,7 +232,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-17 Held-out with the new life memory: 0.679 (run 47117473644)
   - F-character-18 memory-long after the new memory (run 47117469340, on 0cac5ad)
   - F-character-19 Her life memory on the Intel runner: recall time and embedding cost (run 47117477592)
-  - F-character-20 The judge flags right answers as invented; a rule check finds the unknown names
   - F-character-21 memory-long on the learn fix (run 47136231725, on 2a72be3)
   - F-character-22 memory-long on 5e0eb40 (run 47142328838); Intel 47136237398 lost its runner
 - `findings/ci.md`: 43 findings
@@ -281,7 +278,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
-- `findings/features.md`: 8 findings
+- `findings/features.md`: 9 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
@@ -290,6 +287,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
   - F-features-06 Recall time was in stem(); caching stems cut it from 68.9 ms to 3.8 ms
   - F-features-07 In-prompt memory check: 8 of 20 questions before the rewrite, 20 of 20 after
+  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/install-and-setup.md`: 5 findings
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
@@ -333,8 +331,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
-- `findings/safety.md`: 1 finding
-  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/tools.md`: 15 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -361,4 +357,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 71 superseded or retired entries
+- `ARCHIVE.md`: 76 superseded or retired entries
