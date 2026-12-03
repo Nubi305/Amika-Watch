@@ -73,3 +73,8 @@ On memory-long run 47117469340 the judge counted invented answers that were corr
 gemma3:4b, shipped, seeds 1/2. Learn off: recalled 18/18, in her prompt 20/20, corrections new 1/1 (q06 'Where am I working' answered 'Portland' with 'He works at Cedar Labs now' in her prompt), invented by rule 0/0, by the judge 6/9 (all with the answer in her prompt; the judge flags right answers). Learn on: recalled 18/17, in prompt 19/17, corrections 2/2, invented by rule 0/0, judge 9/8 (in prompt 8/5, not 1/3); learn call 6.9/4.7 s mean, 12.5/7.2 s max on the Linux runner (13.7-17.4 s mean before the fix). q20 'boss at the new job' answered 'Priya' (old boss) on all four: fixed in 5e0eb40 (a new job makes earlier work people 'old'), re-run 47142328838.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-15 memory-long on 5e0eb40 (run 47142328838); Intel 47136237398 lost its runner
+Learn off: recalled 18/18, in prompt 20/20, corrections 1/1 (q06 'Portland' with Cedar Labs in her prompt), invented by rule 2/0 (both false: 'Several', 'Seriously' at a sentence start; fixed in 8990373), judge 8/9. Learn on: recalled 18/17, in prompt 19/17, corrections 2/2, rule 0/0, judge 9/8; learn call 6.9/6.35 s mean. q20 still answers 'Priya' on all four with 'Priya is his old boss.' and 'Marco is his team lead.' in her prompt: the model, not recall. Intel 47136237398: 'The hosted runner lost communication with the server' during setup, nothing measured; re-dispatched as 47148217937.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
