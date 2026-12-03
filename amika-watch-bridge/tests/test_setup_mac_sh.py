@@ -46,6 +46,8 @@ FAKES = {
     "xcodebuild": 'if [ "${FAKE_XCODE:-26.3}" = none ]; then echo "xcode-select: error: tool requires Xcode" >&2; exit 1; fi; '
                   'echo "Xcode ${FAKE_XCODE:-26.3}"; echo "Build version 17C529"',
     "xcrun": """echo "xcrun $*" >> "$FAKE_LOG"
+case "$2 $3" in "list preferredDDI") cat "$FAKE_STATE/preferred.txt" 2>/dev/null; exit 0 ;; esac
+case "$2 $3" in "device info") cat "$FAKE_STATE/ddi.txt" >&2 2>/dev/null; exit "$(cat "$FAKE_STATE/ddi_status" 2>/dev/null || echo 0)" ;; esac
 [ -f "$FAKE_STATE/devices.json" ] || exit 1
 while [ $# -gt 0 ]; do [ "$1" = --json-output ] && cp "$FAKE_STATE/devices.json" "$2"; shift; done""",
     "id": 'if [ "$1" = -u ]; then echo "${FAKE_UID:-501}"; else echo tester; fi',
@@ -162,6 +164,8 @@ def mac(tmp_path):
     repo = tmp_path / "Amika Watch"  # a space in the path, as in many real home folders
     (repo / "amika-watch-bridge").mkdir(parents=True)
     shutil.copy(SCRIPT, repo / "setup-mac.sh")
+    (repo / "tools").mkdir()
+    shutil.copy(REPO / "tools" / "device_ready.py", repo / "tools" / "device_ready.py")
     (repo / "amika-watch-bridge" / "install.sh").write_text(FAKE_BRIDGE_INSTALL)
     (repo / "amika-watch-bridge" / "install_helper.py").write_text("")
     shutil.copy(REPO / "amika-watch-bridge" / "art_unpack.py", repo / "amika-watch-bridge" / "art_unpack.py")
@@ -470,7 +474,7 @@ def test_check_changes_nothing(mac):
     assert result.returncode == 0, result.stderr
     assert snapshot(mac["home"], mac["repo"]) == before
     new = calls(mac)[len(log_before):]
-    assert all(c == "ollama list" or c.startswith(("xcrun devicectl list devices", "curl-art")) for c in new), new
+    assert all(c == "ollama list" or c.startswith(("xcrun devicectl list devices", "xcrun devicectl list preferredDDI", "xcrun devicectl device info ddiServices", "curl-art")) for c in new), new
     assert "Pairing QR    ready" in result.stdout and "[QR CODE]" not in result.stdout
     fresh = run({**mac, "env": {**mac["env"], "HOME": str(mac["tmp"] / "nohome")}}, "--check")
     assert not (mac["tmp"] / "nohome").exists()
@@ -1427,3 +1431,22 @@ def test_the_intel_workflow_starts_ollama_through_launchd_and_waits_for_her_brai
     assert "brew services start ollama" in ollama and 'msg="server config"' in ollama
     assert "/api/evo/health" in talk and '"mind_state": *"ready"' in talk and "-ge 300" in talk
     assert "AMIKA_OLLAMA_LOG=" in talk and "/api/ps | grep -q" not in talk
+
+
+def test_check_says_which_install_way_applies(mac):
+    """Way 1 or 1b (docs/INSTALL.md): from devicectl's own words as Apple's forums show them (threads 812754, 847600)."""
+    run(mac, "--yes")
+    phone = device(model="iPhone 17 Pro Max", version="27.2.1")
+    phone["hardwareProperties"]["udid"] = "00008150-000A1B2C3D4E5F60"
+    see(mac, phone, device("watchOS", "Apple Watch Series 11", "27.1", "appleWatch"))
+    out = run(mac, "--check").stdout
+    assert "Install way   1         way 1 should work (Xcode 26.3, iPhone on iOS 27.2.1" in out
+    assert "Watch         check     Apple Watch Series 11, watchOS 27.1" in out
+    (mac["state"] / "preferred.txt").write_text("WARNING: No usable DDI found for the iOS platform (The DDI's CoreDevice content is too old.).")
+    (mac["state"] / "ddi_status").write_text("1")
+    out = run(mac, "--check").stdout
+    assert "Install way   1b        this Xcode has no developer services for this iOS (Xcode 26.3, iPhone on iOS 27.2.1)" in out
+    assert "./resideload.sh --way-1b" in out
+    (mac["state"] / "preferred.txt").write_text("")
+    out = run(mac, "--check").stdout
+    assert "Install way   not read  not read whether this Xcode has developer services" in out

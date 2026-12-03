@@ -17,7 +17,9 @@ On a Mac that cannot run macOS Tahoe (such as a 15-inch 2019 MacBook Pro), updat
 (System Settings > General > Software Update; free), then install Xcode 26.3: Xcode 26.4 and later need macOS Tahoe
 26.2 (Apple's Xcode system requirements). Xcode 26.3 builds with the iOS and watchOS 26.2 SDKs, the same as CI.
 Whether Xcode 26.3 can install the apps on an iPhone or Watch that runs a newer system (26.4 or later, or 27) is not
-measured.
+measured. `./resideload.sh --check` says which way applies (way 1: Xcode installs; way 1b: build here, install the
+.ipa with pymobiledevice3, ideviceinstaller or Apple Configurator); docs/INSTALL.md, "When Xcode refuses your iPhone
+or Watch", has the order to try and each failure's message.
 
 ```bash
 xcode-select -p                      # Xcode 26.3 or newer (26.3 is the newest on macOS Sequoia, D-61)
