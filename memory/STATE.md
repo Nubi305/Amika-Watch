@@ -65,6 +65,15 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `memory/` (rules.md, INDEX.md, STATE.md, .records.jsonl): show as modified in the working tree after the save tool wrote D-045; not reviewed.
 
 ## Done (recent)
+- [x] 982d006 pushed: the Ollama tap passes HEAD through (run 47029648006 stopped at `ollama pull`: HEAD / got 501); lead d801745 merged; check_all.sh ALL PASSED. Stage 2 rerun: run 47033987450.
+- [x] 0f208ac pushed to claude/v15-art-proof: build fix for run 47020459526 (`.map(\.label)` changed to a closure), a guard test, and the lead's latest merged; check_all.sh passed on the merged tree (Bridge 2748 passed, 19 skipped; AmikaCore ALL PASSED), scripts tests 179 passed.
+- [x] Run 47020459526 (0cbb94d) failed at the iPhone build (FirstEveningUITests.swift:59:66), so no Ollama calls or tier line were recorded.
+- [x] Run 47029648006 dispatched at 0f208ac with stage=evening; queued.
+- [x] Sent the lead the stage 2 build-fix report (L1975; delivered L1977). The per-Talk numbers are not sent yet.
+- [x] Stage 2 of run 47012074203 reached pairing and stopped: the code expired (5 minutes) before the UI test started. Warming was answered in 0.1 s and she was ready after 117 s; then the first reply took 60.8 s after she said ready.
+- [x] 0cbb94d pushed to claude/v15-art-proof: ollama_tap.py logs each Ollama call; art-proof stage 2 runs it; check_all.sh quick ALL PASSED.
+- [x] Run 47019627721 (72e6e27) was cancelled and replaced by run 47020459526 on 0cbb94d (stage=evening), which carries the pairing-code fix.
+- [x] 50122cf pushed: docs/ALIVE.md records what the stage 1 proof showed in run 47012074203.
 - [x] T-041 Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (merge commit 3ababe6); Bridge suite 2732 passed, amika-brain suite 348 passed; pushed. Intel run 47012242010 was queued on 3ababe6 (other session).
 - [x] keep_alive fix in 8b26da9: Ollama 0.40.19 answered HTTP 400 to the string "-1" on every load; now a JSON number.
 - [x] T-036 Home face fix pushed as 7897cfec; lead merged it as 53eb4f0d; regular CI run 47007130930 passed.
