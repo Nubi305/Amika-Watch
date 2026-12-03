@@ -12,9 +12,29 @@ import Foundation
 /// Which Amika answered. Carried by talk_reply as the optional `mode` key (absent = full).
 public enum ReplyMode: String, Codable, Sendable, Equatable {
     case full, lite
+    /// Made on the iPhone because Auto or his setting chose it (docs/PHONE_BRAIN.md), not because the Mac failed.
+    case phone
 
     /// The badge text on the Watch and the iPhone. Empty for full replies.
-    public var label: String { self == .lite ? "lite" : "" }
+    public var label: String {
+        switch self {
+        case .full: ""
+        case .lite: "lite"
+        case .phone: "on iPhone"
+        }
+    }
+
+    /// What VoiceOver says for the badge.
+    public var spokenLabel: String {
+        switch self {
+        case .full: ""
+        case .lite: "Lite Amika, a shorter version of her on your iPhone"
+        case .phone: "Amika, answered on your iPhone"
+        }
+    }
+
+    /// Made by the iPhone's own model, whatever the reason.
+    public var madeOnIPhone: Bool { self != .full }
 }
 
 /// GET /persona/summary (bridge/persona_cache.py). Cached on the iPhone.
@@ -290,8 +310,11 @@ public enum LitePrompt {
     static let medicalNote = "You are not a medical professional. If he is worried about his health, encourage him to seek medical help."
 
     /// One turn's prompt: the time now (the instructions were written when the session began) and his words.
+    /// A medical question (MedicalRule, the Bridge's rule) carries the not-a-medical-professional instruction with
+    /// it: the session's instructions were written before he asked, and have it only when health values are in them.
     public static func turn(_ text: String, time: String) -> String {
-        "(now: \(LiteText.clean(time, limit: 64))) " + LiteText.clean(text, limit: 500)
+        let note = MedicalRule.isMedical(text) ? " [\(medicalNote)]" : ""
+        return "(now: \(LiteText.clean(time, limit: 64))) " + LiteText.clean(text, limit: 500) + note
     }
 
     /// The instructions for the on-device session. Never longer than `maxChars`.

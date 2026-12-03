@@ -6,6 +6,7 @@ import time
 from datetime import datetime
 
 import pytest
+from conftest import FakeOllama, _build, free_port
 
 from amika_brain.hardware import TIERS, tier_for
 from amika_brain.ollama import MindError, Ollama, OllamaMind, loopback_url
@@ -165,3 +166,166 @@ def test_tiers_follow_the_study():
     intel = tier_for(16, "x86_64")
     assert (intel.model, intel.num_ctx, intel.learn, intel.ear) == ("gemma3:4b", 4096, False, "base.en") and "CPU only" in intel.note
     assert all(t.learn and t.ear == "small.en" for t in TIERS)
+
+
+# ------------------------------------------------------------------------------------------------ warm-up that keeps trying
+def _until(check, seconds: float = 5.0) -> bool:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if check():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain(host):
+    """The install order: her brain first, then Ollama, then the pull. Nothing is there at start; she keeps trying."""
+    port = free_port()
+    mind = OllamaMind(Ollama(f"http://127.0.0.1:{port}"), "gemma3:4b", Persona(user_name="Sam", city="Larkhaven"))
+    said: list[str] = []
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05, "log": said.append}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: any("Ollama is not answering" in line for line in said)) and not mind.ready
+        fake_ollama = host.run(_build(FakeOllama))        # Ollama is installed, the model is not pulled yet
+        url = host.start(fake_ollama.app, port)
+        assert _until(lambda: any("gemma3:4b is not pulled yet" in line for line in said)) and not mind.ready
+        assert not fake_ollama.loads and not fake_ollama.warms
+        fake_ollama.models.append("gemma3:4b")            # ollama pull finished
+        assert _until(lambda: mind.ready)
+        assert [body["model"] for body in fake_ollama.loads] == ["gemma3:4b"] and len(fake_ollama.warms) == 1
+        assert any(line.startswith("persona read:") for line in said)
+        assert len([line for line in said if "not loaded yet" in line]) == 2  # each reason said once, not every retry
+        # Ollama restarts under her (the model is gone long before keep_alive): warmed again, once
+        fake_ollama.forgot = True
+        assert _until(lambda: len(fake_ollama.warms) == 2)
+        fake_ollama.forgot = False
+        assert _until(lambda: mind.ready) and any("a restart" in line for line in said)
+        time.sleep(0.3)
+        assert len(fake_ollama.warms) == 2                 # and then left alone
+        # Ollama goes down: not ready; back: warm again
+        host.stop(url)
+        assert _until(lambda: not mind.ready)
+        again = host.run(_build(FakeOllama))
+        again.models.append("gemma3:4b")
+        url = host.start(again.app, port)
+        assert _until(lambda: mind.ready and len(again.warms) == 1)
+    finally:
+        stop.set()
+        thread.join(5)
+        host.stop(url)
+    assert not thread.is_alive()
+
+
+def test_a_model_ollama_unloaded_itself_after_keep_alive_is_left_alone(fake_ollama):
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), keep_alive="1m")
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.ready)
+        mind.last_used = time.monotonic() - 120   # two quiet minutes: keep_alive (1m) has run out
+        fake_ollama.forgot = True
+        time.sleep(0.4)
+        assert mind.ready and len(fake_ollama.warms) == 1  # not reloaded just to sit in memory
+    finally:
+        stop.set()
+        thread.join(5)
+
+
+def test_keep_alive_is_read_as_seconds():
+    from amika_brain.ollama import keep_alive_seconds
+
+    assert [keep_alive_seconds(v) for v in ("30m", "45s", "2h", "90", "-1", "forever")] == [1800, 45, 7200, 90, None, None]
+
+
+def test_keep_alive_goes_to_ollama_as_it_takes_it():
+    """Ollama 0.40.19 answered HTTP 400 'time: missing unit in duration "-1"' to the string "-1" (Intel run
+    47005251901): her brain on Intel never loaded. A plain number goes as a JSON number."""
+    from amika_brain.ollama import wire_keep_alive
+
+    assert [wire_keep_alive(v) for v in ("-1", "90", " 0 ", "30m", "1h", -1)] == [-1, 90, 0, "30m", "1h", -1]
+
+
+def test_the_fake_ollama_refuses_a_unitless_string_as_the_real_one_does(fake_ollama):
+    import httpx
+
+    r = httpx.post(fake_ollama.url + "/api/chat", json={"model": "qwen3:8b", "messages": [], "keep_alive": "-1"})
+    assert r.status_code == 400 and "missing unit" in r.json()["error"]
+
+
+def test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk(fake_ollama):
+    """On an Intel Mac a warm-up takes minutes: after keep_alive ran out she is marked not ready (a Talk then hears she
+    is warming instead of waiting behind the read) and the warm-up starts when a Talk comes, not before."""
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), keep_alive="1m")
+    said: list[str] = []
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,),
+                              kwargs={"retry_s": 0.05, "watch_s": 0.05, "slow_s": -1.0, "log": said.append}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.state == "ready")
+        assert mind.persona_read["tokens"] == 880 and mind.persona_read["seconds"] >= 0
+        mind.last_used = time.monotonic() - 120
+        fake_ollama.forgot = True
+        assert _until(lambda: mind.state == "waiting") and any("keep_alive" in line for line in said)
+        time.sleep(0.3)
+        assert len(fake_ollama.warms) == 1                    # not reloaded just to sit in memory
+        fake_ollama.forgot = False
+        mind.nudge.set()                                       # a Talk came
+        assert _until(lambda: mind.state == "ready") and len(fake_ollama.warms) == 2
+    finally:
+        stop.set()
+        thread.join(5)
+
+
+def test_state_reads_warming_with_seconds_while_the_persona_is_read(fake_ollama):
+    fake_ollama.warm_s = 0.6
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona())
+    assert mind.state == "ready"  # nobody watching: every Talk is tried
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.state == "warming")
+        time.sleep(0.3)
+        assert mind.warming_s() >= 0.2
+        assert _until(lambda: mind.state == "ready") and mind.warming_s() is None
+    finally:
+        stop.set()
+        thread.join(5)
+    assert mind.state == "ready" and not mind.watched
+
+
+def test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again(fake_ollama):
+    """D-71 (Intel, B-lite): keep_alive -1 in the load, the warm-up and every chat, so Ollama never unloads her model on
+    its own; a model gone even after hours of quiet is then an Ollama restart, warmed again (the waking line stays)."""
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), keep_alive="-1")
+    said: list[str] = []
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05, "log": said.append,
+                                                                          "slow_s": -1}, daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.ready)
+        mind.reply([], "Hi", "", threading.Event())
+        assert [b["keep_alive"] for b in fake_ollama.loads + fake_ollama.warms + fake_ollama.chats] == [-1, -1, -1]  # a JSON number: Ollama refuses the string "-1"
+        mind.last_used = time.monotonic() - 6 * 3600  # six quiet hours, and Ollama restarted
+        fake_ollama.forgot = True
+        assert _until(lambda: len(fake_ollama.warms) == 2)
+        fake_ollama.forgot = False
+        assert _until(lambda: mind.ready) and any("a restart" in line for line in said)
+        assert not any("unloaded the model after keep_alive" in line for line in said)
+    finally:
+        stop.set()
+        thread.join(5)
+
+
+def test_her_threads_go_with_the_load_and_every_chat(fake_ollama):
+    mind = OllamaMind(Ollama(fake_ollama.url), "qwen3:8b", Persona(), num_ctx=4096, keep_alive="-1")
+    mind.num_thread = 6
+    mind._warm_now(threading.Event(), lambda line: None)
+    mind.reply([], "Hi", "", threading.Event())
+    assert fake_ollama.loads[-1]["options"] == {"num_ctx": 4096, "num_thread": 6}
+    assert fake_ollama.warms[-1]["options"]["num_thread"] == 6 and fake_ollama.chats[-1]["options"]["num_thread"] == 6

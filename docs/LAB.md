@@ -206,6 +206,18 @@ No spec budget, so the result is reported as measured. If every judgement is los
 the guard has `CRISIS_WAIT_MS` (1500 ms) after her reply to finish; a p50 well under that means the card won't be
 skipped. Only the timings go in the report, never a line or a score.
 
+### 13. Her two minds (iPhone, docs/PHONE_BRAIN.md)
+
+Settings > Debug > **Lab: her two minds**. Nothing to run: Talk to her as usual, from the Watch and the iPhone. For
+each mind (Mac, iPhone) the screen shows the last 10 turns: the time from the end of your message (the iPhone has
+all of it) to her first word, and to the first sound of her voice, medians of the last 5, and which mind **Auto**
+would pick now and why ("iPhone: your Mac's first word took 8.1 s (median of its last 5 turns, limit 3.0 s)").
+Rows marked **probe** are the Mac timed in the background (her brain's first token for a fixed short prompt, at
+most every 30 minutes): no network, speech or voice in them, so they read faster than a real turn.
+
+A spoken turn on the iPhone's mind includes hearing you on the iPhone; on the Mac's it includes the Bridge's speech
+to text. No budget: both show what they measured. Until you have talked to her, every row says **not measured yet**.
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has

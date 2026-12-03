@@ -4,14 +4,17 @@ import AmikaCore
 
 /// The "lite" label on every Lite Amika line. Words, not color alone (spec 16.9).
 struct LiteBadge: View {
+    /// .lite: "lite" (the iPhone stepped in for the Mac); .phone: "on iPhone" (Auto or his setting chose it).
+    var mode: ReplyMode = .lite
+
     var body: some View {
-        Text(LiteText.badge)
+        Text(mode == .phone ? mode.label : LiteText.badge)
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .overlay(Capsule().stroke(.primary))
-            .accessibilityLabel(LiteText.accessibilityBadge)
-            .accessibilityIdentifier("liteBadge")
+            .accessibilityLabel(mode == .phone ? mode.spokenLabel : LiteText.accessibilityBadge)
+            .accessibilityIdentifier(mode == .phone ? "phoneBadge" : "liteBadge")
     }
 }
 

@@ -16,14 +16,21 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
   then it shows the drawn face.
 - **Your Mac (D-61):** a 15-inch 2019 MacBook Pro cannot run macOS Tahoe, so Xcode 26.3 is the newest Xcode it runs.
-  The apps build with it (CI uses the same Xcode). Your iPhone is on iOS 26.1 and your Watch on watchOS 26.1 (user,
-  2026-12-02): both are at or below Xcode 26.3's 26.2 SDKs and above the apps' 26.0 minimum, so Xcode 26.3 should
-  install to them; not measured on the devices. If either is updated past what Xcode 26.3 supports (26.4 or later,
-  or 27), that may stop working: not measured, so keep automatic updates off until the apps are installed. Her brain
+  The apps build with it (CI uses the same Xcode). Your iPhone is an iPhone 17 Pro Max on iOS 27 (user, 2026-12-02:
+  "iOS 27.2.1 (24B156)"; an earlier note said 26.1). Apps built with the 26.2 SDK run on iOS 27. Whether Xcode 26.3
+  can install onto an iOS 27 iPhone is not known: Apple's table gives Xcode 26.3 no upper device version, and the
+  one report on this direction (seen only as a search summary) says an Xcode 26 had no developer services for an
+  iOS 27 phone. If it is refused, no free tool found on 2026-12-02 installs the Watch app (Sideloadly strips it
+  on a free Apple ID; AltStore does not sign Watch apps); the phone app alone can still be installed. Being
+  checked: signing on the Mac and installing with a tool that needs no developer services; a paid Apple Developer
+  account with TestFlight is the route that does not depend on the Mac at all (docs/briefs/device-day.md; sources
+  go into docs/INSTALL.md). Nothing here is measured. Your Watch was
+  said to be on watchOS 26.1; if it is on 27 the same question applies. Her brain
   on an Intel Mac runs on the CPU only (Ollama has no GPU support there). Measured on GitHub's Intel Mac runner (4
   cores, 14 GB; your Mac has 6 cores and is not measured): a reply from gemma3:4b takes about 8 s (run 46958678644);
-  Kokoro speaks faster than real time (0.74) with the first sound after 1.4 s; her own voice on the CPU is 1.5 to 3.8
-  times slower than it plays and needs about 5.4 GB (run 46971494324, with a stand-in voice model). So on this Mac a
+  Kokoro took 0.74 of real time in one run and 1.48 in another (first sound after 1.4 s and 2.6 to 3.0 s; the
+  runner varies about twofold between runs); her own voice on the CPU is 1.35 to 3.8 times slower than it plays and
+  needs about 5.5 GB (runs 46971494324 and 46987277074, with a stand-in voice model). So on this Mac a
   live reply is spoken in the Kokoro voice, and her own voice is for lines made ahead of time (D-69).
 - **Crisis card on streamed replies (D-68):** fixed on 2026-12-02 after merging streaming and crisis care; the card
   now rides on streamed turns to the iPhone's Chat and the Watch. Tested on Linux with the real screen on every Talk

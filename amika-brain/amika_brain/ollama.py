@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import http.client
 import json
+import re
 import threading
+import time
 from datetime import datetime
-from typing import Callable, Iterator, Optional
+from typing import Any, Callable, Iterator, Optional
 from urllib.parse import urlsplit
 
 from .persona import NOTE_LEAD, Persona, parse_reply, tagged
@@ -78,9 +80,15 @@ class Ollama:
         caps = self._json("POST", "/api/show", {"model": model}).get("capabilities")
         return isinstance(caps, list) and "thinking" in caps
 
+    def loaded(self, model: str) -> bool:
+        """Is the model in memory now (GET /api/ps)? Raises MindError when Ollama does not answer."""
+        rows = self._json("GET", "/api/ps").get("models") or []
+        names = {str(row.get(key) or "") for row in rows if isinstance(row, dict) for key in ("name", "model")}
+        return model in names or (":" not in model and f"{model}:latest" in names)
+
     def load(self, model: str, keep_alive: str = KEEP_ALIVE, options: Optional[dict] = None) -> None:
         """Ask Ollama to load the model now (a chat with no messages), so her first reply does not pay for it."""
-        body = {"model": model, "messages": [], "keep_alive": keep_alive}
+        body = {"model": model, "messages": [], "keep_alive": wire_keep_alive(keep_alive)}
         self._json("POST", "/api/chat", {**body, "options": options} if options else body, timeout_s=self.timeout_s)
 
     def chat(self, body: dict, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> Iterator[str]:
@@ -141,6 +149,22 @@ class Ollama:
             conn.close()
 
 
+def wire_keep_alive(keep_alive: Any) -> Any:
+    """keep_alive as Ollama takes it: a plain number of seconds goes as a JSON number (-1: as long as Ollama runs),
+    anything else as a duration string ("30m"). Ollama 0.40.19 refuses the string "-1" with HTTP 400 "time: missing
+    unit in duration" (Intel run 47005251901): her brain on Intel never loaded."""
+    if isinstance(keep_alive, str) and re.fullmatch(r"\s*-?\d+\s*", keep_alive):
+        return int(keep_alive)
+    return keep_alive
+
+
+def keep_alive_seconds(keep_alive: str) -> Optional[float]:
+    """Ollama's keep_alive as seconds ("30m", "45s", "2h", a plain number of seconds); None when it is something
+    else (like "-1": for ever)."""
+    match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([smh]?)\s*", str(keep_alive))
+    return float(match.group(1)) * {"": 1, "s": 1, "m": 60, "h": 3600}[match.group(2)] if match else None
+
+
 def _detail(data: bytes) -> str:
     """Ollama explains itself in the body ("model 'x' not found", "model requires more system memory")."""
     try:
@@ -161,9 +185,29 @@ class OllamaMind:
         self.name = f"ollama:{model}"
         self._think: Optional[bool] = None  # can this model think? asked once (then thinking is switched off)
         self.num_thread: Optional[int] = None  # None: Ollama's own choice (the measuring tool tries others)
+        self.last_used = 0.0  # time.monotonic() of the last reply or warm-up (to tell a restart from keep_alive running out)
+        self.ready = False  # has the model been loaded and has it read her persona? (keep_warm keeps this)
+        self.watched = False  # keep_warm is running: only then are Talks held back while she is not ready (`state`)
+        self.warming_since: Optional[float] = None  # time.monotonic() when the warm-up now running started
+        self.persona_read: dict = {}  # the last warm-up's numbers: tokens, seconds (load and the read), per token
+        self.nudge = threading.Event()  # set by a Talk that found her not ready: keep_warm looks again at once
+        self._cold_after_unload = False  # Ollama unloaded the model after keep_alive, and a warm-up is slow here
+
+    @property
+    def state(self) -> str:
+        """"ready": a Talk goes to the model now. "warming": the model is loading and reading her persona (a Talk
+        would wait behind it: on a CPU that is a minute or more). "waiting": Ollama does not answer or the model is not
+        pulled yet. Without keep_warm running nobody knows, and every Talk is tried: "ready"."""
+        if not self.watched or self.ready:
+            return "ready"
+        return "warming" if self.warming_since is not None else "waiting"
+
+    def warming_s(self) -> Optional[float]:
+        since = self.warming_since
+        return None if since is None else round(time.monotonic() - since, 1)
 
     def body(self, messages: list[dict], num_predict: int = ANSWER_TOKENS, json_format: bool = False) -> dict:
-        body = {"model": self.model, "messages": messages, "stream": True, "keep_alive": self.keep_alive,
+        body = {"model": self.model, "messages": messages, "stream": True, "keep_alive": wire_keep_alive(self.keep_alive),
                 "options": {"num_ctx": int(self.num_ctx), "num_predict": int(num_predict),
                             "temperature": 0.0 if json_format else float(self.temperature)}}
         if self.num_thread:
@@ -191,15 +235,91 @@ class OllamaMind:
 
     def warm(self, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> None:
         """Have the model read her character and format now (a chat that writes one token and is thrown away), so
-        that his first message does not wait for it: on a CPU that read takes a minute or more. Ollama keeps what it
-        read for as long as it keeps the model (`keep_alive`). Raises MindError."""
+        that his first message does not wait for it: on a CPU that read takes a minute or more. The messages are the
+        beginning of every turn's (`messages`): the same system message, then a user turn, so Ollama's prompt cache
+        holds exactly the part each turn starts with. Ollama keeps what it read for as long as it keeps the model
+        (`keep_alive`). Raises MindError."""
         messages = [{"role": "system", "content": self.persona.stable_prompt()}, {"role": "user", "content": "..."}]
         for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
             pass
 
+    def keep_warm(self, stop: threading.Event, retry_s: float = 5.0, watch_s: float = 20.0,
+                  log: Optional[Callable[[str], None]] = None, slow_s: float = 8.0) -> None:
+        """Runs until `stop`: loads the model and has it read her persona as soon as Ollama answers and the model is
+        there, however long after her brain started that is (the install order puts Ollama and the pull after her
+        brain), and again when Ollama lost the model while her brain kept running: Ollama was seen down, or the model
+        is gone from its memory well before `keep_alive` could have run out (a restart). A model Ollama unloaded
+        itself after `keep_alive` quiet minutes is not reloaded just to sit in memory; if a warm-up takes longer than
+        `slow_s` here (an Intel Mac), she is marked not ready, so the next Talk is told she is warming instead of
+        waiting behind the read, and that Talk (`nudge`) starts the warm-up. `state` says where she is; while it is
+        not "ready" the brain answers a Talk at once (brain.py). Never raises."""
+        say = log or (lambda _line: None)
+        waiting_said = ""
+        self.watched = True
+        try:
+            while not stop.is_set():
+                self.nudge.clear()
+                try:
+                    if not self.ready and not self._cold_after_unload:
+                        if not self.ollama.has_model(self.model):
+                            raise MindError(f"model {self.model} is not pulled yet")
+                        self._warm_now(stop, say)
+                        waiting_said = ""
+                        if stop.is_set():
+                            return
+                    elif self.ready and not self.ollama.loaded(self.model):
+                        kept = keep_alive_seconds(self.keep_alive)
+                        if kept is None or time.monotonic() - self.last_used < kept - 60:
+                            self.ready = False  # gone long before keep_alive ran out: Ollama restarted
+                            say("Ollama lost the model (a restart): warming it again")
+                            continue
+                        if float(self.persona_read.get("seconds") or 0) > slow_s:
+                            self.ready, self._cold_after_unload = False, True
+                            say(f"Ollama unloaded the model after keep_alive ({self.keep_alive}); a warm-up takes "
+                                f"{self.persona_read['seconds']:.0f} s here: the next Talk is told she is warming and starts it")
+                except MindError as exc:
+                    self.warming_since = None
+                    if self.ready:
+                        self.ready = False  # Ollama is down: when it is back, what it had read is gone
+                        say("Ollama stopped answering: the model is warmed again when it is back")
+                        continue
+                    if str(exc) != waiting_said:
+                        waiting_said = str(exc)
+                        say(f"model not loaded yet: {exc}; trying again every {retry_s:g} s")
+                if self.nudge.is_set():
+                    self._cold_after_unload = False  # a Talk came: warm now
+                    continue
+                if self.nudge.wait(watch_s if self.ready or self._cold_after_unload else retry_s):
+                    self._cold_after_unload = False
+        finally:
+            self.watched, self.warming_since = False, None
+
+    def _warm_now(self, stop: threading.Event, say: Callable[[str], None]) -> None:
+        self.warming_since = started = time.monotonic()
+        try:
+            # her num_ctx at load too: a load with Ollama's default context, then a chat with hers, loads it twice (D-72)
+            self.ollama.load(self.model, self.keep_alive, {"num_ctx": self.num_ctx, **({"num_thread": int(self.num_thread)} if self.num_thread else {})})
+            loaded = time.monotonic()
+            stats: dict = {}
+            self.warm(stop, stats)
+        finally:
+            self.warming_since = None
+        if stop.is_set():
+            return
+        done = time.monotonic()
+        tokens = int(stats.get("prompt_eval_count") or 0)
+        read_s = float(stats.get("prompt_eval_duration") or 0) / 1e9 or (done - loaded)
+        self.persona_read = {"seconds": round(done - started, 1), "load_s": round(loaded - started, 1),
+                             "read_s": round(read_s, 1), "tokens": tokens,
+                             "ms_per_token": round(1000 * read_s / tokens, 1) if tokens else None}
+        self.ready, self.last_used = True, done
+        say(f"persona read: model {self.model} loaded and warm in {done - started:.1f} s (load {loaded - started:.1f} s, "
+            f"read {read_s:.1f} s for {tokens} tokens" + (f", {self.persona_read['ms_per_token']} ms per token)" if tokens else ")"))
+
     def stream(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
                stats: Optional[dict] = None) -> Iterator[str]:
         yield from self.ollama.chat(self.body(self.messages(history, text, context)), stop, stats)
+        self.last_used = time.monotonic()
 
     def reply(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event) -> str:
         raw = "".join(self.stream(history, text, context, stop))

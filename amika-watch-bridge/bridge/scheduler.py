@@ -51,7 +51,7 @@ from .alerts import Alert, AlertHub, DeliveryResponse, _result
 from .features import AppContext, add_lifespan
 from .logging_setup import log_event
 from .openamika import OpenAmikaDown
-from .sanitize import untrusted
+from .sanitize import UNTRUSTED_RULE, untrusted
 from .storage import StoreSpec
 
 DELIVER_KIND = {"call": "call", "notify": "notify", "digest": "passive"}
@@ -420,6 +420,8 @@ class Scheduler:
                       task_id=row["id"], error_kind=type(exc).__name__)
         context = f"[Context: time {local.isoformat(timespec='minutes')}; timezone {self.tz.key}; this is a scheduled note" \
                   f" the user set up, your reply reaches him as a notification]" + (f" {extra}" if extra else "")
+        if "UNTRUSTED" in extra:  # the label never goes without its rule (as openamika.build_context_line does)
+            context += " " + UNTRUSTED_RULE
         inject = getattr(self.ctx.openamika, "inject", None)
         try:
             if inject is None:

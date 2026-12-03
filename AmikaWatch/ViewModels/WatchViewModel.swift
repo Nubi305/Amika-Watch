@@ -107,6 +107,14 @@ final class WatchViewModel {
             lastAmikaText = "I'm glad you told me. I'm here with you."
             lastCare = CareNotice(categories: [.distress], sources: ["user"])
         }
+        #if DEBUG
+        // ci-guards (lead decision): the Watch gets its digest only from the iPhone, so WatchReplyUITests seeds AmikaCore's
+        // Demo digest (made-up people). Not saved to the cache; no iPhone here, so a reply queues. DEBUG builds only.
+        if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedDigest") {
+            digest = DigestPush(id: "ui-seed", digest: DemoMode.digest(now: Date(), timeZone: .current), timestamp: now)
+            digestUpdatedAt = Date()
+        }
+        #endif
         configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -165,7 +173,7 @@ final class WatchViewModel {
         pausedSpeech = nil
         player.stop()
         LipSyncClock.shared.stop()
-        if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now)) { _ in } }
+        if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now), onError: AmikaLog.sendFailed("talk_interrupted")) }
         petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
         event(.stop)
         finishTalk()
@@ -189,7 +197,7 @@ final class WatchViewModel {
             try VoicePlayer.activateSession()
             try recorder.start()
             // The iPhone's 5 s "no chunk" clock starts here, so a turn whose chunks are all lost times out (spec 22.3).
-            connectivity.send(.talkStart(id: talkId, sessionId: sessionId, timestamp: now)) { _ in }
+            connectivity.send(.talkStart(id: talkId, sessionId: sessionId, timestamp: now), onError: AmikaLog.sendFailed("talk_start"))
         } catch {
             banner = "Mic not available"
             event(.recordingEnded(hadAudio: false))
@@ -291,7 +299,7 @@ final class WatchViewModel {
         }
         // Every missing chunk of her voice, each once: holes, and a lost final once the end is known (review B2).
         for gap in step.ask {
-            connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now)) { _ in }
+            connectivity.send(.chunkMissing(id: talkId, missingIndex: gap, timestamp: now), onError: AmikaLog.sendFailed("chunk_missing"))
         }
     }
 
@@ -477,7 +485,7 @@ final class WatchViewModel {
             // context (charging, D-57) rides with the resend too.
             if var chunk = sentChunks.resend(index: index, id: talkId, sessionId: sessionId, timestamp: now, context: turnContext) {
                 chunk.streams = true  // v1.5 streaming: a resend asks for the same kind of reply as the first send
-                connectivity.send(.talkRequest(chunk)) { _ in }
+                connectivity.send(.talkRequest(chunk), onError: AmikaLog.sendFailed("talk_request"))
             }
         case .talkInterrupted(let id, _) where id == talkId:
             // The iPhone heard you speak over her lite reply (barge-in, docs/LITE.md): her voice stops, the text stays.
@@ -759,6 +767,17 @@ private final class LabAudioBox: @unchecked Sendable {
 extension WatchViewModel {
     var isHolding: Bool { talkModes.isPressed }
 
+    /// UI tests only: a touch on the hold area that never pressed (a scroll, a quick tap), with how long it took, so
+    /// ScreensUITests can print what a scroll drag looks like in its own timing. A hold keeps the "held:" trace.
+    func uiTestRecordTouch(_ outcome: HoldTouch.Outcome) {
+        guard uiTestMode else { return }
+        switch outcome {
+        case .scrolled(let after): uiTestHoldTrace = "scrolled after \(Int(after * 1000)) ms: no input"
+        case .tapped(let after): uiTestHoldTrace = "tapped after \(Int(after * 1000)) ms"
+        case .none, .held: break
+        }
+    }
+
     /// Every way of talking goes through here: hold area, Talk button (tap, Double Tap, VoiceOver), App Intent, mic events.
     func talkInput(_ input: TalkInput) {
         talkModes.mode = settings.talkMode
@@ -893,7 +912,7 @@ extension WatchViewModel {
             return s
         }
         engine.reachability = { [weak self] in self?.connectivity.isReachable ?? false }
-        engine.sendMessage = { [weak self] message in self?.connectivity.send(message) { _ in } }
+        engine.sendMessage = { [weak self] message in self?.connectivity.send(message, onError: AmikaLog.sendFailed("listening")) }
         engine.talkIsIdle = { [weak self] in
             switch self?.talk.state ?? .idle {
             case .listening, .thinking, .speaking: false
@@ -1247,8 +1266,9 @@ extension WatchViewModel {
 
     /// The first Talk of a screens UI test finds the mic denied (to show the typed fallback); later ones do not.
     private func uiTestTakeMicDenied() -> Bool {
-        defer { uiTestMicDenied = false }
-        return uiTestMicDenied
+        // Denied for the whole screens test, like a real denial: every start is refused, not only the first (a
+        // press while swiping Home used up a one-time denial and the Talk tap then listened; CI run 46986745974).
+        uiTestMicDenied
     }
 
     /// The iPhone's part in a screens UI test: the first reply to a thread fails, the retry is sent; actions succeed.

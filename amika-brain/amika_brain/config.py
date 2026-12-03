@@ -5,7 +5,8 @@ command line. The mac-setup installer writes config.json (or the launchd plist's
 |--------------------|---------------------------|----------------------------|
 | model              | AMIKA_BRAIN_MODEL         | picked from the Mac's memory (hardware.py) |
 | num_ctx            | AMIKA_BRAIN_NUM_CTX       | the tier's (4096 or 8192)  |
-| keep_alive         | AMIKA_BRAIN_KEEP_ALIVE    | 30m                        |
+| keep_alive         | AMIKA_BRAIN_KEEP_ALIVE    | the tier's: 30m; -1 on Intel (D-71) |
+| num_thread         | AMIKA_BRAIN_NUM_THREAD    | on Intel the physical core count (hw.physicalcpu), never the logical; else Ollama's own |
 | ollama_url         | AMIKA_BRAIN_OLLAMA_URL    | http://127.0.0.1:11434 (this Mac only) |
 | voice              | AMIKA_BRAIN_VOICE         | auto: openamika when :8002 answers at start, else kokoro; or none |
 | voice_url          | AMIKA_BRAIN_VOICE_URL     | http://127.0.0.1:8002      |
@@ -15,6 +16,7 @@ command line. The mac-setup installer writes config.json (or the launchd plist's
 | user_name          | AMIKA_BRAIN_USER_NAME     | (none: "him")              |
 | city               | AMIKA_BRAIN_CITY          | (none: "his city")         |
 | learn              | AMIKA_BRAIN_LEARN         | true on Apple Silicon: the mind adds facts in idle moments; false on an Intel Mac (rules only) |
+| own_voice_live     | AMIKA_BRAIN_OWN_VOICE_LIVE | with voice auto, live replies may use her own voice through Genie: true on Apple Silicon, false on an Intel Mac (Kokoro first; D-69) |
 | (not in the file)  | AMIKA_BRAIN_HOME          | ~/Library/Application Support/AmikaBrain |
 """
 from __future__ import annotations
@@ -26,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
-from .hardware import Tier, chip, memory_gb, tier_for
+from .hardware import INTEL, Tier, chip, memory_gb, physical_cores, tier_for
 from .ollama import loopback_url
 
 APP_FOLDER = "AmikaBrain"
@@ -52,6 +54,7 @@ class Settings:
     model: str
     num_ctx: int
     keep_alive: str = "30m"
+    num_thread: Optional[int] = None  # None: Ollama's own choice
     ollama_url: str = "http://127.0.0.1:11434"
     voice: str = "auto"
     voice_url: str = "http://127.0.0.1:8002"
@@ -61,6 +64,7 @@ class Settings:
     user_name: str = ""
     city: str = ""
     learn: bool = True
+    own_voice_live: bool = True
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -117,12 +121,24 @@ def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, A
     except (TypeError, ValueError):
         num_ctx = tier.num_ctx
         problems.append("num_ctx is not a number; using the default")
+    # On Intel the CPU does all the work: Ollama's default was slower than 4 threads on the 4-core runner (first word
+    # 8.7 vs 6.8 s, persona 141 vs 60 s), and 6 threads on its 4 CPUs never finished (run 46999575919)
+    default_threads = physical_cores() if tier == INTEL else None
+    try:
+        num_thread: Optional[int] = int(pick("num_thread", default_threads or 0)) or None
+        if num_thread is not None and num_thread < 1:
+            raise ValueError
+    except (TypeError, ValueError):
+        num_thread = default_threads
+        problems.append("num_thread is not a positive number; using the default")
     settings = Settings(home=home, tier=tier, memory_gb=gb, chip=machine, model=str(pick("model", tier.model)), num_ctx=num_ctx,
-                        keep_alive=str(pick("keep_alive", "30m")), ollama_url=str(pick("ollama_url", "http://127.0.0.1:11434")),
+                        num_thread=num_thread,
+                        keep_alive=str(pick("keep_alive", tier.keep_alive)), ollama_url=str(pick("ollama_url", "http://127.0.0.1:11434")),
                         voice=str(pick("voice", "auto")).lower(), voice_url=str(pick("voice_url", "http://127.0.0.1:8002")),
                         voice_character=str(pick("voice_character", "MekaHime_Amika")),
                         openamika_dir=str(pick("openamika_dir", "")), ear=str(pick("ear", tier.ear)).lower(),
                         user_name=str(pick("user_name", "")), city=str(pick("city", "")), learn=_truthy(pick("learn", tier.learn)),
+                        own_voice_live=_truthy(pick("own_voice_live", tier.own_voice_live)),
                         problems=problems)
     try:
         loopback_url(settings.voice_url)

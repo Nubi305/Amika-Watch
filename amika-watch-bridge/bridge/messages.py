@@ -35,6 +35,7 @@ from fastapi.responses import JSONResponse
 from .features import AppContext
 from .known_senders import RETRY_AFTER, KnownSenders
 from .logging_setup import log_event
+from .ollama_options import OllamaCalls
 from .mail_sources import GmailSource, MailSource, MailThread, OutlookSource, SourceDisconnected, SourceError, SourceNotConnected, SourceThrottled
 from .schemas import (DigestActionResponse, DigestItem, DigestResponse, DisconnectRequest, DoneRequest, MailSourceStatus,
                       MailSourcesResponse, MuteRequest, SnoozeRequest)
@@ -563,7 +564,7 @@ def build_live_feed(ctx: AppContext, http_transport: httpx.AsyncBaseTransport | 
         "gmail": GmailSource(tokens, GoogleRefresher(s.gmail_client_id, s.gmail_client_secret, http_transport), **common),
         "outlook": OutlookSource(tokens, MicrosoftRefresher(s.outlook_client_id, s.outlook_tenant, http_transport), **common),
     }
-    llm = OllamaTriage(s.ollama_base_url, s.ollama_model, transport=ollama_transport)
+    llm = OllamaTriage(s.ollama_base_url, s.ollama_model, transport=ollama_transport, calls=OllamaCalls.from_settings(s))
     feed_options.setdefault("known", ctx.state.get("known_senders"))
     return LiveFeed(sources, llm, ctx.state["digest_marks"], tokens, ctx.now, ctx.logger, revoke_transport=http_transport, **feed_options)
 

@@ -65,9 +65,11 @@ final class OnboardingUITests: XCTestCase {
     }
 
     private func waitForTitle(_ app: XCUIApplication, _ title: String, file: StaticString = #filePath, line: UInt = #line) {
-        let predicate = NSPredicate(format: "identifier == 'onboardingTitle' AND label == %@", title)
-        XCTAssertTrue(app.staticTexts.matching(predicate).firstMatch.waitForExistence(timeout: 10),
-                      "the step '\(title)' did not show", file: file, line: line)
+        // The query is made outside the assertion and the predicate inline: a predicate held in a local and used inside
+        // XCTAssertTrue's autoclosure is "sending 'predicate' risks causing data races" on Xcode 26.3 (Swift 6.2).
+        let step = app.staticTexts.matching(NSPredicate(format: "identifier == 'onboardingTitle' AND label == %@", title)).firstMatch
+        let shown = step.waitForExistence(timeout: 10)
+        XCTAssertTrue(shown, "the step '\(title)' did not show", file: file, line: line)
     }
 
     private func labelled(_ app: XCUIApplication, _ text: String) -> XCUIElement {

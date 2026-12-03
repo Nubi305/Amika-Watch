@@ -15,6 +15,57 @@ final class DesignUITests: XCTestCase {
         }
     }
 
+    /// Scrolls Settings until the element is on screen. Run 46986745974: on the Ultra eight centre swipes never reached
+    /// the "Amika at :00" row (a swipe that starts on a control, such as the volume Slider, can move the control
+    /// instead of the list); run 47005188688: on the 40 mm Watch the press-then-drag fallback never reached it either,
+    /// most likely (not confirmed) because a press landed on the "Always Listening" row just above it and opened that
+    /// screen. So: plain swipes first (they reached the row on the 40 mm before), press-then-drags near the leading edge
+    /// only as a fallback, and back to Settings whenever a drag left it.
+    private func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 12) -> Bool {
+        for attempt in 0..<tries where !(element.exists && element.isHittable) {
+            if attempt < tries / 2 {
+                app.swipeUp()
+            } else {
+                let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.8))
+                let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.25))
+                from.press(forDuration: 0.05, thenDragTo: to)
+            }
+            if !onSettings(app) {
+                print("WATCH-SCROLL attempt \(attempt) left Settings; going back")
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+        }
+        return element.exists && element.isHittable
+    }
+
+    /// Whether Settings' list is the screen in front: at least one of its rows is on screen whatever the scroll.
+    private func onSettings(_ app: XCUIApplication) -> Bool {
+        let rows = ["voiceAtHourRow", "alwaysListeningRow", "labLink"].map { app.buttons[$0].firstMatch }
+        let texts = ["Hourly Time Voice", "Hourly Digest", "Haptics", "Quiet Hours", "Manual Look", "Auto Look",
+                     "Talk Mode", "Change settings in the Amika app on your iPhone."]
+            .map { app.staticTexts[$0].firstMatch }
+        return (rows + texts).contains { $0.exists } || app.sliders.firstMatch.exists
+    }
+
+    /// The UI hierarchy, one log line per line, so the CI log's grep keeps all of it.
+    private func printHierarchy(_ app: XCUIApplication, _ why: String) {
+        for line in app.debugDescription.split(separator: "\n") { print("WATCH-HIERARCHY [\(why)] \(line)") }
+    }
+
+    /// Lead's art-proof finding (run 46999081091): on the smallest Watch her mouth was below Home's first screen, so
+    /// her lip-sync could not be seen. Her face's frame (the stage, eyes to chin plus the head-turn room; the UI-test
+    /// probe "homeFaceFrame" in AmikaHomeView) must lie inside the screen before any scroll, on the 40 mm and the Ultra.
+    private func assertFaceOnFirstScreen(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let face = app.descendants(matching: .any)["homeFaceFrame"].firstMatch
+        XCTAssertTrue(face.waitForExistence(timeout: 10), "Home: her face's frame probe is missing", file: file, line: line)
+        let screen = app.windows.firstMatch.frame
+        let frame = face.frame
+        print("WATCH-FACE screen=\(screen) face=\(frame) inside=\(screen.contains(frame))")
+        XCTAssertFalse(frame.isEmpty, "Home: her face's frame is empty", file: file, line: line)
+        XCTAssertTrue(screen.contains(frame),
+                      "Home: her face \(frame) is not wholly on the first screen \(screen)", file: file, line: line)
+    }
+
     func testEveryWatchScreen() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
@@ -30,8 +81,12 @@ final class DesignUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["Talk, double-tap to talk to Amika"].firstMatch.waitForExistence(timeout: 10))
         shot("home-top")
+        assertFaceOnFirstScreen(app)
         try audit(app, "home")
-        app.swipeUp()
+        // Swipe up on Home opens Settings when Home is already at its end (HomeRoutes, spec 19.2), which a taller
+        // Watch can be from the start: only scroll when the bottom row isn't on screen yet.
+        let settingsButton = app.buttons["Settings"].firstMatch
+        if !(settingsButton.exists && settingsButton.isHittable) { app.swipeUp() }
         shot("home-bottom")
 
         let digest = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Digest'")).firstMatch
@@ -54,7 +109,10 @@ final class DesignUITests: XCTestCase {
         app.buttons["Settings"].firstMatch.tap()
         let voiceRow = app.buttons["voiceAtHourRow"].firstMatch
         _ = voiceRow.waitForExistence(timeout: 5)
-        for _ in 0..<8 where !(voiceRow.exists && voiceRow.isHittable) { app.swipeUp() }
+        if !scrollUntilHittable(voiceRow, in: app) {
+            shot("settings-row-not-reached")
+            printHierarchy(app, "voiceAtHourRow not reached, width \(width)")
+        }
         XCTAssertTrue(voiceRow.exists, "missing Amika at :00 row")
         voiceRow.tap()
         let start = app.buttons["companionStartButton"].firstMatch
