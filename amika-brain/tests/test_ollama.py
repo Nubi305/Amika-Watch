@@ -149,12 +149,9 @@ def test_facts_are_asked_in_json_mode(fake_ollama):
     facts = mind_for(fake_ollama).facts("Max and I visited my sister Ana in Tampa.", "Did Max behave?", threading.Event())
     assert facts == ["He has a dog called Max.", "His sister Ana lives in Tampa."]
     body = fake_ollama.chats[-1]
-    stable = mind_for(fake_ollama)._stable()
-    assert body["format"] == "json" and body["options"]["temperature"] == 0.0 and len(body["messages"]) == len(stable) + 1
-    # her persona comes first only so Ollama's slot keeps it (D-72); the extraction itself is its own user message,
-    # in JSON mode at temperature 0, not a turn in her voice
-    assert body["messages"][:-1] == stable and body["messages"][-1]["role"] == "user"
-    assert "Sakurai" not in body["messages"][-1]["content"] and "Answer with JSON only" in body["messages"][-1]["content"]
+    # its own user message, in JSON mode at temperature 0, without her persona: not a turn in her voice
+    assert body["format"] == "json" and body["options"]["temperature"] == 0.0 and [m["role"] for m in body["messages"]] == ["user"]
+    assert "Sakurai" not in body["messages"][0]["content"] and "Answer with JSON only" in body["messages"][0]["content"]
     fake_ollama.facts = lambda body: "not a list"
     assert mind_for(fake_ollama).facts("x", "y", threading.Event()) == []
 
@@ -429,22 +426,23 @@ def test_a_second_warm_up_does_not_start_while_one_is_running(fake_ollama):
         fake_ollama.warm_s = 0.0
 
 
-def test_her_idle_fact_finding_starts_with_her_persona_as_every_talk_does(fake_ollama):
-    """With Ollama's one slot (D-72) a call between Talks takes the slot; one that starts with her persona leaves it
-    there, so the next Talk reads only what is new (art-proof run 47033987450: 1870 tokens read again otherwise)."""
+def test_her_idle_fact_finding_is_asked_without_her_persona(fake_ollama):
+    """Intel run 47055945729: a fact-finding call that began with her persona made llama-server reuse her slot in place
+    and write over the conversation, so her next Talk read it again (first word 7.4 to 13.5 s, against 6.6 to 7.6 s
+    without), and it found "facts" in her persona. Without it, her Talk's slot is kept in the prompt cache."""
     mind = mind_for(fake_ollama)
     stop = threading.Event()
+    assert mind.learn_with_persona is False
+    mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
+    learn = fake_ollama.chats[-1]
+    assert learn.get("format") == "json" and [m["role"] for m in learn["messages"]] == ["user"]
+    assert "Sakurai" not in learn["messages"][0]["content"]
+    mind.learn_with_persona = True  # measured only (tools/slot_check.py): the same beginning as a Talk
     "".join(mind.stream([], "My dog is called Max.", "[Context: at home]", stop))
     mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
     talk, learn = fake_ollama.chats[-2], fake_ollama.chats[-1]
     stable = mind._stable()
-    assert len(stable) > 1  # her character and the persona's example exchanges
-    assert learn.get("format") == "json" and learn["messages"][:len(stable)] == talk["messages"][:len(stable)] == stable
-    assert len(learn["messages"]) == len(stable) + 1 and learn["messages"][-1]["role"] == "user"
-    assert {k: learn["options"][k] for k in ("num_ctx",)} == {k: talk["options"][k] for k in ("num_ctx",)}
-    mind.learn_with_persona = False  # the measuring tool's "before"
-    mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
-    assert [m["role"] for m in fake_ollama.chats[-1]["messages"]] == ["user"]
+    assert learn["messages"][:len(stable)] == talk["messages"][:len(stable)] == stable and len(learn["messages"]) == len(stable) + 1
 
 
 def test_her_personas_examples_and_sampling_go_into_her_replies_only(fake_ollama, tmp_path):

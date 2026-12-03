@@ -5,9 +5,7 @@ type: findings
 # Ci
 
 ## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
-Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) Shared/AmikaFace.swift: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) AmikaWatch/Services/WatchResilience.swift: self?. after guard let self (lint_unwrapped_self.py); (3) AmikaPhoneUITests/OnboardingUITests.swift: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py). The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L610 tool","984b05f9:L614 agent","984b05f9:L626 tool","984b05f9:L913 tool"],"by":["agent"]} -->
+Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) `Shared/AmikaFace.swift`: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) `AmikaWatch/Services/WatchResilience.swift`: self?. after guard let self (lint_unwrapped_self.py); (3) `AmikaPhoneUITests/OnboardingUITests.swift`: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py); (4) `AmikaPhoneUITests/FirstEveningUITests.swift:59`: a key path to an XCUIElement property (`.map(\.label)`), 'cannot form key path to main actor-isolated property 'label'' (run 47020459526); fixed with `.map { $0.label }`, and test_ui_tests_use_no_key_paths_to_element_properties in .github/scripts/test_art_proof.py fails if it happens again. The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L610 tool","984b05f9:L614 agent","984b05f9:L626 tool","984b05f9:L913 tool"],"missed":["2026-12-02 known_failure"],"by":["agent","person"]} -->
 
@@ -71,13 +69,6 @@ Run 47012074203 (06055dc), stage 2: the iPhone app's pairing reported "That code
 The Bridge writes the same JSON line to two log files under the AmikaBridge logs folder. evening.py judge counted each event from both, so run 47012074203 reported 4 finished turns and 2 waking lines where there were 2 and 1. Fixed in 72e6e27: bridge_events counts each line once (lines are keyed by their time to the second).
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1686 agent","e2f266b5:L1690 agent","e2f266b5:L1566 tool"],"by":["claude-code"]} -->
-
-## F-ci-17 Swift 6 on macOS refuses a key path to an XCUIElement property (`.map(\.label)`); Linux swiftc -parse does not catch it
-Run 47020459526 (0cbb94d, stage=evening) stopped at the iPhone build: AmikaPhoneUITests/FirstEveningUITests.swift:59:66: error: cannot form key path to main actor-isolated property 'label'. Linux `swiftc -parse` passed on that line. Fixed in 0f208ac by using a closure: `.map { $0.label }`. A test, test_ui_tests_use_no_key_paths_to_element_properties in .github/scripts/test_art_proof.py, fails if the UI tests use a key path to an element property again.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"by":["claude-code","person"]} -->
 
 ## F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
 In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "ModuleNotFoundError: No module named 'amika_brain'". Worked: the line now runs inside amika-brain (cd amika-brain, then .venv/bin/python). The test test_the_brain_tier_line_runs_where_amika_brain_can_be_imported in .github/scripts/test_ollama_tap.py fails before the fix (1 failed, 4 passed) and passes after (5 passed).

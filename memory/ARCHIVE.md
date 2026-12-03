@@ -382,3 +382,55 @@ In check_all's full run on claude/v15-character-c (2026-12-03), amika-brain pyte
 **Retired 2026-12-03:** merged into F-build-10
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+
+## D-062 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
+Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the n
+
+**Retired 2026-12-03:** merged into D-064
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
+
+## D-066 Her learn call opens with her persona, so the next Talk reads only what is new
+**Retired 2026-12-03:** merged into D-065
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-build-11 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
+The test (amika-brain/tests/test_ollama.py) failed on other branches: three times on 2026-12-03, and twice in about 7 full check_all runs on claude/v15-character-c, both at test_ollama.py:217 (after host.stop(url), mind.ready did not turn false within _until's 5 s). Alone it passed 8 of 8; the full amika-brain suite passed 4 of 4 by itself. Here: 30 full-suite runs each on origin/claude/epic-brown-wgr4lg and on claude/v15-mac-brain (f17eb130) under CPU load; counts pending. Not reproduced yet. Suspected cause, not reproduced: the test sets fake_ollama.forgot to True then to False, and keep_warm's 0.05 s watch can see the gap and warm a third time. Uncommitted fix on claude/v15-mac-brain: tests/conftest.py FakeOllama sets forgot to False when a load arrives, and the test sets mind.ollama.check_s to 0.5. test_ollama.py: 44 passed after the fix; full amika-brain suite 357 passed, 1 skipped (run before the fix). Open: a stress script scratchpad/hang.py run with argument 200 logged 84 rounds where a GET /api/ps check on the fake ended in TimeoutError at 5.0 s; its meaning is not settled.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code"]} -->
+
+**Retired 2026-12-03:** merged into F-build-12 (F-build-12 records the measured cause and the fix; F-build-11's 'not reproduced yet' is stale)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool","984b05f9:L4210 agent","984b05f9:L4214 tool","984b05f9:L4217 agent","984b05f9:L4223 tool","984b05f9:L4241 tool","984b05f9:L4246 tool","984b05f9:L4251 agent"],"by":["claude-code"]} -->
+
+## F-ci-17 Swift 6 on macOS refuses a key path to an XCUIElement property (`.map(\.label)`); Linux swiftc -parse does not catch it
+Run 47020459526 (0cbb94d, stage=evening) stopped at the iPhone build: AmikaPhoneUITests/FirstEveningUITests.swift:59:66: error: cannot form key path to main actor-isolated property 'label'. Linux `swiftc -parse` passed on that line. Fixed in 0f208ac by using a closure: `.map { $0.label }`. A test, test_ui_tests_use_no_key_paths_to_element_properties in .github/scripts/test_art_proof.py, fails if the UI tests use a key path to an element property again.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"by":["claude-code"]} -->
+
+**Retired 2026-12-03:** merged into F-ci-02 (same class of Xcode-only error; item (4) added there)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"by":["claude-code","person"]} -->
+
+## F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)); it has Apple's on-device model (D-70 in docs/DECISIONS.md). His Mac runs Xcode 26.3 at most (F-mac-01). Whether Xcode 26.3 can install onto iOS 27: not known, not measured (Apple's requirements table gives no upper device version; one report seen only as a search summary says Xcode 26.2 had no developer services for an iOS 27.2 beta phone; devicectl install fails when the developer disk image cannot be mounted). If refused: Sideloadly strips Watch apps on a free Apple ID and AltStore does not sign them, so the Watch app has no free route found yet; being checked: sign on the Mac, install with Apple Configurator, ideviceinstaller or pymobiledevice3. A paid Apple Developer account with TestFlight does not depend on the Mac (the user's decision). The Watch's OS version was not restated (26.1 was said earlier that day). Sources: docs/INSTALL.md once the device-day branch merges.
+
+**Retired 2026-12-03:** moved to topic install-and-setup
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1215 agent","984b05f9:L1222 tool","984b05f9:L1335 tool","984b05f9:L1385 agent"],"by":["agent"]} -->
+
+## F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
+`node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023 in memory/decisions.md. D-023 already names the setup-mac decision (D-023, on the mac-setup branch). The ids collide on merge and the lead must renumber.
+
+**Retired 2026-12-03:** merged into F-tools-17 (same note-ID collision on merge)
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L568 agent","984b05f9:L569 tool","984b05f9:L929 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-15 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain test_ollama.py:217)
+In check_all's full run on claude/v15-character-c (2026-12-03) amika-brain pytest failed twice in about 7 runs, once identified at `tests/test_ollama.py:217`: after `host.stop(url)`, `mind.ready` did not turn false within `_until`'s 5 s. Alone it passed 8 of 8; the amika-brain suite alone passed 4 of 4. keep_warm and this test are mac-brain's; not fixed by character-c, reported to the lead.
+
+**Retired 2026-12-03:** merged into F-build-12 (same flaky test, same location; F-build-12 holds the fix)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->

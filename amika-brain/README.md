@@ -372,6 +372,28 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   In that run's first evening she was ready at 62.9 s (load 6.0 s, persona 42.1 s): faster than run 47012242010
   (172.5 s) on the same kind of runner; why is not known.
 
+- The same runner, run 47055945729 at d896acc (2026-12-03): her next Talk right after her idle fact-finding call
+  (learn), one slot, her persona with its examples (2221 tokens). Three rounds; in each, a plain Talk, then a learn
+  call with its old body (no persona) and a Talk, then a learn call that begins with her persona and a Talk.
+
+  | round | right after | learn call (s) | her first word (s) | whole (s) |
+  |---|---|---|---|---|
+  | 1 | a Talk | | 5.49 | 7.19 |
+  | 1 | learn, no persona | 7.48 | 6.57 | 8.65 |
+  | 1 | learn, persona first | 9.07 | 7.36 | 8.99 |
+  | 2 | a Talk | | 5.71 | 6.93 |
+  | 2 | learn, no persona | 6.04 | 6.64 | 7.79 |
+  | 2 | learn, persona first | 7.31 | 10.37 | 11.58 |
+  | 3 | a Talk | | 5.74 | 7.57 |
+  | 3 | learn, no persona | 6.59 | 7.63 | 9.55 |
+  | 3 | learn, persona first | 10.03 | 13.54 | 15.44 |
+
+  Without her persona, llama-server picked the slot by LRU, saved her Talk's state to its prompt cache and restored it
+  for the next Talk (5 to 48 ms). With her persona first it picked the same slot by LCP similarity (f_keep 0.82 to
+  0.93) and wrote over the conversation after the persona, so the next Talk read it again: more each round. Facts
+  found with her persona first included things from the persona, not from him ("He lives in Larkhaven", "He won a
+  sports match recently"). So her fact-finding is asked without her persona (`learn_with_persona` False). One run.
+
 ## Not measured
 
 Built and tested on Linux. On the user's own Mac, nothing has been run. On Apple Silicon nothing has been run at

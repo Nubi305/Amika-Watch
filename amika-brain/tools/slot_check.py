@@ -141,7 +141,7 @@ def talk_after_learn(ollama: Ollama, mind: OllamaMind) -> dict[str, Any]:
             facts.setdefault("persona first" if persona_first else "old body", []).append(found)
             rows.append({"round": i + 1, "after": "learn, persona first" if persona_first else "learn, old body",
                          "learn_s": learn_s, **talk(ask)})
-    mind.learn_with_persona = True
+    mind.learn_with_persona = False
     return {"rows": rows, "facts": facts}
 
 
