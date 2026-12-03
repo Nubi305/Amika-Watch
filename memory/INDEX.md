@@ -14,8 +14,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable (finding, tools, 2026-12-03)
 - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
-- F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
-- F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
+- F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works (finding, tools, 2026-12-03)
 - F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
@@ -23,6 +22,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
+- F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side (finding, merge, 2026-12-03)
 
 ## Every entry
 
@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 72 decisions
+- `decisions.md`: 76 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -100,31 +100,46 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-072 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
   - D-073 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
   - D-074 Her fact-finding (learn call) is asked without her persona again
-  - D-076 Measure exact-as-sent history before changing the brain
-  - D-077 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
-  - D-078 Shorter now block ships only if measured faster and character stays in noise
-  - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
-  - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
-  - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
-  - D-083 mail-truth: DIGEST_MODE defaults to none (no made-up mail)
-  - D-084 mail-truth: the morning brief claims nothing about mail when none is connected
-  - D-085 Watch UI test: the agent does not dispatch ci.yml; the lead's run decides
-- `findings/apps.md`: 8 findings
+  - D-076 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
+  - D-077 Watch UI merge: ScreensUITests uses the lead's version with CrownScroll for every scroll
+  - D-078 Streaming hang: a main-thread watchdog for UI-test builds instead of a longer timeout
+  - D-079 Streaming Talk: no programmatic scroll in StreamingTextView
+  - D-080 Streaming test goes back to the c6fcbe2 form; the whole-tree query is not the cause
+  - D-081 Watch branch push waits for run 47069135932 and one more Watch dispatch
+  - D-082 Watch Talk is stream-first: her words get their own area, at least 3 lines high
+  - D-075 Streaming UI test waits up to 60 s for the whole reply, with a fresh match each time
+  - D-083 Watch Talk: her face takes the room left (32-64 pt); the state line goes while her words are up
+  - D-084 Push the Talk layout and dispatch a new Watch run after run 47079040702 failed
+  - D-085 Watch Talk: Send to Phone sits beside her face, out of the scroll
+  - D-086 Watch stall: CI samples the app's main thread when it stalls
+  - D-087 Watch stall sampler: acts only on the app's own stall line; printing samples never fails the step
+- `findings/apps.md`: 17 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
+  - F-apps-03 Streaming UI test: the whole-reply wait can exceed 20 s on the simulator
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face, and a swipe up at Home's end ope
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
-  - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
-  - F-apps-05 WCMessage digest round trip does not return an equal DigestPush
-- `findings/art.md`: 5 findings
+  - F-apps-05 watchOS Lists build rows lazily; a row far below the first screen may be missing from the UI test tree
+  - F-apps-06 Watch Settings: a missing row's identifier read throws before any fallback runs
+  - F-apps-07 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
+  - F-apps-09 Streaming hang: main froze at the scrollTo call on the second streamed chunk
+  - F-apps-10 Watch Talk: the streamed text had no height on the 40 mm screen
+  - F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
+  - F-apps-12 Watch Streaming test measured the text, not the room for her words
+  - F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
+  - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
+- `findings/art.md`: 6 findings
+  - F-art-08 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-  - F-art-09 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 18 findings
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+- `findings/build.md`: 17 findings
+  - F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -140,9 +155,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-13 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
   - F-build-14 A new RAM store changes the /debug contract fixture
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
-  - F-build-17 Loading one variant twice into the same tmp_path fails
-  - F-build-18 Changing now.md breaks tests that assert its wording
-  - F-build-19 check_all.sh lint_plists fails when the shellcheck venv lacks pyyaml
+  - F-build-17 check_all.sh takes about 7 minutes; run it in the background
 - `findings/character.md`: 8 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -152,22 +165,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
   - F-character-07 Held-out character run 47083964583: lean variants against shipped
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
-- `findings/ci.md`: 15 findings
-  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: each now a Linux check
+- `findings/ci.md`: 14 findings
+  - F-ci-13 A push to a branch cancels the run already going on it
+  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
-  - F-ci-09 No CI after a [skip ci] push or an empty commit: dispatch ci.yml instead
+  - F-ci-09 CI does not always start on push: dispatch ci.yml instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
-  - F-ci-12 A push cancels the dispatched CI run on the same branch
+  - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
-  - F-ci-20 Check setup-mac.sh with shellcheck 0.9.0 (CI's Ubuntu version); 0.11 misses SC2015
-  - F-ci-21 check_all.sh's Swift step can report pass when swift test fails
+  - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -210,11 +222,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
-- `findings/tools.md`: 10 findings
+- `findings/tools.md`: 9 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
-  - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
-  - F-tools-06 the Swift image cannot be pulled in this sandbox
+  - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
   - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
   - F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
@@ -230,4 +241,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 64 superseded or retired entries
+- `ARCHIVE.md`: 65 superseded or retired entries

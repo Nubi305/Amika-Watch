@@ -4,15 +4,15 @@ type: findings
 ---
 # Ci
 
-## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: each now a Linux check
-Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) `Shared/AmikaFace.swift`: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) `AmikaWatch/Services/WatchResilience.swift`: self?. after guard let self (lint_unwrapped_self.py); (3) `AmikaPhoneUITests/OnboardingUITests.swift`: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py); (4) `AmikaPhoneUITests/FirstEveningUITests.swift:59`: a key path to an XCUIElement property (`.map(\.label)`), 'cannot form key path to main actor-isolated property 'label'' (run 47020459526); fixed with `.map { $0.label }`, and test_ui_tests_use_no_key_paths_to_element_properties in .github/scripts/test_art_proof.py fails if it happens again; (5) `AmikaPhone/Services/PhoneBrain.swift:109`: `'rolePlayTurns' is inaccessible due to 'internal' protection level` (run 47010327710 at 549b3ee), fixed in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names. The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
+## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
+Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) `Shared/AmikaFace.swift`: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) `AmikaWatch/Services/WatchResilience.swift`: self?. after guard let self (lint_unwrapped_self.py); (3) `AmikaPhoneUITests/OnboardingUITests.swift`: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py); (4) `AmikaPhoneUITests/FirstEveningUITests.swift:59`: a key path to an XCUIElement property (`.map(\.label)`), 'cannot form key path to main actor-isolated property 'label'' (run 47020459526); fixed with `.map { $0.label }`, and test_ui_tests_use_no_key_paths_to_element_properties in .github/scripts/test_art_proof.py fails if it happens again. The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"missed":["2026-12-02 known_failure"],"by":["agent","person"]} -->
 
 ## F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
 On run 46951518192 (head 0d88981) the bridge job failed tests/test_moments.py::test_the_log_holds_no_text_and_no_health with AssertionError: 433. The test passed 3 of 3 local runs. The agent's guess: a chance match on the string 433 in a log line; not diagnosed. `gh api -X POST repos/nubi305/amika-watch/actions/runs/46951518192/rerun-failed-jobs` returned 403 with "This workflow is already running"; the run was later cancelled.
 
-<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L610 tool","984b05f9:L614 agent","984b05f9:L626 tool","984b05f9:L913 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L610 tool","984b05f9:L614 agent","984b05f9:L626 tool","984b05f9:L913 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
 After AmikaPhone/Services/PhoneBrain.swift was added, `python3 .github/scripts/check_guards.py` exited 1 with `[non_goals] AmikaPhone/Services/PhoneBrain.swift:37: LanguageModelSession (on-device LLM session outside Lite (spec 18.2))`, and test_check_guards.py had 5 failures. Fixed by listing PhoneBrain.swift in PERSONA_PROMPT_FILES with a test; guards then exit 0 and 123 tests pass.
@@ -32,12 +32,13 @@ Runner probe run 46933457255 (2026-12-02): macos-15 started after 16 min (macOS 
 ## F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
 Run 46994252834 (2026-12-03): the iPhone build and UI tests took 47 minutes, the 60-minute apple job was cut off during the Watch step, and GitHub answered BlobNotFound for its log, so the iPhone failure could not be read. Since 191720ca, CI has two app jobs (apple: AmikaCore on macOS and the iPhone; apple-watch) of 100 minutes, each long step with its own lower limit and the export always running; .github/scripts/test_ci_time_limits.py holds it. When the UI test suites grow again, watch the step times in ci_summary before they reach their limits.
 
+<!-- librarian {"since":"2026-12-03","evidence":[],"missed":["2026-12-02 known_failure"],"by":["agent"]} -->
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-02 known_failure"],"by":["agent","person"]} -->
 
-## F-ci-09 No CI after a [skip ci] push or an empty commit: dispatch ci.yml instead
-ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the pushed range: when the changes went out earlier under `[skip ci]` and the next push is an empty commit (or only notes), no CI run is created at all (4f82c48c, 2026-12-03). On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad and wc-pair jobs are skipped (push run 47025592574 on 012d736 ran only install-lint, changes, bridge and latency). To build what is already on the lead, or to run the macOS jobs on a branch, start ci.yml with workflow_dispatch: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/<ci.yml id>/dispatches -f ref=claude/epic-brown-wgr4lg`. The workflow id 437830293 was dispatched with `ref=claude/v15-presence-c` (run 47027933453 started on 2167990). A dispatched run also runs the macOS experiments (wc-pair, silero-vad), which do not gate main.
+## F-ci-09 CI does not always start on push: dispatch ci.yml instead
+ci.yml runs on push with paths-ignore (docs, memory, *.md), so some pushes start no run. After a [skip ci] push, an empty commit or notes-only push creates no CI run (4f82c48c, 2026-12-03). A push that touches only AmikaWatchUITests starts a run where apple-watch and apple are skipped (push of f402ce6, run 47023548238); the agent's reading is that the changes filter did not select the Watch UI job. To run CI in either case, dispatch ci.yml by hand: gh api -X POST repos/nubi305/amika-watch/actions/workflows/<ci.yml id>/dispatches -f ref=claude/epic-brown-wgr4lg. Run 47024830115 (860aeb3) ran the apple-watch job that way. A dispatched run also runs the macOS experiments (wc-pair, silero-vad), which do not gate main.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
@@ -46,12 +47,15 @@ The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.y
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-## F-ci-12 A push cancels the dispatched CI run on the same branch
-ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: true (.github/workflows/ci.yml lines 12-14, checked 2026-12-03). A push to a branch cancels the run still going there, including a run started by workflow_dispatch: pushing cc73250 cancelled dispatched run 47005966724 before its apple job began (it ended cancelled). Dispatch again after the last push, and wait for that run.
+## F-ci-13 A push to a branch cancels the run already going on it
+A push to a branch cancels the run already going on it. Pushing claude/v15-watch-ui-green at 6d4d166 while run 47045202376 was still running cancelled that run's last job, `apple` (iPhone), with conclusion `cancelled`. Its apple-watch job had already finished. The push run 47060999515 skipped apple-watch, so ci.yml was dispatched by hand (run 47061241966) to run the Watch UI job. On 2026-12-03 a dispatch (run 47078930649 on 58c7801, created 09:43:56Z) was cancelled by the push runs of 58c7801 (from 09:44:03Z), and every job ended `cancelled`. Re-dispatching after those push runs had started gave run 47079040702, which kept running. Check that a run is finished before pushing (the watch-ui-green brief says the same), and dispatch only once the branch's push runs have started.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent","e2f266b5:L1276 tool","e2f266b5:L1303 tool"],"by":["person","claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
+In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1370 tool","e2f266b5:L1377 tool","e2f266b5:L1382 tool"],"by":["claude-code","person"]} -->
 
 ## F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
 Run 47012074203 (06055dc), stage 2: the iPhone app's pairing reported "That code was already used or has expired - make a new one on the Mac" (AmikaCore/Sources/AmikaCore/Pairing.swift:130), and no /pair/verify reached the Bridge. A pairing code is valid for PAIRING_TTL_S (5 minutes, bridge/pairing.py), and the UI test started 7 minutes after the code was read. Fixed in 72e6e27 by a background pair-refresh step (see the decision on the refresher).
@@ -72,17 +76,9 @@ In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-## F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
-Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
+## F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
+On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad and wc-pair jobs are skipped; push run 47025592574 on 012d736 ran only install-lint, changes, bridge and latency (all green). To run the macOS jobs on a branch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-presence-c (run 47027933453 started on 2167990).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
 
-## F-ci-20 Check setup-mac.sh with shellcheck 0.9.0 (CI's Ubuntu version); 0.11 misses SC2015
-The container has no shellcheck, so test_shellcheck_clean skips locally. shellcheck-py 0.11.0 did not flag 'x=$(cd D && cmd || true)' (SC2015 info), but the CI runner's Ubuntu shellcheck 0.9.0 did, failing the bridge job of run 47123461781 and skipping the apple jobs. Use: python3 -m venv /tmp/claude-0/sc9 && /tmp/claude-0/sc9/bin/pip install shellcheck-py==0.9.0.6 pyyaml, then PATH=/tmp/claude-0/sc9/bin:$PATH for check_all (pyyaml because that venv's python3 shadows the system one for lint_plists).
-
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
-
-## F-ci-21 check_all.sh's Swift step can report pass when swift test fails
-check_all.sh's Swift step only read the last 3 lines of the swift test output, so a failing `swift test` could still show as passed. The lead reported this as F-ci-21; the fix (a95a8e59) is on the lead's side and is not yet on claude/v15-mail-truth. Until it is merged, run `swift test` in AmikaCore/ directly and read its exit code. Run with PATH=/opt/swift/usr/bin:$PATH; the run passed with rc=0 on 2b7fe62 (1392 tests in 219 suites).
-
-<!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L747 tool","c91d15d6:L753 agent","c91d15d6:L765 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->

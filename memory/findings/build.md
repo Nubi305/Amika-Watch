@@ -5,12 +5,12 @@ type: findings
 # Build
 
 ## F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
-`swift: command not found` on this Linux PC. Fixed by downloading Swift 6.2.4 from download.swift.org (the tarball talkloop.yml also fetches), checking the signature with gpg against swift.org/keys/all-keys.asc (Good signature), and unpacking it into the session scratchpad. `swift --version` then reported 6.2.4. CI builds AmikaCore in the container swift:6.2-noble (.github/workflows/ci.yml:484).
+Swift is not on the plain PATH of this Linux PC: `swift` alone gives `swift: command not found`. The toolchain is at /opt/swift/usr/bin (check_all.sh sets SWIFT=/opt/swift/usr/bin and runs swift test with PATH=$SWIFT:$PATH from AmikaCore). It was fetched from download.swift.org as Swift 6.2.4, checked with gpg against swift.org/keys/all-keys.asc (Good signature), and unpacked in the session scratchpad. `swift --version` then reported 6.2.4. CI builds AmikaCore in the container swift:6.2-noble (.github/workflows/ci.yml:484).
 
-<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
-Bridge and amika-brain tests need a venv with the dev requirements. Bridge pytest collection failed with `ModuleNotFoundError: No module named 'segno'` (bridge/pairing.py), after earlier `No module named cryptography` and `numpy`. Fix: `.venv/bin/pip install -q -r requirements-dev.txt`; then 701 passed. `uv sync --locked --quiet` in amika-watch-bridge/ leaves the venv without pytest (`No module named pytest`); `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` fills it. System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py:14 with `ModuleNotFoundError: No module named 'aiohttp'`. `pip install -q -r amika-watch-bridge/requirements-dev.txt` fails with `ERROR: Cannot uninstall pyparsing 3.1.1, RECORD file not found. Hint: The package was installed by debian.` What worked: a venv in the session scratchpad; amika-brain pytest then gave 252 passed, 1 skipped. On 2026-12-03 a half-filled amika-watch-bridge/.venv made .github/scripts/check_all.sh fail with 32 collection errors and `ModuleNotFoundError: No module named 'cryptography'`; filling it with pip from the scratchpad venv's freeze list let check_all.sh run clean.
+Bridge pytest needs the dev requirements in its venv: `.venv/bin/pip install -q -r requirements-dev.txt` (after the merge, collection failed with `ModuleNotFoundError: No module named 'segno'` in bridge/pairing.py, after earlier `cryptography` and `numpy` errors); then 701 passed. `uv sync --locked --quiet` in amika-watch-bridge/ leaves the venv without pytest (`No module named pytest`); `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` fills it. System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py:14 with `ModuleNotFoundError: No module named 'aiohttp'`. `pip install -q -r amika-watch-bridge/requirements-dev.txt` fails on this PC with `ERROR: Cannot uninstall pyparsing 3.1.1, RECORD file not found. Hint: The package was installed by debian.`; a venv in the session scratchpad worked (amika-brain pytest: 252 passed, 1 skipped). On 2026-12-03 a half-filled amika-watch-bridge/.venv made .github/scripts/check_all.sh fail with 32 collection errors and `ModuleNotFoundError: No module named 'cryptography'`; filling it with pip from the scratchpad venv's freeze list let check_all.sh run clean.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
@@ -44,6 +44,7 @@ amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` report
 ## F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
 Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: command not found`. Worked: `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck; then `shellcheck setup-mac.sh` ran clean.
 
+<!-- librarian {"since":"2026-12-03","evidence":["e4cc6b9c:L128 tool","e4cc6b9c:L133 agent","e4cc6b9c:L134 tool","e4cc6b9c:L136 tool"],"by":["claude-code"]} -->
 <!-- librarian {"since":"2026-12-03","evidence":["e4cc6b9c:L128 tool","e4cc6b9c:L133 agent","e4cc6b9c:L134 tool","e4cc6b9c:L136 tool"],"by":["claude-code","person"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L128 tool","e4cc6b9c:L133 agent","e4cc6b9c:L134 tool","e4cc6b9c:L136 tool"],"by":["claude-code","person"]} -->
@@ -62,8 +63,6 @@ pip install -r ../requirements.txt (unverified) from testkit/evals (with the Bri
 Running swift test with a filter of Head turn cap|AliveManifest ran only the AliveManifest suite, not the Head turn cap suite. Running the filter HeadTurnCapTests ran the 6 tests of that suite and passed. Use the type name as the filter for a single suite.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code","person"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"],"by":["claude-code","person"]} -->
 
@@ -87,17 +86,16 @@ Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtu
 
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L596 tool","fc17cccc:L601 agent","fc17cccc:L605 tool"]} -->
 
-## F-build-17 Loading one variant twice into the same tmp_path fails
-Loading one character variant twice into the same tmp_path raised FileExistsError: [Errno 17] File exists on its persona folder (persona-now-lean), in testkit/evals/tests/test_character.py. Fix: load each variant once per test and reuse it; the shipped one is loaded separately.
+## F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
+Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain/tests/test_ollama.py) failed at test_ollama.py:217 on other branches (after host.stop(url), mind.ready did not turn false within _until's 5 s). Measured cause: when the test stops the fake Ollama, a request the fake had already accepted could hang until her brain's 5 s check gave up (84 of 200 stops with 4 threads checking hung for 5.0 s). _until waited the same 5 s for 'not ready', so the two raced. The test also set fake_ollama.forgot back to False from its own thread, which let keep_warm warm a third time. Fix in 27bcc910 (tests only), merged into claude/v15-mac-brain as b5abfdee: the test sets mind.ollama.check_s to 0.5, and FakeOllama in amika-brain/tests/conftest.py clears forgot when a model load arrives. Counts under CPU load, 30 full amika-brain runs each: lead's code 1 of 30 failed; fixed code 0 of 30. Without load, 0 of 30 on the lead's code before its persona merge. Intel run 47042377851 (on 3bf868a) then failed a different test that uses the same forgot flag (test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again, assert False). Not yet verified on Intel with the fix: run 47050625025 on b5abfde.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool","984b05f9:L4210 agent","984b05f9:L4214 tool","984b05f9:L4217 agent","984b05f9:L4223 tool","984b05f9:L4241 tool","984b05f9:L4246 tool","984b05f9:L4251 agent"],"by":["claude-code"]} -->
 
-## F-build-18 Changing now.md breaks tests that assert its wording
-Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (brain protocol x2, Ollama request, persona, slot_check) and 2 testkit character tests, which assert the old labels such as '[Context: Time 4pm]' and '[What you know'. Fix: assert the Bridge's own words ('Time 4pm.', '[Known now') and compare the character test against the variant `now` as before.
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["person"]} -->
 
-## F-build-19 check_all.sh lint_plists fails when the shellcheck venv lacks pyyaml
-`.github/scripts/check_all.sh` fails only at lint_plists when the Python first on PATH has no pyyaml. The shellcheck-py venv (/tmp/claude-0/sc/bin in the mail-truth session) carries its own python3, so installing pyyaml into the system python3 (/usr/local/bin/python3) does not fix a run with that venv first on PATH. Worked: `/tmp/claude-0/sc/bin/pip install -q pyyaml` into that venv, then lint_plists passes and check_all runs on (Bridge 2817 passed, amika-brain 400 passed, swift test passed in the earlier runs). Check the venv's python3 before a run.
+## F-build-17 check_all.sh takes about 7 minutes; run it in the background
+check_all.sh ran 2810 Python tests in 415.14 s (0:06:55). A foreground call with a 600000 ms timeout did not finish: the tool said 'Command did not complete within its 600s timeout and was moved to the background (ID: b2asjh1hg)'. Run it in the background with output to a scratchpad log, then wait with a loop on `pgrep -f check_all.sh` and read the log with grep -a for ALL PASSED.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["mcp-2026:C1 agent","c91d15d6:L482 agent","c91d15d6:L491 agent","c91d15d6:L520 tool","c91d15d6:L526 agent","c91d15d6:L527 agent","c91d15d6:L529 agent"],"missed":["2026-12-03 known_failure"],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code","person"]} -->
