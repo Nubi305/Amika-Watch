@@ -39,7 +39,8 @@ def block() -> str:
         out += f"    static let {swift}: [String] = [\n" + "".join(f"        {literal(p)},\n" for p in getattr(honesty, name)) + "    ]\n"
     for swift, name in SINGLES:
         out += f"    static let {swift} = {literal(getattr(honesty, name))}\n"
-    out += f"    static let rolePlayTurns = {honesty.ROLE_PLAY_TURNS}\n"
+    # public: the iPhone app reads it to keep as many of his earlier turns as the rule looks back over (PhoneBrain.swift)
+    out += f"    public static let rolePlayTurns = {honesty.ROLE_PLAY_TURNS}\n"
     out += f"    public static let honestLine = {literal(honesty.HONEST_LINE)}\n"
     return out + END
 

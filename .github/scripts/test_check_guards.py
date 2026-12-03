@@ -169,6 +169,19 @@ def test_a_send_with_an_error_handler_passes(repo, call):
     assert g.wc_send_has_error_handler(repo) == []
 
 
+@pytest.mark.parametrize("call", ["connectivity.send(.talkStart(id: i, sessionId: s, timestamp: 0)) { _ in }",
+                                  "connectivity.send(m, onError: { _ in })"])
+def test_an_empty_on_error_to_the_watch_send_fails(repo, call):
+    plant(repo, "AmikaWatch/Send.swift", f"func f() {{\n    {call}\n}}")
+    assert any("Send.swift" in p and "empty onError" in p for p in g.wc_send_has_error_handler(repo))
+
+
+def test_a_logged_on_error_to_the_watch_send_passes(repo):
+    plant(repo, "AmikaWatch/Send.swift", 'func f() {\n    connectivity.send(m, onError: AmikaLog.sendFailed("x"))\n'
+          '    connectivity.send(m) { [weak self] e in self?.retry(e) }\n}')
+    assert g.wc_send_has_error_handler(repo) == []
+
+
 def test_a_digest_sent_by_send_message_fails(repo):
     plant(repo, "AmikaPhone/Extra.swift", "func f() { session.sendMessage(WCMessage.digestPush(p).dictionary(), "
           "replyHandler: nil) { e in log(e) } }")

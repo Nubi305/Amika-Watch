@@ -376,6 +376,13 @@ public struct ReplyOutcome: Sendable, Equatable {
     /// The source's sign-in expired: offer Reconnect too.
     public var reconnect: MessageSource?
 
+    /// A reply to a Demo Mode thread (spec 16.2): nothing goes to the Bridge, and the screen says so.
+    public static func demo(_ item: DigestItem) -> ReplyOutcome? {
+        DemoMode.isDemo(item)
+            ? ReplyOutcome(sent: false, message: DemoMode.replyNotSent, keepDraft: true, offerRetry: false, reconnect: nil)
+            : nil
+    }
+
     public static func of(_ response: ReplyResponse, source: MessageSource) -> ReplyOutcome {
         if response.success { return ReplyOutcome(sent: true, message: "Sent", keepDraft: false, offerRetry: false, reconnect: nil) }
         switch response.error {
