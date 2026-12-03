@@ -453,3 +453,17 @@ Rejected: committing the face-sizing change now, because the second Watch run on
 Decision: push the Talk layout commit b32b804, with the notes, as eb48a68 on claude/v15-watch-ui-green, then dispatch ci.yml as run 47092278555 on eb48a68. Not stripping StreamingTextView first. Why: run 47079040702 froze again with the scrollTo call already removed. The agent's guess, not measured: the old Talk screen gave the streamed text zero height next to a second bottom-anchored scroll view; the new layout keeps at least 3 lines for the words and hides the transcript while the reply streams. Rejected: stripping StreamingTextView down (no TimelineView, no ScrollView) first to bisect; it is the fallback if run 47092278555 freezes too. check_all printed ALL PASSED before the push (2810 Python tests and AmikaCore swift test). Result: pending run 47092278555.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1316 agent","e3d8b360:L1321 tool","e3d8b360:L1325 tool","e3d8b360:L1327 tool"],"by":["claude-code"]} -->
+
+## D-085 Watch Talk: Send to Phone sits beside her face, out of the scroll
+Decision: once her reply is final, Send to Phone is a 44 pt icon button beside her face (SendToPhoneButton compact option), not a full-width row at the bottom of the scroll.
+Why: run 47092278555 on eb48a68 showed the button used the room her words needed: on the 40 mm about 50 pt of the 68 pt words area, leaving about 10 pt of her words visible.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1350 tool","e3d8b360:L1380 agent","e3d8b360:L1383 agent","e3d8b360:L1409 agent"],"by":["claude-code"]} -->
+
+## D-086 Watch stall: CI samples the app's main thread when it stalls
+Decision: during both Watch test steps, .github/scripts/watch_stall_sampler.sh runs macOS `sample` on the Amika simulator process (at most 6 samples) whenever the app logs WATCH-STALL; the steps print each sample's call graph (build/stall-40mm, build/stall-ultra).
+Why: the stall logs gave face and talk state but no stack, so where main is stuck was not known.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1391 agent","e3d8b360:L1401 agent","e3d8b360:L1409 agent"],"by":["claude-code"]} -->

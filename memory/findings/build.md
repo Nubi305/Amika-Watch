@@ -94,3 +94,8 @@ Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_he
 <!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"]} -->
+
+## F-build-17 check_all.sh takes about 7 minutes; run it in the background
+check_all.sh ran 2810 Python tests in 415.14 s (0:06:55). A foreground call with a 600000 ms timeout did not finish: the tool said 'Command did not complete within its 600s timeout and was moved to the background (ID: b2asjh1hg)'. Run it in the background with output to a scratchpad log, then wait with a loop on `pgrep -f check_all.sh` and read the log with grep -a for ALL PASSED.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1407 tool","e3d8b360:L1413 tool"],"by":["claude-code"]} -->

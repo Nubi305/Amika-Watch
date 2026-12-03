@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 73 decisions
+- `decisions.md`: 75 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -110,7 +110,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-082 Watch Talk is stream-first: her words get their own area, at least 3 lines high
   - D-083 Watch Talk: her face takes the room left (32-64 pt); the state line goes while her words are up
   - D-084 Push the Talk layout and dispatch a new Watch run after run 47079040702 failed
-- `findings/apps.md`: 14 findings
+  - D-085 Watch Talk: Send to Phone sits beside her face, out of the scroll
+  - D-086 Watch stall: CI samples the app's main thread when it stalls
+- `findings/apps.md`: 15 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -125,6 +127,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-09 Streaming hang: main froze at the scrollTo call on the second streamed chunk
   - F-apps-10 Watch Talk: the streamed text had no height on the 40 mm screen
   - F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
+  - F-apps-12 Watch Streaming test measured the text, not the room for her words
 - `findings/art.md`: 6 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
@@ -132,7 +135,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-08 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
-- `findings/build.md`: 16 findings
+- `findings/build.md`: 17 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -149,6 +152,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-14 A new RAM store changes the /debug contract fixture
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
   - F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
+  - F-build-17 check_all.sh takes about 7 minutes; run it in the background
 - `findings/character.md`: 6 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly

@@ -75,3 +75,8 @@ On the 40 mm Watch, the Talk screen gave her streamed reply almost no height: tw
 Run 47079040702 (ci.yml dispatch on 58c7801) apple-watch: 22 passed, 1 failed: StreamingUITests.testAStreamedReplyShowsAsItArrives at 56.119 s, 'Unable to perform work on main run loop, process main thread busy for 30.0s' (StreamingUITests.swift:35). WATCH-STALL: main unanswered from 10:05:51.8 and never answered again (reports 1.0 s to 19.7 s). Last answer before the freeze: face=thinking, talk=thinking, stream chars=15 ('Hi! Your reply '). The agent's reading, not measured: the freeze came when the third part arrived, the first part to wrap to a second line. Cause not diagnosed.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1282 tool","e3d8b360:L1290 agent","e3d8b360:L1291 tool"],"by":["claude-code"]} -->
+
+## F-apps-12 Watch Streaming test measured the text, not the room for her words
+Tried: the test checked the room with the frame of the text element. That element is one line (18 pt) at first, so the check measured the wrong thing. Fixed in 774a883: the test measures the area from the top of her words to the face row and, once the reply is whole, checks that at least three lines show. Also in run 47092278555 (eb48a68) Send to Phone sat in the scroll, leaving about 10 pt of her words visible on the 40 mm (screenshot watch-stream-whole).
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1350 tool","e3d8b360:L1380 agent","e3d8b360:L1388 agent","e3d8b360:L1409 agent"],"by":["claude-code"]} -->
