@@ -113,6 +113,12 @@ jobs:
             --wait-ms 1500 --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-guard.json" 2>&1 | tee "$RUNNER_TEMP/crisis-guard.log" \
             || echo "not measured: crisis_guard_check.py failed"
           cat "$RUNNER_TEMP/crisis-guard.json" 2>/dev/null || true
+          # The numbers as annotations too: a cancelled run keeps no log, and annotations can be read from anywhere.
+          python3 -c 'import json,sys
+          for r in json.load(open(sys.argv[1])):
+              name = r.get("guard")
+              t = json.dumps(r, separators=(",", ":")).replace("%", "%25").replace("\n", "%0A")
+              print("::notice title=crisis guard " + str(name) + "::" + t)' "$RUNNER_TEMP/crisis-guard.json" || true
           ollama ps || true
           ps -axo rss,command | grep -i -E "[o]llama runner|[l]lama-server" | awk '{printf "%.0f MB  %s %s\n", $1/1024, $2, $3}'
           pkill -x ollama || true
