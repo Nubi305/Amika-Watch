@@ -53,7 +53,7 @@ ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: tru
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
 In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.
@@ -98,3 +98,8 @@ The step was 'swift test | tail -3 | grep -q passed after': a failed run's last 
 Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-ci-22 A push cancels a CI run already in progress on the same branch (again)
+Pushed claude/v15-memory-life while CI run 47133907636 was in progress; the run completed with conclusion cancelled, its bridge job cancelled. Same as F-ci-12. Check the run list right before a push and wait for it to end.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1254 agent","c016366e:L1259 agent","c016366e:L1260 tool"],"by":["claude-code"]} -->

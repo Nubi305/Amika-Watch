@@ -458,8 +458,16 @@ Why: memory-long baseline (run 47113453975) had only 8-9/20 answers in her promp
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
-## D-086 Her persona with no name reads 'He calls you Amika.'; a name he states fills it
-Decision: with the name unset, her persona reads 'He calls you Amika.' ('he' at a sentence start, 'him' elsewhere). A name he states in a Talk (for example 'My name is Sam') fills user_name, comes back after a restart, and is cleared by Delete All.
-Why: the lead's gap audit asked: "Fix the template so an unset name reads naturally." The persona's first line read 'him calls you Amika' with the name unset.
+## D-086 Her persona with no name reads 'The person you talk to calls you Amika.'; a name he states fills it
+Decision: with the name unset, her persona reads 'The person you talk to calls you Amika.' (NO_NAME in amika-brain/amika_brain/persona.py); no pronoun is assumed. A name he states in a Talk (for example 'My name is Sam') fills user_name, comes back after a restart, and is cleared by Delete All.
+Why: the lead's gap audit asked: "Fix the template so an unset name reads naturally." The first line read 'him calls you Amika' with the name unset. The lead then asked that the no-name line assume no pronoun at all; 'He calls you Amika.' was replaced.
+Corrected 2026-12-03 by the self-check (L1142); it said: "Decision: with the name unset, her persona reads 'The person you talk to calls you Amika.' (NO_NAME in amika-brain/amika_brain/persona.py); no pronoun is assumed. A name he states in a Talk (for example 'My name is Sam') fills user_name, c…"
 
-<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L718 tool","c016366e:L810 agent","c016366e:L796 agent","c016366e:L758 agent","c016366e:L768 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L810 agent","c016366e:L796 agent","c016366e:L758 agent","c016366e:L768 agent","c016366e:L1065 agent","c016366e:L1078 agent","c016366e:L1087 agent","c016366e:L1088 tool","c016366e:L1093 agent","c016366e:L1142 tool"],"by":["claude-code"]} -->
+
+## D-087 Invented memory is counted by the judge and by a rule
+Decision: memory-long counts invented answers two ways: by the judge (qwen2.5:7b) and by a rule that flags any name, place, day or number in her reply that he never told her (`unknown_words`). The judge is told that remarks about telling ('you told me', 'you always say his name') are not memories. Both counts are reported.
+Why: the lead asked that 'invented' mean invented. The judge flagged bare right answers such as 'Leo.' and 'Biscuit', so on run 47117469340 its counts (7 to 12) were noise; by rule, learn off gave 0 on both seeds and learn on 3 and 4.
+Rejected: a judge-only count.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1120 tool","c016366e:L1125 agent","c016366e:L1131 tool","c016366e:L1140 agent","c016366e:L1142 tool"],"by":["claude-code"]} -->

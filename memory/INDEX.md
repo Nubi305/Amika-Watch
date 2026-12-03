@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 74 decisions
+- `decisions.md`: 75 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -110,7 +110,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
   - D-084 Learned facts make room for his own words; the learn call is the short one again (200 tokens)
   - D-085 Her life memory: his own words, people, dated events, corrections that replace; words-only recall by default
-  - D-086 Her persona with no name reads 'He calls you Amika.'; a name he states fills it
+  - D-086 Her persona with no name reads 'The person you talk to calls you Amika.'; a name he states fills it
+  - D-087 Invented memory is counted by the judge and by a rule
 - `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -144,7 +145,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-18 Changing now.md breaks tests that assert its wording
   - F-build-19 swift test aborts if a test file is edited during the run
   - F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
-- `findings/character.md`: 12 findings
+- `findings/character.md`: 13 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -157,7 +158,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-10 Held-out with the new life memory: 0.679 (run 47117473644)
   - F-character-11 memory-long after the new memory (run 47117469340, on 0cac5ad)
   - F-character-12 Her life memory on the Intel runner: recall time and embedding cost (run 47117477592)
-- `findings/ci.md`: 16 findings
+  - F-character-13 The judge flags right answers as invented; a rule check finds the unknown names
+- `findings/ci.md`: 17 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -174,6 +176,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
   - F-ci-21 check_all.sh's old Swift step could pass a failing swift test
+  - F-ci-22 A push cancels a CI run already in progress on the same branch (again)
 - `findings/features.md`: 8 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts

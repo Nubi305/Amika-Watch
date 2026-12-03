@@ -63,3 +63,8 @@ gemma3:4b, shipped. Learn off: recalled 18/20 on both seeds, answer in her promp
 tools/memory_check.py over 423 made-up facts, 60 recalls: words only 10.4 ms median, 23.2 ms max (brain RSS 23 MB). With all-minilm: 193 ms median, 521 ms max per recall (over the Bridge's 250 ms), 6.1 s to embed the facts, 49 MB in Ollama. nomic-embed-text: 2.6 s median, 38.8 s max, 34 s to load (its row reused all-minilm's vectors: fixed in memory_check). Embeddings stay off by default (AMIKA_BRAIN_EMBED empty). The same run's slot_check (learn time, first word after learn) failed on the item-style learn output: fixed; re-run 47136237398. Mind table, same run: first word after a fact-finding call 11.7 s vs later turns 6.2 median (default threads); 5.5 vs 4.4 (4 threads).
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-13 The judge flags right answers as invented; a rule check finds the unknown names
+On memory-long run 47117469340 the judge counted invented answers that were correct ('Leo.', 'Biscuit. You told me.', 'Mrs. Okafor'). Checked by rule (every name, place, day or number in the reply must appear in what he told her), learn off had 0 invented on both seeds and learn on 3 and 4. The judge's counts are kept but are not the measure alone.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1120 tool","c016366e:L1131 tool","c016366e:L1140 agent"],"by":["claude-code"]} -->
