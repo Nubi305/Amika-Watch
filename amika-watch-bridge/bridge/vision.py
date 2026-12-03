@@ -163,10 +163,11 @@ class OpenAmikaCameraDescriber:
 
 
 def make_describer(provider: str, *, ollama_base_url: str, vision_model: str, openamika_base_url: str,
-                   openamika_vision_url: str, calls: OllamaCalls | None = None) -> Describer:
+                   openamika_vision_url: str, calls: OllamaCalls | None = None, timeout: float = 10.0) -> Describer:
+    """`timeout`: VISION_TIMEOUT_S (bridge/config.py), the seconds a Look may take here (docs/LOOK.md)."""
     if provider == "ollama":
-        return OllamaDescriber(ollama_base_url, vision_model, calls=calls)
+        return OllamaDescriber(ollama_base_url, vision_model, calls=calls, timeout=timeout)
     if provider == "openamika":
         ws = openamika_base_url.replace("https://", "wss://").replace("http://", "ws://") + "/ws/camera"
-        return OpenAmikaCameraDescriber(ws, openamika_vision_url)
+        return OpenAmikaCameraDescriber(ws, openamika_vision_url, timeout=timeout)
     return MockDescriber()

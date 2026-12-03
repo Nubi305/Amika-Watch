@@ -150,6 +150,13 @@ class LookRequest(BaseModel):
     mode: Literal["single", "continuous"] = "single"
 
 
+class LookStreamRequest(LookRequest):
+    """POST /look/stream (a Look as her turn, docs/LOOK.md): /look's body plus the Talk session it belongs to and the
+    moment's context, as a Talk sends them."""
+    session_id: Optional[str] = Field(default=None, min_length=1, max_length=64)
+    context: Optional[TalkContext] = None
+
+
 class LookResponse(BaseModel):
     description: str
     timestamp: str

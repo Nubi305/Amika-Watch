@@ -37,7 +37,7 @@ from .audio import load_dsp, trim_leading_silence, wav_to_pcm16_24k_mono, wav_wr
 from .emotion import (DEFAULT_EMOTION, Segment, avatar_state_for, clean_spoken, dominant_emotion, drop_repeated_opening, parse_tagged,
                       resolve_emotion, segments_from_brain, split_sentences, tts_language)
 from .logging_setup import log_event
-from .openamika import DID_NOT_HEAR, THINKING_TEXT, OpenAmikaDown, OpenAmikaWarming
+from .openamika import DID_NOT_HEAR, THINKING_TEXT, CannotSee, OpenAmikaDown, OpenAmikaWarming
 from .schemas import TalkResponse
 
 NO_REPLY_TEXT = "Amika didn't say anything - try again"
@@ -122,6 +122,8 @@ class SocketLink:
 
 
 def _down(error: str) -> OpenAmikaDown:
+    if error == "cannot_see":
+        return CannotSee(error)
     return OpenAmikaWarming(error) if error == "warming" else OpenAmikaDown(error)
 
 
@@ -386,10 +388,13 @@ class LiveOpenAmika:
             return text
 
     # ------------------------------------------------------------------------------------------- barge-in
-    def _message(self, text: str, turn: _Turn, context_line: str) -> dict:
+    def _message(self, text: str, turn: _Turn, context_line: str, image: Optional[str] = None) -> dict:
         """The brain `message` for a turn. When she was cut off mid-reply, her last words ride along once
-        (`my_partial`, brain/PROTOCOL.md): her brain marks that reply interrupted and tells her where."""
+        (`my_partial`, brain/PROTOCOL.md): her brain marks that reply interrupted and tells her where. `image`: a
+        Look's photo for amika-brain (base64 JPEG, this message only; docs/LOOK.md)."""
         payload = {"text": text, "turn_id": turn.turn_id, "context": context_line, "channel": "", "voice": True}
+        if image:
+            payload["image"] = image
         if self._interrupted_partial:
             payload["my_partial"], self._interrupted_partial = self._interrupted_partial, ""
         return payload
@@ -442,8 +447,20 @@ class LiveOpenAmika:
         return TalkResponse(text="", avatar_state="idle", fallback=True, error="interrupted")
 
     # ------------------------------------------------------------------------------------------- streamed talk
+    async def brain_sees(self) -> Optional[bool]:
+        """Can her model see a Look's photo itself? amika-brain's health says (`sees`) once her model is warm; None
+        when it does not say (OpenAmika on a PC, not warm yet, not answering): then the photo is offered and a
+        "cannot see" answer (CannotSee) sends the Look to the describer."""
+        try:
+            async with self._http(2.0) as http:
+                r = await http.get(f"{self.brain.url}/api/evo/health")
+            sees = r.json().get("sees") if r.status_code == 200 else None
+        except Exception:
+            sees = None
+        return sees if isinstance(sees, bool) else None
+
     async def talk_stream(self, text: str, context_line: str, session_id: str,
-                          budget_s: float = STREAM_BUDGET_S) -> AsyncIterator[tuple[str, dict]]:
+                          budget_s: float = STREAM_BUDGET_S, image: Optional[str] = None) -> AsyncIterator[tuple[str, dict]]:
         """One turn as (event, data) pairs, in the order of docs/V15_DESIGN.md section 1: `status`, `text` (her
         words as soon as her brain has them), `sentence` (one per sentence, with her voice for it, in order: the
         first goes out as soon as it is ready, not when the whole reply is), then `done`. Raises OpenAmikaDown or
@@ -471,9 +488,10 @@ class LiveOpenAmika:
             finished = False
             try:
                 try:
-                    await sio.emit("message", self._message(text, turn, context_line))
+                    await sio.emit("message", self._message(text, turn, context_line, image))
                 except Exception as exc:
                     raise OpenAmikaDown("brain link failed") from exc
+                image = None  # sent: the Bridge keeps no copy of a Look's photo
                 yield "status", {"phase": "thinking", "detail": ""}
                 notice_at: Optional[float] = started + self.talk_timeout_s  # spec 4.6: say so after 10 s
                 while True:
@@ -711,7 +729,8 @@ class LiveOpenAmika:
             self._add_segments(turn, [s for s in segments if s.text])
         elif event == "error":
             # amika-brain answers at once while her model warms up (the message "warming"): not a failure of hers
-            turn.error = "warming" if str(data.get("message") or "") == "warming" else "brain_error"
+            message = str(data.get("message") or "")
+            turn.error = "warming" if message == "warming" else "cannot_see" if message == "cannot see" else "brain_error"
             turn.done.set()
         elif event == "end":
             turn.done.set()

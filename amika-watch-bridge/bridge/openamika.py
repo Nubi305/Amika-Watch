@@ -36,6 +36,11 @@ class OpenAmikaWarming(OpenAmikaDown):
     OpenAmikaDown, so a caller that does not know it still falls back; the routes say WAKING_TEXT instead."""
 
 
+class CannotSee(OpenAmikaDown):
+    """A Look's photo went to her brain, and her model cannot take images (amika-brain: the error "cannot see"). The
+    Look route has the describer look instead and tells her what it saw (bridge/look_turn.py)."""
+
+
 class OpenAmikaClient(Protocol):
     mode: str
 

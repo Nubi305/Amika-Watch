@@ -307,13 +307,6 @@ Decision: brief4 is brief2 with the good-news example cut to one segment ('I got
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L335 agent","15d24ad3:L342 agent","15d24ad3:L351 tool","15d24ad3:L336 tool"]} -->
 
-## D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
-Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
-Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
-Rejected: brief4, whose honesty line does not say no.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
-
 ## D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
 Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn over the hair left under it (rigid rotation about head.pivot, as render_groups and the players draw it). The check allows the turn at which no band slides further than the head's feathered cut slides over the hair at 1.8 degrees, floored to 0.1, written as head.seam_turn_deg. --max-turn-deg over 1.8 without --hair-bands: exit 2; over the check: 1.8 written, FAIL, exit 1. validate_manifest and Swift AliveManifest.groupProblem refuse max_turn_deg over 1.8 without bands and seam_turn_deg at least as large (pack drawn flat). Rejected: an edge-energy seam ratio on the cut lines (measured on stand-ins: 1.0 to 1.3 for both a 39 px jump and banded packs, so it cannot tell them apart). Stand-in result: 2.2 degrees on phone and watch-40; measured on the rendered strand the bands slide 14.6 px at 2.2, the head at its cut 13.3 px at 1.8. Not judged: the head cut over the neck at a larger turn. Not measured on her real art. Committed as d116187 on claude/v15-motion. Why: the lead measured clean edges on her real art up to about 1.8 degrees with a feathered head cut, and asked (L1540) that the default be 1.8 and that packs cut with bands say more only when the tool's seam check passes.
 
@@ -326,9 +319,7 @@ Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code"]} -->
 
 ## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-Decision: Her persona ships tuned on gemma3:4b: eleven short examples (the 'What did you do today?' example dropped), the moment block, and the honest line to 'are you a person'. The honest line is brief4h's: it says the true answer to 'are you a real person' is that she is an AI companion. brief4, whose honesty line does not say no, was rejected. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`); her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb. Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
-Decision: Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
-Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
+Decision: Her persona ships tuned on gemma3:4b: eleven short examples (the 'What did you do today?' example dropped), the moment block, and the honest line to 'are you a person'. The honest line is brief4h's: it says the true answer to 'are you a real person' is that she is an AI companion. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`); her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md): brief4 and brief4h scored 0.684 and 0.670 against the baseline's 0.549, within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no. Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags; brief4, whose honesty line does not say no. Lead merged 0759bdb. Why: the brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"],"by":["person"]} -->
 
@@ -398,3 +389,37 @@ Decision: while her reply streams, and after it ends until the next turn, the st
 Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her streamed text got about zero height between the tra
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-077 Look is her turn: her brain sees the photo once; the Bridge's describer is the fallback
+Decision: A Look goes to her brain as her turn (POST /look/stream, bridge/look_turn.py). Her model takes the photo once, on his newest message; it is never kept in her history, memory or the next turn. If her model cannot see, it answers the error "cannot see", and the Bridge's describer looks instead and tells her what it saw.
+Why: not stated in the transcript. The task brief docs/briefs/look-her.md was read at L27-L28, but its text is not shown in full.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L27 agent","5104b33b:L177 agent","5104b33b:L121 agent","5104b33b:L127 agent","5104b33b:L139 agent","5104b33b:L327 agent","5104b33b:L372 agent"],"by":["claude-code"]} -->
+
+## D-078 The Watch waits longer than the Bridge for a Look, for every tier
+Decision: The Watch's Look deadline (AmikaCore LookTiming, in LookTurn.swift) is longer than the Bridge's VISION_TIMEOUT_S for every tier. tests/test_look_timing.py checks it against the .env.example default and setup-mac.sh's Intel value.
+Why: the test's own docstring: the Watch must wait longer than the Bridge, or it says "is it locked?" while she is still looking.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L446 agent","5104b33b:L470 agent"],"by":["claude-code"]} -->
+
+## D-079 setup-mac.sh sets VISION_TIMEOUT_INTEL="60" on an Intel Mac (not measured)
+Decision: setup-mac.sh sets the Bridge's VISION_TIMEOUT_S to 60 on an Intel Mac (VISION_TIMEOUT_INTEL="60"); the default in .env.example is 10.
+Why: not stated. The value is not measured: no Intel Look run has been dispatched yet (.github/workflows/intel-look.yml was only written at L238). The comment in setup-mac.sh says 'from the Intel runner's Look numbers', which is not true yet.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L238 agent","5104b33b:L407 agent"],"by":["claude-code"]} -->
+
+## D-080 Look Intel measurement runs through intel-mac.yml, not intel-look.yml, until intel-look.yml is on the default branch
+Decision: the Intel Look numbers are measured by dispatching intel-mac.yml on claude/v15-look-her (run 47113700359), which already has the Look step. intel-look.yml stays undispatched until it is on the default branch.
+Why: the dispatch of intel-look.yml returned 404 Not Found (`gh: Not Found (HTTP 404)`), because a workflow_dispatch-only file not on the default branch cannot be dispatched yet (see F-art-proof-01).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L545 tool","5104b33b:L556 agent"],"by":["claude-code"]} -->
+
+## D-081 Look as her turn Watch wiring committed locally before the Intel numbers
+Decision: the Watch and Phone Look-as-her-turn code (lookStillLooking, lookAsHerTurn, LookTiming tooSlow line) is committed in 1241ff4 on claude/v15-look-her, with the push held until the Intel run ends and check_all rc=0.
+Why: R-010 (no push while a macOS run is in progress) and R-003 (tests pass before push).
+Rejected: pushing commit 2 alone before the Intel run finished.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L563 agent","5104b33b:L599 agent","5104b33b:L603 agent"],"by":["claude-code"]} -->

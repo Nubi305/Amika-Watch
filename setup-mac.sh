@@ -53,6 +53,8 @@ VOICE_URL="http://127.0.0.1:8002"
 BRIDGE_EXAMPLE_TRIAGE_MODEL="qwen2.5:7b"   # OLLAMA_MODEL in the Bridge's .env.example
 BRIDGE_EXAMPLE_VISION_MODEL="qwen2.5vl:7b" # VISION_MODEL in the Bridge's .env.example
 BRIDGE_EXAMPLE_TALK_TIMEOUT="10"           # TALK_TIMEOUT_S in the Bridge's .env.example (seconds the Bridge waits for her reply)
+VISION_TIMEOUT_INTEL="60"                  # Look on an Intel Mac (docs/LOOK.md): from the Intel runner's Look numbers, not measured on yours
+BRIDGE_EXAMPLE_VISION_TIMEOUT="10"         # VISION_TIMEOUT_S in the Bridge's .env.example (seconds a Look may take there)
 TALK_TIMEOUT_INTEL="30"                    # on an Intel Mac: replies took 15.6-17.9 s on GitHub's 4-core Intel runner (run 47023882878), not measured on yours
 # Ollama's own server settings on an Intel Mac (docs/DECISIONS.md D-71, D-72): her model stays loaded, with her
 # context window, in one slot (a second slot cost 737 MB for no measured gain, run 47012242010).
@@ -706,6 +708,19 @@ bridge_goes_live() {
         if [ "$talk_set" = 1 ]; then
             say "ok       Bridge .env: TALK_TIMEOUT_S=$TALK_TIMEOUT_INTEL (it was $BRIDGE_EXAMPLE_TALK_TIMEOUT): on an Intel Mac her reply can take longer than 10 s."
             say "         Measure this Mac:  cd amika-brain && .venv/bin/python -m amika_brain.measure   then set it to suit."
+            changed=1
+        fi
+        # A Look on the processor alone: the photo is read before her first word (docs/LOOK.md). The Watch waits
+        # longer than this by itself (AmikaCore LookTiming). Once, unless you chose.
+        look_set=0
+        if ! grep -Eq '^[[:space:]]*VISION_TIMEOUT_S[[:space:]]*=' "$BRIDGE_DIR/.env" 2>/dev/null; then
+            printf 'VISION_TIMEOUT_S=%s\n' "$VISION_TIMEOUT_INTEL" >> "$BRIDGE_DIR/.env"; look_set=1
+        elif env_swap "$BRIDGE_DIR/.env" VISION_TIMEOUT_S "$BRIDGE_EXAMPLE_VISION_TIMEOUT" "$VISION_TIMEOUT_INTEL"; then
+            look_set=1
+        fi
+        if [ "$look_set" = 1 ]; then
+            say "ok       Bridge .env: VISION_TIMEOUT_S=$VISION_TIMEOUT_INTEL: on an Intel Mac a Look can take longer than 10 s."
+            say "         Measure this Mac:  cd amika-brain && .venv/bin/python tools/look_check.py   then set it to suit."
             changed=1
         fi
     fi

@@ -203,17 +203,23 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         yield "done", {**reply.model_dump(exclude={"audio_base64"}), "audio_base64": None, "timing": {}}
 
     async def events(request: Request, session_id: str, text: str, context: TalkContext, started: float,
-                     transcript: Optional[str] = None, stt_ms: Optional[float] = None) -> AsyncIterator[bytes]:
+                     transcript: Optional[str] = None, stt_ms: Optional[float] = None,
+                     look=None, user_line: Optional[str] = None) -> AsyncIterator[bytes]:
+        """`look(line)`: a Look (bridge/look_turn.py) gives the turn's events itself from her context line; `text` is
+        then not his words (it is not screened) and `user_line` is what his chat history keeps."""
         streamed = hasattr(client, "talk_stream")
-        medical_question = medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
+        medical_question = look is None and medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
         line = context_line(context, medical_question)
-        source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
+        if look is not None:
+            source = look(line)
+        else:
+            source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
         queue: asyncio.Queue = asyncio.Queue()
         # Crisis care (bridge/crisis.py, when loaded): his words are screened while she answers, as on /talk; the
         # `care` object rides on the last event (`done`, or `error` when her brain is down). Never changes her reply.
         screening = None
         crisis = ctx.state.get("crisis_screen")
-        if crisis is not None:
+        if crisis is not None and look is None:
             try:
                 screening = crisis.start(text, medical=medical_question)
             except Exception as exc:
@@ -251,7 +257,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             nonlocal user_kept
             if not user_kept:
                 user_kept = True
-                remember(session_id, "user", text)
+                remember(session_id, "user", text if user_line is None else user_line)
 
         task = asyncio.get_running_loop().create_task(pump())
         tools_task = asyncio.get_running_loop().create_task(watch_tools(queue)) if streamed else None
@@ -341,6 +347,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 if heard:
                     keep_user_line()
                     remember(session_id, "amika", f"{heard} {INTERRUPTED_MARK}")
+
+    ctx.state["talk_events"] = events  # POST /look/stream (bridge/look_turn.py) streams a Look as her turn through it
+    ctx.state["talk_unknown_user"] = unknown_user
 
     @app.post("/talk/stream", dependencies=ctx.authed)
     async def talk_stream(body: TalkRequest, request: Request):
