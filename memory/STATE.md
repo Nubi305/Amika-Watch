@@ -1,18 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-03T17:06:23.317Z"
+through: "2026-12-03T18:32:57.389Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 7,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 6,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The full check suite is running in the background. I'll push once it passes, then report to the lead.
-- **Next action** (the librarian's reading at 2026-12-03 16:47): [in progress] Running the full check suite (`check_all.sh`, background job bz8ct5xnu) on the merged branch at a658cf78; once it passes, push `claude/v15-mac-brain`, then report to the lead.
+- **Last step**: I committed and pushed the latest notes update as `a79d9fb` on `claude/v15-wrist`. It contains notes only and is marked `[skip ci]`, so no CI runs from it. Nothing in the repository is left uncommitted. The wrist work stays as it was. The lead's next macOS run decides the iPhone build and the new onboarding UI test, and I'm done unless that run fails in my files.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,27 +20,30 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-087 Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-093 Lead: when the lead's macOS run 47172303568 (on b49bd711) ends, push the merge of wrist part 2 (lead at 45deac32). The next macOS run after that decides the iPhone build and testTheWatchFaceStepAsksWithWhyAndPassesTheAudit, which have not been compiled or run.
 - [ ] T-069 Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
-- [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
-- [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
+- [ ] T-087 Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-094 Lead: pick an option for the Touch Bar 'Element has no description' finding in run 47051041042 (T-072). The Mac app waits on it (also T-051)
 - [ ] T-052 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 - [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 - [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-051 Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
+- [ ] T-095 Lead: decide the next run after run 47125971976 on eda20e8, whose apple job had 20 failures against baseline 19 (not rerun). The new wc-pair check failed.
+- [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
+- [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 
 ## Next
+- [ ] T-096 [blocked] Wrist: once the lead pushes 45deac32 and the next macOS run ends, read the iPhone build result and testTheWatchFaceStepAsksWithWhyAndPassesTheAudit, fix what they show, and report to the lead. Blocked on the lead's push and run.
 - [ ] T-072 [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
-- [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
-- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-091 [blocked] Mac brain: wait for the lead's message with a new context order before it pushes, then check the Bridge's context line against it.
 - [ ] T-055 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
+- [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
 - [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
-- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
+- [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
 - [ ] T-067 [in progress, other session] Background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-058 Lead: renumber one of the two notes numbered F-mac-12 (the Intel run 47012242010 note and the iOS 27 install-ways note); both use the same number.
@@ -58,7 +60,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-066 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
 - [ ] T-070 Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
-- [ ] T-091 [blocked] The lead's mac-brain will message a new context order before it pushes: the clock line moves to the end of now.md, and CRISIS_NOTE and crisis_care stay in the per-Talk tail. Blocked until that message arrives; then check the Bridge's context line against it.
+- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
+- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -76,51 +79,32 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `memory/.records.jsonl`: modified by the notes save; committed locally in 23857c63 (`Notes [skip ci]`), not pushed until Intel run 47140042458 ends.
-- `amika-brain/amika_brain/brain.py`: reading-ahead scheduling (`_preread_later`, `_stop_preread`); stops when a Talk or her own note starts, on a memory wipe, or when his clip reaches her ears; yields while her voice speaks. Pushed at 343c0f03. Crisis hold from claude/v15-trust-care joins its early-surface condition at merge.
-- `amika-brain/amika_brain/ollama.py`: new `OllamaMind.preread` (one-token call on the prompt up to the clock line).
-- `amika-brain/amika_brain/persona.py`: `now_block` takes `{context_settled}` and `{context_fresh}`; quote-aware `split_context`; `SegmentStream` releases a quoted segment at its closing quote.
-- `amika-brain/amika_brain/persona/now.md`: settled context before the clock line, per-Talk parts after it; held-out within 0.04 of D-081 (character run 47140047956).
-- `amika-brain/tools/first_sound.py`: 4 rounds of three cases (no read-ahead, read-ahead finished, his Talk 2 s into it) and llama-server's per-call reading.
-- `docs/CHARACTER.md` and `amika-brain/amika_brain/persona/README.md`: describe the new order; with the measured numbers (runs 47140042458, 47140047956).
-- `testkit/evals/character/variants/now-settled/` (new) and `testkit/evals/character/variants/now-lean/README.md`: the settled-order variant.
-- `amika-brain/amika_brain/crisis_care.py`: new in e5c72dd (local, not pushed). On a flagged turn it holds her reply until whole and makes sure it says she is here and staying and asks him to call or text a crisis line or someone he trusts now; counted in crisis_fired.
-- `amika-brain/amika_brain/brain.py`: crisis_care wired into _run before the honesty repair; new crisis_fired counter (e5c72dd, local).
-- `amika-brain/tests/test_crisis_care.py`: new unit tests on real replies from crisis run 47130666201, plus a check that the wording matches the Bridge's (e5c72dd, local).
-- `tests/test_brain_protocol.py`: crisis protocol tests (a flagged turn is repaired, an unflagged one is left alone). With test_crisis_care.py: 54 passed (e5c72dd, local).
-- `testkit/evals/character/variants/trust/persona.md` and `testkit/evals/character/variants/trust/README.md`: her Kyoto story is hers, not his (22e6b96, local, not pushed).
-- `testkit/evals/amika_evals/character/harness.py` and `testkit/evals/amika_evals/character/__main__.py`: record crisis_fired on each reply for the report (reporting only, not a failure).
-- `docs/CRISIS.md`: run 47130666201 result, and why amika-brain/amika_brain/crisis_care.py exists.
+- `memory/STATE.md`: Done (recent) restored with the 8 lines lost in the lead merge, plus the wrist part 2 line; committed and pushed as a79d9fb [skip ci].
+- `memory/.records.jsonl`: notes commits 91fba97 and a79d9fb, pushed to claude/v15-wrist [skip ci]; no code change.
+- `AmikaPhone/Onboarding/OnboardingViews.swift`: watch-face card on the last onboarding step, shown when a paired Watch has the app and the complication is not on the face (05c3750). Compiled only by macOS CI.
+- `AmikaPhoneUITests/OnboardingUITests.swift`: new test testTheWatchFaceStepAsksWithWhyAndPassesTheAudit, launch argument -AmikaUITestWatchFace (05c3750). Not run.
+- `AmikaCore/Sources/AmikaCore/OnboardingScreens.swift`: WatchFaceSetup gained uiTestArgument and placement text for the last step (05c3750). swift test 1425 tests passed.
+- `AmikaCore/Tests/AmikaCoreTests/WristTests.swift`: WatchFaceSetup tests from 17e6818; unchanged in this session.
+- `docs/HOURLY.md`: section 'Wrist part 2: Amika on the watch face' (05c3750).
+- `memory/decisions.md`: merge of the lead at b49bd71 as 32e3ff0; kept both sides by hand.
 
 ## Done (recent)
-- [x] Wrist part 2 done: watch-face card on the iPhone onboarding's last step, UI test testTheWatchFaceStepAsksWithWhyAndPassesTheAudit; merged the lead b49bd71 first; pushed 05c3750 [skip ci]; check_all rc=0 (Bridge 3452 passed, 19 skipped), swift test rc=0 (1425). iPhone build and UI test not measured: the lead's next macOS run decides.
-- [x] T-090 Lead's safety blocker on reminders fixed and pushed as db9f9f8 on claude/v15-wrist [skip ci] (L1483). check_all rc=0: Bridge 2844 passed, 19 skipped; AmikaCore ALL PASSED. Lead sent the head and the changes. Nothing run on a device; ci.yml not dispatched (also D-098)
-- [x] T-088 Pushed claude/v15-wrist to origin at 764354e ([skip ci], notes only) on top of 98db866 (the lead's two review fixes) at L1348; the lead was sent the head and the changed app and Swift files at L1351. Pushed while run 47125971976 was still queued, as D-098 allowed (also R-003, R-010)
-- [x] T-086 check_all.sh on the cap and ETag fixes: ALL PASSED, EXIT=0 (Bridge 2839 passed, 19 skipped); swift test rc=0 (1396 tests). Reported at L1233.
-- [x] T-082 Full check_all.sh on claude/v15-wrist: Bridge 2838 passed, 19 skipped; ALL PASSED, EXIT=0 (L1042) (also R-003, R-010)
-- [x] T-081 Stub day in 4 variants passed, EXIT=0; the 16:00 reminder rings once on the Watch and the 21:00 summary comes once (L1021).
-- [x] Wrist parts 1, 3, 4 and 5 are done on claude/v15-wrist; part 2's core is done; its iPhone view and onboarding wait on phone-ui-green (L1351).
-- [x] Apple job of run 47125971976 finished as failure: 20 failed tests against lead baseline 47031428070 (19). Two new, both 'Contrast failed' audits; reported at L1294; not rerun.
-- [x] T-083 claude/v15-wrist pushed as a new branch at L1053 (the merge with the lead's f10791c, with parts 1-5). Interim report sent to the lead at L1118 (also R-003, R-010)
-- [x] Answered: Lead: after T-085's numbers, does the reading-ahead ship? It depends on the Talk-mid-read-ahead timing and the held-out being within 0.04 of D-081. Measured: it ships (D-087 mac-brain, reported to the lead). The reading-ahead question is answered: the now-settled order and idle reading ahead were measured (Intel run 47140042458, character run 47140047956, held-out 0.667/0.663 within 0.04 of D-081) and shipped as D-087 in memory/decisions.md, committed in 1a33dca8. (L6175)
-- [x] Filled the measured numbers into amika-brain/amika_brain/persona/README.md and docs/CHARACTER.md (1a33dca8, local).
-- [x] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain as a658cf78 (local); the reading ahead now reads the guarded context line.
-- [x] Intel run 47140042458 finished, so the R-010 block on pushing is lifted once check_all passes.
-- [x] T-085 Read the reading-ahead measurement (Intel 47140042458, character 47140047956): first sound 6.2 s sooner, a Talk during it not slower (median), held-out 0.667/0.663 within 0.04 of D-081; docs filled; finding F-mac-brain-01.
-- [x] T-092 Push the notes commit 23857c63 (Intel run 47140042458 ended).
-- [x] partial: the notes were committed locally as 23857c63 (`Notes [skip ci]`, memory/.records.jsonl) and not pushed (L6062, L6066).
-- [x] Told trust-care (L6055) that split_context does not change what its guard or crisis check read, and that its crisis hold must join the early-surface condition. trust-care says the hold is in e5c72dd on claude/v15-trust-care (L6073).
-- [x] Reading-ahead plan built, checked and pushed to claude/v15-mac-brain at 343c0f03 (L6035, L6037). check_all.sh rc=0: amika-brain 409 passed, 1 skipped; Bridge 2850 passed, 19 skipped; Swift 1394 tests in 220 suites. Trust-care was sent the new now.md order before the push (L6009). Lead's plan approved with three constraints (L5745) (also T-082)
+- [x] Notes pushed as a79d9fb on claude/v15-wrist [skip ci] (L1701). Before that, 91fba97 restored the 8 Done lines the lead merge had dropped (L1686).
+- [x] The lead merged wrist part 2 into its branch as 45deac32 with no code conflicts (L1694). Its macOS run 47172303568 was in progress at that point.
+- [x] Wrist part 2 (iPhone first run asks to put Amika on the watch face): pushed 05c3750 on `claude/v15-wrist` with [skip ci]. check_all rc=0 (Bridge 3452 passed, 19 skipped; Swift step ALL PASSED); AmikaCore swift test 1425 tests passed. Not run: iPhone build and UI test.
+- [x] The reminder safety decision was numbered D-093 on the wrist branch; the lead already used D-093, so it is D-138 on the lead (L1694).
+- [x] T-097 Ran .github/scripts/check_all.sh to scratchpad/check2.log; it printed ALL PASSED with rc=0. The branch was then pushed as 05c3750 with [skip ci], and ci.yml was not dispatched. (L1653)
+- [x] Merged the lead's branch at b49bd71 into `claude/v15-wrist` as 32e3ff0. Conflicts only in memory/STATE.md (took the lead's side) and memory/decisions.md (kept both sides).
+- [x] Lead approved wrist db9f9f8 (a flagged turn books no reminder). The lead checked 9 reminder tests and the flag on the review sentences. 'remind me at 9 to say goodbye to everyone' is still not flagged; the lead routed it to a new crisis-guard worker.
+- [x] Run 47125971976 (claude/v15-wrist at eda20e8) finished failure. apple-watch failed the same 2 tests as baseline 47031428070. wc-pair failed (new). apple had 20 failures, not rerun. Reported to the lead.
 
 ## Open questions
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not decided (T-057).
-- Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it.
-- Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 
 ## Key context
-- Gate before any push: run `.github/scripts/check_all.sh` to a log file and take its own exit code, not a pipe (F-tools-16). Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own, because check_all's Swift step may pass a failing test (F-ci-21, the lead's fix a95a8e59 is not on origin yet).
+- Gate before any push: run `.github/scripts/check_all.sh > log 2>&1` and take its own exit code, not a pipe (F-tools-16). Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own (F-ci-23) (also F-ci-21)
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
@@ -140,4 +124,3 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - 2026-12-03: "Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4253: "b5abfdee Merge the lead")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4253: "b5abfdee Merge the lead")
-- 2026-12-03: "Check before a push: `.github/scripts/check_all.sh` (quick skips the Bridge pytest and AmikaCore swift test). Last full runs: Bridge 2762 passed, 19 skipped; amika-brain 348 passed, 1 skipped; AmikaCore ALL PASSED (also F-ci-11)" became "Check before a push: `.github/scripts/check_all.sh` (quick skips the Bridge pytest and AmikaCore swift test). Last full runs: Bridge 2796 passed, 19 skipped; amika-brain 348 passed, 1 skipped; AmikaCore ALL PASSED (also F-ci-11)" (self-check, L2219: "2796 passed, 19 skipped, 3 warnings in 249.69s (0:04:09)")

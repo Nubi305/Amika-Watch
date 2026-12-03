@@ -92,15 +92,9 @@ Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 fa
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## F-ci-21 check_all.sh's old Swift step could pass a failing swift test
-The step was 'swift test | tail -3 | grep -q passed after': a failed run's last lines can still hold a suite that passed after, so any branch's 'check_all green' before the fix may hide a Swift failure. Since the fix the step passes only on swift test's exit code 0, a passing summary and no failing summary; checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1.
-Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes
+check_all.sh's old Swift step was `swift test | tail -3 | grep -q passed`, so a failing run could pass if a suite passed after it. Since the fix (lead's commit a95a8e59, on the lead's side until its macOS run ends) the step passes only on swift test's exit code 0. Checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1. Until the fix is on origin, also run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own after check_all and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed. Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed a MessagingAndAudioTests test.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L1083 tool","d20d5b29:L1085 agent","d20d5b29:L1089 tool"],"by":["agent"]} -->
-
-## F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
-Reported by the lead to all workers (cross-session, 2026-12-03): check_all.sh's Swift step grepped only the last 3 lines, so it could report a pass on a failing swift test. The fix (a95a8e59) was on the lead's side until its macOS run ends. Until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.
-
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1248 tool","9ccb828d:L1253 tool","9ccb828d:L1284 tool"]} -->
 
 ## F-ci-24 A push to a branch cancels the run already going on it
 A push to a branch cancels the run already going on it. Pushing claude/v15-watch-ui-green at 6d4d166 while run 47045202376 was still running cancelled that run's last job, `apple` (iPhone), with conclusion `cancelled`. Its apple-watch job had already finished. The push run 47060999515 skipped apple-watch, so ci.yml was dispatched by hand (run 47061241966) to run the Watch UI job. On 2026-12-03 a dispatch (run 47078930649 on 58c7801, created 09:43:56Z) was cancelled by the push runs of 58c7801 (from 09:44:03Z), and every job ended `cancelled`. Re-dispatching after those push runs had started gave run 47079040702, which kept running. Check that a run is finished before pushing (the watch-ui-green brief says the same), and dispatch only once the branch's push runs have started.
@@ -238,3 +232,8 @@ Run 47076194160 (apple job) logged 'Contrast failed' with label='' and frame zer
 Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link unreached at accessibilityXXXL. The drags covered about a third of the screen each and Settings is about 30 screens long at that size, so 36 drags per direction fell short. Changed to drags of about 70% of the screen with up to 48 per direction. Not measured until the next run.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1806 tool","351b4f2f:L1849 agent"],"by":["claude-code"]} -->
+
+## F-ci-49 Run 47125971976 wc-pair check: no pings or replies between the simulated iPhone and Watch
+Run 47125971976 (claude/v15-wrist at eda20e8) ran a new wc-pair job that failed; it was skipped in the baseline run 47031428070, so there is no baseline. The iPhone reported the Watch app as not installed (watch_app=false). Observed: got 0 pings, Watch got 0 replies, iPhone watch_app=false. The build succeeded. Likely a simulator pairing or install problem, not investigated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1512 tool","d20d5b29:L1522 agent"],"by":["claude-code"]} -->

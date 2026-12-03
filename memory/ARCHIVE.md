@@ -620,3 +620,31 @@ Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) whil
 **Retired 2026-12-03:** merged into R-011: same macOS runner jam rule, already stated there with the lead's message
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L1255 tool","d20d5b29:L1266 agent","d20d5b29:L1267 tool","d20d5b29:L1270 agent","d20d5b29:L1271 tool","d20d5b29:L1294 agent"],"by":["agent","person"]} -->
+
+## F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
+Run 47079040702 (ci.yml dispatch on 58c7801) apple-watch: 22 passed, 1 failed: StreamingUITests.testAStreamedReplyShowsAsItArrives at 56.119 s, 'Unable to perform work on main run loop, process main thread busy for 30.0s' (StreamingUITests.swift:35). WATCH-STALL: main unanswered from 10:05:51.8 and never answered again (reports 1.0 s to 19.7 s). Last answer before the freeze: face=thinking, talk=thinking, stream chars=15 ('Hi! Your reply '). The agent's reading, not measured: the freeze came when the third part arrived, the first part to wrap to a second line. Cause not diagnosed.
+
+**Retired 2026-12-03:** merged into F-apps-09
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1282 tool","e3d8b360:L1290 agent","e3d8b360:L1291 tool"],"by":["claude-code"]} -->
+
+## F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
+40 mm: room for her words 61.75 pt, her words 52.5 pt (three lines need 51), words end at y=90.75 above her face row at 96. Ultra: room 86.25 pt, words 77 pt, end at y=115.25 above the face row at 120.5. The scroll followed the newest words (127 pt on the 40 mm, 48 pt on the Ultra). Both Streaming tests passed (40.7 s and 42.2 s). No freeze on the 40 mm; the Ultra's stall was not checked. The 40 mm margin is thin (52.5 against 51).
+
+**Retired 2026-12-03:** merged into F-apps-12
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1440 tool","e3d8b360:L1469 agent"],"by":["claude-code"]} -->
+
+## F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
+`UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py` (run in amika-watch-bridge/) rewrote the whole set in AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/: the digest fixtures gained evening and reminder: null, and scheduled_task_run_response.json changed kind from notify to passive. Check git diff on the fixtures before committing and keep only the intended change.
+
+**Retired 2026-12-03:** merged into F-tests-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L889 agent","d20d5b29:L976 agent"],"by":["claude-code"]} -->
+
+## F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
+Reported by the lead to all workers (cross-session, 2026-12-03): check_all.sh's Swift step grepped only the last 3 lines, so it could report a pass on a failing swift test. The fix (a95a8e59) was on the lead's side until its macOS run ends. Until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.
+
+**Retired 2026-12-03:** merged into F-ci-21
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1248 tool","9ccb828d:L1253 tool","9ccb828d:L1284 tool"]} -->

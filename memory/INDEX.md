@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 125 decisions
+- `decisions.md`: 126 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -163,7 +163,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-136 Embeddings stay off by default (recall by words on Intel)
   - D-137 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
   - D-138 Reminders: a turn the crisis screening flags books no reminder
-- `findings/apps.md`: 17 findings
+  - D-139 Wrist part 2: the watch-face card sits on the iPhone's last onboarding step, not a new step
+- `findings/apps.md`: 15 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -175,10 +176,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-06 Watch Settings: a missing row's identifier read throws before any fallback runs
   - F-apps-09 Streaming hang: main froze at the scrollTo call on the second streamed chunk
   - F-apps-10 Watch Talk: the streamed text had no height on the 40 mm screen
-  - F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
   - F-apps-12 Watch Streaming test measured the text, not the room for her words
   - F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
-  - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
   - F-apps-15 A new notification store must be listed in DeleteAll.knownStoringCalls
   - F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen) (unsure)
 - `findings/art.md`: 5 findings
@@ -187,7 +186,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 24 findings
+- `findings/build.md`: 23 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -210,7 +209,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-26 check_all's first run failed on two tests the greeting change touched
   - F-build-27 probe script's Popen fails on a relative venv path
   - F-build-28 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
-  - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
 - `findings/character.md`: 22 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
@@ -253,7 +251,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
   - F-ci-21 check_all.sh's old Swift step could pass a failing swift test
-  - F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
   - F-ci-24 A push to a branch cancels the run already going on it
   - F-ci-25 test_intel_mac_workflow forbids some words in intel-mac.yml
   - F-ci-26 Run 47125971976 apple job: 20 failures against baseline 19; two new 'Contrast failed' audit failures
@@ -279,7 +276,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
-- `findings/features.md`: 8 findings
+  - F-ci-49 Run 47125971976 wc-pair check: no pings or replies between the simulated iPhone and Watch
+- `findings/features.md`: 9 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
@@ -288,6 +286,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-features-06 Recall time was in stem(); caching stems cut it from 68.9 ms to 3.8 ms
   - F-features-07 In-prompt memory check: 8 of 20 questions before the rewrite, 20 of 20 after
+  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/install-and-setup.md`: 5 findings
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
@@ -331,8 +330,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
-- `findings/safety.md`: 1 finding
-  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/tools.md`: 15 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -359,4 +356,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 68 superseded or retired entries
+- `ARCHIVE.md`: 72 superseded or retired entries

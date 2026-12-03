@@ -619,11 +619,11 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L150 agent","d20d5b29:L162 agent","d20d5b29:L238 agent"],"by":["claude-code"]} -->
 
 ## D-112 Watch-face onboarding step: text in AmikaCore, iPhone flow waits for the lead
-Decision: WatchFaceSetup (the watch-face onboarding text and when it asks) is in AmikaCore/Sources/AmikaCore/OnboardingScreens.swift. Wiring it into the iPhone onboarding flow waits for the lead's go.
-Why: "it changes the step count the iPhone UI test checks" (agent, L293).
+Decision: WatchFaceSetup (the watch-face onboarding text and when it asks) is in AmikaCore/Sources/AmikaCore/OnboardingScreens.swift. Wiring is done in 05c3750: a card on the iPhone's last onboarding step (see the decision on the last step). Not compiled on the iPhone yet; the lead's macOS run decides it.
+Why: 'it changes the step count the iPhone UI test checks' (agent, L293). The lead's go came later (L1548).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L293 agent","d20d5b29:L294 agent","d20d5b29:L295 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L293 agent","d20d5b29:L294 agent","d20d5b29:L295 tool","d20d5b29:L1548 agent","d20d5b29:L1657 tool","d20d5b29:L1661 agent"],"by":["claude-code"]} -->
 
 ## D-113 Companion Mode starts by itself only as an opt-in, once a morning
 Decision: the opt-in "Start it when I first open Amika in the morning" (companionAutoStart) starts Companion Mode on the first app open after quiet hours, once a morning.
@@ -807,3 +807,10 @@ Rejected: adding 'end it all' to crisis.py's phrase list (the backstop already c
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1420 agent","d20d5b29:L1428 agent","d20d5b29:L1432 agent","d20d5b29:L1452 agent","d20d5b29:L1460 tool","d20d5b29:L1467 agent","d20d5b29:L1483 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-139 Wrist part 2: the watch-face card sits on the iPhone's last onboarding step, not a new step
+Decision: the iPhone's first run puts the watch-face card (WatchFaceSetup) on its last step, 'Pick your defaults', under the Hourly switches. It shows only while a paired Watch has the app and the complication is not on the active face. Finish works either way.
+Why: the agent's own reason: a separate step would change how a half-finished setup is saved and the step count the iPhone UI test checks, in a file that is not the agent's. The lead's go came in: 'Then do part 2: check_all green, push with [skip ci], no ci.yml dispatch (D-098).'
+Rejected: a new onboarding step (changes the saved flow and the step count).
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1548 agent","d20d5b29:L1606 agent","d20d5b29:L1629 agent","d20d5b29:L1661 agent"],"by":["claude-code"]} -->
