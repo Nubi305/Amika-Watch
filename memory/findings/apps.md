@@ -51,20 +51,10 @@ In DesignUITests, the WATCH-SCROLL print read the identifier of the missing row 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L655 tool","e3d8b360:L664 tool","e3d8b360:L684 agent","e3d8b360:L690 tool","e3d8b360:L695 agent","e3d8b360:L696 tool","e3d8b360:L706 agent","e3d8b360:L716 tool","e3d8b360:L719 tool","e3d8b360:L723 agent"],"by":["agent","person"]} -->
 
-## F-apps-09 Streaming hang: main froze at the scrollTo call on the second streamed chunk
-Observed in CI run 47061241966 (6d4d166) with MainStallWatch: 'WATCH-STALL main has not answered for 20.1 s; at its last answer: face=thinking player=AmikaFace/PNG speaking=false talk=thinking stream: open=true final=false chars=15 intervals: alive=0.050 aliveDebug=0.050 amikaFace=0.033 pngFace=0.050 streamBlink=0.500'. The freeze began within 250 ms of the second chunk ('Your reply '), the first change of the text while the view was on screen. The animation intervals kept their normal rates. The test failed at StreamingUITests.swift:35 with 'Failed to get matching snapshots: Timed out while evaluating UI query' after 61.511 s. Reading: the programmatic proxy.scrollTo in StreamingTextView's onChange is the call that ran at that moment. Not reproduced on a device; the fix is not measured yet.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L882 tool"],"by":["claude-code"]} -->
-
 ## F-apps-10 Watch Talk: the streamed text had no height on the 40 mm screen
 On the 40 mm Watch, the Talk screen gave her streamed reply almost no height: two flexible scroll views and her face shared the screen (WatchViews.swift around lines 108-121, before the Talk rewrite). The whole-reply screenshot watch-stream-whole from run 47069135932 shows no reply text, so it cannot show whether the end stays in view as the text grows. The Streaming test passed anyway because it reads the accessibility tree, not the pixels.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1028 agent","e3d8b360:L1031 tool","e3d8b360:L1058 agent"],"by":["claude-code"]} -->
-
-## F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
-Run 47079040702 (ci.yml dispatch on 58c7801) apple-watch: 22 passed, 1 failed: StreamingUITests.testAStreamedReplyShowsAsItArrives at 56.119 s, 'Unable to perform work on main run loop, process main thread busy for 30.0s' (StreamingUITests.swift:35). WATCH-STALL: main unanswered from 10:05:51.8 and never answered again (reports 1.0 s to 19.7 s). Last answer before the freeze: face=thinking, talk=thinking, stream chars=15 ('Hi! Your reply '). The agent's reading, not measured: the freeze came when the third part arrived, the first part to wrap to a second line. Cause not diagnosed.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1282 tool","e3d8b360:L1290 agent","e3d8b360:L1291 tool"],"by":["claude-code"]} -->
 
 ## F-apps-12 Watch Streaming test measured the text, not the room for her words
 Tried: the test checked the room with the frame of the text element. That element is one line (18 pt) at first, so the check measured the wrong thing. Fixed in 774a883: the test measures the area from the top of her words to the face row and, once the reply is whole, checks that at least three lines show. Also in run 47092278555 (eb48a68) Send to Phone sat in the scroll, leaving about 10 pt of her words visible on the 40 mm (screenshot watch-stream-whole).
@@ -93,9 +83,9 @@ Unsure (self-check): The note says the 5.31:1 lowest pair is the card detail lin
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1571 tool","351b4f2f:L1590 agent","351b4f2f:L1615 tool","351b4f2f:L1618 tool","351b4f2f:L1640 tool","351b4f2f:L1639 agent"],"by":["claude-code"]} -->
 
 ## F-apps-17 Watch Streaming stall: the cause was the system voice lookup on main, not the line wrap
-Lead run 47172303568 (apple-watch job, 40 mm): the stall sampler caught a 34 s WATCH-STALL with the main thread blocked. The worker's reading of the sample: main in VoicePlayer.speak -> AVSpeechSynthesisVoice(language: "en-US") -> TextToSpeech -> AXCoreUtilities -> dispatch_semaphore_wait. Earlier theories (the first line wrap, the scrollTo call) did not hold. Fixed in e1be1b4 (lookup moved off main). Not yet compiled for the Watch or run on macOS: the next macOS run on e1be1b4 is the check. The claim that this explains every streaming stall is not measured.
+Lead run 47172303568 (apple-watch job, 40 mm): the stall sampler caught a 34 s WATCH-STALL with the main thread blocked: main in VoicePlayer.speak -> AVSpeechSynthesisVoice(language: "en-US") -> TextToSpeech -> AXCoreUtilities -> dispatch_semaphore_wait. Earlier freezes read as a `scrollTo` call (run 47061241966, StreamingUITests.swift:35) and as a line wrap (run 47079040702, no scrollTo call) did not hold. Fixed in e1be1b4 (lookup moved off main). Not yet compiled for the Watch or run on macOS: the next macOS run on e1be1b4 is the check. Whether this explains every streaming stall is not measured.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1592 agent","e3d8b360:L1594 tool","e3d8b360:L1604 agent","e3d8b360:L1608 tool","e3d8b360:L1612 agent","e3d8b360:L1650 agent","e3d8b360:L1699 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1592 agent","e3d8b360:L1594 tool","e3d8b360:L1604 agent","e3d8b360:L1608 tool","e3d8b360:L1612 agent","e3d8b360:L1650 agent","e3d8b360:L1699 agent"],"by":["claude-code"]} -->
 
 ## F-apps-18 iPhone's system voice lookup sites and the unmeasured nil-voice question
 Before the fix, the iPhone called AVSpeechSynthesisVoice(language: "en-US") on main at AmikaPhone/Services/StreamingRelay.swift:119 and AmikaPhone/Services/PhoneAlwaysListening.swift:186. Whether AVSpeechUtterance speak with a nil voice does the same lookup inside the synthesizer, and on which thread, is not documented by Apple: not measured.

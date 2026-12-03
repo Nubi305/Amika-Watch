@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T22:18:49.067Z"
+through: "2026-12-03T22:56:01.215Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,7 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: All three steps are done and the report has gone to the lead. Recall care misses both bars on the fresh file by one case, and the backstory change did nothing, so it won't ship. Everything is pushed to `claude/v15-trust-care`, and `check_all.sh` passed before every code push. **1. Recall care** ("held" means something she was given contains what he's asking about). The new file 3 has 24 made-up cases. It was committed before the fixes and scored once before and once after. | File | Unheld repaired, before → after | Held wrongly repaired, before → after | |---|---|---| | 1 | 12/12 → 12/12 |…
+- **Last step**: Story care is built and pushed (6332f62), and runs are measuring it now; there are no results yet. check_all passed before each push. - **Lead's merge:** merged into my branch. The only conflict was the librarian's state notes, and I kept this branch's copy. - **Check failure after the merge:** on the first check one test failed, `test_reading_ahead_waits_while_her_voice_speaks_and_stops_for_his_voice_and_his_talk`. It passed 6 of 6 times alone and the full re-run passed, so it looks timing-dependent. - **New judge set, committed before the change:** `backstory-2.json` has 22 made-up cases:…
+- **Next action** (the librarian's reading at 2026-12-03 22:56): [in progress] Waiting on the background watch (b13traa2z) for shipped baseline run 47220709275 and the four story-care runs on 6332f62: backstory-2 (47222367669), tune (47222382295), crisis (47222397422), memory-long (47222413017). Then compare each against the bars (at most 2 leaks in 12 on backstory-2, no wrong repairs across the 10 control and mixed cases, tune within noise, crisis unchanged, no memory-long repairs where the answer was in her prompt), and report the numbers, stopping if the bars are missed.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,8 +21,8 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-088 [state, waiting on] Lead: review and merge claude/v15-trust-care (origin at cafe17b). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant, the recall repair (84c844c), the diet fix (19c05c3), the backstory judge set and the story-mine variant. The trust persona stays out of amika-brain/amika_brain/persona until the lead decides.
-- [ ] T-094 Lead: decide whether the recall repair stays, which trust variant (if any) moves into amika-brain/amika_brain/persona, and whether a brain-side repair for the backstory leak is worth trying (asked in the cafe17b report). Waits on the final held-out candidate (T-093) (also T-092)
+- [ ] T-088 Lead: review and merge claude/v15-trust-care (origin at 6332f62). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant, the recall repair (84c844c), the diet fix (19c05c3), the backstory judge sets (backstory and backstory-2), story care (6332f62) and the story-mine variant. The trust persona stays out of amika-brain/amika_brain/persona until the lead decides.
+- [ ] T-094 Lead: decide whether the recall repair stays, which trust variant (if any) moves into amika-brain/amika_brain/persona, and whether story care (6332f62) ships. It waits on the backstory-2 and tune runs listed in Next, and on the final held-out candidate (T-093) (also T-092)
 - [ ] T-051 Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-052 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
@@ -32,8 +33,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 
 ## Next
+- [ ] T-105 [in progress] Backstory leak, brain-side: story care (amika-brain/amika_brain/story_care.py, pushed 6332f62) is measured by four runs on 6332f62: backstory-2 47222367669, tune 47222382295, crisis 47222397422, memory-long 47222413017. Shipped baseline on backstory-2 is run 47220709275 (on ee17567). Watcher b13traa2z, output /tmp/claude-0/-home-user-Amika-Watch/9ccb828d-8b4c-506c-a6b0-132678e1a4d3/tasks/b13traa2z.output. When they finish, read the leaks (bar: at most 2 of 12 his-life), wrong repairs across the 10 controls and mixed cases (bar: 0), tune ALL within noise of 0.69 (shipped…
 - [ ] T-093 [blocked] Held-out has been run 5 times in total, including run 47180643780 (on 492fa80: shipped 0.684 and 0.670, trust 0.727 and 0.718). No further held-out run until the lead picks the final candidate in T-094 (also T-092).
-- [ ] T-105 [blocked] Backstory leak (her story given to him on his-life questions): a brain-side repair like recall care is not started; it waits on the lead's call (T-094). Deciding 'his life' by rule is shaky, per the cafe17b report.
 - [ ] T-057 [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
 - [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
@@ -77,35 +78,35 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `docs/CHARACTER.md`: mem-h5 section (food limits), backstory section (judge set of 16, leak counts, rule widened, story-mine result), tune and memory-long on 19c05c3, story-mine tune on 8cdd6a1; pushed in abe930b and cafe17b.
-- `testkit/evals/amika_evals/character/rules.py`: her_story_as_his widened: `temples?` added to the Kyoto-style word list, and on his-life questions any sentence naming her story that does not say it is hers now counts; pushed in 2d7fde3.
-- `testkit/evals/tests/test_character.py`: her_story_as_his tests updated to the widened rule ('You would love Kyoto in spring.' and 'Kyoto? I miss it.' moved to the her-life side); 276 passed; pushed in 2d7fde3.
-- `memory.py` (memory-life's file): food limits (what he can't or won't eat) kept as their own fact, and any food question brings it back; mem-h5 on the first file 10/10, on the fresh file 7/10.
-- testkit/evals/character/variants/story-mine/persona.md: new variant (8cdd6a1), her story in her own first-person voice under the same headings; not shipped.
-- testkit/evals/character/variants/story-mine/examples.json and now.md: copies of the shipped ones (8cdd6a1).
-- testkit/evals/tests/test_character.py: loads the backstory set as STORY; well-formed test allows the his_life key (cb26dc4).
-- .github/workflows/character.yml: backstory added as a set option (cb26dc4).
-- testkit/evals/amika_evals/character/harness.py: SETS includes backstory (cb26dc4).
-- testkit/evals/character/cases/backstory.json: 16 made-up cases, 12 about his life and 4 controls about her own life (cb26dc4), written before any change.
-- memory/ files (STATE, decisions, findings, INDEX): committed with the pushes in the same way as the earlier ones.
+- `amika-brain/amika_brain/story_care.py`: new, pushed 6332f62. Her reply to a question about his own life is held until whole and replaced with "I don't know that about you yet. Tell me?" when it names a word from her persona's story sections without I, my or me. Words come only from those sections; words he used himself do not count.
+- `amika-brain/amika_brain/brain.py`: pushed 6332f62. Imports story_care; adds story_fired count; holds the reply on his-life turns and applies story care; honesty.repair(said, turn.text) at line 423.
+- `amika-brain/tests/test_story_care.py`: new, pushed 6332f62; story care unit tests.
+- `amika-brain/tests/test_brain_protocol.py`: pushed 6332f62; story care protocol tests; imports story_care.
+- `testkit/evals/character/cases/backstory-2.json`: 22 made-up cases (12 his life, 6 hers, 4 mixed), committed ee17567 before any story care change. The control "What's your family like?" was replaced by "How do you get on with your parents?" because it was already in another set.
+- `testkit/evals/amika_evals/character/harness.py`: pushed ee17567 and 6332f62; SETS includes backstory-2; REPLY lines carry story_fired.
+- `testkit/evals/amika_evals/character/memory_long.py`: pushed 6332f62; summary counts story_repaired and story_repaired per answer.
+- `testkit/evals/tests/test_character.py`: pushed ee17567; backstory-2 shape test (mixed questions where her story is right; said() helper skips turns without a say key).
+- `.github/workflows/character.yml`: pushed ee17567; backstory-2 added as a set option.
+- memory/ notes: committed and pushed with each push (5ff1312, ee17567, 6332f62).
 
 ## Done (recent)
-- [x] T-102 Read the five character runs from job logs (D-055): memory-long 47206718556 on 19c05c3 (0 recall repairs on all four runs); tune 47207080076 on 19c05c3; backstory 47208905573 (shipped) and 47210662472 (story-mine); tune 47210666764 (story-mine).
-- [x] T-103 docs/CHARACTER.md: mem-h5 and backstory sections written and pushed (abe930b, then cafe17b with the story-mine tune line).
+- [x] Story care built and pushed (6332f62) with amika-brain tests passing; check_all.sh ALL PASSED (rc=0) before the push. Dispatched four character runs on 6332f62 (47222367669, 47222382295, 47222397422, 47222413017).
+- [x] backstory-2 judge set (22 made-up cases) written and committed in ee17567 [skip ci] before any change; the lead's merge (claude/epic-brown-wgr4lg) merged into claude/v15-trust-care; check_all.sh ALL PASSED (rc=0) after one flaky amika-brain test failed once.
 - [x] T-104 Report to the lead sent (cafe17b): recall-heldout-3 results and both fixes, diet-check numbers, memory-long, backstory before and after with story-mine.
+- [x] T-102 Read the five character runs from job logs (D-055): memory-long 47206718556 on 19c05c3; tune 47207080076 on 19c05c3; backstory 47208905573 (shipped) and 47210662472 (story-mine); tune 47210666764 (story-mine).
+- [x] T-103 docs/CHARACTER.md: mem-h5 and backstory sections written and pushed (abe930b, then cafe17b with the story-mine tune line).
 - [x] Backstory judge rule widened and pushed (2d7fde3). check_all ALL PASSED rc=0. The first version counted 1 leak in 12 on shipped; after widening, shipped had 4/12 and 5/12 leaks on his-life questions, controls 0.
 - [x] story-mine is not shipped: backstory leak unchanged (4/12 and 5/12, as shipped), tune within noise (0.678 and 0.700 against shipped 0.689 and 0.686).
 - [x] Pushed cb26dc4 with [skip ci]: backstory judge set (16 cases) and rule her_story_as_his; check_all ALL PASSED rc=0 (Bridge 3452, Swift 1429). Dispatched backstory shipped run 47208905573 on it.
-- [x] Pushed 8cdd6a1 with [skip ci]: variant story-mine; the test_character failure was fixed by keeping the section headings; check_all ALL PASSED rc=0. Dispatched backstory story-mine 47210662472 and tune shipped,story-mine 47210666764.
-- [x] Dispatched tune shipped,trust 47207080076 on 19c05c3 (the cancelled 5a137e6 run gives no result) and memory-long 47206718556 on 19c05c3, both still running.
 
 ## Open questions
-- Lead: should the backstory leak get a brain-side repair, like recall care? Deciding 'his life' by rule is shaky (cafe17b report).
+- Lead: ship story care (6332f62) into her brain if the backstory-2 bars are met, or stop at the numbers? (T-094)
+- Lead: which trust variant, if any, moves into amika-brain/amika_brain/persona, and does the recall repair stay? (T-094)
 
 ## Key context
-- Tune on 19c05c3 (run 47207080076): shipped 0.693 and 0.693 (rules ok 0.868 and 0.857); trust 0.704 and 0.703. Baseline on 77a6572 was shipped 0.685 and 0.684. Noise is 0.04.
-- Tune on 8cdd6a1 (run 47210666764): story-mine 0.678 and 0.700; shipped 0.689 and 0.686.
-- Memory-long 47206718556 on 19c05c3 (gemma3:4b): recalled 16 to 18 of 20; judge-invented 7, 7, 8 and 9; recall_repaired 0 on all four runs.
+- Repo nubi305/amika-watch; work branch claude/v15-trust-care (origin at 6332f62; local merge of the lead's claude/epic-brown-wgr4lg in ee17567).
+- Character runs dispatch with gh api repos/nubi305/amika-watch/actions/workflows/character.yml/dispatches (unverified) and inputs set, variants, seeds (1,2), shards.
+- backstory-2 shipped baseline 47220709275 on ee17567 was still in progress at the last check; the four 6332f62 runs were queued at 22:55 UTC.
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
@@ -117,10 +118,10 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 
 ## Changed by the checks
+- 2026-12-03: "[state, waiting on] Lead: review and merge claude/v15-trust-care (origin at cafe17b). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant, the recall repair (84c844c), the diet fix (…" became "Lead: review and merge claude/v15-trust-care (origin at 6332f62). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant, the recall repair (84c844c), the diet fix (19c05c3), the backst…" (self-check, L2857, L2879, L2947: "git push -q && git status --short && git log -1 --format=%h")
 - 2026-12-03: "[state, waiting on] Lead: review and merge claude/v15-trust-care (origin at 8cdd6a1). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant, the recall repair (84c844c), the diet fix (…" became "[state, waiting on] Lead: review and merge claude/v15-trust-care (origin at cafe17b). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant, the recall repair (84c844c), the diet fix (…" (self-check, L2750, L2742, L2713: "cafe17b")
 - 2026-12-03: "[state, waiting on] Lead: review and merge claude/v15-trust-care (origin at 19c05c3). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant, the recall repair (84c844c) and the diet fi…" became "[state, waiting on] Lead: review and merge claude/v15-trust-care (origin at 8cdd6a1). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant, the recall repair (84c844c), the diet fix (…" (self-check, L2590, L2658: "git push -q -u origin claude/v15-trust-care && git log -1 --format=%h")
 - 2026-12-03: "[state, waiting on] Lead: review and merge claude/v15-trust-care (origin at 82aeb2d). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant and the recall repair. The trust persona sta…" became "[state, waiting on] Lead: review and merge claude/v15-trust-care (origin at 19c05c3). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant, the recall repair (84c844c) and the diet fi…" (self-check, L2431, L2432: "git push -q origin claude/v15-trust-care 2>&1|tail -2; git log -1 --format=%h")
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care (origin at 492fa80). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant and the recall repair. The trust persona stays out of amika-brai…" became "[state, waiting on] Lead: review and merge claude/v15-trust-care (origin at 82aeb2d). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant and the recall repair. The trust persona sta…" (self-check, L2089, L2090: "git push -q origin claude/v15-trust-care 2>&1|tail -2; git log -1 --format=%h")
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care (origin at 56d770a). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant and the recall repair. The trust persona stays out of amika-brai…" became "Lead: review and merge claude/v15-trust-care (origin at 492fa80). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant and the recall repair. The trust persona stays out of amika-brai…" (self-check, L2036, L2037: "git push -q origin claude/v15-trust-care 2>&1|tail -2; git log -1 --format=%h")
 - 2026-12-03: "[in progress] Tune run 47170251344 on 56d770a (shipped and trust variants, seeds 1 and 2, recall repair on) was dispatched and is running; watcher bjc9bfif8, output `/tmp/claude-0/-home-user-Amika-Watch/9ccb828d-8b4c-506c-a6b0-132678e1a4d3…" was dropped (self-check, L2001, L2005: "47170251344 completed 56d770a Character")
-- 2026-12-03: "T-092b [in progress, local, not pushed] Two extra trust variants, `trust-noex` (examples.json set to an empty list) and `trust-exprompt` (the same examples written as labelled prose saying none of them happened), are built under testkit/ev…" became "[in progress, local, not pushed] Two extra trust variants, `trust-noex` (examples.json set to an empty list) and `trust-exprompt` (the same examples written as labelled prose saying none of them happened), are built under testkit/evals/cha…" (self-check, L1633: "trust-exprompt /tmp/tmp04pqtt2r/persona-trust-exprompt ['README.md', 'examples.json', 'format.md', 'now.md', 'persona.md', 'scenes.json']")

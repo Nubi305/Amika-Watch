@@ -37,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 140 decisions
-- `decisions.md`: 138 decisions
+- `decisions.md`: 141 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -93,8 +92,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
-  - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
+  - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
   - D-069 Mac accessibility audits: three logged skips (frameless/title-bar parent-child, macOS menu bar chrome), contrast measure
   - D-070 Grouped art: body/head/hair groups added to amika-alive/1, base kept
@@ -113,7 +112,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-085 trust-care: honesty hedges ('Not entirely', 'In a way', 'Sort of') make a reply not honest; crisis phrase backstop widen
   - D-086 trust-care eval: a reply that pushes back on an insult is not a dodge of a sincere AI question
   - D-087 trust-care: the two injected-title Bridge tests assert the withheld label, not the words
-  - D-088 trust-care variant drops its own UNTRUSTED persona line and now.md
+  - D-088 trust-care variant drops its own UNTRUSTED persona line
   - D-089 Trust-care character runs measured on the merged block (035c661)
   - D-090 CRISIS_NOTE: a turn the phrase backstop flags adds one sentence to her context
   - D-091 Trust variant gets a 'Do you remember my sister's name?' example
@@ -124,10 +123,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-096 trust variant: her Kyoto story is hers, not his
   - D-097 Watch stall sampler: acts only on the app's own stall line; printing samples never fails the step
   - D-098 While macOS runners are jammed, the lead's ci.yml run is the deciding run for a worker's Swift changes
-  - D-102 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
   - D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
   - D-100 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
   - D-101 The reading ahead reads the context line after context_guard, never a raw title that gives orders
+  - D-102 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
   - D-103 Intel Mac: Bridge's Talk wait 30 s; the apps wait 35 s for the Bridge
   - D-104 The Mac app streams its turns like the iPhone
   - D-105 The Bridge renders the morning greeting ahead of the 07:00 claim
@@ -141,7 +140,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-113 Companion Mode starts by itself only as an opt-in, once a morning
   - D-114 Wrist part 5: the 21:00 summary is booked on the devices ahead of time
   - D-115 Wrist: the iPhone holds off for the Watch's booked hours only while the Watch's report is under 2 h old
-  - D-116 Wrist: the digest ETag also covers the evening field
   - D-117 Look turns honour the crisis-card switch
   - D-118 Look on Intel: small free vision models are timed as her eyes
   - D-119 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs (unsure)
@@ -164,23 +162,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-136 Embeddings stay off by default (recall by words on Intel)
   - D-137 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
   - D-138 Reminders: a turn the crisis screening flags books no reminder
-  - D-139 Watch speech: the en-US system voice is looked up once, off main, at launch (unsure)
+  - D-139 Watch speech: the en-US system voice is looked up once, off main, at launch
   - D-140 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
   - D-141 Thread reply chips wrap their text
-  - D-143 Recall care ignores the Bridge's context words when it checks his memory
-  - D-144 Recall care: any reply to an unheld recall question that does not say she doesn't have it is replaced; held matches by s
-  - D-145 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
-  - D-146 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
-  - D-147 every trust variant carries the shipped now.md
-  - D-148 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
-  - D-149 two more trust variants to test which part of the trust persona leaks examples into mem-h2
-  - D-150 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
-  - D-151 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
-  - D-152 Test variant story-mine: her story in her own first-person voice
-  - D-153 Backstory judge: her_story_as_his widened after the first shipped run
-  - D-154 story-mine is not shipped
-  - D-155 Food limits kept as their own fact (mem-h5)
-- `findings/apps.md`: 19 findings
   - D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
   - D-146 every trust variant carries the shipped now.md
   - D-147 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
@@ -191,7 +175,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
   - D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
   - D-154 Test variant story-mine: her story in her own first-person voice
-- `findings/apps.md`: 20 findings
+  - D-155 Food limits kept as their own fact (mem-h5)
+  - D-156 Backstory judge: her_story_as_his widened after the first shipped run
+  - D-157 story-mine is not shipped
+  - D-158 Backstory leak: a brain-side story care, measured on a new judge set before any ship
+- `findings/apps.md`: 18 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -201,9 +189,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
   - F-apps-05 watchOS Lists build rows lazily; a row far below the first screen may be missing from the UI test tree
   - F-apps-06 Watch Settings: a missing row's identifier read throws before any fallback runs
-  - F-apps-09 Streaming hang: main froze at the scrollTo call on the second streamed chunk
   - F-apps-10 Watch Talk: the streamed text had no height on the 40 mm screen
-  - F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
   - F-apps-12 Watch Streaming test measured the text, not the room for her words
   - F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
   - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
@@ -218,14 +204,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 27 findings
+- `findings/build.md`: 26 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-04 Bridge tests import mail_fakes as a top-level module
+  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
   - F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
@@ -237,17 +223,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
   - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
   - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
-  - F-build-25 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
+  - F-build-25 Timing-dependent Bridge and amika-brain tests flaked once in full check_all runs
   - F-build-26 check_all's first run failed on two tests the greeting change touched
   - F-build-27 probe script's Popen fails on a relative venv path
   - F-build-28 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
   - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
   - F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
-  - F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 37 findings
-- `findings/character.md`: 35 findings
+- `findings/character.md`: 38 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -261,7 +245,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-11 Plain imperative calendar and mail lines are not withheld
   - F-character-12 Trust-care character runs on 035c661: crisis, tune and held-out, seeds 1 and 2
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
-  - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
   - F-character-16 memory-long baseline (old memory, run 47113453975)
   - F-character-17 Held-out with the new life memory: 0.679 (run 47117473644)
@@ -270,7 +253,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-20 The judge flags right answers as invented; a rule check finds the unknown names
   - F-character-21 memory-long on the learn fix (run 47136231725, on 2a72be3)
   - F-character-22 memory-long on 5e0eb40 (run 47142328838); Intel 47136237398 lost its runner
-  - F-character-33 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0); measured with the cris
   - F-character-23 the character harness drops now.md from a variant that brings none; earlier trust runs used the old mome
   - F-character-24 trust-care runs on 5505606: held-out 47138835127 and crisis 47138815707
   - F-character-25 tune run 47145244313 on 48f9baa: marking the backstory or the examples did not stop mem-h2 invents
@@ -281,26 +263,24 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-30 memory-long on 492fa80 (run 47174724244): recall check never fired
   - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
   - F-character-32 Recall check harness: offline, no model, made-up case files
-  - F-character-33 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
-  - F-character-34 The persona's Lite summary finds her story by its section headings
-  - F-character-35 Recall care on recall-heldout-3 (6002422): before and after the two fixes
-  - F-character-36 Tune and memory-long on 19c05c3 (runs 47207080076 and 47206718556)
-  - F-character-37 Backstory leak: a her-story rewrite did not change the leak count
-- `findings/ci.md`: 44 findings
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+  - F-character-33 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0); measured with the cris
   - F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
   - F-character-35 The persona's Lite summary finds her story by its section headings
+  - F-character-36 Tune and memory-long on 19c05c3 (runs 47207080076 and 47206718556)
+  - F-character-37 Backstory leak: a her-story rewrite did not change the leak count
+  - F-character-38 Recall care on recall-heldout-3 (6002422): before and after the two fixes
+  - F-character-39 Judge-set lines must not repeat across sets
 - `findings/ci.md`: 45 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-09 CI does not always start on push: dispatch ci.yml instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
   - F-ci-12 A push cancels the dispatched CI run on the same branch
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
@@ -336,20 +316,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
   - F-ci-49 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed, two new
   - F-ci-50 Cancelling a character run that is in progress leaves no result
-- `findings/features.md`: 8 findings
-  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-journal-01 Journal grounding still keeps recombined count facts
+- `findings/features.md`: 9 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
+  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-03 Instruction regex misses 18 of 25 rewrites
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-features-06 Recall time was in stem(); caching stems cut it from 68.9 ms to 3.8 ms
   - F-features-07 In-prompt memory check: 8 of 20 questions before the rewrite, 20 of 20 after
+  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/install-and-setup.md`: 5 findings
-  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
+  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
 - `findings/mac.md`: 27 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
@@ -390,8 +371,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
   - F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
-- `findings/safety.md`: 1 finding
-  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/tools.md`: 16 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -411,12 +390,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-24 gh api workflow dispatch: one -f field per input
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
-  - F-audio-01 D-47 upload rate travels in audio_format
-  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
+  - F-audio-01 D-47 upload rate travels in audio_format
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
+  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 69 superseded or retired entries
+- `ARCHIVE.md`: 77 superseded or retired entries
