@@ -313,6 +313,33 @@ _WORK = re.compile(r"\bi (?:work as|work at|work for|work in)\s+([^.!?]{2,60})",
 _NEW_WORK = re.compile(r"\b(?i:i)(?:'m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?(?:at|with)\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
 _REMEMBER = re.compile(r"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})", re.I)
 _LIKES = re.compile(r"\bi (?:really |also |do not |don't |dont )?(?:like|love|enjoy|hate|prefer)\s+[^.!?]{2,120}", re.I)
+# What he can't or won't eat (mem-h5): kept as a fact of its own and given to her whenever he asks about food, whatever
+# words he asks with ("I'm ordering pizza. What should I not get?" shares none with "I'm allergic to mushrooms").
+_FOODS = (r"food|meat|beef|pork|ham|bacon|chicken|lamb|fish|shellfish|seafood|prawns?|shrimp|crab|lobster|mussels?|egg|eggs|"
+          r"milk|dairy|cheese|butter|cream|yogh?urt|gluten|wheat|bread|pasta|rice|nuts?|peanuts?|almonds?|soy|tofu|sugar|"
+          r"sweets|chocolate|salt|spicy|chill?i|garlic|onions?|mushrooms?|olives?|tomato(?:es)?|peppers?|beans|lentils|"
+          r"coriander|cilantro|parsley|basil|mint|ginger|curry|sushi|avocado|banana|strawberr(?:y|ies)|fruit|vegetables?|"
+          r"coffee|caffeine|alcohol|beer|wine|liver|offal|kale|broccoli|cabbage|celery|sesame|mustard")
+_DIET = re.compile(r"\b(?:allerg\w*|intoleran\w*|vegetarian|vegan|pescatarian|coeliac|celiac|lactose|diabetic|halal|kosher|"
+                   r"(?:can'?t|cannot|don'?t|do not|never|won'?t) (?:eat|have|digest|touch)|keep off|stay off|cut (?:down on|out)|"
+                   r"makes? (?:me|my) (?:\w+ ){0,2}(?:ill|sick|swell\w*|itch\w*|throw up|bloat\w*)|"
+                   r"gives? me (?:hives|a rash|migraines?|heartburn|a stomach ?ache)|wrecks? my stomach)\b", re.I)
+_DISLIKE = re.compile(r"\b(?:can'?t stand|hate|don'?t like|can'?t bear|detest|loathe)\b", re.I)
+_FOOD = re.compile(rf"\b(?:{_FOODS}|tastes?|tasting)\b", re.I)
+_FOOD_ASK = re.compile(r"\b(?:eat|eating|ate|food|meal|dinner|lunch|breakfast|brunch|supper|dessert|pudding|snack|"
+                       r"cook|cooking|bake|baking|recipe|takeaway|takeout|delivery|restaurant|caf[eé]|deli|menu|pizza|"
+                       r"curry|sandwich|burger|barbecue|bbq|grill|salad|soup|pasta|sushi|tacos?|plate|latte|coffee|tea|"
+                       r"cake|chocolate|sweets|ice cream|bakery|grocer\w*|supermarket|seafood|steak|hungry|starving|"
+                       r"picnic|buffet|order(?:ing)? (?:food|in|out)|drinks?)\b", re.I)
+
+
+def is_diet(text: str) -> bool:
+    """Is this something about what he can't or won't eat or drink?"""
+    return bool(_DIET.search(text or "")) or bool(_DISLIKE.search(text or "") and _FOOD.search(text or ""))
+
+
+def asks_about_food(message: str) -> bool:
+    return bool(_FOOD_ASK.search(message or ""))
 _NOT_NAMES = frozenset("called named a an the not so very really just here there fine good okay ok sorry tired happy sad going".split())
 _PERSON = re.compile(rf"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)?({_RELATION}))"
                      rf"(?:\s+(?i:there|here|at work|now))?(?:\s+(?i:is called|is named|'s name is|is|called|named),?)?\s+({_NAME_WORD})")
@@ -387,7 +414,9 @@ def facts_from(user_text: str) -> list[tuple[str, str, str]]:
             out.append(("work", "core", f"He works at {m.group(1).strip()} now (a new job)."))
         if m := _REMEMBER.search(s):
             said = m.group(1).strip()
-            out.append((_key_for(said, "asked"), "said", f"He asked you to remember: \"{said}\""))
+            out.append((_key_for(said, "diet" if is_diet(said) else "asked"), "said", f"He asked you to remember: \"{said}\""))
+        elif is_diet(s):
+            out.append((_key_for(s, "diet"), "said", f"He said: \"{s[:1].upper() + s[1:]}\""))
         elif m := _LIKES.search(s):
             said = m.group(0).strip()
             out.append((_key_for(said, "likes"), "said", f"He said: \"{said[:1].upper() + said[1:]}\""))
@@ -743,6 +772,8 @@ class MemoryStore:
         reach = sum(math.log(1 + total / df[s]) * weight for s, weight in query.items() if s in df)
         threshold = min(math.log(1 + total / max(2.0, total / 8)), 0.5 * reach) if reach else math.log(1 + total / max(2.0, total / 8))
         due = [f for f in rest if f.event_on and -EVENT_DAYS_BEFORE <= (today - date.fromisoformat(f.event_on)).days <= EVENT_DAYS_AFTER]
+        if asks_about_food(message):  # what he can't or won't eat, whatever words he asks with (mem-h5)
+            due += [f for f in rest if f not in due and is_diet(f.text)]
         fitting = sorted((f for f in rest if scores.get(f.key, 0) >= threshold), key=lambda f: (-round(scores[f.key], 1), -f.at))
         picked: list[Fact] = []
         used = 0

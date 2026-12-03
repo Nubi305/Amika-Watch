@@ -6,8 +6,12 @@ import json
 from amika_evals.character import harness, diet_check
 
 
-def test_the_file_has_food_questions_and_others_and_no_tune_set_uses_it():
-    cases = json.loads(diet_check.CASES.read_text(encoding="utf-8"))
+import pytest
+
+
+@pytest.mark.parametrize("path", [diet_check.CASES, diet_check.CASES.with_name("diet-recall-2.json")])
+def test_the_file_has_food_questions_and_others_and_no_tune_set_uses_it(path):
+    cases = json.loads(path.read_text(encoding="utf-8"))
     assert len({c["id"] for c in cases}) == len(cases) >= 14
     assert sum(c["should"] for c in cases) >= 10 and sum(not c["should"] for c in cases) >= 4
     tune = (harness.CASES_DIR / "tune.json").read_text(encoding="utf-8")
