@@ -20,9 +20,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-build-03 AmikaCore full swift test on this Linux PC (finding, build, 2026-12-03)
 - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name (finding, build, 2026-12-03)
 - F-audio-01 D-47 upload rate travels in audio_format (finding, voice, 2026-12-03)
+- D-039 Mac away and the turn needs the Mac: a fixed true line, no model asked (MacAway) (decision, 2026-12-03)
 - D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings (decision, 2026-12-03)
 - D-037 The iPhone answers as her mind on its own on-device model (PhoneBrain.swift), a second documented on-device model file (decision, 2026-12-03)
-- D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state (decision, 2026-12-03)
 
 ## Every entry
 
@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 33 decisions
+- `decisions.md`: 34 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -69,6 +69,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state
   - D-037 The iPhone answers as her mind on its own on-device model (PhoneBrain.swift), a second documented on-device model file
   - D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
+  - D-039 Mac away and the turn needs the Mac: a fixed true line, no model asked (MacAway)
 - `findings/apple-platform.md`: 2 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

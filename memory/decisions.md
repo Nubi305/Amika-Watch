@@ -182,8 +182,14 @@ Why: not stated beyond the commit message 'the iPhone answers as her mind'. The 
 <!-- librarian {"since":"2026-12-03","evidence":["e544daad:L836 agent","e544daad:L869 agent"],"by":["claude-code"]} -->
 
 ## D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
-Decision: Settings > Her mind offers Auto, Mac and iPhone. A turn that needs the Mac (a Look, mail, approvals, her tools) always goes to the Mac. On Auto the iPhone answers when the Mac is away, or when the Mac's recent replies took more than 3 seconds to start; with fewer than 3 timed Mac turns, the Mac answers. The Bridge times the Mac in the background at most every 30 minutes, skipping while a Talk runs or she is answering. If the iPhone fails before she has said anything, the same turn goes to the Mac.
-Why: not stated.
-Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto routes turns to whichever mind is faster.
+Decision: Settings > Her mind offers Auto, Mac and iPhone. A turn that needs the Mac (a Look, mail, approvals, her tools) goes to the Mac; when the Mac is away on Auto or iPhone, it gets the fixed line in the Mac-away decision instead of a model's answer. The Bridge times the Mac in the background at most every 30 minutes, skipping while a Talk runs or she is answering. If the iPhone fails before she has said anything, the same turn goes to the Mac.
+Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto routes turns to whichever mind is faster. The choice of the three settings itself: not stated.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent","e544daad:L1063 agent","e544daad:L1072 agent"],"by":["claude-code"]} -->
+
+## D-039 Mac away and the turn needs the Mac: a fixed true line, no model asked (MacAway)
+Decision: with the Mac away, on the Auto or iPhone setting, a turn the word rule sends to the Mac (mail, a Look, approvals, her tools) gets one fixed line per kind, in her voice, through the same reply path as her other replies (on-iPhone label, crisis card, medical note). No model is asked. Lines say "Ask me again when it's back", never "I'll do it later", since nothing saves the request. These lines do not count toward the iPhone mind's speed in the Lab. With the Mac setting and the Mac away, such a turn still goes to Lite as before.
+Why: the lead's design point (L1072): a need-Mac turn with the Mac away fell to Lite, whose prompt only said to say it would be done when the Mac is back, so nothing guaranteed a true answer. The lead asked what she should say.
+Rejected: letting Lite answer these turns (it could make an answer up); covering the Mac setting too (would hear every spoken Lite turn twice; the lead decides).
+
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L999 agent","e544daad:L1035 agent","e544daad:L1049 agent","e544daad:L1063 agent","e544daad:L1072 agent","e544daad:L1077 agent"],"by":["claude-code"]} -->
