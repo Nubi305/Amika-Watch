@@ -23,10 +23,10 @@ B_LITE = OllamaCalls("b-lite", "gemma3:4b")
 
 def test_her_model_on_b_lite_stays_loaded_with_her_context_window():
     body = ollama_body(B_LITE, {"model": "gemma3:4b", "options": {"temperature": 0}})
-    assert body["keep_alive"] == B_LITE_KEEP_ALIVE == "-1"
+    assert body["keep_alive"] == B_LITE_KEEP_ALIVE == -1 and isinstance(body["keep_alive"], int)  # not the string "-1": Ollama answers 400
     assert body["options"] == {"temperature": 0, "num_ctx": B_LITE_NUM_CTX} and B_LITE_NUM_CTX == 4096
     # the crisis guard's own 30m does not win over hers
-    assert ollama_body(B_LITE, {"model": "gemma3:4b"}, keep_alive="30m")["keep_alive"] == "-1"
+    assert ollama_body(B_LITE, {"model": "gemma3:4b"}, keep_alive="30m")["keep_alive"] == -1
 
 
 @pytest.mark.parametrize("calls, model", [
@@ -68,7 +68,7 @@ def test_each_bridge_call_to_her_model_on_b_lite_carries_it():
     journal = OllamaJournalWriter("http://127.0.0.1:11434", "gemma3:4b", calls=B_LITE).request_body(
         [JournalFact(id="f1", kind="talk", text="He cooked dinner.")], date(2026, 12, 2))
     for body in (triage, journal):
-        assert (body["keep_alive"], body["options"]["num_ctx"], body["options"]["temperature"]) == ("-1", 4096, 0)
+        assert (body["keep_alive"], body["options"]["num_ctx"], body["options"]["temperature"]) == (-1, 4096, 0)
     plain = OllamaTriage("http://127.0.0.1:11434", "gemma3:4b").request_body(thread, datetime(2026, 12, 2, 19, 0, tzinfo=timezone.utc))
     assert "keep_alive" not in plain and "num_ctx" not in plain["options"]  # a PC: as before
 
@@ -100,7 +100,7 @@ def test_look_and_the_crisis_guard_on_b_lite_send_it():
             pass  # the answer's shape is the guard's own tests' business; only the body is checked here
 
     asyncio.run(both())
-    assert [(b["keep_alive"], b["options"]["num_ctx"]) for b in seen] == [("-1", 4096), ("-1", 4096)]
+    assert [(b["keep_alive"], b["options"]["num_ctx"]) for b in seen] == [(-1, 4096), (-1, 4096)]
 
 
 def test_the_factories_pass_the_settings_on():
