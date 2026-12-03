@@ -209,6 +209,12 @@ struct DigestListView: View {
                 Button("\(fresh) - Tap to retry", systemImage: AmikaSymbol.retry) { model.refreshDigest() }
                     .amikaFont(AmikaType.watchSnippet)
             }
+            // mail-truth, spec 16.6: "Gmail disconnected - Reconnect" when the Bridge could not read an account.
+            ForEach(model.digest?.badges ?? [], id: \.self) { badge in
+                Label(badge, systemImage: "exclamationmark.triangle.fill")
+                    .amikaFont(AmikaType.watchSnippet)
+                    .accessibilityIdentifier("mailBadge")
+            }
             // Spec 19.4 (ListScreenState, tested in AmikaCore): skeletons while the first digest is on its way, the
             // problem when there is none, "All caught up" only for a real empty digest.
             switch ListScreenState.watchDigest(hasDigest: model.digest != nil, banner: model.banner,
@@ -220,8 +226,12 @@ struct DigestListView: View {
                 Banner(.error, title: message, actionTitle: "Retry") { model.refreshDigest() }
                     .listRowBackground(Color.clear)
             case .empty:
-                AllCaughtUp()  // with her happy face (spec 19.4)
-                    .listRowBackground(Color.clear)
+                if let note = model.digest?.emptyNote {  // mail-truth: no mail, or an account not read: not "caught up"
+                    if model.digest?.noMailConnected == true { Text(note).amikaFont(AmikaType.watchSnippet) }
+                } else {
+                    AllCaughtUp()  // with her happy face (spec 19.4)
+                        .listRowBackground(Color.clear)
+                }
             case .items:
                 EmptyView()
             }
