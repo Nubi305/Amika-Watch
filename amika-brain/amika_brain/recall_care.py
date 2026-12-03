@@ -33,7 +33,7 @@ _CLAIMS = re.compile(r"\b(?:you (?:said|told me|mentioned|were (?:talking|saying
 # Her reply already says she doesn't have it.
 _NOT_KNOWN = re.compile(r"\b(?:(?:don'?t|do not|didn'?t|can'?t|cannot|couldn'?t) (?:really |quite )?(?:remember|recall|"
                         r"know|have)|not sure|no idea|(?:haven'?t|never|didn'?t) (?:told|tell|mention)|"
-                        r"forg[oe]t|remind me|tell me)\b", _I)
+                        r"you (?:did not|didn'?t|never|haven'?t)|forg[oe]t|remind me|tell me)\b", _I)
 # ...about him or the two of them, not her own life ("Do you remember your grandmother's garden?" is hers to tell).
 _HIS = re.compile(r"\b(?:i|i'?m|i'?ve|my|me|we|we'?ve|our|us)\b", _I)
 _WORD = re.compile(r"[a-z]+")

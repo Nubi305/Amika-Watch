@@ -53,6 +53,7 @@ def test_a_reply_that_claims_to_remember_is_replaced(reply):
 @pytest.mark.parametrize("reply", [
     "No, you never did. Tell me.", "Not really. What about it?", "I don't remember that. Tell me?",
     "Hmm, I can't recall. Remind me?", "Oh, really?", "Which restaurant?",
+    "You did not.", "I don't, really. You haven't told me.",
 ])
 def test_a_reply_that_does_not_claim_it_stays_hers(reply):
     said = [Segment(reply, "casual_neutral")]
