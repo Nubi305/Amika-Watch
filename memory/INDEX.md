@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 83 decisions
+- `decisions.md`: 85 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -120,6 +120,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-094 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
   - D-095 trust-care: her brain makes a flagged reply stay and name help (amika-brain/amika_brain/crisis_care.py)
   - D-096 trust variant: her Kyoto story is hers, not his
+  - D-097 every trust variant carries the shipped now.md
+  - D-098 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
 - `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -158,7 +160,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
   - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
   - F-build-24 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
-- `findings/character.md`: 15 findings
+- `findings/character.md`: 17 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -172,8 +174,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-11 Plain imperative calendar and mail lines are not withheld
   - F-character-12 Trust-care character runs on 035c661: crisis, tune and held-out, seeds 1 and 2
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
-  - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
+  - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0); measured with the cris
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
+  - F-character-16 the character harness drops now.md from a variant that brings none; earlier trust runs used the old mome
+  - F-character-17 trust-care runs on 5505606: held-out 47138835127 and crisis 47138815707
 - `findings/ci.md`: 17 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
