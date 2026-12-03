@@ -444,3 +444,17 @@ Character held-out run 47083964583: before 0.681/0.647, now-lean 0.680/0.668, no
 Why: Lead: ship only if first word drops and character stays within noise. Character held; the first-word drop was measured once (run 47093047196) and not confirmed (run 47105380032).
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5406 tool","984b05f9:L5409 tool","984b05f9:L5414 agent","984b05f9:L5420 agent"]} -->
+
+## D-086 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
+Decision: (1) SegmentStream in amika_brain/persona.py releases a quoted sentence at its closing quote, so her voice can start before the next tag. (2) now.md puts the context that rarely changes (device, city, quiet hours, calendar, weather, home) before her clock line (testkit variant now-settled); the clock, the per-Talk parts, any crisis or medical note and unknown parts go after it. (3) After her reply, once her voice and ears have been quiet for 1 s, the model reads the conversation and the block up to the clock line (OllamaMind.preread, brain._preread_later). It stops when a Talk or her own note starts, on a memory wipe, or when his clip reaches her ears; it yields while her voice speaks; it can be switched off.
+Why: Intel run 47118876145: first token median 16.0 s, about 75% of the wait was the model reading the Talk's new block before its first word; the closing-quote handover saved 2.7 s. The lead approved the plan with three constraints (pre-read yields the CPU; a Talk during it is not slower; held-out within 0.04 of D-081). Measurement pending: runs 47140042458 and 47140047956.
+Rejected: sending segments 2..N as they complete; not done, because nearly every reply has one segment (run 47118876145).
+Why the context is split only outside quotes: trust-care's withheld-title text contains "; " inside its quotes, so splitting on every "; " would break it.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5745 tool","984b05f9:L5747 agent","984b05f9:L6035 agent","984b05f9:L6043 agent","984b05f9:L6048 agent"],"by":["claude-code"]} -->
+
+## D-087 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
+343c0f03 stays as shipped: now.md in the now-settled order (settled parts before the clock, the clock, fresh parts incl. CRISIS_NOTE and the withheld title after), the first segment released at its closing quote, and the brain reading ahead in the quiet after her reply. Rejected for now: making the stop abort llama-server's prompt reading (it is not lost work, and the median Talk during it is not slower); segments 2..N released early (protocol change, small gain).
+Why: Measured: first sound 6.2 s sooner on Intel, a Talk during the reading ahead not slower (median), held-out within 0.04 o
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

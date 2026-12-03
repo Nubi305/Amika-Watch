@@ -27,7 +27,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 8 rules
+- `rules.md`: 9 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -36,7 +36,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 71 decisions
+  - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
+- `decisions.md`: 73 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -108,6 +109,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
   - D-084 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
   - D-085 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner, not repeated on the confi
+  - D-086 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
+  - D-087 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -208,12 +211,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
   - F-mac-30 Intel runner: lean moment block first word not repeated (runs 47093047196 vs 47105380032)
   - F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
-- `findings/merge.md`: 5 findings
+- `findings/mac-brain.md`: 1 finding
+  - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
+- `findings/merge.md`: 6 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
+  - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
 - `findings/tools.md`: 10 findings
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-01 A foreground sleep chained with a command is blocked

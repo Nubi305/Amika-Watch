@@ -90,7 +90,9 @@ so it was not taken. Every block still says the word from a calendar title that 
 
 Then the same words in another order (variant `now-settled`): what stays the same between Talks before her clock
 line, what changes with each after it, so her model can read the first part ahead in the quiet after her reply.
-Held-out against `now-lean`: not measured yet (it ships only within 0.04 of now-lean's numbers on both seeds).
+Held-out, character run 47140047956, seeds 1 / 2: now-settled 0.667 / 0.663, now-lean 0.675 / 0.664 in the same run
+(D-081's now-lean: 0.680 / 0.668), so within 0.04 on both seeds; it ships. With the reading ahead, her first sound on
+the Intel runner comes 6.2 s sooner (ears + first sound 7.95 s instead of 14.11 s, run 47140042458).
 
 ## Before and after
 

@@ -49,4 +49,8 @@ stay the same between Talks: device, city, quiet hours, calendar, weather, home,
 calendar) before her clock line, `{context_fresh}` (health values, the camera, messages waiting, a withheld title,
 the medical and crisis notes, what she remembers) after it (persona.py `split_context`). In the quiet after her reply
 her model reads everything before the clock ahead of time (`OllamaMind.preread`, brain.py `_read_ahead`), so the next
-Talk reads only the clock, what changed and his words. Its gain and her held-out score: not measured yet.
+Talk reads only the clock, what changed and his words. On the Intel runner (run 47140042458, gemma3:4b, 8 Talks each)
+that read is about 55 tokens instead of about 200, her first token 3.5 s instead of 9.7 s after his words were heard,
+and ears + first sound 7.95 s instead of 14.11 s (medians). A Talk that starts while the reading ahead still runs is
+not slower (13.86 s): its ears wait on the CPU (6.9 s instead of 1.0 s), but the reading is not lost. Held-out
+(character run 47140047956): 0.667 / 0.663 on seeds 1 / 2, now-lean 0.675 / 0.664 in the same run.
