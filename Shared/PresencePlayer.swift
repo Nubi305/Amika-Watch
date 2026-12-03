@@ -65,8 +65,9 @@ final class PresencePlayer: NSObject {
 
 extension PresencePlayer: AVAudioPlayerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let finished = ObjectIdentifier(player)  // the player itself is not Sendable
         Task { @MainActor in
-            if self.player === player { self.player = nil }
+            if let current = self.player, ObjectIdentifier(current) == finished { self.player = nil }
         }
     }
 }
