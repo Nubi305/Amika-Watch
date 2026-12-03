@@ -174,7 +174,7 @@ jobs:
           # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
           xcrun simctl bootstatus "$WATCH" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE" | head -400
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY" | head -600
       - name: watchOS design screenshots on Ultra
         if: always()
         timeout-minutes: 15
@@ -185,7 +185,7 @@ jobs:
           xcrun simctl bootstatus "$WATCH_ULTRA" -b
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
-            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE" | head -300
+            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY" | head -500
       - name: watchOS pet screenshots (smallest + Ultra)
         if: always()
         timeout-minutes: 15
