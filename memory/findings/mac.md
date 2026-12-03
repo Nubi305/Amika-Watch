@@ -7,14 +7,14 @@ type: findings
 ## F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
 User, 2026-12-02 (About This Mac): 15-inch 2019 MacBook Pro, Intel Core i7 6-core 2.6 GHz, 16 GB, Radeon Pro 555X 4 GB + Intel UHD 630, macOS Sequoia 15.4. Apple's Tahoe list omits the 15-inch 2019 model; Xcode 26.4+ needs Tahoe 26.2; Xcode 26.3 runs on Sequoia 15.6+ with iOS/watchOS/macOS 26.2 SDKs (Apple's Xcode requirements table, via search). Ollama docs: x86 Macs CPU only. PyTorch: last macOS x86_64 wheels 2.2.2 (PyPI, checked 2026-12-02). onnxruntime: 1.23.2 has a macOS 13+ build (PyPI, checked 2026-12-02); amika-brain's Intel set uses it. Whether Xcode 26.3 installs on devices running 26.4+ or 27: not measured. Led to D-61.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L656 tool","984b05f9:L751 agent"],"by":["agent","claude-code"]} -->
 
 ## F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
 Run 46991146148 (macos-15-intel, 4 cores, setup-mac.sh for real, Ollama installed after her brain, as the docs order it): three POST /talk each 503 openamika_timeout after 20.0 s, brain_ms about 19990, no sound. Her brain logged 'model not loaded yet: Ollama is not answering' at start and never warmed later. The first reply pays her persona's prefill (105.9 s in run 46958678644). Fix in amika-brain (f706844, 1ed5f57, ecf0b95): Talks during the warm-up are answered at once with the waking-up line, and /api/evo/health gives mind_state. Not measured on the user's 6-core Mac. The Intel runner's first-evening results are in F-mac-10 and F-mac-12.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2305 agent","984b05f9:L2359 agent","984b05f9:L2372 agent"],"by":["agent","claude-code","person"]} -->
 
 ## F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
 Runner: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, all models on CPU. Not the user's Mac.
@@ -24,25 +24,20 @@ Voice and ears: see the Intel decisions. Source: the run's log and the measure J
 
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L1215 agent","984b05f9:L1222 tool","984b05f9:L1335 tool","984b05f9:L1385 agent"]} -->
 
-## F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit
-Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ran from 2026-12-02T21:44:12Z to 2026-12-02T23:49:12Z with the Measure step still running and no table written. Agent's guess, not confirmed: the 6-thread row on the runner's 4 logical CPUs. Fix: each model's measure run is capped at --budget 900 s and stopped with how far it got, and the thread rows run last (1ed5f57). Run 46999575919 is the retest.
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2265 agent","984b05f9:L2271 tool","984b05f9:L2274 agent","984b05f9:L2286 agent","984b05f9:L2291 agent"],"by":["claude-code"]} -->
-
 ## F-intel-keep-alive-01 Bridge Ollama calls on her model can undo keep_alive -1 (D-71)
 From reading the code, not measured on a Mac. On Intel, setup-mac.sh sets the Bridge's OLLAMA_MODEL to her model. Before D-72 the Bridge's bridge/triage_llm.py and journal.py sent no keep_alive and no num_ctx, and crisis.py sent keep_alive 30m. Per Ollama's documentation each request sets the loaded model's expiry (the server default is 5 minutes or OLLAMA_KEEP_ALIVE). A num_ctx different from hers (4096) reloads the model and loses her read persona. Ollama also reloads a loaded model when a request's runner options differ ('runner options changed', server/sched.go, reloadReason); num_thread and num_ctx are among them, so every call to her model must send her values. Done: her brain side at 6d2419c; the Bridge side at 84762c0 (D-72): on b-lite (MAC_TIER) every call to her model sends -1 and num_ctx 4096. Mac-setup was asked to set OLLAMA_KEEP_ALIVE=-1 and OLLAMA_CONTEXT_LENGTH=4096 on the Intel Ollama server and MAC_TIER=b-lite in the Bridge .env (L2812). Measured on the Intel runner (run 47012242010, num_thread 4 on both sides): no model reload during the slot check (Talks, mail sorting, journal); one slot (OLLAMA_NUM_PARALLEL=1) is kept for B-lite.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2596 agent","984b05f9:L2668 agent","984b05f9:L2812 agent","984b05f9:L2821 agent"],"by":["agent","claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2596 agent","984b05f9:L2668 agent","984b05f9:L2812 agent","984b05f9:L2821 agent","984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["agent","claude-code","person"]} -->
 
 ## F-intel-keep-alive-02 Linux test runners count as Intel, so tests that expected "30m" failed
 Linux test runners report chip x86_64, so the Intel tier's keep_alive -1 applies there. The check in tests/test_main.py asserted `"keep_alive 30m" in items["model"]["detail"]` and failed with detail 'qwen3:8b is pulled (num_ctx 4096, keep_alive -1)'. Fixed by comparing with the test machine's tier keep_alive instead (6d2419c). Later (8b26da9) the same test compares wire_keep_alive(tier keep_alive), the value Ollama accepts (see the JSON-number decision).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2468 tool","984b05f9:L2477 agent","984b05f9:L2481 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2468 tool","984b05f9:L2477 agent","984b05f9:L2481 agent","984b05f9:L3142 agent","984b05f9:L3153 agent"],"by":["claude-code","person"]} -->
 
 ## F-intel-keep-alive-03 Ollama's pinned llama.cpp keeps a prompt cache and picks slots by prompt similarity (read from so
 Read from Ollama source at commit 0f111826dd6d09d6c69d2e8f937a48b567bd5d1d (2026-12-02): the llama-server launch sets -np from OLLAMA_NUM_PARALLEL (0 selects the backend default). Pinned llama.cpp is b12910 (commit 6d0716cff4966cb587c758b1c1baec13ee950fcd): its prompt cache is on by default (cache_ram_mib 8192), slot_prompt_similarity is 0.1, and a request takes a slot whose prompt is at least 10% similar; otherwise the free slots are sorted empty first, then least recently used. Measured on the Intel runner with Ollama 0.40.19 (run 47012242010, amika-brain/tools/slot_check.py): a Bridge call does take her slot, but her conversation is restored from the prompt cache in about 60 ms and her persona was not read again. The cache held 1.1 GB after five calls; growth over a whole evening is not measured.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2617 tool","984b05f9:L2623 tool","984b05f9:L2637 tool","984b05f9:L2641 tool","984b05f9:L2643 tool","984b05f9:L2645 tool","984b05f9:L2648 tool","984b05f9:L2653 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2617 tool","984b05f9:L2623 tool","984b05f9:L2637 tool","984b05f9:L2641 tool","984b05f9:L2643 tool","984b05f9:L2645 tool","984b05f9:L2648 tool","984b05f9:L2653 agent","984b05f9:L3402 tool","984b05f9:L3457 agent"],"by":["claude-code","person"]} -->
 
 ## F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count
 Ollama 0.40 runs llama-server (llm/llama_server.go). Its promptEvalCount is cache_n + prompt_n (PromptEvalCount in the code), so a turn's prompt count includes tokens that were already cached. The per-turn tokens re-read were therefore not measured by the earlier numbers. amika_brain/measure.py and tools/slot_check.py now report the read seconds and estimate re-read tokens from the cold rate, and say so.
@@ -87,12 +82,12 @@ Art-proof run 47033987450 (Apple Silicon runner, no Metal, iPhone simulator boot
 ## F-mac-18 Apple Silicon first reply 60.8 s: the lead's report, not measured here
 Reported by the lead's session in a cross-session message (2026-12-03), not measured here: a macos-15 (Apple Silicon) runner with setup-mac.sh for real and gemma3:4b was ready after 117 s, and the first /talk/stream reply's first words came at 60.8 s (whole 71.9 s). The Intel runner's replies were 7.6 to 10.1 s after ready (F-mac-12). Two suspects, not checked: (1) a model reload: the agent's reading is that on Apple Silicon the Bridge's calls to her model send no num_ctx, num_thread or keep_alive, so a call with different runner options reloads her model (F-mac-08) and her persona is read again (about 60 s); (2) her warm-up prompt differs from the stream path's, so the first reply reads more from scratch. The brain's timing lines from the next art-proof run will settle it.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"],"by":["claude-code"]} -->
 
 ## F-mac-19 Mac UI audits: the failing element is the Touch Bar (type 81), not the menu bar
 Runs 47049006218 (97a2bb9) and 47051041042 (dbb0d99) fail the Home, desk and dark-mode audits on 'Element has no description' for an element with label '', id '', type 81, frame (80.0, 0.0, 685.0, 30.0). In XCUIElement.ElementType, 81 is touchBar and the menu bar is 55. The agent first reported it as the menu bar, and the menu-bar skip the lead approved did not fire. The Touch Bar is the bar the runner simulates; its 'Emoji & Symbols' item (type 14, popUpButton) appears because Home's text field has focus when the window opens. Check element types against XCUIElement.ElementType before naming an element in a report.
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4323 tool","984b05f9:L4329 agent","984b05f9:L4330 tool","984b05f9:L4342 tool","984b05f9:L4348 tool","984b05f9:L4355 tool","984b05f9:L4359 agent"],"by":["claude-code"]} -->
 
 ## F-mac-21 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
 Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS x86_64 at test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk (assert False: after mind.nudge.set(), she never became ready within 5 s). Cause: keep_warm cleared the nudge at the top of each loop pass, so a Talk that set it just after the wait timed out was erased, and she stayed cold until the next Talk. Fix: the nudge is cleared only where it is read (070d532b). The new test makes that moment happen every time: it fails on the old code and passes on the fix; amika-brain 358 passed, 1 skipped. Not reproduced under CPU load here: 0 of 60 runs failed, so this is a real way to get the CI failure but not proven to be its only cause.
@@ -107,14 +102,6 @@ Run 47062525164 (61db26e, same runner, DEBUG lines): the Talk after a learn call
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4425 tool","984b05f9:L4430 agent","984b05f9:L4448 tool","984b05f9:L4486 agent","984b05f9:L4580 tool","984b05f9:L4605 agent"],"by":["claude-code"]} -->
 
-## F-mac-23 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
-Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS x86_64 at test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk (assert False: after mind.nudge.set(), she never became ready within 5 s). Cause: keep_warm cleared the nudge at the top of each loop pass, so a Talk that set it just after the wait timed out was erased, and she stayed cold until the next Talk. Fix: the nudge is cleared only where it is read (070d532b). The new test makes that moment happen every time: it fails on the old code and passes on the fix; amika-brain 358 passed, 1 skipped. Not reproduced under CPU load here: 0 of 60 runs failed, so this is a real way to get the CI failure but not proven to be its only cause.
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4323 tool","984b05f9:L4329 agent","984b05f9:L4330 tool","984b05f9:L4342 tool","984b05f9:L4348 tool","984b05f9:L4355 tool","984b05f9:L4359 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"]} -->
-
 ## F-mac-24 every Talk re-reads its history on the Intel runner (145 to 242 tokens)
 Run 47062525164 (61db26e, Intel runner, gemma3:4b, 4 threads, one slot), from llama-server's DEBUG lines: each Talk re-read 145 to 242 tokens since the end of her persona, about 7 to 15 s on that runner. Checkpoints are saved at the end of her persona and of each prompt; restores took 22 to 316 ms. Agent's reading, not measured on the user's Mac: gemma3 uses sliding-window attention, so llama-server resumes only from a checkpoint. The next prompt differs from the last one partway through, because the history keeps only his plain words while the time-and-context block goes in front of the newest message. `_history_for` in amika_brain/brain.py already drops the older half at once when the window overflows. Time per token ran 47 to 97 ms in the same run.
 
@@ -125,3 +112,18 @@ Intel run 47074084807 (8d35235b, gemma3:4b, one slot, window 4 turns, 3 rounds e
 Why: Lead asked to change the brain only if the measurement showed a gain and the character eval no loss
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-26 Dropping unchanged now-block sections does not fit plain history
+Finding: with plain history only his newest message carries the now block (the moment, the Bridge's line, what she remembers), so a section dropped as unchanged since the last turn would vanish from the prompt entirely. Seen by reading amika-brain/amika_brain/brain.py and persona.py; not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5233 agent"],"by":["claude-code"]} -->
+
+## F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
+Intel run 47083959856 (bb7ab01d): the moment-block step printed 'not measured: moment block check failed' and the log shows "No such file or directory: '/Users/runner/work/_temp/slots-now.json'". Cause: tools/slot_check.py sent keep_alive as the string "-1" on /api/generate, which Ollama rejects (the agent's reading; the exact Ollama error text is not in the transcript). Fix: keep_alive -1 as a JSON number (cdf329fe). The FakeOllama in tests/conftest.py now refuses the string on /api/generate too; test_slot_check gave 1 failed, 5 passed without the fix and 6 passed with it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5251 tool","984b05f9:L5253 tool","984b05f9:L5256 agent","984b05f9:L5260 tool","984b05f9:L5289 agent"],"by":["claude-code"]} -->
+
+## F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
+Intel run 47093047196 (attempt 1, on cdf329fe): the gemma3:4b pull from registry.ollama.ai was cut off at 851 MB with `read: connection reset by peer`. The runner then reported gemma3:4b as not pulled, and every measure step said not measured. Fix: re-run the failed job of the same run (attempt 2 measured fine). Not a code fault.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5313 tool","984b05f9:L5317 tool"],"by":["claude-code"]} -->

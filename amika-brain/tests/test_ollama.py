@@ -66,7 +66,7 @@ def test_the_request_is_native_chat_with_context_window_and_keep_alive(fake_olla
     system, last = messages[0]["content"], messages[3]["content"]
     assert "Sakurai Mika" in system and '[register_emotion]"one or two short spoken sentences"' in system
     assert messages[2]["content"] == '[casual_smile]"Sam. Got it."'
-    assert last.endswith("\n\nWhat's my name?") and "[Context: Time 3pm]" in last and "It is Monday, 15:00." in last
+    assert last.endswith("\n\nWhat's my name?") and "\nMonday 15:00. Time 3pm.\n" in last
 
 
 def test_what_never_changes_comes_first_so_a_cpu_reads_it_once(fake_ollama):

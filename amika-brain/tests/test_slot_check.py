@@ -84,6 +84,28 @@ def test_history_only_has_plain_and_exact_rounds_through_the_brains_window(fake_
     assert len({t[-1]["content"] for t in talks[::6]}) == 6  # every round begins at a moment of its own (its clock)
 
 
+def test_now_only_counts_her_moment_block_by_part_and_has_each_block_in_turn(fake_ollama, tmp_path):
+    fake_ollama.models.append("gemma3:4b")
+    lean = tmp_path / "lean.md"
+    lean.write_text("[Now]\n{clock_short} {context_lean}\n[He says:]")
+    out = tmp_path / "now.json"
+    assert slot_check.main(["--ollama", fake_ollama.url, "--model", "gemma3:4b", "--now-only", "--now", f"lean={lean}",
+                            "--json", str(out)]) == 0
+    got = json.loads(out.read_text())
+    sections = got["sections"]
+    assert list(sections)[:3] == ["header", "her own day", "clock"] and sections["footer"] >= 1
+    assert sections["Bridge: home"] == len(slot_check.BRIDGE_HOME_PART.split())  # the fake counts words, less its start token
+    assert got["blocks"]["lean"]["tokens"] < got["blocks"]["shipped"]["tokens"]
+    assert "On his Watch; calendar tomorrow 9am" in got["blocks"]["lean"]["text"]
+    rows = got["history"]
+    assert [(r["round"], r["history"]) for r in rows[::6]] == [(1, "shipped"), (1, "lean"), (2, "shipped"), (2, "lean"),
+                                                                (3, "shipped"), (3, "lean")]
+    talks = [c["messages"][-1]["content"] for c in fake_ollama.chats if (c.get("options") or {}).get("num_predict") == 40]
+    assert len(talks) == 36 and "\nWednesday 21:00. On his Watch" in talks[0] and talks[6].startswith("[Now]\nWednesday 21:10. On his Watch")
+    assert not any("Europe/London" in t for t in talks)  # her own block is the lean one too (run 47093047196)
+    assert slot_check.Persona().now_template.startswith("[Known now")  # hers is left as it was
+
+
 LOG = """\
 slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.927 (> 0.100 thold), f_keep = 0.934
 slot   operator(): id  0 | task 378 | new prompt, n_ctx_slot = 4096, n_keep = 4, task.n_tokens = 2389
