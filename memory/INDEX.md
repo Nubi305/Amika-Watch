@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 65 decisions
+- `decisions.md`: 64 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -101,7 +101,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-072 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
   - D-073 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
   - D-074 Her fact-finding (learn call) is asked without her persona again
-  - D-075 Her fact-finding (learn) call is asked without her persona again
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -217,4 +216,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 53 superseded or retired entries
+- `ARCHIVE.md`: 54 superseded or retired entries

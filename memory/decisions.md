@@ -379,28 +379,9 @@ Decision: fix the warm-up test race in amika-brain/tests/test_ollama.py and amik
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
 
 ## D-074 Her fact-finding (learn call) is asked without her persona again
-Decision: OllamaMind.learn_with_persona defaults to False (amika-brain/amika_brain/ollama.py, 9be062d8, merged into the lead). Without her persona, llama-server saves the Talk's slot to its RAM prompt cache and restores it in 5 to 48 ms for the next Talk. tools/slot_check.py still measures both bodies. Rejected: persona-first (D-065). Not explained: a Talk right after a learn call still costs about 1 to 2 s more than one after a plain Talk (one run). Measured on GitHub's Intel runner, not the user's Mac.
-Why: Intel run 47055945729: persona-first made her first word after a learn call 7.4, 10.4 and 13.5 s over 3 rounds (6.6 to 7.6 s without it; 5.5 to 5.7 s after a plain Talk), because the slot was overwritten instead of cached, and it took facts from her persona instead of what the user said.
+Decision: her idle fact-finding (learn) call is asked without her persona: `learn_with_persona` defaults to False in `amika-brain/amika_brain/ollama.py` (commit 9be062d8, merged as 52605792). The extraction is its own user message, JSON only, temperature 0.0. `amika-brain/tools/slot_check.py` still measures both bodies with the switch `learn_with_persona`.
+Rejected: her persona first on the learn call, because it made the next Talk slower and put facts from her persona into the list (for example 'He lives in Larkhaven').
+Why: Intel run 47055945729 (d896acc, one slot): first word after a plain Talk 5.49, 5.71, 5.74 s; after learn with the old body 6.57, 6.64, 7.63 s; after learn with persona first 7.36, 10.37, 13.54 s. Ollama's server logs show that without her persona the Talk's state is saved to the RAM prompt cache and restored in 5 to 48 ms; with persona first the learn call overwrote slot 0 (see F-mac-22).
+Open: a Talk right after a learn call still costs about 1 to 2 s more than one after a plain Talk; the cause is not found (one run). Intel run 47062525164 on 61db26e logs llama-server's read lines to find it. Measured on GitHub's Intel runner, not the user's Mac.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4448 tool","984b05f9:L4481 agent","984b05f9:L4486 agent"],"by":["agent","person"]} -->
-
-## D-075 Her fact-finding (learn) call is asked without her persona again
-Decision: her idle fact-finding (learn) call in amika-brain/amika_brain/ollama.py is asked without her character and examples: the extraction is its own user message, JSON only, temperature 0.0 (commit 9be062d8). The persona-first option stays only as the switch the measuring tool (amika-brain/tools/slot_check.py) compares.
-Why: Intel run 47055945729 (d896acc): first word after a plain Talk 5.49 to 5.74 s; after learn with the old body 6.57 to 7.63 s; after learn with her persona first 7.36 to 13.54 s. The persona-first learn also put wrong facts in the list, for example 'He lives in Larkhaven'.
-Rejected: her persona first on the learn call (D-065 earlier), because it made the next Talk slower.
-Why: Ollama's model server logs show that without her persona, the Talk's state is saved to a RAM cache and restored for the next Talk in 5–48 ms, so the old way never loses the cache and the lead's proposed next fix is not needed.
-Why the persona-first learn was slower: the server reuses the slot in place, which overwrites the conversation, so the next Talk reads it again, and the cost grows each round (7.36 / 10.37 / 13.54 s).
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4448 tool","984b05f9:L4481 agent","984b05f9:L4486 agent"],"by":["claude-code"]} -->
-Decision: fix the warm-up test race in amika-brain/tests/test_ollama.py and amika-brain/tests/conftest.py (check_s 0.5 in the test; FakeOllama clears forgot when a load arrives). amika-brain's code is unchanged.
-Why: the hang measured in 84 of 200 stops came from the test's fake Ollama, and the test waited on the same 5 s check that the hang overran.
-Rejected: not stated.
-Why: the race is that when the test stops the fake Ollama, a request the fake had already accepted can hang until her brain's check gives up after 5 s, while the test also waited 5 s for her to turn not ready, so the two raced. This was reproduced directly: in 84 of 200 stops, with 4 threads checking, a request hung for 5.0 s.
-Why: the OllamaSlow change from 81fe0d3 made the race slightly worse, because a hung check now keeps her ready, and only the next check marks her not ready.
-Why the test no longer flips the forgot flag itself: flipping it from the test's own thread could cause an extra warm-up. The fake clears forgot when her brain's load arrives instead. Another test had the same race and got the same fix.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4210 agent","984b05f9:L4217 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4448 tool","984b05f9:L4481 agent","984b05f9:L4486 agent","984b05f9:L4508 tool","984b05f9:L4511 agent","984b05f9:L4515 tool"],"by":["agent","person","claude-code"]} -->
