@@ -195,10 +195,10 @@ Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home'
 
 ## D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
 Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1) and other values, such as "30m", as duration strings. The load and chat bodies use it.
-Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded.
+Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded and stayed 'waiting' (the slot check could not start). Not measured on a Mac.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3108 agent","984b05f9:L3111 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3108 agent","984b05f9:L3111 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
 
 ## D-044 The first-evening check fails the run when she never becomes ready
 Decision: tools/first_evening.py exits 1 when her brain never reaches ready during the first evening. The test test_she_never_becoming_ready_fails_the_run covers it.
@@ -206,3 +206,10 @@ Why: run 47005251901 passed its first-evening step while her brain stayed "waiti
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+
+## D-045 Streaming UI test waits up to 60 s for the whole reply, with a fresh match each time
+Decision: StreamingUITests waits up to 60 s for the whole reply, asking for a fresh match on each check, and ends as soon as the end shows. On failure it attaches watch-stream-whole and names the text shown instead.
+Why: run 47005188688 failed the 20 s whole-reply wait after 108 s and passed on the next run; the test code's comment records this.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L159 agent","e3d8b360:L164 agent","e3d8b360:L167 tool"],"by":["claude-code"]} -->

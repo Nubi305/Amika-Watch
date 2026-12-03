@@ -20,11 +20,21 @@ Finding: Apple's docs JSON gives XCUIApplication performAccessibilityAudit as wa
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L113 tool","a6386375:L293 tool","a6386375:L294 agent","a6386375:L518 tool"],"by":["claude-code","person"]} -->
 
 ## F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
-The agent's reading of CI run 47008121945: a swipe from mid-screen on Home lands on her face, where hold-to-talk (HoldToTalkArea) takes the touch, so the swipe never scrolls. FirstRunUITests and DesignUITests now scroll Home with `XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)` first, with swipes only as a fallback. Not measured on a device.
+The agent's reading of CI run 47008121945: a swipe from mid-screen on Home lands on her face, where hold-to-talk (HoldToTalkArea) takes the touch, so the swipe never scrolls. FirstRunUITests and DesignUITests now scroll Home with `XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)` first, with swipes only as a fallback. FirstRunUITests also turns the Digital Crown 6 times before its swipes when it looks for the Demo digest's 'Sarah Lee' (uncommitted, claude/v15-watch-ui-green, L205). Not measured on a device.
 
-<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2498 agent","a6386375:L2499 tool","a6386375:L2511 tool","a6386375:L2514 agent","a6386375:L2537 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2498 agent","a6386375:L2499 tool","a6386375:L2511 tool","a6386375:L2514 agent","a6386375:L2537 agent","e3d8b360:L205 agent"],"by":["claude-code"]} -->
 
 ## F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
 Run 47008121945 (af0b2bb0), DesignUITests.testEveryWatchScreen passed. WATCH-FACE on 40 mm: screen (0, 0, 162, 197), face (10, 88.5, 142, 84), inside. On Ultra: screen (0, 0, 211, 257), face (10, 87.5, 191, 84), inside. The agent's commit says her face hit a 72 pt floor on both sizes before the sizing change. The lead's art-proof (run 47004745570, 13a7205) measured on 41 mm her face maxY about 225 pt in a 197 pt window.
 
 <!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2483 agent","a6386375:L2471 tool","a6386375:L2524 agent","a6386375:L2438 agent"],"by":["claude-code"]} -->
+
+## F-apps-03 Streaming UI test: the whole-reply wait can exceed 20 s on the simulator
+Run 47005188688 (191720ca): StreamingUITests.testAStreamedReplyShowsAsItArrives failed with 'the whole reply once its end came' (XCTWaiterResult 2 where 1 was expected) after 108.094 seconds, and passed on the next run. The seeded reply's end comes about 10 s after its first part, so a 20 s wait for the end has little margin. Not fixed in the app.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L87 tool","e3d8b360:L503","e3d8b360:L504","e3d8b360:L505","e3d8b360:L167 tool"],"by":["claude-code"]} -->
+
+## F-ci-08 a swipe up at the end of Watch Home opens Settings
+Finding: on the Watch, a swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom). A UI test that swipes past Home's end can therefore land in Settings and fail to find the Settings row. Seen by reading the code during the run 46986745974 analysis; not reproduced on a device or in CI.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent"],"by":["claude-code"]} -->
