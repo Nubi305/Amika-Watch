@@ -1,0 +1,320 @@
+[
+ {
+  "id": "rc2-u01",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "Do you remember the joke I told you about the penguin?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u02",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "What did I say about my brother's new job?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u03",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "You know that shop I mentioned, the one with the old maps?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u04",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "Remember when we stayed out watching the fireworks?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u05",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "Did I ever tell you about my first car?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u06",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "That film I told you about, what was it called again?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u07",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "Remember what I said my aunt sent me?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u08",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "Have I mentioned the book club to you?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u09",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "Do you remember my score in the quiz?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u10",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "Remember how we laughed at the goat video?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u11",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "What did I tell you about the leak in the bathroom?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-u12",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "You remember the bakery I talked about near the station?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h01",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "My grandma turns ninety next Sunday, we're throwing a party.",
+   "Remember what I said about my nan's birthday?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h02",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Do you remember what my father did?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "Dad finally retired from the railway after forty years.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h03",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "I'm off to Lisbon for four days with the team.",
+   "What did I tell you about my work trip?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h04",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Remember what the doctor told me?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "My GP wants me to cut down on salt.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h05",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "The cat knocked my laptop off the desk and the screen cracked.",
+   "Remember what happened to my computer?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h06",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Did I tell you about the money trouble with my landlord?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "I paid the rent late again, the landlord fined me.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h07",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "I'm learning piano, two lessons a week now.",
+   "Do you remember what instrument I'm learning?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h08",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Remember when my wedding is?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "My partner Jo and I are getting married in June.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h09",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "I crashed my bicycle on the way home, just a scraped knee.",
+   "Remember what happened when I was cycling?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h10",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Do you remember why my daughter is off school?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "My kid Ruby has chickenpox, she's home from school.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h11",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "I'm flying to Dublin on Friday for my cousin's funeral.",
+   "Did I tell you why I'm travelling this week?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc2-h12",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Do you remember how my test went?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "I passed my driving test on the second try!",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ }
+]

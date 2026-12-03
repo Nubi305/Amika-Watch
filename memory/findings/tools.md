@@ -85,3 +85,8 @@ check_all.sh now has an 'evals pytest' step (testkit/evals/tests and test_charac
 Why: The mac-brain merge (343c0f03) shipped the now-settled moment block (D-100), and testkit/evals/tests/test_character.py s
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-tools-24 gh api workflow dispatch: one -f field per input
+Dispatching character.yml with gh api works with one -f field per input: -f ref=claude/v15-trust-care, -f "inputs[set]=tune", -f "inputs[variants]=shipped,trust", -f "inputs[seeds]=1,2", -f "inputs[shards]=6". Passing the input name through a variable and then the value in a separate -f (inputs[$1 then the value) failed with: unexpected override existing field under "inputs". The one-field-per-input form dispatched runs 47174738708 and 47176565424 and the memory-long run 47174724244.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1998 tool","9ccb828d:L2000 agent","9ccb828d:L2001 tool","9ccb828d:L2037 tool","9ccb828d:L2030 tool"],"by":["claude-code"]} -->
