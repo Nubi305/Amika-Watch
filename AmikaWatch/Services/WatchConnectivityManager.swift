@@ -223,6 +223,7 @@ extension WatchConnectivityManager: WCSessionDelegate {
     /// An hourly voice clip from the iPhone (docs/HOURLY.md), or a file of Amika's art pack (ArtPackReceiver). The
     /// file is gone once this returns: keep it now.
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        if WatchPresence.receivedFile(file.fileURL, metadata: file.metadata ?? [:]) { return }  // presence clips
         if let art = ArtPackWire(dictionary: file.metadata ?? [:]) {
             if ArtPackReceiver.received(art, file: file.fileURL) {
                 Task { @MainActor in ArtPackReceiver.changed() }
@@ -250,6 +251,10 @@ extension WatchConnectivityManager: WCSessionDelegate {
         }
         if let wire = ResilienceWire(dictionary: dictionary) {  // resilience: the iPhone's link report
             Task { @MainActor in self.onResilience?(wire) }
+            return
+        }
+        if let presence = PresenceWire(dictionary: dictionary) {  // presence: pace and Delete All of the clips
+            Task { @MainActor in WatchPresence.shared.received(presence) }
             return
         }
         if case .delete? = ArtPackWire(dictionary: dictionary) {  // Delete All on the iPhone (docs/ALIVE.md)

@@ -44,6 +44,15 @@ amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` report
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"by":["claude-code"]} -->
 
+## F-build-06 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
+`swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L596 tool","fc17cccc:L601 agent","fc17cccc:L605 tool"],"by":["claude-code"]} -->
+
+## F-build-07 A new RAM store changes the /debug contract fixture
+Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L559 agent","fc17cccc:L563 tool","fc17cccc:L569 agent"],"by":["claude-code"]} -->
 ## F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
 Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: command not found`. Worked: `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck; then `shellcheck setup-mac.sh` ran clean.
 

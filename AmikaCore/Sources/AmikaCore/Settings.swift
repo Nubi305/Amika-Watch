@@ -87,7 +87,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<ListeningDefaultDevice> public var listeningDevice = ListeningDevice.watch
     /// v1.5 #6/#26: how the Watch Talk control behaves. Hold-to-Talk is the default. Old saved settings decode as it.
     /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
-    public static let watchOnlyKeys: Set<String> = Set(["talk_mode", "crisis_country"]).union(voiceRouteKeys)
+    public static let watchOnlyKeys: Set<String> = Set(["talk_mode", "crisis_country", "presence_enabled"]).union(voiceRouteKeys)
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
     /// Crisis care (D-31, Crisis.swift): the crisis card beside her reply, on by default. Old saved settings decode as on.
     @ListeningSetting<CrisisCardOnByDefault> public var crisisCard = true
@@ -115,6 +115,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<ListeningOffByDefault> public var calendarContext = false
     @ListeningSetting<ListeningOffByDefault> public var weatherContext = false
     @ListeningSetting<ListeningOffByDefault> public var homeContext = false
+    /// Presence (Presence.swift): a short "Mm." or a breath while she thinks. On by default; old saved settings decode as on.
+    @DefaultOn public var presence = true
 
     public init() {}
 
@@ -134,7 +136,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "companion_mode": companionMode, "companion_battery_floor": companionBatteryFloor,
             "smart_alarm_chain": smartAlarmChain, "phone_voice": phoneVoice,
             "calendar_context_enabled": calendarContext, "weather_enabled": weatherContext,
-            "home_context_enabled": homeContext,
+            "home_context_enabled": homeContext, "presence_enabled": presence,
         ].merging(momentsDictionary()) { current, _ in current }
     }
 
@@ -174,6 +176,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.calendarContext = r.bool("calendar_context_enabled") ?? s.calendarContext
         s.weatherContext = r.bool("weather_enabled") ?? s.weatherContext
         s.homeContext = r.bool("home_context_enabled") ?? s.homeContext
+        s.presence = r.bool("presence_enabled") ?? s.presence
         self = s
     }
 }

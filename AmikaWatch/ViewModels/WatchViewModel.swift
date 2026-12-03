@@ -172,6 +172,7 @@ final class WatchViewModel {
         tailToken = nil
         pausedSpeech = nil
         player.stop()
+        WatchPresence.shared.stopped()  // presence: the clip stops, and the next turn gets none
         LipSyncClock.shared.stop()
         if !talkId.isEmpty { connectivity.send(.talkInterrupted(id: talkId, timestamp: now), onError: AmikaLog.sendFailed("talk_interrupted")) }
         petPreviousTalk = .none  // Amika Pet: a turn the user stopped ends with no mood
@@ -196,6 +197,7 @@ final class WatchViewModel {
         do {
             try VoicePlayer.activateSession()
             try recorder.start()
+            WatchPresence.shared.listeningStarted()  // presence: how long he speaks
             // The iPhone's 5 s "no chunk" clock starts here, so a turn whose chunks are all lost times out (spec 22.3).
             connectivity.send(.talkStart(id: talkId, sessionId: sessionId, timestamp: now), onError: AmikaLog.sendFailed("talk_start"))
         } catch {
@@ -228,6 +230,7 @@ final class WatchViewModel {
         sendChunk(rest, isFinal: true)
         lab.talkRecordEnded(talkId)
         event(.recordingEnded(hadAudio: hadAudio))
+        if case .thinking = talk.state { acknowledgeSpoken() }  // presence: "Mm." within half a second
     }
 
     /// Sent with every chunk of a turn: whether the Watch is on its charger now, so the iPhone knows who says the
@@ -281,6 +284,7 @@ final class WatchViewModel {
         let rest = recorder.stop()
         sendChunk(rest, isFinal: true)
         lab.talkRecordEnded(talkId)
+        acknowledgeSpoken()  // presence
     }
 
     /// Acts on what ReplyVoiceQueue decided: plays what is ready, ends the reply when a lost end was skipped, and asks
@@ -290,6 +294,7 @@ final class WatchViewModel {
         let ready = replyVoice.playable(step.play)
         replay.add(audio: ready, isLast: step.finished)  // kept in memory for Replay (watch-screens)
         if !ready.isEmpty {
+            if step.isFirstVoice { WatchPresence.shared.herVoiceArrived() }  // presence: the clip fades (< 150 ms)
             if step.isFirstVoice { LipSyncClock.shared.start(replyMouth) }  // her voice starts now; nil: the mouth flaps
             player.enqueue(ready, isLast: step.finished)
             lab.talkPlaybackStarted(talkId)
@@ -347,6 +352,7 @@ final class WatchViewModel {
     func lookNow(camera: CameraSide = .back) {
         if queueLookIfTalking(camera) { return }  // v1.5, spec 23.5: a Look waits for the Talk turn
         guard settings.manualLook else { look = .failed("Look is off in Settings"); return }
+        WatchPresence.shared.becameLook()  // presence: no clip over a Look
         lookId = UUID().uuidString
         lookStartedAt = Date().timeIntervalSince1970
         lastLookCamera = camera  // watch-screens: Retry asks the same camera again
@@ -475,6 +481,7 @@ final class WatchViewModel {
                 notifyReplyIfInBackground(replyText)  // spec 22.5: haptic + notification
                 event(.reply(text: replyText, hasAudio: voice.hasAudio, fallback: replyFallback))
                 if !voice.hasAudio && replyVoice.speaks {
+                    WatchPresence.shared.herVoiceArrived()  // presence
                     player.speak(replyText, speed: settings.voiceSpeed)
                     lab.talkPlaybackStarted(talkId)
                 }
@@ -625,6 +632,7 @@ final class WatchViewModel {
         ApprovalsWatchModel.shared.wipe()  // the approval cards on screen and their queue
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
         ArtPackReceiver.deleteAll()  // her art from the PC (DeleteAll.Store.artPack); then tells the iPhone it keeps none
+        WatchPresence.shared.wipe()  // her acknowledgment clips (DeleteAll.Store.presenceClips)
         IdeaStore.shared.wipe()
         Task { await HourlyScheduler.shared.wipe() }
         wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go
@@ -1051,6 +1059,7 @@ extension WatchViewModel {
         guard !uiTestMode else { return }
         player.reset()
         try? VoicePlayer.activateSession()  // her answer is heard
+        WatchPresence.shared.typedSent(text, settings: settings)  // presence: "Mm." / "Hmm." while she thinks
         let request = TextRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
         connectivity.send(.textRequest(request)) { [weak self] _ in
             Task { @MainActor in

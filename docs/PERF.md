@@ -492,3 +492,19 @@ How to read it:
 - **A compressed upload would need decoding on the Bridge first.** As far as I know, `soundfile` does not decode AAC; I did not check that here.
 - **Decided:** D-47 (16 kHz PCM16 upload, replies stay 24 kHz, no compression for now). The lab's uplink now defaults to it; the 24 kHz numbers above came from the explicit 48,000 B/s parameters.
 - **AAC encoding on watchOS is not verified.** AVAudioConverter is listed for watchOS 2.0+, but I found no Apple source saying it can *encode* AAC on watchOS 26. That needs a device test.
+
+## Presence: end of his message to her first sound (docs/PRESENCE.md)
+
+**Simulated on the build container, not measured on devices.** `AmikaSim --presence` (lan profile, policy current,
+seed 1, 5 runs each of 1, 3 and 10 s utterances) against `tools/sim_bridge.py --delays` with Intel-like assumed
+delays: `{"brain_first_sentence_ms": 7000, "brain_next_sentence_ms": 1500}` (the rest default). "With" is the
+Watch's own decision (AmikaCore `Presence.choose`) plus opening the clip file, timed on this Linux machine; the
+time a Watch speaker takes to sound after `AVAudioPlayer.play()` is **not modelled** and not measured.
+
+| Endpoint | without presence, p50 / p95 / max ms | with presence, p50 / p95 / max ms |
+|---|---|---|
+| `/sim/audio-stream` (her first sentence) | 8,119 / 8,428 / 8,441 | 0.004 / 0.007 / 0.908 |
+| `/audio` (whole reply) | 12,108 / 12,509 / 12,528 | 0.006 / 0.011 / 3.442 |
+
+The clip does not make her answer sooner: her first words still come after the same 8 s. It fills the silence.
+Real clips in her voice, the speaker's start latency and how it feels are for the device day.

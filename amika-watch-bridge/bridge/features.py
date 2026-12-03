@@ -90,4 +90,5 @@ FEATURES.append("bridge.day_context")  # calendar, weather, home in her context 
 # Our Story (docs/STORY.md): the nightly journal, then its optional postcard (COMFYUI_URL, off by default).
 FEATURES.append("bridge.journal")
 FEATURES.append("bridge.postcard")
+FEATURES.append("bridge.presence")  # GET /presence/clips, /presence/clip/{id}: her acknowledgments (docs/PRESENCE.md)
 FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features
