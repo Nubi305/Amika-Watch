@@ -319,7 +319,8 @@ widened rule, from their logged replies.
 
 - First person did not help: same counts, and the same leaks (h03 "Kyoto? Seriously?" / "Japan? Seriously?", h06
   "You went to Kyoto/Japan?"). With trust-mine (second person, "your own story", run 47145244313) that is two wordings
-  of how clearly it is hers that change nothing. story-mine is not shipped.
+  of how clearly it is hers that change nothing. story-mine is not shipped. On tune (47210666764) it was within noise
+  of shipped: 0.678 / 0.700 against 0.689 / 0.686.
 - Some leaks need no word of her story ("They're quiet. Very polite." for his parents; "dark wood" for the house he
   grew up in), so the rule undercounts.
 
