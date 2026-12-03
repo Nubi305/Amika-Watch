@@ -367,7 +367,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 1 finding
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/tools.md`: 16 findings
-  - F-tools-01 A foreground sleep chained with a command is blocked
+  - F-tools-01 A foreground sleep chained with a command is blocked (unsure)
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
