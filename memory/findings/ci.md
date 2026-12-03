@@ -50,3 +50,8 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the 
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## F-ci-12 Push runs skip the macOS jobs; dispatch the workflow to run them
+On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad and wc-pair jobs are skipped; push run 47025592574 on 012d736 ran only install-lint, changes, bridge and latency (all green). To run the macOS jobs on a branch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-presence-c (run 47027933453 started on 2167990).
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->

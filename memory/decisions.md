@@ -130,7 +130,7 @@ bridge/journal.py grounded(): a kept sentence is only (1) count facts restated: 
 ## D-028 amika-brain is route B as a program in amika-brain/ (claude/v15-mac-brain)
 Decision: amika-brain/ on branch claude/v15-mac-brain runs `python -m amika_brain`: OpenAmika's brain (:5202), speech gateway (:53000) and voice (:8002, or Kokoro) on 127.0.0.1 for the Bridge's live client, with a free local Ollama mind, a committed English persona distilled from OpenAmika's MIT texts (amika-brain/NOTICE), SQLite memory in Application Support, and Delete All that wipes it. Why: the user has a Mac laptop and no PC (F-setup-01), and OpenAmika's own persona route uses OpenRouter, which is paid (R-001). Rejected: generating the persona at install; SenseVoice; vision in the brain; OpenRouter. Not measured on a Mac.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L126 agent","e544daad:L257 agent","e544daad:L457 agent","e544daad:L464 agent","e544daad:L497 tool","e544daad:L516 tool","e544daad:L523 tool","e544daad:L576 tool"],"by":["claude-code","person"]} -->
 
 ## D-029 Intel Mac: amika-brain runs without PyTorch, Kokoro through ONNX Runtime
 Decision: on an Intel Mac amika-brain installs requirements-voice-intel.txt (no PyTorch): faster-whisper ears, and Kokoro-82M (af_heart) through ONNX Runtime `onnxruntime==1.23.2`. Why: PyTorch's last macOS x86_64 wheel is 2.2.2 (PyPI, checked 2026-12-02), and the kokoro package needs torch; onnxruntime 1.23.2 has a macOS 13+ build. Rejected: requirements-voice.txt (torch 2.15.0 has no Intel-Mac build). Tested on the Linux build machine (F-voice-04): Kokoro ran on ONNX Runtime 1.23.2 with no PyTorch installed, and whisper heard its speech back correctly. Her own GPT-SoVITS voice through ONNX was not tried.
@@ -206,14 +206,21 @@ Why: run 47005251901 passed its first-evening step while her brain stayed "waiti
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+
 ## D-027 Grouped art: body/head/hair groups added to amika-alive/1, base kept
 art/MANIFEST.md "Groups" (branch claude/v15-motion): optional `groups` list (body, back_hair, head, front_hair; follow 0/0.7/1/1.15) and `head` {pivot, jaw}. `base` and patches stay, so an older runtime draws a grouped pack flat; the cost is about 2x bytes (synthetic watch-40: 86 KB to 186 KB; four groups 206 KB, over the 200 KB budget; not measured on real art). Made by `python art/alive.py group <set>... --face x,y,w,h --portrait F [--head-mask F] [--front-hair-mask F] [--back-hair-mask F] [--pivot x,y] [--quantize-watch]`. A manifest whose groups fail checks is drawn flat, never as the drawn face. Rejected for now: a schema /2 without base (would halve bytes but break old runtimes).
 Why: The user: 'she stays in the same position'; head movement needs a separate head layer, and old runtimes must still play
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["agent"]} -->
 
-## D-042 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
+## D-045 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
 head.max_turn_deg in (0, 8], absent = 1.8, written by art/alive.py group (--max-turn-deg). HeadMotion.turnLimit scales the whole turn (listening tilt, sway, speech, nod) by limit/8 and clamps it, so it keeps its character; the shifts (x 3%, y 2.5%, nod dip) are not scaled, or the nod would be under a pixel on a Watch. The drawn face keeps 8. AliveSpritePlayer sets the limit from AliveManifest.headTurnLimit. Rejected: scaling the shifts too. Also: long hair below the head cut goes into hair_band_1..6 groups (follow 0.8/0.6/0.4/0.2 for four), cut from --hair-mask; base is kept because an app from before groups requires it (it would show the drawn face).
 Why: The lead: cap the head's turn at 1.8 degrees on all targets, as a manifest value; long hair showed a smear when the head
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-046 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
+Decision: when his message ends, the device that will speak her reply plays one short acknowledgment in her voice ("Mm.", "Hmm.", "Okay.", "Let me think.", or a breath) and her face nods. AmikaCore Presence.choose decides; a clip is never an answer. No clip on a crisis, in quiet hours, Haptics Only, on the other device, on a stop, on a Look, on the first turn with a Bridge, when Always Listening is on the other device, or when she has been fast. The Bridge serves the clips (GET /presence/clips, GET /presence/clip/{id}); source order is the PRESENCE_DIR file, then premade_lines, then TTS. The Settings switch (presence_enabled) is on by default.
+Why: on an Intel Mac her first words take about 8 s (runner numbers, not the user's Mac); eight silent seconds do not feel like someone is there.
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"],"by":["claude-code"]} -->
