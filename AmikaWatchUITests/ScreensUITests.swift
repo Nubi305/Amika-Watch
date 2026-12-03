@@ -15,10 +15,17 @@ final class ScreensUITests: XCTestCase {
         }
     }
 
-    /// Scrolls down until the element can be tapped.
+    /// Scrolls down until the element can be tapped. Short drags from below the middle: a fast full-screen
+    /// swipe at the end of Home is "swipe up = Settings" (spec 19.2), which would leave Home.
     private func reach(_ element: XCUIElement, in app: XCUIApplication, _ what: String) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "missing \(what)")
-        for _ in 0..<8 where !element.isHittable { app.swipeUp() }
+        // Each drag is 15% of the screen height: 30 pt on 40 mm, 38 pt on Ultra, under the 40 pt a swipe needs
+        // (SwipeDirection.minimumDistance).
+        for _ in 0..<16 where !element.isHittable {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
         XCTAssertTrue(element.isHittable, "\(what) cannot be tapped")
     }
 

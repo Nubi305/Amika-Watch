@@ -29,7 +29,11 @@ struct HoldToTalkArea<Content: View>: View {
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
-        .gesture(holdGesture, including: mode == .holdToTalk ? .all : .none)
+        // Simultaneous, so a swipe that starts on her still scrolls Home: with `.gesture` the zero-distance drag took
+        // the touch from the ScrollView, and at 120 pt (spec 4.1) she fills the middle of a 40 mm screen, so Home
+        // could not be scrolled by finger (CI run 46986745974: home-top and home-bottom identical). HoldTouch
+        // already turns a finger that moves past its slop into pressCancelled, so a scroll never talks.
+        .simultaneousGesture(holdGesture, including: mode == .holdToTalk ? .all : .none)
         .onChange(of: touching) { _, down in
             if !down { endTouch() }
         }
