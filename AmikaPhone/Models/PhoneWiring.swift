@@ -164,6 +164,7 @@ final class PhoneWiring {
 
     /// The user confirmed in the dialog, so `confirmed` is their own Yes (spec 20.1).
     func sendReply(_ item: DigestItem, text: String) async -> ReplyOutcome {
+        if let demo = ReplyOutcome.demo(item) { return demo }  // a made-up thread: nothing to send (Demo Mode)
         guard let model else { return .of(BridgeError.unreachable("")) }
         do {
             let response = try await model.client().reply(ReplyRequest(threadId: item.id, source: item.source, text: text, confirmed: true))
@@ -355,10 +356,10 @@ final class PhoneWiring {
 
 extension ChatLine {
     init(cached: CachedChatLine) {
-        self.init(fromAmika: cached.fromAmika, text: cached.text, at: cached.at, mode: cached.lite ? .lite : .full)
+        self.init(fromAmika: cached.fromAmika, text: cached.text, at: cached.at, mode: cached.mode)
     }
 
     var cached: CachedChatLine {
-        CachedChatLine(fromAmika: fromAmika, text: text, at: at, lite: mode == .lite)
+        CachedChatLine(fromAmika: fromAmika, text: text, at: at, lite: mode == .lite, phone: mode == .phone ? true : nil)
     }
 }

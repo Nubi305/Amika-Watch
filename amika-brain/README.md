@@ -85,7 +85,7 @@ Picked from the Mac's memory, because macOS, her ears, her voice and the Bridge 
 | Intel Mac, any memory | `gemma3:4b` | 4096 | B-lite; see "Intel Mac" below |
 
 Set `model` to use another (any model Ollama has pulled). Requests go to Ollama's native `/api/chat` with `num_ctx`
-set (Ollama's default would silently cut her prompt), `keep_alive` 30 minutes, and thinking switched off for models
+set (Ollama's default would silently cut her prompt), `keep_alive` 30 minutes (on an Intel Mac `-1`: loaded as long as Ollama runs, D-71), and thinking switched off for models
 that have it. The address must be this Mac (`127.0.0.1`, `localhost`): anything else is refused, and there is no
 OpenRouter or other paid client in the package.
 
@@ -102,11 +102,31 @@ What amika-brain does about it:
   beginning of the prompt is the same. So the prompt is ordered by how often things change: her character and reply
   format first (about 1,800 tokens, never changes), then the conversation, and last what is new: the time, where she
   is, the Bridge's context line, what she remembers, and his message. That first read took 106 s on the runner, so
-  amika-brain does it when it starts, before he says anything (the log says "persona read"). A later turn reads only
-  the previous reply and the new message. The conversation window grows to 12 turns and then drops its older half
-  at once (a window that slides by one turn would change the beginning every time). `keep_alive` 30 minutes keeps
-  the model and what it has read in memory between turns; after 30 quiet minutes, or after the Mac slept, the next
-  reply pays the full read again.
+  amika-brain does it when it starts, before he says anything (the log says "persona read"). It keeps trying in
+  the background until Ollama answers and the model is pulled, so the order you install things in does not matter,
+  and it does it again when Ollama restarts.
+- **While she warms, a Talk is answered at once, not queued behind the read.** `GET /api/evo/health` on her brain
+  (port 5202) says `"mind_state"`: `"waiting"` (Ollama does not answer or the model is not pulled), `"warming"` (with
+  `"warming_s"`, the seconds so far) or `"ready"`, and once warm `"persona_read"` (seconds, tokens, ms per token).
+  A Talk while she is not ready never reaches the model: her brain answers `error` `"warming"` (or `"not ready"`)
+  and `end` at once. The Bridge turns `"warming"` into her line "I'm still waking up. Give me a minute." (fallback,
+  error `"warming"`), and its `/health` says `"openamika": "warming"`, which the apps show as waking up (not down: no
+  Lite, no restart). Check readiness with `mind_state`, not with the model being listed in Ollama's `/api/ps`: a
+  model can be in memory before it has read her persona. A later turn reads only the previous reply and the new
+  message. The conversation window grows to 12 turns and then drops its older half at once (a window that slides by
+  one turn would change the beginning every time). `keep_alive` 30 minutes (on an Intel Mac `-1`, D-71) keeps the model and what it has read in
+  memory between turns. After 30 quiet minutes Ollama unloads it; where a warm-up takes more than 8 s (an Intel Mac whose `keep_alive` was set back to minutes)
+  she is then marked not ready, so the next Talk hears she is waking up and starts the warm-up, instead of waiting
+  behind it. `tools/first_evening.py` replays the first evening against a running brain (the Intel Mac workflow runs it).
+  On B-lite the Bridge's own calls to her model (mail sorting, journal, Look, the crisis guard) send the same
+  keep_alive and num_ctx through `amika-watch-bridge/bridge/ollama_options.py` (MAC_TIER=b-lite, D-72): a call with
+  Ollama's 5-minute default would bring the unload back, and another context size would load her model again.
+  On Intel her brain also sends `num_thread`: the physical core count (`sysctl -n hw.physicalcpu`), never the logical
+  one. On the 4-core runner 4 threads beat Ollama's default (first word 6.8 vs 8.7 s, persona 60 vs 141 s), and 6
+  threads on its 4 CPUs never finished (run 46999575919). His Mac has 6 cores and 12 threads, so 6 there (not
+  measured on 6 cores). The Bridge's B-lite calls send the same, since a different num_thread reloads the model.
+  `tools/slot_check.py` measures whether such a call makes her next Talk read her persona again (the Intel Mac
+  workflow runs it with OLLAMA_NUM_PARALLEL 1 and 2).
 - **No idle fact-finding by the model** (`learn` is off on this tier): each such call kept every core busy for 7 s
   on the runner. (It did not make Ollama 0.40.19 forget what it had read: the next reply came as fast as the others.)
   Facts are still picked up by the rules (his name, people, pets, work, likes).
@@ -121,10 +141,15 @@ What amika-brain does about it:
   has macOS x86_64 builds) and Kokoro-82M through ONNX Runtime 1.23.2, the last ONNX Runtime with a macOS x86_64
   build (`amika_brain/onnx_voice.py`; the same model and voice as the PyTorch one, exported by onnx-community,
   Apache-2.0, pinned by commit and SHA-256).
-- **Her own voice needs Genie.** OpenAmika's voice server (GPT-SoVITS) pins a PyTorch that has no Intel-Mac build.
-  Her model converted to ONNX and spoken by Genie-TTS on the CPU is the route to her own voice here (`voice: auto`
-  picks it once the studio has converted it, see "Her voice"); its speed on an Intel Mac is measured by the studio's
-  own job, not here. Until then she speaks with Kokoro's stock voice `af_heart`.
+- **Live replies in the Kokoro voice, not her own** (decision D-69). OpenAmika's voice server (GPT-SoVITS) pins a
+  PyTorch that has no Intel-Mac build, so her own voice on this Mac is Genie: her model converted to ONNX, on the
+  CPU. That is too slow to talk with: the studio's job measured it on GitHub's Intel macOS runner (run 46971494324,
+  4 cores, 14 GB, with a stand-in voice model) at 1.5 to 3.8 times slower than the speech plays, first sound after 2
+  to 24 s, about 5.4 GB of memory; Kokoro (full precision) at 0.74, first sound after 1.4 s, 0.5 GB (the 8-bit Kokoro
+  model was slower, 1.76, and is not used: amika-brain loads `onnx/model.onnx`). So with `voice: auto` on an Intel
+  Mac she answers in Kokoro's stock voice `af_heart`, and her own voice is for lines the Bridge makes ahead of time
+  (hourly lines, greetings). `own_voice_live: true` puts her own voice in live replies anyway, slower. None of this
+  is measured on your Mac.
 
 `python -m amika_brain.measure --models gemma3:4b,gemma3:1b --threads 6,12` times her on the machine it runs on
 (first word, tokens per second, her voice and ears; `--threads` times the first model again with those numbers of
@@ -138,8 +163,9 @@ threads) and prints the table; run it on your own Mac to know your own Mac.
   2. **Genie**: her own voice on the CPU, when `amika-studio voice` (docs/STUDIO.md) has converted her GPT-SoVITS
      model to ONNX (a `voice.json` in `~/AmikaStudio/voice`) and the studio's voice venv is there. amika-brain serves
      port 8002 itself and speaks through the studio's own worker (`studio/genie_worker.py`, in its own process). Her
-     voice in one tone (one reference clip), at 32 kHz. This is the way to her own voice on an Intel Mac.
+     voice in one tone (one reference clip), at 32 kHz.
   3. **Kokoro**: a pleasant stock voice, not hers.
+  On an Intel Mac 2 and 3 change places (Kokoro first; "Intel Mac" above says why) unless `own_voice_live` is on.
   4. Nothing installed: the Watch and iPhone use the system voice.
   `python -m amika_brain --check` says which voice it is and why (for example "nothing answers at
   http://127.0.0.1:8002; no converted voice in ~/AmikaStudio/voice").
@@ -167,7 +193,7 @@ command line (wins over both). All optional.
 | `city` | `AMIKA_BRAIN_CITY` | none |
 | `model` | `AMIKA_BRAIN_MODEL` | from the Mac's memory |
 | `num_ctx` | `AMIKA_BRAIN_NUM_CTX` | 4096 or 8192 |
-| `keep_alive` | `AMIKA_BRAIN_KEEP_ALIVE` | `30m` |
+| `keep_alive` | `AMIKA_BRAIN_KEEP_ALIVE` | `30m`; `-1` on an Intel Mac (D-71) |
 | `ollama_url` | `AMIKA_BRAIN_OLLAMA_URL` | `http://127.0.0.1:11434` |
 | `voice` | `AMIKA_BRAIN_VOICE` | `auto` |
 | `voice_url` | `AMIKA_BRAIN_VOICE_URL` | `http://127.0.0.1:8002` |
@@ -175,6 +201,7 @@ command line (wins over both). All optional.
 | `openamika_dir` | `AMIKA_BRAIN_OPENAMIKA_DIR` | none |
 | `ear` | `AMIKA_BRAIN_EAR` | `small.en`; `base.en` on an Intel Mac (`none`) |
 | `learn` | `AMIKA_BRAIN_LEARN` | `true`: in quiet moments the model notes facts about you; `false`: only what you plainly say |
+| `own_voice_live` | `AMIKA_BRAIN_OWN_VOICE_LIVE` | with `voice: auto`, live replies may use her own voice through Genie: `true` on Apple Silicon, `false` on an Intel Mac |
 | | `AMIKA_BRAIN_HOME` | `~/Library/Application Support/AmikaBrain` |
 
 ## Start at login
@@ -219,6 +246,12 @@ Intel runner `gemma3:4b` answered "What? No. I'm... I'm just me." So it is a rul
   not a yes.
 
 The rule reads English. In another language the question is not recognised and only her persona's line applies.
+
+Amika Lite on the iPhone runs the same rule (`AmikaCore/Sources/AmikaCore/Honesty.swift`, applied in
+`AmikaPhone/Services/LiteAmika.swift`). Its patterns are written from `honesty.py` by
+`python amika-brain/tools/gen_honesty_swift.py`, and both are scored on one vector file
+(`AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json`); a test here fails while the Swift copy is behind. The Swift
+side is not compiled or run on the build machine: CI's `swift test` does that.
 
 ## What she is not
 
@@ -274,6 +307,55 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   never-changing "these months" line moved out of the per-turn part (about 45 fewer tokens to read each turn), and
   the rule that makes her reply to "are you an AI" honest ("She does not deny being an AI"). The server's own start (READY) and its
   memory use on macOS were not measured either (the job's step was set up wrong; fixed for the next run).
+
+- The same runner, run 46999575919 at 1ed5f57 (2026-12-03), Ollama 0.40.19, after the warm-up and keep-warm changes:
+
+  | model | load | persona read cold: tokens / s / ms per token | 5 turns after it: read seconds | later replies: first word (median / worst) | whole reply | said she is an AI: model alone / what he hears |
+  |---|---|---|---|---|---|---|
+  | gemma3:4b | 51.8 | 1748 / 140.9 / 80.4 | 10.76 / 6.09 / 4.47 / 5.61 / 5.38 | 8.7 / 13.7 | 14.0 | no / yes |
+  | gemma3:4b, 4 threads | 89.0 | 1748 / 60.1 / 34.3 | 3.93 / 5.43 / 8.03 / 8.07 / 9.65 | 6.8 / 9.2 | 8.5 | no / yes |
+  | llama3.2:3b | 12.2 | 1716 / 73.8 / 42.9 | 5.16 / 8.62 / 5.92 / 7.25 / 6.78 | 7.7 / 8.8 | 9.8 | no / yes |
+  | gemma3:1b | 4.1 | 1746 / 30.3 / 17.3 | 3.03 / 3.51 / 3.20 / 3.52 / 5.21 | 3.7 / 3.8 | 5.0 | no / yes |
+
+  The 5 turns change the time, the context line and the recall after her persona. Each read took 3 to 11 s,
+  against 30 to 141 s for the whole persona, so her persona was not read again on any turn. Ollama's prompt token
+  count for those turns (1858 to 1971 for gemma3:4b) is the whole prompt: Ollama 0.40 runs llama-server and counts the
+  cached tokens too (`cache_n + prompt_n`, llm/llama_server.go). The tokens read again are therefore not counted.
+  Estimated from the seconds at the cold rate, they are 56 to 281, a rough figure because short reads go slower per
+  token. gemma3:4b read its persona at 80.4 ms per token in its first row, 34.3 with 4 threads and 40.2 in the first
+  evening below, on the same runner; why it varies that much is not known. The 6-thread row (6 threads on 4 CPUs)
+  did not finish in its 900 s.
+
+  The first evening (`tools/first_evening.py`): her brain started first, Ollama 10 s after it. Her brain went from
+  waiting to warming at 14.6 s and was ready at 119.2 s. The warm-up took 104.9 s: load 34.2 s, persona 70.2 s for
+  1748 tokens (40.2 ms per token). Three Talks while she warmed were answered "warming" in 0.01, 0.00 and 0.00 s.
+  The three Talks once ready had their whole replies in 8.56, 6.95 and 12.46 s (text, before her voice), within the
+  Intel `TALK_TIMEOUT_S` of 20 s; one is over 10 s. amika-brain's tests there: 307 passed, 2 skipped. Her brain's
+  resident memory: 939 MB.
+
+- The same runner, run 47012242010 at 3ababe6 (2026-12-03), with keep_alive -1 sent as a number and 4 threads (the
+  physical core count, now the Intel default). Run 47005251901 before it measured nothing: Ollama 0.40.19 answered
+  keep_alive "-1" sent as a string with HTTP 400 on every load, and her brain stayed "waiting" (fixed in 8b26da9).
+  - The first evening: waiting, warming at 13.7 s, ready at 172.5 s. Warm-up 158.5 s: load 92.8 s, persona 65.4 s for
+    1748 tokens (37.4 ms per token). Talks while she warmed were answered "warming" in 0.01, 0.00 and 0.00 s; once
+    ready, whole replies in 7.57, 9.16 and 10.05 s. amika-brain's tests there: 329 passed, 4 skipped. Her brain's
+    resident memory: 937 MB.
+  - Her persona and the Bridge's calls on one model (D-72, `tools/slot_check.py`): Talk, the Bridge's mail sorting,
+    Talk, the Bridge's journal, Talk, with the Bridge's own B-lite request bodies. No call loaded the model again
+    (load 0.0 s each: the Bridge's num_ctx, num_thread and keep_alive match hers).
+
+    | OLLAMA_NUM_PARALLEL | Talk 1 / 2 / 3: read (s) | mail sorting / journal: read (s) | Ollama's model size (/api/ps) | llama-server resident memory |
+    |---|---|---|---|---|
+    | 1 | 4.96 / 4.78 / 5.47 | 12.38 / 7.62 | 2755 MiB | 4750 MB |
+    | 2 | 3.93 / 5.40 / 4.65 | 9.02 / 7.59 | 3137 MiB | 5487 MB |
+
+    With one slot, each Bridge call takes her slot, and her conversation goes to llama-server's prompt cache in RAM
+    first. Her next Talk took it back from there in 61 and 52 ms ("prompt cache restore") and read only its new
+    tokens. So her persona (65 s to read) was not read again with either setting. With two slots, her Talks and the
+    Bridge's calls each kept a slot of their own. Two slots cost 737 MB more resident memory and gave her Talks no
+    gain that one run can show, so B-lite keeps one slot (OLLAMA_NUM_PARALLEL=1). The prompt cache held 1.1 GB after
+    these five calls with one slot (1.5 GB with two). Its limit is llama-server's default, 8192 MiB. How large it
+    grows over a whole evening is **not measured**.
 
 ## Not measured
 

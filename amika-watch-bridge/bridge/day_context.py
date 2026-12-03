@@ -10,7 +10,7 @@ Each part has its own switch in /settings (calendar_context_enabled, weather_ena
 default. Turning one off forgets what it held at once. Delete All clears all of it. Nothing here is written to
 bridge.db or the log (values never; event names and status codes only).
 
-Her context line (a `context_line_hooks` entry read by /talk and /audio) gets the parts that are on, from what is
+Her context line (a `context_line_hooks` entry read by /talk, /audio and the streamed doors) gets the parts that are on, from what is
 already held: no network call is made inside a turn. `ctx.state["day_context"].brief(now)` gives the morning brief
 (bridge/moments.py, the heart piece) the same parts plus plain one-liners for the screen.
 """

@@ -74,20 +74,24 @@ def load_kokoro():
     return OnnxVoice()
 
 
-def choose_voice(wanted: str, voice_url: str) -> str:
+def choose_voice(wanted: str, voice_url: str, own_voice_live: bool = True) -> str:
     """"openamika", "genie", "kokoro" or "none" for the setting `wanted` (auto | openamika | genie | kokoro | none).
     `auto` takes the best voice there is, in this order (decision D-63): OpenAmika's own voice server if it answers;
-    her own voice through Genie if a converted voice is here; Kokoro; no voice (text, and the device's own voice)."""
+    her own voice through Genie if a converted voice is here; Kokoro; no voice (text, and the device's own voice).
+    `own_voice_live` False (the default on an Intel Mac, decision D-69) puts Kokoro before Genie: on a CPU Genie
+    makes speech slower than it plays, too slow to talk with. `voice: genie` still asks for Genie by name."""
     if wanted in ("openamika", "none"):
         return wanted
     if wanted == "auto" and voice_server_answers(voice_url) is not None:
         return "openamika"
+    if wanted == "auto" and not own_voice_live and kokoro_installed():
+        return "kokoro"
     if wanted in ("auto", "genie") and genie_voice.ready()[0]:
         return "genie"
     return "kokoro" if kokoro_installed() else "none"
 
 
-def why_this_voice(wanted: str, chosen: str, voice_url: str) -> str:
+def why_this_voice(wanted: str, chosen: str, voice_url: str, own_voice_live: bool = True) -> str:
     """One sentence for --check: why `chosen` came out of the setting `wanted`."""
     genie_ok, genie_why = genie_voice.ready()
     if wanted == chosen:
@@ -96,7 +100,10 @@ def why_this_voice(wanted: str, chosen: str, voice_url: str) -> str:
         return f"OpenAmika's voice server answers at {voice_url}"
     server = f"nothing answers at {voice_url}" if wanted == "auto" else f"voice is set to {wanted}"
     if chosen == "genie":
-        return f"{server}; {genie_why}"
+        return f"{server}; {genie_why}" + ("" if own_voice_live or wanted != "auto" else "; Kokoro is not installed")
+    if chosen == "kokoro" and wanted == "auto" and not own_voice_live:
+        return (f"{server}; live replies use Kokoro on this Mac, her own voice (Genie) is too slow to talk with here "
+                f"(own_voice_live is off; her Genie voice: {genie_why})")
     if chosen == "kokoro":
         return f"{server}; her Genie voice: {genie_why}"
     return f"{server}; her Genie voice: {genie_why}; Kokoro is not installed"

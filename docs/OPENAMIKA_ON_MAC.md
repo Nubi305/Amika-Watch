@@ -56,7 +56,7 @@ Ship **B-hybrid** as the default Mac route; document **A** (real OpenAmika) as t
 `amika-brain/` is route B as a program (`amika-brain/README.md` has the setup): `python -m amika_brain` serves
 OpenAmika's brain (:5202), speech gateway (:53000) and, for B-lite, voice (:8002) protocols on 127.0.0.1, so the
 Bridge's `OPENAMIKA_MODE=live` works unchanged. `python -m amika_brain --check` says what is ready on this Mac.
-- Mind: Ollama's native /api/chat on this Mac only (num_ctx set, keep_alive 30m, thinking off), model by memory:
+- Mind: Ollama's native /api/chat on this Mac only (num_ctx set, keep_alive 30m, on an Intel Mac -1 (D-71), thinking off), model by memory:
   8 GB `gemma3:4b`, 16 GB `qwen3:8b`, 24 GB and up `gemma3:12b`; at 32 GB+ `--check` also points to Option A.
   Tags not checked against Ollama's library (not reachable from the build machine).
 - Persona: a 1,200-word English distillation of OpenAmika's persona texts, committed under OpenAmika's MIT licence
@@ -87,18 +87,33 @@ Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details
   but weaker character. Kokoro makes speech in 0.77 of its length; base.en hears a 2.2 s clip in 0.8 s. A spoken turn
   is about 11 s there, over the Bridge's `TALK_TIMEOUT_S` of 10: set it to 20 on an Intel Mac. Full table:
   `amika-brain/README.md`, "Measured".
+- Run 46999575919 on the same runner (2026-12-03). Started after her brain, gemma3:4b was warm in 104.9 s: load
+  34.2 s, persona 70.2 s for 1748 tokens (40.2 ms per token; 34 to 80 ms across that run's rows, why is not known).
+  Talks while she warmed were answered at once ("I'm still waking up"). Once ready, whole replies took 7.0 to 12.5 s.
+  Turns after the warm-up read for 4 to 11 s and did not read her persona again. Table: `amika-brain/README.md`,
+  "Measured".
+- Run 47012242010 on the same runner (2026-12-03), with keep_alive -1 sent as a number and 4 threads: she was ready
+  172.5 s after her brain started, and Talks once ready took 7.6 to 10.1 s. On one model (B-lite), the Bridge's mail
+  sorting and journal calls between her Talks did not make her read her persona again with OLLAMA_NUM_PARALLEL 1:
+  llama-server keeps her conversation in its prompt cache and restores it in about 60 ms. Two slots cost 737 MB more
+  memory for no gain that one run can show, so B-lite uses one. Table: `amika-brain/README.md`, "Measured".
 - Her own voice on an Intel Mac (D-63): Genie, her GPT-SoVITS model as ONNX on the CPU. amika-brain's `voice: auto`
   takes OpenAmika's voice server if it answers, else Genie if the studio has converted her voice
   (`FALLBACK_VOICE_DIR`, the studio's voice venv), else Kokoro, else text; it speaks through the studio's worker.
-  Tested against the studio's fake worker; Genie's speed on x86 is the studio's measurement.
+  Tested against the studio's fake worker.
+- D-69 amends that order on an Intel Mac: live replies take Kokoro before Genie (`own_voice_live` is off there; the
+  studio's run 46971494324 on the Intel runner: Genie 1.5 to 3.8 times slower than speech, Kokoro 0.74). Her own
+  voice stays for lines made ahead of time; `own_voice_live: true` uses it live too.
+- D-65: asked sincerely whether she is an AI she says yes, by rule (`amika_brain/honesty.py`; the same rule in
+  AmikaCore for Lite), whatever the model wrote.
 - The judge: workflow "Intel Mac" on GitHub's `macos-15-intel` runner installs that set, runs amika-brain's tests and
   times the candidate models, her voice and her ears (nightly and by hand, never on a push). It is the nearest
   machine to his there is, and not his.
 
 ## When the laptop sleeps
 Bridge, brain and voice stop; the Watch and iPhone fall back to Lite Amika; hourly clips must be pre-rendered while
-the Mac is awake. After wake, Ollama may have unloaded the model (keep_alive 30 min): the first reply is slow (not
-measured). On the charger: System Settings > Battery > Options > "Prevent automatic sleeping on power adapter when the
+the Mac is awake. After wake, Ollama may have unloaded the model (keep_alive 30 min; on an Intel Mac it stays loaded, D-71): the first reply
+is slow (not measured). On the charger: System Settings > Battery > Options > "Prevent automatic sleeping on power adapter when the
 display is off", or `caffeinate -s`.
 
 ## Verified vs not measured

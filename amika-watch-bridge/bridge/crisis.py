@@ -47,6 +47,7 @@ from pydantic import BaseModel
 from . import backstop
 from .features import AppContext
 from .logging_setup import log_event
+from .ollama_options import OllamaCalls, ollama_body
 from .schemas import Care
 from .storage import StoreSpec
 
@@ -168,13 +169,15 @@ class OllamaGuard:
     """Ollama's /api/generate with `raw` (our prompt, no template of its own) and the first token's log-probabilities."""
     name = "ollama"
 
-    def __init__(self, base_url: str, model: str, transport: httpx.AsyncBaseTransport | None = None, timeout_s: float = 20.0):
-        self.base_url, self.model = base_url.rstrip("/"), model
+    def __init__(self, base_url: str, model: str, transport: httpx.AsyncBaseTransport | None = None, timeout_s: float = 20.0,
+                 calls: OllamaCalls | None = None):
+        self.base_url, self.model, self.calls = base_url.rstrip("/"), model, calls
         self._client = httpx.AsyncClient(base_url=self.base_url, timeout=timeout_s, transport=transport)
 
     async def judge(self, prompt: str) -> float:
-        body = {"model": self.model, "prompt": prompt, "raw": True, "stream": False, "keep_alive": "30m",
-                "options": {"temperature": 0, "num_predict": 3}, "logprobs": True, "top_logprobs": 5}
+        body = ollama_body(self.calls, {"model": self.model, "prompt": prompt, "raw": True, "stream": False,
+                                        "options": {"temperature": 0, "num_predict": 3}, "logprobs": True, "top_logprobs": 5},
+                           keep_alive="30m")
         try:
             r = await self._client.post("/api/generate", json=body)
             if r.status_code == 404:  # Ollama: "model '...' not found"
@@ -288,7 +291,7 @@ def make_guard(settings) -> Optional[Guard]:
     """The guard CRISIS_GUARD names, or None when it is off. Tests replace this function."""
     provider = getattr(settings, "crisis_guard", "off")
     if provider == "ollama":
-        return OllamaGuard(settings.crisis_guard_url, settings.crisis_guard_model)
+        return OllamaGuard(settings.crisis_guard_url, settings.crisis_guard_model, calls=OllamaCalls.from_settings(settings))
     if provider == "llamacpp":
         return LlamaCppGuard(settings.crisis_guard_url)
     if provider == "mock":

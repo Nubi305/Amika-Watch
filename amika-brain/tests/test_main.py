@@ -13,10 +13,13 @@ from pathlib import Path
 import httpx
 import pytest
 
-from amika_brain import config
+from amika_brain import config, hardware
 from amika_brain.__main__ import main
+from amika_brain.ollama import wire_keep_alive
 from amika_brain.voice import choose_voice, openamika_voice_state, voice_server_answers
 from conftest import free_port
+
+THIS_TIER = hardware.tier_for(hardware.memory_gb(), hardware.chip())  # keep_alive: 30m, or -1 on Intel (D-71)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -42,7 +45,7 @@ def test_check_says_she_can_answer(env, capsys):
     assert report["ready"] is True and report["model"] == "qwen3:8b" and report["home"] == str(env)
     items = report["items"]
     assert items["ollama"]["ok"] and "0.99.0-fake" in items["ollama"]["detail"]
-    assert items["model"]["ok"] and "keep_alive 30m" in items["model"]["detail"]
+    assert items["model"]["ok"] and f"keep_alive {THIS_TIER.keep_alive}" in items["model"]["detail"]
     assert items["persona"]["ok"] and items["memory"]["ok"] and "0 turns, 0 facts" in items["memory"]["detail"]
     assert items["ports"]["ok"]
     assert report["bridge_env"]["OPENAMIKA_MODE"] == "live" and report["bridge_env"]["OPENAMIKA_BRAIN_URL"].startswith("http://127.0.0.1:")
@@ -76,7 +79,7 @@ def test_she_listens_on_this_mac_only(env):
 
 def test_settings_come_from_defaults_then_file_then_environment_then_command(home):
     base = {"AMIKA_BRAIN_HOME": str(home)}
-    assert config.load(base).keep_alive == "30m" and config.load(base).voice == "auto" and config.load(base).ear == config.load(base).tier.ear
+    assert config.load(base).keep_alive == THIS_TIER.keep_alive and config.load(base).voice == "auto" and config.load(base).ear == config.load(base).tier.ear
     (home / "config.json").write_text(json.dumps({"model": "from-file", "voice": "kokoro", "user_name": "Sam", "learn": False}))
     assert (config.load(base).model, config.load(base).voice, config.load(base).user_name, config.load(base).learn) == \
         ("from-file", "kokoro", "Sam", False)
@@ -147,11 +150,15 @@ def test_the_server_starts_answers_and_keeps_her_memory_out_of_the_repository(en
         deadline = time.monotonic() + 5
         while not fake_ollama.warms and time.monotonic() < deadline:
             time.sleep(0.05)
-        assert fake_ollama.loads and fake_ollama.loads[0]["keep_alive"] == "30m"  # the model is loaded at start
+        assert fake_ollama.loads and fake_ollama.loads[0]["keep_alive"] == wire_keep_alive(THIS_TIER.keep_alive)  # the model is loaded at start
         # ... and has read her persona before he says anything: the same system message a turn sends, one token asked
         warm = fake_ollama.warms[0]
         assert "Amika" in warm["messages"][0]["content"] and "[THESE MONTHS]" in warm["messages"][0]["content"]
-        assert (warm["options"]["num_predict"], warm["keep_alive"]) == (1, "30m") and warm["options"]["num_ctx"] >= 4096
+        assert (warm["options"]["num_predict"], warm["keep_alive"]) == (1, wire_keep_alive(THIS_TIER.keep_alive)) and warm["options"]["num_ctx"] >= 4096
+        deadline = time.monotonic() + 5
+        while not httpx.get(ready["brain"] + "/api/evo/health").json()["mind_ready"] and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert httpx.get(ready["brain"] + "/api/evo/health").json()["mind_ready"] is True
         assert (env / "memory.sqlite3").is_file() and oct((env / "memory.sqlite3").stat().st_mode & 0o777) == "0o600"
     finally:
         process.terminate()
@@ -229,3 +236,48 @@ def test_check_does_not_take_its_own_kokoro_for_openamikas_voice(env, fake_ollam
     main(["--check", "--json", *ports()])
     report = json.loads(capsys.readouterr().out)
     assert report["voice"] == "openamika" and "her own voice" in report["items"]["voice"]["detail"]
+
+
+def test_on_an_intel_mac_her_model_stays_loaded_while_ollama_runs(home, monkeypatch):
+    """D-71: reading her persona after a load takes about 100 s on a 4-core Intel Mac, so there her brain asks Ollama
+    to keep the model loaded (keep_alive -1) in every load, warm-up and chat; Apple Silicon keeps 30 minutes. A
+    config.json or AMIKA_BRAIN_KEEP_ALIVE still wins."""
+    base = {"AMIKA_BRAIN_HOME": str(home)}
+    monkeypatch.setattr(config, "chip", lambda: "x86_64")
+    monkeypatch.setattr(config, "memory_gb", lambda: 16.0)
+    assert (config.load(base).tier.name, config.load(base).keep_alive) == ("Intel", "-1")
+    assert config.load({**base, "AMIKA_BRAIN_KEEP_ALIVE": "45m"}).keep_alive == "45m"
+    (home / "config.json").write_text(json.dumps({"keep_alive": "10m"}))
+    assert config.load(base).keep_alive == "10m"
+    (home / "config.json").unlink()
+    monkeypatch.setattr(config, "chip", lambda: "arm64")
+    assert config.load(base).keep_alive == "30m" and all(t.keep_alive == "30m" for t in hardware.TIERS)
+
+
+def test_on_an_intel_mac_she_uses_the_physical_cores_never_the_logical(home, monkeypatch):
+    """On the 4-core Intel runner 4 threads beat Ollama's default (first word 6.8 vs 8.7 s, persona 60 vs 141 s) and 6
+    threads on its 4 CPUs never finished (run 46999575919). His Mac: 6 cores, 12 threads -> 6 (not measured there)."""
+    base = {"AMIKA_BRAIN_HOME": str(home)}
+    monkeypatch.setattr(config, "chip", lambda: "x86_64")
+    monkeypatch.setattr(config, "memory_gb", lambda: 16.0)
+    monkeypatch.setattr(config, "physical_cores", lambda: 6)
+    assert config.load(base).num_thread == 6
+    assert config.load({**base, "AMIKA_BRAIN_NUM_THREAD": "4"}).num_thread == 4
+    bad = config.load({**base, "AMIKA_BRAIN_NUM_THREAD": "-2"})
+    assert bad.num_thread == 6 and any("num_thread" in p for p in bad.problems)
+    monkeypatch.setattr(config, "physical_cores", lambda: None)
+    assert config.load(base).num_thread is None  # not readable: Ollama's own choice
+    monkeypatch.setattr(config, "physical_cores", lambda: 8)
+    monkeypatch.setattr(config, "chip", lambda: "arm64")
+    assert config.load(base).num_thread is None  # Apple Silicon: Ollama's own (Metal)
+
+
+def test_physical_cores_reads_the_mac_or_proc_cpuinfo(monkeypatch, tmp_path):
+    import subprocess
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(hardware.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(hardware.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="6\n"))
+    assert hardware.physical_cores() == 6
+    monkeypatch.setattr(hardware.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(subprocess.SubprocessError()))
+    assert hardware.physical_cores() is None

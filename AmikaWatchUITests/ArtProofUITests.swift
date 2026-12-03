@@ -1,0 +1,119 @@
+// Runs on the macOS runner (.github/workflows/art-proof.yml); not compiled in the Linux container.
+import XCTest
+
+/// The art-pack proof on the Watch (docs/ALIVE.md "Proof on a simulator"). The iPhone-to-Watch transfer itself is NOT
+/// measured here: WatchConnectivity between paired simulators is not reliable on CI. What is measured is everything
+/// after the radio: `-AmikaUITestArtPack <folder>` (DEBUG, simulator only) hands the Watch app the files the real
+/// Bridge served for this Watch's size, each through ArtPackReceiver.received with the iPhone's metadata (hash check,
+/// staging, commit), and the Watch then draws that art on Home.
+///
+/// AMIKA_ART_PROOF (ArtProofCheck.mode) is "pack" in the workflow; anywhere else (ci.yml) every test is skipped.
+final class ArtProofUITests: XCTestCase {
+    /// Where the workflow puts what the Bridge served: index.json and <target>/<file> (AmikaCore ArtPackSideload).
+    static var folder: String { ProcessInfo.processInfo.environment["AMIKA_ART_PROOF_WATCH_DIR"] ?? "/tmp/amika-art-proof/watch" }
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch(_ extra: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"] + extra
+        app.launch()
+        return app
+    }
+
+    private func face(_ app: XCUIApplication) -> XCUIElement {
+        let face = app.descendants(matching: .any)["amikaFace"].firstMatch
+        XCTAssertTrue(face.waitForExistence(timeout: 30), "no face on the Watch's Home")
+        reveal(face, in: app)
+        return face
+    }
+
+    /// Home shows the time first, so on a small Watch the lower part of her face (her mouth) starts below the screen
+    /// (run 46999081091: the mouth layer was never on screen). Short, slow drags scroll it up until the whole face
+    /// is visible. Never a full swipe: at Home's end a swipe up opens Settings (HomeRoutes, spec 19.2).
+    private func reveal(_ face: XCUIElement, in app: XCUIApplication) {
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<4 where face.exists && face.frame.maxY > window.maxY - 2 {
+            // Start on the time above her, not on her: she sits in the hold-to-talk area, which takes a press-and-drag
+            // as a hold (run 47004745570: four drags from her face never scrolled).
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+        print("ART-PROOF watch face \(face.frame) in window \(window): whole face on screen \(face.frame.maxY <= window.maxY + 0.5)")
+    }
+
+    /// Launches with the pack handed over (again: the same version is staged and committed again, which is harmless).
+    private func launchWithPack(_ extra: [String], name: String) throws -> (XCUIApplication, XCUIElement) {
+        let index = Self.folder + "/index.json"
+        print("ART-PROOF watch folder \(Self.folder) index readable by the test runner: \(FileManager.default.isReadableFile(atPath: index))")
+        let app = launch(["-AmikaUITestArtPack", Self.folder] + extra)
+        let home = face(app)
+        let seen = try ArtProofCheck.wait(app: app, face: home, name: name, test: self, timeout: 20, until: \.showsPack)
+        XCTAssertTrue(seen.showsPack, "the Watch's Home does not show the pack's art: \(seen)")
+        return (app, home)
+    }
+
+    /// Before anything is handed over the Watch draws the fallback face: the check below can fail.
+    func testA_WithNoPackSheIsTheDrawnFace() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        let app = launch(["-AmikaPetState", "idle", "-AmikaUITestArtPackDelete"])
+        let seen = try ArtProofCheck.look(app: app, face: face(app), name: "art-proof-watch-home-no-pack", test: self)
+        XCTAssertLessThan(seen.head, 0.01, "the pack's art is on the Watch though it was handed none: \(seen)")
+        XCTAssertNil(seen.eyeState, "a pack eye state is on the Watch though it was handed none: \(seen)")
+    }
+
+    func testB_HomeShowsThePackHandedOver() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        let (_, _) = try launchWithPack(["-AmikaPetState", "idle"], name: "art-proof-watch-home-pack")
+    }
+
+    /// Kept on disk: a launch without the hand-over still shows it.
+    func testC_ThePackSurvivesARelaunch() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        _ = try launchWithPack(["-AmikaPetState", "idle"], name: "art-proof-watch-before-relaunch").0.terminate()
+        let app = launch(["-AmikaPetState", "idle"])
+        let seen = try ArtProofCheck.wait(app: app, face: face(app), name: "art-proof-watch-relaunched", test: self, timeout: 10, until: \.showsPack)
+        XCTAssertTrue(seen.showsPack, "the pack's art is gone after a relaunch: \(seen)")
+    }
+
+    func testD_SheBlinksOnThePacksArt() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        let (app, home) = try launchWithPack(["-AmikaPetState", "idle", "-AmikaAliveBlinkTest"], name: "art-proof-watch-blink-start")
+        try AliveBlinkCheck.run(app: app, face: home, name: "watch-pack", test: self)
+        let states = try ArtProofCheck.watch(app: app, face: home, name: "art-proof-watch-blink", test: self, looks: 10, gap: 0.37)
+        XCTAssertTrue(states.allSatisfy(\.showsPack), "the pack's art left the screen while she blinked")
+        let eyes = Set(states.compactMap(\.eyeState))
+        print("ART-PROOF watch blink eye states seen: \(eyes.sorted())")
+        XCTAssertTrue(eyes.contains("open"), "the open eyes were never drawn: \(eyes)")
+        XCTAssertTrue(eyes.contains("closed"), "the closed-eyes layer was never drawn: \(eyes)")
+    }
+
+    func testE_HerMouthMovesWhileSheTalks() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        let (app, home) = try launchWithPack(["-AmikaPetState", "talking"], name: "art-proof-watch-talk-start")
+        let states = try ArtProofCheck.watch(app: app, face: home, name: "art-proof-watch-talk", test: self, looks: 24, gap: 0.11)
+        XCTAssertTrue(states.allSatisfy(\.showsPack), "the pack's art left the screen while she talked")
+        let open = states.filter { $0.mouthState == "a" }.count
+        let closed = states.filter { $0.mouthState == nil }.count
+        print("ART-PROOF watch talk: mouth open in \(open) looks, closed in \(closed), of \(states.count)")
+        XCTAssertGreaterThan(open, 0, "the open-mouth layer was never drawn while she talked")
+        XCTAssertGreaterThan(closed, 0, "her mouth never closed while she talked")
+    }
+
+    /// `-AmikaUITestArtPackDelete` calls ArtPackReceiver.deleteAll, which is what the iPhone's art_pack_delete and the
+    /// Watch's own Delete All call: the drawn face is back, and stays after a relaunch.
+    func testF_DeletingTheArtBringsTheDrawnFaceBack() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        _ = try launchWithPack(["-AmikaPetState", "idle"], name: "art-proof-watch-before-delete").0.terminate()
+        var app = launch(["-AmikaPetState", "idle", "-AmikaUITestArtPackDelete"])
+        var seen = try ArtProofCheck.look(app: app, face: face(app), name: "art-proof-watch-home-after-delete", test: self)
+        XCTAssertLessThan(seen.head, 0.01, "the pack's art is still on the Watch after the delete: \(seen)")
+        app.terminate()
+        app = launch(["-AmikaPetState", "idle"])
+        seen = try ArtProofCheck.look(app: app, face: face(app), name: "art-proof-watch-relaunched-after-delete", test: self)
+        XCTAssertLessThan(seen.head, 0.01, "the pack's art came back after a relaunch: \(seen)")
+    }
+}

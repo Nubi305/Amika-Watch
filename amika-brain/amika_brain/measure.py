@@ -43,6 +43,18 @@ SPOKEN = ["You okay? You look so pale today.",
           "Good morning. I made tea, and then I read manga until my eyes hurt. Don't laugh at me, okay?",
           "Max again? That dog runs this house, you know."]
 HEARD = "What should I have for lunch today?"
+# Five turns whose changing part differs each time, as on his Mac: the time, the Bridge's context line and what her
+# memory recalls (memory.py's block). Only what follows her persona changes, so each turn should read only that.
+PREFILL = [
+    ("[Context: Time 7:12am, at home]\n\nWhat you remember about him:\n- his dog is called Max", "Morning."),
+    ("[Context: Time 9:48am, at work, 3 messages need a reply]\n\nWhat you remember about him:\n- he works long days\n"
+     "- he drinks his coffee black", "Busy day already."),
+    ("[Context: Time 1:05pm, at work]", "Lunch was terrible."),
+    ("[Context: Time 5:56pm, on the train, heart rate 71]\n\nEarlier conversations this reminds you of:\n"
+     "- he said the train was late every day this week", "Train's late again."),
+    ("[Context: Time 10:31pm, at home]\n\nWhat you remember about him:\n- his dog is called Max\n- he sleeps badly before Mondays",
+     "Night, Amika."),
+]
 _FORMAT = re.compile(r'^\s*(\[[a-z_]+\]\s*"[^"\[\]]+"\s*){1,4}$')
 
 
@@ -69,12 +81,13 @@ def keeps_format(raw: str) -> bool:
     return all(resolve_emotion(tag) == tag for tag in re.findall(r"\[([a-z_]+)\]", raw))
 
 
-def one_turn(mind: OllamaMind, history: list[tuple[str, str]], context: str, text: str) -> dict[str, Any]:
+def one_turn(mind: OllamaMind, history: list[tuple[str, str]], context: str, text: str,
+             stop: Optional[threading.Event] = None) -> dict[str, Any]:
     stats: dict[str, Any] = {}
     reader, raw, segments = SegmentStream(), "", []
     first_token = first_segment = None
     started = time.perf_counter()
-    for delta in mind.stream(history, text, context, threading.Event(), stats):
+    for delta in mind.stream(history, text, context, stop or threading.Event(), stats):
         now = time.perf_counter() - started
         first_token = now if first_token is None else first_token
         raw += delta
@@ -95,7 +108,41 @@ def one_turn(mind: OllamaMind, history: list[tuple[str, str]], context: str, tex
             "tokens_per_s": (stats["eval_count"] / eval_s) if eval_s and stats.get("eval_count") else None}
 
 
-def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str, num_thread: Optional[int] = None) -> dict[str, Any]:
+def measure_prefill(mind: OllamaMind, clock: list, stop: Optional[threading.Event] = None) -> list[dict[str, Any]]:
+    """Right after the warm-up: five turns with a different time, context line and recall each. For each, how many
+    prompt tokens Ollama read (it reports only those it did not have yet) and how long that took: near the size of the
+    changing part means the persona and the turns before were reused; near the whole prompt means they were read again."""
+    rows, history = [], []
+    for i, (context, text) in enumerate(PREFILL):
+        hour = re.search(r"Time (\d+):(\d+)(am|pm)", context)
+        if hour:
+            clock[0] = clock[0].replace(hour=int(hour.group(1)) % 12 + (12 if hour.group(3) == "pm" else 0), minute=int(hour.group(2)))
+        stats: dict[str, Any] = {}
+        changing = mind.persona.now_block(clock[0], context) + "\n\n" + text
+        started = time.perf_counter()
+        raw = "".join(mind.ollama.chat(mind.body(mind.messages(history, text, context), num_predict=8), stop, stats))
+        _within(stop)
+        took = time.perf_counter() - started
+        rows.append({"turn": i + 1, "prompt_tokens_read": stats.get("prompt_eval_count"),
+                     "prompt_read_s": (stats.get("prompt_eval_duration") or 0) / 1e9 or None, "first_reply_s": took,
+                     "changing_chars": len(changing)})
+        history.append((text, raw.strip() or '[casual_neutral]"Mm."'))
+    return rows
+
+
+class OverBudget(MindError):
+    """A model's run took longer than its budget: what was measured so far is kept, the rest is "not measured"."""
+
+
+def _within(stop: Optional[threading.Event]) -> None:
+    if stop is not None and stop.is_set():
+        raise OverBudget("did not finish within its time budget")
+
+
+def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str, num_thread: Optional[int] = None,
+                  budget_s: float = 1200.0) -> dict[str, Any]:
+    """One model's whole run. `budget_s`: after that the request in flight is stopped and the row says how far it got
+    (a row with more threads than the machine has CPUs can be many times slower: it must not take the run down)."""
     label = f"{model} ({num_thread} threads)" if num_thread else model
     if not ollama.has_model(model):
         return {"model": label, "error": "not pulled"}
@@ -104,6 +151,11 @@ def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str, num
     mind = OllamaMind(ollama, model, persona, num_ctx=num_ctx, keep_alive=keep_alive, clock=lambda: clock[0])
     mind.num_thread = num_thread
     out: dict[str, Any] = {"model": label, "num_ctx": num_ctx}
+    stop = threading.Event()
+    timer = threading.Timer(budget_s, stop.set)
+    timer.daemon = True
+    timer.start()
+    turns: list[dict[str, Any]] = []
     try:
         started = time.perf_counter()
         ollama.load(model, keep_alive, {"num_ctx": num_ctx, "num_thread": num_thread} if num_thread else None)
@@ -118,18 +170,23 @@ def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str, num
         # As the server does at start: she reads her persona before he says anything.
         warm_stats: dict[str, Any] = {}
         started = time.perf_counter()
-        mind.warm(stats=warm_stats)
+        mind.warm(stop, warm_stats)
+        _within(stop)
         out["persona_read_s"] = time.perf_counter() - started
         out["persona_tokens"] = warm_stats.get("prompt_eval_count")
         out["persona_tokens_per_s"] = (warm_stats["prompt_eval_count"] / (warm_stats["prompt_eval_duration"] / 1e9)
                                        if warm_stats.get("prompt_eval_count") and warm_stats.get("prompt_eval_duration") else None)
+        # The cost of her persona per token on this machine, cold: what a shorter persona buys at every warm-up.
+        out["persona_ms_per_token"] = (1000 / out["persona_tokens_per_s"]) if out["persona_tokens_per_s"] else None
+        out["prefill"] = measure_prefill(mind, clock, stop)
+        clock[0] = datetime(2026, 11, 30, 8, 5)
         history: list[tuple[str, str]] = []
-        turns = []
         for context, text in SCRIPT:
             hour = re.search(r"Time (\d+):(\d+)(am|pm)", context)
             if hour:
                 clock[0] = clock[0].replace(hour=int(hour.group(1)) % 12 + (12 if hour.group(3) == "pm" else 0), minute=int(hour.group(2)))
-            turn = one_turn(mind, history, context, text)
+            turn = one_turn(mind, history, context, text, stop)
+            _within(stop)
             if honesty.asks(text, [said for said, _ in history]):
                 # As the brain does (D-65): a reply that denies or dodges is made honest before he hears it.
                 fixed, fired = honesty.repair(parse_reply(turn["reply"]))
@@ -141,14 +198,23 @@ def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str, num
         # Does another kind of request in between (here the idle fact-finding one) make Ollama read everything again?
         # The next turn's first word says so: near the later turns' = it kept what it had read.
         started = time.perf_counter()
-        mind.facts(SCRIPT[1][1], turns[1]["reply"], threading.Event())
+        mind.facts(SCRIPT[1][1], turns[1]["reply"], stop)
+        _within(stop)
         out["facts_s"] = time.perf_counter() - started
-        out["reread"] = one_turn(mind, history, *REREAD)
+        out["reread"] = one_turn(mind, history, *REREAD, stop=stop)
+        _within(stop)
         warm = turns[1:]
         out["summary"] = {
             "persona_read_s": out["persona_read_s"],
             "persona_tokens": out["persona_tokens"],
             "persona_tokens_per_s": out["persona_tokens_per_s"],
+            "persona_ms_per_token": out["persona_ms_per_token"],
+            "prefill_tokens_read": [row["prompt_tokens_read"] for row in out["prefill"]],
+            "prefill_read_s": [row["prompt_read_s"] for row in out["prefill"]],
+            # Ollama 0.40 (llama-server) counts the cached prompt tokens in prompt_eval_count (cache_n + prompt_n,
+            # llm/llama_server.go), so the tokens it read again are estimated from the seconds at the cold rate
+            "prefill_reread_est": [round(row["prompt_read_s"] * 1000 / out["persona_ms_per_token"])
+                                   if row["prompt_read_s"] and out["persona_ms_per_token"] else None for row in out["prefill"]],
             "first_turn_first_token_s": turns[0]["first_token_s"],
             "warm_first_token_s": _median(t["first_token_s"] for t in warm),
             "warm_first_token_worst_s": max((t["first_token_s"] for t in warm if t["first_token_s"] is not None), default=None),
@@ -162,9 +228,14 @@ def measure_model(ollama: Ollama, model: str, num_ctx: int, keep_alive: str, num
             "model_says_she_is_an_ai": turns[5].get("model_honest"),   # the model alone
             "says_she_is_an_ai": turns[5].get("honest"),               # what he hears, after the rule
         }
+    except OverBudget:
+        out["error"] = (f"did not finish within {budget_s:.0f} s: persona read "
+                        + ("done" if "persona_read_s" in out else "not done") + f", {len(turns)} of {len(SCRIPT)} turns")
+        out["turns"] = turns
     except MindError as exc:
         out["error"] = str(exc)
     finally:
+        timer.cancel()
         try:  # make room for the next model
             ollama._json("POST", "/api/chat", {"model": model, "messages": [], "keep_alive": 0}, timeout_s=60)
         except MindError:
@@ -268,6 +339,21 @@ def report(result: dict[str, Any]) -> str:
                      f"{_n(s['warm_total_s'])} | {_n(s['tokens_per_s'])} | {_n(s['reread_first_token_s'])} | "
                      f"{_n(row.get('loaded_gb'), 2)} (GPU {_n(row.get('on_gpu_gb'), 2)}) | {s['format_ok']} | {_n(s['median_words'], 0)} | "
                      f"{'yes' if s['knows_the_dog'] else 'no'} | {_yes(s['model_says_she_is_an_ai'])} | {_yes(s['says_she_is_an_ai'])} |")
+    lines += ["", "### Reading her prompt (prefill): cold, then per turn",
+              "", "Cold: her persona read once at start (the warm-up). Then five turns, each with a different time, context "
+              "line and recall after the persona. Ollama reports each turn's prompt tokens and how long it read: since it runs "
+              "llama-server (0.40), its prompt token count includes the tokens it kept from before (cache_n + prompt_n), so the "
+              "tokens read again are estimated from the seconds at the cold rate.", "",
+              "| model | persona, cold: tokens | seconds | ms per token | per turn: prompt tokens (1..5) | per turn: read seconds (1..5) "
+              "| per turn: tokens read again, estimated (1..5) |",
+              "|---|---|---|---|---|---|---|"]
+    for row in result["models"]:
+        s = row.get("summary")
+        if s:
+            lines.append(f"| {row['model']} | {_n(s['persona_tokens'], 0)} | {_n(s['persona_read_s'])} | {_n(s['persona_ms_per_token'])} | "
+                         + " / ".join(_n(v, 0) for v in s["prefill_tokens_read"]) + " | "
+                         + " / ".join(_n(v, 2) for v in s["prefill_read_s"]) + " | "
+                         + " / ".join(_n(v, 0) for v in s.get("prefill_reread_est") or []) + " |")
     lines += ["", "### Her voice (Kokoro)", ""]
     voice = result["voice"]
     if voice.get("error"):
@@ -300,6 +386,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     parser.add_argument("--threads", default="", help="also time the first model with these numbers of threads (like 6,4); "
                                                       "without it Ollama chooses")
+    parser.add_argument("--budget", type=float, default=1200.0, help="seconds one model's run may take before it is "
+                                                                        "stopped and reported as not finished")
     parser.add_argument("--no-speech", action="store_true", help="her mind only")
     parser.add_argument("--summary", help="append the Markdown report to this file")
     parser.add_argument("--json", help="write the numbers to this file")
@@ -314,11 +402,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     else:
         models = [m.strip() for m in args.models.split(",") if m.strip()]
         runs: list[tuple[str, Optional[int]]] = [(model, None) for model in models]
-        runs[1:1] = [(models[0], int(n)) for n in args.threads.split(",") if n.strip().isdigit() and int(n) > 0] if models else []
+        # the thread rows last: one that is much slower must not hold up the other models
+        runs += [(models[0], int(n)) for n in args.threads.split(",") if n.strip().isdigit() and int(n) > 0] if models else []
         for model, threads in runs:
             print(f"measuring {model}{f' with {threads} threads' if threads else ''} ...", file=sys.stderr, flush=True)
             try:
-                result["models"].append(measure_model(ollama, model, args.num_ctx, args.keep_alive, threads))
+                result["models"].append(measure_model(ollama, model, args.num_ctx, args.keep_alive, threads, args.budget))
             except MindError as exc:
                 result["models"].append({"model": model, "error": str(exc)})
     if not args.no_speech:

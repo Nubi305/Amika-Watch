@@ -1,0 +1,29 @@
+# Swift line coverage of AmikaCore (spec 23.1-e, 24.5): fails under 60% of Sources. Linux only (no macOS minutes):
+# AmikaCore is plain Swift (D-07); code behind `#if canImport(Apple framework)` is not compiled here, so it is neither
+# covered nor counted. The Bridge's own 80% gate stays in ci.yml. docs/TESTING.md.
+name: Swift coverage
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["AmikaCore/**", ".github/workflows/swift-coverage.yml", ".github/scripts/swift_coverage.py"]
+  workflow_dispatch:
+
+concurrency:
+  group: swift-coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  amikacore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift test with coverage
+        run: cd AmikaCore && swift test --enable-code-coverage
+      - name: Gate (60% of Sources lines)
+        run: |
+          apt-get update -qq && apt-get install -y -qq python3 > /dev/null
+          python3 .github/scripts/swift_coverage.py "$(cd AmikaCore && swift test --show-codecov-path)" \
+            --fail-under 60 --markdown coverage.md
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"

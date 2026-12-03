@@ -48,6 +48,19 @@ struct PairingView: View {
         // The app's palette and its contrast-tested accent (set by .amikaTheme() at the root), with a hard edge under
         // the floating tab bar: rows half under the glass bar were measured as failing contrast.
         .amikaScreenBackground()
+        .task { uiTestScan() }
+    }
+
+    /// DEBUG, simulator only (a simulator has no camera): `-AmikaUITestPairingCode <link>` is the code the camera would
+    /// have read, the link of the Mac's own pairing code, decoded on the CI runner (art-proof.yml, first-evening).
+    /// Everything after the camera runs as on a phone: PairingLink, the confirm step, POST /pair/verify, the Keychain.
+    private func uiTestScan() {
+        #if DEBUG && targetEnvironment(simulator)
+        if case .scanning = step,
+           let code = ArtProofArguments.value(after: ArtProofArguments.pairingCode, in: ProcessInfo.processInfo.arguments) {
+            step = step.next(.scanned(code))
+        }
+        #endif
     }
 
     @ViewBuilder private var scanning: some View {

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Every check CI's Linux jobs run, in one command, for sessions in this container before they push (R-003).
+# The macOS jobs (the apps' compile and UI tests) cannot run here: `swiftc -parse` on the app files you changed is
+# the most this does for them. test_check_all.py keeps this list in step with .github/workflows/ci.yml.
+#
+#   .github/scripts/check_all.sh            all of it (about 10 minutes)
+#   .github/scripts/check_all.sh quick      everything but the Bridge's full pytest and AmikaCore's swift test
+set -u
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
+PY=amika-watch-bridge/.venv/bin/python
+SWIFT=/opt/swift/usr/bin
+fails=()
+# A half-filled venv gives dozens of collection errors that hide the real result: stop first, with the fix.
+if ! $PY -c "import cryptography, bandit, pip_audit, pytest, fastapi" 2>/dev/null; then
+  echo "The Bridge venv lacks packages. Run:"
+  echo "  cd amika-watch-bridge && .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt"
+  exit 2
+fi
+step() { local name="$1"; shift; echo "== $name"; if ! ( "$@" ); then fails+=("$name"); fi; }
+
+step "lint_plists"          python3 .github/scripts/lint_plists.py
+step "lint_isolation"       python3 .github/scripts/lint_isolation.py
+step "lint_unwrapped_self"  python3 .github/scripts/lint_unwrapped_self.py
+step "lint_core_access"     python3 .github/scripts/lint_core_access.py
+step "check_guards"         python3 .github/scripts/check_guards.py
+step "scripts pytest"       $PY -m pytest -q -p no:cacheprovider .github/scripts
+step "bandit"               bash -c "cd amika-watch-bridge && .venv/bin/python -m bandit -q -r bridge main.py -b bandit-baseline.json"
+step "pip-audit"            bash -c "cd amika-watch-bridge && .venv/bin/python -m pip_audit -r requirements.txt"
+step "amika-brain pytest"   bash -c "cd amika-brain && ../$PY -m pytest -q -p no:cacheprovider"
+step "app files parse"      bash -c 'for f in $(git diff --name-only origin/claude/epic-brown-wgr4lg -- "*.swift" | grep -v "^AmikaCore/"); do [ -f "$f" ] && '"$SWIFT"'/swiftc -parse "$f" || exit 1; done'
+if [ "${1:-}" != "quick" ]; then
+  step "Bridge pytest"      bash -c "cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider"
+  step "AmikaCore swift test" bash -c "cd AmikaCore && PATH=$SWIFT:\$PATH swift test 2>&1 | tail -3 | grep -q 'passed after'"
+fi
+if [ ${#fails[@]} -gt 0 ]; then
+  echo "FAILED: ${fails[*]}"
+  exit 1
+fi
+echo "ALL PASSED"

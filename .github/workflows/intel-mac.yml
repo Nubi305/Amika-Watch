@@ -84,35 +84,74 @@ jobs:
         run: python -m amika_brain --check || true
       - name: Measure
         if: always()
+        timeout-minutes: 80   # the first evening and the tests still run after it (run 46977029603 lost everything here)
         working-directory: amika-brain
         run: |
-          # The first model also with 6 threads (the user's Mac has 6 cores and 12 threads; this runner has 4 logical CPUs)
-          python -m amika_brain.measure --models "$MODELS" --threads "${{ inputs.threads || '6,4' }}" \
+          # The first model also with 6 threads (the user's Mac has 6 cores and 12 threads; this runner has 4 logical CPUs),
+          # those rows last; each model's run is stopped after 900 s and reported as not finished
+          python -m amika_brain.measure --models "$MODELS" --threads "${{ inputs.threads || '6,4' }}" --budget 900 \
             --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/numbers.json"
-      - name: She starts (brain, gateway and Kokoro voice) and says READY
+      - name: The first evening (her brain first, Ollama after it, Talks while she warms) and READY
         if: always()
         working-directory: amika-brain
         run: |
+          # As on his Mac the first evening (lead, run 46991146148): Ollama comes after her brain. She must answer Talks
+          # at once while her model reads her persona ("warming"), then answer within TALK_TIMEOUT_S once ready.
+          pkill -x ollama || true
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
           python -m amika_brain --voice kokoro --ear small.en > "$RUNNER_TEMP/brain.log" 2>&1 &
           for _ in $(seq 180); do grep -q "^READY " "$RUNNER_TEMP/brain.log" && break; sleep 1; done
           grep "^READY " "$RUNNER_TEMP/brain.log"
-          curl -fs "http://127.0.0.1:5202/socket.io/?EIO=4&transport=polling" > /dev/null && echo "brain answers"
+          curl -fs http://127.0.0.1:5202/api/evo/health; echo
+          python tools/first_evening.py --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/evening.json" > "$RUNNER_TEMP/evening.md" 2>&1 &
+          evening=$!
+          sleep 10
+          (OLLAMA_KEEP_ALIVE=30m ollama serve >> "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          status=0; wait $evening || status=$?
+          cat "$RUNNER_TEMP/evening.md"
+          grep "persona read\|model not loaded\|keep_alive\|warming" "$RUNNER_TEMP/brain.log" || true
+          curl -fs http://127.0.0.1:5202/api/evo/health; echo
           curl -fs http://127.0.0.1:8002/ping && echo " voice answers"
           curl -fs http://127.0.0.1:53000/health; echo
-          # she reads her persona in the background after READY: how long that takes here
-          for _ in $(seq 300); do grep -q "persona read\|model not loaded" "$RUNNER_TEMP/brain.log" && break; sleep 1; done
-          grep "persona read\|model not loaded" "$RUNNER_TEMP/brain.log" || echo "persona read: not finished in 300 s"
           ps -axo rss,command | grep "[a]mika_brain" | awk '{printf "amika-brain resident memory: %.0f MB\n", $1/1024}'
+          exit $status
       - name: amika-brain's tests on macOS x86_64, with her ONNX voice heard back by her ears
         if: always()
         working-directory: amika-brain
         env:
           AMIKA_BRAIN_ONNX_VOICE: "1"
         run: python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_bridge_live.py
+      - name: Her persona and the Bridge's calls on one model (D-72), OLLAMA_NUM_PARALLEL 1 and 2
+        if: always()
+        timeout-minutes: 40
+        working-directory: amika-brain
+        run: |
+          # On B-lite the Bridge's mail sorting and journal ask her model too. Does one such call make her next Talk read
+          # her persona again? Once with one slot, once with two; the Ollama server set as setup-mac.sh sets it on Intel.
+          # The Bridge's request bodies are its own code: two of its pins, after amika-brain's tests have run.
+          python -m pip install "$(grep -E '^fastapi==' ../amika-watch-bridge/requirements.txt)" \
+            "$(grep -E '^cryptography==' ../amika-watch-bridge/requirements.txt)" > /dev/null
+          pkill -f "python -m amika_brain" || true   # her brain from the first evening: this step talks to Ollama alone
+          model=$(echo "$MODELS" | cut -d, -f1)
+          for np in 1 2; do
+            pkill -x ollama || true
+            for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
+            (OLLAMA_NUM_PARALLEL=$np OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1 \
+              ollama serve > "$RUNNER_TEMP/ollama-np$np.log" 2>&1 &)
+            for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
+            python tools/slot_check.py --model "$model" --label "OLLAMA_NUM_PARALLEL=$np" \
+              --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/slots-np$np.json" || echo "not measured: slot check failed (NUM_PARALLEL=$np)"
+            echo "--- resident memory with OLLAMA_NUM_PARALLEL=$np ---"
+            ps -axo rss,command | grep -i -E "[l]lama-server|[o]llama runner|[o]llama serve" | awk '{printf "%.0f MB  %s %s\n", $1/1024, $2, $3}'
+            echo "--- Ollama's slot and prompt cache lines (NUM_PARALLEL=$np) ---"
+            grep -i -E "selected slot|prompt cache|cache state|n_slots|--parallel| -np |kv_unified|n_ctx_seq|n_ctx " "$RUNNER_TEMP/ollama-np$np.log" | head -80 || true
+          done
+          cat "$RUNNER_TEMP"/slots-np*.json 2>/dev/null || true
       - name: Numbers and logs
         if: always()
         run: |
           cat "$RUNNER_TEMP/numbers.json" 2>/dev/null || echo "no numbers"
+          cat "$RUNNER_TEMP/evening.json" 2>/dev/null || echo "no first evening"
           echo "--- ollama log (the lines about the CPU and the model) ---"
           grep -i -E "cpu|avx|metal|gpu|offload|threads|inference compute|library" "$RUNNER_TEMP/ollama.log" | head -60 || true
           echo "--- amika-brain log ---"

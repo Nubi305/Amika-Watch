@@ -218,9 +218,10 @@ final class StreamingRelay {
     /// The relay it returns says how the turn ended and whether anything went out.
     func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
              spokenOnPhone: Bool = false, fromWatch: Bool = false, speed: VoiceSpeed = .normal, userText: String? = nil,
-             crisisCard: Bool = true, divert: ((String) -> Bool)? = nil,
+             crisisCard: Bool = true, mode: ReplyMode = .full, divert: ((String) -> Bool)? = nil,
              toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
         var relay = StreamRelay(id: id, sessionId: sessionId)
+        relay.mode = mode  // a reply made on the iPhone stays marked on every message (docs/PHONE_BRAIN.md)
         relay.spokenOnPhone = spokenOnPhone
         relay.userText = userText      // crisis care (D-60): the phrase backstop's words when the Bridge's verdict
         relay.crisisCard = crisisCard  // never comes (Stop, a broken stream); off in Settings, they are not read
@@ -272,6 +273,8 @@ final class StreamingRelay {
                 }
                 for chunk in chunks { toWatch(chunk) }
                 if !chunks.isEmpty { relayed = relay }
+                // She waits for his yes: the card goes to Approvals and to the Watch now (SparksModel.refresh pushes it).
+                if event.parksAnApproval { Task { @MainActor in await SparksModel.shared.refresh() } }
                 if speakHere, !stopped, case .sentence(let sentence) = event {
                     // Her voice, or the system voice for a sentence whose voice failed (review r2 N3): never silent.
                     if let audio = sentence.audio { voice.enqueue(audio) } else { voice.enqueue(text: sentence.text) }

@@ -9,39 +9,61 @@ private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)  // spec 1
 /// Screen 1: Amika home (spec 4.1).
 struct AmikaHomeView: View {
     @Bindable var model: WatchViewModel
+    /// Her whole face on Home's first screen (WatchHomeLayout.fittedAvatarSize): the scroll view's visible height and
+    /// the time line's height, measured; the hold hint's room, scaled with its text.
+    @State private var visibleHeight: Double = 0
+    @State private var timeHeight: Double = 0
+    @ScaledMetric(relativeTo: .footnote) private var hintRoom: CGFloat = 20
+    private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
     var body: some View {
+        let face = WatchHomeLayout.fittedAvatarSize(visibleHeight: visibleHeight, aboveStage: timeHeight + AmikaSpacing.s,
+                                                    belowFace: Double(hintRoom))
         NavigationStack {
             ScrollView {
                 VStack(spacing: AmikaSpacing.s) {
                     TimelineView(.everyMinute) { context in
-                        VStack(spacing: 0) {
-                            Text(context.date, style: .time).amikaFont(AmikaType.watchTime)
-                                .lineLimit(1).minimumScaleFactor(0.6)
-                            Text(TimeText.shortDate(context.date, calendar: .current, locale: .current))
-                                .amikaFont(AmikaType.watchCaption).foregroundStyle(Color(AmikaPalette.watch.textSecondary))
+                        // One line, time beside the date (two lines when the text is too big for one).
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: AmikaSpacing.xs) { homeTime(context.date) }
+                            VStack(spacing: 0) { homeTime(context.date) }
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    if let banner = model.banner {
-                        HomeBanner(model: model, text: banner)  // with Retry where it can help (WatchScreens.swift)
-                    }
-                    WatchDemoHomeRow(model: model)  // Demo Mode (spec 16.2), only with no Bridge and no digest
+                    .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { timeHeight = $0 }
                     // v1.5 #26: hold Amika to talk, let go to send (or tap, per the Talk mode setting). The hold area
                     // wraps design's stage; the Talk screen opens from "Tap to Talk" below.
                     HoldToTalkArea(model: model) {
                         // Design's stage (glow); the pet's AmikaAvatar inside it plays the private art (D-009) for the
                         // pet state when the catalog has it, else draws her.
-                        Stage(art: nil, height: WatchHomeLayout.stageHeight) {
-                            AmikaAvatar(state: model.petState, size: WatchHomeLayout.avatarSize)  // spec 4.1: 120 pt
+                        Stage(art: nil, height: WatchHomeLayout.stageHeight(avatar: face)) {
+                            AmikaAvatar(state: model.petState, size: face)  // spec 4.1's 120 pt where it fits
                         }
                         .onChange(of: model.petState, initial: true) { model.publishPet() }
                     }
+                    .overlay(alignment: .top) {
+                        // UI tests only: her face's frame, for the first-screen check (the hold area merges its
+                        // children for VoiceOver, so the face isn't an element of its own there).
+                        if uiTest {
+                            Color.clear.frame(height: WatchHomeLayout.stageHeight(avatar: face))
+                                .allowsHitTesting(false)
+                                .accessibilityElement()
+                                .accessibilityLabel("Amika's face")
+                                .accessibilityValue("face \(Int(face)) visible \(Int(visibleHeight)) time \(Int(timeHeight)) hint \(Int(hintRoom))")
+                                .accessibilityAddTraits(.isImage)
+                                .accessibilityIdentifier("homeFaceFrame")
+                        }
+                    }
+                    // Status rows go under her face, so they never push her chin off the first screen.
+                    if let banner = model.banner {
+                        HomeBanner(model: model, text: banner)  // with Retry where it can help (WatchScreens.swift)
+                    }
+                    WatchDemoHomeRow(model: model)  // Demo Mode (spec 16.2), only with no Bridge and no digest
                     HoldTraceView(model: model)
                     PetCycleButton()
                     Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika).lineLimit(WatchHomeLayout.lastTextLines)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    if model.lastReplyMode == .lite { WatchLiteBadge() }
+                    if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                     if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
                     NavigationLink { TalkView(model: model) } label: {
@@ -56,11 +78,25 @@ struct AmikaHomeView: View {
                 }
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }
+            // The height the first screen shows under the system's top bar: her face is sized to fit in it.
+            // CI run 47008121945: the scroll geometry's container size less its content insets came out far too small
+            // (her face fell to the 72 pt floor even on the Ultra), so this reads the scroll view's own frame less its
+            // safe area (the top bar), as SwiftUI lays it out.
+            .onGeometryChange(for: Double.self) { proxy in
+                Double(proxy.size.height - proxy.safeAreaInsets.top - proxy.safeAreaInsets.bottom)
+            } action: { visibleHeight = $0 }
             .modifier(HomeRoutes(model: model))  // swipe left = Digest, swipe up = Settings, "Open Digest" (spec 19.2)
             .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
         // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
         .onChange(of: IntentInbox.shared.talkRequests, initial: true) { if IntentInbox.shared.takeTalkRequest() { model.talkInput(.tap) } }
+    }
+
+    /// Home's time (28 pt, AmikaType.watchHomeTime) and date: smaller than the 48 pt clock so her chin fits.
+    @ViewBuilder private func homeTime(_ date: Date) -> some View {
+        Text(date, style: .time).amikaFont(AmikaType.watchHomeTime).lineLimit(1).minimumScaleFactor(0.7)
+        Text(TimeText.shortDate(date, calendar: .current, locale: .current))
+            .amikaFont(AmikaType.watchCaption).foregroundStyle(Color(AmikaPalette.watch.textSecondary)).lineLimit(1)
     }
 }
 
@@ -88,7 +124,7 @@ struct TalkView: View {
             Text(model.talk.state.label).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("talkStateLabel")
-            if model.lastReplyMode == .lite { WatchLiteBadge() }
+            if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
             HStack(spacing: AmikaSpacing.s) {
                 Button { model.tapTalk() } label: {
                     Image(systemName: AmikaSymbol.talk).frame(maxWidth: .infinity)
