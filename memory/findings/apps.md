@@ -105,3 +105,8 @@ Before the fix, the iPhone called AVSpeechSynthesisVoice(language: "en-US") on m
 At the largest text size, scrolling Settings back up from the Lab link did not reach Pair Bridge. The comment in AmikaPhoneUITests/DynamicTypeUITests.swift says: 'Scrolling back up from the Lab link did not work: the drag toward the top starts at 16 % of the window'. The Pair case now relaunches the app so Settings opens at its top, and the drag start changed. Fixed in the working tree; not measured in CI.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2699 agent"],"by":["claude-code"]} -->
+
+## F-apps-20 Pair Bridge: a tappable localhost address in the pairing text opened Safari and failed the audit (-902)
+The pairing instructions in AmikaPhone/Views/PairingView.swift had 'http://localhost:8000/pair' in a string-key Text, so SwiftUI made it a link. The Pair Bridge test's tap on the screen centre hit it and opened Safari at the iPhone's own localhost. The audit then ran with Safari in front: 'Invalid target app' (-902). Seen in CI run 47208824525 and the two runs before it. Fixed in 1074db7f (see the decision on verbatim text).
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L3044 agent","351b4f2f:L3045 tool","351b4f2f:L3048 agent","351b4f2f:L3043 agent"],"by":["claude-code"]} -->

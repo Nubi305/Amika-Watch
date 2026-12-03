@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 143 decisions
+- `decisions.md`: 145 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -181,7 +181,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-157 Recall: at equal fit his own words come before what was learned from them
   - D-158 Recall: everyday synonym groups and food-question words added so his words in other forms reach her prompt
   - D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
-- `findings/apps.md`: 20 findings
+  - D-160 Pair Bridge instructions are verbatim text, not a link; the Pair test checks Amika is in front
+  - D-161 Thread suggested-reply chip: outlined borderless button, not .glass
+- `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -202,6 +204,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-17 Watch Streaming stall: the cause was the system voice lookup on main, not the line wrap
   - F-apps-18 iPhone's system voice lookup sites and the unmeasured nil-voice question
   - F-apps-19 DynamicType Pair case: Settings cannot be scrolled back up from the Lab link to Pair Bridge
+  - F-apps-20 Pair Bridge: a tappable localhost address in the pairing text opened Safari and failed the audit (-902)
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
