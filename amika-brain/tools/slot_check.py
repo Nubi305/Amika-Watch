@@ -105,6 +105,46 @@ def talk_during_sorting(ollama: Ollama, mind: OllamaMind, model: str, base_url: 
     return asyncio.run(scene())
 
 
+LEARN_TALKS = [("My sister Ana is visiting from Tampa next week.", "Is it going to rain tomorrow?"),
+               ("I started a new job at the hospital in October.", "What should I make for lunch?"),
+               ("My dog Max hates the vacuum cleaner.", "Tell me something nice.")]
+
+
+def talk_after_learn(ollama: Ollama, mind: OllamaMind) -> dict[str, Any]:
+    """Her next Talk right after her idle fact-finding call, with its old body (no persona) and its new one (her
+    persona first, as every Talk), and after a plain Talk; 3 rounds, in turn, on the same warm server."""
+    stop = threading.Event()
+    history: list[tuple[str, str]] = []
+
+    def talk(text: str) -> dict[str, Any]:
+        stats: dict[str, Any] = {}
+        first, started, out = None, time.perf_counter(), []
+        for piece in ollama.chat(mind.body(mind.messages(history, text, "[Context: Time 9:10pm, at home]"), num_predict=40), stop, stats):
+            if first is None and piece.strip():
+                first = time.perf_counter() - started
+            out.append(piece)
+        history.append((text, "".join(out).strip() or '[casual_neutral]"Mm."'))
+        read = stats.get("prompt_eval_duration")
+        return {"first_word_s": None if first is None else round(first, 2), "read_s": round(read / 1e9, 2) if read else None,
+                "whole_s": round(time.perf_counter() - started, 2)}
+
+    rows: list[dict[str, Any]] = []
+    facts: dict[str, list] = {}
+    for i, (said, ask) in enumerate(LEARN_TALKS):
+        talk(said)
+        rows.append({"round": i + 1, "after": "a Talk", **talk(ask)})
+        for persona_first in (False, True):
+            mind.learn_with_persona = persona_first
+            started = time.perf_counter()
+            found = mind.facts(said, history[-1][1], stop)
+            learn_s = round(time.perf_counter() - started, 2)
+            facts.setdefault("persona first" if persona_first else "old body", []).append(found)
+            rows.append({"round": i + 1, "after": "learn, persona first" if persona_first else "learn, old body",
+                         "learn_s": learn_s, **talk(ask)})
+    mind.learn_with_persona = False
+    return {"rows": rows, "facts": facts}
+
+
 def _row(what: str, stats: dict, took: float) -> dict[str, Any]:
     def s(key: str) -> Optional[float]:
         return round(stats[key] / 1e9, 2) if isinstance(stats.get(key), (int, float)) else None
@@ -112,7 +152,7 @@ def _row(what: str, stats: dict, took: float) -> dict[str, Any]:
             "load_s": s("load_duration"), "whole_s": round(took, 2)}
 
 
-def check(ollama: Ollama, model: str, num_ctx: int, talk_during_sorting_too: bool = False) -> dict[str, Any]:
+def check(ollama: Ollama, model: str, num_ctx: int, talk_during_sorting_too: bool = False, after_learn: bool = False) -> dict[str, Any]:
     persona = Persona(user_name="Sam", city="Larkhaven")
     clock = [datetime(2026, 12, 2, 20, 40)]
     mind = OllamaMind(ollama, model, persona, num_ctx=num_ctx, keep_alive="-1", clock=lambda: clock[0])
@@ -141,6 +181,8 @@ def check(ollama: Ollama, model: str, num_ctx: int, talk_during_sorting_too: boo
         out["talk_during_sorting"] = [
             talk_during_sorting(ollama, mind, model, ollama.base_url, False, "Hey, quick question: is it cold out?"),
             talk_during_sorting(ollama, mind, model, ollama.base_url, True, "And what should I wear tomorrow?")]
+    if after_learn:
+        out["talk_after_learn"] = talk_after_learn(ollama, mind)
     out["ps"] = ollama._json("GET", "/api/ps").get("models") or []
     talks = [r for r in out["rows"] if r["call"].startswith("Talk")]
     out["persona_tokens"] = mind.persona_read.get("tokens")
@@ -172,6 +214,14 @@ def report(out: dict[str, Any], label: str) -> str:
         for r in out["talk_during_sorting"]:
             lines.append(f"| {'on' if r['gate'] else 'off'} | {n(r['talk_first_word_s'])} | {r['talk_whole_s']} | "
                          f"{r['sorting_done_s']} | {r['sorting_cancelled']} | {r['sorting_by']} |")
+    if out.get("talk_after_learn"):
+        lines += ["", "Her next Talk right after her idle fact-finding call (learn), with its old body and with her persona "
+                  "first, and after a plain Talk; 3 rounds, in turn:", "",
+                  "| round | right after | learn call (s) | her first word (s) | read (s) | whole (s) |", "|---|---|---|---|---|---|"]
+        for r in out["talk_after_learn"]["rows"]:
+            lines.append(f"| {r['round']} | {r['after']} | {n(r.get('learn_s'))} | {n(r['first_word_s'])} | {n(r['read_s'])} | {r['whole_s']} |")
+        for kind, found in out["talk_after_learn"]["facts"].items():
+            lines.append(f"\nFacts found ({kind}): " + " / ".join("; ".join(f) or "none" for f in found))
     for m in out.get("ps") or []:
         lines.append(f"\n/api/ps: {m.get('name')} size {round((m.get('size') or 0) / 2**20)} MiB, "
                      f"in GPU memory {round((m.get('size_vram') or 0) / 2**20)} MiB, context {n(m.get('context_length'))}, "
@@ -189,8 +239,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--json")
     parser.add_argument("--talk-during-sorting", action="store_true",
                         help="also send a Talk 2 s into a mail-sorting call, without and with the Bridge's Talk-first gate")
+    parser.add_argument("--after-learn", action="store_true",
+                        help="also time her next Talk right after her fact-finding call, old body and persona first")
     args = parser.parse_args(argv)
-    out = check(Ollama(args.ollama, timeout_s=600), args.model, args.num_ctx, args.talk_during_sorting)
+    out = check(Ollama(args.ollama, timeout_s=600), args.model, args.num_ctx, args.talk_during_sorting, args.after_learn)
     out["label"] = args.label
     text = report(out, args.label)
     print(text)

@@ -22,7 +22,20 @@ Finding: PhoneWiring.sendReply (used by the thread screen) did not check for Dem
 ## F-features-03 Instruction regex misses 18 of 25 rewrites
 bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of an injection mail (Cyrillic letter, leet, accents, spaced letters, French, Spanish, plain rephrasings). With an obedient model a one-Cyrillic-letter subject became NEEDS_REPLY high, was spoken in her summary, and 'YES' was offered as the reply; nothing was sent. Source: docs/reviews/v15-bridge-ops.md B2. Answer: D-59 (fold text before matching; unknown senders' subjects never read aloud, no suggested reply).
 
-<!-- librarian {"since":"2026-12-02","evidence":[]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+
+## F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
+AmikaSim --presence (lan profile, policy current, 5 runs each of 1, 3 and 10 s utterances) against tools/sim_bridge.py with delays brain_first_sentence_ms 7000 and brain_next_sentence_ms 1500. The 7 s figure is the agent's assumption, chosen to land near the Intel runner's later-turn range. /audio: p50 about 12.0 to 12.5 s; /sim/audio-stream: p50 about 8.0 to 8.4 s. Time from decision to her first sound with a clip: p50 0.004 to 0.006 ms (decision plus opening the clip file; output latency not modelled). Recorded in docs/PERF.md (2167990). Not measured: real clips, speaker latency, the nod, battery.
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L655 tool","fc17cccc:L662 tool","fc17cccc:L665 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["person"]} -->
 
 ## F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
 The phrase backstop misses curly apostrophes and many explicit statements; a slow reply judgement switched guard screening off for 30 s; Lite replies (Mac asleep) had no screening; the medical-note change dropped the spec's 'not a medical professional' instruction to her. Pinned guard 8B Q4_K_M is 5.1 GB; its memory and speed on the user's Mac are not measured. Source: docs/reviews/v15-crisis.md. Answer: D-60.

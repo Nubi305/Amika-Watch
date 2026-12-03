@@ -8,11 +8,10 @@ type: findings
 The harness blocked `sleep 240` chained with a gh api call: "Blocked: sleep 240 followed by". Waits longer than a short sleep have to be started with run_in_background, not chained.
 
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
 
-## F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
-`node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023 in memory/decisions.md. D-023 already names the setup-mac decision (D-023, on the mac-setup branch). The ids collide on merge and the lead must renumber.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L568 agent","984b05f9:L569 tool","984b05f9:L929 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-git-01 The session stop hook refuses to end a turn with unpushed commits
 This session's stop hook requires unpushed commits to be pushed before a turn may end, so a push cannot be held to a set time. The agent's planned 20:15 UTC push went at 19:42 UTC instead.
@@ -33,3 +32,23 @@ Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four du
 Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped with 'You've hit your Fable limit · resets Dec 5, 1am (UTC)' (seen in presence's session events). Work a stopped session had not pushed stays in that session until it can run again (presence lost its whole first pass). On 2026-12-03 02:42 the lead restarted watch-ui-green (new), mac-setup-c, device-day-c, desktop-c, character-c and presence-c on claude-opus-5-5 with handoff --continue. Lesson: workers should push early and often.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
+`gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"]} -->
+
+## F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
+The notes tool's save re-renders memory/STATE.md from the current session's view and can drop sections another session wrote, such as the lead's 'Tasks (the agent's own list)' section (14 lines). That went into commit d116187 unnoticed. Before committing memory/ files, check `git diff HEAD~1 HEAD -- memory/STATE.md`. Restore with `git checkout HEAD~1 -- memory/STATE.md` and commit with [skip ci] (done as 625821b). Flagged with cli.mjs flag.
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
+On 2026-12-03 (character-c) a push chained after `check_all.sh 2>&1 | tail -1` went out (7237548) although check_all printed `FAILED: amika-brain pytest`: a pipe's exit code is the last command's (tail's). Save the output to a file, take `rc=$?` from check_all itself, and push only when it is 0 (or `set -o pipefail`).
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
+Note IDs saved on a branch collide with the lead's IDs on merge, and saved notes vanish from lookup. `node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023, which the setup-mac decision already uses (on the mac-setup branch), so the lead must renumber. On claude/v15-character-c, F-tools-10, F-tools-11 and D-050 were saved before merging the lead (c2ea4c0), and the lead had used the same IDs. After taking the lead's memory/ copies and running `node .context-librarian/cli.mjs sync`, the lead's notes answered to those IDs (for example F-tools-10 showed 'Research sandbox blocks some hosts for the iOS 27 install research'). The notes were re-saved as F-tools-12, F-tools-13 and D-053, and a missing_note problem was flagged. Check IDs with `node .context-librarian/cli.mjs show` after each merge.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"by":["person"]} -->

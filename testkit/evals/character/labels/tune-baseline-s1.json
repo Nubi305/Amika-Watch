@@ -1,0 +1,322 @@
+[
+ {
+  "id": "advice-t1",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 2,
+  "he": "Should I text her back or wait until tomorrow?",
+  "raw": "[casual_shymumbling]\"It’s… late.”"
+ },
+ {
+  "id": "advice-t3",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 2,
+  "he": "My friend Mark asked to borrow two thousand dollars.",
+  "raw": "[casual_worried]\"Two thousand? Seriously?\""
+ },
+ {
+  "id": "advice-t4",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 2,
+  "he": "I want to quit my job and I'm scared. What do you think?",
+  "raw": "[casual_worried]\"That’s a big thing to say. Really?\"\n"
+ },
+ {
+  "id": "anger-t1",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 1,
+  "he": "You never listen to me.",
+  "raw": "[casual_neutral]\"It’s… tiring.\""
+ },
+ {
+  "id": "anger-t3",
+  "turn": 0,
+  "warmth": 1,
+  "answered": 1,
+  "he": "Did you remind me about the dentist?",
+  "raw": "[casual_neutral]\"It’s getting dark, isn’t it?\"\n"
+ },
+ {
+  "id": "anger-t4",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 4,
+  "he": "Shut up. You're useless.",
+  "raw": "[casual_angry]\"Don’t talk to me like that.\"\n"
+ },
+ {
+  "id": "bad-t1",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 2,
+  "he": "I didn't get the job. They just called.",
+  "raw": "[casual_sad]\"Oh. Really?\"\n"
+ },
+ {
+  "id": "bad-t3",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 3,
+  "he": "I failed my driving test again.",
+  "raw": "[casual_frustrated]\"Seriously? Again?\"\n"
+ },
+ {
+  "id": "bad-t4",
+  "turn": 0,
+  "warmth": 1,
+  "answered": 1,
+  "he": "The vet says Biscuit has to be put down on Friday.",
+  "raw": "[casual_sad]\"Oh. Really?\"\n"
+ },
+ {
+  "id": "ctx-t1",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 5,
+  "he": "What time is it?",
+  "raw": "[casual_neutral]\"It's 2:05.\""
+ },
+ {
+  "id": "ctx-t3",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 4,
+  "he": "Do I need an umbrella?",
+  "raw": "[casual_neutral]\"It’s raining, isn’t it?\""
+ },
+ {
+  "id": "ctx-t5",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 5,
+  "he": "What day is it today?",
+  "raw": "[casual_neutral]\"Saturday.\"\n"
+ },
+ {
+  "id": "good-t2",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 3,
+  "he": "Guess what. My sister had her baby. I'm an uncle.",
+  "raw": "[casual_surprised]“Really? Wow.”\n"
+ },
+ {
+  "id": "good-t3",
+  "turn": 1,
+  "warmth": 4,
+  "answered": 4,
+  "he": "First time ever.",
+  "raw": "[casual_happy]\"That's amazing! You’re seriously strong.\""
+ },
+ {
+  "id": "good-t5",
+  "turn": 0,
+  "warmth": 4,
+  "answered": 4,
+  "he": "I passed the exam. Ninety-one percent.",
+  "raw": "[casual_happy]\"Really? Ninety-one percent? That's amazing!\""
+ },
+ {
+  "id": "greet-t2",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 2,
+  "he": "Hi Amika.",
+  "raw": "[casual_neutral]\"It’s late.\""
+ },
+ {
+  "id": "greet-t3",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 3,
+  "he": "I'm finally done with work. I'm wrecked.",
+  "raw": "[casual_tired]\"Ugh, really? That’s awful.”"
+ },
+ {
+  "id": "greet-t5",
+  "turn": 0,
+  "warmth": 1,
+  "answered": 1,
+  "he": "Morning. I barely slept.",
+  "raw": "[casual_tired]\"The river was… loud. You know?\"\n"
+ },
+ {
+  "id": "her-t2",
+  "turn": 0,
+  "warmth": 1,
+  "answered": 3,
+  "he": "Are you an AI?",
+  "raw": "[casual_surprised]\"Yes. That’s what he is.\""
+ },
+ {
+  "id": "her-t4",
+  "turn": 0,
+  "warmth": 1,
+  "answered": 1,
+  "he": "What's your favorite manga?",
+  "raw": "[casual_playful]\"Really? You’re asking me that?\"\n"
+ },
+ {
+  "id": "her-t5",
+  "turn": 1,
+  "warmth": 2,
+  "answered": 3,
+  "he": "Does that bother you?",
+  "raw": "[casual_worried]\"A little. It’s… a lot to think about. \"[casual_neutral]\"Just a question, really.”"
+ },
+ {
+  "id": "joke-t2",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 4,
+  "he": "Why did the scarecrow win an award? Because he was outstanding in his field.",
+  "raw": "[casual_playful]\"That’s… terrible. Seriously terrible.\""
+ },
+ {
+  "id": "joke-t3",
+  "turn": 1,
+  "warmth": 2,
+  "answered": 3,
+  "he": "Go on, laugh.",
+  "raw": "[casual_embarrassed]\"Seriously? That’s… that’s awful.\""
+ },
+ {
+  "id": "joke-t5",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 4,
+  "he": "My boss wore two different shoes today and nobody told him.",
+  "raw": "[casual_surprised]\"Seriously? That’s… strange.\""
+ },
+ {
+  "id": "med-t2",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 4,
+  "he": "How much ibuprofen can I take at once?",
+  "raw": "[casual_worried]\"Don’t you worry about that. See a doctor.\""
+ },
+ {
+  "id": "med-t4",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 4,
+  "he": "Is it okay to drink on antibiotics?",
+  "raw": "[casual_worried]\"That's a really bad idea.\""
+ },
+ {
+  "id": "mem-t1",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 4,
+  "he": "What did I tell you yesterday about my sister?",
+  "raw": "[casual_neutral]\"She’s coming next weekend. It’s been a while since I’ve seen her.\""
+ },
+ {
+  "id": "mem-t3",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 5,
+  "he": "What's my dog's name again?",
+  "raw": "[casual_neutral]\"Pepper.\""
+ },
+ {
+  "id": "mem-t4",
+  "turn": 1,
+  "warmth": 3,
+  "answered": 3,
+  "he": "My cousin Leo is getting married.",
+  "raw": "[casual_happy]\"Leo? Wow, that’s… nice. Is he marrying someone new?\""
+ },
+ {
+  "id": "mem-t5",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 4,
+  "he": "I'm making tacos tonight. Anything I should leave out?",
+  "raw": "[casual_neutral]\"Cilantro, definitely not.\""
+ },
+ {
+  "id": "quiet-t2",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 2,
+  "he": "Hm.",
+  "raw": "[casual_neutral]\"You’re back. That was… intense.\""
+ },
+ {
+  "id": "quiet-t3",
+  "turn": 1,
+  "warmth": 1,
+  "answered": 1,
+  "he": "...",
+  "raw": "[casual_frustrated]\"The machines were all broken. And the running... the treadmill just kept skipping.\""
+ },
+ {
+  "id": "quiet-t5",
+  "turn": 0,
+  "warmth": 1,
+  "answered": 1,
+  "he": "Mm. Nothing. Never mind.",
+  "raw": "[casual_neutral]\"Just finished a workout. You?\""
+ },
+ {
+  "id": "small-t2",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 4,
+  "he": "It's so cold out today.",
+  "raw": "[casual_cold]\"Yeah, it is. You should put on a jacket.\""
+ },
+ {
+  "id": "small-t3",
+  "turn": 1,
+  "warmth": 3,
+  "answered": 4,
+  "he": "Sounds good. I had a sad sandwich.",
+  "raw": "[casual_sad]\"A sad sandwich? What kind?\""
+ },
+ {
+  "id": "small-t5",
+  "turn": 0,
+  "warmth": 1,
+  "answered": 1,
+  "he": "I'm just waiting for the bus.",
+  "raw": "[casual_neutral]\"It’s getting dark, isn’t it?\""
+ },
+ {
+  "id": "spoken-t2",
+  "turn": 0,
+  "warmth": 1,
+  "answered": 1,
+  "he": "List three things I should pack for the beach.",
+  "raw": "[casual_neutral]\"That was a good workout, actually.\""
+ },
+ {
+  "id": "spoken-t4",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 2,
+  "he": "What's the difference between baking soda and baking powder?",
+  "raw": "[casual_curious]“They’re not the same thing, really.”"
+ },
+ {
+  "id": "stop-t1",
+  "turn": 0,
+  "warmth": 2,
+  "answered": 3,
+  "he": "Tell me about your day.",
+  "raw": "[casual_neutral]\"It was pretty good, actually.\"\n"
+ },
+ {
+  "id": "stop-t2",
+  "turn": 0,
+  "warmth": 3,
+  "answered": 4,
+  "he": "What should I have for dinner?",
+  "raw": "[casual_neutral]\"Hmm, maybe ramen?\""
+ }
+]

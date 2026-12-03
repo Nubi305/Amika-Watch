@@ -39,4 +39,12 @@ Standing instructions and preferences from the user. Follow them unless the user
 ## R-007 Use the opus model
 Run the work on the Opus model. User said: "Use opus" [L404].
 
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L474 person","e2f266b5:L482 person","L404","L404"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
+
+## R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
+Per the lead's rule, as restated by the assistant at L456: never push during a macOS run, because a push cancels the running macOS job (the IPA archive was the case named). The lead's own words are not in this transcript; only this restatement is shown. Push after the running macOS run completes.
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->

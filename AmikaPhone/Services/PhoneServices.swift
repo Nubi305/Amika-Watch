@@ -146,6 +146,7 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
             if activated { self.onActivated?() }
             if activated { ArtPackSync.shared.sessionActivated() }  // an art delete owed to the Watch goes now
+            if activated { PhonePresence.shared.sessionActivated() }  // presence clips and pace owed to the Watch
             BedtimePhone.plan()  // heart (D-62): now it is known whether a Watch app is there
         }
     }

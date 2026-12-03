@@ -78,6 +78,12 @@ final class DesignUITests: XCTestCase {
         XCTAssertFalse(frame.isEmpty, "Home: her face's frame is empty", file: file, line: line)
         XCTAssertTrue(screen.contains(frame),
                       "Home: her face \(frame) is not wholly on the first screen \(screen)", file: file, line: line)
+        // Lead runs 47008121945 and 47019368397: the probe was 84 pt (the 72 pt floor) on the Ultra too. A screen as
+        // tall as the Ultra's (257 pt) has room for spec 4.1's 120 pt face under the time (stage 132 pt).
+        if screen.height >= 240 {
+            XCTAssertGreaterThanOrEqual(frame.height, 131, "Home: her face is shrunk on a \(screen.height) pt screen",
+                                        file: file, line: line)
+        }
     }
 
     func testEveryWatchScreen() throws {

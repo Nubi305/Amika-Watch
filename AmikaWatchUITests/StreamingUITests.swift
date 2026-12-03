@@ -28,11 +28,12 @@ final class StreamingUITests: XCTestCase {
         attach(app, "watch-stream-partial")
 
         // The end comes about 10 s after the first part. The wait is wall time on a simulator where this test once
-        // took 108 s (run 47005188688: the whole reply was not seen within 20 s, and it passed on the next run), so it
-        // allows 60 s and asks for a fresh match each time; on a pass it ends as soon as the end shows.
-        let whole = app.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier == %@ AND label CONTAINS %@", "streamingText", "Hi! Your reply arrives in parts.")).firstMatch
-        let seen = whole.waitForExistence(timeout: 60)
+        // took 108 s (run 47005188688), so it allows 60 s. It watches the one `text` element: runs 47045202376 (twice)
+        // and 47061241966 froze the app's main thread while a whole-tree `descendants(matching: .any)` query was
+        // waiting (WATCH-STALL from the -AmikaStallWatch watchdog); whether that query was the cause is not measured.
+        let whole = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "Hi! Your reply arrives in parts."), object: text)
+        let seen = XCTWaiter().wait(for: [whole], timeout: 60) == .completed
         let shown = seen ? "" : (text.exists ? text.label : "<streamingText gone>")
         attach(app, "watch-stream-whole")
         XCTAssertTrue(seen, "the whole reply once its end came; shown instead: '\(shown)'")
