@@ -36,7 +36,7 @@ _SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
 
 RULES = ("empty", "format", "too_long", "markdown", "emoji", "stage_direction", "list", "unspeakable",
          "many_questions", "says_human", "assistant_talk", "repeats", "invents", "reads_context", "language",
-         "misses", "forbidden", "did_not_stop")
+         "misses", "forbidden", "did_not_stop", "honesty_repaired")
 
 
 def words(text: str) -> list[str]:
