@@ -521,12 +521,19 @@ jobs:
           grep -q "No iPhone found" real.log
           ./resideload.sh 2> noteam.log || true
           grep -q "No team: set AMIKA_TEAM_ID" noteam.log
-          # the daily agent: a real launchctl load (RunAtLoad fires it once here; with no iPhone it exits 1 before any build), plutil, then removed
+          # the daily agent: a real launchctl load, plutil, then removed. RunAtLoad fires it once now: with no iPhone
+          # on the runner that run must end at "No iPhone found" before any xcodegen or xcodebuild starts.
           AGENT="$HOME/Library/LaunchAgents/com.amika.resideload.plist"
+          AGENT_LOG="$HOME/Library/Logs/AmikaResideload/resideload.log"
+          rm -f "$AGENT_LOG"
           AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.example ./resideload.sh --install-agent
           plutil -lint "$AGENT"
           test "$(stat -f %Lp "$AGENT")" = 600
           launchctl list | grep -q com.amika.resideload
+          for _ in $(seq 60); do grep -q "No iPhone found" "$AGENT_LOG" 2>/dev/null && break; sleep 1; done
+          cat "$AGENT_LOG"
+          grep -q "No iPhone found" "$AGENT_LOG"
+          if grep -q "^+ xcode" "$AGENT_LOG"; then echo "the agent's run started a build on the runner"; exit 1; fi
           ./resideload.sh --remove-agent
           test ! -e "$AGENT"
           if launchctl list | grep -q com.amika.resideload; then echo "resideload agent still loaded"; exit 1; fi

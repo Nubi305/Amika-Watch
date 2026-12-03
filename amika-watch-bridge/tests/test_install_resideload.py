@@ -690,3 +690,12 @@ def test_a_plain_run_always_reinstalls_whatever_is_left(mac):
     result = run(mac)
     assert result.returncode == 0 and "Renewal" not in result.stdout
     assert any(c.startswith("xcrun devicectl device install app") for c in calls(mac))
+
+
+def test_the_agents_run_with_no_iphone_exits_1_before_any_build(mac):
+    # RunAtLoad fires the agent at --install-agent, also on CI's macOS runner (no iPhone): it must start no build there.
+    write_devices(mac["devices"], [])
+    result = run(mac, "--auto-way")
+    assert result.returncode == 1 and "No iPhone found" in result.stderr
+    assert not any(c.startswith(("xcodebuild build", "xcodegen", "xcrun devicectl device install")) for c in calls(mac))
+    assert "+ xcode" not in result.stdout
