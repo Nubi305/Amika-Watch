@@ -76,7 +76,7 @@ On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad a
 
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
 
 ## F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
 Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
@@ -89,13 +89,13 @@ Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handle
 shellcheck is not installed in the session containers (installing it was refused for install-week), so tests/test_setup_mac_sh.py::test_shellcheck_clean skips locally and passes check_all. A shell change to setup-mac.sh, resideload.sh or install scripts is only linted by CI's bridge/install-lint jobs; a failure there skips the macOS jobs. Before dispatching macOS CI on a branch that changed a shell script, wait for the bridge job, or read the script for SC2015-style A && B || C.
 Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 failed test_setup_mac_sh.py::test_shellcheck_cl
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L139 tool","c016366e:L142 agent"],"by":["agent"]} -->
 
 ## F-ci-21 check_all.sh's old Swift step could pass a failing swift test
 The step was 'swift test | tail -3 | grep -q passed after': a failed run's last lines can still hold a suite that passed after, so any branch's 'check_all green' before the fix may hide a Swift failure. Since the fix the step passes only on swift test's exit code 0, a passing summary and no failing summary; checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1.
 Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
 Reported by the lead to all workers (cross-session, 2026-12-03): check_all.sh's Swift step grepped only the last 3 lines, so it could report a pass on a failing swift test. The fix (a95a8e59) was on the lead's side until its macOS run ends. Until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.
@@ -220,9 +220,9 @@ Run 47040633621 (apple job): DeleteAllUITests.swift:53, testABusyAmikaOffersDele
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L837 tool","351b4f2f:L1029 agent","351b4f2f:L1033 agent"]} -->
 
 ## F-ci-45 check_all.sh fails `app files parse` when the lead's branch has Swift files this branch lacks
-The step `app files parse` in .github/scripts/check_all.sh runs swiftc -parse on every Swift file that differs from origin/claude/epic-brown-wgr4lg outside AmikaCore/. A missing file makes it exit 1 with `FAILED: app files parse`, even though every file present parses. On claude/v15-phone-ui-green the lead's Mac and presence files were absent (AmikaMac/*, AmikaMacUITests/*, Shared/PresencePlayer.swift and others). Fix: merge origin/claude/epic-brown-wgr4lg into the branch (merge 8b367b9); then check_all.sh exited 0.
+The step `app files parse` in .github/scripts/check_all.sh runs swiftc -parse on every Swift file that differs from origin/claude/epic-brown-wgr4lg outside AmikaCore/. A missing file makes it exit 1 with `FAILED: app files parse`, even though every file present parses. On claude/v15-phone-ui-green the lead's Mac and presence files were absent (AmikaMac/*, AmikaMacUITests/*, Shared/PresencePlayer.swift and others). Fix: merge origin/claude/epic-brown-wgr4lg into the branch (merge 8b367b9); then check_all.sh exited 0. Same failure on claude/v15-memory-life (2026-12-03): the local origin/claude/epic-brown-wgr4lg was stale, so the diff listed 99 Swift files, including the lead's AmikaMac/MacModel.swift. Fix: run `git fetch -q origin +claude/epic-brown-wgr4lg:refs/remotes/origin/claude/epic-brown-wgr4lg` first, then merge the lead's branch.
 
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1158 tool","351b4f2f:L1166 tool","351b4f2f:L1173 tool","351b4f2f:L1175 agent","351b4f2f:L1183 agent","351b4f2f:L1185 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1173 tool","351b4f2f:L1175 agent","351b4f2f:L1183 agent","351b4f2f:L1185 tool","c016366e:L1582 agent","c016366e:L1583 agent","c016366e:L1584 tool","c016366e:L1587 agent","c016366e:L1588 agent","c016366e:L1592 tool"],"by":["claude-code"]} -->
 
 ## F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
 In run 47061838427 the probe test (testALowContrastLineInTheCardIsCounted) failed because its faint line sits at the card's bottom, below the screen's bottom, so the audit never measured it. The probe audit also read positions about 42 pt off from where the test had read them just before. The two-audit version (D-124, D-76 revised) brings the card's bottom on screen; not measured until run 47076194160 reports.
