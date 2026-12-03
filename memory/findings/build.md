@@ -28,3 +28,8 @@ A new fixture makes check() in tests/test_contract.py write the file and fail wi
 Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"by":["claude-code"]} -->
+
+## F-tools-05 the Bridge's pytest has no -n option
+Running the Bridge suite with `-n` fails with: python -m pytest: error: unrecognized arguments: -n. Run it without -n: `python -m pytest tests -q -p no:cacheprovider` in amika-watch-bridge/, about 4 minutes.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2683 tool","984b05f9:L2685 agent","984b05f9:L2688 tool"],"by":["claude-code"]} -->

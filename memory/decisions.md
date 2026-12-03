@@ -192,3 +192,8 @@ Decision: Watch Home shows the time as one 28 pt line beside the date (watchHome
 Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch.
 
 <!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code"]} -->
+
+## D-042 Hold-to-talk waits 150 ms before the press, so a scroll that starts on her face is silent
+Decision: on Home's talk area, the press starts only after the finger has stayed within `scrollSlop` (24 pt) for `HoldTouch.pressDelay` (0.15 s). A move past the slop before then gives no input at all (no mic, no Listening, no haptic). A quick tap (lift before the delay) is unchanged: pressDown then release, which the controller discards as too short. Why: with the hold gesture running alongside Home's scroll (78b8fd5), the first touch gave pressDown, so every scroll that started on her face opened the mic (commit 6ebba4c message); the lead asked for the silent scroll. Cost: the mic opens 0.15 s later, so a hold must last about 0.3 s to send. Not measured on a Watch.
+
+<!-- librarian {"since":"2026-12-03","evidence":["3fb22bc2:L1045 tool","3fb22bc2:L1073 agent","3fb22bc2:L1077 tool","3fb22bc2:L1149 agent","3fb22bc2:L1155 agent"],"by":["claude-code"]} -->

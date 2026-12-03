@@ -48,3 +48,8 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the 
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-ci-11 A macOS dispatch on a branch with a push run going gets cancelled; a queued run can be cancelled through gh api
+The agent's reading (not otherwise checked): a workflow_dispatch started while a push run on the same branch is still going gets cancelled, as the earlier dispatch 46999733841 did (it ended cancelled and was never read). So the agent waits for the push run to finish before it dispatches. A queued dispatch can be cancelled with `gh api -X POST repos/nubi305/amika-watch/actions/runs/47012276764/cancel`, which returned {} and the run was cancelled.
+
+<!-- librarian {"since":"2026-12-03","evidence":["3fb22bc2:L1036 agent","3fb22bc2:L1118 tool","3fb22bc2:L1120 agent"],"by":["claude-code"]} -->
