@@ -105,7 +105,7 @@ def test_builds_installs_and_prints_the_new_expiry(mac):
     assert "(in 7.0 days)" in result.stdout or "(in 6.9 days)" in result.stdout
     assert "Watch app expires:" in result.stdout
     assert "AltStore" not in result.stdout + result.stderr  # it cannot install Watch apps (altstoreio/AltStore#229)
-    assert "--install-agent" in result.stdout  # the every-6-days agent is offered
+    assert "--install-agent" in result.stdout  # the agent is offered
     assert "My iPhone" in result.stdout
 
 
@@ -173,19 +173,20 @@ def test_help(mac):
     assert result.returncode == 0 and "AMIKA_TEAM_ID" in result.stdout
 
 
-# ---------------------------------------------------------------- every 6 days: the launchd agent
+# ---------------------------------------------------------------- the launchd agent (daily since install week)
 
 def agent_plist(mac):
     return mac["home"] / "Library/LaunchAgents/com.amika.resideload.plist"
 
 
-def test_install_agent_writes_a_private_plist_every_6_days_and_loads_it(mac):
+def test_install_agent_writes_a_private_daily_plist_and_loads_it(mac):
     result = run(mac, "--install-agent", AMIKA_DEVICE_ID=UDID)
     assert result.returncode == 0, result.stderr
     path = agent_plist(mac)
     data = plistlib.loads(path.read_bytes())
     assert data["Label"] == "com.amika.resideload"
-    assert data["StartInterval"] == 6 * 24 * 3600 and data["RunAtLoad"] is False
+    assert data["StartCalendarInterval"] == {"Hour": 12, "Minute": 17} and data["RunAtLoad"] is True
+    assert "StartInterval" not in data
     assert data["ProgramArguments"] == ["/bin/sh", str(mac["root"] / "resideload.sh"), "--auto-way"]
     env = data["EnvironmentVariables"]
     assert env["AMIKA_TEAM_ID"] == TEAM and env["AMIKA_BUNDLE_PREFIX"] == "com.example" and env["AMIKA_DEVICE_ID"] == UDID
@@ -421,7 +422,7 @@ def test_way_1b_failure_is_named_with_the_next_step(mac):
     assert "Way 1b stopped at: pymobiledevice3 apps install" in result.stderr and "way 3" in result.stderr
 
 
-# ------------------------------------------------------------------ the every-6-days agent picks its way (--auto-way)
+# ------------------------------------------------------------------ the agent picks its way (--auto-way)
 def test_auto_way_takes_way_1_when_the_verdict_says_it_should_work_and_logs_it(mac):
     devices_with_versions(mac)
     ddi(mac, status=0)
@@ -490,6 +491,7 @@ def test_an_unsupported_iphone_still_gets_way_1b_to_its_udid(mac):
     assert f"pymobiledevice3 apps install --udid {UDID} {mac['root'] / 'build/Amika.ipa'}" in calls(mac)
     check = run(mac, "--check").stdout
     assert "Verdict  this Xcode has no developer services for this iOS" in check and "unsupported" in check
+    (mac["home"] / "Library/Application Support/AmikaResideload/installed-until").unlink()  # the run above recorded it
     auto = run(mac, "--auto-way").stdout
     assert "Way      1b (chosen: this Xcode has no developer services for this iOS)" in auto
 
@@ -600,3 +602,91 @@ def test_register_watch_refused_names_developer_mode(mac):
     result = run(mac, "--register-watch")
     assert result.returncode == 1
     assert "did not build for the Watch" in result.stderr and "Developer Mode on the Watch" in result.stderr
+
+
+# ------------------------------------------------------------------ install week: renewal that survives a sleeping Mac
+def test_the_agent_runs_daily_and_at_load_with_xcodegen_and_the_installer_on_its_path(mac):
+    # (f) StartCalendarInterval fires on wake when the Mac slept through it (launchd.plist(5)); StartInterval 518400
+    # was missed in sleep and restarted at each login. RunAtLoad covers a Mac that was off.
+    tools = mac["log"].parent / "tools-bin"
+    tools.mkdir()
+    fake(tools, "xcodegen", "exit 0")
+    (mac["bin"] / "xcodegen").unlink()
+    user_bin = mac["home"] / "Library/Python/3.9/bin"
+    user_bin.mkdir(parents=True)
+    fake(user_bin, "pymobiledevice3", "exit 0")
+    result = run(mac, "--install-agent", PATH=f"{tools}{os.pathsep}{mac['env']['PATH']}")
+    assert result.returncode == 0, result.stdout + result.stderr
+    data = plistlib.loads(agent_plist(mac).read_bytes())
+    assert data["StartCalendarInterval"] == {"Hour": 12, "Minute": 17}
+    assert data["RunAtLoad"] is True and "StartInterval" not in data
+    path = data["EnvironmentVariables"]["PATH"].split(":")
+    assert str(tools) in path and str(user_bin) in path
+    assert path.index(str(tools)) < path.index("/usr/bin") and "/opt/homebrew/bin" in path
+    assert len(path) == len(set(path))
+    assert "every day" in result.stdout and "48 hours" in result.stdout
+    assert "xcodegen is not found" not in result.stdout
+
+
+def test_the_agent_says_when_xcodegen_is_missing(mac):
+    (mac["bin"] / "xcodegen").unlink()
+    path = os.pathsep.join(p for p in mac["env"]["PATH"].split(os.pathsep) if not (Path(p) / "xcodegen").exists()
+                           or p == str(mac["bin"]))
+    result = run(mac, "--install-agent", PATH=path)
+    assert result.returncode == 0 and "xcodegen is not found" in result.stdout
+
+
+def installed_until(mac, hours):
+    state = mac["home"] / "Library/Application Support/AmikaResideload/installed-until"
+    state.parent.mkdir(parents=True, exist_ok=True)
+    state.write_text(str(int(datetime.now(timezone.utc).timestamp() + hours * 3600)) + "\n")
+    return state
+
+
+def test_auto_way_does_nothing_with_more_than_48_hours_left(mac):
+    # (g) above 48 h: no device call, no build, exit 0, one line in the log.
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    installed_until(mac, 72)
+    result = run(mac, "--auto-way")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Renewal  not needed: the installed app has 7" in result.stdout  # 71 or 72 h
+    assert calls(mac) == []
+
+
+def test_auto_way_reinstalls_with_48_hours_or_less_and_records_the_new_expiry(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    with_profile_devices(mac, [UDID, WATCH])
+    state = installed_until(mac, 47)
+    result = run(mac, "--auto-way")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Renewal  due: 4" in result.stdout  # 46 or 47 h left
+    assert any(c.startswith(f"xcrun devicectl device install app --device {UDID}") for c in calls(mac))
+    left = int(state.read_text()) - datetime.now(timezone.utc).timestamp()
+    assert 6.9 * 86400 < left <= 7 * 86400  # the fresh 7-day profile
+    mac["log"].unlink()
+    assert "Renewal  not needed" in run(mac, "--auto-way").stdout and calls(mac) == []  # tomorrow's run: nothing
+
+
+def test_auto_way_with_no_install_on_record_reinstalls(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    with_profile_devices(mac, [UDID, WATCH])
+    result = run(mac, "--auto-way")
+    assert result.returncode == 0 and "Renewal  due: no install on record" in result.stdout
+
+
+def test_a_run_with_problems_records_no_expiry_so_tomorrow_tries_again(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    with_profile_devices(mac, [UDID])  # the Watch is missing
+    assert run(mac, "--auto-way").returncode == 1
+    assert not (mac["home"] / "Library/Application Support/AmikaResideload/installed-until").exists()
+
+
+def test_a_plain_run_always_reinstalls_whatever_is_left(mac):
+    installed_until(mac, 150)
+    result = run(mac)
+    assert result.returncode == 0 and "Renewal" not in result.stdout
+    assert any(c.startswith("xcrun devicectl device install app") for c in calls(mac))

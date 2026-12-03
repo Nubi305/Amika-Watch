@@ -8,8 +8,8 @@ docs/OPENAMIKA_ON_MAC.md). A Windows PC or no Mac at all: "Alternatives" at the 
 Five steps:
 
 1. [Set up the Mac](#1-set-up-the-mac-one-command): one command, `./setup-mac.sh`.
-2. [Put the apps on the iPhone and Watch](#2-put-the-apps-on-your-iphone-and-watch) with Xcode (and again every 6 days,
-   by itself).
+2. [Put the apps on the iPhone and Watch](#2-put-the-apps-on-your-iphone-and-watch) with Xcode (and again before the 7 days
+   run out, by itself).
 3. [The Mac app](#3-the-mac-app) (being built).
 4. [Her private art](#4-her-private-art-on-the-mac), made on the Mac, never uploaded.
 5. [Pairing](#5-pairing): scan one QR code.
@@ -240,8 +240,8 @@ removing it. Keep the zip somewhere safe: it is the only way back. A second run 
 ## 2. Put the apps on your iPhone and Watch
 
 The Watch app travels inside the iPhone app: you install one thing, on the iPhone, and the Watch gets its half from
-there. A free Apple ID is enough; an app installed that way works for 7 days, so the Mac re-installs it every 6 days
-by itself (below). docs/BUILD_ON_MAC.md has the developer's version of this section, with the tests.
+there. A free Apple ID is enough; an app installed that way works for 7 days, so the Mac checks every day and re-installs
+it by itself when 48 hours or less are left (below). docs/BUILD_ON_MAC.md has the developer's version of this section, with the tests.
 
 1. **Install Xcode** (free, Apple's tool that builds iPhone apps). Which Xcode depends on your macOS, and
    `./setup-mac.sh --check` tells you: its `Xcode` line says what is installed, what is missing and what to do.
@@ -282,13 +282,14 @@ by itself (below). docs/BUILD_ON_MAC.md has the developer's version of this sect
 6. **Trust yourself on the iPhone** (first time only): Settings > General > VPN & Device Management > your Apple ID >
    Trust. Then open Amika. The Watch app installs by itself; if it does not: the **Watch** app on the iPhone >
    Available Apps > Amika > Install.
-7. **Every 6 days, by itself:**
+7. **Before the 7 days run out, by itself:**
 
    ```bash
    AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.amika4821 ./resideload.sh --install-agent
    ```
 
-   From then on the Mac rebuilds and re-installs the app every 6 days while you are logged in. The iPhone must be
+   From then on the Mac checks every day at 12:17 and at each login (and once right away), and rebuilds and
+   re-installs the app when it has 48 hours or less left. A Mac asleep at 12:17 checks when it wakes. The iPhone must be
    reachable then: same Wi-Fi, unlocked, and "Connect via network" ticked for it in Xcode > Window > Devices and
    Simulators. Your settings and the pairing survive each re-install. Stop it: `./resideload.sh --remove-agent`.
    More in "Re-signing every 7 days" below.
@@ -408,13 +409,13 @@ These talk to the iPhone's installer service, not to the developer disk image. W
 | `PROBLEM  The signing profile does not list this iPhone` | Your free team has not registered that device. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked (the Watch unlocked, nearby) until it stops preparing, then `--way-1b` again. Still missing: Xcode 26.3 cannot register it; way 3. |
 | `PROBLEM  Way 1b stopped at: the build` | Xcode's lines are above it: usually signing (`No Account for Team`: step 2; `maximum number of apps`: a free team has 3 apps per device and 10 app IDs per 7 days, Apple's membership page). |
 | `PROBLEM  Way 1b stopped at: pymobiledevice3 apps install` (or `ideviceinstaller`) with `ApplicationVerificationFailed` | The iPhone refused the signature: the profile does not list it, or Developer Mode is off (Settings > Privacy & Security > Developer Mode). |
-| `PROBLEM  Way 1b made Amika.ipa but has no installer to put it on the iPhone` (the every-6-days agent's log) | The agent chose way 1b and found neither pymobiledevice3 nor ideviceinstaller: `python3 -m pip install --user pymobiledevice3` once. Until then, install `build/Amika.ipa` with Apple Configurator by hand. |
+| `PROBLEM  Way 1b made Amika.ipa but has no installer to put it on the iPhone` (the daily agent's log) | The agent chose way 1b and found neither pymobiledevice3 nor ideviceinstaller: `python3 -m pip install --user pymobiledevice3` once. Until then, install `build/Amika.ipa` with Apple Configurator by hand. |
 | The same, with a pairing or "lockdown" error | Unlock the iPhone, tap Trust again, run again. |
 | Installed, the Watch app does not appear in Available Apps | The Watch is not in the profile (see the first row), or watchOS refuses it: **not measured**; way 3. |
 
 The same 7-day limit applies (a free team's profiles "expire 7 days from issuance", Apple's
 <https://developer.apple.com/support/compare-memberships>, read 2026-12-03): `./resideload.sh --way-1b` again within 6
-days. The every-6-days agent (`--install-agent`) picks the way itself: it runs `./resideload.sh --auto-way`, which
+days. The daily agent (`--install-agent`) picks the way itself: it runs `./resideload.sh --auto-way`, which
 takes way 1b only when the verdict is "no developer services", and its log says which way it used (a line
 `Way      1b (chosen: ...)`). Way 1b from the agent needs pymobiledevice3 or ideviceinstaller on the Mac; whether either
 reaches the iPhone over Wi-Fi rather than the cable: **not measured**.
@@ -557,18 +558,34 @@ prompt, and the iPhone reaching the Bridge over cellular. Only the installer's l
 A free Apple ID's install lasts 7 days. **AltStore and SideStore do not work for Amika:** they cannot install an
 Apple Watch app (altstoreio/AltStore#229), so the Watch half would be missing. Use one of these:
 
-**Mac: `resideload.sh` every 6 days by itself.** Once, from the repo folder:
+**Mac: `resideload.sh` checks daily and re-installs by itself.** Once, from the repo folder:
 
 ```bash
 AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.yourname ./resideload.sh --install-agent
 ```
 
 It writes `~/Library/LaunchAgents/com.amika.resideload.plist` (only you can read it: your team ID and prefix live
-there, never in git) and launchd runs `./resideload.sh` every 6 days while you are logged in on the Mac. The iPhone
-must be reachable then: same Wi-Fi, "Connect via network" ticked in Xcode > Window > Devices, unlocked. A Mac that is
-asleep runs it when it wakes. Its output goes to `~/Library/Logs/AmikaResideload/resideload.log`, with the new expiry
-date; look there after the first run (**not measured**: launchd firing after 6 days on a real Mac). Stop it:
-`./resideload.sh --remove-agent`.
+there, never in git) and launchd runs `./resideload.sh --auto-way`:
+
+- **When:** every day at 12:17 (`StartCalendarInterval`), at each login and once when you install it (`RunAtLoad`).
+  launchd runs a calendar job that the Mac slept through when it wakes (Apple's `launchd.plist` manual: unlike cron,
+  missed runs while asleep are run on wake, several coalesced into one); a Mac that was switched off runs it at login.
+  The old agent (every 518400 seconds, `StartInterval`) could miss day 7: its count paused in sleep and restarted at
+  each login. Install the agent again (`--install-agent`) to replace it.
+- **What:** while the installed app has more than 48 hours left it does nothing and logs one line
+  (`Renewal  not needed: the installed app has 95 h left`). At 48 hours or less (or with no install on record) it
+  rebuilds and re-installs, way 1 or 1b by the verdict, and records the new expiry in
+  `~/Library/Application Support/AmikaResideload/installed-until`. A run that ends with a `PROBLEM` records nothing,
+  so the next day's run tries again. A plain `./resideload.sh` always re-installs.
+- **Its PATH:** launchd gives jobs a bare PATH, so the plist lists the folders where `--install-agent` found
+  `xcodegen` (also `~/.local/xcodegen/bin`), `pymobiledevice3` (also `~/Library/Python/3.x/bin`, where
+  `pip install --user` puts it) and `ideviceinstaller`, then Homebrew's and the system's. Without xcodegen a run
+  builds the existing Xcode project, which can be older than `project.yml` after a `git pull`: `--install-agent` says
+  so (`note     xcodegen is not found`). Install a tool later? Run `--install-agent` again.
+
+The iPhone must be reachable then: same Wi-Fi, "Connect via network" ticked in Xcode > Window > Devices, unlocked.
+Its output goes to `~/Library/Logs/AmikaResideload/resideload.log`, with the new expiry date; look there after the
+first run (**not measured**: launchd firing on a real Mac, after sleep or not). Stop it: `./resideload.sh --remove-agent`.
 
 **Windows:** WatchBridge, as in "No Mac (Windows)" near the end, every 7 days (a day early is safest): sign the same
 `.ipa` again (download a fresh one if the artifact has expired: Run workflow) and install it over the old one; your
@@ -692,7 +709,7 @@ for real in a temp folder, resideload.sh against fake Xcode tools), and the CI j
 `/health` 200, 401 without the key, second run changes nothing, uninstall removes the autostart). Not measured: a
 run on your own PC or Mac, a real build and install on a real iPhone with a free Apple ID, the CI-built `.ipa`
 signed with WatchBridge, the WinSW service under a
-real Windows account with a Microsoft-account password, the resideload agent firing after 6 days, and WatchBridge.
+real Windows account with a Microsoft-account password, the daily resideload agent firing (after sleep, too), and WatchBridge.
 
 ### No Mac (Windows): the app built by CI
 

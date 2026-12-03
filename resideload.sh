@@ -9,11 +9,13 @@
 #                                  make Amika.ipa, install it with pymobiledevice3 or ideviceinstaller (no developer
 #                                  disk image needed), else say how with Apple Configurator. docs/INSTALL.md, way 1b.
 #   ./resideload.sh --auto-way     way 1 or 1b by the --check verdict (1b only when this Xcode has no developer
-#                                  services for the iPhone's iOS); the every-6-days agent runs it this way.
+#                                  services for the iPhone's iOS), and only when the installed app has 48 hours or
+#                                  less left (or no install is on record); the daily agent runs it this way.
 #   ./resideload.sh --register-watch   once: builds the Watch app for the Watch itself, so Xcode registers the Watch
 #                                  with your free team and the signing profile lists it (docs/INSTALL.md, "The Watch").
 #   AMIKA_TEAM_ID=... AMIKA_BUNDLE_PREFIX=... ./resideload.sh --install-agent
-#                                  run it by itself every 6 days (a launchd agent; your values go in its plist in
+#                                  run it by itself: a launchd agent checks daily and at login, and re-installs when
+#                                  48 hours or less are left (your values go in its plist in
 #                                  ~/Library/LaunchAgents, never in git). ./resideload.sh --remove-agent stops that.
 #
 # Needs: a Mac with Xcode (signed in to your Apple ID: Xcode > Settings > Accounts), xcodegen (brew install xcodegen),
@@ -46,6 +48,7 @@ done
 OS=${AMIKA_RESIDELOAD_OS:-$(uname -s)}
 DERIVED="$ROOT/build/resideload"
 PROBLEMS=0
+tab=$(printf '\t')
 
 say() { printf '%s\n' "$*"; }
 problem() { printf 'PROBLEM  %s\n' "$*" >&2; PROBLEMS=$((PROBLEMS + 1)); }
@@ -55,10 +58,13 @@ run() {
     [ "$DRY" = 1 ] || "$@"
 }
 
-# ------------------------------------------------------------------ the every-6-days launchd agent
+# ------------------------------------------------------------------ the daily launchd agent
 AGENT_LABEL=com.amika.resideload
 AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
 AGENT_LOG="$HOME/Library/Logs/AmikaResideload/resideload.log"
+# When the last good install's profile expires (seconds since 1970): --auto-way does nothing while more than 48 h are left.
+STATE="$HOME/Library/Application Support/AmikaResideload/installed-until"
+RENEW_BELOW=$((48 * 3600))
 xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 if [ "$AGENT" = remove ]; then
     if [ -f "$AGENT_PLIST" ]; then
@@ -69,6 +75,20 @@ if [ "$AGENT" = remove ]; then
         say "ok       no resideload agent installed"
     fi
     exit 0
+fi
+
+if [ "$WAY" = auto ] && [ "$CHECK" = 0 ] && [ "$REGISTER" = 0 ] && [ -z "$AGENT" ]; then
+    until_s=$(tr -cd '0-9' 2>/dev/null <"$STATE") || until_s=""
+    now_s=$(date +%s)
+    if [ -n "$until_s" ] && [ $((until_s - now_s)) -gt "$RENEW_BELOW" ]; then
+        say "$(date '+%Y-%m-%d %H:%M')  Renewal  not needed: the installed app has $(((until_s - now_s) / 3600)) h left; it re-installs at 48 h or less."
+        exit 0
+    fi
+    if [ -n "$until_s" ]; then
+        say "$(date '+%Y-%m-%d %H:%M')  Renewal  due: $(((until_s - now_s) / 3600)) h left (48 h or less)."
+    else
+        say "$(date '+%Y-%m-%d %H:%M')  Renewal  due: no install on record."
+    fi
 fi
 
 # ------------------------------------------------------------------ checks (all of them, then stop if any failed)
@@ -111,6 +131,21 @@ if [ "$AGENT" = install ]; then
     if [ -n "${AMIKA_DEVICE_ID:-}" ]; then
         device_env="<key>AMIKA_DEVICE_ID</key><string>$(xml "$AMIKA_DEVICE_ID")</string>"
     fi
+    if [ -n "${AMIKA_WATCH_ID:-}" ]; then
+        device_env="$device_env<key>AMIKA_WATCH_ID</key><string>$(xml "$AMIKA_WATCH_ID")</string>"
+    fi
+    # launchd's PATH is bare: add the folders where this Mac has xcodegen (or the project is stale after a git pull)
+    # and the installers (pip --user puts pymobiledevice3 in ~/Library/Python/3.x/bin).
+    agent_path=""
+    add_path() { case ":$agent_path:" in *":$1:"*) ;; *) agent_path="${agent_path:+$agent_path:}$1" ;; esac; }
+    for tool in xcodegen pymobiledevice3 ideviceinstaller; do
+        where=$(command -v "$tool" 2>/dev/null) && case "$where" in /*) add_path "$(dirname "$where")" ;; esac
+    done
+    for dir in "$HOME/.local/xcodegen/bin" "$HOME"/Library/Python/*/bin; do [ -d "$dir" ] && add_path "$dir"; done
+    for dir in /opt/homebrew/bin /usr/local/bin /usr/bin /bin /usr/sbin /sbin; do add_path "$dir"; done
+    if ! command -v xcodegen >/dev/null 2>&1 && [ ! -d "$HOME/.local/xcodegen/bin" ]; then
+        say "note     xcodegen is not found: install it (docs/INSTALL.md step 4) and run --install-agent again, or each run builds the existing project, which can be older than project.yml."
+    fi
     old_umask=$(umask)
     umask 077  # the plist holds your team ID: only you read it
     cat > "$AGENT_PLIST" <<EOF
@@ -124,10 +159,10 @@ if [ "$AGENT" = install ]; then
     <key>AMIKA_TEAM_ID</key><string>$(xml "$TEAM")</string>
     <key>AMIKA_BUNDLE_PREFIX</key><string>$(xml "$PREFIX")</string>
     $device_env
-    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>PATH</key><string>$(xml "$agent_path")</string>
   </dict>
-  <key>StartInterval</key><integer>518400</integer>
-  <key>RunAtLoad</key><false/>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>17</integer></dict>
+  <key>RunAtLoad</key><true/>
   <key>StandardOutPath</key><string>$(xml "$AGENT_LOG")</string>
   <key>StandardErrorPath</key><string>$(xml "$AGENT_LOG")</string>
 </dict>
@@ -136,9 +171,10 @@ EOF
     umask "$old_umask"
     launchctl unload -w "$AGENT_PLIST" >/dev/null 2>&1 || true
     launchctl load -w "$AGENT_PLIST" || { problem "launchctl could not load $AGENT_PLIST"; exit 1; }
-    say "ok       resideload.sh now runs by itself every 6 days while you are logged in on this Mac"
-    say "         (the iPhone must be reachable then: same Wi-Fi, \"Connect via network\" on in Xcode, unlocked)."
-    say "         Each run picks way 1 or way 1b by the --check verdict and its log says which (a line \"Way      ...\")."
+    say "ok       resideload.sh --auto-way now runs by itself every day at 12:17, at each login and once now. A Mac asleep"
+    say "         at 12:17 runs it when it wakes. It re-installs only when the app has 48 hours or less left (or no install"
+    say "         is on record), so the 7 days never run out unnoticed; the iPhone must be reachable then (same Wi-Fi,"
+    say "         \"Connect via network\" on in Xcode, unlocked). Each run picks way 1 or 1b and its log says which (\"Way      ...\")."
     say "         Its log: $AGENT_LOG. Check the expiry date there after the first run. Stop: ./resideload.sh --remove-agent"
     exit 0
 fi
@@ -208,7 +244,6 @@ if [ -n "$DEVICE" ] && [ "$OS" = Darwin ] && command -v xcrun >/dev/null 2>&1 &&
         --device "$DEVICE" --ddi-services "$pre/ddi.json" --ddi-status "$ddi_status" --ddi-stderr "$pre/ddi.txt" \
         --preferred-ddi "$pre/preferred.json" --preferred-text "$pre/preferred.txt" 2>/dev/null) || ready=""
     rm -rf "$pre"
-    tab=$(printf '\t')
     while IFS="$tab" read -r kind a b c; do
         case "$kind" in
             iphone) say "iPhone   $b, iOS $c" ;;
@@ -391,23 +426,32 @@ expiry() {
 import datetime, plistlib, sys
 end = plistlib.loads(sys.stdin.buffer.read())["ExpirationDate"].replace(tzinfo=datetime.timezone.utc)
 days = (end - datetime.datetime.now(datetime.timezone.utc)).total_seconds() / 86400
-print(end.strftime("%Y-%m-%d %H:%M UTC") + " (in %.1f days)" % days)'
+print("%d\t" % end.timestamp() + end.strftime("%Y-%m-%d %H:%M UTC") + " (in %.1f days)" % days)'
 }
 say ""
 say "Installed."
+UNTIL=""
 if phone_end=$(expiry "$APP/embedded.mobileprovision"); then
-    say "iPhone app expires: $phone_end"
+    UNTIL=${phone_end%%"$tab"*}
+    say "iPhone app expires: ${phone_end#*"$tab"}"
 else
     say "iPhone app expiry: could not read the profile (not measured). Xcode > Window > Devices shows it."
 fi
 for watch_app in "$APP"/Watch/*.app; do
     [ -d "$watch_app" ] || continue
-    if watch_end=$(expiry "$watch_app/embedded.mobileprovision"); then say "Watch app expires:  $watch_end"; fi
+    if watch_end=$(expiry "$watch_app/embedded.mobileprovision"); then
+        say "Watch app expires:  ${watch_end#*"$tab"}"
+        [ -n "$UNTIL" ] && [ "${watch_end%%"$tab"*}" -lt "$UNTIL" ] && UNTIL=${watch_end%%"$tab"*}
+    fi
 done
 say "Run ./resideload.sh again before then (a day early is safest). Your settings and Bridge key stay."
 say "The Watch app installs from the iPhone: if it does not appear, open the Watch app on the iPhone > Available Apps > Amika > Install."
+if [ -n "$UNTIL" ] && [ "$PROBLEMS" -eq 0 ]; then
+    # What the daily agent reads (--auto-way): not written after a run with problems, so it tries again tomorrow.
+    mkdir -p "$(dirname "$STATE")" && printf '%s\n' "$UNTIL" > "$STATE"
+fi
 if [ ! -f "$AGENT_PLIST" ]; then
-    say "To do this by itself every 6 days: ./resideload.sh --install-agent (with the same AMIKA_TEAM_ID and AMIKA_BUNDLE_PREFIX)."
+    say "To do this by itself (checked daily, re-installed with 48 h left): ./resideload.sh --install-agent (with the same AMIKA_TEAM_ID and AMIKA_BUNDLE_PREFIX)."
 fi
 if [ "$PROBLEMS" -gt 0 ]; then
     say ""
