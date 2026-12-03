@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 84 decisions
+- `decisions.md`: 85 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -121,6 +121,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-095 trust-care: her brain makes a flagged reply stay and name help (amika-brain/amika_brain/crisis_care.py)
   - D-096 trust variant: her Kyoto story is hers, not his
   - D-097 Watch stall sampler: acts only on the app's own stall line; printing samples never fails the step
+  - D-098 While macOS runners are jammed, the lead's ci.yml run is the deciding run for a worker's Swift changes
 - `findings/apps.md`: 15 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

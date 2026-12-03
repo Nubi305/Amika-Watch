@@ -524,3 +524,9 @@ Why: in run 47103960044 the Ultra step ended with '##[error]Process completed wi
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1431 tool","e3d8b360:L1442 tool","e3d8b360:L1446 agent","e3d8b360:L1447 agent","e3d8b360:L1451 agent","e3d8b360:L1464 agent"],"by":["claude-code"]} -->
+
+## D-098 While macOS runners are jammed, the lead's ci.yml run is the deciding run for a worker's Swift changes
+Workers finish with check_all green and push with [skip ci]; they don't dispatch ci.yml. The lead merges after review and the lead's run decides. If it fails, the lead attributes failures by files changed and returns them to the branch that owns them. main still moves only on a fully green lead run (D-019).
+Why: Arm64 macos-15 jobs queued 2.5 h or more on 2026-12-03 (F-ci-22) while each worker's dispatch adds a full apple + apple-
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
