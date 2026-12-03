@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The new notes are committed locally as f80775b0 but not pushed. Intel run 47118876145 is running on macOS, and the lead's rule R-010 says not to push during one. I'll push the notes as soon as that run finishes.
-- **Next action** (the librarian's reading at 2026-12-03 13:44): [in progress] Waiting on Intel run 47118876145 (background watcher b3lxjg624); once it completes, push the local notes commit f80775b0 to origin/claude/v15-mac-brain, then report the first-sound breakdown and biggest cut.
+- **Last step**: Intel run 47118876145 green; first-sound breakdown and proposal (idle pre-read with the clock moved last; closing-quote release, -2.7 s measured) sent to the lead; F-mac-31 saved; notes pushed after check_all ALL PASSED.
+- **Next action**: wait for the lead's answer on the plan: (a) closing-quote release + idle pre-read in the brain, (b) a pre-read mode in tools/first_sound.py measured on Intel, (c) character held-out eval on the reordered now block.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -32,9 +32,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-077 Lead: the own-voice brief (docs/briefs/own-voice.md) cites D-69 and D-32, but the notes already use D-069 for Mac accessibility audits; the lead picks the number for the own-voice decision before it is merged.
 
 ## Next
-- [ ] T-080 [in progress] Intel run 47118876145 (workflow intel-mac.yml, on claude/v15-mac-brain at 2740ffff, gemma3:4b, threads 4) is running on macOS; background wait b3lxjg624 writes to /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/b3lxjg624.output. When it ends, read the first-sound rows (ears, model, Kokoro, first sentence handed over three ways) and the job conclusion (also R-003, R-010)
-- [ ] T-081 [blocked] Push notes commit f80775b0 on claude/v15-mac-brain only after run 47118876145 has completed (R-010: no push during a macOS run).
-- [ ] T-082 report the per-hop first-sound breakdown to the lead first, then propose the biggest cut with its measured number (also R-003, R-010)
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
 - [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
@@ -62,7 +59,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-072 [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-066 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-083 After the push, dispatch studio-mac-measure.yml by hand with the hourly input to time Genie and Kokoro on typical hourly lines on an Intel runner; nothing is measured yet.
-- [ ] T-084 [in progress] Wait for background task be5xaj1wx (output at /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/be5xaj1wx.output) on dfdc23c5: Intel run 47105380032 and CI runs 47105383063, 47105382952, 47105382930. When they end, read the Intel moment-block first-word medians and the CI results, then send the lead one report on the shipped lean block.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -101,6 +97,8 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `PRIVACY.md`, `docs/LITE.md`, `docs/STUDIO.md`, `docs/VOICE.md`: 'Download the Kokoro voice' and 'Use the Kokoro voice again' wording; the voice label contract.
 
 ## Done (recent)
+- [x] T-080/T-081/T-082 Intel run 47118876145 green (first-sound rows read: first token median 16.0 s, quote handover -2.7 s); notes pushed after it ended; breakdown and biggest cut reported to the lead (F-mac-31).
+- [x] T-084 Wait on dfdc23c5 runs: same as T-079, reported.
 - [x] (part): check_all.sh ALL PASSED on the merged tree after one flaky Bridge test; pushed 2740ffff to claude/v15-mac-brain; dispatched intel-mac.yml as run 47118876145 (gemma3:4b, threads 4) (also R-003, R-010)
 - [x] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (commit 4f7f4e89) and fetched origin/claude/v15-mac-brain.
 - [x] T-079 Background wait on dfdc23c5 finished, all green: Intel Mac 47105380032, CI 47105383063, amika-brain 47105382952, Character 47105382930. Report on the shipped lean block sent to the lead (L5414); the speed part was not repeated, see D-081.
