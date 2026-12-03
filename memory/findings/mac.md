@@ -10,9 +10,6 @@ User, 2026-12-02 (About This Mac): 15-inch 2019 MacBook Pro, Intel Core i7 6-cor
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L656 tool","984b05f9:L751 agent"],"by":["agent","claude-code"]} -->
 
 ## F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
-Run 46991146148 (macos-15-intel, 4 cores, setup-mac.sh for real, Ollama installed after her brain, as the docs order it): three POST /talk each 503 openamika_timeout after 20.0 s, brain_ms about 19990, no sound. Her brain logged 'model not loaded yet: Ollama is not answering' at start and never warmed later. The first reply pays her persona's prefill (105.9 s in run 46958678644). Fix in amika-brain (f706844, 1ed5f57, ecf0b95): Talks during the warm-up are answered at once with the waking-up line, and /api/evo/health gives mind_state. Not measured on the user's 6-core Mac. The first-evening replay on the Intel runner is in F-mac-10.
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code","person"]} -->
 Run 46991146148 (macos-15-intel, 4 cores, setup-mac.sh for real, Ollama installed after her brain, as the docs order it): three POST /talk each 503 openamika_timeout after 20.0 s, brain_ms about 19990, no sound. Her brain logged 'model not loaded yet: Ollama is not answering' at start and never warmed later. The first reply pays her persona's prefill (105.9 s in run 46958678644). Fix in amika-brain (f706844, 1ed5f57, ecf0b95): Talks during the warm-up are answered at once with the waking-up line, and /api/evo/health gives mind_state. Not measured on the user's 6-core Mac. The Intel runner's first-evening results are in F-mac-10 and F-mac-12.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2305 agent","984b05f9:L2359 agent","984b05f9:L2372 agent"],"by":["agent","claude-code","person"]} -->
@@ -83,3 +80,17 @@ macos-15-intel, workflow_dispatch on claude/v15-mac-setup-c. launchctl getenv af
 Run 47021183940 at 8ae0365 (macos-15-intel, i7-8700B, gemma3:4b, OLLAMA_NUM_PARALLEL=1, 4 threads; all steps passed). Scene: a Talk is sent 2 s into one of the Bridge's mail-sorting calls. The Talk goes to Ollama directly, not through the Bridge's /talk; the gate is told the Talk started, as its middleware does for /talk. Talk first off: her first word 9.52 s, whole reply 11.45 s, mail sorting done 13.45 s, not cancelled. Talk first on: first word 3.73 s, whole reply 5.13 s, mail sorting done 14.78 s; mail sorting cancelled, then asked again and answered. Ollama logged `stop: cancel task` and gave the slot to the Talk. One run each, so indicative. Not the user's Mac. The agent also reported her first evening ready at 62.9 s in this run, against 172.5 s in run 47012242010; cause not known. Tables: amika-brain/README.md Measured, docs/OPENAMIKA_ON_MAC.md.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3677 tool","984b05f9:L3681 tool","984b05f9:L3683 agent","984b05f9:L3719 agent"]} -->
+
+## F-mac-16 A slow GET /api/ps on a busy Mac made the brain send the persona read again
+Tried: on a busy Mac a GET /api/ps answered later than the brain's 5 s check. That marked her not ready, so keep_warm sent her persona read again (art-proof run 47033987450 showed a 1748-token read; the agent's reading of the code, not measured on a Mac).
+Worked: commit 81fe0d3 in amika-brain/amika_brain/ollama.py: OllamaSlow no longer marks her not ready, and a second warm-up is refused while one is running. Tested with the ps_s delay in tests/conftest.py (amika-brain/).
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3884 agent","984b05f9:L3837 agent","984b05f9:L3838 agent"],"by":["claude-code"]} -->
+
+## F-mac-17 A Talk cancels her idle learn call; the 171 s drop on the Apple Silicon runner did not reproduce on Intel
+Art-proof run 47033987450 (Apple Silicon runner, no Metal, iPhone simulator booting, 7 GiB memory, Ollama stopped answering once): a learn call was dropped after 171 s; the next Talk read about 1870 tokens (85 s).
+Reading the code: a Talk cancels learn by design (`_drop_unprotected` stops learning, sets the stop event and cancels the task), so the drop is likely that.
+Not reproduced on the Intel runner: her conversation came back from the cache in 52 to 61 ms after a Bridge call (run 47012242010) and in 16 to 35 ms after a cancelled call (run 47021183940); measure's fact-finding check gave a first word in 9.4 s.
+Open: art-proof was asked for Ollama's debug log next run. If the cache was dropped without a restart, idle fact-finding goes off for 8 GB Macs. Not measured on an 8 GB Mac with Metal.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3761 agent","984b05f9:L3772 agent","984b05f9:L3778 agent"],"by":["claude-code"]} -->

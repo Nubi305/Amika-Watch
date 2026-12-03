@@ -50,8 +50,3 @@ Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: comma
 tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper checked each function on its own, so a nested post() that sent a body built in its enclosing function was not seen. After the Talk-first gate was added the guard failed with `AssertionError: posts to Ollama without ollama_body: ['journal.py:364']`. Fixed by walking _outermost_functions(tree), so the nested post is checked with its enclosing body. Checked: a journal post sending a raw body fails the test again.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3520 tool","984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool"],"by":["claude-code"]} -->
-
-## F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
-Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python -m pytest`, which failed with `No module named pytest`. Worked: `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt`, after which tests/test_setup_mac_sh.py ran. The same venv had earlier failed with `ModuleNotFoundError: No module named 'cryptography'` (see F-tests-01).
-
-<!-- librarian {"since":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code","person"]} -->
