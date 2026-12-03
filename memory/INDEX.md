@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 41 decisions
+- `decisions.md`: 42 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -77,6 +77,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
   - D-048 Streaming UI test waits up to 60 s for the whole reply, with a fresh match each time
   - D-049 Watch UI tests: the Digital Crown scrolls first; swipes and drags are the fallback
+  - D-050 Watch UI merge: ScreensUITests uses the lead's version with CrownScroll for every scroll
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

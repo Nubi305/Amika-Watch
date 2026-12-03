@@ -241,3 +241,10 @@ Rejected: more swipes or press-then-drag, which failed in runs 47005188688 and 4
 Why: on the Ultra, the swipes fling Settings past "Amika at :00" to its bottom (Version, Lab), and the lazy List then drops that row. The hierarchy dump showed Settings at that bottom position.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L291 tool","e3d8b360:L345 agent","e3d8b360:L346 tool","e3d8b360:L354 agent","e3d8b360:L364 agent","e3d8b360:L381 agent"]} -->
+
+## D-050 Watch UI merge: ScreensUITests uses the lead's version with CrownScroll for every scroll
+Decision: the merge 48b6ec4 of claude/v15-watch-ui-green takes the lead's ScreensUITests.swift (watch-screens f3a3dc94). Its reach() calls the shared CrownScroll helper, so Screens, Design and First Run scroll with one Digital Crown mechanism. A negative delta scrolls up, so Dana Lee's row still scrolls back up.
+Why: the lead's run 47031428070 (07e8d0d9, without this branch) passed ScreensUITests with watch-screens' version, and the two versions conflicted in the same three spots, so one mechanism was kept.
+Why: watch-screens had already fixed the same three spots in the Screens test on the lead's branch, so their version was taken rather than redoing the fix; the merged reach(), Sam Ortiz's row and the "About > Version" row then all use the shared CrownScroll helper, which takes small Digital Crown steps with a check after each step.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L547 agent","e3d8b360:L550 agent","e3d8b360:L576 agent","e3d8b360:L578 agent","e3d8b360:L607 tool"],"by":["claude-code"]} -->
