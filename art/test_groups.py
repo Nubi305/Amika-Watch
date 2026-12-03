@@ -358,6 +358,9 @@ def _grouped_manifest():
     (lambda m: m["head"].update(max_turn_deg=0), "max_turn_deg"),
     (lambda m: m["head"].update(max_turn_deg=9), "max_turn_deg"),
     (lambda m: m["head"].update(max_turn_deg="2"), "max_turn_deg"),
+    (lambda m: m["head"].update(max_turn_deg=2.0), "seam_turn_deg"),             # more than 1.8 without bands
+    (lambda m: m["head"].update(max_turn_deg=2.0, seam_turn_deg=3.0), "seam_turn_deg"),
+    (lambda m: m["head"].update(seam_turn_deg=0), "seam_turn_deg must be"),
     (lambda m: m["groups"].insert(1, {**m["groups"][1], "name": "hair_band_7"}), "unknown group"),
     (lambda m: m.update(groups=m["groups"][:1] + [{**m["groups"][1], "name": n} for n in ("hair_band_1", "hair_band_2")]
                         + m["groups"][1:]), "order"),
@@ -683,3 +686,80 @@ def test_hair_bands_are_asked_for_and_the_tool_says_to_check_them(tmp_path, caps
     assert "check them turned" in out.err
     assert json.loads(out.out)[str(tmp_path / "set")]["watch-40"]["groups"][1:5] == [
         "hair_band_4", "hair_band_3", "hair_band_2", "hair_band_1"]
+
+
+# ---------------------------------------------------------------- the turn cap and the seam check
+
+def test_the_default_turn_is_the_players_default():
+    """The 1.8 the tool writes is the 1.8 the players use when a manifest leaves head.max_turn_deg out."""
+    swift = (Path(__file__).parent.parent / "AmikaCore/Sources/AmikaCore/AliveManifest.swift").read_text()
+    assert f"public static let defaultMaxTurn = {alive.MAX_TURN_DEG}\n" in swift
+
+
+def test_without_bands_there_is_no_seam_check_and_the_turn_stays(long_hair):
+    folder = long_hair / "none" / "phone"
+    m = json.loads((folder / "manifest.json").read_text())
+    assert alive.seam_turn_limit(folder) is None and "seam_turn_deg" not in m["head"]
+    assert m["head"]["max_turn_deg"] == alive.MAX_TURN_DEG
+    assert any("seam_turn_deg" in p for p in alive.validate_manifest(
+        {**m, "budget_bytes": None, "head": {**m["head"], "max_turn_deg": 2.0}}, folder))
+
+
+def test_the_seam_check_lets_bands_turn_a_little_further(long_hair):
+    """A band slides r * follow * angle over the hair left under it; the check allows the turn at which no band slides
+    further than the head's cut slides over the hair at 1.8 degrees. Measured on the rendered strand, as in the
+    doubling test: at the allowed turn the band moves no further than the head does at the cut at 1.8."""
+    out = {}
+    for name in ("bands", "bare"):
+        folder = long_hair / name / "phone"
+        m = json.loads((folder / "manifest.json").read_text())
+        seam = m["head"]["seam_turn_deg"]
+        assert seam == alive.seam_turn_limit(folder)
+        assert alive.MAX_TURN_DEG < seam < 3                  # bands help a little: the copy under them slides
+        assert m["head"]["max_turn_deg"] == alive.MAX_TURN_DEG  # the default is written, not the allowance
+        ok = {**m, "budget_bytes": None, "head": {**m["head"], "max_turn_deg": seam}}
+        assert alive.validate_manifest(ok, folder) == []
+        over = {**ok, "head": {**m["head"], "max_turn_deg": round(seam + 0.1, 1)}}
+        assert any("seam_turn_deg" in p for p in alive.validate_manifest(over, folder))
+        out[name] = seam
+    folder = long_hair / "bare" / "phone"
+    cx, half, k = _left_strand(folder)
+    cut = round((375 - 120) * k)
+    rest = alive.render_groups(folder)
+
+    def moved(degrees, y0, y1):
+        worst = 0.0
+        for sign in (1, -1):
+            d = block_motion(rest, alive.render_groups(folder, head=(sign * degrees, 0.0, 0.0)),
+                             round(cx - 8 * k), round(cx + 8 * k), y0, y1, reach=(round(10 * k), round(20 * k)))
+            worst = max(worst, float(np.hypot(*d.T).max()))
+        return worst
+
+    head_at_cut = moved(alive.MAX_TURN_DEG, cut - 40, cut - 4)     # the head just above its cut, at 1.8 degrees
+    bands_at_seam = moved(out["bare"], cut + 20, 1000)            # the bands below it, at the allowed turn
+    print(f"seam check on phone (1024 px): allows {out}; at that turn the bands slide {bands_at_seam:.1f} px, "
+          f"the head at its cut at 1.8 deg {head_at_cut:.1f} px")
+    assert bands_at_seam <= head_at_cut + 1.5
+
+
+def test_a_larger_turn_needs_bands_and_their_seam_check(tmp_path, capsys):
+    a = _long_hair_set()
+    alive.export(a, tmp_path / "set", {"watch-40": 240})
+    face = _write_inputs(tmp_path, a)
+    Image.fromarray((np.dstack([_strands()] * 3) * 255).astype(np.uint8), "RGB").save(tmp_path / "hair.png")
+    args = ["group", str(tmp_path / "set"), "--face", face, "--portrait", str(tmp_path / "portrait.png"),
+            "--head-mask", str(tmp_path / "head.png")]
+    manifest = tmp_path / "set" / "watch-40" / "manifest.json"
+    assert alive.main(args + ["--max-turn-deg", "2"]) == 2               # no bands: refused before anything is cut
+    assert "--hair-bands" in capsys.readouterr().err
+    banded = args + ["--hair-mask", str(tmp_path / "hair.png"), "--hair-bands", "4"]
+    assert alive.main(banded + ["--max-turn-deg", "2"]) == 0
+    head = json.loads(manifest.read_text())["head"]
+    assert head["max_turn_deg"] == 2 and head["seam_turn_deg"] >= 2
+    capsys.readouterr()
+    assert alive.main(banded + ["--max-turn-deg", "5"]) == 1              # more than the check allows
+    err = capsys.readouterr().err
+    assert "FAIL" in err and f"it allows {head['seam_turn_deg']:g}" in err
+    head = json.loads(manifest.read_text())["head"]
+    assert head["max_turn_deg"] == alive.MAX_TURN_DEG                      # the safe turn is written instead
+    assert alive.validate_manifest({**json.loads(manifest.read_text()), "budget_bytes": None}) == []

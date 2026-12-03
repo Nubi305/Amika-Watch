@@ -85,10 +85,14 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         public var jaw: Jaw?
         /// The most her head turns, degrees, everything together (listening tilt, sway, speech, a nod). Absent: 1.8.
         public var maxTurnDeg: Double?
+        /// The most the art tool's seam check allows for a pack with long-hair bands, degrees (art/alive.py
+        /// seam_turn_limit). A max_turn_deg over 1.8 needs bands and this at least as large.
+        public var seamTurnDeg: Double?
 
         enum CodingKeys: String, CodingKey {
             case pivot, jaw
             case maxTurnDeg = "max_turn_deg"
+            case seamTurnDeg = "seam_turn_deg"
         }
     }
 
@@ -268,8 +272,16 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         if let jaw = head.jaw {
             guard jaw.rx > 0, jaw.ry > 0, jaw.drop >= 0, jaw.drop <= canvas.height * 0.1 else { return "head.jaw" }
         }
+        if let seam = head.seamTurnDeg {
+            guard seam > 0, seam <= Self.maxTurnLimit else { return "head.seam_turn_deg" }
+        }
         if let turn = head.maxTurnDeg {
             guard turn > 0, turn <= Self.maxTurnLimit else { return "head.max_turn_deg" }
+            if turn > Self.defaultMaxTurn {
+                // More than the feathered head cut was found clean at: only long-hair bands whose seam check allows it.
+                guard groups.contains(where: { $0.name.hasPrefix("hair_band_") }), let seam = head.seamTurnDeg,
+                      turn <= seam else { return "head.max_turn_deg over 1.8 without a seam check" }
+            }
         }
         return nil
     }

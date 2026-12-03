@@ -868,6 +868,7 @@ BAND_CAP = 0.97                # the cut's soft band never makes the layer solid
 DROP_LIMIT = 0.02              # a re-cut patch may lose at most this share of its pixels off the solid head
 MAX_TURN_DEG = 1.8             # head.max_turn_deg written by default: her head turns at most this far
 MAX_TURN_LIMIT = 8.0           # the most a manifest may ask for (the drawn face's own limit)
+SEAM_TURN_STEP = 0.1           # seam_turn_limit is rounded down to this, degrees
 
 
 def hair_band_follow(i: int, n: int) -> float:
@@ -1294,18 +1295,67 @@ def write_groups(tdir: Path, m: dict, masks: GroupMasks, quantize: bool = False,
     m["head"] = {"pivot": {"x": g.pivot[0], "y": g.pivot[1]}, "jaw": g.jaw, "max_turn_deg": max_turn}
     m["bytes_total"] = sum((tdir / f).stat().st_size for f in manifest_files(m))
     (tdir / "manifest.json").write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
+    seam = seam_turn_limit(tdir)
+    turn_failed = []
+    if seam is not None or max_turn > MAX_TURN_DEG:
+        if seam is not None:
+            m["head"]["seam_turn_deg"] = seam
+        if max_turn > MAX_TURN_DEG and (seam is None or max_turn > seam):
+            m["head"]["max_turn_deg"] = MAX_TURN_DEG
+            turn_failed.append(f"head.max_turn_deg {max_turn:g} needs hair bands whose seam check allows it ("
+                               + ("no bands" if seam is None else f"it allows {seam:g}")
+                               + f"): {MAX_TURN_DEG:g} written")
+        (tdir / "manifest.json").write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
     head = g.layers["head"]
     edge = _canvas(head, base.shape[:2])[:, :, 3] > 0
     cropped = 0 if margin else int(edge[0].sum() + edge[-1].sum() + edge[:, 0].sum() + edge[:, -1].sum())
     failed = [f"{s} was dropped whole (nothing of it lies on the solid head)" for s in lost_states
               if tuple(s.split(".")) in REQUIRED_STATES] + [
         f"{s} lost {v:.1%} of its pixels off the solid head" for s, v in share.items()
-        if v > DROP_LIMIT and s not in lost_states]
+        if v > DROP_LIMIT and s not in lost_states] + turn_failed
     return {"rest_error": g.rest_error, "dropped_patch_pixels": dropped, "dropped_share": share,
             "lost_states": lost_states, "failed": failed, "solidified_levels": levels, "margin": margin,
             "head_pixels_cut_at_the_canvas_edge": cropped, "bytes_total": m["bytes_total"],
             "bytes_groups": sum((tdir / e["file"]).stat().st_size for e in m["groups"]),
-            "bytes_before": before, "budget_bytes": m.get("budget_bytes"), "groups": [e["name"] for e in m["groups"]]}
+            "bytes_before": before, "budget_bytes": m.get("budget_bytes"), "groups": [e["name"] for e in m["groups"]],
+            "max_turn_deg": m["head"]["max_turn_deg"], "seam_turn_deg": seam}
+
+
+def seam_turn_limit(folder: Path) -> float | None:
+    """The seam check for a pack with hair bands: the most her head may turn, degrees, so that no band slides over the
+    picture under it further than the head's own cut slides over the hair at MAX_TURN_DEG (the turn found clean on
+    her real art with a feathered head mask). A turned group is a rigid rotation about head.pivot (render_groups, the
+    players), so a band with `follow` f slides r * f * angle at distance r from the pivot: computed from the pack's
+    own layers, over the pixels where the body under them is solid. None without bands. The head's cut itself slides
+    further at a larger turn (over the neck, where no band covers it); this check does not judge that."""
+    m = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    shape = (m["canvas"]["height"], m["canvas"]["width"])
+    alpha = {e["name"]: (_canvas(Patch(load_rgba(folder / e["file"]), e["x"], e["y"]), shape)[:, :, 3],
+                         e.get("follow", GROUP_FOLLOW.get(e["name"], 0.5))) for e in m.get("groups") or []}
+    bands = [n for n in HAIR_BAND_NAMES if n in alpha]
+    if not bands or "head" not in alpha or "body" not in alpha:
+        return None
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]]
+    r = np.hypot(xx - m["head"]["pivot"]["x"], yy - m["head"]["pivot"]["y"])
+    solid = alpha["body"][0] == 255
+    near = np.zeros(shape, bool)
+    for n in bands:
+        near |= alpha[n][0] > 0
+    for _ in range(4):                             # the head's cut just above the bands
+        g = near.copy()
+        g[1:] |= near[:-1]
+        g[:-1] |= near[1:]
+        g[:, 1:] |= near[:, :-1]
+        g[:, :-1] |= near[:, 1:]
+        near = g
+    head = alpha["head"][0]
+    cut = (head > 0) & (head < 255) & solid
+    ref = cut & near if (cut & near).any() else cut
+    slide = max(float((r * alpha[n][1])[(alpha[n][0] > 0) & solid].max(initial=0.0)) for n in bands)
+    if not ref.any() or slide <= 0:
+        return MAX_TURN_DEG
+    turn = MAX_TURN_DEG * float(r[ref].max()) / slide
+    return float(round(min(MAX_TURN_LIMIT, np.floor(turn / SEAM_TURN_STEP + 1e-9) * SEAM_TURN_STEP), 1))
 
 
 def manifest_files(m: dict) -> list[str]:
@@ -1478,6 +1528,16 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
         if turn is not None and not (isinstance(turn, (int, float)) and not isinstance(turn, bool)
                                      and 0 < turn <= MAX_TURN_LIMIT):
             p.append(f"head.max_turn_deg must be in (0, {MAX_TURN_LIMIT:g}] degrees")
+        seam = (head or {}).get("seam_turn_deg") if isinstance(head, dict) else None
+        if seam is not None and not (isinstance(seam, (int, float)) and not isinstance(seam, bool)
+                                     and 0 < seam <= MAX_TURN_LIMIT):
+            p.append(f"head.seam_turn_deg must be in (0, {MAX_TURN_LIMIT:g}] degrees")
+            seam = None
+        if isinstance(turn, (int, float)) and turn > MAX_TURN_DEG and not (
+                any(e.get("name") in HAIR_BAND_NAMES for e in groups if isinstance(e, dict))
+                and seam is not None and turn <= seam):
+            p.append(f"head.max_turn_deg over {MAX_TURN_DEG:g} needs hair bands and head.seam_turn_deg at least as "
+                     "large (the tool's seam check)")
     budget = m.get("budget_bytes")
     if budget is not None and m.get("bytes_total", 0) >= budget:
         p.append(f"bytes_total {m.get('bytes_total')} is not under the budget {budget}")
@@ -1630,6 +1690,8 @@ def _group_command(args) -> int:
         problems.append(f"--max-turn-deg must be in (0, {MAX_TURN_LIMIT:g}]")
     if not 0 <= args.hair_bands <= HAIR_BANDS_MAX:
         problems.append(f"--hair-bands must be 0 to {HAIR_BANDS_MAX}")
+    if args.max_turn_deg > MAX_TURN_DEG and args.hair_bands == 0:
+        problems.append(f"--max-turn-deg over {MAX_TURN_DEG:g} needs --hair-bands (and their seam check to allow it)")
     if args.hair_mask is not None and args.hair_bands == 0:
         problems.append(f"--hair-mask needs --hair-bands N (1 to {HAIR_BANDS_MAX}; {HAIR_BANDS_SUGGESTED} is a start)")
     for msg in problems:
@@ -1689,7 +1751,8 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--hair-bands", type=int, default=HAIR_BANDS, help=f"bands of long hair (0 to {HAIR_BANDS_MAX}, "
                    f"default {HAIR_BANDS}; {HAIR_BANDS_SUGGESTED} gives follow 0.8, 0.6, 0.4, 0.2). Check them on the art")
     g.add_argument("--max-turn-deg", type=float, default=MAX_TURN_DEG, help="head.max_turn_deg: the most her head "
-                   f"turns, all movements together (default {MAX_TURN_DEG}, at most {MAX_TURN_LIMIT:g})")
+                   f"turns, all movements together (default {MAX_TURN_DEG}; more only with --hair-bands, up to what their "
+                   "seam check allows)")
     g.add_argument("--pivot", help="the neck x,y in the portrait's px (default: under the chin, from the face box)")
     g.add_argument("--quantize-watch", action="store_true",
                    help="palette PNGs for Watch targets: smaller, but no longer within 2 levels of the base")
