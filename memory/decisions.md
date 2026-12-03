@@ -409,3 +409,10 @@ Why: run 47076194160's apple job logged 'Contrast nearly passed' on Mail Account
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1852 agent","351b4f2f:L1853 agent","351b4f2f:L1855 agent","351b4f2f:L1868 agent"],"by":["claude-code"]} -->
+
+## D-080 Demo Mode banner sits above each tab's navigation bar, not inside the stack
+Decision: `demoModeBanner(_:)` in AmikaPhone/Views/DemoModeBanner.swift is a VStack of the banner over the screen, and PhoneViews.swift applies it to each tab's content. The per-screen calls inside each NavigationStack are removed. A UI test (AmikaPhoneUITests/PairingUITests.swift) requires each tab's navigation title to lie wholly below the banner's frame; Home has no title, so it checks the greeting.
+Why: the lead's cross-session message: a title lying wholly under an opaque banner is a real bug; Settings' large title sat at y 119-159 under the banner at 0-199 in run 47091853132.
+Rejected: keeping the safe-area inset inside each NavigationStack (the old code), which drew over the bar.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2040 agent","351b4f2f:L2044 tool","351b4f2f:L2046 tool","351b4f2f:L2056 agent","351b4f2f:L2064 agent","351b4f2f:L2079 agent"],"by":["claude-code"]} -->
