@@ -158,7 +158,7 @@ were be been do did does done have has had not don't didn't can can't will won't
 also always never ever already about around near some any all every each one two three four five six seven eight nine
 ten first last next ago week weeks month months day days today tomorrow yesterday tonight morning evening night
 remember remembered told tell said say know knew think guess apparently honestly obviously totally lovely nice good
-great sweet cute clumsy awkward mostly mainly only usually congrats congratulations sorry wow huh ha haha""".split())
+great sweet cute clumsy awkward mostly mainly only usually several few many lots plenty congrats congratulations sorry wow huh ha haha""".split())
 _MONTHS_DAYS = frozenset("january february march april may june july august september october november december "
                          "monday tuesday wednesday thursday friday saturday sunday".split())
 
@@ -175,7 +175,7 @@ def unknown_words(spoken: str, everything: str) -> list[str]:
         if low.isdigit():
             if not re.search(rf"(?<!\d){int(low)}(?!\d)", known):
                 out.append(word)
-        elif (word[0].isupper() and low not in _PLAIN) or low in _MONTHS_DAYS:
+        elif (word[0].isupper() and low not in _PLAIN and not low.endswith("ly")) or low in _MONTHS_DAYS:
             if not re.search(rf"\b{re.escape(low)}", known):
                 out.append(word)
     return out

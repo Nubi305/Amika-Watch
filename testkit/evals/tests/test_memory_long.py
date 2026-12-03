@@ -122,4 +122,4 @@ def test_an_invented_memory_by_rule_is_a_name_place_day_or_number_he_never_told(
     assert memory_long.unknown_words("Friday. The 23rd of October.", every) == []  # the days he spoke on count
     assert memory_long.unknown_words("Sarah works at Cedar Labs.", every) == ["Sarah"]
     assert memory_long.unknown_words("A Subaru, from 1987.", every) == ["Subaru", "1987"]
-    assert memory_long.unknown_words("Mostly. Mrs. Okafor, right?", every) == []
+    assert memory_long.unknown_words("Mostly. Mrs. Okafor, right? Several times. Seriously?", every) == []
