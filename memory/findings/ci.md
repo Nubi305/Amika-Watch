@@ -69,3 +69,13 @@ In CI run 47009983251 the reply confirmation (confirmationDialog in AmikaPhone/V
 -AmikaSeedCrisis saved its seeded chat to UserDefaults, so later tests (DynamicTypeUITests) found the crisis chat instead of the empty-state text "Say Hi to Amika to start". Fix: PhoneWiring does not persist under -AmikaSeedCrisis, and DynamicTypeUITests launches with -AmikaUITestResetCaches.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L199 agent","351b4f2f:L317 agent","351b4f2f:L362 agent"],"by":["claude-code"]} -->
+
+## F-ci-15 Onboarding audit failures in lead run 47019368397 and the agent's unconfirmed reading
+Lead run 47019368397 (apple job, 20 failed) had OnboardingUITests failures not in run 47009983251: testAFailedBridgeTestSaysWhyAndHowToFix and testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit failed 'Contrast failed' on the 'Test Connection' button (onboardingTest, frame y 577.7); testShowSetupAgainAndStartingOverAfterDeleteAll failed 'Failed to tap "Amika" Button' at OnboardingUITests.swift:251; testDemoModeShowsTheMockDigestAndAMockReply failed 'Text clipped' on NEEDS REPLY. Not confirmed: the agent read the contrast failures as the audit measuring while the screen was still moving, since the same button passed in run 47009983251. Changes made: AmikaPhoneUITests/AuditRules.swift settle 0.5 s to 1.2 s; the test scrolls down until the minimized tab bar shows Amika before tapping it. Not measured until run 47031433364 ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L492 tool","351b4f2f:L495 tool","351b4f2f:L544 agent","351b4f2f:L595 agent"],"by":["claude-code"]} -->
+
+## F-ci-16 A push to a branch cancels its pending dispatched CI run
+Pushing af08741 to claude/v15-phone-ui-green cancelled the earlier dispatched run 47021615176 (on 522110e) before its apple job ran any test: that job was cancelled, not measured. The new run is 47031433364, dispatched after the push. A dispatched run still queued on a branch is replaced by the next push to it, so hold pushes until that run ends.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent"],"by":["claude-code"]} -->

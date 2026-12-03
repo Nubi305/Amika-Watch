@@ -10,9 +10,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
-- F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-tools-05 the Bridge's pytest has no -n option (finding, build, 2026-12-03)
-- F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
+- F-tools-04 Sandbox network limits: GitHub API 403, Swift image pull blocked, git clone works (finding, tools, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, setup-mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
@@ -23,6 +22,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
 - F-mac-12 Intel runner run 47012242010 on 3ababe6: her first evening is ready in 172.5 s; whole replies 7.6 to 10.1 s (finding, mac, 2026-12-03)
+- F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -75,7 +75,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
   - D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
   - D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
-  - D-048 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-73)
+  - D-048 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
 - `findings/apps.md`: 5 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -85,7 +85,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/art.md`: 2 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
-- `findings/build.md`: 11 findings
+- `findings/build.md`: 9 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -93,11 +93,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-03 AmikaCore full swift test on this Linux PC
   - F-tools-05 the Bridge's pytest has no -n option
   - F-build-04 Bridge tests import mail_fakes as a top-level module
-  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
-  - F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
-- `findings/ci.md`: 12 findings
+- `findings/ci.md`: 14 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -110,6 +108,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-12 Apple's accessibility audit checks decorative text too
   - F-ci-13 On iOS 26 a confirmationDialog from a Send button hides its Cancel button
   - F-ci-14 UI tests: a chat seeded by one test is saved and shows in later tests
+  - F-ci-15 Onboarding audit failures in lead run 47019368397 and the agent's unconfirmed reading
+  - F-ci-16 A push to a branch cancels its pending dispatched CI run
 - `findings/features.md`: 5 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -140,12 +140,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
 - `findings/setup-mac.md`: 1 finding
   - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three
-- `findings/tools.md`: 7 findings
+- `findings/tools.md`: 6 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
-  - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
-  - F-tools-06 the Swift image cannot be pulled in this sandbox
+  - F-tools-04 Sandbox network limits: GitHub API 403, Swift image pull blocked, git clone works
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
   - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
 - `findings/voice.md`: 8 findings
@@ -157,4 +156,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 23 superseded or retired entries
+- `ARCHIVE.md`: 26 superseded or retired entries
