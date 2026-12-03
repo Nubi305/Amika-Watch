@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 85 decisions
+- `decisions.md`: 86 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -123,6 +123,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-098 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner, not repeated on the confi
   - D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
   - D-100 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
+  - D-101 The reading ahead reads the context line after context_guard, never a raw title that gives orders
 - `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -137,7 +138,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 23 findings
+- `findings/build.md`: 19 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -148,18 +149,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
   - F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
-  - F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
   - F-build-12 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
   - F-build-13 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
-  - F-build-19 swift test aborts if a test file is edited during the run
-  - F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
   - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
   - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
   - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
-  - F-build-24 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
   - F-build-25 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
 - `findings/character.md`: 15 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
@@ -177,7 +174,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
   - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
-- `findings/ci.md`: 19 findings
+- `findings/ci.md`: 18 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -195,7 +192,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
   - F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
   - F-ci-21 check_all.sh's old Swift step could pass a failing swift test
-  - F-ci-22 With eight workers pushing, macOS runners become the bottleneck: ci.yml runs queue for hours
   - F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
 - `findings/features.md`: 6 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
@@ -266,4 +262,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 64 superseded or retired entries
+- `ARCHIVE.md`: 69 superseded or retired entries

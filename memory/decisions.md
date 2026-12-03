@@ -537,3 +537,9 @@ Why: Measured: first sound 6.2 s sooner on Intel, a Talk during the reading ahea
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-101 The reading ahead reads the context line after context_guard, never a raw title that gives orders
+Decision: brain.py passes `context_guard.guard(context).strip()` to _preread_later, so the read ahead reads the same guarded line the Talk sends.
+Why: the new test test_reading_ahead_reads_the_guarded_line_never_a_title_that_gives_orders failed without the guard ("1 failed, 44 deselected in 0.63s") and passes with it (merge a658cf78).
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6205 agent","984b05f9:L6213 agent","984b05f9:L6217 agent","984b05f9:L6218 tool"],"by":["claude-code"]} -->
