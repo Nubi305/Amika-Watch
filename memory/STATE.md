@@ -1,12 +1,11 @@
 ---
 title: State
 type: state
-through: "2026-12-03T06:10:37.615Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 8,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 9,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -21,7 +20,6 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-056 Lead: merge claude/v15-art-proof at a56191f (OLLAMA_DEBUG=1 cache logging and memory sampler, which mac-brain asked for) into the lead branch; nothing is dispatched until a stage-2 run is wanted.
 - [ ] T-025 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-051 User: on the iPhone 17 Pro Max (iOS 27.2.1) with the Watch on the wrist, connect the iPhone, unlock it and run `./resideload.sh --check`; its verdict (way 1 or way 1b) is needed before any install on the user's devices.
@@ -35,16 +33,12 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-049 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-050 Push claude/v15-mac-setup-c, then dispatch the setup-mac-intel workflow on that branch and report the three Talks after ready with their times (the 'one Talk through the Bridge' step), labelled as the Intel runner, not the user's Mac.
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
-
 - [ ] T-057 [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
 - [ ] T-055 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
-- [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
-- [ ] T-053 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do…
-- [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
-- [ ] T-057 [in progress] Held-out set, run 47039993570 (baseline and shipped persona, seeds 1 and 2, character.yml on d68ead8): background wait bwdrra7ox reports when it ends. When it ends, read the per-reply lines from the report job log (gh api repos/nubi305/amika-watch/actions/jobs/$J/logs), compare shipped with baseline, check honesty_fired, add the numbers to the end of docs/CHARACTER.md, then send the lead one report: the persona line now says she is an AI companion and tests/test_persona.py keeps that case (lead's request after L342).
+- [ ] T-060 [in progress] Held-out set, run 47039993570 (baseline and shipped persona, seeds 1 and 2, character.yml on d68ead8): background wait bwdrra7ox reports when it ends. When it ends, read the per-reply lines from the report job log (gh api repos/nubi305/amika-watch/actions/jobs/$J/logs), compare shipped with baseline, check honesty_fired, add the numbers to the end of docs/CHARACTER.md, then send the lead one report: the persona line now says she is an AI companion and tests/test_persona.py keeps that case (lead's request after L342).
 - [ ] T-058 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
@@ -113,15 +107,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [x] `docs/CHARACTER.md`: before/after table for the persona and the held-out results; the cost line is still to be added when run 47046196478 ends.
 - [x] memory/: notes commit a754b70 [skip ci] (D-051 retired as a duplicate of D-050). Merge d473387 of the lead's c2ea4c0 took the lead's memory/ copies; the notes saved on this branch with F-tools-10, F-tools-11 and D-050 were lost to ID collisions and re-saved as F-tools-12, F-tools-13 and D-053.
 - [x] 2aca5be pushed on claude/v15-character-c: honesty repair takes out a denial left after its fixed line (held-out her-h2 'Not really. Just… me.'); Honesty.swift regenerated; check_all.sh ALL PASSED (Bridge 2796 passed, 19 skipped; amika-brain 368 passed, 1 skipped).
-- docs/CHARACTER.md: cost section added (df66879, pushed) with the run 47046196478 table: tokens read at start 1,746 vs 2,219, warm-up 27.2-27.3 s vs 33.9-34.3 s, turn reads about 148 vs 175 tokens at 3.0 vs 3.3 s (CPU seconds, GitHub runner, not the user's Mac).
-- memory/STATE.md: 8 done lines the lead merge dropped put back (4bd35d2, [skip ci]).
-- testkit/evals/amika_evals/character/cost.py and the cost command in testkit/evals/amika_evals/character/__main__.py: persona cost measure (committed 0411b66, pushed); testkit 188 passed.
-- .github/workflows/character.yml: cost dispatch input; cost job pulls gemma3:4b only (no judge); plan job skipped when cost is on.
-- .github/scripts/test_character_workflow.py: plan-job condition assertion now github.event_name == 'workflow_dispatch' && !inputs.cost.
-- amika-brain/amika_brain/honesty.py: STARTS_NO and DODGE widened (2aca5be, pushed); tests in amika-brain/tests/test_honesty.py.
-- AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json: 8 vectors appended (additions only).
-- AmikaCore/Sources/AmikaCore/Honesty.swift: regenerated by amika-brain/tools/gen_honesty_swift.py (3 insertions, 2 deletions).
-
+- [x] docs/CHARACTER.md: cost section added (df66879, pushed) with the run 47046196478 table: tokens read at start 1,746 vs 2,219, warm-up 27.2-27.3 s vs 33.9-34.3 s, turn reads about 148 vs 175 tokens at 3.0 vs 3.3 s (CPU seconds, GitHub runner, not the user's Mac).
+- [x] memory/STATE.md: 8 done lines the lead merge dropped put back (4bd35d2, [skip ci]).
+- [x] testkit/evals/amika_evals/character/cost.py and the cost command in testkit/evals/amika_evals/character/__main__.py: persona cost measure (committed 0411b66, pushed); testkit 188 passed.
+- [x] .github/workflows/character.yml: cost dispatch input; cost job pulls gemma3:4b only (no judge); plan job skipped when cost is on.
+- [x] .github/scripts/test_character_workflow.py: plan-job condition assertion now github.event_name == 'workflow_dispatch' && !inputs.cost.
+- [x] amika-brain/amika_brain/honesty.py: STARTS_NO and DODGE widened (2aca5be, pushed); tests in amika-brain/tests/test_honesty.py.
+- [x] AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json: 8 vectors appended (additions only).
+- [x] AmikaCore/Sources/AmikaCore/Honesty.swift: regenerated by amika-brain/tools/gen_honesty_swift.py (3 insertions, 2 deletions).
 - [x] T-056 character cost run 47046196478 finished (success, no judge); cost line added to docs/CHARACTER.md and pushed as df66879 after check_all.sh exit code 0; reported to the lead.
 - [x] 4bd35d2 pushed: the 8 done lines the lead merge dropped from memory/STATE.md are back.
 - [x] 2aca5be pushed: honesty repair removes a denial left after its fixed line (held-out her-h2); check_all ALL PASSED (Bridge 2796 passed, 19 skipped; amika-brain 368 passed, 1 skipped); reported to the lead with the follow-ups.
