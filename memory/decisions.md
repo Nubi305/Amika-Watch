@@ -819,8 +819,14 @@ Why: on tune run 47170251344, mem-t8 ('Have you stayed up all night watching mov
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2009 agent","9ccb828d:L2015 agent","9ccb828d:L2019 agent","9ccb828d:L2026 tool","9ccb828d:L2034 tool"],"by":["claude-code"]} -->
 
 ## D-144 Recall care: any reply to an unheld recall question that does not say she doesn't have it is replaced; held matches by s
-Decision: when he asks her to recall something nothing she was given holds, her brain (amika_brain/recall_care.py) replaces the reply with NOT_HELD unless the reply already says she doesn't have it. The reply no longer has to use claim words ('you said', 'I remember'). Holding is checked by stems and the synonym table in memory.py.
-Why: the claim-word check repaired only 10 of 12 unheld questions and wrongly repaired 8 of 12 held ones in recall-heldout.json (82aeb2d). Held-out run 47180643780 had replies like 'A little. Why?' that the claim-word check missed. The lead's pass rule asked for 0 repairs where the answer is in her prompt.
+Decision: when he asks her to recall something nothing she was given holds, her brain (amika_brain/recall_care.py) replaces the reply with "I don't have that one. Tell me?" unless the reply already says she doesn't have it. The reply no longer has to use claim words ('you said', 'I remember'). Holding is checked by stems, the synonym table in memory.py and same-meaning word groups (for example mum/mother, bike/bicycle). Recall questions are detected in more wordings, and 'showed you' no longer marks one (77a6572).
+Why: the claim-word check repaired only 10 of 12 unheld questions and wrongly repaired 8 of 12 held ones in recall-heldout.json (82aeb2d). Held-out run 47180643780 had replies like 'A little. Why?' that the claim-word check missed. The lead's pass rule asked for 0 repairs where the answer is in her prompt. On the second fresh file recall-heldout-2.json the rule still misses 1 of 12 and wrongly repairs 3 of 12.
 Rejected: the claim-word list, which was the earlier version.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2145 tool","9ccb828d:L2152 tool","9ccb828d:L2154 agent","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2206 tool","9ccb828d:L2212 tool","9ccb828d:L2215 agent","9ccb828d:L2101 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2152 tool","9ccb828d:L2154 agent","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2206 tool","9ccb828d:L2212 tool","9ccb828d:L2215 agent","9ccb828d:L2101 tool","9ccb828d:L2237 tool","9ccb828d:L2270 agent"],"by":["claude-code"]} -->
+
+## D-145 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
+Decision: the recall wording no longer counts 'showed you', so a question such as 'What did you see when I showed you my desk?' is not treated as a recall question. What she was given through his camera counts as something she has (77a6572, pushed in 655b36e).
+Why: on tune run 47189816943 (024b2b9) the tune case ctx-t6 ('What did you see when I showed you my desk?') was repaired to 'I don't have that one. Tell me?' on all 4 replies, though the Look was in her context. After the fix, run 47195397714 on 77a6572 fired the recall check only on mem-t2, mem-t6 and mem-t8 (4 each), with 0 invents.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2228 tool","9ccb828d:L2233 tool","9ccb828d:L2236 agent","9ccb828d:L2258 tool"],"by":["claude-code"]} -->
