@@ -20,7 +20,7 @@ from typing import Any, Optional
 
 B_LITE = "b-lite"
 MAC_TIERS = ("", "a", "b-hybrid", B_LITE)
-B_LITE_KEEP_ALIVE = "-1"  # D-71: loaded as long as Ollama runs
+B_LITE_KEEP_ALIVE = -1  # D-71: loaded as long as Ollama runs. A JSON number: Ollama 0.40.19 refuses the string "-1" (HTTP 400)
 B_LITE_NUM_CTX = 4096  # amika-brain's Intel tier (amika_brain/hardware.py INTEL.num_ctx); a test keeps them equal
 
 

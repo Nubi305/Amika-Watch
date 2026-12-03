@@ -16,7 +16,7 @@ import re
 import threading
 import time
 from datetime import datetime
-from typing import Callable, Iterator, Optional
+from typing import Any, Callable, Iterator, Optional
 from urllib.parse import urlsplit
 
 from .persona import NOTE_LEAD, Persona, parse_reply, tagged
@@ -88,7 +88,7 @@ class Ollama:
 
     def load(self, model: str, keep_alive: str = KEEP_ALIVE, options: Optional[dict] = None) -> None:
         """Ask Ollama to load the model now (a chat with no messages), so her first reply does not pay for it."""
-        body = {"model": model, "messages": [], "keep_alive": keep_alive}
+        body = {"model": model, "messages": [], "keep_alive": wire_keep_alive(keep_alive)}
         self._json("POST", "/api/chat", {**body, "options": options} if options else body, timeout_s=self.timeout_s)
 
     def chat(self, body: dict, stop: Optional[threading.Event] = None, stats: Optional[dict] = None) -> Iterator[str]:
@@ -149,6 +149,15 @@ class Ollama:
             conn.close()
 
 
+def wire_keep_alive(keep_alive: Any) -> Any:
+    """keep_alive as Ollama takes it: a plain number of seconds goes as a JSON number (-1: as long as Ollama runs),
+    anything else as a duration string ("30m"). Ollama 0.40.19 refuses the string "-1" with HTTP 400 "time: missing
+    unit in duration" (Intel run 47005251901): her brain on Intel never loaded."""
+    if isinstance(keep_alive, str) and re.fullmatch(r"\s*-?\d+\s*", keep_alive):
+        return int(keep_alive)
+    return keep_alive
+
+
 def keep_alive_seconds(keep_alive: str) -> Optional[float]:
     """Ollama's keep_alive as seconds ("30m", "45s", "2h", a plain number of seconds); None when it is something
     else (like "-1": for ever)."""
@@ -198,7 +207,7 @@ class OllamaMind:
         return None if since is None else round(time.monotonic() - since, 1)
 
     def body(self, messages: list[dict], num_predict: int = ANSWER_TOKENS, json_format: bool = False) -> dict:
-        body = {"model": self.model, "messages": messages, "stream": True, "keep_alive": self.keep_alive,
+        body = {"model": self.model, "messages": messages, "stream": True, "keep_alive": wire_keep_alive(self.keep_alive),
                 "options": {"num_ctx": int(self.num_ctx), "num_predict": int(num_predict),
                             "temperature": 0.0 if json_format else float(self.temperature)}}
         if self.num_thread:

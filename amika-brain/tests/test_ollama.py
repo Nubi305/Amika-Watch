@@ -240,6 +240,21 @@ def test_keep_alive_is_read_as_seconds():
     assert [keep_alive_seconds(v) for v in ("30m", "45s", "2h", "90", "-1", "forever")] == [1800, 45, 7200, 90, None, None]
 
 
+def test_keep_alive_goes_to_ollama_as_it_takes_it():
+    """Ollama 0.40.19 answered HTTP 400 'time: missing unit in duration "-1"' to the string "-1" (Intel run
+    47005251901): her brain on Intel never loaded. A plain number goes as a JSON number."""
+    from amika_brain.ollama import wire_keep_alive
+
+    assert [wire_keep_alive(v) for v in ("-1", "90", " 0 ", "30m", "1h", -1)] == [-1, 90, 0, "30m", "1h", -1]
+
+
+def test_the_fake_ollama_refuses_a_unitless_string_as_the_real_one_does(fake_ollama):
+    import httpx
+
+    r = httpx.post(fake_ollama.url + "/api/chat", json={"model": "qwen3:8b", "messages": [], "keep_alive": "-1"})
+    assert r.status_code == 400 and "missing unit" in r.json()["error"]
+
+
 def test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk(fake_ollama):
     """On an Intel Mac a warm-up takes minutes: after keep_alive ran out she is marked not ready (a Talk then hears she
     is warming instead of waiting behind the read) and the warm-up starts when a Talk comes, not before."""
@@ -295,7 +310,7 @@ def test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_i
     try:
         assert _until(lambda: mind.ready)
         mind.reply([], "Hi", "", threading.Event())
-        assert [b["keep_alive"] for b in fake_ollama.loads + fake_ollama.warms + fake_ollama.chats] == ["-1", "-1", "-1"]
+        assert [b["keep_alive"] for b in fake_ollama.loads + fake_ollama.warms + fake_ollama.chats] == [-1, -1, -1]  # a JSON number: Ollama refuses the string "-1"
         mind.last_used = time.monotonic() - 6 * 3600  # six quiet hours, and Ollama restarted
         fake_ollama.forgot = True
         assert _until(lambda: len(fake_ollama.warms) == 2)
