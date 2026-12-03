@@ -9,7 +9,7 @@ Standing instructions and preferences from the user. Follow them unless the user
 ## R-001 Free models only (model choice overridden by opus)
 Original: "No paid models, only free models." Later the user said "Use opus" [L404], so for model choice the opus request takes precedence over this free-only rule until the user changes it again.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L404 person"],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
 
 ## R-002 Claim only what was checked
 "Don't claim anything you haven't checked. Say 'not measured' where you haven't measured."
