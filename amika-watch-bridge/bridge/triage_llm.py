@@ -223,9 +223,10 @@ class OllamaTriage:
     """POST {OLLAMA_BASE_URL}/api/chat with format = the JSON schema, temperature 0, no streaming."""
 
     def __init__(self, base_url: str, model: str, transport: httpx.AsyncBaseTransport | None = None, timeout: float = 30.0,
-                 calls: OllamaCalls | None = None):
+                 calls: OllamaCalls | None = None, talk_first: Any = None):
         self.base_url, self.model, self.transport, self.timeout = base_url.rstrip("/"), model, transport, timeout
         self.calls = calls
+        self.talk_first = talk_first  # bridge/talk_first.py: on B-lite a Talk comes before mail sorting
 
     def request_body(self, thread: MailThread, now: datetime) -> dict[str, Any]:
         return ollama_body(self.calls, {
@@ -237,11 +238,22 @@ class OllamaTriage:
                          {"role": "user", "content": thread_prompt(thread, now)}],
         })
 
-    async def classify(self, thread: MailThread, now: datetime) -> Classification:
-        """Raises TriageLLMDown when Ollama cannot answer at all (so the caller stops asking this round)."""
-        try:
+    async def classify(self, thread: MailThread, now: datetime, wait_s: float | None = None) -> Classification:
+        """Raises TriageLLMDown when Ollama cannot answer at all (so the caller stops asking this round). On B-lite it
+        waits while a Talk is answered (up to `wait_s`; then OUT_OF_TIME, asked again next time), and a Talk that
+        starts during it cancels it and it asks again after (bridge/talk_first.py)."""
+        from .talk_first import TalkWaitedTooLong, her_call
+
+        body = self.request_body(thread, now)
+
+        async def post() -> httpx.Response:
             async with httpx.AsyncClient(transport=self.transport, timeout=self.timeout) as client:
-                response = await client.post(f"{self.base_url}/api/chat", json=self.request_body(thread, now))
+                return await client.post(f"{self.base_url}/api/chat", json=body)
+
+        try:
+            response = await her_call(self.talk_first, self.calls, self.model, post, wait_s=wait_s)
+        except TalkWaitedTooLong:
+            return fallback(OUT_OF_TIME)
         except httpx.TimeoutException:
             raise TriageLLMDown("ollama_timeout") from None
         except httpx.HTTPError:

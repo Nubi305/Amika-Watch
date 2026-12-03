@@ -135,6 +135,18 @@ def _name(func: ast.AST) -> str:
     return func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
 
 
+def _outermost_functions(tree: ast.AST) -> list:
+    out, stack = [], [tree]
+    while stack:
+        node = stack.pop()
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                out.append(child)
+            else:
+                stack.append(child)
+    return out
+
+
 def test_no_module_posts_to_ollama_without_the_helper():
     """The guard: a post to /api/chat or /api/generate whose json= is not built by ollama_body (directly, through a
     function that returns it, or through a variable assigned from one in the same function) fails this test."""
@@ -142,7 +154,7 @@ def test_no_module_posts_to_ollama_without_the_helper():
     for path in sorted(BRIDGE.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         builders = _builders(tree)
-        for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
+        for fn in _outermost_functions(tree):  # a nested post() sees the body its enclosing function built
             built = {t.id for a in ast.walk(fn) if isinstance(a, ast.Assign) and isinstance(a.value, ast.Call)
                      and _name(a.value.func) in builders for t in a.targets if isinstance(t, ast.Name)}
             for call in [c for c in ast.walk(fn) if isinstance(c, ast.Call) and _name(c.func) == "post" and _posts_to_ollama(c)]:
