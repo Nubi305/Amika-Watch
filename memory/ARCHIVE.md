@@ -42,7 +42,7 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 
 **Removed 2026-12-02:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["claude-code"]} -->
 
 ## F-mac-02 The user's iPhone and Watch are on 26.1
 User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the newest the user's Mac runs, D-61) ships the 26.2 SDKs and the apps require 26.0, so the versions allow an install; not measured on the devices. A later OS update on either device (26.4+, 27) may break installing from Xcode 26.3: not measured; the user was advised to keep automatic updates off until the apps are installed.
@@ -67,7 +67,7 @@ The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)). I
 
 **Superseded 2026-12-02:** F-mac-03 said reports show install and launch work from Xcode 26 on iOS 27. The device-day session read the sources on 2; replaced by F-mac-04
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
 ## F-guards-01 Journal grounding still keeps recombined count facts
 At story-b a632117, grounded() dropped all 15 r2 sentences but kept about 49 of 152 invented sentences built by recombining the Bridge's own count facts (negation/number moved inside the digest fact, clauses from two facts chained, a quote attributed to Amika or continued); 16 of 30 true sentences were dropped. Source: docs/reviews/v15-story-r3.md.
@@ -92,14 +92,14 @@ At story-b a632117, grounded() dropped all 15 r2 sentences but kept about 49 of 
 
 **Removed 2026-12-03:** deleted from findings/art.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
 ## F-demo-01 The thread screen's reply path skipped the Demo Mode check
 Finding: PhoneWiring.sendReply (used by the thread screen) did not check for Demo threads, while PhoneModel.sendReply did. A reply typed on a Demo thread went to the Bridge client and showed a Bridge error. Found by the new DigestReplyUITests flow; fixed by the AmikaCore ReplyOutcome.demo rule (commit 8305fff). The macOS run that confirms the fix is pending (run 46996286665).
 
 **Removed 2026-12-03:** deleted from findings/demo.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["b6347fd5:L1113 agent","b6347fd5:L1116 agent","b6347fd5:L1195 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["b6347fd5:L1113 agent","b6347fd5:L1116 agent","b6347fd5:L1195 agent"],"by":["claude-code","person"]} -->
 
 ## F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
 heart-b 86a9451 merged into the lead. Event-sequence probe (exhaustive depth 5/7 plus 60-150k random runs, 4 time zones): 0 sends with Health Context off, 0 double check-ins with a steady clock. A Watch clock set back 30-60 s inside the wait can still show two (Moments.swift:238 compares wall times; MomentsWatch.swift:172 can move the ledger backwards). Source: docs/reviews/v15-heart-r6.md.
@@ -107,3 +107,41 @@ heart-b 86a9451 merged into the lead. Event-sequence probe (exhaustive depth 5/7
 **Removed 2026-12-03:** deleted from findings/proactive.md by hand
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## D-039 D-72 (lead): one helper for every Bridge Ollama call; on B-lite her model keeps keep_alive -1 and num_ctx 4096
+Decision: bridge/ollama_options.py builds the body of every Bridge request to Ollama: mail sorting (bridge/triage_llm.py), the journal (journal.py), Look (vision.py) and the crisis guard (crisis.py, which was 30m). A new Bridge setting MAC_TIER (a, b-hybrid or b-lite, which setup-mac.sh is asked to write) turns on the Mac settings: on b-lite, calls to her model send keep_alive -1 and num_ctx 4096, the same as her brain's Intel tier. Other tiers and other models are unchanged. amika-brain's warm-up load now sends her num_ctx too. Pushed as 84762c0, under the merge f6f51f6. Not measured.
+Why: the lead decided D-72 (L2812, L2821). The Bridge's own calls could reload or unload her model; this was read from the code, not measured (F-intel-keep-alive-01).
+Why amika-brain's warm-up load now sends num_ctx: her brain's own load call sent no num_ctx, so Ollama could load her model with its default context and then reload it at the warm-up.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2668 agent","984b05f9:L2764 agent","984b05f9:L2812 agent","984b05f9:L2821 agent","984b05f9:L2797 tool","984b05f9:L2763 agent"],"by":["claude-code"]} -->
+
+**Removed 2026-12-03:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2668 agent","984b05f9:L2764 agent","984b05f9:L2812 agent","984b05f9:L2821 agent","984b05f9:L2797 tool","984b05f9:L2763 agent"],"by":["agent"]} -->
+
+## D-040 Intel measuring: each model capped at 900 s, thread rows last
+Decision: amika-brain.measure runs with --budget 900 on the Intel workflow; a row over its budget is stopped and reported, and the other rows still run. The 6-thread row runs last.
+Why: run 46977029603 ran past the job's limit inside the Measure step and wrote no table (F-mac-07).
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"]} -->
+
+**Removed 2026-12-03:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"],"by":["claude-code"]} -->
+
+## D-042 Intel Mac: Ollama thread count is the physical core count, never the logical; the Bridge's B-lite calls send the same
+Decision: on an Intel Mac her brain sends num_thread = the physical core count (hardware physical_cores(): `sysctl -n hw.physicalcpu` on a Mac, distinct core ids in /proc/cpuinfo on Linux) in her warm-up load and in every chat. AMIKA_BRAIN_NUM_THREAD overrides it. On the Bridge's B-lite tier (MAC_TIER b-lite), calls to her model send the same count; OLLAMA_NUM_THREAD overrides it. Apple Silicon is unchanged (Ollama's own choice).
+Why: on the 4-core Intel runner (run 46999575919) 4 threads beat Ollama's default (persona read 60.1 s vs 140.9 s; first word 6.8 s vs 8.7 s), and 6 threads on its 4 CPUs did not finish within 900 s. The lead's instruction: set num_thread to the physical core count on Intel, never the logical count, with a test. A different num_thread makes Ollama reload her model (Ollama source server/sched.go, reloadReason), so the Bridge must send the same count.
+Rejected: Ollama's default thread choice (slower persona read); the logical core count (did not finish).
+Not measured on the user's 6 physical cores.
+
+**Removed 2026-12-03:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2947 agent","984b05f9:L2962 tool","984b05f9:L2974 agent","984b05f9:L2979 agent","984b05f9:L3006 agent","984b05f9:L3010 tool","984b05f9:L3013 agent","984b05f9:L3031 agent","984b05f9:L3042 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
+
+## F-ci-10 test_no_unpinned_xcodegen_install expects 2 xcodegen installs; ci.yml has 3 since 191720c
+tests/test_ci_tooling.py asserts `.github/scripts/install_xcodegen.sh` appears 2 times in .github/workflows/ci.yml ("the apple job and the wc-pair job"). Since 191720c the lead's ci.yml has 3 uses (the apps split into two macOS jobs). The test fails with `assert 3 == 2` on the lead's own tip too, so it is not from the mac-brain branch. The lead is asked to update the count or the workflow.
+
+**Removed 2026-12-03:** deleted from findings/ci.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2988 tool","984b05f9:L2990 tool","984b05f9:L2992 agent","984b05f9:L2993 tool"],"by":["claude-code"]} -->

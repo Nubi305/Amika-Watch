@@ -13,16 +13,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
 - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md (finding, tools, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
-- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
+- F-setup-03 Sandbox cannot reach the Ollama registry (finding, setup, 2026-12-03)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
+- F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1" (finding, mac, 2026-12-03)
 - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
 - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
 - F-mac-08 Ollama reloads a loaded model when a request's runner options differ (finding, mac, 2026-12-03)
 - F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit (finding, mac, 2026-12-03)
-- F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 34 decisions
+- `decisions.md`: 36 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -70,6 +70,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-037 The iPhone answers as her mind on its own on-device model (PhoneBrain.swift), a second documented on-device model file
   - D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
   - D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
+  - D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
+  - D-044 The first-evening check fails the run when she never becomes ready
 - `findings/a11y.md`: 1 finding
   - F-a11y-01 iPhone audit flags Dynamic Type on Home, Camera and Settings; cause not found
 - `findings/apps.md`: 3 findings
@@ -92,10 +94,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
 - `findings/guards.md`: 3 findings
-  - F-mail-01 Instruction regex misses 18 of 25 rewrites
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
-- `findings/mac.md`: 11 findings
+  - F-mail-01 Instruction regex misses 18 of 25 rewrites
+- `findings/mac.md`: 12 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
@@ -107,6 +109,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-08 Ollama reloads a loaded model when a request's runner options differ
   - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count
   - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening
+  - F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
 - `findings/merge.md`: 2 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -117,9 +120,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-setup-03 Sandbox cannot reach the Ollama registry
 - `findings/tools.md`: 7 findings
-  - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
+  - F-tools-01 A foreground sleep chained with a command is blocked
   - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
   - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
   - F-tools-05 the Bridge's pytest has no -n option
@@ -133,4 +136,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
-- `ARCHIVE.md`: 13 superseded or retired entries
+- `ARCHIVE.md`: 17 superseded or retired entries
