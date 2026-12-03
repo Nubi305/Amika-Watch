@@ -43,7 +43,10 @@ _STOP = frozenset("""
     your yours mine ours just again ever still really already some something anything thing things time last week
     month year years days yesterday today tonight night morning evening ago before after earlier once went going
     the and you did does done know like
-""".split())
+    watch apple phone iphone talking through timezone city heart rate steps workout quiet messages waiting unknown
+    calendar untrusted context shown
+""".split())  # the last two lines: the words of the Bridge's own context fields ("he is talking to you through his
+# Apple Watch"), which would otherwise hold "watching movies" (tune run 47170251344, mem-t8)
 
 
 def _stems(text: str) -> set[str]:

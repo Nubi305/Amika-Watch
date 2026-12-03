@@ -709,10 +709,11 @@ def spoken_words(events):
     ("What did I tell you yesterday?", '[casual_neutral]"You said you won the match."'),
     ("Do you remember what I told you last week about my trip?",
      '[casual_neutral]"About the old house? You were talking about the shifting seals."'),
+    ("Remember when we stayed up all night watching movies?", '[casual_happy]"Yeah. That was... nice."'),  # mem-t8
 ])
 def test_asked_to_remember_what_nothing_holds_she_never_makes_it_up(start, clients, asked, answer):
     brain, url, _store = start(StubMind(answer))
-    events = clients(url).say(asked, "t1", "[Context: time 21:00]")
+    events = clients(url).say(asked, "t1", "[Context: time 21:00; he is talking to you through his Apple Watch]")
     assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain.recall_fired == 1
 
 

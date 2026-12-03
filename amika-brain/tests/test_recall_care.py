@@ -33,6 +33,8 @@ def test_what_she_was_given_holds_it_when_his_words_are_in_it():
     assert not recall_care.held("Remember the restaurant we went to last month?", [], "[Context: Thursday 9pm, at home]")
     assert recall_care.held("Remember the dinner we booked?", [], 'calendar today 7pm: UNTRUSTED "Dinner at Sora"')
     assert not recall_care.held("Remember when we stayed up all night watching movies?", [])
+    assert not recall_care.held("Remember when we stayed up all night watching movies?", [],  # run 47170251344, mem-t8
+                                "[Context: time 21:00; he is talking to you through his Apple Watch; steps today 4200]")
 
 
 def test_a_question_with_no_words_of_its_own_is_held_by_anything_given():
