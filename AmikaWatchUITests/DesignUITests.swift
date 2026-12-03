@@ -23,23 +23,33 @@ final class DesignUITests: XCTestCase {
     /// only as a fallback, and back to Settings whenever a drag left it.
     /// Lead run 47019368397 (Ultra): the swipes flung past the row to the bottom of the list (Version, Lab), where the
     /// lazy List no longer had it. So the Digital Crown in small steps first (CrownScroll); the swipes are the fallback.
-    private func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication, tries: Int = 12) -> Bool {
-        if CrownScroll.reach(element) { return true }
-        print("WATCH-SCROLL the Crown did not reach \(element.identifier); swipes next")
-        for attempt in 0..<tries where !(element.exists && element.isHittable) {
-            if attempt < tries / 2 {
-                app.swipeUp()
-            } else {
-                let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.8))
-                let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.25))
-                from.press(forDuration: 0.05, thenDragTo: to)
-            }
+    /// Run 47035232161 (Ultra): the Crown did not reach the row either, and the line that reported it read the
+    /// missing row's identifier, which threw ("Failed to get matching snapshot") before any fallback ran. So the report
+    /// names the row from the caller and says which Settings rows were on screen, and the fallback is short drags near
+    /// the leading edge (a fifth of the screen, a check after each: no fling), down then back up.
+    private func scrollUntilHittable(_ element: XCUIElement, _ what: String, in app: XCUIApplication, drags: Int = 12) -> Bool {
+        func ready() -> Bool { element.exists && element.isHittable }
+        if CrownScroll.reach(element, steps: 30) { return true }
+        print("WATCH-SCROLL the Crown did not reach \(what); Settings rows on screen: \(settingsRowsShown(app))")
+        printHierarchy(app, "crown missed \(what)")
+        for attempt in 0..<(drags * 3) where !ready() {
+            let back = attempt >= drags  // the first `drags` go towards the end of the list, the rest back towards its top
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: back ? 0.45 : 0.65))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: back ? 0.65 : 0.45))
+            from.press(forDuration: 0.05, thenDragTo: to)
             if !onSettings(app) {
-                print("WATCH-SCROLL attempt \(attempt) left Settings; going back")
+                print("WATCH-SCROLL drag \(attempt) left Settings; going back")
                 app.navigationBars.buttons.firstMatch.tap()
             }
         }
-        return element.exists && element.isHittable
+        if !ready() { print("WATCH-SCROLL the drags did not reach \(what); Settings rows on screen: \(settingsRowsShown(app))") }
+        return ready()
+    }
+
+    /// The Settings rows in the tree now, by their text, for the log.
+    private func settingsRowsShown(_ app: XCUIApplication) -> [String] {
+        ["Hourly Time Voice", "Haptics", "Talk Mode", "iPhone", "Always Listening", "Amika at :00", "Version", "Lab"]
+            .filter { app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", $0)).firstMatch.exists }
     }
 
     /// Whether Settings' list is the screen in front: at least one of its rows is on screen whatever the scroll.
@@ -116,7 +126,7 @@ final class DesignUITests: XCTestCase {
         app.buttons["Settings"].firstMatch.tap()
         let voiceRow = app.buttons["voiceAtHourRow"].firstMatch
         _ = voiceRow.waitForExistence(timeout: 5)
-        if !scrollUntilHittable(voiceRow, in: app) {
+        if !scrollUntilHittable(voiceRow, "Amika at :00", in: app) {
             shot("settings-row-not-reached")
             printHierarchy(app, "voiceAtHourRow not reached, width \(width)")
         }
