@@ -1,5 +1,5 @@
-// One rule set for every Mac accessibility audit (D-048, the lead's decision after Mac app run 47039783714, in the
-// notes). Every issue is printed with its element; only two kinds are skipped, each logged as AUDIT-IGNORED with its
+// One rule set for every Mac accessibility audit (D-049, the lead's decisions after Mac app runs 47039783714 and 47049006218, in the
+// notes). Every issue is printed with its element; only three kinds are skipped, each logged as AUDIT-IGNORED with its
 // reason, as AuditRules does on the iPhone (D-46, D-25). Everything else fails the test.
 import AppKit
 import XCTest
@@ -8,6 +8,10 @@ import AmikaCore
 enum MacAuditRules {
     /// The title bar's height above a window's content: the close, minimise and zoom buttons sit in it.
     static let titleBar: CGFloat = 32
+    /// macOS's menu bar along the top of the screen; its frames reach a point past it either way (run 47049006218:
+    /// (80, 0, 685, 30) and an injected item at (79, -1, 74, 32)).
+    static let menuBar: CGFloat = 30
+    static let menuBarSlack: CGFloat = 2
 
     /// The handler for `performAccessibilityAudit`: true = ignored (logged), false = a failure (logged).
     @MainActor
@@ -29,6 +33,14 @@ enum MacAuditRules {
             }
         }
 
+        // (c) macOS's menu bar and the items it puts there (the app's Amika, Edit, View, Window, Help menus; Emoji &
+        // Symbols): system chrome. Only a menu bar, menu bar item or menu item inside the screen's top 30 points;
+        // any view of the app's with no description still fails.
+        if inScreenMenuBar(element, frame) {
+            print("AUDIT-IGNORED (macOS menu bar chrome, top 30 pt of the screen) " + line)
+            return true
+        }
+
         // (b) "Contrast failed": measured from the element's own screenshot (ContrastMeter, WCAG). Ignored only at
         // 4.5:1 or better, with the measure in the line; under it, it fails with the measure.
         if issue.auditType == .contrast, let element {
@@ -47,6 +59,16 @@ enum MacAuditRules {
 
         print("\(prefix) " + line)
         return false
+    }
+
+    @MainActor
+    static func inScreenMenuBar(_ element: XCUIElement?, _ frame: CGRect) -> Bool {
+        guard let element, [.menuBar, .menuBarItem, .menuItem].contains(element.elementType), !frame.isEmpty else { return false }
+        return inMenuBarStrip(frame)
+    }
+
+    static func inMenuBarStrip(_ frame: CGRect) -> Bool {
+        frame.minY >= -menuBarSlack && frame.maxY <= menuBar + menuBarSlack
     }
 
     static func inTitleBar(_ frame: CGRect, of window: CGRect) -> Bool {
