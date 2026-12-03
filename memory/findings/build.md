@@ -77,11 +77,6 @@ Writing `.github/scripts/check_all.sh` output to a log file makes grep print `bi
 
 <!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L216 tool","da8cfe4e:L221 tool","da8cfe4e:L223 agent"]} -->
 
-## F-build-14 A new RAM store changes the /debug contract fixture
-Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
-
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["person"]} -->
-
 ## F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
 `swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
 
@@ -130,3 +125,8 @@ After the trust-care change (D-077) withheld calendar titles that read like orde
 Installing the Bridge venv with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`. `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` run in amika-watch-bridge/ installed the packages and the imports passed.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L158 agent","9ccb828d:L172 tool","9ccb828d:L173 agent","9ccb828d:L174 tool"]} -->
+
+## F-build-25 recall_care.held() with a question that has no content words: test failure and fix
+The test test_asked_to_remember_what_nothing_holds_she_never_makes_it_up failed on 'What did I tell you yesterday?' with the reply 'You said you won the match.': `At index 0 diff: 'You said you won the match.' != "I don't have that one. Tell me?"` (1 failed, 77 passed). Fix: held() takes the moment's context as an argument; for a question with no content words, anything said at all counts as holding it. The test passes the context `[Context: time 21:00]`. After the fix: 80 passed in amika-brain/tests (test_recall_care.py and test_brain_protocol.py).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1824 tool","9ccb828d:L1829 agent","9ccb828d:L1830 tool","9ccb828d:L1873 tool"],"by":["claude-code"]} -->

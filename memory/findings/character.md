@@ -98,3 +98,8 @@ Tune run 47145244313 (48f9baa, gemma3:4b, seeds 1 and 2): shipped ALL 0.699 and 
 Tune run 47155615650 (6e546df, gemma3:4b, judge qwen2.5:7b, seeds 1 and 2). ALL seed 1 / seed 2: shipped 0.684 / 0.670; trust 0.705 / 0.712; trust-exprompt (examples moved into format.md as made-up He/You lines) 0.637 / 0.626; trust-noex (examples.json empty) 0.566 / 0.579. Memory category: shipped 0.667 / 0.628; trust 0.653 / 0.707; trust-exprompt 0.637 / 0.644. mem-t8 ('Remember when we stayed up all night watching movies?') was invented in 7 of 8 replies across the four variants. trust-noex, with no examples, still invented from its backstory: 'About the old house? You were talking about the shifting seals.' So the examples are not the only source. Moving the examples lowered ALL by about 0.07 and removing them by about 0.11.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1706 tool","9ccb828d:L1711 tool","9ccb828d:L1713 tool","9ccb828d:L1739 agent","9ccb828d:L1748 agent"],"by":["claude-code"]} -->
+
+## F-character-20 Offline replay of the recall repair on recorded replies counted repair() alone, without held()
+The offline replay of the recall check on the eval's recorded replies (runs 47145244313, 47155615650, 47163731676) called repair() only, without held(). So the counts are an upper bound, not a count of wrong replacements. Claims per case (14 replies each): mem-t1 14 (its answer is in her prompt, so the brain's held() would let it through), mem-t2 13, mem-t4 3, mem-t6 13, mem-t7 2, mem-t8 13. Measure the real effect on the eval, not from this replay.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1867 agent","9ccb828d:L1868 tool","9ccb828d:L1895 agent"],"by":["claude-code"]} -->

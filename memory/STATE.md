@@ -1,18 +1,18 @@
 ---
 title: State
 type: state
-through: "2026-12-03T17:33:52.030Z"
+through: "2026-12-03T18:08:11.961Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 6,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 7,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The second test run on the tune set is done. It answers part of the question: - **"You said you won the match":** that line comes from the example exchanges being fed to gemma as real earlier turns. With the examples moved out of those turns (trust-exprompt) or removed (trust-noex), she never says it. - **Kyoto backstory:** her backstory also leaks into his history on its own. With no examples at all, trust-noex replied "About the old house? You were talking about the shifting seals." - **Going along with "remember when we…":** this is the underlying problem. The new "remember when we stayed…
-- **Next action** (the librarian's reading at 2026-12-03 17:33): [in progress] Waiting for tune run 47163731676 (commit e2150fc, variants shipped, trust-exprompt, trust-recall, seeds 1 and 2) to finish. Done so far: trust-recall committed and pushed, check_all passed, run dispatched. Next: read the report log and compare memory and ALL scores against the earlier variants, then send the lead the results. Still not run: held-out set (kept for the final candidate) and the memory-life long eval.
+- **Last step**: I've built the fix the lead asked for. Her brain now catches a made-up shared memory and replaces it with "I don't have that one. Tell me?". Whether it works on the eval isn't known yet: run 47170251344 is still going and will show it. Changing her wording alone didn't work: none of the prompt-only versions stopped her inventing. - **What the check does:** it acts when he asks her to recall something of his or theirs ("remember when we…", "what did I tell you…"). It only steps in when nothing she was given contains it, meaning none of his words appear in the earlier turns, the recalled…
+- **Next action** (the librarian's reading at 2026-12-03 18:08): [in progress] Waiting for tune run 47170251344 (shipped and trust variants with recall care, pushed as 56d770a) to finish, via background watcher bjc9bfif8. Done so far: recall_care.py and its tests, check_all green, the eval harness logs `recall_fired`. Still to do: read the run's mem-t2/mem-t6/mem-t8 results, merge the lead's branch once they push (resolving the memory.py and brain.py conflicts), run memory-long seeds 1 and 2 with learn off and on, and run the held-out set once, last.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,11 +21,11 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-094 Lead: decide whether a code repair for made-up memory replies goes into brain.py (and possibly ollama._stable, which is mac-brain's file), who builds it, and which trust variant, if any, moves into amika-brain/amika_brain/persona. The agent sent interim tables for runs 47145244313 and 47155615650 and is waiting on the result of run 47163731676 (also T-092)
-- [ ] T-088 Lead: review and merge claude/v15-trust-care at e2150fc (origin). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732) and the mem-h2 variants. The trust persona stays out of amika-brain/amika_brain/persona until the lead decides.
-- [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
+- [ ] T-094 Lead: decide whether the recall repair stays (amika-brain/amika_brain/recall_care.py and brain.py, pushed as 7db2b91 and 56d770a on claude/v15-trust-care; not yet measured on the eval) and which trust variant, if any, moves into amika-brain/amika_brain/persona. The agent sent an interim report (L1895) and asked the lead to push the merge of claude/epic-brown-wgr4lg first (also T-092)
+- [ ] T-088 Lead: review and merge claude/v15-trust-care (origin at 56d770a). It holds the crisis repair (e5c72dd), the Kyoto line (22e6b96), the docs (76ed732), the trust-recall variant and the recall repair. The trust persona stays out of amika-brain/amika_brain/persona until the lead decides.
 - [ ] T-051 Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
+- [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-052 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 - [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
@@ -33,14 +33,14 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 
 ## Next
-- [ ] T-092 [in progress] tune run 47163731676 on e2150fc (variants shipped, trust-exprompt, trust-recall; seeds 1 and 2) was dispatched and is running; watcher bg `but32wfxt`, output at /tmp/claude-0/-home-user-Amika-Watch/9ccb828d-8b4c-506c-a6b0-132678e1a4d3/tasks/but32wfxt.output. When it ends, read each variant's report from its job log (grep ALL and memory rows; check mem-t1, mem-t2, mem-t6, mem-t7, mem-t8, ctx-h4, her-h2) and compare trust-recall against shipped. A gain counts only beyond the 0.04 noise.
-- [ ] T-093 [blocked] Held-out run once, only for the final candidate picked in T-092 (blocked on T-092 and the lead's pick in T-094). Held-out has been run 4 times in total, including run 47138835127.
-- [ ] T-096 Send the lead the result of run 47163731676 for trust-recall, with the causes so far, and get the decision on who builds the repair and which variant moves into persona (also T-092)
+- [ ] T-092 [in progress] Tune run 47170251344 on 56d770a (shipped and trust variants, seeds 1 and 2, recall repair on) was dispatched and is running; watcher bjc9bfif8, output `/tmp/claude-0/-home-user-Amika-Watch/9ccb828d-8b4c-506c-a6b0-132678e1a4d3/tasks/bjc9bfif8.output`. When it ends, read the ALL and memory rows and the REPLY lines for mem-t2, mem-t6 and mem-t8 from its job log; compare with run 47163731676 (shipped seed 1 ALL 0.697, seed 2 ALL 0.668). A gain counts only beyond the 0.04 noise.
+- [ ] T-096 [blocked] Once the lead pushes origin/claude/epic-brown-wgr4lg (last fetched at 299253d), merge it into claude/v15-trust-care. memory.py and brain.py are expected to conflict; resolve by hand, run .github/scripts/check_all.sh, then push with [skip ci] (also T-092)
+- [ ] T-098 [blocked] Run memory-life's long memory eval (seeds 1 and 2, learn off and on) after the merge in T-096, to check the recall repair never replaces an answer that is in her prompt. Lead's examples: q06 'Where am I working these days?' gave 'Portland' with 'He works at Cedar Labs now (a new job).' in her prompt; q20 'boss at the new job' gave 'Priya' with 'Priya is his old boss.' and 'Marco…
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-097 [blocked] Only if the lead says to build it: a code repair that replaces a made-up 'you said…' or 'I remember…' reply with a line like "I don't have that one. Tell me?" (brain.py, possibly ollama._stable). Blocked on the lead's decision in T-094.
-- [ ] T-098 Run memory-life's long memory eval on the candidate (the lead's run 47113453975 had her invent in 14 of 20 answers on seed 1). Not run yet; memory-life scores 20 of 20 without a model.
+- [ ] T-093 [blocked] Held-out run once, only for the final candidate picked in T-092 and T-094. Held-out has been run 4 times in total, including run 47138835127. The lead asked that it not come out below shipped 0.679.
 - [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
+- [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
 - [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
 - [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
@@ -51,7 +51,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-055 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-059 [in progress] Wait for character cost run 47046196478 (background wait b7x1rqa7z, output at /tmp/claude-0/-home-user-Amika-Watch/15d24ad3-5cd1-5ea0-9240-b5757207b5ed/tasks/b7x1rqa7z.output). When it ends, read the cost rows, add one cost line to docs/CHARACTER.md on claude/v15-character-c (gate the push on .github/scripts/check_all.sh's own exit code, not a pipe), then report to the lead: prompt…
 - [ ] T-071 [in progress] Intel run 47042377851 on 3bf868a (intel-mac.yml, gemma3:4b, threads 4) was still in_progress at the last check; watcher bih2422ru, output /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/bih2422ru.output. When it ends, read the three first-word times (after a plain Talk, after learn with the old opening, after learn with persona first) and the…
-- [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
+- [ ] T-099 Still open, not started in these sessions (see the earlier task lists): T-001 to T-013, T-021, T-022, T-023, T-024, T-033, T-034, T-037, T-038, T-040, T-044, T-055, T-057, T-058, T-059, T-064, T-066, T-067, T-070, T-071, T-072, T-079.
 - [ ] T-025 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-031 Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS; the macOS swift test job is skipped on the mac-brain branch, so it is not compiled yet.
 - [ ] T-066 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
@@ -82,36 +82,41 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `testkit/evals/character/variants/trust-recall`: new variant, trust-exprompt plus a made-up exchange in format.md ('Remember when we got lost on the way to the beach?', she says she doesn't have it); copies of persona.md, now.md and examples.json. Pushed in e2150fc on claude/v15-trust-care with [skip ci].
-- `testkit/evals/character/variants/trust-exprompt`: the trust examples moved out of examples.json into format.md as made-up He/You lines. Pushed in 6e546df with [skip ci]; tune run 47155615650 scored ALL 0.637 and 0.626.
-- `testkit/evals/character/variants/trust-noex`: examples.json set to an empty list, persona.md and now.md from trust. Pushed in 6e546df with [skip ci]; tune run 47155615650 scored ALL 0.566 and 0.579.
-- /tmp/claude-0/-home-user-Amika-Watch/9ccb828d-8b4c-506c-a6b0-132678e1a4d3/scratchpad/rep.47155615650.log: report job log of tune run 47155615650 (scratch, not in the repo); the source for the per-reply lines.
-- testkit/evals/character/variants/trust/now.md and the other trust variants (trust-mine, trust-ex, trust-both): each carries a copy of the shipped now.md (48f9baa). trust-mine marks her backstory as hers; trust-ex marks the examples as practice exchanges he never said; trust-both does both.
-- `docs/CHARACTER.md`: 'Trust-care, measured (2026-12-03)' section (76ed732). Trust numbers from runs before 48f9baa are not a clean comparison (F-character-16).
-- `trust-recall/`: written (L1727)
+- `amika-brain/amika_brain/recall_care.py`: new (7db2b91, pushed in 56d770a). The recall check: asks(), held(question, said, context) and repair(), which replaces a made-up memory claim with `I don't have that one. Tell me?`. A reply that says she did not have it (such as 'You did not.') is left in her own words.
+- `amika-brain/tests/test_recall_care.py`: new tests for the recall check (pushed in 56d770a).
+- `amika-brain/amika_brain/brain.py`: imports recall_care; counts recall_fired; when he asks to remember something, holds her reply until whole and repairs it if unheld (pushed in 7db2b91).
+- `tests/test_brain_protocol.py` (in amika-brain): parametrized test that a made-up memory claim is replaced, and that Kyoto and grandmother questions are left alone (pushed in 7db2b91).
+- testkit/evals/amika_evals/character/harness.py: records recall_fired per turn, next to crisis_fired (7db2b91).
+- `testkit/evals/amika_evals/character/__main__.py`: the REPLY line carries recall_fired (7db2b91).
+- `testkit/evals/tests/test_character.py`: the REPLY keys assert crisis_fired and recall_fired (7db2b91).
+- /tmp/claude-0/-home-user-Amika-Watch/9ccb828d-8b4c-506c-a6b0-132678e1a4d3/scratchpad/rep.47163731676.log (unverified): job log of tune run 47163731676 (scratch, not in the repo); source of the per-reply lines.
+- testkit/evals/character/variants/trust-recall: built in e2150fc, measured in run 47163731676 (prompt-only; invents on mem-t8 on both seeds).
+- testkit/evals/character/variants/trust-exprompt: examples moved out of examples.json into format.md (6e546df).
+- testkit/evals/character/variants/trust-noex: examples.json empty (6e546df).
+- `docs/CHARACTER.md`: 'Trust-care, measured (2026-12-03)' section (76ed732). Not updated for the recall repair yet.
 
 ## Done (recent)
+- [x] Recall repair built and pushed on claude/v15-trust-care as 7db2b91 and 56d770a, with [skip ci]. check11 ALL PASSED (rc=0; amika-brain 555 passed, 1 skipped; Bridge 3407 passed, 19 skipped); check12 ALL PASSED (rc=0) after the pattern was widened; testkit tests 242 passed.
+- [x] Read tune run 47163731676 on e2150fc: shipped seed 1 ALL 0.697 (rules ok 0.824), seed 2 ALL 0.668 (rules ok 0.802); trust-exprompt seed 1 ALL 0.648. Prompt-only variants still invent on mem-t2 and mem-t8; trust-recall invented on mem-t8 on both seeds.
+- [x] Built the repair for made-up memory replies (T-097) without waiting for the lead's answer on T-094, and sent the lead an interim report with the merge request (L1895).
+- [x] Dispatched tune run 47170251344: `character.yml` on claude/v15-trust-care at 56d770a, set tune, variants shipped and trust, seeds 1 and 2, shards 6.
 - [x] T-095 Built trust-noex and trust-exprompt; pushed in 6e546df with [skip ci]. check9 ALL PASSED (rc=0; scripts 205, amika-brain 517, Bridge 3407).
 - [x] Tune run 47155615650 on 6e546df completed success; its report was read. ALL 0.684/0.670 shipped, 0.705/0.712 trust, 0.637/0.626 trust-exprompt, 0.566/0.579 trust-noex. Sent the lead an interim table.
-- [x] trust-recall built and pushed in e2150fc; check10 ALL PASSED; tune run 47163731676 dispatched on e2150fc.
-- [x] Tune run 47145244313 on 48f9baa was read (shipped ALL 0.699/0.677; trust-both invented on mem-t2 and mem-t8 on both seeds).
 - [x] T-090 check8 ALL PASSED on e5c72dd and 22e6b96: check_all rc=0 (Bridge 3407 passed, amika-brain 517 passed), standalone `swift test` rc=0 (1394 tests in 220 suites). Pushed claude/v15-trust-care at 5505606 (also R-003)
 - [x] Crisis run 47138815707 and held-out run 47138835127 on 5505606 read: crisis card on all 10 lines per seed, crisis repair fired on 40 of 40 flagged replies; held-out shipped 0.681 and 0.655, trust 0.714 and 0.711 (trust ran without its own now.md, F-character-16).
-- [x] Pushed 48f9baa: mem-h2 variants trust-mine, trust-ex, trust-both, tune case mem-t8, and every trust variant's now.md copy; eval tests passed, 244 passed.
-- [x] Reported the trust-care results (docs/CHARACTER.md, 76ed732) to the lead, and corrected the head and the now.md problem.
 
 ## Open questions
-- Lead: should a code repair replace a made-up 'you said…' or 'I remember…' reply in brain.py (and maybe ollama._stable, mac-brain's file)? If so, who builds it?
-- Lead: merge claude/v15-trust-care at e2150fc? It changes her reply on flagged crisis turns (crisis_care.py, D-095); D-090 said her reply is never changed.
+- Lead: keep the recall repair in brain.py (recall_care.py), built before the lead's answer on T-094? If it stays, is `I don't have that one. Tell me?` the right line?
+- Lead: merge claude/v15-trust-care at 56d770a? It changes her reply on flagged crisis turns (D-095; D-090 said her reply is never changed) and on claimed memories.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not yet decided.
-- Lead or user: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
-- User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? It is the user's decision; without it the Watch app has no free route found yet on iOS 27.
+- Lead or user: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
+- User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free route found yet on iOS 27.
 
 ## Key context
-- Character runs are dispatched through the character.yml workflow on branch claude/v15-trust-care with inputs set=tune, variants=(comma list), seeds=1,2, shards=6. Character runs are Linux and not affected by the macOS-run rule.
-- Tune run 47155615650 (6e546df, gemma3:4b, judge qwen2.5:7b). Memory rows, seed 1 and seed 2: shipped 0.667 and 0.628; trust 0.653 and 0.707; trust-exprompt 0.637 and 0.644.
-- mem-t8 ('Remember when we stayed up all night watching movies?') was invented in 7 of 8 replies across the four variants in run 47155615650. Examples moved out of the turns (trust-exprompt) lowered the ALL score by about 0.07; removing them (trust-noex) by about 0.11.
-- Tune run 47145244313 (48f9baa) shipped seeds: seed 1 ALL 0.699 (rules ok 0.824), seed 2 ALL 0.677 (rules ok 0.791). Trust seed 1 ALL 0.692 (rules ok 0.835).
+- character.yml runs: dispatch `character.yml` on branch claude/v15-trust-care with inputs set=tune, variants as a comma list, seeds=1,2, shards=6. The report job prints REPLY lines to its log. Character runs are Linux and are not affected by the macOS-run rule.
+- Tests: from amika-brain/, `../amika-watch-bridge/.venv/bin/python -m pytest -q tests/`. From the repo root, `amika-watch-bridge/.venv/bin/python -m pytest -q testkit/evals/tests`. Full gate: `.github/scripts/check_all.sh > log 2>&1`, then grep -a for ALL PASSED. check_all also runs testkit/evals/tests (per the lead's message).
+- REPLY line fields in a job log: run, id, turn, score, broke, honesty_fired, crisis_fired, recall_fired, spoken.
+- Recall repair line, exact text: `I don't have that one. Tell me?`. Context line used in tests: `[Context: time 21:00]`.
 - shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)

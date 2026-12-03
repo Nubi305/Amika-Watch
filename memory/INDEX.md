@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 87 decisions
+- `decisions.md`: 88 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -124,6 +124,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-098 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
   - D-099 two more trust variants to test which part of the trust persona leaks examples into mem-h2
   - D-100 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
+  - D-101 Recall repair: her reply to a made-up shared memory is replaced in her brain
 - `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -152,7 +153,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
   - F-build-12 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
   - F-build-13 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
-  - F-build-14 A new RAM store changes the /debug contract fixture
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
@@ -162,7 +162,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
   - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
   - F-build-24 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
-- `findings/character.md`: 19 findings
+  - F-build-25 recall_care.held() with a question that has no content words: test failure and fix
+- `findings/character.md`: 20 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -182,6 +183,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-17 trust-care runs on 5505606: held-out 47138835127 and crisis 47138815707
   - F-character-18 tune run 47145244313 on 48f9baa: marking the backstory or the examples did not stop mem-h2 invents
   - F-character-19 tune run 47155615650 on 6e546df: moving or removing the examples did not stop mem-t8 invents
+  - F-character-20 Offline replay of the recall repair on recorded replies counted repair() alone, without held()
 - `findings/ci.md`: 17 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
@@ -263,4 +265,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 61 superseded or retired entries
+- `ARCHIVE.md`: 62 superseded or retired entries
