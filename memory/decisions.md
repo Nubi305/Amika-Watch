@@ -478,3 +478,17 @@ AMIKA_BRAIN_EMBED stays empty: recall by stemmed words, synonyms, people and dat
 Why: Intel runs 47117477592 and 47148217937: words-only recall 10-14 ms median, 23-35 ms max; all-minilm adds 90-180 ms media
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-090 Lead rule D-098: no ci.yml dispatches while macOS runners are jammed
+Decision: while macOS runners are jammed, no ci.yml dispatches. Intermediate pushes carry [skip ci]. When the work is done, send the lead the head, the measured numbers, and which app or Swift files changed (if any); the lead merges and its own run decides. Dispatches of other workflows (for example intel-mac.yml for a needed measurement) are still allowed.
+Why: the lead's cross-session message (D-098): macOS runners are jammed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1425 tool","c016366e:L1427 agent"],"by":["claude-code"]} -->
+
+## D-091 memory-long eval builds her brain with read-ahead off (preread=False)
+Decision: testkit/evals/amika_evals/character/memory_long.py builds her brain with preread=False, so the read-ahead's model calls do not land between his questions and are not counted.
+Why: the read-ahead (on by default since mac-brain) added 5 model calls between the questions, and the test counted them.
+Rejected: not stated. Not measured on the combined tree (read-ahead plus learn call on one Ollama slot).
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1466 tool","c016366e:L1477 agent"],"by":["claude-code"]} -->
