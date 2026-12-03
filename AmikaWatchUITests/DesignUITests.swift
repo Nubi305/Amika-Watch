@@ -86,7 +86,7 @@ final class DesignUITests: XCTestCase {
         // Swipe up on Home opens Settings when Home is already at its end (HomeRoutes, spec 19.2), which a taller
         // Watch can be from the start: only scroll when the bottom row isn't on screen yet.
         let settingsButton = app.buttons["Settings"].firstMatch
-        // The crown, not a swipe: a swipe from mid-screen lands on her face, where hold-to-talk takes the touch.
+        // The crown, not a swipe: a swipe from mid-screen starts on her hold area, and a swipe at Home's end opens Settings.
         for _ in 0..<6 where !(settingsButton.exists && settingsButton.isHittable) {
             XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)
         }
