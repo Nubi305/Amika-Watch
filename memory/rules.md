@@ -39,4 +39,4 @@ Standing instructions and preferences from the user. Follow them unless the user
 ## R-007 Use the opus model
 User said: "Use opus" [L404]. Run the work on the opus model.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L404 person"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code"]} -->

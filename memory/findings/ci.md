@@ -5,9 +5,9 @@ type: findings
 # Ci
 
 ## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
-Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) Shared/AmikaFace.swift: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) AmikaWatch/Services/WatchResilience.swift: self?. after guard let self (lint_unwrapped_self.py); (3) AmikaPhoneUITests/OnboardingUITests.swift: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py). The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
+Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) Shared/AmikaFace.swift: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) AmikaWatch/Services/WatchResilience.swift: self?. after guard let self (lint_unwrapped_self.py); (3) AmikaPhoneUITests/OnboardingUITests.swift: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py). (4) On 2026-12-03, AmikaWatch/Services/WatchResilience.swift:42 on base f366521 failed the apple and wc-pair jobs of run 47008257036 with 'cannot use optional chaining on non-optional value of type 'WatchResilience''; the lead's branch already had the fix, and no Linux check for it was added in that session. The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["61181598:L1384 tool","61181598:L1399 agent"],"by":["agent","claude-code"]} -->
 
 ## F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
 On run 46951518192 (head 0d88981) the bridge job failed tests/test_moments.py::test_the_log_holds_no_text_and_no_health with AssertionError: 433. The test passed 3 of 3 local runs. The agent's guess: a chance match on the string 433 in a log line; not diagnosed. `gh api -X POST repos/nubi305/amika-watch/actions/runs/46951518192/rerun-failed-jobs` returned 403 with "This workflow is already running"; the run was later cancelled.
@@ -39,12 +39,12 @@ Finding: on the Watch, a swipe up while Home is already at its bottom opens Sett
 
 <!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent"],"by":["claude-code"]} -->
 
-## F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
-ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the pushed range: when the changes went out earlier under [skip ci] and the next push is an empty commit (or only notes), no CI run is created at all (4f82c48c, 2026-12-03). To build what is already on the lead, start ci.yml with workflow_dispatch on the lead (gh api -X POST repos/nubi305/amika-watch/actions/workflows/<ci.yml id>/dispatches -f ref=claude/epic-brown-wgr4lg). A dispatched run also runs the macOS experiments (wc-pair, silero-vad), which do not gate main.
-
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
-
 ## F-ci-10 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-ci-11 Pushes on claude/* branches: the apple job is skipped; a dispatch runs it, and a later push cancels it
+ci.yml's apple job runs on a push only to main or claude/epic-brown-wgr4lg; on other claude/* branches it is skipped unless the run starts by hand. Push run 46998306299 (c57c3da) showed apple skipped, so the Swift app code was not compiled. `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ci.yml/dispatches -f ref=claude/v15-motion` queued run 47000126875 (aa77c99), which ran apple, install-macos and the macOS experiments (wc-pair, silero-vad), none of which gate main. A push to a branch cancels the run still going there, including a dispatched one (concurrency group ci-${{ github.ref }} with cancel-in-progress true, unverified): pushing cc73250 cancelled dispatched run 47005966724 before its apple job began. Dispatch again after the last push and wait for that run. After a `[skip ci]` push, an empty commit starts no CI run (paths-ignore sees no change, 4f82c48c); dispatch ci.yml on that branch instead.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L709 tool","61181598:L713 agent","61181598:L722 tool","61181598:L726 agent","61181598:L727 tool","61181598:L755 tool"],"by":["claude-code"]} -->

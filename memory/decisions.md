@@ -194,13 +194,30 @@ Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home'
 <!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code"]} -->
 
 ## D-027 Grouped art: body/head/hair groups added to amika-alive/1, base kept
-art/MANIFEST.md "Groups" (branch claude/v15-motion): optional `groups` list (body, back_hair, head, front_hair; follow 0/0.7/1/1.15) and `head` {pivot, jaw}. `base` and patches stay, so an older runtime draws a grouped pack flat; the cost is about 2x bytes (synthetic watch-40: 86 KB to 186 KB; four groups 206 KB, over the 200 KB budget; not measured on real art). Made by `python art/alive.py group <set>... --face x,y,w,h --portrait F [--head-mask F] [--front-hair-mask F] [--back-hair-mask F] [--pivot x,y] [--quantize-watch]`. A manifest whose groups fail checks is drawn flat, never as the drawn face. Rejected for now: a schema /2 without base (would halve bytes but break old runtimes).
+Decision: Grouped art: body/head/hair groups added to amika-alive/1, base kept. art/MANIFEST.md "Groups" (branch claude/v15-motion): optional `groups` list (body, back_hair, head, front_hair; follow 0/0.7/1/1.15) and `head` {pivot, jaw}. `base` and patches stay, so an older runtime draws a grouped pack flat; the cost is about 2x bytes (synthetic watch-40: 86 KB to 186 KB; with four hair bands the stand-in Watch packs are 208–337 KB against 83–138 KB flat, over the 200 KB budget in spec 4.5; not measured on real art). Made by `python art/alive.py group <set>... --face x,y,w,h --portrait F [--head-mask F] [--front-hair-mask F] [--back-hair-mask F] [--pivot x,y] [--quantize-watch]`. A manifest whose groups fail checks is drawn flat, never as the drawn face. Rejected for now: a schema /2 without base (would halve bytes but break old runtimes).
 Why: The user: 'she stays in the same position'; head movement needs a separate head layer, and old runtimes must still play
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L1151 tool","61181598:L1168 agent"],"by":["agent","claude-code"]} -->
 
 ## D-042 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
-head.max_turn_deg in (0, 8], absent = 1.8, written by art/alive.py group (--max-turn-deg). HeadMotion.turnLimit scales the whole turn (listening tilt, sway, speech, nod) by limit/8 and clamps it, so it keeps its character; the shifts (x 3%, y 2.5%, nod dip) are not scaled, or the nod would be under a pixel on a Watch. The drawn face keeps 8. AliveSpritePlayer sets the limit from AliveManifest.headTurnLimit. Rejected: scaling the shifts too. Also: long hair below the head cut goes into hair_band_1..6 groups (follow 0.8/0.6/0.4/0.2 for four), cut from --hair-mask; base is kept because an app from before groups requires it (it would show the drawn face).
-Why: The lead: cap the head's turn at 1.8 degrees on all targets, as a manifest value; long hair showed a smear when the head
+Decision: grouped art caps the head turn at head.max_turn_deg (in (0, 8], 1.8 when absent), written by art/alive.py group (--max-turn-deg). HeadMotion.turnLimit scales the whole turn (listening tilt, sway, speech, nod) by limit/8 and clamps it; the shifts (x 3%, y 2.5%, nod dip) are not scaled, or the nod would be under a pixel on a Watch. The drawn face keeps 8. AliveSpritePlayer sets the limit from AliveManifest.headTurnLimit. Hair below the head cut goes into hair_band_1..6 groups only when asked: --hair-mask with --hair-bands N (bands are off by default; see F-art-03). The base stays, because an app from before groups requires it.
+Why: The lead: cap the head's turn at 1.8 degrees on all targets, as a manifest value; long hair smeared when the head turned.
+Rejected: scaling the shifts too.
+Why: the body keeps the original picture under the hair bands, with no fill, because the fill was what drew the dark line along her bare shoulder; a band now moves over a copy of itself.
+Why the bands are opt-in and the tool prints a check note when they are used: on the phone size a band drifts up to 11.6 px from its copy at 1.8° and 34 px at 5°, because the hair hangs about 386 px to the side of the neck, so the bands need to be checked turned against what lies under the hair.
+Why a bare-shoulder test was added: a stand-in with skin shoulders and a dark outline running under the long hair checks that none of the outline shows through the hair at ±1.8° and ±5°.
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L1288 agent","61181598:L1314 agent","61181598:L1356 agent","61181598:L1313 agent"],"by":["agent","claude-code"]} -->
+
+## D-043 Head on her shoulders: the director moves the head; body and shoulders stay
+Decision: AliveDirector's HeadMotion turns and shifts her head: a slow idle drift, a listening tilt, chin up while thinking, a gaze lag, a dip with speech and a small nod at a sentence's end. The grouped art moves the head and hair with it; the body and shoulders breathe and stay in place. The head pose reaches the players as AliveFrame headRoll, headX, headY and jaw; the chin drops with the mouth.
+Why: the user: 'she stays in the same position'; head movement needs its own head layer, and old runtimes must still play (D-027).
+
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L464 agent","61181598:L465 agent","61181598:L655 agent","61181598:L675 agent"],"by":["claude-code"]} -->
+
+## D-044 Grouped packs keep the flat base; --quantize-watch is not used on her art
+Decision: grouped packs keep the flat base and its patches. The 200 KB Watch budget question for grouped packs goes to the user. `--quantize-watch` is not used on her art.
+Why: the lead agreed (L1273): keep the flat base; do not use `--quantize-watch` on her art, because it bands her cheeks.
+Rejected: dropping `base`, which would save 75–126 KB per target on the stand-in: apps from before groups need `base` (read in AmikaCore/Sources/AmikaCore/AliveManifest.swift decode; not run).
+
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1165 tool","61181598:L1273 agent"],"by":["claude-code"]} -->

@@ -11,7 +11,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-tools-05 the Bridge's pytest has no -n option (finding, tools, 2026-12-03)
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
-- F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md (finding, tools, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
@@ -23,6 +22,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
 - F-mac-08 Ollama reloads a loaded model when a request's runner options differ (finding, mac, 2026-12-03)
 - F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit (finding, mac, 2026-12-03)
+- F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 36 decisions
+- `decisions.md`: 38 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -72,20 +72,25 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
   - D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
   - D-042 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
+  - D-043 Head on her shoulders: the director moves the head; body and shoulders stay
+  - D-044 Grouped packs keep the flat base; --quantize-watch is not used on her art
 - `findings/apps.md`: 3 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
-- `findings/art.md`: 3 findings
+- `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+  - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-02 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
-- `findings/build.md`: 5 findings
+  - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
+- `findings/build.md`: 6 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
+  - F-build-04 Swift: a slice bound written as n + 2... does not compile; parenthesise it
 - `findings/ci.md`: 9 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
@@ -94,23 +99,19 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-08 a swipe up at the end of Watch Home opens Settings
-  - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
   - F-ci-10 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
+  - F-ci-11 Pushes on claude/* branches: the apple job is skipped; a dispatch runs it, and a later push cancels it
 - `findings/features.md`: 5 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-mail-01 Instruction regex misses 18 of 25 rewrites
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-01 Crisis backstop and guard gaps (review of 30a2801)
-- `findings/guards.md`: 1 finding
-  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
 - `findings/install-and-setup.md`: 4 findings
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-and-setup-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
-- `findings/lipsync.md`: 1 finding
-  - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
 - `findings/mac.md`: 11 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
@@ -127,11 +128,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
-- `findings/tools.md`: 7 findings
+- `findings/tools.md`: 6 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
-  - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
   - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
   - F-tools-05 the Bridge's pytest has no -n option
   - F-tools-06 the Swift image cannot be pulled in this sandbox
@@ -144,4 +144,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
-- `ARCHIVE.md`: 12 superseded or retired entries
+- `ARCHIVE.md`: 16 superseded or retired entries
