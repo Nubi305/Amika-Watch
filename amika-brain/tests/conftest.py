@@ -119,6 +119,9 @@ class FakeOllama:
     async def generate(self, request: web.Request) -> web.Response:
         """A raw prompt (tools/slot_check.py counts tokens with it): its words as tokens, and a start token."""
         body = await request.json()
+        keep = body.get("keep_alive")
+        if isinstance(keep, str) and re.fullmatch(r"\s*-?\d+(\.\d+)?\s*", keep) and keep.strip() != "0":
+            return web.json_response({"error": f'time: missing unit in duration "{keep}"'}, status=400)  # as /api/chat
         self.generates.append(body)
         return web.json_response({"model": body.get("model"), "response": ".", "done": True,
                                   "prompt_eval_count": len(body.get("prompt", "").split()) + 1})

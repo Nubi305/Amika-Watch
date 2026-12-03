@@ -95,3 +95,8 @@ Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_he
 <!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["person"]} -->
+
+## F-build-17 Loading one variant twice into the same tmp_path fails
+Loading one character variant twice into the same tmp_path raised FileExistsError: [Errno 17] File exists on its persona folder (persona-now-lean), in testkit/evals/tests/test_character.py. Fix: load each variant once per test and reuse it; the shipped one is loaded separately.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code"]} -->

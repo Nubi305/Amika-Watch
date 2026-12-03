@@ -218,7 +218,7 @@ def count_tokens(ollama: Ollama, model: str, text: str, num_ctx: int) -> Optiona
     (which counts the whole prompt) less what the prompt "a" counts beyond its one token (the start token)."""
     def raw(prompt: str) -> Optional[int]:
         got = ollama._json("POST", "/api/generate", {"model": model, "prompt": prompt, "raw": True, "stream": False,
-                                                    "keep_alive": "-1", "options": {"num_predict": 1, "num_ctx": num_ctx}},
+                                                    "keep_alive": -1, "options": {"num_predict": 1, "num_ctx": num_ctx}},
                            timeout_s=600)
         return got.get("prompt_eval_count")
     base, whole = raw("a"), raw(text)

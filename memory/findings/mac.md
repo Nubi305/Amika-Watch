@@ -117,3 +117,8 @@ Intel run 47074084807 (8d35235b, gemma3:4b, one slot, window 4 turns, 3 rounds e
 Why: Lead asked to change the brain only if the measurement showed a gain and the character eval no loss
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-26 Dropping unchanged now-block sections does not fit plain history
+Finding: with plain history only his newest message carries the now block (the moment, the Bridge's line, what she remembers), so a section dropped as unchanged since the last turn would vanish from the prompt entirely. Seen by reading amika-brain/amika_brain/brain.py and persona.py; not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5233 agent"],"by":["claude-code"]} -->
