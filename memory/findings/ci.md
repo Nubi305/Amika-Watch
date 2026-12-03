@@ -101,3 +101,8 @@ Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 fa
 check_all.sh's Swift step greps only the last 3 lines of its output, so it can report ALL PASSED when swift test fails. The lead reported this (F-ci-21, cross-session message at L1083); his fix a95a8e59 was on his machine and not pushed at that time. Until it lands: after check_all.sh, run swift test directly in AmikaCore and record its exit code. Direct runs gave rc=0 with 1396 tests in 223 suites (L1089, L1183).
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1083 tool","d20d5b29:L1085 agent","d20d5b29:L1089 tool"],"by":["claude-code"]} -->
+
+## F-ci-22 Run 47125971976 apple job: 20 failures against baseline 19; two new 'Contrast failed' audit failures
+Run 47125971976 (claude/v15-wrist, dispatched at eda20e8) apple job failed with 20 failed tests; baseline lead run 47031428070 had 19 known iPhone failures. Two are new, both failing only on a 'Contrast failed' accessibility audit: OnboardingUITests testAFailedBridgeTestSaysWhyAndHowToFix (OnboardingUITests.swift:33, 'Test Connection' glass button) and PhoneWiringUITests testChatSurvivesRelaunchAndSearches (PhoneWiringUITests.swift:48, chat timestamp '2:33 PM'). LiteChatUITests testSettingsOffersHerVoiceAndBargeIn passed in this run (fixed). Neither element is touched by the branch's diff. Not rerun: the macOS runners were jammed and D-098 bars dispatching ci.yml.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1255 tool","d20d5b29:L1266 agent","d20d5b29:L1267 tool","d20d5b29:L1270 agent","d20d5b29:L1271 tool","d20d5b29:L1294 agent"],"by":["claude-code"]} -->

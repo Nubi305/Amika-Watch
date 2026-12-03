@@ -496,3 +496,9 @@ Why: the lead's message: 'Fix the ETag to include the evening field too.'
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1190 agent","d20d5b29:L1191 tool"],"by":["claude-code"]} -->
+
+## D-092 Lead's D-098: no ci.yml re-dispatch while macOS runners are jammed; push with [skip ci]
+Decision: while the macOS runners are jammed, do not dispatch ci.yml again. Keep the queued run 47125971976 as it is. When the parts are done: check_all green, push with [skip ci], and send the lead the head and the app/Swift files changed. The lead merges into the lead branch and the lead's run decides.
+Why: the lead's message: 'Lead, new rule D-098 while macOS runners are jammed: don't dispatch ci.yml again. Keep your queued run 47125971976 as it is.'
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1341 tool"],"by":["claude-code"]} -->
