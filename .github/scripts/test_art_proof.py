@@ -161,3 +161,13 @@ def test_phone_tests_bring_the_minimized_tab_bar_back():
         swift = (ROOT / "AmikaPhoneUITests" / name).read_text()
         assert 'tabBars.buttons["Amika"].tap()' not in swift and 'tabBars.buttons["Settings"].tap()' not in swift
         assert 'tabBars.buttons["Chat"].tap()' not in swift and "Tabs.open(" in swift
+
+
+def test_ui_tests_use_no_key_paths_to_element_properties():
+    # Run 47020459526: `.map(\.label)` on XCUIElements does not build in Swift 6 ("cannot form key path to main
+    # actor-isolated property 'label'"), and swiftc -parse on Linux cannot see that.
+    import re
+    for folder in ("AmikaPhoneUITests", "AmikaWatchUITests"):
+        for path in (ROOT / folder).glob("*.swift"):
+            found = re.findall(r"\(\\\.(?:label|identifier|value|frame|exists|isHittable)\)", path.read_text())
+            assert not found, f"{path.name}: {found}; use a closure such as map {{ $0.label }}"
