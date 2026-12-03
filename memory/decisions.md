@@ -411,3 +411,12 @@ Decision: BridgeBrowser.start() runs from onAppear on the List in AmikaPhone/Vie
 Decision: AuditRules.evidence takes a screenshot just before each iPhone accessibility audit (LookUITests, DesignUITests, PhoneWiringUITests, OnboardingUITests), and the apple job of .github/workflows/ci.yml prints the audit- screenshots first. Why: run 47061838427 had Contrast failed lines that named no element (Settings, Debug, Mail Accounts, the thread screen) and Chat's empty state, with no picture of the screen to read the cause from.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1394 agent","351b4f2f:L1395 agent","351b4f2f:L1411 agent","351b4f2f:L1358 agent"],"by":["claude-code"]} -->
+
+## D-078 iPhone crisis card rows use the accent wash, not .bordered
+Decision: on the iPhone, the crisis card's Call, Text and Chat rows (Shared/CrisisCardView.swift) sit on the accent wash over the card's surface, the same pink-tinted ground her reply bubble uses. The Watch keeps .buttonStyle(.bordered).
+Why: the .bordered button draws its own tinted fill at a system opacity, which is not one of the text/ground pairs in the palette's contrast proof (Palette.contrastPairs, DesignTokensTests). The wash pair is in that proof, and CrisisContrastTests now pins the crisis pairs at 4.5:1 or better in all 7 palettes.
+Rejected: keeping .bordered on the iPhone (the fill's contrast was not proven).
+Not measured on the screen itself; pending run 47076194160 (a3836ce is not pushed yet).
+Why: every crisis-screen text/ground pair passes by design colour, with the lowest at 5.31:1.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1541 agent","351b4f2f:L1555 agent","351b4f2f:L1558 agent","351b4f2f:L1571 tool","351b4f2f:L1584 agent","351b4f2f:L1574 agent"],"by":["claude-code"]} -->
