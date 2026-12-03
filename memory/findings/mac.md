@@ -62,11 +62,6 @@ Run 46999575919 (green, 00:00 to 00:40Z) on macos-15-intel, i7-8700B, 4 logical 
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2844 tool","984b05f9:L2839 agent","984b05f9:L2947 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
 
-## F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
-Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered HTTP 400 with `time: missing unit in duration "-1"` on every load (Intel run 47005251901). Her brain stayed in 'waiting' and the slot check could not start. Worked instead: wire_keep_alive in amika-brain/amika_brain/ollama.py sends a plain number of seconds as a JSON number (-1 as -1). The test fakes now refuse a unitless keep_alive string the same way: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and the check in .github/scripts/test_ollama_keep_alive.py that fails if a workflow, shell script or JSON file writes one (402e5f0). Not measured on a Mac.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool","984b05f9:L3328 agent","984b05f9:L3344 tool","984b05f9:L3383 agent"],"by":["claude-code"]} -->
-
 ## F-mac-12 Intel runner run 47012242010 on 3ababe6: her first evening is ready in 172.5 s; whole replies 7.6 to 10.1 s
 Run 47012242010 (3ababe6; keep_alive -1 sent as a number; num_thread 4, the physical cores; Ollama 0.40.19; macos-15-intel): every step passed. Her brain was ready 172.5 s after it started. Warm-up 158.5 s: load 92.8 s, persona read 65.4 s for 1748 tokens (37.4 ms per token). Talks during the warm-up got 'warming' at once (0.01 s or less). Whole replies after ready: 7.57, 9.16 and 10.05 s, inside the 20 s Intel timeout but the last one is over the Bridge's 10 s limit. Not measured: a Talk sent during mail sorting (about 20 s, holds her one slot), and RAM over a whole evening. Numbers: amika-brain/README.md Measured and docs/OPENAMIKA_ON_MAC.md.
 
