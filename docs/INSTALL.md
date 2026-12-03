@@ -256,24 +256,111 @@ by itself (below). docs/BUILD_ON_MAC.md has the developer's version of this sect
 
 ### When Xcode refuses your iPhone or Watch
 
-With the iPhone connected, `./setup-mac.sh --check` prints each device Xcode sees and its software version (by
-model, never by its name), and `./resideload.sh` prints the Xcode and iOS versions before it builds. Neither fails
-silently: if Xcode will not build or install, resideload.sh stops with Xcode's own error above a `PROBLEM` line.
+Your iPhone runs iOS 27 and an Intel Mac's newest Xcode is 26.3 (Xcode 27 needs Apple silicon: Apple's forums,
+thread 829619, June 2026). Nothing below has been tried on your devices: **not measured**. What the sources say, read
+on 2026-12-03:
+
+- Apple's Xcode support page lists Xcode 26.0 to 26.3 for macOS Sequoia 15.6 to Tahoe, with the iOS 26.2 SDK, and
+  gives no newest iOS a device may run (<https://developer.apple.com/support/xcode/>, current page, read 2026-12-03).
+- Apple's engineer (DTS) on running apps from Xcode 26 on an OS 27 device: "not supported"; Xcode "is able to install
+  the app just fine, but then" hits "more subtle, problems". DTS's own suggestion: build with Xcode 26, export an .ipa
+  and install it "using the Finder, Apple Configurator" (<https://developer.apple.com/forums/thread/836048>,
+  June-July 2026, iOS 27 betas). That suggestion is way 1b below.
+- When Xcode has no developer disk image (DDI) for a device's iOS, Xcode and devicectl say so in these words (Apple
+  forums: thread 812754, January 2026, Xcode 26.2; thread 847600, September 2026, Xcode 26.2):
+  `The developer disk image could not be mounted on this device.` (CoreDeviceError 12040, "Failed to find a DDI that
+  can be used to enable DDI services on the device"), `Unable to find a valid DDI for the iOS platform.`, and from
+  `xcrun devicectl list preferredDDI`: `WARNING: No usable DDI found for the iOS platform` or
+  `WARNING: No DDI was found for the iOS platform.`
+
+#### The order to try on the day
+
+**0. The cheap checks (seconds, changes nothing).** iPhone connected by cable, unlocked, trusted; the Watch on your
+wrist, unlocked:
+
+```bash
+./resideload.sh --check
+```
+
+It prints the iPhone's iOS and the Watch's watchOS (by model, never by name) and one verdict, read from three
+devicectl calls (`list devices`, `list preferredDDI`, `device info ddiServices`). `./setup-mac.sh --check` prints the
+same verdict on its `Install way` line.
+
+| It says | Then |
+|---|---|
+| `Verdict  way 1 should work` | Way 1. |
+| `Verdict  this Xcode has no developer services for this iOS` | Skip to way 1b. |
+| `Verdict  not read whether ...` | Try way 1; its error decides. |
+| `Watch    not seen by Xcode: its watchOS version not read` | Unlock the Watch, keep it near, open Xcode > Window > Devices and Simulators once, run it again. |
+
+**1. Way 1: Xcode builds and installs** (steps 1 to 7 above):
+
+```bash
+AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.amika4821 ./resideload.sh
+```
+
+| Failure | What it means, next step |
+|---|---|
+| `PROBLEM  Xcode did not build Amika for this iPhone` and above it a line with "is not supported", "ineligible", "may need to be updated", "device support" or one of the DDI messages above | Xcode 26.3 will not use this iPhone as a run destination. Open Xcode > Window > Devices and Simulators, wait while it prepares the device, run it once more. Same again: way 1b. |
+| `PROBLEM  Xcode did not install Amika` with `The developer disk image could not be mounted on this device.` (or 12040) | The build worked; this Xcode has no developer services for this iOS. Way 1b uses the build. |
+| `PROBLEM  Xcode did not install Amika` with anything else | Keep the line; "When something fails" below. |
+| It installs, then Amika will not open | Settings > General > VPN & Device Management > your Apple ID > Trust (step 6). Still not: way 1b's installer gives a clearer reason. |
+
+**1b. Way 1b: build and sign on the Mac, install without Xcode's installer.**
+
+```bash
+AMIKA_TEAM_ID=ABCDE12345 AMIKA_BUNDLE_PREFIX=com.amika4821 ./resideload.sh --way-1b
+```
+
+It builds for "any iPhone" (`-destination generic/platform=iOS`: no run destination, so Xcode does not need to know
+iOS 27), signs with the same free team, packs `build/Amika.ipa` (the Watch app inside), checks that the signing
+profile lists your iPhone and your Watch, and installs it with **pymobiledevice3** (`python3 -m pip install --user
+pymobiledevice3`) or **ideviceinstaller** (`brew install ideviceinstaller`); with neither, it tells you to use
+**Apple Configurator** (free, Mac App Store: select the iPhone > Add > Apps > Choose from my Mac > `build/Amika.ipa`).
+These talk to the iPhone's installer service, not to the developer disk image. What is known and what is not:
+
+- Whether pymobiledevice3's or ideviceinstaller's install needs a developer disk image: not said in their READMEs
+  (pymobiledevice3's lists DDI mounting as a separate developer service; ideviceinstaller's, updated 2023-07-20, says
+  "Supports latest device firmware releases"). That either works on iOS 27: **not measured**.
+- Apple Configurator: Apple's guide shows Add > Apps with an .ipa from the Mac (undated page, seen as a search
+  summary only); whether it takes a development-signed .ipa: not found.
+- The Watch app. A development-signed Watch app runs only on a Watch the profile lists. Xcode registers a device with
+  your free team when it sees it (`-allowProvisioningDeviceRegistration`); whether Xcode 26.3 registers a Watch on
+  watchOS 27, or an iPhone it has no disk image for: not found, **not measured**. That is why way 1b checks the
+  profile and prints `Profile  lists this iPhone` / `Profile  lists this Watch`. After the iPhone app is in, the
+  Watch app installs from the iPhone: the Watch app on the iPhone > Available Apps > Amika > Install (Apple's
+  deployment guide: the iPhone app first, then the Watch app, the Watch in range; seen as a search summary only).
+  Whether any of the three installers makes that happen by itself: not found.
+
+| Failure | What it means, next step |
+|---|---|
+| `PROBLEM  The signing profile does not list this iPhone` (or `this Watch`) | Your free team has not registered that device. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked (the Watch unlocked, nearby) until it stops preparing, then `--way-1b` again. Still missing: Xcode 26.3 cannot register it; way 3. |
+| `PROBLEM  Way 1b stopped at: the build` | Xcode's lines are above it: usually signing (`No Account for Team`: step 2; `maximum number of apps`: a free team has 3 apps per device and 10 app IDs per 7 days, Apple's membership page). |
+| `PROBLEM  Way 1b stopped at: pymobiledevice3 apps install` (or `ideviceinstaller`) with `ApplicationVerificationFailed` | The iPhone refused the signature: the profile does not list it, or Developer Mode is off (Settings > Privacy & Security > Developer Mode). |
+| The same, with a pairing or "lockdown" error | Unlock the iPhone, tap Trust again, run again. |
+| Installed, the Watch app does not appear in Available Apps | The Watch is not in the profile (see the first row), or watchOS refuses it: **not measured**; way 3. |
+
+The same 7-day limit applies (a free team's profiles "expire 7 days from issuance", Apple's
+<https://developer.apple.com/support/compare-memberships>, read 2026-12-03): `./resideload.sh --way-1b` again within 6
+days. The every-6-days agent runs way 1; with way 1b, run it by hand for now.
+
+**2. Hold back updates** once a way has worked: Settings > General > Software Update > Automatic Updates, turn off
+"Automatically Install", on the iPhone and in the Watch app.
+
+**3. Way 3 (an option, the user's decision: it costs $99 a year): TestFlight.** A paid Apple Developer Program
+membership lifts the 7-day limit and lets CI build with a newer Xcode than the Mac's: `.github/workflows/testflight.yml`
+archives on GitHub's macOS runner, signs in the cloud with an App Store Connect API key and uploads to TestFlight;
+the iPhone installs it from the TestFlight app, then the Watch app from the app's page there (Apple's tester page,
+seen as a search summary only). It does nothing until four secrets and one variable are set (the file's header lists
+them; a test checks it stays inert without them). GitHub's macos-26 image of 2026-11-23 has Xcode 26.0.1 to 26.6 and
+no iOS 27 SDK (actions/runner-images, read 2026-12-03); an app built with the iOS 26 SDK installs on iOS 27 from
+TestFlight as from the App Store: **not measured** here. Not set up, never run past its first job.
+
+Sideloadly strips Watch apps (its log says `Watch apps will be stripped from the IPA`; HermesEnabler's README, read
+2026-12-03), and AltStore and SideStore cannot install them (altstoreio/AltStore#229): neither is a way for Amika.
 
 - **`PROBLEM ... the apps need iOS 26.0 or newer`** (or watchOS): update that device. iPhone: Settings > General >
   Software Update. Watch: the Watch app on the iPhone > General > Software Update.
-- **`check ... newer than Xcode 26.3`:** the iPhone or Watch runs software newer than this Xcode (iOS or watchOS
-  26.4 or later, or 27). Whether Xcode 26.3 installs onto it is **not measured**. Try it: run `./resideload.sh`.
-  If it installs, nothing more is needed. If Xcode says the device's software "is not supported", "may need to be
-  updated", or names a missing "device support" or "platform":
-  1. Open Xcode > Window > Devices and Simulators with the device connected and unlocked, and wait while it
-     prepares the device (minutes, the first time after an update). Then run `./resideload.sh` again.
-  2. If it still refuses, this Mac cannot install onto that software version: a Mac that cannot run macOS Tahoe
-     has no newer Xcode to move to. What is left is a Mac that runs Tahoe (with the App Store's Xcode), or the
-     route without a Mac at the end of this guide (it needs a Windows PC). Keep the exact error line; it tells
-     the project which version pairs fail.
-  3. Once an install has worked, hold back big updates on the iPhone and Watch until you know the next one
-     works too: Settings > General > Software Update > Automatic Updates, turn off "Automatically Install".
 - **`Developer Mode is off`:** Settings > Privacy & Security > Developer Mode on that device, then restart it.
 
 ## 3. The Mac app

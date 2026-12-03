@@ -1045,6 +1045,26 @@ EOF
 $devices
 EOF
     fi
+    # Way 1 (Xcode installs) or way 1b (docs/INSTALL.md, "Which way"): the read-only devicectl calls of resideload.sh --check.
+    if [ -n "$devices" ] && [ -n "$PYJSON" ] && [ -f "$ROOT/tools/device_ready.py" ]; then
+        pre=$(mktemp -d)
+        xcrun devicectl list devices --quiet --json-output "$pre/devices.json" >/dev/null 2>&1 || true
+        phone_udid=$("$PYJSON" -I "$ROOT/tools/device_ready.py" --devices "$pre/devices.json" 2>/dev/null | awk -F '\t' '$1 == "iphone" { print $2; exit }') || phone_udid=""
+        xcrun devicectl list preferredDDI --json-output "$pre/preferred.json" >"$pre/preferred.txt" 2>&1 || true
+        set -- --xcode "$XCODE_VERSION" --devices "$pre/devices.json" --preferred-ddi "$pre/preferred.json" --preferred-text "$pre/preferred.txt"
+        if [ -n "$phone_udid" ]; then
+            ddi_status=0
+            xcrun devicectl device info ddiServices --device "$phone_udid" --json-output "$pre/ddi.json" >"$pre/ddi.txt" 2>&1 || ddi_status=$?
+            set -- "$@" --device "$phone_udid" --ddi-status "$ddi_status" --ddi-services "$pre/ddi.json" --ddi-stderr "$pre/ddi.txt"
+        fi
+        way=$("$PYJSON" -I "$ROOT/tools/device_ready.py" "$@" 2>/dev/null | awk -F '\t' '$1 == "verdict" { print $2 "|" $3 }') || way=""
+        rm -rf "$pre"
+        case "${way%%|*}" in
+            works) say "Install way   1         ${way#*|}: ./resideload.sh" ;;
+            no-services) say "Install way   1b        ${way#*|}: ./resideload.sh --way-1b (docs/INSTALL.md, way 1b)" ;;
+            *) say "Install way   not read  ${way#*|}" ;;
+        esac
+    fi
 fi
 
 say ""
