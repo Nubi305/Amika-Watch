@@ -118,6 +118,11 @@ What amika-brain does about it:
   memory between turns. After 30 quiet minutes Ollama unloads it; where a warm-up takes more than 8 s (an Intel Mac whose `keep_alive` was set back to minutes)
   she is then marked not ready, so the next Talk hears she is waking up and starts the warm-up, instead of waiting
   behind it. `tools/first_evening.py` replays the first evening against a running brain (the Intel Mac workflow runs it).
+  On B-lite the Bridge's own calls to her model (mail sorting, journal, Look, the crisis guard) send the same
+  keep_alive and num_ctx through `amika-watch-bridge/bridge/ollama_options.py` (MAC_TIER=b-lite, D-72): a call with
+  Ollama's 5-minute default would bring the unload back, and another context size would load her model again.
+  `tools/slot_check.py` measures whether such a call makes her next Talk read her persona again (the Intel Mac
+  workflow runs it with OLLAMA_NUM_PARALLEL 1 and 2).
 - **No idle fact-finding by the model** (`learn` is off on this tier): each such call kept every core busy for 7 s
   on the runner. (It did not make Ollama 0.40.19 forget what it had read: the next reply came as fast as the others.)
   Facts are still picked up by the rules (his name, people, pets, work, likes).

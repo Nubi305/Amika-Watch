@@ -24,6 +24,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from .ollama_options import OllamaCalls, ollama_body
+
 from .mail_sources import MailThread
 from .sanitize import UNTRUSTED_RULE, clean_untrusted, looks_like_instructions, untrusted
 
@@ -220,18 +222,20 @@ def local_model_problem(base_url: str, model: str, *, var: str = "OLLAMA_MODEL",
 class OllamaTriage:
     """POST {OLLAMA_BASE_URL}/api/chat with format = the JSON schema, temperature 0, no streaming."""
 
-    def __init__(self, base_url: str, model: str, transport: httpx.AsyncBaseTransport | None = None, timeout: float = 30.0):
+    def __init__(self, base_url: str, model: str, transport: httpx.AsyncBaseTransport | None = None, timeout: float = 30.0,
+                 calls: OllamaCalls | None = None):
         self.base_url, self.model, self.transport, self.timeout = base_url.rstrip("/"), model, transport, timeout
+        self.calls = calls
 
     def request_body(self, thread: MailThread, now: datetime) -> dict[str, Any]:
-        return {
+        return ollama_body(self.calls, {
             "model": self.model,
             "stream": False,
             "format": TRIAGE_SCHEMA,
             "options": {"temperature": 0},
             "messages": [{"role": "system", "content": TRIAGE_PROMPT},
                          {"role": "user", "content": thread_prompt(thread, now)}],
-        }
+        })
 
     async def classify(self, thread: MailThread, now: datetime) -> Classification:
         """Raises TriageLLMDown when Ollama cannot answer at all (so the caller stops asking this round)."""

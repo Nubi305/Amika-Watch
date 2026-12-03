@@ -70,6 +70,7 @@ from pydantic import BaseModel, Field
 
 from .features import AppContext
 from .logging_setup import log_event
+from .ollama_options import OllamaCalls, ollama_body
 from .sanitize import UNTRUSTED_RULE, clean_untrusted
 from .storage import StoreSpec
 from .triage_llm import local_model_problem
@@ -338,14 +339,16 @@ class WriterDown(Exception):
 class OllamaJournalWriter:
     """POST {OLLAMA_BASE_URL}/api/chat, format = ANSWER_SCHEMA, temperature 0. Only a local Ollama (D-01, R-001)."""
 
-    def __init__(self, base_url: str, model: str, transport: httpx.AsyncBaseTransport | None = None, timeout: float = 120.0):
+    def __init__(self, base_url: str, model: str, transport: httpx.AsyncBaseTransport | None = None, timeout: float = 120.0,
+                 calls: OllamaCalls | None = None):
         self.base_url, self.model, self.transport, self.timeout = base_url.rstrip("/"), model, transport, timeout
+        self.calls = calls
 
     def request_body(self, facts: List[JournalFact], day: date) -> dict:
         lines = "\n".join(f"{f.id}: {f.text}" for f in facts)
-        return {"model": self.model, "stream": False, "format": ANSWER_SCHEMA, "options": {"temperature": 0},
-                "messages": [{"role": "system", "content": SYSTEM_PROMPT},
-                             {"role": "user", "content": f"Date: {day.isoformat()}\nFacts:\n{lines}"}]}
+        return ollama_body(self.calls, {"model": self.model, "stream": False, "format": ANSWER_SCHEMA, "options": {"temperature": 0},
+                                        "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                                                     {"role": "user", "content": f"Date: {day.isoformat()}\nFacts:\n{lines}"}]})
 
     async def write(self, facts: List[JournalFact], day: date) -> Any:
         problem = local_model_problem(self.base_url, self.model)
@@ -795,7 +798,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     store = JournalStore(ctx)
     ctx.storage.register(StoreSpec("journal", SCHEMA, purge=store.purge, wipe=store.wipe, count=store.count))
     events = DayEvents(ctx)
-    journal = Journal(store, OllamaJournalWriter(ctx.settings.ollama_base_url, ctx.settings.ollama_model), events)
+    journal = Journal(store, OllamaJournalWriter(ctx.settings.ollama_base_url, ctx.settings.ollama_model,
+                                                     calls=OllamaCalls.from_settings(ctx.settings)), events)
     ctx.state["journal"] = journal
     ctx.state.setdefault("health_opt_out_hooks", []).append(events.forget_workouts)
     app.state.amika_ctx = ctx  # tests and the scheduler reach run_nightly(ctx, now) through it

@@ -238,3 +238,12 @@ def test_while_her_model_warms_the_bridge_says_she_is_waking_up_at_once(mac):
         env.mind.state = "ready"
         r = talk(client, "Hello?")
         assert r.status_code == 200 and r.json()["text"] == "Hi there." and len(env.mind.calls) == 1
+
+
+def test_the_bridge_keeps_her_model_as_her_brain_does_on_intel():
+    """D-72: on B-lite the Bridge's own calls to her model send her brain's Intel keep_alive and num_ctx; the two
+    packages keep their own copies, so this test keeps them equal."""
+    from amika_brain.hardware import INTEL
+    from bridge.ollama_options import B_LITE_KEEP_ALIVE, B_LITE_NUM_CTX
+
+    assert INTEL.route == "B-lite" and (B_LITE_KEEP_ALIVE, B_LITE_NUM_CTX) == (INTEL.keep_alive, INTEL.num_ctx)
