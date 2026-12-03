@@ -142,3 +142,17 @@ tests/test_ci_tooling.py asserts `.github/scripts/install_xcodegen.sh` appears 2
 **Removed 2026-12-03:** deleted from findings/ci.md by hand
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+## F-features-01 Crisis backstop and guard gaps (review of 30a2801)
+The phrase backstop misses curly apostrophes and many explicit statements; a slow reply judgement switched guard screening off for 30 s; Lite replies (Mac asleep) had no screening; the medical-note change dropped the spec's 'not a medical professional' instruction to her. Pinned guard 8B Q4_K_M is 5.1 GB; its memory and speed on the user's Mac are not measured. Source: docs/reviews/v15-crisis.md. Answer: D-60.
+
+**Removed 2026-12-03:** deleted from findings/features.md by hand
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
+
+## F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
+Taking the lead's memory/ files in the merge of 5b9e5fa removed six Done lines from memory/STATE.md. They were restored with a script that re-adds this branch's old Done (recent) lines that were missing, and committed as 4de2cbc with [skip ci]. After any memory/ merge, check the Done (recent) section of memory/STATE.md.
+
+**Removed 2026-12-03:** deleted from findings/tools.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L937 tool","e544daad:L941 agent","e544daad:L945 tool","e544daad:L949 tool"],"by":["claude-code","person"]} -->
