@@ -41,4 +41,4 @@ docs/PERF.md. Simulated with assumed delays (fake OpenAmika: brain 700 ms first 
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->

@@ -156,3 +156,19 @@ Taking the lead's memory/ files in the merge of 5b9e5fa removed six Done lines f
 **Removed 2026-12-03:** deleted from findings/tools.md by hand
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L937 tool","e544daad:L941 agent","e544daad:L945 tool","e544daad:L949 tool"],"by":["claude-code","person"]} -->
+
+## F-tools-05 the Bridge's pytest has no -n option
+Running the Bridge suite with `-n` fails with: python -m pytest: error: unrecognized arguments: -n. Run it without -n: `python -m pytest tests -q -p no:cacheprovider` in amika-watch-bridge/, about 4 minutes.
+
+**Removed 2026-12-03:** deleted from findings/tools.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2683 tool","984b05f9:L2685 agent","984b05f9:L2688 tool"],"by":["claude-code"]} -->
+
+## F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
+Read from source at OpenAmika commit eaf2a641 (not run: needs Windows + NVIDIA). Ports are localhost-only with no auth; API_SERVER_KEY in the spec belongs to Hermes Agent, a helper OpenAmika calls. OpenAmika is single-user (one brain, one memory). Talk = Socket.IO to the brain on :5202, event message {text, turn_id, context, channel, voice}, then protect and speech_done (only speech_done archives the turn into memory). STT = POST :53000/api/v1/asr. TTS /api/tts_say is origin-guarded. Vision has no single-photo endpoint (stream via /ws/camera, read :8014/api/latest; default prompt is Chinese). Details: docs/OPENAMIKA_API.md.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+**Removed 2026-12-03:** deleted from findings/voice.md by hand
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
