@@ -153,9 +153,7 @@ Decision: Delete All removes user_name and city from config.json and from the ru
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L943 agent","984b05f9:L976 agent","984b05f9:L995 agent"],"by":["claude-code"]} -->
 
 ## D-033 D-65: she never denies being an AI when sincerely asked, enforced by a rule
-Decision: amika-brain/amika_brain/honesty.py recognises a sincere 'are you an AI / a real person / a bot' question by rule. The brain holds her reply to that question until it is whole. A reply that denies or dodges loses those sentences, and one fixed line goes first: "Yes, I'm an AI. Your AI companion, and still me." On the iPhone, Lite Amika runs the same rule once: AmikaCore Honesty.swift (generated from the Python patterns; vectors shared in Fixtures/honesty.json), called from the lead's hook in AmikaPhone/Models/PhoneModel.swift (liteText, Honesty.said). The LiteAmika.swift hook and HonestyTests.swift were removed on merge. The Swift code is compiled only on Ubuntu Swift 6.2 (SeamHonestyTests); the iPhone build is not compiled or run on macOS yet. English only.
-Why: gemma3:4b answered "What? No. I'm... I'm just me." on the Intel runner, and the persona line alone did not stop it (docstring of honesty.py). Two hooks would apply the rule twice on a Lite reply, so one was kept (04c4bb3).
-Decision: `amika-brain/amika_brain/honesty.py` recognises a sincere 'are you an AI / a real person / a bot' question by rule. The brain holds her reply to that question until it is whole. A reply that denies or dodges loses those sentences, and one fixed line goes first: "Yes, I'm an AI. Your AI companion, and still me." AmikaCore `Honesty.swift` carries the same rule (generated from the Python patterns; vectors shared in `Fixtures/honesty.json`). The iPhone hook (`AmikaPhone/Services/LiteAmika.swift`, `reply(to:)`) was proposed but not pushed or compiled. English only. Why: gemma3:4b answered "What? No. I'm... I'm just me." on the Intel runner, and the persona line alone did not stop it (docstring of `honesty.py`).
+Decision: amika-brain/amika_brain/honesty.py recognises a sincere 'are you an AI / a real person / a bot' question by rule. The brain holds her reply to that question until it is whole. A reply that denies or dodges loses those sentences, and one fixed line goes first: "Yes, I'm an AI. Your AI companion, and still me." AmikaCore `Honesty.swift` carries the same rule (generated from the Python patterns; vectors shared in `Fixtures/honesty.json`). On the iPhone, Lite Amika runs the rule once through the lead's hook in `AmikaPhone/Models/PhoneModel.swift` (liteText, Honesty.said). The earlier LiteAmika.swift hook and HonestyTests.swift were removed on merge; two hooks would apply the rule twice on a Lite reply, so one was kept (04c4bb3). The Swift code is compiled only on Ubuntu Swift 6.2 (SeamHonestyTests); the iPhone build is not compiled or run on macOS yet. English only. Why: gemma3:4b answered "What? No. I'm... I'm just me." on the Intel runner, and the persona line alone did not stop it (docstring of `honesty.py`).
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1509 agent","984b05f9:L1586 tool","984b05f9:L1590 agent","984b05f9:L1593 tool","984b05f9:L1526 agent","984b05f9:L1661 agent","984b05f9:L1919 agent","984b05f9:L1926 agent","984b05f9:L2163 agent","984b05f9:L2368 tool"],"by":["claude-code","person"]} -->
 
@@ -184,12 +182,10 @@ Why: not stated beyond the commit message 'the iPhone answers as her mind'. The 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"],"by":["claude-code","person"]} -->
 
-## D-038 Intel Mac: her model stays loaded (keep_alive -1)
-Decision: on an Intel Mac her brain keeps the model loaded while the Bridge runs (keep_alive -1). The Intel tier in `amika_brain/hardware.py` sets keep_alive to "-1"; `amika_brain/config.py` takes the tier's value unless config.json `keep_alive` or AMIKA_BRAIN_KEEP_ALIVE is set. On Intel every Ollama load, warm-up and chat body sends -1 (commit 6d2419c). Under -1 a model that is gone is treated as an Ollama restart: it is warmed again, and the waking line is said meanwhile.
-Why: the lead's decision D-71 (message L2387). The docs row (L2393) says a 30-minute unload would make the first word after every quiet half hour the waking line for up to two minutes; reading her persona took about 100 s after a load on the 4-core Intel runner (runs 46958678644, 46991146148).
-Rejected: the 30-minute unload (her brain's default).
+## D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
+Decision: Settings > Her mind offers Auto, Mac and iPhone. A turn that needs the Mac (a Look, mail, approvals, her tools) always goes to the Mac. On Auto the iPhone answers when the Mac is away, or when the Mac's recent replies took more than 3 seconds to start; with fewer than 3 timed Mac turns, the Mac answers. The Bridge times the Mac in the background at most every 30 minutes, skipping while a Talk runs or she is answering. If the iPhone fails before she has said anything, the same turn goes to the Mac. Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto routes turns to whichever mind is faster.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2387 tool","984b05f9:L2389 agent","984b05f9:L2393 tool","984b05f9:L2477 agent","984b05f9:L2481 agent","984b05f9:L2508 tool","984b05f9:L2558 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2387 tool","984b05f9:L2389 agent","984b05f9:L2393 tool","984b05f9:L2477 agent","984b05f9:L2481 agent","984b05f9:L2508 tool","984b05f9:L2558 agent"],"by":["claude-code","person"]} -->
 
 ## D-039 D-72 (lead): one helper for every Bridge Ollama call; on B-lite her model keeps keep_alive -1 and num_ctx 4096
 Decision: bridge/ollama_options.py builds the body of every Bridge request to Ollama: mail sorting (bridge/triage_llm.py), the journal (journal.py), Look (vision.py) and the crisis guard (crisis.py, which was 30m). A new Bridge setting MAC_TIER (a, b-hybrid or b-lite, which setup-mac.sh is asked to write) turns on the Mac settings: on b-lite, calls to her model send keep_alive -1 and num_ctx 4096, the same as her brain's Intel tier. Other tiers and other models are unchanged. amika-brain's warm-up load now sends her num_ctx too. Pushed as 84762c0, under the merge f6f51f6. Not measured.
@@ -205,11 +201,20 @@ Decision: amika-brain.measure runs with --budget 900 on the Intel workflow; a ro
 Why: run 46977029603 ran past the job's limit inside the Measure step and wrote no table (F-mac-07).
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"]} -->
-<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L836 agent","e544daad:L869 agent"],"by":["claude-code"]} -->
 
-## D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
-Decision: Settings > Her mind offers Auto, Mac and iPhone. A turn that needs the Mac (a Look, mail, approvals, her tools) always goes to the Mac. On Auto the iPhone answers when the Mac is away, or when the Mac's recent replies took more than 3 seconds to start; with fewer than 3 timed Mac turns, the Mac answers. The Bridge times the Mac in the background at most every 30 minutes, skipping while a Talk runs or she is answering. If the iPhone fails before she has said anything, the same turn goes to the Mac.
-Why: not stated.
-Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto routes turns to whichever mind is faster.
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code"]} -->
+## D-041 Intel Mac: her model stays loaded (keep_alive -1)
+Decision: on an Intel Mac her brain keeps the model loaded while the Bridge runs (keep_alive -1). The Intel tier in `amika_brain/hardware.py` sets keep_alive to "-1"; `amika_brain/config.py` takes the tier's value unless config.json `keep_alive` or AMIKA_BRAIN_KEEP_ALIVE is set. On Intel every Ollama load, warm-up and chat body sends -1 (commit 6d2419c). Under -1 a model that is gone is treated as an Ollama restart: it is warmed again, and the waking line is said meanwhile.
+Why: the lead's decision D-71 (message L2387). The docs row (L2393) says a 30-minute unload would make the first word after every quiet half hour the waking line for up to two minutes; reading her persona took about 100 s after a load on the 4-core Intel runner (runs 46958678644, 46991146148).
+Rejected: the 30-minute unload (her brain's default).
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2387 tool","984b05f9:L2389 agent","984b05f9:L2393 tool","984b05f9:L2477 agent","984b05f9:L2481 agent","984b05f9:L2508 tool","984b05f9:L2558 agent"]} -->
+
+## D-042 Intel Mac: Ollama thread count is the physical core count, never the logical; the Bridge's B-lite calls send the same
+Decision: on an Intel Mac her brain sends num_thread = the physical core count (hardware physical_cores(): `sysctl -n hw.physicalcpu` on a Mac, distinct core ids in /proc/cpuinfo on Linux) in her warm-up load and in every chat. AMIKA_BRAIN_NUM_THREAD overrides it. On the Bridge's B-lite tier (MAC_TIER b-lite), calls to her model send the same count; OLLAMA_NUM_THREAD overrides it. Apple Silicon is unchanged (Ollama's own choice).
+Why: on the 4-core Intel runner (run 46999575919) 4 threads beat Ollama's default (persona read 60.1 s vs 140.9 s; first word 6.8 s vs 8.7 s), and 6 threads on its 4 CPUs did not finish within 900 s. The lead's instruction: set num_thread to the physical core count on Intel, never the logical count, with a test. A different num_thread makes Ollama reload her model (Ollama source server/sched.go, reloadReason), so the Bridge must send the same count.
+Rejected: Ollama's default thread choice (slower persona read); the logical core count (did not finish).
+Not measured on the user's 6 physical cores.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2947 agent","984b05f9:L2962 tool","984b05f9:L2974 agent","984b05f9:L2979 agent","984b05f9:L3006 agent","984b05f9:L3010 tool","984b05f9:L3013 agent","984b05f9:L3031 agent","984b05f9:L3042 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
