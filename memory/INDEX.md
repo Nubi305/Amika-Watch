@@ -19,10 +19,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side (finding, merge, 2026-12-03)
-- F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
-- F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
 - F-mac-12 Intel runner run 47012242010 on 3ababe6: her first evening is ready in 172.5 s; whole replies 7.6 to 10.1 s (finding, mac, 2026-12-03)
 - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
+- F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
+- F-mac-08 Ollama reloads a loaded model when a request's runner options differ (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 39 decisions
+- `decisions.md`: 40 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -75,6 +75,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
   - D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
   - D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
+  - D-048 Head turn over 1.8 only for hair bands that pass the tool's seam check
 - `findings/apps.md`: 6 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -82,8 +83,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
-- `findings/art.md`: 2 findings
+- `findings/art.md`: 6 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+  - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
+  - F-art-02 A real soft matte tops out at alpha 254: solid means >= 250
+  - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
+  - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
 - `findings/build.md`: 10 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
@@ -91,8 +96,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-04 Bridge tests import mail_fakes as a top-level module
+  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
@@ -107,8 +112,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
 - `findings/features.md`: 5 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
+  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-03 Instruction regex misses 18 of 25 rewrites
 - `findings/install-and-setup.md`: 4 findings
@@ -144,12 +149,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
   - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
 - `findings/voice.md`: 8 findings
-  - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
+  - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 24 superseded or retired entries
+- `ARCHIVE.md`: 25 superseded or retired entries
