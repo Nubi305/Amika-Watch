@@ -31,3 +31,18 @@ Voice and ears: see the Intel decisions. Source: the run's log and the measure J
 Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ran from 2026-12-02T21:44:12Z to 2026-12-02T23:49:12Z with the Measure step still running and no table written. Agent's guess, not confirmed: the 6-thread row on the runner's 4 logical CPUs. Fix: each model's measure run is capped at --budget 900 s and stopped with how far it got, and the thread rows run last (1ed5f57). Run 46999575919 is the retest.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2265 agent","984b05f9:L2271 tool","984b05f9:L2274 agent","984b05f9:L2286 agent","984b05f9:L2291 agent"],"by":["claude-code"]} -->
+
+## F-intel-keep-alive-01 Bridge Ollama calls on her model can undo keep_alive -1 (D-71)
+From reading the code, not measured. On Intel, setup-mac.sh sets the Bridge's OLLAMA_MODEL to her model. Before D-72 the Bridge's bridge/triage_llm.py and journal.py sent no keep_alive and no num_ctx, and crisis.py sent keep_alive 30m. Per Ollama's documentation each request sets the loaded model's expiry (the server default is 5 minutes or OLLAMA_KEEP_ALIVE). A num_ctx different from hers (4096) reloads the model and loses her read persona. Done: her brain side at 6d2419c; the Bridge side at 84762c0 (D-72), where on b-lite (MAC_TIER) every call to her model sends -1 and num_ctx 4096. Mac-setup was asked to set OLLAMA_KEEP_ALIVE=-1 and OLLAMA_CONTEXT_LENGTH=4096 on the Intel Ollama server and MAC_TIER=b-lite in the Bridge .env (L2812). Whether OLLAMA_NUM_PARALLEL needs 2 waits on the slot run. Not measured.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2596 agent","984b05f9:L2668 agent","984b05f9:L2812 agent","984b05f9:L2821 agent"],"by":["agent","claude-code"]} -->
+
+## F-intel-keep-alive-02 Linux test runners count as Intel, so tests that expected "30m" failed
+Linux test runners report chip x86_64, so the Intel tier's keep_alive -1 applies there. The check in tests/test_main.py asserted `"keep_alive 30m" in items["model"]["detail"]` and failed with detail 'qwen3:8b is pulled (num_ctx 4096, keep_alive -1)'. Fixed by comparing with the test machine's tier keep_alive instead (6d2419c).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2468 tool","984b05f9:L2477 agent","984b05f9:L2481 agent"],"by":["claude-code"]} -->
+
+## F-intel-keep-alive-03 Ollama's pinned llama.cpp keeps a prompt cache and picks slots by prompt similarity (read from so
+Read from Ollama source at commit 0f111826dd6d09d6c69d2e8f937a48b567bd5d1d (2026-12-02): the llama-server launch sets -np from OLLAMA_NUM_PARALLEL (0 selects the backend default). Pinned llama.cpp is b12910 (commit 6d0716cff4966cb587c758b1c1baec13ee950fcd): its prompt cache is on by default (cache_ram_mib 8192), slot_prompt_similarity is 0.1, and a request takes a slot whose prompt is at least 10% similar; otherwise the free slots are sorted empty first, then least recently used. Whether a Bridge call takes her slot and makes her read her persona again: not measured. The runner has the older Ollama 0.40.19, so these facts may not hold there. tools/slot_check.py (D-72) is the measurement.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2617 tool","984b05f9:L2623 tool","984b05f9:L2637 tool","984b05f9:L2641 tool","984b05f9:L2643 tool","984b05f9:L2645 tool","984b05f9:L2648 tool","984b05f9:L2653 agent"],"by":["claude-code"]} -->

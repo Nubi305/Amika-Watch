@@ -68,3 +68,10 @@ The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)). I
 **Superseded 2026-12-02:** F-mac-03 said reports show install and launch work from Xcode 26 on iOS 27. The device-day session read the sources on 2; replaced by F-mac-04
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-ci-05 Swift 6.2 on Linux rejects a mutating call inside #expect
+The amika-brain honesty-swift job (Swift 6.2 on Ubuntu) failed on run 46999558188 (1ed5f57): "macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable", from WarmingStatusTests calling recordHealth (a mutating method) inside #expect. Fixed by calling it outside #expect and asserting the result (ecf0b95); run 46999983638 passed. Same family as F-ci-02: fix it, then keep the Linux check.
+
+**Retired 2026-12-03:** merged into F-ci-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2352 tool","984b05f9:L2356 agent","984b05f9:L2359 agent","984b05f9:L2363 agent","984b05f9:L2368 tool"],"by":["claude-code"]} -->
