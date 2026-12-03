@@ -314,12 +314,6 @@ Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn ove
 
 <!-- librarian {"since":"2026-12-03","evidence":["61181598:L1540 tool","61181598:L1663 agent","61181598:L1668 agent","61181598:L1639 tool"],"by":["claude-code"]} -->
 
-## D-063 Honesty repair also removes a denial or dodge left after its fixed line
-Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
-Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code"]} -->
-
 ## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
 Decision: Her persona ships tuned on gemma3:4b: eleven short examples (the 'What did you do today?' example dropped), the moment block, and the honest line to 'are you a person'. The honest line is brief4h's: it says the true answer to 'are you a real person' is that she is an AI companion. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`); her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md): brief4 and brief4h scored 0.684 and 0.670 against the baseline's 0.549, within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no. Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags; brief4, whose honesty line does not say no. Lead merged 0759bdb. Why: the brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
 
@@ -400,13 +394,6 @@ Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her stream
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L27 agent","5104b33b:L177 agent","5104b33b:L121 agent","5104b33b:L127 agent","5104b33b:L139 agent","5104b33b:L327 agent","5104b33b:L372 agent"],"by":["claude-code","person"]} -->
-
-## D-078 Shorter now block ships only if measured faster and character stays in noise
-Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and the shipped block is unchanged until Intel run 47083959856 and character run 47083964583 are read. The shipped block changes only if first word drops and the character score stays within 0.04 noise; otherwise only the measurement ships.
-Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
-Rejected: shipping the shorter block before it is measured.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L446 agent","5104b33b:L470 agent"],"by":["claude-code","person"]} -->
 
 ## D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
 Decision: now-lean-noday is dropped as a candidate for the moment block. now-lean stays as the only lean candidate, and ships only if Intel run 47093047196 shows a first-word drop with character within 0.04.
@@ -556,20 +543,21 @@ Rejected: dropping the argument.
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L783 agent","5104b33b:L784 agent","5104b33b:L790 tool"]} -->
 
 ## D-103 Look on Intel: small free vision models are timed as her eyes
-Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM (if served) on the Intel runner, reporting disk, RAM, whether the sign is read, and her first sentence after the eyes. The table comes first; the build waits on it. gemma3:4b stays for Apple silicon or as a setting; the 120 s / 135 s timeouts stay as the safety net.
-Why: a cross-session message asked for this table. The eyes_check docstring records gemma3:4b taking 41-72 s to read any image on an Intel CPU (docs/PERF.md).
+Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM (if served) on the Intel runner, reporting disk, RAM, whether the sign is read, and her first sentence after the eyes. Result (run 47139750928, GitHub Intel runner, not measured on his Mac): none is both fast and right. moondream (23.1 s at 768 px) and SmolVLM2-2.2B (49.3 s) do not read the sign; qwen2.5vl:3b (92.4 s) and granite3.2-vision:2b (213.0 s) read it but are slower than gemma3:4b alone. Intel keeps her own look (LOOK_EYES=her); setup-mac.sh is not changed. gemma3:4b stays for Apple silicon; the 120 s / 135 s timeouts stay as the safety net.
+Why: the table showed no small vision model that reads the sign sooner than gemma3:4b.
+Why: at 512 px moondream (19.3 s) and SmolVLM2-2.2B (23.5 s) are fast but do not read the sign; at 768 px they take 23.1 s and 49.3 s and still do not read it. qwen2.5vl:3b (92.4 s) and granite3.2-vision:2b (213.0 s) read the sign but are slower than gemma3:4b alone, and they would need a second model in memory next to gemma3.
+Rejected: choosing the fastest model that reads the sign, because that rule would have made Intel slower than gemma3:4b alone.
+Why the 120 s / 135 s timeouts stay: her first sentence, once told what the eyes saw, took 16–34 s on this runner rather than the ~7.5 s expected from D-081, so the wait is long and "Let me see." covers it.
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L813 tool","5104b33b:L850 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L813 tool","5104b33b:L850 agent","5104b33b:L1237 tool","5104b33b:L1245 tool","5104b33b:L1252 agent","5104b33b:L1301 agent","5104b33b:L1368 agent"],"by":["claude-code"]} -->
 
 ## D-104 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs
-Decision: the Bridge gets a `LOOK_EYES` setting. `her` (default): her brain sees the photo when her model can. `describer`: the Bridge's describer looks at the photo even when her model could see it. Values other than her or describer fail validation (bridge/config.py).
-Why: the agent's reasoning, not the user's: the Intel Look numbers from run 47113700359 (describer first sound 46 to 72 s, her turn 65 to 79 s) show a slow Look on the CPU, so a small vision model may read the photo sooner. Which model is chosen waits on the eyes table (D-085). Not measured on the user's Mac.
-Rejected: not stated.
-Why: the Bridge setting doesn't depend on which model wins, so it was built while the eyes run (47132470036) was still going. The eyes table didn't exist yet, and the setting sends Intel Looks through the small eyes model first.
-Unsure (self-check): The claim states as settled fact that the setting sends Intel Looks through a small eyes model, but the transcript shows the eyes model is not chosen yet, the setting is opt-in (default her), and setup-mac.sh has not been set to use it. The transcript: "and the setting sends Intel Looks through the small eyes model first." (L1015, L938).
-Unsure (self-check): The note says the LOOK_EYES setting sends Intel Looks through a small eyes model, but L1191 shows the model is still to be chosen once the eyes run finishes, and the note itself says the model choice waits on the eyes table (D-085). The transcript: "set the fastest model that reads t…
+Decision: the Bridge gets a `LOOK_EYES` setting. `her` (default): her brain sees the photo when her model can. `describer`: the Bridge's describer looks at the photo even when her model could see it. Values other than `her` or `describer` fail validation (bridge/config.py). Intel Macs keep `LOOK_EYES=her`; setup-mac.sh does not set `LOOK_EYES=describer`.
+Why: the eyes table from run 47139750928 showed no small vision model that reads the sign sooner than gemma3:4b (see the finding on the eyes table), so the setting stays as an option, not used on Intel. Not measured on his Mac.
+Rejected: setup-mac.sh setting `LOOK_EYES=describer` on Intel with a small model.
+Why: the comments in the config still said Intel uses describer, which the eyes measurement contradicted, so they were rewritten to match Intel keeping `LOOK_EYES=her`.
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L938 agent","5104b33b:L943 agent","5104b33b:L946 agent","5104b33b:L949 tool","5104b33b:L952 agent","5104b33b:L953 tool","5104b33b:L1015 agent","5104b33b:L1191 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L949 tool","5104b33b:L952 agent","5104b33b:L953 tool","5104b33b:L1015 agent","5104b33b:L1191 agent","5104b33b:L1288 tool","5104b33b:L1296 agent","5104b33b:L1301 agent","5104b33b:L1368 agent","5104b33b:L1289 agent"],"by":["claude-code"]} -->
 
 ## D-105 Her first sound on a Look: 'Let me see.' for Looks only
 Decision: 'Let me see.' (presence clip `see`) is her first sound on a Look once the iPhone has the photo, under the usual presence rules. 'Hmm.' plays until the Bridge has made the clip. Its label is stock until her own voice makes it. It is never offered on a Talk turn, spoken or typed (AmikaCore Presence.candidates).
@@ -582,13 +570,18 @@ Rejected: 'Hmm.' or 'Okay.' as the only first sound on a Look (the earlier choic
 Decision: the amika-brain step of `.github/workflows/intel-look.yml` installs the Intel voice pins and the Bridge's Pillow only. The Bridge's httpx is dropped, and the step checks `import httpx, PIL`.
 Why: the eyes run's install failed with `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.`
 Rejected: keeping the Bridge's httpx==0.28.1 pin beside the Intel voice pin httpx==0.29.0.
-Result: pushed in d5bf8f6 (commit b049042); Intel eyes run 47139750928 is queued; not yet measured.
+Result: pushed in d5bf8f6 (commit b049042); Intel eyes run 47139750928 succeeded on it (job 144371658085).
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1037 tool","5104b33b:L1040 tool","5104b33b:L1044 agent","5104b33b:L1056 agent","5104b33b:L1169 tool","5104b33b:L1171 tool"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L1037 tool","5104b33b:L1040 tool","5104b33b:L1044 agent","5104b33b:L1056 agent","5104b33b:L1169 tool","5104b33b:L1171 tool","5104b33b:L1237 tool"],"by":["claude-code"]} -->
 
 ## D-107 During the macOS runner jam: [skip ci] on intermediate pushes; the eyes run is kept
-Decision: while the lead says the macOS runners are jammed, intermediate pushes carry [skip ci], ci.yml is dispatched only for a deciding run, and the Intel runner is used only for a measurement needed now. The Intel eyes run 47139750928 is kept. The CI run that push d5bf8f6 started (47139751116) was cancelled before any macOS job began.
-Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running" and "Your eyes run is one you need now, so keep it."
-Rejected: not stated.
+While the lead says the macOS runners are jammed (arm64 macos-15 jobs queue for hours; only 2 macOS jobs running at 15:35 UTC on 2026-12-03 while ci.yml runs had queued since 13:31), intermediate pushes carry [skip ci], ci.yml is dispatched only for a deciding run, and the Intel runner is used only for a measurement needed now. Every code push to claude/** starts a full ci.yml (about an hour each on macOS), and Intel measurements take another hour each. The Intel eyes run 47139750928 is kept (the lead: 'Your eyes run is one you need now, so keep it'). The CI run that push d5bf8f6 started (47139751116) was cancelled before any macOS job began.
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1163 tool","5104b33b:L1177 agent","5104b33b:L1180 agent","5104b33b:L1199 tool"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L1163 tool","5104b33b:L1177 agent","5104b33b:L1180 agent","5104b33b:L1199 tool"]} -->
+
+## D-108 The Look build's deciding CI run is the lead's; this session dispatches no ci.yml
+Decision: for claude/v15-look-her, this session pushes with [skip ci] after check_all is green and reports the head and the app/Swift files changed. The lead merges the branch and runs the deciding CI for its Swift changes. No ci.yml workflow is dispatched here.
+Why: the lead's message: "Runners are still jammed (arm64 macos-15 jobs queue for hours), so don't dispatch your own ci.yml".
+Rejected: dispatching ci.yml from this session, which would queue behind the jam.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1396 tool","5104b33b:L1398 agent","5104b33b:L1408 agent"],"by":["claude-code"]} -->

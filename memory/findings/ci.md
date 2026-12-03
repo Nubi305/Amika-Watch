@@ -98,26 +98,14 @@ Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 fa
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L684 tool","5104b33b:L688 tool","5104b33b:L721 tool"],"by":["agent"]} -->
 
 ## F-ci-21 check_all.sh's old Swift step could pass a failing swift test
-The step was 'swift test | tail -3 | grep -q passed after': a failed run's last lines can still hold a suite that passed after, so any branch's 'check_all green' before the fix may hide a Swift failure. Since the fix the step passes only on swift test's exit code 0, a passing summary and no failing summary; checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1.
-Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes
+The step was 'swift test | tail -3 | grep -q passed after': a failed run's last lines can still hold a suite that passed after, so any branch's 'check_all green' before the fix may hide a Swift failure. Since the fix the step passes only on swift test's exit code 0, a passing summary and no failing summary; checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1. Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes. Reported by the lead to all workers (2026-12-03): the fix (a95a8e59) was on the lead's side until its macOS run ends; until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L768 tool","5104b33b:L771 agent","5104b33b:L784 agent","5104b33b:L790 tool"],"by":["agent"]} -->
 
-## F-ci-22 With eight workers pushing, macOS runners become the bottleneck: ci.yml runs queue for hours
-Every code push to claude/** starts a full ci.yml (apple and apple-watch, about an hour each on macOS), and Intel-runner measurements take another hour each. With eight workers this saturates the account's macOS runners. Rule while it lasts: intermediate worker pushes carry [skip ci], ci.yml is dispatched only for a deciding run, Intel runs only for a measurement needed now; Linux workflows are unaffected.
-Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) while ci.yml runs had queued since 13:31 (watch-u
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L920 agent"],"by":["agent"]} -->
-
-## F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
-Reported by the lead to all workers (cross-session, 2026-12-03): check_all.sh's Swift step grepped only the last 3 lines, so it could report a pass on a failing swift test. The fix (a95a8e59) was on the lead's side until its macOS run ends. Until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L865 agent","5104b33b:L871 agent"],"by":["claude-code"]} -->
-
 ## F-ci-24 Intel look install: httpx pins clash on the Intel runner
-The eyes run 47132470036 (`.github/workflows/intel-look.yml`) failed at the amika-brain install step: `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.` followed by `ResolutionImpossible`. `amika-brain/requirements-voice-intel.txt` pins httpx==0.29.0 (line 44). The fix is to install only the Bridge's Pillow in that step.
+The eyes run 47132470036 (`.github/workflows/intel-look.yml`) failed at the amika-brain install step: `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.` followed by `ResolutionImpossible`. `amika-brain/requirements-voice-intel.txt` pins httpx==0.29.0 (line 44). The fix is to install only the Bridge's Pillow in that step. Result: eyes run 47139750928 succeeded on the fix (job 144371658085).
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1034 tool","5104b33b:L1037 tool","5104b33b:L1040 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L1034 tool","5104b33b:L1037 tool","5104b33b:L1040 tool","5104b33b:L1237 tool"],"by":["claude-code"]} -->
 
 ## F-ci-25 Editing files while check_all.sh runs can fail it
 check8 (run for the httpx fix) ended `2 failed, 2825 passed, 19 skipped, 4 warnings in 314.76s (0:05:14)` with FAILED tests/test_presence.py::test_delete_all_forgets_rendered_clips and tests/test_studio_lines.py::test_cli_lines_job_and_dry_run. The cause was edits to the clip list and tests that landed while its Bridge pytest was running. Make all edits first, then run check_all.sh once on a stable tree.
@@ -135,11 +123,6 @@ intel-mac.yml has its own concurrency group `intel-mac-${{ github.ref }}` (cance
 Swift coverage run 47116913829 (ff9193f) failed in StreamCareTests: theIPhonePutsTheCardOnTheStreamedLineAndHandsHisWordsToTheRelay counted `crisisCard: settings.crisisCard` in AmikaPhone/Models/PhoneModel.swift as 6 where it expected 4, after two Look calls were added. The test reads the source, so each new call site changes the count. Fixed by setting the expected count to 6 with a comment; local `swift test` passed 1391 tests in 219 suites.
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L768 tool","5104b33b:L771 agent","5104b33b:L784 agent","5104b33b:L790 tool"]} -->
-
-## F-ci-28 check_all.sh's Swift step can pass a failing swift test
-check_all.sh's Swift step greps the last 3 lines of output, so it can report pass when `swift test` fails. The lead's fix (a95a8e59) is on the lead's machine and pushes after the lead's macOS run. Until it lands, after check_all also run `swift test` from AmikaCore/ whenever Swift changed, and report its rc.
-
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L920 agent"]} -->
 
 ## F-ci-29 intel-look.yml also runs on a push to a Look branch
 intel-look.yml is on demand only and runs on the GitHub macos-15-intel runner. A workflow file off the default branch cannot be dispatched, so the workflow also runs on a push to a Look branch that changes its own tools. .github/scripts/test_intel_mac_workflow.py asserts this trigger.

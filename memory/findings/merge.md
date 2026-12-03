@@ -33,3 +33,8 @@ The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-0
 Taking the lead's memory/STATE.md during the merge dropped 8 done lines from this branch's memory/STATE.md (e.g. the honesty and persona shipped lines). Restored from the pre-merge version and pushed as 4bd35d2 [skip ci]. After any memory/ merge, check the Done (recent) section.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L766 agent","15d24ad3:L768 tool","15d24ad3:L772 agent","15d24ad3:L780 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
+
+## F-merge-07 A union merge of memory/STATE.md doubled task lines
+A `git merge-file --union` style merge of memory/STATE.md kept both copies of T-054, T-060 and T-064; the second copies were renumbered as T-092 to T-094 by the notes tool. What worked: restore the lead's STATE.md (`git show FETCH_HEAD:memory/STATE.md > memory/STATE.md`), add back only this session's lines, and grep for duplicate ids before committing (87d3db2).
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1374 agent","5104b33b:L1376 tool","5104b33b:L1377 agent","5104b33b:L1383 agent"],"by":["claude-code"]} -->

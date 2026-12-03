@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 93 decisions
+- `decisions.md`: 92 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -89,7 +89,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-058 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
   - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
-  - D-063 Honesty repair also removes a denial or dodge left after its fixed line
   - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
@@ -102,7 +101,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-074 Her fact-finding (learn call) is asked without her persona again
   - D-076 Measure exact-as-sent history before changing the brain
   - D-077 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
-  - D-078 Shorter now block ships only if measured faster and character stays in noise
   - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
   - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
@@ -126,10 +124,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-101 Look stream fields go on their own LookStreamRequest model
   - D-102 Look turns honour the crisis-card switch
   - D-103 Look on Intel: small free vision models are timed as her eyes
-  - D-104 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs (unsure)
+  - D-104 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs
   - D-105 Her first sound on a Look: 'Let me see.' for Looks only
   - D-106 Intel look step installs only the Bridge's Pillow
   - D-107 During the macOS runner jam: [skip ci] on intermediate pushes; the eyes run is kept
+  - D-108 The Look build's deciding CI run is the lead's; this session dispatches no ci.yml
 - `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -144,7 +143,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 24 findings
+- `findings/build.md`: 23 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -166,7 +165,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
   - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
   - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
-  - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
   - F-build-24 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
   - F-build-25 amika-brain CI needs Pillow for tools/look_check.py's test
 - `findings/character.md`: 15 findings
@@ -185,7 +183,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
   - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
-- `findings/ci.md`: 25 findings
+- `findings/ci.md`: 22 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -203,13 +201,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
   - F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
   - F-ci-21 check_all.sh's old Swift step could pass a failing swift test
-  - F-ci-22 With eight workers pushing, macOS runners become the bottleneck: ci.yml runs queue for hours
-  - F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
   - F-ci-24 Intel look install: httpx pins clash on the Intel runner
   - F-ci-25 Editing files while check_all.sh runs can fail it
   - F-ci-26 A push does not cancel a running intel-mac.yml run
   - F-ci-27 StreamCareTests counts crisisCard call sites in PhoneModel.swift
-  - F-ci-28 check_all.sh's Swift step can pass a failing swift test
   - F-ci-29 intel-look.yml also runs on a push to a Look branch
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
@@ -225,7 +220,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 24 findings
+- `findings/mac.md`: 25 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -250,12 +245,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
   - F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
   - F-mac-30 Look on the Intel runner: first sound by route and image size (run 47113700359)
-- `findings/merge.md`: 5 findings
+  - F-mac-31 Eyes table on the Intel runner (run 47139750928): no small free vision model beats gemma3:4b as her eyes
+- `findings/merge.md`: 6 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
+  - F-merge-07 A union merge of memory/STATE.md doubled task lines
 - `findings/tools.md`: 11 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -277,4 +274,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 61 superseded or retired entries
+- `ARCHIVE.md`: 67 superseded or retired entries

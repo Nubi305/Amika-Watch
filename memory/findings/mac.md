@@ -137,3 +137,9 @@ Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServi
 Look on the GitHub macos-15-intel runner (gemma3:4b on CPU, three made-up images: shapes, desk objects, a sign; JPEG 70%) at 1024, 768 and 512 px long edge. Describer (Look today; its first sound equals its whole time): 46 to 72 s. Her turn: 65 to 79 s. No clear change with image size. Not measured on the user's Mac.
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L741 agent","5104b33b:L742 tool","5104b33b:L745 agent","5104b33b:L766"]} -->
+
+## F-mac-31 Eyes table on the Intel runner (run 47139750928): no small free vision model beats gemma3:4b as her eyes
+Measured on the GitHub macos-15-intel runner, not his Mac. Made-up images: shapes, desk objects, a sign reading "MEETING MOVED TO 3 PM". Times for the sign at 768 px / 512 px, read right or not: moondream 23.1 / 19.3 s, not read (empty answer; made up "a cat" in her sentence, eyes plus her first sentence 45.5 s); SmolVLM2-2.2B 49.3 / 23.5 s, not read, 74.5 s; qwen2.5vl:3b 92.4 / 84.6 s, read, 2.8 GB RAM loaded, 108.6 s; granite3.2-vision:2b 213.0 / 94.5 s, read, 3.1 GB RAM loaded, 247.5 s. gemma3:4b alone (run 47113700359): 41 to 72 s to read an image, read at 768 px, misread at 1024 px. Her first sentence after the eyes took 16 to 34 s on this runner, not the ~7.5 s of D-081.
+The memory lookup missed names listed as `moondream:latest` (no disk or RAM for moondream and SmolVLM) until amika-brain/tools/eyes_check.py same_model matched `:latest` names (tested in amika-brain/tests/test_eyes_check.py).
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1245 tool","5104b33b:L1248 tool","5104b33b:L1252 agent","5104b33b:L1255 agent","5104b33b:L1256 tool","5104b33b:L1276 tool","5104b33b:L1368 agent"],"by":["claude-code"]} -->
