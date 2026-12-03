@@ -226,7 +226,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
   - F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
-- `findings/character.md`: 33 findings
+- `findings/character.md`: 34 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -260,6 +260,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-30 memory-long on 492fa80 (run 47174724244): recall check never fired
   - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
   - F-character-32 Recall check harness: offline, no model, made-up case files
+  - F-character-34 memory-long learn on 16/20: dated learned repeats passed the repeat check and crowded the recall budget
 - `findings/ci.md`: 43 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
