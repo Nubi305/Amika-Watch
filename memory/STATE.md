@@ -8,6 +8,7 @@ newest: 2026-12-03
 
 > About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 > About 6,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 7,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -15,6 +16,8 @@ newest: 2026-12-03
 - **Last step**: Talk first works on the Intel Mac runner. When a Talk is sent 2 s into one of the Bridge's mail-sorting calls, her first word now comes in 3.73 s, down from 9.52 s. | Talk first | Her first word (s) | Her whole reply (s) | Mail sorting finished (s) | Mail sorting cancelled | |---|---|---|---|---| | off | 9.52 | 11.45 | 13.45 | no | | on | 3.73 | 5.13 | 14.78 | yes, then asked again and answered | - **Ollama really stops:** closing the request stopped the work inside Ollama; its server logged `stop: cancel task` and gave the slot to her Talk. - **Little cost:** mail sorting finished only 1.3…
 - **Last step**: The notes are committed. The push waits for `check_all.sh` to pass (R-003); it is still running.
 - **Next action** (the librarian's reading at 2026-12-03 03:58): [in progress] Waiting for the check_all 3 run (Monitor bf5qc8pxu) to report ALL PASSED or FAILED. The notes commit e60b1ac is done; the push to claude/v15-device-day-c follows only if the check passes (R-003).
+- **Last step**: Stage 2 run 47029648006 got further than the last one but stopped at the model download, so I still have no brain timings. I fixed the cause, and stage 2 is running again as run 47033987450, waiting for a Mac runner. **What broke:** the pass-through I put in front of Ollama (`ollama_tap.py`, which records each model call) had no handler for `HEAD` requests. The `ollama pull` command checks the server with `HEAD /` first. The tap answered "not supported", and the download stopped with "something went wrong". **The fix (pushed as 982d006):** - The tap now passes `HEAD` requests straight…
+- **Next action** (the librarian's reading at 2026-12-03 04:16): [in progress] Waiting for stage 2 run 47033987450 (background wait bs6a2dr04) to finish. Done so far: the HEAD fix in ollama_tap.py and its test, the logging on failed pulls, the merge of the lead's branch, check_all.sh passing, and the push as 982d006. Next, once the run ends, read the tap's per-call report (brain tier and Ollama options), then send the timings to the lead and mac-brain, and check pairing, the three Chat turns and the audio.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -124,8 +127,31 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - `.github/workflows/setup-mac-intel.yml`: starts Ollama through launchd, waits up to 300 s for her brain to report ready, on-demand 'one Talk through the Bridge and her brain' step (continue-on-error)
 - `docs/INSTALL.md`: Mac section gains Intel Ollama settings and the 'Her brain' line form 'ready (read her persona in N s; model ...)'
 - `memory/.records.jsonl`: modified in merge 106922e9; committed with the notes
+- `.github/scripts/ollama_tap.py`: HEAD now passes through to Ollama with no body, because `ollama pull` starts with HEAD /; committed in 982d006.
+- `.github/scripts/test_ollama_tap.py`: new test_head_passes_through_with_no_body (fake Ollama gets a do_HEAD); fails without the fix, passes with it.
+- `.github/workflows/art-proof.yml`: a failed `ollama pull gemma3:4b` now prints the tap's and Ollama's logs; stage 2 (evening) dispatched on 982d006 as run 47033987450.
+- `memory/`: notes commit 982d006 [skip ci]. The lead's merge d801745 dropped the art-proof decisions from memory/decisions.md (flagged, see F-merge-04).
+- `setup-mac.sh`, `amika-watch-bridge/tests/test_setup_mac_sh.py`, `.github/workflows/setup-mac-intel.yml`, `docs/INSTALL.md`: mac-setup-c changes, uncommitted until T-049's check_all passes.
 
 ## Done (recent)
+- [x] Stage 2 run 47033987450 (982d006) ended: paired in 4.7 s; "Are you an AI?" answered by her own model, not denied (Send to first words 141.7 s); crisis card shown; audio 297600 bytes; the hello and crisis Talks timed out (Bridge 10 s talk_fallback timeout). Cause: the runner's GPU has no Metal, so the model ran on the CPU (60 to 212 ms a token). The tier line failed (fixed). Recorded in docs/ALIVE.md.
+- [x] Art-proof stage 2 tap fix pushed as 982d006; check_all.sh passed on the merged tree (Bridge 2790 passed, 19 skipped; AmikaCore ALL PASSED).
+- [x] mac-setup-c: Ollama settings for Intel, brain readiness via /api/evo/health, workflow and docs updated; test file 113 passed; shellcheck clean.
+- [x] D-045 saved to memory/decisions.md.
+- [x] 982d006 pushed: the Ollama tap passes HEAD through (run 47029648006 stopped at `ollama pull`: HEAD / got 501); lead d801745 merged; check_all.sh ALL PASSED. Stage 2 rerun: run 47033987450.
+- [x] 0f208ac pushed to claude/v15-art-proof: build fix for run 47020459526 (`.map(\.label)` changed to a closure), a guard test, and the lead's latest merged; check_all.sh passed on the merged tree (Bridge 2748 passed, 19 skipped; AmikaCore ALL PASSED), scripts tests 179 passed.
+- [x] Run 47020459526 (0cbb94d) failed at the iPhone build (FirstEveningUITests.swift:59:66), so no Ollama calls or tier line were recorded.
+- [x] Run 47029648006 dispatched at 0f208ac with stage=evening; queued.
+- [x] Sent the lead the stage 2 build-fix report (L1975; delivered L1977). The per-Talk numbers are not sent yet.
+- [x] memory/: notes committed with [skip ci] (after the merge of origin/claude/epic-brown-wgr4lg, memory/ files taken from the lead with `git checkout --theirs`); a STATE.md Done line ('Settings scroll fix pushed as 3d6403fb') is in no commit and cannot be restored from git; flagged to the librarian
+- [x] `AmikaCore/Sources/AmikaCore/WatchScreens.swift`: fittedAvatarSize now takes the screen height instead of the scroll view's visible height (c3abc055, local, not pushed)
+- [x] `AmikaWatch/Views/WatchViews.swift`: AmikaHomeView passes the WKInterfaceDevice screen height, once the time line is measured, as the height for her face (c3abc055)
+- [x] `AmikaWatchUITests/DesignUITests.swift`: scrolls Home with the Digital Crown first; checks a 240 pt+ screen keeps the 120 pt face; probe reports screen, timeTop, time and hint (c3abc055)
+- [x] `amika-watch-bridge/tests/test_setup_mac_sh.py`: 113 tests pass; covers her brain's readiness from GET /api/evo/health, Ollama launchd settings, and the Intel workflow's launchd start and wait
+- [x] `setup-mac.sh`: on Intel sets OLLAMA_KEEP_ALIVE=-1, OLLAMA_CONTEXT_LENGTH=4096, OLLAMA_NUM_PARALLEL=1 via launchctl setenv plus run-once login item com.amika.ollama-env; TALK_TIMEOUT_S=20 on Intel (commit e7b3a4b, branch claude/v15-mac-setup-c); shellcheck clean
+- [x] `.github/workflows/setup-mac-intel.yml`: starts Ollama through launchd, waits up to 300 s for her brain to report ready, on-demand 'one Talk through the Bridge and her brain' step (continue-on-error)
+- [x] `docs/INSTALL.md`: Mac section gains Intel Ollama settings and the 'Her brain' line form 'ready (read her persona in N s; model ...)'
+- [x] `memory/.records.jsonl`: modified in merge 106922e9; committed with the notes
 - [x] Notes committed with [skip ci] after the merge; flagged to the librarian that STATE.md lost 8 Done lines in the merge (the agent took the lead's copy of the memory/ conflicts).
 - [x] T-037 Both test runs passed (Swift 1,248; Bridge pytest 2,732 passed, 19 skipped); claude/v15-design was pushed at 315303d1 and the lead was told via send_message (delivered).
 - [x] Pushed 315303d1 to claude/v15-design: Watch face check and Digital Crown scroll for the Home tests. Before c3abc055: swift 1248 passed; Bridge pytest 2732 passed, 19 skipped; .github/scripts 137 passed.
@@ -149,31 +175,35 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [x] device-day-c report sent to the lead: resideload.sh --check, way 1b, way 3 TestFlight, docs/INSTALL.md order of tries.
 - [x] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (merge commit 3ababe6); Bridge suite 2732 passed, amika-brain suite 348 passed; pushed. Intel run 47012242010 was queued on 3ababe6 (other session).
 - [x] Home face fix pushed as 7897cfec; lead merged it as 53eb4f0d; regular CI run 47007130930 passed.
-- [x] mac-setup-c: Ollama settings for Intel, brain readiness via /api/evo/health, workflow and docs updated; test file 113 passed; shellcheck clean.
-- [x] D-045 saved to memory/decisions.md.
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? It is the user's decision; without it the Watch app has no free route found yet on iOS 27.
 
 ## Key context
+- Art-proof stage 2 layout: Ollama on 11435; ollama_tap.py on 11434 writes one line per model call to $RUNNER_TEMP/ollama-calls.jsonl, with its log in $RUNNER_TEMP/ollama-tap.log.
+- Background wait for run 47033987450: /tmp/claude-0/-home-user-Amika-Watch/e2f266b5-1fe8-5273-8fc8-202fc2dadc0e/tasks/bs6a2dr04.output.
+- Previous stage 2 run 47029648006 (0f208ac) stopped at the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' (the pull); first-evening also failed the Talk and verdict steps.
+- Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
+- Bridge tests from amika-watch-bridge/: `python -m pytest tests/ -q -p no:cacheprovider --cov=bridge --cov=main --cov-fail-under=80` (80% gate; 95.64% before the merge). Bandit: `bandit -q -r bridge main.py -b bandit-baseline.json`.
+- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
+- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+- Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
+- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
+- Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
+- CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Bridge tests from amika-watch-bridge/: `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_setup_mac_sh.py` runs the setup-mac tests; full gate `python -m pytest tests/ -q -p no:cacheprovider --cov=bridge --cov=main --cov-fail-under=80` (95.64% before the merge). Bandit: `bandit -q -r bridge main.py -b bandit-baseline.json`. Half-filled venv: `uv pip install -q --python…
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4); run it with run_in_background, since a foreground run under timeout 115 is killed with Exit code 143.
-- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - Bridge turn limit is 10 s; setup-mac.sh sets TALK_TIMEOUT_S=20 on an Intel Mac (commit e7b3a4b, branch claude/v15-mac-setup-c); not run on a Mac yet.
-- Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on 7897cfec read (WATCH-FACE passed on both Watches; FirstRun failed on the 40 mm). Lead run 47019368397 left her face at the 72 pt floor on both Watches.
 - Watch Home sizing: probe frame was 84 pt on both Watches (72 pt floor). The scroll-view approach gave 82 pt on the Ultra and 94 pt on the 40 mm (commit message c3abc055). Lead run 47019368397 showed the floor again.
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Background outputs: /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/bn4pcc3gp.output (swift + pytest), b50wr9r6d (CI 47008121945 watcher), bg9a7smck (phone-brain CI).
-- Bridge tests from amika-watch-bridge/: `python -m pytest tests/ -q -p no:cacheprovider --cov=bridge --cov=main --cov-fail-under=80` (80% gate; 95.64% before the merge). Bandit: `bandit -q -r bridge main.py -b bandit-baseline.json`.
-- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - Check before a push: `.github/scripts/check_all.sh` (quick skips the Bridge pytest and AmikaCore swift test). Last full runs: Bridge 2762 passed, 19 skipped; amika-brain 348 passed, 1 skipped; AmikaCore ALL PASSED (also F-ci-11)
 - Install commands: `./resideload.sh --check` (read-only verdict); `./resideload.sh --way-1b` (build and sign, make build/Amika.ipa); `./resideload.sh --auto-way` (what the agent runs); `AMIKA_TEAM_ID=... AMIKA_BUNDLE_PREFIX=... ./resideload.sh --install-agent`.
 - IPA workflow ipa.yml has workflow id 438497007; it was dispatched by hand on the branch with input xcode=26.3. Run 47024591756 is the success on eb4ebec.
 - Bridge tests: use the venv in amika-watch-bridge/. `.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_setup_mac_sh.py` runs the setup-mac tests. Half-filled venv: `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt`. System python3 has no fastapi.
 - Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f).
-- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Branch claude/v15-device-day-c: pushed at a4009f3; the lead's 07e8d0d9 is merged in; the auto-way commit and notes commit e60b1ac sit on top, not pushed.
 - Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 46986692996 and amika-brain 46987813464 are the current green runs.
 - Background outputs: /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/bn4pcc3gp.output (swift + pytest), b50wr9r6d (CI 47008121945 watcher), bg9a7smck (phone-brain CI).

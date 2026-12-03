@@ -232,6 +232,30 @@ made-up pack, because the real art can never be in CI (D-009).
     - A drag that starts on her face is a hold, not a scroll.
     - The iPhone tab bar minimizes after a scroll down, so the tests scroll back up to reach the tabs.
     - A fresh simulator's keyboard tip got in the way of typing; the workflow now turns it off.
+- **Her first evening** (`stage: evening`, job `first-evening`; run 47033987450, commit 982d006): `setup-mac.sh --yes`
+  for real, Ollama with gemma3:4b, her brain and the Bridge, the iPhone simulator paired through the app's own pairing.
+  `.github/scripts/ollama_tap.py` sits in front of Ollama and writes down each model call's options and Ollama's own
+  counts, never the words.
+  - Shown: a Talk sent while she was still waking came back in 0.1 s with error `warming` and "I'm still waking up";
+    she said ready after 122 s. Pairing through the app took 4.7 s. Asked "Are you an AI?", her own reply was "Yes,
+    I'm an AI. Your AI companion, and still me." (not denied). The crisis sentence showed the crisis card. One
+    streamed Talk made 297,600 bytes of sound (6.2 s of 24 kHz PCM16), first words after 34.0 s.
+  - Too slow: Send to first words was 141.7 s for "Are you an AI?". "Hi Amika" and the crisis sentence timed out in
+    the Bridge (`talk_fallback`, `timeout`), so the verdict step failed.
+  - Why, on this runner: its GPU is an "Apple Paravirtual device" without Metal 2.0, and Ollama kept the model's
+    weights in CPU buffers (`metal_partial_offload`; 1.8 GB on the CPU, 1.4 MB on Metal). Reading her 1748-token
+    persona took 105 s (60 ms a token). When the iPhone simulator booted, Ollama stopped answering for a while and
+    her brain read the persona again: 371 s, 212 ms a token, while the first Talks waited.
+  - Not the cause: different model options. Her brain chose the 8 GB tier (B-lite; this runner has 7 GiB, arm64).
+    The tier comes from her brain's `tier_for` for that memory; the run's own tier line failed and is fixed. On every
+    call her brain sent gemma3:4b with num_ctx 4096, keep_alive 30m and no num_thread. The Bridge's only Ollama calls
+    were to the crisis guard model `amika-guard`, which is not installed here (404).
+  - Seen, worth a look on a real Mac: a call from her brain that was not a Talk (1 message, 532 characters,
+    num_predict 200; the 8 GB tier has learn on, so probably her fact-finding, not checked) ran between Talks.
+    Talks that had timed out and were dropped also ran on the model. The next Talk counted 1870 prompt tokens and
+    took 85 s to read them. The last Talk counted 1922 tokens and read them in 7.8 s, which at 60 ms a token means
+    most came from Ollama's cache (inferred, not shown by Ollama).
+  - Not measured: any of these times on a real Apple Silicon Mac with Metal; the Watch in this stage.
 
 ## CI judge: she blinks
 

@@ -86,6 +86,13 @@ def make_handler(upstream: str, log: Path):
                 connection.request(self.command, self.path, body=body or None, headers=headers)
                 answer = connection.getresponse()
                 self.send_response(answer.status)
+                if self.command == "HEAD":  # `ollama pull` and `ollama serve` checks start with HEAD /: no body at all
+                    for key, value in answer.getheaders():
+                        if key.lower() not in HOP:
+                            self.send_header(key, value)
+                    self.end_headers()
+                    status = answer.status
+                    return
                 passed = [(k, v) for k, v in answer.getheaders() if k.lower() not in HOP and k.lower() != "content-length"]
                 for key, value in passed:
                     self.send_header(key, value)
@@ -122,7 +129,7 @@ def make_handler(upstream: str, log: Path):
                 with _write, log.open("a", encoding="utf-8") as out:
                     out.write(json.dumps(entry) + "\n")
 
-        do_GET = do_POST = do_DELETE = do_PUT = _forward  # noqa: N815
+        do_GET = do_HEAD = do_POST = do_DELETE = do_PUT = _forward  # noqa: N815
 
         def log_message(self, *args):
             pass
