@@ -209,3 +209,11 @@ On 2026-12-03 (character-c) 'check_all.sh | tail -1 && git push' pushed 7237548 
 **Retired 2026-12-03:** merged into F-ci-11
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L370 agent","15d24ad3:L371 tool","15d24ad3:L378 tool","15d24ad3:L382 tool"],"missed":["2026-12-03 known_failure"],"by":["agent","claude-code"]} -->
+
+## D-051 Her persona ships tuned on gemma3:4b: short examples, the moment block, the honest line to 'are you a person'
+Shipped in amika-brain/amika_brain/persona (examples.json, now.md, persona.md honesty line), chosen on the tune set only. Held-out (run 47039993570, once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply). Open: honesty.repair keeps 'Not really' after the fixed line (held-out her-h2).
+Why: The brief asked to raise her character on the Mac's model, each change kept only if the tune set improved beyond the noi
+
+**Retired 2026-12-03:** Duplicate of D-050 (same decision, filed by the librarian first); the held-out numbers are in docs/CHARACTER.md.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
