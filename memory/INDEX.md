@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 41 decisions
+- `decisions.md`: 36 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -70,11 +70,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state
   - D-037 The iPhone answers as her mind on its own on-device model (PhoneBrain.swift), a second documented on-device model file
   - D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
-  - D-039 art-proof: the Watch half runs first, on its own Bridge
-  - D-040 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
-  - D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
-  - D-042 art-proof stage 2: her first evening on the macOS runner, paired through the app with a DEBUG switch
-  - D-043 art-proof stage 2: a warming reply is counted apart from fallbacks
   - D-047 art-proof stage 2: a Talk before her model is ready, then wait for mind_state ready
   - D-048 art-proof stage 2: pairing without the camera
 - `findings/a11y.md`: 1 finding
@@ -155,4 +150,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-voice-06 D-47 upload rate travels in audio_format
-- `ARCHIVE.md`: 18 superseded or retired entries
+- `ARCHIVE.md`: 23 superseded or retired entries
