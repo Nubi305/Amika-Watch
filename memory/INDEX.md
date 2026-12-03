@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1" (finding, mac, 2026-12-03)
 - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
 - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
-- F-mac-08 Ollama reloads a loaded model when a request's runner options differ (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -131,6 +131,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
 - `findings/openamika.md`: 1 finding
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
+- `findings/tools.md`: 7 findings
 - `findings/setup-mac.md`: 1 finding
   - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three
 - `findings/tools.md`: 6 findings
@@ -140,6 +141,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
   - F-tools-06 the Swift image cannot be pulled in this sandbox
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
+  - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
 - `findings/voice.md`: 7 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

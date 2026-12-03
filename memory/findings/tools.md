@@ -33,3 +33,8 @@ From the sandbox, api.github.com returned 403 (release lookup), and a raw.github
 Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four duplicated STATE.md task lines (T-042..T-045) also removed decisions D-039..D-043 from memory/decisions.md, which other sessions had written (design's D-041 among them). The agent restored memory/decisions.md from the previous commit (41 entries). Flagged with `cli.mjs flag`. Check the held deletions before using sync --allow-deletions.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1430 agent","e2f266b5:L1431 tool","e2f266b5:L1448 tool","e2f266b5:L1465 tool","e2f266b5:L1469 agent","e2f266b5:L1519 agent","e2f266b5:L1520 tool"],"by":["claude-code"]} -->
+
+## F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
+Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped with 'You've hit your Fable limit · resets Dec 5, 1am (UTC)' (seen in presence's session events). Work a stopped session had not pushed stays in that session until it can run again (presence lost its whole first pass). On 2026-12-03 02:42 the lead restarted watch-ui-green (new), mac-setup-c, device-day-c, desktop-c, character-c and presence-c on claude-opus-5-5 with handoff --continue. Lesson: workers should push early and often.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

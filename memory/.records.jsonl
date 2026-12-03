@@ -1964,6 +1964,9 @@
 {"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-03T02:26:34.619Z","tool":"show","scope":"id","via":"cli","query":"F-merge-02","ids":["F-merge-02"]}
 {"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-03T02:26:34.768Z","tool":"show","scope":"id","via":"cli","query":"R-001","ids":["R-001"]}
 {"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-03T02:28:11.288Z","tool":"show","scope":"id","via":"cli","query":"R-001","ids":["R-001"]}
+{"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-03T02:42:30.830Z","tool":"show","scope":"id","via":"cli","query":"F-merge-01","ids":["F-merge-01"]}
+{"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-03T02:42:30.988Z","tool":"show","scope":"id","via":"cli","query":"F-merge-02","ids":["F-merge-02"]}
+{"t":"lookup","session":"ca86516d-f3cf-5583-ae19-4a2f7e3c123e","at":"2026-12-03T02:42:31.168Z","tool":"show","scope":"id","via":"cli","query":"R-001","ids":["R-001"]}
 {"t":"lookup","session":"e4cc6b9c-b824-51a7-9953-43b2401d3ee1","at":"2026-12-03T02:42:13.476Z","tool":"brief","scope":"startup","hits":7,"via":"hook","query":"waiting 6/6; questions 2/2; next 10/10; context 0/12; held 0/12","ids":["R-001","R-002","R-003","R-004","R-005","R-006","R-007"]}
 {"t":"lookup","session":"e4cc6b9c-b824-51a7-9953-43b2401d3ee1","at":"2026-12-03T02:42:13.922Z","tool":"recall","scope":"message","hits":3,"via":"hook","ids":["F-ci-09","R-005","D-010"]}
 {"t":"lookup","session":"e4cc6b9c-b824-51a7-9953-43b2401d3ee1","at":"2026-12-03T02:42:13.922Z","tool":"recall-shadow","scope":"same","hits":3,"via":"hook","ids":["R-005","F-ci-09","D-010"]}
