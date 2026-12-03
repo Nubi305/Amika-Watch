@@ -12,10 +12,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
+- F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, setup-mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
-- F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side (finding, merge, 2026-12-03)
@@ -39,6 +39,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
 - `decisions.md`: 39 decisions
 - `decisions.md`: 47 decisions
+- `decisions.md`: 38 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -89,6 +90,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-049 art-proof: rerun at the current head after the iPhone build failure
   - D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
   - D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
+  - D-046 ScreensUITests scrolls with the Digital Crown, not finger drags
 - `findings/apps.md`: 6 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -96,6 +98,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
+  - F-apps-03 Watch screens run 47014616003: what passed and what still failed
 - `findings/art.md`: 2 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
@@ -113,6 +116,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
 - `findings/ci.md`: 9 findings
 - `findings/ci.md`: 12 findings
+- `findings/ci.md`: 9 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -183,3 +187,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
 - `ARCHIVE.md`: 24 superseded or retired entries
 - `ARCHIVE.md`: 31 superseded or retired entries
+- `ARCHIVE.md`: 24 superseded or retired entries
