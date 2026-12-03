@@ -333,6 +333,30 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   Intel `TALK_TIMEOUT_S` of 20 s; one is over 10 s. amika-brain's tests there: 307 passed, 2 skipped. Her brain's
   resident memory: 939 MB.
 
+- The same runner, run 47012242010 at 3ababe6 (2026-12-03), with keep_alive -1 sent as a number and 4 threads (the
+  physical core count, now the Intel default). Run 47005251901 before it measured nothing: Ollama 0.40.19 answered
+  keep_alive "-1" sent as a string with HTTP 400 on every load, and her brain stayed "waiting" (fixed in 8b26da9).
+  - The first evening: waiting, warming at 13.7 s, ready at 172.5 s. Warm-up 158.5 s: load 92.8 s, persona 65.4 s for
+    1748 tokens (37.4 ms per token). Talks while she warmed were answered "warming" in 0.01, 0.00 and 0.00 s; once
+    ready, whole replies in 7.57, 9.16 and 10.05 s. amika-brain's tests there: 329 passed, 4 skipped. Her brain's
+    resident memory: 937 MB.
+  - Her persona and the Bridge's calls on one model (D-72, `tools/slot_check.py`): Talk, the Bridge's mail sorting,
+    Talk, the Bridge's journal, Talk, with the Bridge's own B-lite request bodies. No call loaded the model again
+    (load 0.0 s each: the Bridge's num_ctx, num_thread and keep_alive match hers).
+
+    | OLLAMA_NUM_PARALLEL | Talk 1 / 2 / 3: read (s) | mail sorting / journal: read (s) | Ollama's model size (/api/ps) | llama-server resident memory |
+    |---|---|---|---|---|
+    | 1 | 4.96 / 4.78 / 5.47 | 12.38 / 7.62 | 2755 MiB | 4750 MB |
+    | 2 | 3.93 / 5.40 / 4.65 | 9.02 / 7.59 | 3137 MiB | 5487 MB |
+
+    With one slot, each Bridge call takes her slot, and her conversation goes to llama-server's prompt cache in RAM
+    first. Her next Talk took it back from there in 61 and 52 ms ("prompt cache restore") and read only its new
+    tokens. So her persona (65 s to read) was not read again with either setting. With two slots, her Talks and the
+    Bridge's calls each kept a slot of their own. Two slots cost 737 MB more resident memory and gave her Talks no
+    gain that one run can show, so B-lite keeps one slot (OLLAMA_NUM_PARALLEL=1). The prompt cache held 1.1 GB after
+    these five calls with one slot (1.5 GB with two). Its limit is llama-server's default, 8192 MiB. How large it
+    grows over a whole evening is **not measured**.
+
 ## Not measured
 
 Built and tested on Linux. On the user's own Mac, nothing has been run. On Apple Silicon nothing has been run at
