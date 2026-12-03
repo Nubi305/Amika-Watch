@@ -2,15 +2,16 @@ import Testing
 @testable import AmikaCore
 
 /// The crisis screen's text/ground pairs (CrisisUITests, D-76), pinned by name in the palette proof, in every palette
-/// (light and dark): her reply in the accent-wash bubble, the user's bubble, the card's lines and note on its surface.
-/// Not here: the card's call/text/chat rows, drawn with .buttonStyle(.bordered), whose system tint fill is in no proof;
-/// left as they are until a settled audit flags them (the lead, 2026-12-03).
+/// (light and dark): her reply in the accent-wash bubble, the user's bubble, the card's lines and note on its surface,
+/// and the card's call/text/chat rows on the accent wash over the surface (Shared/CrisisCardView.swift).
 struct CrisisContrastTests {
     static let crisisPairs = [
         "text on accent wash over background",      // her reply "I'm glad you told me. I'm here with you."
         "textSecondary on accent wash over background",  // her bubble's time
         "text on surface",                          // the user's bubble, the card's title and lines
         "textSecondary on surface",                 // the card's country note
+        "text on accent wash over surface",         // a row's title: "Call 988", "Text 988", "Chat online"
+        "textSecondary on accent wash over surface",  // a row's detail: "988 Suicide & Crisis Lifeline"
     ]
 
     @Test(arguments: AmikaPalette.all.map(\.name))

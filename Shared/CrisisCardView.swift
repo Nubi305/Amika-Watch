@@ -77,7 +77,16 @@ private struct CrisisRowButton: View {
             .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap, alignment: .leading)
             .contentShape(.rect)
         }
+        #if os(watchOS)
         .buttonStyle(.bordered)
+        #else
+        // Not .bordered: its fill is the tint at a system opacity, a text/ground pair no contrast proof covers. The
+        // accent wash over the card's surface is in the palette proof (Palette.contrastPairs, CrisisContrastTests),
+        // for her text and the detail's secondary text, in every palette, light and dark.
+        .buttonStyle(.plain)
+        .padding(.horizontal, AmikaSpacing.s)
+        .background(palette.colors.wash(over: palette.surface), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        #endif
         .accessibilityLabel(row.accessibilityLabel)
         .accessibilityIdentifier("crisisRow-\(row.id)")
     }
