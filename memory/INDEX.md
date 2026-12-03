@@ -23,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
-- F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side (finding, merge, 2026-12-03)
-- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 
 ## Every entry
 
@@ -38,8 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 72 decisions
-- `decisions.md`: 71 decisions
+- `decisions.md`: 74 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -94,6 +91,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
+  - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
@@ -110,9 +108,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
   - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
-  - D-083 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner, not repeated on the confi
-  - D-084 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
   - D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
+  - D-084 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
+  - D-085 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner, not repeated on the confi
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -127,8 +125,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 18 findings
-- `findings/build.md`: 19 findings
+- `findings/build.md`: 20 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -146,9 +143,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
-  - F-build-19 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
   - F-build-19 swift test aborts if a test file is edited during the run
   - F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
+  - F-build-21 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
 - `findings/character.md`: 8 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -189,7 +186,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 23 findings
+- `findings/mac.md`: 25 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -212,8 +209,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-26 Dropping unchanged now-block sections does not fit plain history
   - F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
   - F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
-  - F-mac-29 Intel runner: lean moment block first word not repeated (runs 47093047196 vs 47105380032)
   - F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
+  - F-mac-30 Intel runner: lean moment block first word not repeated (runs 47093047196 vs 47105380032)
+  - F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
 - `findings/merge.md`: 5 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -241,4 +239,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 60 superseded or retired entries
+- `ARCHIVE.md`: 59 superseded or retired entries

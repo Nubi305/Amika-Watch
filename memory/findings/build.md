@@ -80,7 +80,7 @@ Writing `.github/scripts/check_all.sh` output to a log file makes grep print `bi
 ## F-build-14 A new RAM store changes the /debug contract fixture
 Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["person"]} -->
 
 ## F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
 `swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
@@ -97,18 +97,19 @@ Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (bra
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code"]} -->
 
-## F-build-19 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
-The first check_all.sh run on the first-sound work printed FAILED: Bridge pytest: 1 failed, 2809 passed, 19 skipped in 408.10s. The failure was FAILED tests/test_seam_talk_paths.py::test_every_turn_is_in_the_chat_history_whatever_its_door[audio-stream-whole] with assert ['user'] == ['user', 'amika'] (her reply missing from the chat history on the streamed audio path). No Bridge code had changed. The same file alone passed 52 of 52 on each of 5 runs. A full check_all.sh re-run on the merged tree printed ALL PASSED and the failure did not come back once. Cause not known; treat as a flake if it recurs, and report it rather than pushing past it.
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5543 tool","984b05f9:L5551 tool","984b05f9:L5555 tool","984b05f9:L5581 tool"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code","person"]} -->
-
 ## F-build-19 swift test aborts if a test file is edited during the run
 Tried: editing AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift while a background `swift test` was building. The run ended with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`. Worked: wait for the run to end before editing, then run it again.
 
-<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L549 tool","4d9f4d9c:L550 agent","4d9f4d9c:L551 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5543 tool","984b05f9:L5551 tool","984b05f9:L5555 tool","984b05f9:L5581 tool"],"by":["claude-code"]} -->
 
 ## F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
 After the Bridge gained a voice label, the full suite gave 3 failed, 2827 passed, 19 skipped: the contract fixtures (tests/test_contract.py) and the red-team test (tests/test_redteam_new_routes.py, Tts fake). Fix: `UPDATE_FIXTURES=1` regenerated the fixtures, and the Tts fake sets voice_label = "amika" to vouch for her voice (a TTS without one counts as stock). Then tests/test_contract.py and tests/test_redteam_new_routes.py: 59 passed.
 
 <!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"]} -->
+
+## F-build-21 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
+The first check_all.sh run on the first-sound work printed FAILED: Bridge pytest: 1 failed, 2809 passed, 19 skipped in 408.10s. The failure was FAILED tests/test_seam_talk_paths.py::test_every_turn_is_in_the_chat_history_whatever_its_door[audio-stream-whole] with assert ['user'] == ['user', 'amika'] (her reply missing from the chat history on the streamed audio path). No Bridge code had changed. The same file alone passed 52 of 52 on each of 5 runs. A full check_all.sh re-run on the merged tree printed ALL PASSED and the failure did not come back once. Cause not known; treat as a flake if it recurs, and report it rather than pushing past it.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5543 tool","984b05f9:L5551 tool","984b05f9:L5555 tool","984b05f9:L5581 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"]} -->
