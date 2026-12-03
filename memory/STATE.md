@@ -93,6 +93,14 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `testkit/evals/tests/test_memory_long.py`: the memory-long test now expects 'Wednesday 19:40.' instead of 'It is Wednesday', because the lean now block writes the day that way; committed and pushed at 0cac5ad on claude/v15-memory-life.
 
 ## Done (recent)
+- [x] T-078 Shorter now block measured and shipped. Intel run 47093047196 (attempt 2, success): typical Watch Talk block shipped 295 tokens, first word median 10.29 s; now-lean 194 tokens, 7.48 s; now-lean-noday 161 tokens, 6.68 s, rejected because it said 'Almost seven' at 23:48 on both seeds. Character held-out run 47083964583: shipped 0.681 and 0.647; now-lean 0.680 and 0.668, within the 0.04 noise.
+- [x] now-lean shipped as amika-brain's persona/now.md in dfdc23c5, pushed to claude/v15-mac-brain after check_all.sh exited 0 (ALL PASSED). amika-brain 400 passed, 1 skipped; testkit evals 195 passed.
+- [x] Intel run 47093047196 attempt 1 measured nothing: the gemma3:4b pull was cut off, so the runner said 'not pulled'. The failed job was re-run; attempt 2 measured. Not a code fault.
+- [x] Notes pushed only while no macOS run was in progress (R-010), at L5316 and in dfdc23c5.
+- [x] (part): character held-out run 47083964583 read: shipped 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667; context 0.671 / 0.642 / 0.537. now-lean-noday dropped.
+- [x] (part): Intel run 47083959856 (bb7ab01d) failed in its moment-block step on the keep_alive string; fixed in cdf329fe with the fake check; check_all.sh ALL PASSED before the push (L5280).
+- [x] T-076 Exact-as-sent history measured and left off: Intel run 47074084807 and character run 47074107463 both succeeded; the brain was not changed; report sent to the lead; head then f728d868.
+- [x] T-075 Exact-history change committed and pushed as 8d35235b to claude/v15-mac-brain after merging the lead's branch; check_all.sh ALL PASSED before the push (also R-010)
 - [x] Lead merged (4ff421f). amika-brain tests 443 passed, 1 skipped. The memory-long test failed on the lean block's wording; fixed; `.github/scripts/check_all.sh` exited 0 (2810 passed, 19 skipped, ALL PASSED); pushed to claude/v15-memory-life at 0cac5ad.
 - [x] Dispatched on 0cac5ad: character memory-long (seeds 1,2, shipped), character heldout (seeds 1,2, shipped) and Intel gemma3:4b. Runs 47117469340, 47117473644 and 47117477592 are in progress.
 - [x] T-077 Memory-life pushed: 0cac5ad on claude/v15-memory-life after check_all rc=0 (merged the lead at 4ff421f).
