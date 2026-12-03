@@ -200,3 +200,10 @@ docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Wa
 **Retired 2026-12-03:** merged into F-install-01
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
+
+## F-mac-13 Mac UI tests: text checks that ask every element's value time out; the sidebar must sit inside the window
+On the macos-15 runner, UI text queries that matched every element's value (`value CONTAINS`) failed with `Failed to get matching snapshots: Timed out while evaluating UI query.`. Run 47023810620 (d6c9074): 4 passed, 14 failed. Scoping the queries to the window and matching a text's words as its value, a combined element's as its label, fixed most of it: run 47030663261 (ad297db) had 13 of 18 passing. Also, the full window grew to its content's ideal height, which put the sidebar at y = -1045 (off the 1024x768 screen); fixing the least size at 760x520 is the fix in 65bd2a4. Audit lines still open at the last read: 'Element has no description' on desk, home and dark-mode screens, and 'Parent/Child mismatch' on the crisis card. Not measured on a device.
+
+**Retired 2026-12-03:** Duplicate of F-apps-03 (E53), which now carries the text-query fix, the window-size fix and the run history.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["da8cfe4e:L292 tool","da8cfe4e:L297 tool","da8cfe4e:L330 tool","da8cfe4e:L335 tool","da8cfe4e:L342 tool"],"by":["claude-code"]} -->

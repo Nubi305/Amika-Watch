@@ -220,3 +220,10 @@ Why: in the first run the window grew past the top of the 1024x768 runner screen
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L229 agent","da8cfe4e:L73 tool"],"by":["claude-code"]} -->
+
+## D-047 Mac app: a plain sidebar in her colours, not NavigationSplitView
+Decision: the Mac full window's sidebar is a plain sidebar, one button per section in her palette colours (AmikaMac/MacMainView.swift), not NavigationSplitView.
+Why: run 47035176393 (65bd2a4) reached 14 of 18: the four failing audits failed on NavigationSplitView's AppKit column panes ('Element has no description' on the 190-point sidebar and 729-point detail panes), which SwiftUI cannot label; its vibrant sidebar also failed contrast for 'Status'.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L388 tool","da8cfe4e:L418 agent","da8cfe4e:L423 agent"],"by":["claude-code"]} -->
