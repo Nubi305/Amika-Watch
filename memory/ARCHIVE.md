@@ -42,7 +42,7 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 
 **Removed 2026-12-02:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L813 agent","3fb22bc2:L850 agent","3fb22bc2:L861 agent","3fb22bc2:L866 agent","3fb22bc2:L878 agent","3fb22bc2:L885 agent","L885"],"by":["claude-code","person"]} -->
 
 ## F-mac-02 The user's iPhone and Watch are on 26.1
 User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the newest the user's Mac runs, D-61) ships the 26.2 SDKs and the apps require 26.0, so the versions allow an install; not measured on the devices. A later OS update on either device (26.4+, 27) may break installing from Xcode 26.3: not measured; the user was advised to keep automatic updates off until the apps are installed.
@@ -60,7 +60,7 @@ Run 46954968178 (macos-15-intel) failed at the pip install step: the install lin
 
 **Retired 2026-12-02:** Obsolete: the double httpx pin was fixed in 5ebc293 and the failed run is old
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1017 tool","984b05f9:L1020 agent","984b05f9:L1021 tool","984b05f9:L1026 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L472 agent","3fb22bc2:L546 tool","3fb22bc2:L613 tool","3fb22bc2:L897 tool","3fb22bc2:L907 agent","3fb22bc2:L915 tool"],"by":["agent"]} -->
 
 ## F-mac-03 The user's iPhone is an iPhone 17 Pro Max on iOS 27 (he wrote 27.2.1, 24B156)
 The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)). It has Apple's on-device model (Foundation Models), so Lite Amika can run and the iPhone can be her fast mind (docs/DECISIONS.md D-70). The Mac runs Xcode 26.3 at most (F-mac-01), and Apple does not support Xcode 26 against iOS 27 devices: web search on 2026-12-02 found reports that install and launch work and debugging does not; not measured. The Watch was said to be on watchOS 26.1 earlier the same day; not restated.
@@ -68,3 +68,17 @@ The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)). I
 **Superseded 2026-12-02:** F-mac-03 said reports show install and launch work from Xcode 26 on iOS 27. The device-day session read the sources on 2; replaced by F-mac-04
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+## F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
+docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user does have a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
+
+**Retired 2026-12-03:** merged into F-install-and-setup-01
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
+Taking the lead's memory/ files in the merge of 5b9e5fa removed six Done lines from memory/STATE.md. They were restored with a script that re-adds this branch's old Done (recent) lines that were missing, and committed as 4de2cbc with [skip ci]. After any memory/ merge, check the Done (recent) section of memory/STATE.md.
+
+**Retired 2026-12-03:** merged into F-merge-03
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L937 tool","e544daad:L941 agent","e544daad:L945 tool","e544daad:L949 tool"],"by":["claude-code"]} -->
