@@ -85,7 +85,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-apps-03 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
-- `findings/build.md`: 7 findings
+- `findings/build.md`: 8 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -93,6 +93,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-03 AmikaCore full swift test on this Linux PC
   - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-06 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
+  - F-build-07 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
 - `findings/ci.md`: 9 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused

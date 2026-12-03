@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T05:34:05.807Z"
+through: "2026-12-03T05:45:02.589Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,7 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The Mac app now passes 14 of its 18 UI tests on GitHub's macOS runner (macos-15, Xcode 26.3, 1024x768 screen). The last run is 47039783714 at 7ddce97. The 4 failing tests are all Apple accessibility audits, and getting them green needs a decision from you. Branch: `claude/v15-desktop-c` at 210ec37. It holds the lead plus the 23 earlier `claude/v15-desktop` commits (merged first) and my fixes. `check_all.sh` passed before every push (Bridge 2736, amika-brain 348, scripts 181, AmikaCore swift test). **The four items in the brief:** 1. **Her art pack on the Mac:** the art-pack test passed in…
+- **Last step**: I've made the lead's three changes, recorded them as decision D-048, and pushed them as 2ca3365 (check_all passed). Mac app run 47044805705 is queued; I'll report its counts and the measured ratios when it finishes.
+- **Next action** (the librarian's reading at 2026-12-03 05:45): [in progress] Waiting on Mac app run 47044805705 (commit 2ca3365), started in background as bhvocvn66. Done: ContrastMeter in AmikaCore with 7 tests, measure_contrast.py with 6 tests, the medical note switched to primary text on the Mac, the desk window's hosting view labelled, D-048 recorded, check_all passed, and the push. Remaining: read the run's result, then report the counts and measured contrast ratios to the lead, who merges if the run is green.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,7 +21,7 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-049 User: decide whether the Mac accessibility audits 'Parent/Child mismatch' and 'Contrast failed' should skip with a logged reason (as D-46 and D-25 do on the iPhone) or keep failing; until then the Mac app stays at 14 of 18 UI tests passing on claude/v15-desktop-c.
+- [ ] T-051 Lead: merge claude/v15-desktop-c (head 2ca3365) once Mac app run 47044805705 is green; the agent reports its counts and measured ratios to the lead for that merge.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-025 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
@@ -29,17 +30,19 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-050 [blocked] Label the desk window's hosting view (the crisis-card test testAFlaggedReplyShowsTheCrisisCardAndTheMedicalNote fails 'Element has no description'), then run .github/scripts/check_all.sh, push claude/v15-desktop-c, and dispatch the Mac app workflow with `inputs[ui_tests]=true`. Blocked only for the audit-skip decision: that decision changes which Mac audits must pass.
-- [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
-- [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-052 [in progress] Wait for Mac app run 47044805705 (2ca3365, queued). Background task bhvocvn66 writes to /tmp/claude-0/-home-user-Amika-Watch/da8cfe4e-1423-52da-9d7b-bc11c8ef4536/tasks/bhvocvn66.output when it completes. Then read the job log: count the passed tests and the AUDIT-IGNORED lines with their ratios.
+- [ ] T-053 Report the counts and measured ratios to the lead. If any Mac test fails, fix it under D-048: a contrast finding under 4.5:1 is a colour fix on the Mac, not a skip.
+- [ ] T-054 Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add run 47044805705 and the D-048 audit rules once the result is known.
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
-- [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
+- [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
+- [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
-- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
+- [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
+- [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
+- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -57,39 +60,39 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `docs/MAC_APP.md`: state updated to 14 of 18 UI tests on Mac app run 47039783714 (7ddce97), and the not-measured list; committed with the notes in 210ec37 [skip ci].
-- `AmikaMac/MacMainView.swift`: NavigationSplitView replaced by a plain sidebar in her palette colours (07e697a); Home chat is a plain VStack, labelled 'Conversation', and the hotkey line is in primary text (7ddce97).
-- `memory/findings/apps.md`: F-apps-03 saved for the Mac UI test history and fixes (210ec37).
-- `AmikaMacUITests/AmikaMacUITests.swift`: text checks match a text's words as its value and a combined element's as its label, not every element's value; the window is constrained for the text queries (ad297db, 65bd2a4).
-- `AmikaMac/AmikaMacApp.swift`: the full window's least size is fixed at 760x520 with sizingOptions=[] (65bd2a4); the hosting view has the label 'Amika'; the crisis-card audit ignores the card's own elements.
-- `AmikaMac/MacModel.swift`, `AmikaMac/MacDeskWindow.swift`, `docs/MAC_APP.md`, `.github/scripts/test_mac_app_workflow.py`, `.github/scripts/test_lint_plists.py`: earlier fixes on claude/v15-desktop-c (d6c9074), see done.
-- `memory/` notes: librarian commits 72890e1 (pushed [skip ci]) and c1484a5 on claude/v15-desktop-c.
+- `AmikaMacUITests/MacAuditRules.swift`: new; D-048 rules for every Mac audit. 'Parent/Child mismatch' is skipped only on a frameless element or one in the title bar; 'Contrast failed' is skipped only at 4.5:1 or better, measured from the element's own screenshot; each skip is logged AUDIT-IGNORED (2ca3365).
+- `AmikaCore/Sources/AmikaCore/ContrastMeter.swift` and `AmikaCore/Tests/AmikaCoreTests/ContrastMeterTests.swift`: new WCAG contrast meter from pixels; 7 tests pass (2ca3365).
+- `.github/scripts/measure_contrast.py` and `.github/scripts/test_measure_contrast.py`: the same method for screenshots in CI logs; 6 tests pass (2ca3365).
+- `Shared/CrisisCardView.swift`: MedicalNoteView uses primary text on macOS, because the note measured 4.08:1 in grey (2ca3365).
+- `AmikaMac/MacDeskWindow.swift`: the desk's hosting view is labelled 'Amika on the desk' (2ca3365).
+- `project.yml`: AmikaMacUITests depends on the AmikaCore package for ContrastMeter (2ca3365).
+- `docs/MAC_APP.md`: still says 14 of 18 on 7ddce97 (210ec37); needs the run 47044805705 result.
+- `memory/decisions.md`: D-048 saved for the Mac audit rules (L571).
 
 ## Done (recent)
+- [x] T-049 Lead decided the Mac audit skips: recorded as D-048 and implemented in 2ca3365 (contrast measured from pixels; 'Parent/Child mismatch' skipped only on frameless or title-bar elements).
+- [x] T-050 Desk hosting view labelled 'Amika on the desk'; medical note in primary text on the Mac; ContrastMeter added. check_all.sh ALL PASSED (scripts 187 passed; amika-brain 348 passed, 1 skipped; Bridge 2736 passed, 19 skipped). Pushed 8e6ec02..2ca3365 to claude/v15-desktop-c.
+- [x] Mac app run 47044805705 queued at 2ca3365 (`inputs[ui_tests]=true`).
+- [x] Mac app runs 47035176393 (65bd2a4), 47036877480 (07e697a) and 47039783714 (7ddce97) each reached 14 of 18; the four failures were Apple audits.
 - [x] New: Mac app runs 47035176393 (65bd2a4) 14 of 18, 47036877480 (07e697a) 14 of 18, 47039783714 (7ddce97) 14 of 18. Pushed 07e697a (plain sidebar), 7ddce97 (Home chat, 'Conversation' label, hotkey line text) and docs and notes 210ec37 [skip ci]. check_all.sh ALL PASSED before each push. Final report sent to the lead and the user's summary given.
 - [x] T-042 Mac app run 47023810620 (d6c9074) was read and reported (see T-048 and T-047).
 - [x] T-048 Mac app run 47023810620 (d6c9074) read: completed failure, 4 passed, 14 failed. Causes: text queries timed out ('Failed to get matching snapshots: Timed out while evaluating UI query.'), the sidebar was off-screen, and audits flagged elements with no description.
 - [x] T-043 Run 47023810620 still failed Mac UI tests, so the fix cycle ran: job log read (mac2.log), fixes committed in ad297db, check_all.sh passed, pushed to claude/v15-desktop-c (72890e1..ad297db), and mac-app.yml dispatched as run 47030663261 (13 of 18 passed).
-- [x] T-046 Fixed and pushed claude/v15-desktop-c at d6c9074. Local checks: `.github/scripts/check_all.sh` ALL PASSED in the full run (Bridge 2736 passed, 19 skipped; amika-brain 348 passed, 1 skipped; scripts 181 passed).
-- [x] T-047 Sent the lead a progress note (not the final report) on claude/v15-desktop-c at d6c9074.
-- [x] T-045 Read the first Mac app run 46990581324 (dc969d4, macos-15, Xcode 26.3): 1 passed, 17 failed. Causes: the desk panel floated over the full window's text field and Send button on the 1024x768 runner (screenshot), the full window grew past the top of that screen, and the desk covered Delete All.
-- [x] T-041 Merged origin/claude/epic-brown-wgr4lg (merge commit 3ababe6) into claude/v15-mac-brain; Bridge (2732 passed) and amika-brain (348 passed) suites ran; pushed.
 
 ## Open questions
-- Should the Mac accessibility audits 'Parent/Child mismatch' and 'Contrast failed' skip with a logged reason, as D-46 and D-25 do on the iPhone, or keep failing? (The agent added no skip.)
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 now has her never deny it (built and pushed); the user confirms or changes that.
 
 ## Key context
 - Mac UI tests run on the GitHub macos-15 runner (1024x768 screen, macOS 15.8.2, Xcode 26.3), not the user's Mac. Run with `inputs[ui_tests]=true` by dispatching mac-app.yml on claude/v15-desktop-c.
-- Mac run history on claude/v15-desktop-c: 46990581324 (dc969d4) 1 of 18; 47023810620 (d6c9074) 4; 47030663261 (ad297db) 13; 47035176393 (65bd2a4) 14; 47036877480 (07e697a) 14; 47039783714 (7ddce97) 14.
-- Still failing at 47039783714: 'Parent/Child mismatch' on the Home, full-window dark-mode and desk audits; 'Element has no description' on the desk's hosting view in testAFlaggedReplyShowsTheCrisisCardAndTheMedicalNote (line 203); 'Contrast failed' still printed for the hotkey line and the chat bubbles.
-- Local checks: `.github/scripts/check_all.sh` (grep its log with grep -a). Last full results on 7ddce97: 181 passed (scripts), 348 passed 1 skipped (amika-brain), 2736 passed 19 skipped (Bridge); quick check ALL PASSED on 210ec37.
+- Measured ratios from run 47039783714's 700-px JPEG (`.github/scripts/measure_contrast.py`, same method as AmikaCore ContrastMeter): hotkey line 8.87:1; 'You: Good morning, Amika.' 6.89:1; 'You: care card test' 6.67:1; medical note 4.08:1 (under 4.5, so primary text on the Mac).
+- Mac run history on claude/v15-desktop-c: 46990581324 (dc969d4) 1 of 18; 47023810620 (d6c9074) 4; 47030663261 (ad297db) 13; 47035176393 (65bd2a4) 14; 47036877480 (07e697a) 14; 47039783714 (7ddce97) 14; 47044805705 (2ca3365) queued.
+- Local checks: `.github/scripts/check_all.sh` (grep its log with grep -a). Last full results on 2ca3365: scripts 187 passed; amika-brain 348 passed, 1 skipped; Bridge 2736 passed, 19 skipped; ALL PASSED.
 - Bridge tests: the system python3 has no fastapi (`ModuleNotFoundError: No module named 'fastapi'`); use the venv: `.venv/bin/python -m pytest tests/ -q -p no:cacheprovider` from amika-watch-bridge/. The 80% coverage gate is in .github/workflows/ci.yml:72.
-- Intel runner (GitHub macos-15-intel), not the user's Mac: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, all models on CPU. The user's Mac is a 15-inch 2019 MacBook Pro, Intel 6-core i7, 16 GB, macOS Sequoia 15.4, Xcode 26.3 at most. The user's iPhone 17 Pro Max runs iOS 27.2.1 (24B156).
+- Commands: `python -m amika_brain` (start), `python -m amika_brain --check`, `python -m amika_brain.measure --models gemma3:4b`. Tests: `cd .. && amika-watch-bridge/.venv/bin/python -m pytest amika-brain/tests -q -p no:cacheprovider`.
+- Intel runner (GitHub macos-15-intel), not the user's Mac: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19, all models on CPU. The user's Mac is a 15-inch 2019 MacBook Pro, Intel 6-core i7, 16 GB, macOS Sequoia 15.4, Xcode 26.3 at most. The user's iPhone 17 Pro Max runs iOS 27.2.1 (24B156).
 - Bridge turn limit is 10 s; TALK_TIMEOUT_S=20 is recommended for Intel (not applied).
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
-- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge.
-- Commands: `python -m amika_brain` (start), `python -m amika_brain --check`, `python -m amika_brain.measure --models gemma3:4b`. Tests: `cd .. && amika-watch-bridge/.venv/bin/python -m pytest amika-brain/tests -q -p no:cacheprovider`.
+- Still open, not on the lists: T-001 to T-013; T-024 (private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview); T-034 (read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs before reporting F-voice-02); T-035 (fix ScreensUITests.testWatchScreens: 'Listening...' label on talkStateLabel is not…
 - Bridge tests from amika-watch-bridge/: `python -m pytest tests/ -q -p no:cacheprovider --cov=bridge --cov=main --cov-fail-under=80` (80% gate; 95.64% before the merge). Bandit: `bandit -q -r bridge main.py -b bandit-baseline.json`.
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 
