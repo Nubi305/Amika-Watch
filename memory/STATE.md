@@ -58,6 +58,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-070 Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
 
+- [ ] T-075 [in progress] Commit the exact-history change (amika-brain: amika_brain/ollama.py, amika_brain/brain.py, tests/test_brain_protocol.py, tools/slot_check.py, tools/llama_log.py, tests/test_slot_check.py; testkit/evals: amika_evals/character/harness.py, tests/test_character.py, character/variants/exact-history/; and .github/workflows/intel-mac.yml). check_all.sh printed ALL PASSED (bf4lqlspc, rc=0), but nothing is committed yet. Then push claude/v15-mac-brain (no macOS run in progress, R-010) and dispatch intel-mac.yml so the history check runs.
+- [ ] T-076 When the dispatched run ends, read the history rows (plain words vs exact history, turns after the first round) and report to the lead with run ids. Ship the brain change only if the measurement shows a gain and no loss (lead's rule); tests for every change, check_all before push.
+
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
 - [ ] T-001 Commit and push M1 Bridge; fast-forward main once tests pass
@@ -83,6 +86,19 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `testkit/evals/amika_evals/character/harness.py`, `testkit/evals/tests/test_character.py`, `testkit/evals/character/variants/exact-history/`: exact-history character variant; committed in 8d35235b.
 - `.github/workflows/intel-mac.yml`: history check step on its own Ollama server, timeout-minutes 60; committed in 8d35235b.
 
+- `tests/test_brain_protocol.py` (amika-brain): three exact-history tests added (each prompt begins with the whole last one except when the window drops; Delete All still wipes the sent form); uncommitted.
+- `amika_brain/ollama.py` (amika-brain): adds the `exact_history` flag and a `sent` argument so history can go to the model as each message was sent; uncommitted.
+- `amika_brain/brain.py` (amika-brain): a shared history_window function; the sent form of each message is kept in memory only (SQLite keeps plain text); uncommitted.
+- `tools/slot_check.py` (amika-brain): --history-only mode, 3 rounds of 6 Talks with plain words and with exact history; uncommitted.
+- `tools/llama_log.py` (amika-brain): parses llama-server log lines (tokens read, cache restore, LCP/LRU selection) for the history rows; uncommitted.
+- `tests/test_slot_check.py` (amika-brain): history-only test; the firsts assertion now checks the whole moment text; uncommitted.
+- `testkit/evals/amika_evals/character/harness.py`: variant `mind` options; the variant folder copy skips mind.json; uncommitted.
+- `testkit/evals/character/variants/exact-history/mind.json` and `README.md`: exact history turned on, shipped persona; uncommitted.
+- `testkit/evals/tests/test_character.py`: test that the exact-history variant gives the earlier message as sent; Persona built without folder when shipped; uncommitted.
+- `.github/workflows/intel-mac.yml`: history check step on its own Ollama server; its timeout-minutes 40 raised to 60 (the job stays 120); uncommitted.
+- `memory/STATE.md`: notes commit eb74e682 [skip ci] pushed to claude/v15-mac-brain.
+- `testkit/evals/character/variants/exact-history/README.md`: written (L4705)
+
 ## Done (recent)
 - [x] T-076 Exact-as-sent history measured and left off: Intel run 47074084807 and character run 47074107463 both succeeded; the brain was not changed; the report went to the lead (send_message delivered); branch head f728d868.
 - [x] T-075 Exact-history change committed and pushed as 8d35235b to claude/v15-mac-brain after merging the lead's branch; check_all.sh ALL PASSED before the push (also R-010)
@@ -93,11 +109,16 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [x] Nudge race fixed in keep_warm (070d532b): a Talk's nudge was erased at the top of the loop. Merged as d896acc5; reported to the lead.
 - [x] Dispatched Intel run 47062525164 on 61db26e (L4546) to answer the lead's question about the extra 1 to 2 s after a learn call.
 
+- [x] Merged the lead again as 61db26e and pushed claude/v15-mac-brain; check_all.sh ALL PASSED before the push; intel-mac.yml logs llama-server's read lines after learn.
+- [x] Notes commit fa8f11d pushed with [skip ci].
+
 ## Open questions
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? It is the user's decision; without it the Watch app has no free route found yet on iOS 27.
 - Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it in its log.
 - Is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not yet decided.
+
+- Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 
 ## Key context
 - Branch claude/v15-mac-brain at f728d868 (pushed). Code commit 8d35235b; numbers commit 61787423. Workflow ids: intel-mac.yml 438750638, character.yml 438913287.
@@ -113,6 +134,11 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 
+- Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
+- Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
+- amika-brain tests: `../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider tests` gave 397 passed, 1 skipped after the exact-history change (392 before).
+- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+
 ## Changed by the checks
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
@@ -120,3 +146,17 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4253: "b5abfdee Merge the lead")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4253: "b5abfdee Merge the lead")
 - 2026-12-03: "Check before a push: `.github/scripts/check_all.sh` (quick skips the Bridge pytest and AmikaCore swift test). Last full runs: Bridge 2762 passed, 19 skipped; amika-brain 348 passed, 1 skipped; AmikaCore ALL PASSED (also F-ci-11)" became "Check before a push: `.github/scripts/check_all.sh` (quick skips the Bridge pytest and AmikaCore swift test). Last full runs: Bridge 2796 passed, 19 skipped; amika-brain 348 passed, 1 skipped; AmikaCore ALL PASSED (also F-ci-11)" (self-check, L2219: "2796 passed, 19 skipped, 3 warnings in 249.69s (0:04:09)")
+
+## Tasks (the agent's own list)
+_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
+- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
+- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
+- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
+- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
+- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
+- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
+- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
+- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
+- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
+- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
+- … 7 done earlier
