@@ -111,11 +111,13 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.setAccessibilityIdentifier("amikaMain")
         window.isReleasedWhenClosed = false
         let hosting = NSHostingController(rootView: MacMainView(model: Self.model).amikaTheme())
-        // The window's size is the user's; the content only sets the least. With the default options the window grew
-        // to its content's ideal height, past the top of the screen (first Mac UI run: a sidebar row at y = -1013).
-        hosting.sizingOptions = [.minSize]
+        // The window's size is the user's, never the content's: measured at no width, a long banner made the content's
+        // least height about 2,700 points, and the content was laid out centred around the window (Mac UI runs
+        // 46990581324 to 47030663261: the sidebar at y = -1045 inside a 640-point window). The least size is fixed.
+        hosting.sizingOptions = []
         hosting.view.setAccessibilityLabel("Amika")
         window.contentViewController = hosting
+        window.contentMinSize = NSSize(width: 760, height: 520)
         window.delegate = self
         if Self.model.isUITest, let area = NSScreen.main?.visibleFrame {
             // UI tests: on screen whatever the runner's display, at the top left, nothing remembered between tests.

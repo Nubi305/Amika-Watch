@@ -16,6 +16,9 @@ struct MacMainView: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 240)
+            // The sidebar column as one named container (the audit found it with no description).
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Sections")
         } detail: {
             VStack(spacing: 0) {
                 if let notice = model.notice {
@@ -31,7 +34,8 @@ struct MacMainView: View {
                 case .settings: MacSettingsView(model: model)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Texts are measured at least this wide, so a long banner never asks for a page-tall window.
+            .frame(minWidth: 520, maxWidth: .infinity, maxHeight: .infinity)
             .amikaScreenBackground()
             .navigationTitle(model.section.title)
         }
