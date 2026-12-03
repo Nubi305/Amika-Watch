@@ -14,7 +14,7 @@ Bridge and amika-brain tests need a venv with the dev requirements. After mergin
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool","e2f266b5:L1484 tool","e2f266b5:L1487 tool","e2f266b5:L1494 tool","e2f266b5:L1498 agent","e2f266b5:L1502 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool","e2f266b5:L1484 tool","e2f266b5:L1487 tool","e2f266b5:L1494 tool","e2f266b5:L1498 agent","e2f266b5:L1502 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
 A new fixture makes check() in tests/test_contract.py write the file and fail with `phone_recall_response.json did not exist; written. Run again.` (tests/test_phone_brain.py calls it). Run once with UPDATE_FIXTURES=1 to write the new fixtures, then run plain pytest, which passed (22 passed).
@@ -34,7 +34,7 @@ Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in
 ## F-build-04 Bridge tests import mail_fakes as a top-level module
 amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` reported no such file), and the other Bridge tests use the top-level from mail_fakes import ... (unverified). The autouse fixture added in amika-watch-bridge/tests/conftest.py first imported tests.mail_fakes; it was changed to the top-level import (402e5f0).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1031 agent","e2f266b5:L1037 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3326 tool","984b05f9:L3328 agent"],"by":["claude-code","person"]} -->
 
 ## F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
 `python -m pytest tests -q -p no:cacheprovider -n auto` and python -m pytest ... --lf (unverified) both fail with `python -m pytest: error: unrecognized arguments: -n` / `--lf`. Rerun a single failing test by its path instead. A full Bridge run takes about 251 s (2718 passed, 1 failed, 19 skipped at L1095).

@@ -22,7 +22,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag (finding, merge, 2026-12-03)
 - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side (finding, merge, 2026-12-03)
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
-- F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n (finding, mac, 2026-12-03)
+- F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
 
 ## Every entry
 
@@ -84,8 +84,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/apps.md`: 6 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
-  - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
+  - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
 - `findings/art.md`: 3 findings
@@ -98,8 +98,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-  - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
+  - F-build-04 Bridge tests import mail_fakes as a top-level module
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
@@ -118,8 +118,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-17 Swift 6 on macOS refuses a key path to an XCUIElement property (`.map(\.label)`); Linux swiftc -parse does not catch it
 - `findings/features.md`: 5 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
+  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-features-03 Instruction regex misses 18 of 25 rewrites
 - `findings/install-and-setup.md`: 4 findings
@@ -154,9 +154,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
   - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
 - `findings/voice.md`: 8 findings
+  - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
-  - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
