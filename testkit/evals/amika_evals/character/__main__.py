@@ -139,6 +139,21 @@ def lines(args: argparse.Namespace) -> int:
     return 0
 
 
+def cost(args: argparse.Namespace) -> int:
+    """What her persona costs to read at a cold start, before and after (character/cost.py)."""
+    from amika_brain.ollama import Ollama
+
+    from . import cost as costing
+
+    with tempfile.TemporaryDirectory() as work:
+        result = costing.measure(Ollama(args.ollama_url), [v.strip() for v in args.variants.split(",") if v.strip()], Path(work),
+                                 model=args.model, num_ctx=args.num_ctx, runs=args.runs,
+                                 progress=lambda name, row: print(f"{name}: " + json.dumps(row), flush=True))
+    _write(Path(args.out), result, costing.markdown(result))
+    print(costing.markdown(result))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="amika_evals.character")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -176,6 +191,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out")
     p.add_argument("report")
     p.set_defaults(func=agree)
+    p = sub.add_parser("cost")
+    p.add_argument("--variants", default="baseline,shipped")
+    p.add_argument("--runs", type=int, default=3)
+    p.add_argument("--model", default=harness.HER_MODEL)
+    p.add_argument("--num-ctx", type=int, default=4096)
+    p.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=cost)
     p = sub.add_parser("lines")
     p.add_argument("report")
     p.set_defaults(func=lines)
