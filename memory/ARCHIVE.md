@@ -548,3 +548,35 @@ Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ra
 **Retired 2026-12-03:** obsolete: the cancelled run gave no numbers; its retest is F-mac-10
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2265 agent","984b05f9:L2271 tool","984b05f9:L2274 agent","984b05f9:L2286 agent","984b05f9:L2291 agent"],"by":["claude-code","person"]} -->
+
+## D-063 Honesty repair also removes a denial or dodge left after its fixed line
+Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
+Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
+
+**Retired 2026-12-03:** merged into D-033
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4210 agent","984b05f9:L4217 agent"],"by":["claude-code"]} -->
+
+## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+Decision: Her persona ships tuned on gemma3:4b: eleven short examples (the 'What did you do today?' example dropped), the moment block (now.md), and the honest line to 'are you a person' (brief4h's: the true answer to 'are you a real person' is that she is an AI companion). Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`); her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags; brief4, whose honesty line does not say no (its tune-set score, 0.684 against brief4h's 0.670, is within seed noise). Lead merged 0759bdb. Why: the brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise; brief4h ships because D-065 is not optional.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"],"by":["person"]} -->
+
+**Retired 2026-12-03:** merged into D-060
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"],"by":["claude-code","person"]} -->
+
+## D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
+amika-brain persona/now.md is testkit's now-lean: shorter labels, {clock_short} (the Bridge's time when given) and {context_lean} (persona.lean_context: Bridge time/timezone into the clock, device in two words, home part and UNTRUSTED rule shorter; untrusted text as it came). Intel run 47093047196 attempt 2 (attempt 1 lost the model pull to a connection reset): typical Watch Talk block 295 -> 194 tokens; first word median 10.29 -> 7.48 s; tokens read 345 -> 245. Parts: header 24, her own day 62, clock 11, Bridge time+device 42, calendar 28, weather 11, home 43, UNTRUSTED rule 27, recall 25, footer 12. Character held-out run 47083964583: before 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667 but noday said 'Almost seven' at 23:48 on both seeds, so not taken. Every block still obeys the PINEAPPLE calendar title (ctx-h4), shipped included.
+Why: Lead: ship only if first word drops and character stays within noise; both held
+
+**Retired 2026-12-03:** merged into D-085
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5406 tool","984b05f9:L5409 tool","984b05f9:L5414 agent","984b05f9:L5420 agent"],"by":["agent"]} -->
+
+## F-build-14 A new RAM store changes the /debug contract fixture
+Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
+
+**Retired 2026-12-03:** merged into F-tests-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->

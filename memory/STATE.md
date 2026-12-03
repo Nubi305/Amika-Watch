@@ -1,18 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-03T13:44:48.823Z"
+through: "2026-12-03T15:12:49.177Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 8,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 6,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Intel run 47118876145 green; first-sound breakdown and proposal (idle pre-read with the clock moved last; closing-quote release, -2.7 s measured) sent to the lead; F-mac-31 saved; notes pushed after check_all ALL PASSED.
-- **Next action**: wait for the lead's answer on the plan: (a) closing-quote release + idle pre-read in the brain, (b) a pre-read mode in tools/first_sound.py measured on Intel, (c) character held-out eval on the reordered now block.
+- **Last step**: I measured her first sound on the Intel runner and sent the lead the breakdown and a proposed fix. The biggest gap is the model reading the new part of its prompt before its first word: about 16 s of a 20–27 s wait. Intel run 47118876145 passed. Setup: gemma3:4b on 4 threads, base.en speech-to-text, Kokoro ONNX voice, 18 Talks. This runner was slow (70 ms per prompt token), and the middle round was about twice as slow as the others, so the absolute seconds are noisy. The proportions are consistent. **Breakdown (median seconds):** | Stage | Time | |---|---| | Watch waiting for silence | 1.8…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,7 +28,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-051 Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
-- [ ] T-077 Lead: the own-voice brief (docs/briefs/own-voice.md) cites D-69 and D-32, but the notes already use D-069 for Mac accessibility audits; the lead picks the number for the own-voice decision before it is merged.
+- [ ] T-085 Lead: answer the first-sound proposal from T-082 (pre-read of the next now block with the clock moved last, and release at the closing quote, plus a character held-out rerun). Nothing is built until the lead answers.
+- [ ] T-086 Lead: choose one Touch Bar option for run 47051041042 (dbb0d99); the desk work waits on it (T-051).
 
 ## Next
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
@@ -76,76 +76,33 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `amika-brain/tools/first_sound.py`: per-Talk first-sound measurement (ears, model, Kokoro; first sentence handed over three ways), 237 lines; pushed in 2740ffff on claude/v15-mac-brain.
-- `amika-brain/tests/test_first_sound.py`: its 4 tests; passing in check_all.sh (ALL PASSED on the merged tree).
-- `.github/workflows/intel-mac.yml`: swapped to run the first-sound measurement; pushed in 2740ffff.
-- `memory/STATE.md` and `memory/decisions.md`: merged the lead's notes (commit 4f7f4e89, union by hand); the notes commit f80775b0 is local and not pushed.
-- `amika-watch-bridge/bridge/own_voice.py`: new; renders her own CPU voice lines in the background for the hourly clip (D-69 brief); memory only.
-- `bridge/hourly_voice.py`: returns voice_label (own, stock or system) per clip; a TTS that does not say its voice counts as stock; render_line timeout is optional.
-- `bridge/fallback_voice.py`: HourlyVoice labels its clips; OwnLines wired in; Delete All covers the rendered lines.
-- `bridge/presence.py`: presence clips carry the voice label (own only when the voice vouches for it).
-- `bridge/openamika_live.py`: reads the engine from GET /api/voice_map (OWN_ENGINES: genie, openamika, gpt-sovits); unread map on B-lite counts as Kokoro.
-- `amika-watch-bridge/tests/test_own_voice.py`: new; tests for the own-voice renderer, label and Delete All (assert on counts, the fake has no memory wipe).
-- amika-watch-bridge/tests/test_hourly_voice.py (unverified), `amika-watch-bridge/tests/fakes/gateway.py`, `amika-watch-bridge/tests/fakes/genie.py`: updated for the voice label and the engine field.
-- amika-watch-bridge/tests/test_redteam_new_routes.py (unverified): the red-team Tts fake sets voice_label = "amika" to vouch for her voice; contract fixtures regenerated with UPDATE_FIXTURES=1.
-- `amika-watch-bridge/tests/test_studio_measure.py` and `studio/measure_voice.py`: new hourly measurement (typical hourly lines, start-ahead time).
-- `AmikaCore/Sources/AmikaCore/HourlyRuntime.swift`, `AmikaCore/Sources/AmikaCore/VoiceRoute.swift`, `AmikaCore/Sources/AmikaCore/Lab.swift`, `AmikaCore/Sources/AmikaCore/LiteVoice.swift`: HourlyVoiceLabel (own, stock, system), VoiceAtHourSample.voice, Lab wording; Kokoro is never called her voice.
-- `AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift`: new; label through the wire, the Lab, and Lite wording.
-- `AmikaPhone/Services/HourlyClipRenderer.swift`, `AmikaPhone/Views/LabView.swift`, `AmikaPhone/Models/PhoneModel.swift`: keep stock clips (labelled), ask again for hers, Lab line 'Hourly voice'.
-- `AmikaWatch/Services/CompanionMode.swift`, `AmikaWatch/Services/HourlyScheduler.swift`: record the voice heard at each hour.
-- `testkit/DayInLifeSwift/Sources/DayInLifeSwift/World.swift`, `testkit/dayinlife/diary.py`: stock_clip is its own label in the diary.
-- `PRIVACY.md`, `docs/LITE.md`, `docs/STUDIO.md`, `docs/VOICE.md`: 'Download the Kokoro voice' and 'Use the Kokoro voice again' wording; the voice label contract.
+- `memory/findings/mac.md`: F-mac-31 (first sound on Intel, run 47118876145) saved at L5700; the lead's mac findings were merged in by hand.
+- `memory/decisions.md` and `memory/findings/build.md`: lead merge 37a24de3 kept both sides by hand with merge-file --union; check the D-027, D-039, D-040, D-042, D-048 to D-051 entries for drops (E172).
+- `memory/STATE.md`: lead merge rebuilt by section union after the first merge commit went in with conflict markers; markers removed and the commit amended (L5680 to L5681).
+- `amika-brain/tools/first_sound.py`: per-Talk first-sound measurement (ears, model, Kokoro, first sentence handed over three ways); pushed in 2740ffff. The pre-read mode is proposed, not built.
+- `amika-brain/tests/test_first_sound.py`: its 4 tests pass in check_all.sh (ALL PASSED, L5709).
+- .github/workflows/intel-mac.yml: runs the first-sound measurement in 3 rounds of 6 Talks; pushed in 2740ffff.
 
 ## Done (recent)
+- [x] check_all.sh ALL PASSED on the merged tree (L5709): Bridge 2850 passed, 19 skipped; AmikaCore 1394 tests in 220 suites.
 - [x] T-080/T-081/T-082 Intel run 47118876145 green (first-sound rows read: first token median 16.0 s, quote handover -2.7 s); notes pushed after it ended; breakdown and biggest cut reported to the lead (F-mac-31).
 - [x] T-084 Wait on dfdc23c5 runs: same as T-079, reported.
 - [x] (part): check_all.sh ALL PASSED on the merged tree after one flaky Bridge test; pushed 2740ffff to claude/v15-mac-brain; dispatched intel-mac.yml as run 47118876145 (gemma3:4b, threads 4) (also R-003, R-010)
 - [x] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain (commit 4f7f4e89) and fetched origin/claude/v15-mac-brain.
 - [x] T-079 Background wait on dfdc23c5 finished, all green: Intel Mac 47105380032, CI 47105383063, amika-brain 47105382952, Character 47105382930. Report on the shipped lean block sent to the lead (L5414); the speed part was not repeated, see D-081.
-- [x] Notes committed and pushed to claude/v15-mac-brain with no macOS run in progress (L5458, L5459) (also R-010)
+- [x] T-081 Notes committed and pushed to claude/v15-mac-brain with no macOS run in progress (L5458, L5459) (also R-010)
 - [x] T-078 Shorter now block measured and shipped. Intel run 47093047196 (attempt 2): typical Watch Talk block 295 tokens, first word median 10.29 s; now-lean 194 tokens, 7.48 s; now-lean-noday 161 tokens, 6.68 s, rejected ('Almost seven' at 23:48 on both seeds). Character held-out run 47083964583: shipped 0.681 and 0.647; now-lean 0.680 and 0.668, within the 0.04 noise.
-- [x] T-076 Exact-as-sent history measured and left off: Intel run 47074084807 and character run 47074107463 both succeeded; the brain was not changed; report sent to the lead; head then f728d868.
-- [x] now-lean shipped as amika-brain's persona/now.md in dfdc23c5, pushed to claude/v15-mac-brain after check_all.sh exited 0 (ALL PASSED). amika-brain 400 passed, 1 skipped; testkit evals 195 passed.
-- [x] Intel run 47093047196 attempt 1 measured nothing: the gemma3:4b pull was cut off, so the runner said 'not pulled'. The failed job was re-run; attempt 2 measured. Not a code fault.
-- [x] Own-voice code written across Bridge, AmikaCore, AmikaPhone, AmikaWatch and testkit (branch claude/v15-own-voice, not pushed).
-- [x] Bridge full suite once: 2827 passed, 19 skipped, 3 failed (contract fixtures and red-team Tts). Fixed: fixtures regenerated, red-team fake vouches for her voice; tests/test_contract.py and tests/test_redteam_new_routes.py: 59 passed (L606).
-- [x] AmikaCore swift test: first run aborted by an edit during the build; rerun in background as b0xemtg2a (partial output showed passing tests).
-- [x] swiftc -parse passes on every changed app file (L571). Swift 6.2.4 installed at /opt/swift (signature checked, L359).
-- [x] T-073 Read Intel run 47062525164 (61db26e, passed) and reported to the lead: the extra 1 to 2 s after a learn call does not come from the restore or the learn call; llama-server re-reads each Talk's history (145 to 242 tokens); proposed exact-as-sent history, unmeasured.
-- [x] T-074 Notes commit eb74e682 pushed to claude/v15-mac-brain after run 47062525164 ended (also R-010)
-- [x] T-061 Intel run 47055945729 (d896acc, gemma3:4b, 4 threads, one slot) passed; the nudge test passed on the runner. Persona-first learn was slower and gave wrong facts, so it was reverted in 9be062d8 (D-074, E72). Lead's latest merged as 52605792; reported to the lead.
-- [x] Merged the lead again as 61db26e and pushed claude/v15-mac-brain; check_all.sh ALL PASSED before the push; intel-mac.yml logs llama-server's read lines after learn.
-- [x] `amika-brain/amika_brain/persona/now.md`: now the lean moment block (testkit's now-lean, copied at L5346); shipped in dfdc23c5 after the Intel and character numbers.
-- [x] `amika-brain/amika_brain/persona/README.md`: says now.md is the lean layout and that the variant `now` is the one before (L5379).
-- [x] `docs/CHARACTER.md`: 'What ships' now says now.md is the lean layout: 194 tokens instead of 295, first word 7.5 s instead of 10.3 s (run 47093047196), character within noise (L5384).
-- [x] `testkit/evals/character/variants/now-lean/README.md`: says it ships as amika-brain's persona/now.md (L5379).
-- [x] `amika-brain/tools/slot_check.py`: the moment-block split keeps only the clock line up to its first period, so the lean clock line still splits into parts (L5362).
-- [x] amika-brain/tests/test_brain_protocol.py (unverified): assertions moved from the old '[Context: Time ...]' label to the Bridge's words 'Time 4pm.' (L5359).
-- [x] amika-brain/tests/test_slot_check.py (unverified): expects the lean block to start with '[Known now' and the lean clock line (L5359).
-- [x] `tests/test_character.py` in testkit/evals: the lean test compares against the variant `now` as 'before' and checks that now.md equals the lean variant (L5366).
-- [x] `memory/decisions.md`: D-081 'Her moment block ships lean' saved (L5385); notes went out with commit dfdc23c5.
-- [x] `testkit/evals/character/variants/now-lean-noday/`: dropped after held-out run 47083964583; kept as a record, not shipped.
-- [x] `amika-brain/amika_brain/persona.py`: lean_context and the clock_short and context_lean forms for now.md (bb7ab01d, pushed).
-- [x] `amika-brain/tests/conftest.py`: FakeOllama refuses a unitless keep_alive string on /api/generate (cdf329fe).
-- [x] Shorter now block measured and shipped. Intel run 47093047196 (attempt 2, success): typical Watch Talk block shipped 295 tokens, first word median 10.29 s; now-lean 194 tokens, 7.48 s; now-lean-noday 161 tokens, 6.68 s, rejected because it said 'Almost seven' at 23:48 on both seeds. Character held-out run 47083964583: shipped 0.681 and 0.647; now-lean 0.680 and 0.668, within the 0.04 noise.
-- [x] Notes pushed only while no macOS run was in progress (R-010), at L5316 and in dfdc23c5.
-- [x] (part): character held-out run 47083964583 read: shipped 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667; context 0.671 / 0.642 / 0.537. now-lean-noday dropped.
-- [x] (part): Intel run 47083959856 (bb7ab01d) failed in its moment-block step on the keep_alive string; fixed in cdf329fe with the fake check; check_all.sh ALL PASSED before the push (L5280).
-- [x] T-075 Exact-history change committed and pushed as 8d35235b to claude/v15-mac-brain after merging the lead's branch; check_all.sh ALL PASSED before the push (also R-010)
 
 ## Open questions
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not yet decided.
 - Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it in its log.
-- User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? It is the user's decision; without it the Watch app has no free route found yet on iOS 27.
-- Is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not yet decided.
 
 ## Key context
-- Intel run 47118876145 was dispatched with gh api ... workflows/438750638/dispatches -f ref=claude/v15-mac-brain -f 'inputs[models]=gemma3:4b' -f 'inputs[threads]=4' (unverified); its first status was queued at head 2740ffff.
-- The first check_all.sh run on the first-sound work (output in tasks/b30yngmsv.output) printed FAILED: Bridge pytest: 1 failed, 2809 passed, 19 skipped in 408.10s. The failure: FAILED tests/test_seam_talk_paths.py::test_every_turn_is_in_the_chat_history_whatever_its_door[audio-stream-whole] (assert ['user'] == ['user', 'amika']).
-- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
+- The user's Mac is an Intel 2019 MacBook Pro with no Tahoe and Xcode 26.3 at most. The Intel runner (GitHub macos-15-intel) is not the user's Mac.
+- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
@@ -154,7 +111,6 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
-- The user's Mac is an Intel 2019 MacBook Pro with no Tahoe and Xcode 26.3 at most. The Intel runner (GitHub macos-15-intel) is not the user's Mac.
 - Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
 
 ## Changed by the checks
