@@ -185,7 +185,7 @@ def test_install_agent_writes_a_private_plist_every_6_days_and_loads_it(mac):
     data = plistlib.loads(path.read_bytes())
     assert data["Label"] == "com.amika.resideload"
     assert data["StartInterval"] == 6 * 24 * 3600 and data["RunAtLoad"] is False
-    assert data["ProgramArguments"] == ["/bin/sh", str(mac["root"] / "resideload.sh")]
+    assert data["ProgramArguments"] == ["/bin/sh", str(mac["root"] / "resideload.sh"), "--auto-way"]
     env = data["EnvironmentVariables"]
     assert env["AMIKA_TEAM_ID"] == TEAM and env["AMIKA_BUNDLE_PREFIX"] == "com.example" and env["AMIKA_DEVICE_ID"] == UDID
     assert data["StandardOutPath"].endswith("Library/Logs/AmikaResideload/resideload.log")
@@ -418,3 +418,55 @@ def test_way_1b_failure_is_named_with_the_next_step(mac):
     result = run(mac, "--way-1b")
     assert result.returncode == 1
     assert "Way 1b stopped at: pymobiledevice3 apps install" in result.stderr and "way 3" in result.stderr
+
+
+# ------------------------------------------------------------------ the every-6-days agent picks its way (--auto-way)
+def test_auto_way_takes_way_1_when_the_verdict_says_it_should_work_and_logs_it(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=0)
+    result = run(mac, "--auto-way")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Way      1 (chosen: way 1 should work)" in result.stdout
+    assert any(c.startswith(f"xcrun devicectl device install app --device {UDID}") for c in calls(mac))
+    assert not (mac["root"] / "build/Amika.ipa").exists()
+
+
+def test_auto_way_takes_way_1b_when_this_xcode_has_no_developer_services(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED, preferred_text=NO_DDI_TEXT)
+    with_profile_devices(mac, [UDID, WATCH])
+    fake(mac["bin"], "pymobiledevice3", f'echo "pymobiledevice3 $*" >> "{mac["log"]}"')
+    result = run(mac, "--auto-way")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Way      1b (chosen: this Xcode has no developer services for this iOS)" in result.stdout
+    log = calls(mac)
+    assert any(c.startswith(f"pymobiledevice3 apps install --udid {UDID}") for c in log)
+    assert not any(c.startswith("xcrun devicectl device install") for c in log)
+    assert "-destination generic/platform=iOS" in next(c for c in log if c.startswith("xcodebuild build"))
+
+
+def test_auto_way_tries_way_1_when_the_verdict_was_not_read(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=3, text="something else went wrong")
+    result = run(mac, "--auto-way")
+    assert "Way      1 (chosen: the verdict was not read, so way 1 is tried)" in result.stdout
+    assert any(c.startswith("xcrun devicectl device install app") for c in calls(mac))
+
+
+def test_auto_way_1b_without_an_installer_is_a_problem_in_the_log_not_a_silent_success(mac):
+    devices_with_versions(mac)
+    ddi(mac, status=1, text=NOT_MOUNTED)
+    with_profile_devices(mac, [UDID, WATCH])
+    result = run(mac, "--auto-way")
+    assert result.returncode == 1
+    assert "Amika.ipa is ready" in result.stdout and "has no installer to put it on the iPhone" in result.stderr
+
+
+def test_the_way_is_said_on_every_run(mac):
+    assert "Way      1 (the default)" in run(mac, "--dry-run").stdout
+    assert "Way      1b (asked for)" in run(mac, "--way-1b", "--dry-run").stdout
+
+
+def test_help_prints_the_whole_header_and_no_code(mac):
+    out = run(mac, "--help").stdout
+    assert "--auto-way" in out and "Settings and the Bridge key survive" in out and "set -eu" not in out

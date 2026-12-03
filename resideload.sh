@@ -8,6 +8,8 @@
 #   ./resideload.sh --way-1b       when Xcode has no developer services for the iPhone's iOS: build and sign here,
 #                                  make Amika.ipa, install it with pymobiledevice3 or ideviceinstaller (no developer
 #                                  disk image needed), else say how with Apple Configurator. docs/INSTALL.md, way 1b.
+#   ./resideload.sh --auto-way     way 1 or 1b by the --check verdict (1b only when this Xcode has no developer
+#                                  services for the iPhone's iOS); the every-6-days agent runs it this way.
 #   AMIKA_TEAM_ID=... AMIKA_BUNDLE_PREFIX=... ./resideload.sh --install-agent
 #                                  run it by itself every 6 days (a launchd agent; your values go in its plist in
 #                                  ~/Library/LaunchAgents, never in git). ./resideload.sh --remove-agent stops that.
@@ -24,15 +26,16 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
-DRY=0 AGENT="" CHECK=0 WAY=1
+DRY=0 AGENT="" CHECK=0 WAY=1 WAY_WHY="the default"
 for arg in "$@"; do
     case "$arg" in
         --dry-run|-n) DRY=1 ;;
         --check) CHECK=1 ;;
-        --way-1b) WAY=1b ;;
+        --way-1b) WAY=1b WAY_WHY="asked for" ;;
+        --auto-way) WAY=auto ;;
         --install-agent) AGENT=install ;;
         --remove-agent) AGENT=remove ;;
-        -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (see ./resideload.sh --help)" >&2; exit 1 ;;
     esac
 done
@@ -112,7 +115,7 @@ if [ "$AGENT" = install ]; then
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$AGENT_LABEL</string>
-  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(xml "$ROOT/resideload.sh")</string></array>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$(xml "$ROOT/resideload.sh")</string><string>--auto-way</string></array>
   <key>EnvironmentVariables</key><dict>
     <key>AMIKA_TEAM_ID</key><string>$(xml "$TEAM")</string>
     <key>AMIKA_BUNDLE_PREFIX</key><string>$(xml "$PREFIX")</string>
@@ -131,6 +134,7 @@ EOF
     launchctl load -w "$AGENT_PLIST" || { problem "launchctl could not load $AGENT_PLIST"; exit 1; }
     say "ok       resideload.sh now runs by itself every 6 days while you are logged in on this Mac"
     say "         (the iPhone must be reachable then: same Wi-Fi, \"Connect via network\" on in Xcode, unlocked)."
+    say "         Each run picks way 1 or way 1b by the --check verdict and its log says which (a line \"Way      ...\")."
     say "         Its log: $AGENT_LOG. Check the expiry date there after the first run. Stop: ./resideload.sh --remove-agent"
     exit 0
 fi
@@ -216,6 +220,14 @@ if [ "$CHECK" = 1 ]; then
     [ "$PROBLEMS" -eq 0 ] || exit 1
     exit 0
 fi
+if [ "$WAY" = auto ]; then
+    case "$VERDICT" in
+        no-services) WAY=1b WAY_WHY="chosen: this Xcode has no developer services for this iOS" ;;
+        works) WAY=1 WAY_WHY="chosen: way 1 should work" ;;
+        *) WAY=1 WAY_WHY="chosen: the verdict was not read, so way 1 is tried" ;;
+    esac
+fi
+say "Way      $WAY ($WAY_WHY)"
 
 if [ "$PROBLEMS" -gt 0 ]; then
     if [ "$DRY" = 1 ]; then
@@ -303,6 +315,7 @@ sys.exit(0 if sys.argv[1] in plistlib.loads(sys.stdin.buffer.read()).get("Provis
         say "No installer on this Mac. Either:  python3 -m pip install --user pymobiledevice3  then ./resideload.sh --way-1b again,"
         say "or Apple Configurator (free, Mac App Store): select the iPhone > Add > Apps > Choose from my Mac > that file."
         say "Then the Watch app: on the iPhone, the Watch app > Available Apps > Amika > Install."
+        [ "$WAY_WHY" = "asked for" ] || { problem "Way 1b made Amika.ipa but has no installer to put it on the iPhone (see above)."; exit 1; }
         exit 0
     fi
 fi
