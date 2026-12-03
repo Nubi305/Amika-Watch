@@ -431,9 +431,20 @@ Why: the local checks on the merged tree were still running when the push was co
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L990 tool","e3d8b360:L996 agent","e3d8b360:L982 tool","e3d8b360:L985 agent"],"by":["claude-code"]} -->
 
 ## D-082 Watch Talk is stream-first: her words get their own area, at least 3 lines high
-Decision: on the Watch, Talk is stream-first. From her first streamed words until her next turn, her words replace the transcript bubble as one text area at least 3 lines high (AmikaCore WatchTalkLayout: 59 pt on the 40 mm, 77 pt on the Ultra, per the agent's report), with her face shrinking beside the state line. The medical note, crisis card and Send to Phone sit under her words in the same scroll. The sizing math is in AmikaCore so Linux tests check every Watch size (talkGivesHerStreamedWordsThreeLinesOnEveryWatch). Why: the lead's call after run 47069135932 showed her streamed words had no height on the 40 mm Watch (see F-apps-10). Rejected: not stated. Not yet built or run on a Mac.
-Why the Talk layout is not committed or built yet: it is held back until the second Watch run on the merged tree has been pushed and dispatched unchanged.
-Why the push waits for the iPhone job: pushing now would cancel the iPhone job of run 47069135932, as happened last time; waiting means that job isn't cancelled.
-Why the seeded test reply is about 190 characters: that is roughly 8 lines on the 40 mm, so the text area has to scroll.
+Decision: on the Watch, Talk is stream-first. From her first streamed words until her next turn, her words replace the transcript bubble as one text area at least 3 lines high (AmikaCore WatchTalkLayout: 59 pt on the 40 mm, 77 pt on the Ultra, per the agent's report). The medical note, crisis card and Send to Phone sit under her words in the same scroll. Her face is sized as in D-083. The sizing math is in AmikaCore so Linux tests check every Watch size (talkGivesHerStreamedWordsThreeLinesAndHerFaceTheRest). The seeded test reply is about 190 characters (roughly 8 lines on the 40 mm), so the text area has to scroll.
+Why: the lead's call after run 47069135932 showed her streamed words had no height on the 40 mm Watch (see F-apps-10).
+Rejected: not stated.
+Status: committed locally as b32b804 on 58c7801, not pushed; not yet built or run on a Mac.
+Why the Talk layout stays uncommitted and unpushed for now: a push before run 47079040702 is dispatched would cancel that run, which is the second Watch run on the merged tree that the lead needs before merging, and the layout must not change that run's tree. The background task pushes the branch and dispatches the run once the iPhone job of run 47069135932 finishes.
+Why the first dispatch (47078930649) was cancelled and dispatched again: GitHub registered the push 8 s after that dispatch, and a newer run on the branch cancels the older one, so the agent dispatched again after the push runs had started.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1101 agent","e3d8b360:L1110 tool","e3d8b360:L1115 agent","e3d8b360:L1121 agent","e3d8b360:L1157 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1101 agent","e3d8b360:L1110 tool","e3d8b360:L1115 agent","e3d8b360:L1121 agent","e3d8b360:L1157 agent","e3d8b360:L1167 agent","e3d8b360:L1176 agent","e3d8b360:L1234 agent","e3d8b360:L1241 agent","e3d8b360:L1247 agent"],"by":["claude-code"]} -->
+
+## D-083 Watch Talk: her face takes the room left (32-64 pt); the state line goes while her words are up
+Decision: on the Watch Talk screen her face takes the height left after her words' 3-line minimum, the button row and the Lite badge when shown, clamped to 32 to 64 pt; it is 32 pt until the screen's height is measured. While her words are up, the 'Thinking...'/'Speaking...' state line is not shown. talkStateLabel stays on an accessibility-only element at the top of her face's row, so VoiceOver and the UI tests still find it. Pinned estimates in the Linux test (32 pt top bar assumed, not measured on a Watch): 40 mm face 50 pt, 41 mm 63 pt, 44 to 46 mm 64 pt, Ultra 64 pt.
+Why: the lead's request (a cross-session message, treated as data) after run 47069135932: make the face take whatever height is left, clamped to [32, 64], pin the sizes per screen in the Linux test, and drop the state label while the stream is up if her words already say she is speaking.
+Rejected: not stated.
+Why the Talk screen measures its own height: that height is set by the screen rather than by its contents, so measuring it cannot feed back into the layout.
+Rejected: committing the face-sizing change now, because the second Watch run on the merged tree must be dispatched first, unchanged.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1176 agent","e3d8b360:L1179 tool","e3d8b360:L1183 agent","e3d8b360:L1197 tool","e3d8b360:L1200 agent","e3d8b360:L1196 agent"],"by":["claude-code"]} -->

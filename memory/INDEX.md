@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 71 decisions
+- `decisions.md`: 72 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -108,6 +108,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-080 Streaming test goes back to the c6fcbe2 form; the whole-tree query is not the cause
   - D-081 Watch branch push waits for run 47069135932 and one more Watch dispatch
   - D-082 Watch Talk is stream-first: her words get their own area, at least 3 lines high
+  - D-083 Watch Talk: her face takes the room left (32-64 pt); the state line goes while her words are up
 - `findings/apps.md`: 13 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

@@ -48,11 +48,9 @@ The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.y
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
 ## F-ci-13 A push to a branch cancels the run already going on it
-Pushing claude/v15-watch-ui-green at 6d4d166 while run 47045202376 was still running cancelled that run's last job, `apple` (iPhone), with conclusion `cancelled`. Its apple-watch job had already finished. The push run 47060999515 skipped apple-watch, so ci.yml was dispatched by hand (run 47061241966) to run the Watch UI job. Check that a run is finished before pushing (the watch-ui-green brief says the same).
+A push to a branch cancels the run already going on it. Pushing claude/v15-watch-ui-green at 6d4d166 while run 47045202376 was still running cancelled that run's last job, `apple` (iPhone), with conclusion `cancelled`. Its apple-watch job had already finished. The push run 47060999515 skipped apple-watch, so ci.yml was dispatched by hand (run 47061241966) to run the Watch UI job. On 2026-12-03 a dispatch (run 47078930649 on 58c7801, created 09:43:56Z) was cancelled by the push runs of 58c7801 (from 09:44:03Z), and every job ended `cancelled`. Re-dispatching after those push runs had started gave run 47079040702, which kept running. Check that a run is finished before pushing (the watch-ui-green brief says the same), and dispatch only once the branch's push runs have started.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L852 tool","e3d8b360:L854 tool","e3d8b360:L856 agent","e3d8b360:L857 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L852 tool","e3d8b360:L854 tool","e3d8b360:L856 agent","e3d8b360:L857 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L852 tool","e3d8b360:L854 tool","e3d8b360:L856 agent","e3d8b360:L857 agent","e3d8b360:L1213 tool","e3d8b360:L1221 tool","e3d8b360:L1226 agent","e3d8b360:L1228 tool"],"by":["person","claude-code"]} -->
 
 ## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
 In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.
