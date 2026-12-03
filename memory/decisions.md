@@ -452,8 +452,9 @@ Why: the agent's reasoning, not the user's: the Intel Look numbers from run 4711
 Rejected: not stated.
 Why: the Bridge setting doesn't depend on which model wins, so it was built while the eyes run (47132470036) was still going. The eyes table didn't exist yet, and the setting sends Intel Looks through the small eyes model first.
 Unsure (self-check): The claim states as settled fact that the setting sends Intel Looks through a small eyes model, but the transcript shows the eyes model is not chosen yet, the setting is opt-in (default her), and setup-mac.sh has not been set to use it. The transcript: "and the setting sends Intel Looks through the small eyes model first." (L1015, L938).
+Unsure (self-check): The note says the LOOK_EYES setting sends Intel Looks through a small eyes model, but L1191 shows the model is still to be chosen once the eyes run finishes, and the note itself says the model choice waits on the eyes table (D-085). The transcript: "set the fastest model that reads t…
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L938 agent","5104b33b:L943 agent","5104b33b:L946 agent","5104b33b:L949 tool","5104b33b:L952 agent","5104b33b:L953 tool","5104b33b:L1015 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L938 agent","5104b33b:L943 agent","5104b33b:L946 agent","5104b33b:L949 tool","5104b33b:L952 agent","5104b33b:L953 tool","5104b33b:L1015 agent","5104b33b:L1191 agent"],"by":["claude-code"]} -->
 
 ## D-088 Her first sound on a Look: 'Let me see.' for Looks only
 Decision: 'Let me see.' (presence clip `see`) is her first sound on a Look once the iPhone has the photo, under the usual presence rules. 'Hmm.' plays until the Bridge has made the clip. Its label is stock until her own voice makes it. It is never offered on a Talk turn, spoken or typed (AmikaCore Presence.candidates).
@@ -466,6 +467,13 @@ Rejected: 'Hmm.' or 'Okay.' as the only first sound on a Look (the earlier choic
 Decision: the amika-brain step of `.github/workflows/intel-look.yml` installs the Intel voice pins and the Bridge's Pillow only. The Bridge's httpx is dropped, and the step checks `import httpx, PIL`.
 Why: the eyes run's install failed with `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.`
 Rejected: keeping the Bridge's httpx==0.28.1 pin beside the Intel voice pin httpx==0.29.0.
-Result: not yet measured; the fixed run is pending the push.
+Result: pushed in d5bf8f6 (commit b049042); Intel eyes run 47139750928 is queued; not yet measured.
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1037 tool","5104b33b:L1040 tool","5104b33b:L1044 agent","5104b33b:L1056 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L1037 tool","5104b33b:L1040 tool","5104b33b:L1044 agent","5104b33b:L1056 agent","5104b33b:L1169 tool","5104b33b:L1171 tool"],"by":["claude-code"]} -->
+
+## D-090 During the macOS runner jam: [skip ci] on intermediate pushes; the eyes run is kept
+Decision: while the lead says the macOS runners are jammed, intermediate pushes carry [skip ci], ci.yml is dispatched only for a deciding run, and the Intel runner is used only for a measurement needed now. The Intel eyes run 47139750928 is kept. The CI run that push d5bf8f6 started (47139751116) was cancelled before any macOS job began.
+Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running" and "Your eyes run is one you need now, so keep it."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1163 tool","5104b33b:L1177 agent","5104b33b:L1180 agent","5104b33b:L1199 tool"],"by":["claude-code"]} -->
