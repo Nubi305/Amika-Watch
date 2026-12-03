@@ -113,6 +113,7 @@ final class AliveDirectorBox {
         var frame = director.frame(at: date.timeIntervalSinceReferenceDate, state: state, speech: speech, conditions: conditions)
         #if DEBUG
         if AliveDebug.blinkTest { frame = AliveDebug.blinkOnly(frame, at: date) }
+        if AliveDebug.headTest { frame = AliveDebug.headOnly(frame, at: date) }
         #endif
         onFrame?(date.timeIntervalSinceReferenceDate)
         return frame
@@ -164,7 +165,7 @@ struct AliveFace: View {
     /// The drawing's PetFrame, with the alive numbers in place of the fixed timings; extras (gear, dots, z) keep
     /// PetFrame's own motion.
     static func petFrame(_ alive: AliveFrame, state: PetState, date: Date) -> PetFrame {
-        var frame = PetFrame.at(date.timeIntervalSinceReferenceDate, state: state, reduceMotion: alive.still || AliveDebug.blinkTest)
+        var frame = PetFrame.at(date.timeIntervalSinceReferenceDate, state: state, reduceMotion: alive.still || AliveDebug.testing)
         frame.scale = alive.scale
         frame.bounce = alive.bobY
         frame.blinking = alive.eyeOpenness <= 0.05 && !AliveDirector.eyesClosedFor(state)
@@ -232,14 +233,28 @@ enum AliveArt {
 
 /// UI tests: `-AmikaAliveBlinkTest` keeps everything still except the eyes, which close for 0.6 s every 1.2 s, so
 /// screenshots taken over time differ only in the eye region (the CI judge for blinking on the drawn fallback).
+/// `-AmikaAliveHeadTest` keeps everything still except the head, turned 6 degrees about the neck for 0.6 s of every
+/// 1.2 s (the CI judge for her head moving on her shoulders).
 enum AliveDebug {
     #if DEBUG
     static let blinkTest = ProcessInfo.processInfo.arguments.contains("-AmikaAliveBlinkTest")
+    static let headTest = ProcessInfo.processInfo.arguments.contains("-AmikaAliveHeadTest")
     #else
     static let blinkTest = false
+    static let headTest = false
     #endif
 
-    static func interval(_ interval: TimeInterval?) -> TimeInterval? { blinkTest ? 0.1 : interval }
+    /// Everything but the part under test is still.
+    static var testing: Bool { blinkTest || headTest }
+
+    static func interval(_ interval: TimeInterval?) -> TimeInterval? { testing ? 0.1 : interval }
+
+    static func headOnly(_ frame: AliveFrame, at date: Date) -> AliveFrame {
+        var f = AliveDirector.still(frame.state)
+        f.still = false
+        f.headRoll = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) < 0.6 ? 6 : 0
+        return f
+    }
 
     static func blinkOnly(_ frame: AliveFrame, at date: Date) -> AliveFrame {
         var f = AliveDirector.still(frame.state)
