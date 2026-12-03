@@ -25,27 +25,33 @@ struct WristHourlyTests {
         noQuiet.quietHours.enabled = false
         // 09:10: the Watch ran (app open), booked its 12 hours and reported; then no background time (not on the face).
         let reportAt = at(2026, 12, 1, 9, 10)
-        let booked = HourlyRuntime.watchNotifications(watchPlan(at: reportAt, settings: noQuiet), charging: false)
+        let booked = HourlyRuntime.watchNotifications(watchPlan(at: reportAt, settings: noQuiet), charging: false, now: reportAt)
         let report = WatchStateReport(id: "w", timestamp: reportAt.timeIntervalSince1970, charging: false, batteryLevel: 0.8,
                                       bookedThrough: HourlyRuntime.bookedThrough(booked))
-        #expect(report.bookedThrough == at(2026, 12, 1, 21).timeIntervalSince1970)
-        // 12:10, the report 3 h old: before, the iPhone booked every hour (stale = the speaker) and both rang.
+        #expect(booked.map(\.fireDate) == [at(2026, 12, 1, 10), at(2026, 12, 1, 11)])  // its next 2 h only
+        #expect(report.bookedThrough == at(2026, 12, 1, 11).timeIntervalSince1970)
+        // 10:05, the report under 1 h old: the Watch has 11:00, the iPhone every hour after; each hour rings once.
+        let soon = at(2026, 12, 1, 10, 5)
+        let phoneSoon = phone(now: soon, report: report, settings: noQuiet)
+        let watchSoon = Set(booked.map(\.fireDate).filter { $0 > soon })
+        #expect(watchSoon.isDisjoint(with: Set(phoneSoon.map(\.fireDate))), "exactly one device per hour")
+        #expect(watchSoon.union(phoneSoon.map(\.fireDate)) == Set(HourlySchedule.hoursAhead(after: soon, count: 12, calendar: cal)))
+        #expect(phoneSoon.first?.fireDate == at(2026, 12, 1, 12))
+        // 12:10, the report 3 h old even with booked_through 12 h ahead (an older Watch build, or a clock jump): the
+        // report holds the iPhone off 2 h at most, so it books from the next hour on, never 12 silent hours.
+        var far = report
+        far.bookedThrough = at(2026, 12, 1, 21).timeIntervalSince1970
         let now = at(2026, 12, 1, 12, 10)
-        let phoneNotes = phone(now: now, report: report, settings: noQuiet)
-        let watchHours = Set(booked.map(\.fireDate).filter { $0 > now })
-        let phoneHours = Set(phoneNotes.map(\.fireDate))
-        #expect(watchHours.isDisjoint(with: phoneHours), "exactly one device per hour")
-        // ...and between them every hour of the next 12 rings once.
-        let wanted = Set(HourlySchedule.hoursAhead(after: now, count: 12, calendar: cal))
-        #expect(watchHours.union(phoneHours) == wanted)
-        #expect(phoneNotes.first?.fireDate == at(2026, 12, 1, 22))
+        let phoneNotes = phone(now: now, report: far, settings: noQuiet)
+        #expect(phoneNotes.first?.fireDate == at(2026, 12, 1, 13))
+        #expect(Set(phoneNotes.map(\.fireDate)) == Set(HourlySchedule.hoursAhead(after: now, count: 12, calendar: cal)))
         // The report survives the WatchConnectivity dictionary.
         #expect(WatchStateReport(dictionary: report.dictionary())?.bookedThrough == report.bookedThrough)
     }
 
     @Test func onTheChargerTheWatchWithdrawsAndTheIPhoneHasEveryHour() {
         let now = at(2026, 12, 1, 15, 45)
-        let booked = HourlyRuntime.watchNotifications(watchPlan(at: now), charging: true)
+        let booked = HourlyRuntime.watchNotifications(watchPlan(at: now), charging: true, now: now)
         #expect(booked.isEmpty && HourlyRuntime.bookedThrough(booked) == nil)
         let report = WatchStateReport(id: "w", timestamp: now.timeIntervalSince1970 - 3 * 3600, charging: true, batteryLevel: 0.5)
         #expect(phone(now: now, report: report).map(\.fireDate) == watchPlan(at: now).map(\.fireDate))

@@ -44,3 +44,15 @@ def test_turned_off_or_moved_the_devices_follow_and_the_bridge_rings_nothing(tmp
     assert tick(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)) == [SUMMARY_ID]
     sent = alerts(client)
     assert [(a["title"], a["kind"]) for a in sent] == [("Daily summary", "passive")]  # one ring: the devices' own
+
+
+def test_the_etag_follows_the_evening_too(tmp_path):
+    client, _ctx, _clock, _ = make(tmp_path)
+    first = client.get("/hourly-digest", params={"device": "phone"}, headers=AUTH)
+    etag = first.headers["ETag"]
+    assert client.get("/hourly-digest", params={"device": "phone"}, headers={**AUTH, "If-None-Match": etag}).status_code == 304
+    # The summary turned off: the same mail, but the devices must hear it to remove what they booked.
+    client.patch(f"/scheduled-tasks/{SUMMARY_ID}", json={"enabled": False}, headers=AUTH)
+    off = client.get("/hourly-digest", params={"device": "phone"}, headers={**AUTH, "If-None-Match": etag})
+    assert off.status_code == 200 and off.json()["evening"] is None and off.headers["ETag"] != etag
+    assert off.headers["ETag"] == f'"{off.json()["digest_id"]}"'

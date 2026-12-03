@@ -234,8 +234,11 @@ Non-blocking:
 - **One device per hour.** The Watch's `watch_state` carries `booked_through`, the last hour it has its own hourly
   for; the iPhone books only hours after it (`HourlyRuntime.phoneHoursStart`), so a report hours old (no Amika on the
   face = no background time) no longer gives both. On its charger the Watch withdraws its own hours and the iPhone
-  has every one. An older Watch app (no `booked_through`) keeps the 2-hour rule. Cost: a Watch that dies with hours
-  booked leaves those hours silent (at most its 12).
+  has every one. An older Watch app (no `booked_through`) keeps the 2-hour rule. Lead review: the Watch books at
+  most 2 h ahead, and a report holds the iPhone off at most 2 h whatever its `booked_through`, so a dead Watch
+  costs at most about 2 h of silence and a live one that gets no background time is never doubled. The price: past
+  those 2 h such a Watch's hours come from the iPhone (mirrored to the wrist while the iPhone is locked), not her
+  voice on the Watch, until it next runs; Amika on the face (part 2) gives it the runs.
 - **An hour with nothing new** (no new NEEDS REPLY since the previous top of the hour, `HourlyDigestInfo.newsAt`)
   is a light tap: the time as text, no chime (`HourlyRuntime.sound` = silent; her own clip on the iPhone still
   plays), or no notification at all (Settings > Hourly > "Hour with nothing new": Skip the hour).
@@ -271,5 +274,5 @@ the booked one is removed; in quiet hours nothing is booked. The Bridge still ru
 the app as a passive alert, so 21:00 rings once.
 
 Checked: Bridge pytest (`tests/test_wrist_evening.py`), AmikaCore tests (`WristEveningTests`). Not measured: the
-notification on a real Watch. Known gap: the digest ETag is the digest id, so turning the summary off reaches the
-devices with the next changed digest (or a pull to refresh).
+notification on a real Watch. The digest ETag carries the evening too, so turning the summary off or moving it
+reaches the devices at their next fetch.

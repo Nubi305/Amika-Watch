@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import importlib
 import binascii
 import logging
@@ -209,6 +210,9 @@ def create_app(
         if (evening := ctx.state.get("evening_summary")) is not None:  # wrist part 5: the 21:00 summary to book ahead
             digest = digest.model_copy(update={"evening": evening(digest.needs_reply_count)})
         etag = f'"{digest.digest_id}"'
+        if digest.evening is not None:  # the summary moved, turned on or off, or tomorrow's: the devices hear it
+            mark = hashlib.sha256(digest.evening.model_dump_json().encode()).hexdigest()[:12]
+            etag = f'"{digest.digest_id}-{mark}"'
         log_event(logger, "digest", event="digest", digest_id=digest.digest_id, items=len(digest.items))
         if not force_refresh and request.headers.get("If-None-Match") == etag:
             return Response(status_code=304, headers={"ETag": etag})

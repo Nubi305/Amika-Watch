@@ -94,7 +94,7 @@ final class HourlyScheduler: NSObject {
                                                            digest: inputs.digest)
         // Wrist part 1: on the charger (= off the wrist) the iPhone has every hour; the Watch withdraws its own, so
         // exactly one device rings. Its report says which hours it kept (bookedThrough).
-        let notes = HourlyRuntime.watchNotifications(planned, charging: Self.charging)
+        let notes = HourlyRuntime.watchNotifications(planned, charging: Self.charging, now: now)
         lastPlan = notes
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(

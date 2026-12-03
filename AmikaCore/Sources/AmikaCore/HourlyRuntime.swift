@@ -188,7 +188,12 @@ public enum HourlyRuntime {
                                        lastReport: WatchStateReport?) -> Date {
         guard watchPaired, watchAppInstalled else { return .distantPast }
         if let report = lastReport, report.charging { return .distantPast }
-        if let booked = lastReport?.bookedThrough { return Date(timeIntervalSince1970: booked + 1) }
+        if let report = lastReport, let booked = report.bookedThrough {
+            // The Watch's booked hours hold the iPhone off only while its report is at most 2 h old (lead review): a
+            // dead Watch costs at most about 2 h of silence, a live one reports again before then.
+            let held = Date(timeIntervalSince1970: report.timestamp).addingTimeInterval(watchReportStaleAfter)
+            return min(Date(timeIntervalSince1970: booked + 1), held)
+        }
         if speaker(watchPaired: watchPaired, watchAppInstalled: watchAppInstalled, lastReport: lastReport, now: now) == .phone {
             return .distantPast
         }
@@ -196,9 +201,12 @@ public enum HourlyRuntime {
         return reportedAt.addingTimeInterval(watchReportStaleAfter)
     }
 
-    /// The Watch's own hourly: the plan, or none while it is on its charger (the iPhone has those hours then).
-    public static func watchNotifications(_ planned: [HourlyNotification], charging: Bool) -> [HourlyNotification] {
-        charging ? [] : planned
+    /// The Watch's own hourly: the plan, or none while it is on its charger (the iPhone has those hours then). It books
+    /// at most 2 h ahead (`watchReportStaleAfter`, lead review), the same window its report holds the iPhone off: past
+    /// it the iPhone has the hours, so a dead Watch costs at most about 2 h and a live one that gets no background
+    /// time (not on the face) is never doubled; it books its next 2 h at its next run and reports them.
+    public static func watchNotifications(_ planned: [HourlyNotification], charging: Bool, now: Date) -> [HourlyNotification] {
+        charging ? [] : planned.filter { $0.fireDate <= now.addingTimeInterval(watchReportStaleAfter) }
     }
 
     /// What the Watch reports as booked: its last hour, nil when none.
