@@ -32,7 +32,7 @@ import shutil  # noqa: E402
 
 import pytest  # noqa: E402
 
-PLIST_DIRS = ["AmikaPhone", "AmikaWatch", "AmikaComplication", "AmikaWidgets"]
+PLIST_DIRS = ["AmikaPhone", "AmikaWatch", "AmikaComplication", "AmikaWidgets", "AmikaMac"]
 
 
 @pytest.fixture

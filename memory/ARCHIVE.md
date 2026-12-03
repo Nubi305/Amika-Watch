@@ -195,10 +195,6 @@ The phrase backstop misses curly apostrophes and many explicit statements; a slo
 
 **Retired 2026-12-03:** merged into F-crisis-01
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
-
-**Retired 2026-12-03:** merged into F-crisis-01
-
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
 
 ## F-install-and-setup-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
@@ -219,14 +215,12 @@ Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool","984b05f9:L3328 agent","984b05f9:L3344 tool","984b05f9:L3383 agent"],"by":["claude-code","person"]} -->
 
-## F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-Read from source at OpenAmika commit eaf2a641 (not run: needs Windows + NVIDIA). Ports are localhost-only with no auth; API_SERVER_KEY in the spec belongs to Hermes Agent, a helper OpenAmika calls. OpenAmika is single-user (one brain, one memory). Talk = Socket.IO to the brain on :5202, event message {text, turn_id, context, channel, voice}, then protect and speech_done (only speech_done archives the turn into memory). STT = POST :53000/api/v1/asr. TTS /api/tts_say is origin-guarded. Vision has no single-photo endpoint (stream via /ws/camera, read :8014/api/latest; default prompt is Chinese). Details: docs/OPENAMIKA_API.md.
+## F-features-04 Instruction regex misses 18 of 25 rewrites
+bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of an injection mail (Cyrillic letter, leet, accents, spaced letters, French, Spanish, plain rephrasings). With an obedient model a one-Cyrillic-letter subject became NEEDS_REPLY high, was spoken in her summary, and 'YES' was offered as the reply; nothing was sent. Source: docs/reviews/v15-bridge-ops.md B2. Answer: D-59 (fold text before matching; unknown senders' subjects never read aloud, no suggested reply).
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+**Retired 2026-12-03:** merged into F-features-03
 
-**Retired 2026-12-03:** merged into F-openamika-02
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
 
 ## F-mail-01 Instruction regex misses 18 of 25 rewrites
 bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of an injection mail (Cyrillic letter, leet, accents, spaced letters, French, Spanish, plain rephrasings). With an obedient model a one-Cyrillic-letter subject became NEEDS_REPLY high, was spoken in her summary, and 'YES' was offered as the reply; nothing was sent. Source: docs/reviews/v15-bridge-ops.md B2. Answer: D-59 (fold text before matching; unknown senders' subjects never read aloud, no suggested reply).
@@ -237,6 +231,15 @@ bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of a
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 **Retired 2026-12-03:** merged into F-features-03
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
+Read from source at OpenAmika commit eaf2a641 (not run: needs Windows + NVIDIA). Ports are localhost-only with no auth; API_SERVER_KEY in the spec belongs to Hermes Agent, a helper OpenAmika calls. OpenAmika is single-user (one brain, one memory). Talk = Socket.IO to the brain on :5202, event message {text, turn_id, context, channel, voice}, then protect and speech_done (only speech_done archives the turn into memory). STT = POST :53000/api/v1/asr. TTS /api/tts_say is origin-guarded. Vision has no single-photo endpoint (stream via /ws/camera, read :8014/api/latest; default prompt is Chinese). Details: docs/OPENAMIKA_API.md.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+
+**Retired 2026-12-03:** merged into F-openamika-02
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 

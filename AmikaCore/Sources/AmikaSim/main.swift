@@ -38,7 +38,39 @@ do {
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     try encoder.encode(result).write(to: URL(fileURLWithPath: out))
     print("wrote \(out) (\(result.runs.count) runs, profile \(profile.name), policy \(argument("--policy", "current")))")
+    if CommandLine.arguments.contains("--presence") { presenceReport(result) }
 } catch {
     FileHandle.standardError.write(Data("lab failed: \(error)\n".utf8))
     exit(1)
+}
+
+/// Presence (docs/PRESENCE.md): end of his message to her first sound, without and with the acknowledgment clip.
+/// With it, the first sound is the clip: the Watch's own decision (AmikaCore Presence.choose, timed here on this
+/// machine) and opening the clip file, both measured; the audio output's own start latency on a Watch is NOT
+/// modelled. A clip plays only when the rule allows one (here: a 3 s spoken turn, defaults, a slow Mac).
+func presenceReport(_ result: AmikaSimKit.LabResult) {
+    let clip = FileManager.default.temporaryDirectory.appendingPathComponent("presence-lab-mm.wav")
+    try? Data(count: 44 + 19_200).write(to: clip)  // a 0.4 s clip's size
+    var settings = AmikaSettings()
+    settings.quietHours.enabled = false
+    var withClip: [Double] = []
+    var without: [Double] = []
+    for run in result.runs {
+        guard let total = run.totalMs else { continue }
+        without.append(total)
+        let start = DispatchTime.now().uptimeNanoseconds
+        let moment = PresenceMoment(settings: settings, now: Date(), fast: false)
+        let choice = Presence.choose(.spoken(seconds: run.utteranceS), moment)
+        let opened = choice.clip != nil ? ((try? Data(contentsOf: clip))?.count ?? 0) : 0
+        let decided = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000
+        withClip.append(opened > 0 ? min(total, decided) : total)
+    }
+    func p(_ xs: [Double], _ q: Double) -> Double {
+        let s = xs.sorted()
+        return s.isEmpty ? -1 : s[min(s.count - 1, Int(Double(s.count - 1) * q + 0.5))]
+    }
+    print(String(format: "PRESENCE first sound ms, without: p50 %.0f p95 %.0f max %.0f (n=%d)", p(without, 0.5), p(without, 0.95),
+                 p(without, 1), without.count))
+    print(String(format: "PRESENCE first sound ms, with:    p50 %.3f p95 %.3f max %.3f (decision + opening the clip file; output latency not modelled)",
+                 p(withClip, 0.5), p(withClip, 0.95), p(withClip, 1)))
 }

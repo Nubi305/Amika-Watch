@@ -354,3 +354,45 @@ Why the test no longer flips the forgot flag itself: flipping it from the test's
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4210 agent","984b05f9:L4217 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["claude-code"]} -->
+
+## D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
+Decision: MacDeskController (AmikaMac/MacDeskWindow.swift) drops the desk window's above-other-windows level while the full window is key, and restores it when that window resigns key or closes.
+Why: the first Mac UI run (46990581324) screenshot showed the desk window over the full window's text field and Send button on the 1024x768 runner.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L176 tool","da8cfe4e:L140 agent","da8cfe4e:L229 agent"]} -->
+
+## D-067 The full Mac window sizes only its minimum, not its content's ideal height
+Decision: the full window takes its size from its 920x640 content size, and its hosting controller sizes only the minimum, so the window does not grow past the top of a 1024x768 screen.
+Why: in the first run the window grew past the top of the 1024x768 runner screen, and UI queries timed out.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L229 agent","da8cfe4e:L73 tool"]} -->
+
+## D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
+Decision: the Mac full window's sidebar is a plain sidebar, one button per section in her palette colours (AmikaMac/MacMainView.swift), not NavigationSplitView.
+Why: run 47035176393 (65bd2a4) reached 14 of 18: the four failing audits failed on NavigationSplitView's AppKit column panes ('Element has no description' on the 190-point sidebar and 729-point detail panes), which SwiftUI cannot label; its vibrant sidebar also failed contrast for 'Status'.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L388 tool","da8cfe4e:L418 agent","da8cfe4e:L423 agent"]} -->
+
+## D-069 Mac accessibility audits: three logged skips (frameless/title-bar parent-child, macOS menu bar chrome), contrast measure
+MacAuditRules (AmikaMacUITests/MacAuditRules.swift) handles every Mac audit issue. (a) 'Parent/Child mismatch' is ignored, logged as AUDIT-IGNORED, only on an element with no frame or one inside the window's title bar (top 32 pt, macOS's own window buttons); anywhere else it fails. (b) 'Contrast failed' is never skipped on the palette list's word: the test measures the element's own screenshot with AmikaCore ContrastMeter (WCAG; background = most common colour, each text line's colour = its farthest 5 % of ink pixels, worst line counts) and ignores it only at 4.5:1 or better, with the ratio in the AUDIT-IGNORED line; under 4.5 it fails with the measure. From run 47039783714's screenshot (.github/scripts/measure_contrast.py, same method): hotkey line 8.87:1, 'You' bubbles 6.89:1 and 6.67:1, medical note 4.08:1, so the medical note is in primary text on the Mac (MedicalNoteView.ink). (c) macOS's menu bar chrome (the menu bar and the items it holds, inside the screen's top 30 pt): the lead chose this narrow skip (option 1), logged as 'AUDIT-IGNORED (macOS menu bar chrome, top 30 pt of the screen)'; any app view with no description still fails. Run 47051041042 (dbb0d99) showed the element that still fails is type 81 (touchBar), not the menu bar (55), so the menu-bar skip never fired; whether to skip the Touch Bar is the lead's pending choice. The desk window's hosting view is labelled 'Amika on the desk', and its options are a plain button opening an NSMenu (a SwiftUI Menu faile…
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L644 agent","da8cfe4e:L677 agent","da8cfe4e:L684 agent"]} -->
+
+## D-070 Grouped art: body/head/hair groups added to amika-alive/1, base kept
+art/MANIFEST.md "Groups" (branch claude/v15-motion): optional `groups` list (body, back_hair, head, front_hair; follow 0/0.7/1/1.15) and `head` {pivot, jaw}. `base` and patches stay, so an older runtime draws a grouped pack flat; the cost is about 2x bytes (synthetic watch-40: 86 KB to 186 KB; four groups 206 KB, over the 200 KB budget; not measured on real art). Made by `python art/alive.py group <set>... --face x,y,w,h --portrait F [--head-mask F] [--front-hair-mask F] [--back-hair-mask F] [--pivot x,y] [--quantize-watch]`. A manifest whose groups fail checks is drawn flat, never as the drawn face. Rejected for now: a schema /2 without base (would halve bytes but break old runtimes).
+Why: The user: 'she stays in the same position'; head movement needs a separate head layer, and old runtimes must still play
+
+<!-- librarian {"since":"2026-12-02","evidence":[]} -->
+
+## D-071 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
+head.max_turn_deg in (0, 8], absent = 1.8, written by art/alive.py group (--max-turn-deg). HeadMotion.turnLimit scales the whole turn (listening tilt, sway, speech, nod) by limit/8 and clamps it, so it keeps its character; the shifts (x 3%, y 2.5%, nod dip) are not scaled, or the nod would be under a pixel on a Watch. The drawn face keeps 8. AliveSpritePlayer sets the limit from AliveManifest.headTurnLimit. Rejected: scaling the shifts too. Also: long hair below the head cut goes into hair_band_1..6 groups (follow 0.8/0.6/0.4/0.2 for four), cut from --hair-mask; base is kept because an app from before groups requires it (it would show the drawn face).
+Why: The lead: cap the head's turn at 1.8 degrees on all targets, as a manifest value; long hair showed a smear when the head
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-072 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
+Decision: when his message ends, the device that will speak her reply plays one short acknowledgment in her voice ("Mm.", "Hmm.", "Okay.", "Let me think.", or a breath) and her face nods. AmikaCore Presence.choose decides; a clip is never an answer. No clip on a crisis, in quiet hours, Haptics Only, on the other device, on a stop, on a Look, on the first turn with a Bridge, when Always Listening is on the other device, or when she has been fast. The Bridge serves the clips (GET /presence/clips, GET /presence/clip/{id}); source order is the PRESENCE_DIR file, then premade_lines, then TTS. The Settings switch (presence_enabled) is on by default.
+Why: on an Intel Mac her first words take about 8 s (runner numbers, not the user's Mac); eight silent seconds do not feel like someone is there.
+
+<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L198 agent","fc17cccc:L260 agent","fc17cccc:L269 agent","fc17cccc:L468 agent","fc17cccc:L541 agent"]} -->

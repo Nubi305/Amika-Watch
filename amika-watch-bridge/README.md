@@ -473,6 +473,11 @@ On the PC that runs the Bridge, either open <http://localhost:8000/pair> in a br
 - The code holds the Bridge's name, the addresses the iPhone tries in order (LAN IP, `<pc>.local`, then
   `TAILSCALE_URL` if set; HTTPS only) and a one-time 128-bit token valid `PAIRING_TTL_S` seconds (default 300).
   **The API key is not in the code**: the iPhone gets it once from `POST /pair/verify`, then the token is dead.
+- `GET /pair/local` gives the same one-time link as JSON (`{"link": "amika://pair?...", "expires_at": ...}`) to an
+  Amika app on this computer: the Mac app (docs/MAC_APP.md) pairs with it, so nobody types the key. Same guard as
+  `/pair` (this computer only), and stricter: any request with a `Sec-Fetch-Site` header (every browser sends one)
+  gets 403, so no web page can read a pairing code. Any program running on this computer can pair this way
+  with two plain requests; before, it had to read the QR drawing from `/pair`, so this is easier, not a new opening.
 - `/pair` answers only a browser on this PC (127.0.0.1 / ::1, a localhost `Host`, no `Origin` from another site,
   no `X-Forwarded-For`); anything else gets 403. Behind `tailscale serve` or another proxy it is refused on purpose.
 - Wrong codes count toward the same lockout as wrong API keys (10 a minute, then 10 minutes blocked).
