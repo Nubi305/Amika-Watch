@@ -53,7 +53,12 @@ VOICE_URL="http://127.0.0.1:8002"
 BRIDGE_EXAMPLE_TRIAGE_MODEL="qwen2.5:7b"   # OLLAMA_MODEL in the Bridge's .env.example
 BRIDGE_EXAMPLE_VISION_MODEL="qwen2.5vl:7b" # VISION_MODEL in the Bridge's .env.example
 BRIDGE_EXAMPLE_TALK_TIMEOUT="10"           # TALK_TIMEOUT_S in the Bridge's .env.example (seconds the Bridge waits for her reply)
-TALK_TIMEOUT_INTEL="20"                    # on an Intel Mac (measured on GitHub's Intel runner, not on yours)
+TALK_TIMEOUT_INTEL="30"                    # on an Intel Mac: replies took 15.6-17.9 s on GitHub's 4-core Intel runner (run 47023882878), not measured on yours
+# Ollama's own server settings on an Intel Mac (docs/DECISIONS.md D-71, D-72): her model stays loaded, with her
+# context window, in one slot (a second slot cost 737 MB for no measured gain, run 47012242010).
+OLLAMA_SETTINGS="OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1"
+# Where the Ollama app writes its log; its "server config" line says which settings the running Ollama started with.
+OLLAMA_LOG=${AMIKA_OLLAMA_LOG:-$HOME/.ollama/logs/server.log}
 
 # ------------------------------------------------------------------ where things go (all of it is listed to you)
 AGENTS_DIR="$HOME/Library/LaunchAgents"
@@ -73,6 +78,7 @@ L_BRAIN=com.amika.brain
 L_VOICE=com.amika.voice
 L_OPENAMIKA=com.amika.openamika
 L_AWAKE=com.amika.awake
+L_OLLAMA_ENV=com.amika.ollama-env
 
 CHECK=0 YES=0 SKIP_MODEL=0 SKIP_VOICE=0 UNINSTALL=0 WANT_TIER="" AWAKE="" ART_ZIP=""
 while [ $# -gt 0 ]; do
@@ -231,6 +237,10 @@ say "  $LOG_DIR and $HOME/Library/Logs/AmikaBridge   (logs)"
 say "  $HOME/.local/share/uv and $HOME/.cache/uv   (the Python that the uv tool downloads; shared with other uv projects)"
 say "  $HOME/.ollama   (the language model, written by Ollama itself when you agree to the download)"
 say "  $HOME/.cache/huggingface   (her brain's own speech models, under 1 GB, downloaded the first time it starts)"
+if [ "$CHIP" = Intel ]; then
+    say "  your login session's settings for apps (launchctl setenv): $OLLAMA_SETTINGS"
+    say "     (Ollama reads them when it starts; the login item com.amika.ollama-env sets them again at each login)"
+fi
 say "Nothing else, nothing with sudo, no system setting, no firewall rule."
 
 # ------------------------------------------------------------------ launchd helpers
@@ -239,6 +249,7 @@ plist_path() { printf '%s/%s.plist' "$AGENTS_DIR" "$1"; }
 # agent_plist LABEL WORKDIR LOGNAME ARG...  prints a launchd agent that runs ARG... at login and restarts it.
 # AGENT_ENV (lines of NAME=value, usually empty) becomes its environment.
 AGENT_ENV=""
+AGENT_ONCE=0   # 1: the agent runs once at login and is not started again when it ends
 agent_plist() {
     label=$1 workdir=$2 logname=$3
     shift 3
@@ -257,8 +268,13 @@ agent_plist() {
         done
         printf '%s\n' '  </dict>'
     fi
-    printf '%s\n' '  <key>RunAtLoad</key><true/>' '  <key>KeepAlive</key><true/>' \
-        '  <key>ThrottleInterval</key><integer>30</integer>' \
+    if [ "$AGENT_ONCE" = 1 ]; then
+        printf '%s\n' '  <key>RunAtLoad</key><true/>'
+    else
+        printf '%s\n' '  <key>RunAtLoad</key><true/>' '  <key>KeepAlive</key><true/>' \
+            '  <key>ThrottleInterval</key><integer>30</integer>'
+    fi
+    printf '%s\n' \
         "  <key>StandardOutPath</key><string>$(xml "$LOG_DIR/$logname.log")</string>" \
         "  <key>StandardErrorPath</key><string>$(xml "$LOG_DIR/$logname.log")</string>" \
         '</dict>' '</plist>'
@@ -331,6 +347,13 @@ if [ "$UNINSTALL" = 1 ]; then
     remove_agent "$L_VOICE" "her voice server"
     remove_agent "$L_OPENAMIKA" "OpenAmika"
     remove_agent "$L_AWAKE" "keep-awake"
+    if [ -f "$(plist_path "$L_OLLAMA_ENV")" ]; then
+        remove_agent "$L_OLLAMA_ENV" "Ollama's settings at login"
+        for pair in $OLLAMA_SETTINGS; do   # only a value this script set: one you set yourself stays
+            [ "$(launchctl getenv "${pair%%=*}" 2>/dev/null || true)" != "${pair#*=}" ] || launchctl unsetenv "${pair%%=*}" 2>/dev/null || true
+        done
+        say "removed  Ollama's settings for this login session ($OLLAMA_SETTINGS): Ollama uses its own defaults after its next start"
+    fi
     say "Kept: $SUPPORT_DIR (her voice, her memory), the language model in Ollama, and the Bridge."
     say "Remove the Bridge's login item:  ./amika-watch-bridge/uninstall.sh"
     say "Remove her files:  delete the folder  $SUPPORT_DIR"
@@ -385,12 +408,32 @@ if [ "$CHECK" = 0 ]; then
 fi
 bridge_port
 
+# ------------------------------------------------------------------ 2a. an Intel Mac: one model, kept loaded (D-71, D-72)
+# The Bridge's own calls to her model (mail sorting, journal, Look, the crisis guard) keep it loaded with her context
+# window when its .env says MAC_TIER=b-lite (amika-watch-bridge/bridge/ollama_options.py). An Intel Mac always runs
+# B-lite. Written when the line is missing or empty; a value you chose stays.
+BRIDGE_RESTART=0
+if [ "$CHECK" = 0 ] && [ "$CHIP" = Intel ] && [ -f "$BRIDGE_DIR/.env" ]; then
+    tier_set=0
+    if ! grep -Eq '^[[:space:]]*MAC_TIER[[:space:]]*=' "$BRIDGE_DIR/.env"; then
+        printf 'MAC_TIER=b-lite\n' >> "$BRIDGE_DIR/.env"; tier_set=1
+    elif env_swap "$BRIDGE_DIR/.env" MAC_TIER "" b-lite; then
+        tier_set=1
+    fi
+    if [ "$tier_set" = 1 ]; then
+        say "ok       Bridge .env: MAC_TIER=b-lite (its calls to her model keep it loaded, with her context window)"
+        BRIDGE_RESTART=1
+    elif [ "$(env_get "$BRIDGE_DIR/.env" MAC_TIER || true)" != b-lite ]; then
+        say "note     the Bridge's .env says MAC_TIER=$(env_get "$BRIDGE_DIR/.env" MAC_TIER || true), which you chose: it is kept. On an"
+        say "         Intel Mac  MAC_TIER=b-lite  keeps her model loaded between the Bridge's own calls (D-72)."
+    fi
+fi
+
 # ------------------------------------------------------------------ 2b. her look (the private art pack)
 # The apps are built without her art (D-009), so they draw a stand-in face until the Bridge on this Mac serves the
 # pack you were given. It is unpacked as an untrusted file (amika-watch-bridge/art_unpack.py), outside this folder.
 zip_sum() { { shasum -a 256 "$1" 2>/dev/null || sha256sum "$1" 2>/dev/null || true; } | awk '{ print $1; exit }'; }
 art_here() { [ -d "$ART_DIR/layers" ] || [ -d "$ART_DIR/pose" ]; }
-ART_RESTART=0
 install_art_pack() {
     if [ ! -f "$1" ]; then
         say "PROBLEM  there is no file at the art pack path you gave. Drag the zip into the Terminal window to get its path."
@@ -425,7 +468,7 @@ point_bridge_at_art() {
         return 0
     fi
     say "ok       Bridge .env: ART_PACK_DIR set to that folder"
-    ART_RESTART=1
+    BRIDGE_RESTART=1
 }
 if [ "$CHECK" = 0 ]; then
     step "Her look (Amika's own art)"
@@ -446,7 +489,7 @@ if [ "$CHECK" = 0 ]; then
         say "         amika-art-pack.zip, put it in Downloads and run ./setup-mac.sh again, or:  ./setup-mac.sh --art-pack PATH_TO_ZIP"
     fi
     if art_here; then point_bridge_at_art; fi
-    if [ "$ART_RESTART" = 1 ]; then   # the Bridge reads its .env when it starts
+    if [ "$BRIDGE_RESTART" = 1 ]; then   # the Bridge reads its .env when it starts
         launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true
         waited=0
         while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "http://127.0.0.1:$BRIDGE_PORT/health"; do sleep 2; waited=$((waited + 2)); done
@@ -469,6 +512,49 @@ model_pulled() {
     "$OLLAMA" list 2>/dev/null | awk 'NR > 1 { print $1 }' | grep -Fqx "$wanted"
 }
 
+# Ollama's server settings on an Intel Mac (D-71, D-72). The Ollama app (and "brew services") is started by macOS's
+# launchd, so it reads settings from the login session: "launchctl setenv" puts them there for every app opened
+# afterwards, and the login item com.amika.ollama-env does it again at each login (launchd forgets them at a restart).
+# Ollama writes the settings it started with in its log, on its "server config" line: that is how this script (and
+# you) can tell whether the Ollama now running has them.
+ollama_setenv_now() {
+    for pair in $OLLAMA_SETTINGS; do launchctl setenv "${pair%%=*}" "${pair#*=}" 2>/dev/null || return 1; done
+}
+ollama_settings_set() {   # 0 when the login session holds all three
+    for pair in $OLLAMA_SETTINGS; do [ "$(launchctl getenv "${pair%%=*}" 2>/dev/null || true)" = "${pair#*=}" ] || return 1; done
+}
+# ollama_started_with: prints what the running Ollama's log says it started with that differs from the settings
+# ("" when it has all three); returns 1 when its log has no "server config" line.
+ollama_started_with() {
+    config=$(grep -F 'msg="server config"' "$OLLAMA_LOG" 2>/dev/null | tail -n 1 || true)
+    [ -n "$config" ] || return 1
+    differs=""
+    for pair in $OLLAMA_SETTINGS; do
+        name=${pair%%=*} want=${pair#*=}
+        have=$(printf '%s' "$config" | grep -o "$name:[^] \"]*" | head -n 1 | cut -d: -f2-)
+        # Ollama prints a keep-alive of -1 (forever) as the longest Go duration
+        [ "$want" != -1 ] || case "$have" in -1|2562047h*) have=-1 ;; esac
+        [ "$have" = "$want" ] || differs="$differs $name=${have:-unset}"
+    done
+    printf '%s' "${differs# }"
+}
+ollama_settings_apply() {
+    was_started=$STARTED
+    cmd=""
+    for pair in $OLLAMA_SETTINGS; do cmd="$cmd/bin/launchctl setenv ${pair%%=*} ${pair#*=}; "; done
+    AGENT_ONCE=1
+    install_agent "$L_OLLAMA_ENV" "" ollama-env /bin/sh -c "${cmd%; }"
+    AGENT_ONCE=0
+    STARTED=$was_started   # this login item starts nothing she needs to wait for
+    if ollama_setenv_now; then
+        say "ok       Ollama's settings for this Mac: $OLLAMA_SETTINGS"
+        say "         (her model stays loaded, with her context window, in one slot). Set for the login session with"
+        say "         launchctl setenv, and again at each login by the login item $L_OLLAMA_ENV."
+    else
+        say "PROBLEM  launchctl setenv did not take Ollama's settings ($OLLAMA_SETTINGS). Run ./setup-mac.sh again."
+    fi
+}
+
 A_FAILED=""      # why Option A was asked for and is not installed
 fall_back_from_a() {
     case "$SAVED_TIER" in b-hybrid|b-lite) TIER=$SAVED_TIER ;; *) TIER=$AUTO_TIER ;; esac
@@ -485,6 +571,8 @@ fi
 
 if [ "$CHECK" = 0 ]; then
     step "Ollama (the free program that runs the language model on this Mac)"
+    # Before Ollama is opened (or opened again), so that it starts with them.
+    [ "$CHIP" != Intel ] || ollama_settings_apply
     if ! find_ollama; then
         say "missing  Ollama is not installed. This script never installs an app for you. To install it:"
         say "           1. Open  $OLLAMA_DOWNLOAD  in Safari and click Download for macOS."
@@ -778,21 +866,27 @@ if [ "$STARTED" = 1 ]; then
     waited=0
     while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "$BRAIN_PROBE"; do sleep 4; waited=$((waited + 4)); done
 fi
-# Her brain loads the language model (and reads her character into it) once, when it starts. If Ollama or the model
-# arrived after that (you installed Ollama and ran this again), the model is not in memory, and her first reply would
-# pay for the load: on an Intel Mac that is longer than the Bridge waits. So her brain is started again now, and
-# loads it before you say anything. Ollama's own list of loaded models (/api/ps) says whether that is needed.
-model_loaded() {
-    wanted=$MODEL
-    case "$wanted" in *:*) ;; *) wanted="$wanted:latest" ;; esac
-    curl -fsS -m 4 "$OLLAMA_URL/api/ps" 2>/dev/null | grep -Fq "\"$wanted\""
+# Her brain says where she is (GET /api/evo/health, amika-brain/amika_brain/brain.py): "mind_state" is "ready" (a
+# Talk goes to the model), "warming" (loading the model and reading her persona, "warming_s" so far) or "waiting"
+# (Ollama or the model is not there yet), and "persona_read" holds the last warm-up's seconds. She loads the model
+# by herself as soon as Ollama and the model are there (she looks every few seconds), so she is not restarted for it;
+# only when she still says "waiting" with both there, looked at twice, is she started again.
+BRAIN_HEALTH=""
+brain_health() { BRAIN_HEALTH=$(curl -fsS -m 4 "$BRAIN_URL/api/evo/health" 2>/dev/null | tr -d '\n' || true); }
+# health_field NAME: a plain value (string or number) from BRAIN_HEALTH; empty when it is not there.
+health_field() {
+    printf '%s' "$BRAIN_HEALTH" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\{0,1\}\([^\",}]*\)\"\{0,1\}.*/\1/p" | head -n 1
 }
+# whole seconds, from "101.3"
+secs() { printf '%s' "${1%%.*}"; }
+mind_waits() { brain_health; [ "$(health_field mind_state)" = waiting ]; }
 if [ "$CHECK" = 0 ] && [ "$STARTED" = 0 ] && [ "$TIER" != a ] && [ -f "$(plist_path "$L_BRAIN")" ] \
-    && http_ok "$BRAIN_PROBE" && find_ollama && http_ok "$OLLAMA_URL/api/version" && model_pulled && ! model_loaded; then
+    && find_ollama && http_ok "$OLLAMA_URL/api/version" && model_pulled && mind_waits \
+    && { sleep "${AMIKA_BRAIN_RECHECK:-12}"; mind_waits; }; then
     step "Her brain loads the language model"
     launchctl kickstart -k "gui/$(id -u)/$L_BRAIN" >/dev/null 2>&1 || true
-    say "ok       her brain was started again so that it loads $MODEL now, not during your first words to her."
-    say "         That takes about a minute (longer on an Intel Mac); until then her first reply is slow."
+    say "ok       her brain still said \"waiting\" with Ollama and $MODEL both there, so it was started again: it loads"
+    say "         $MODEL now and reads her persona (about two minutes on an Intel Mac). Until then she says she is waking up."
     waited=0
     while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "$BRAIN_PROBE"; do sleep 4; waited=$((waited + 4)); done
 fi
@@ -846,8 +940,45 @@ else
     say "Ollama model  missing   $MODEL is not downloaded yet"
     next "Run  ./setup-mac.sh  again and say yes to the model download (or:  ollama pull $MODEL )."
 fi
+if [ "$CHIP" = Intel ]; then
+    if ! ollama_settings_set; then
+        say "Ollama setup  missing   $OLLAMA_SETTINGS are not set for this login session"
+        next "Run  ./setup-mac.sh  (without --check): it sets Ollama's settings for this Mac."
+    elif ! find_ollama || ! http_ok "$OLLAMA_URL/api/version"; then
+        say "Ollama setup  set       $OLLAMA_SETTINGS, read by Ollama when it starts"
+    elif differs=$(ollama_started_with); then
+        if [ -z "$differs" ]; then
+            say "Ollama setup  ok        Ollama started with $OLLAMA_SETTINGS (its log says so)"
+        else
+            say "Ollama setup  waiting   Ollama was started before its settings were set (its log says: $differs)"
+            next "Quit Ollama (the llama in the menu bar > Quit Ollama) and open it again, so it starts with its settings; then run  ./setup-mac.sh --check ."
+        fi
+    else
+        say "Ollama setup  set       $OLLAMA_SETTINGS; whether the Ollama now running started with them is not"
+        say "              known here (no \"server config\" line in $OLLAMA_LOG). docs/INSTALL.md says how to check."
+    fi
+fi
 
-if http_ok "$BRAIN_PROBE"; then
+[ "$TIER" = a ] || brain_health
+MIND_STATE=$(health_field mind_state)
+if [ "$TIER" != a ] && [ -n "$MIND_STATE" ]; then
+    read_s=$(printf '%s' "$BRAIN_HEALTH" | sed -n 's/.*"persona_read"[^}]*"seconds"[[:space:]]*:[[:space:]]*\([0-9.]*\).*/\1/p')
+    case "$MIND_STATE" in
+        ready)
+            if [ -n "$read_s" ]; then say "Her brain     ok        ready (read her persona in $(secs "$read_s") s; model $MODEL)"
+            else say "Her brain     ok        ready (model $MODEL)"; fi ;;
+        warming)
+            so_far=$(health_field warming_s)
+            case "$so_far" in ""|*[!0-9.]*) so_far=0 ;; esac
+            say "Her brain     warming   reading her persona, $(secs "$so_far") s so far (model $MODEL)"
+            next "Her brain is reading her persona (on an Intel Mac about two minutes; she says she is waking up until then). Then run  ./setup-mac.sh --check ." ;;
+        waiting)
+            say "Her brain     waiting   for Ollama and $MODEL: she loads it by herself as soon as both are there"
+            next "Her brain waits for Ollama and $MODEL: open Ollama, and run  ollama pull $MODEL  if it is missing; then run  ./setup-mac.sh --check ." ;;
+        *)
+            say "Her brain     ok        answers on port 5202 (she says: $MIND_STATE)" ;;
+    esac
+elif http_ok "$BRAIN_PROBE"; then
     case "$TIER" in a) say "Her brain     ok        real OpenAmika answers on port 5202" ;;
                     *) say "Her brain     ok        answers on port 5202 (model $MODEL)" ;; esac
 elif [ -n "$BRAIN_STATE" ]; then
