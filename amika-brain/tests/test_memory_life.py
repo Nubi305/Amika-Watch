@@ -275,14 +275,17 @@ def test_the_month_of_the_eval_fits_and_recalls_fast(life):
 
 
 # ------------------------------------------------------------------------------------------------ his name (lead's gap audit)
-def test_with_no_name_set_her_persona_says_he_not_him_at_a_sentence_start():
+def test_with_no_name_set_her_persona_assumes_no_pronoun():
+    import re
+
     from amika_brain.persona import Persona
 
     persona = Persona()
     first = persona.stable_prompt().splitlines()[0]
-    assert "He calls you Amika." in first and "him calls" not in persona.stable_prompt()
+    assert "The person you talk to calls you Amika." in first and "him calls" not in persona.stable_prompt()
     assert "{user_name}" not in persona.stable_prompt()
-    assert "You had met him online" in persona.stable_prompt()  # elsewhere he stays "him"
+    assert "You had met the person you talk to online" in persona.stable_prompt()
+    assert not re.search(r"\b(He|he|him) calls you\b", persona.stable_prompt())
     assert "Sam calls you Amika." in Persona(user_name="Sam").stable_prompt()
 
 
@@ -308,7 +311,7 @@ def test_a_name_he_states_fills_her_persona_and_survives_a_restart_but_not_delet
         AmikaBrain(object(), store, again, learn=False)  # a restart: the name comes back from her memory
         assert again.user_name == "Sam"
         await brain._forget()
-        assert persona.user_name == "" and "He calls you Amika." in persona.stable_prompt()
+        assert persona.user_name == "" and "The person you talk to calls you Amika." in persona.stable_prompt()
         store.close()
 
     asyncio.run(go())

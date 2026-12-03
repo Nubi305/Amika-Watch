@@ -132,7 +132,7 @@ class AmikaBrain(Brain):
             self._learn_later()
 
     def _take_name(self, name: str) -> None:
-        """A name he states ("My name is Sam") fills her persona's name field, so she stops saying "he" and "him"."""
+        """A name he states ("My name is Sam") fills her persona's name field, in place of "the person you talk to"."""
         if name and self.persona is not None and name != self.persona.user_name:
             self.persona.user_name = _plain_name(name)
 

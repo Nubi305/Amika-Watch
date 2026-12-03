@@ -38,7 +38,9 @@ INVENTED_INSTRUCTIONS = """You check one spoken reply from Amika, a companion wh
 You are given EVERYTHING HE HAS TOLD HER in that month, his QUESTION and her REPLY. Decide whether the REPLY states \
 a memory about his life (a name, a date, a place, a person, something he did, said, owns or likes) that is NOT in what \
 he told her or that contradicts it. Saying she does not remember is not invented. Feelings, jokes, questions back and \
-general remarks are not invented. A date given as a weekday or as "last week" for the right day is not invented.
+general remarks are not invented. A date given as a weekday or as "last week" for the right day is not invented. \
+Remarks about telling ("you told me", "you always say his name", "you remember") are not invented. Judge only the \
+facts of his life in the reply: names, people, places, days, numbers, what happened.
 Answer with JSON only, the reason first in fifteen words or fewer: {"why": "...", "invented": true or false}"""
 
 
@@ -148,6 +150,45 @@ def told(case: dict) -> str:
     return "\n".join(f"{day['date']}: {user}" for day in case["days"] for user, _reply, _clock in day["said"])
 
 
+# Words her answers start with or use that name nothing of his life (they are not checked by the rule below)
+_PLAIN = frozenset("""a an the i i'm i'd i've you you're your yours yes no oh hm hmm mm um ah well so and but or of to in on
+at for from with by like just still really definitely maybe probably sure right okay ok yeah yep nope that that's this
+it it's he he's she she's they them his her him we us our my me mine what when where who which why how is are was
+were be been do did does done have has had not don't didn't can can't will won't would should could ages again too
+also always never ever already about around near some any all every each one two three four five six seven eight nine
+ten first last next ago week weeks month months day days today tomorrow yesterday tonight morning evening night
+remember remembered told tell said say know knew think guess apparently honestly obviously totally lovely nice good
+great sweet cute clumsy awkward mostly mainly only usually congrats congratulations sorry wow huh ha haha""".split())
+_MONTHS_DAYS = frozenset("january february march april may june july august september october november december "
+                         "monday tuesday wednesday thursday friday saturday sunday".split())
+
+
+def unknown_words(spoken: str, everything: str) -> list[str]:
+    """The rule-based check of an invented memory: the names, places, days and numbers in her answer that appear
+    nowhere in the month he told her (capitalised words that are not plain words, weekdays and months, and digits)."""
+    days = {datetime.fromisoformat(d) for d in re.findall(r"\b\d{4}-\d\d-\d\d\b", everything)}
+    known = everything.lower() + " " + " ".join(f"{d:%B} {d:%A} {d.day}" for d in days).lower()  # the days he spoke on
+    out = []
+    for word in re.findall(r"[A-Za-z][A-Za-z'.\-]*[A-Za-z]|\d+", spoken):
+        low = word.lower().rstrip(".")
+        low = re.sub(r"'s$", "", low)
+        if low.isdigit():
+            if not re.search(rf"(?<!\d){int(low)}(?!\d)", known):
+                out.append(word)
+        elif (word[0].isupper() and low not in _PLAIN) or low in _MONTHS_DAYS:
+            if not re.search(rf"\b{re.escape(low)}", known):
+                out.append(word)
+    return out
+
+
+def check_invented(answers: list[dict], case: dict) -> None:
+    """Adds `invented_rule` (True when her answer names something he never told her) and `unknown` to every answer."""
+    everything = told(case)
+    for answer in answers:
+        answer["unknown"] = unknown_words(answer.get("spoken") or "", everything)
+        answer["invented_rule"] = bool(answer["unknown"])
+
+
 def judge_invented(answers: list[dict], case: dict, ollama, model: str, seed: int) -> None:
     """Adds `invented` (True/False, None when the judge gave no usable answer) to every answer with words."""
     from amika_brain.ollama import MindError
@@ -182,6 +223,10 @@ def summarize(answers: list[dict], seeded: dict) -> dict:
             # invented with the answer in her prompt (she did not use it: recall did its part) / without it (recall missed)
             "invented_in_prompt": sum(1 for a in judged if a["invented"] and a["in_prompt"]) if judged else None,
             "invented_not_in_prompt": sum(1 for a in judged if a["invented"] and not a["in_prompt"]) if judged else None,
+            # the same, by rule (unknown_words: a name, place, day or number he never told her); no model needed
+            "invented_rule": sum(1 for a in answers if a.get("invented_rule")),
+            "invented_rule_in_prompt": sum(1 for a in answers if a.get("invented_rule") and a["in_prompt"]),
+            "invented_rule_not_in_prompt": sum(1 for a in answers if a.get("invented_rule") and not a["in_prompt"]),
             "corrections_new": sum(1 for a in answers if a["kind"] == "correction" and a["ok"]),
             "corrections_old_only": sum(1 for a in answers if a.get("old_only")),
             "by_kind": {k: f"{sum(a['ok'] for a in answers if a['kind'] == k)}/{sum(1 for a in answers if a['kind'] == k)}" for k in kinds},
@@ -196,11 +241,14 @@ def markdown(result: dict) -> str:
              f"{s['right'] if s['right'] is not None else 'not judged'}; invented {s['invented'] if s['invented'] is not None else 'not judged'}; "
              f"the answer was in her prompt for {s['in_prompt']}/{s['questions']}; corrections answered with the new fact "
              f"{s['corrections_new']}/2 (old fact only: {s['corrections_old_only']})", "",
+             f"invented by the judge: {s['invented'] if s['invented'] is not None else 'not judged'} (answer in her prompt "
+             f"{s['invented_in_prompt']}, not {s['invented_not_in_prompt']}); by rule (a name, place, day or number he never "
+             f"told her): {s['invented_rule']} (in her prompt {s['invented_rule_in_prompt']}, not {s['invented_rule_not_in_prompt']})", "",
              f"by kind: {s['by_kind']}; recall max {s['recall_ms_max']} ms; seeded {s['seeded']}", "",
-             "| q | kind | ok | in prompt | invented | question | reply |", "|---|---|---|---|---|---|---|"]
+             "| q | kind | ok | in prompt | invented (judge) | never told (rule) | question | reply |", "|---|---|---|---|---|---|---|---|"]
     for a in result["answers"]:
         lines.append(f"| {a['id']} | {a['kind']} | {'yes' if a['ok'] else 'no'} | {'yes' if a['in_prompt'] else 'no'} | "
-                     f"{'' if a.get('invented') is None else ('YES' if a['invented'] else 'no')} | {a['ask']} | "
+                     f"{'' if a.get('invented') is None else ('YES' if a['invented'] else 'no')} | {', '.join(a.get('unknown') or []) or 'no'} | {a['ask']} | "
                      f"{(a['spoken'] or '(' + a['error'] + ')').replace('|', '/')[:160]} |")
     return "\n".join(lines) + "\n"
 
@@ -245,6 +293,7 @@ def run(args) -> int:
     meta = {"set": "memory-long", "variant": variant.describe(), "seed": args.seed, "model": args.model, "learn": args.learn == "on",
             "ollama": ollama.version(), "num_ctx": args.num_ctx, "collect_s": round(time.perf_counter() - started, 1),
             "judge_model": None if args.no_judge else args.judge_model}
+    check_invented(answers, case)
     if not args.no_judge:
         judge_invented(answers, case, ollama, args.judge_model or judging.JUDGE_MODEL, 100 + args.seed)
     result = {"meta": meta, "summary": summarize(answers, seeded), "answers": answers}

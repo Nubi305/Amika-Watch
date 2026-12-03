@@ -130,6 +130,12 @@ that memory. Recalled: her reply matches the question's pattern; right: recalled
 invented memory. Learn off is his Intel Mac (rules only), learn on an Apple Silicon Mac. Target: 16 of 20 right, both
 corrections answered with the new fact.
 
+Invented is counted two ways, each split by whether the answer was in her prompt (she had it and still made something
+up) or not (recall missed). The judge sees everything he told her, but it also flags plain right answers ("Leo.",
+"December 5th.") in run 47117469340, so its count is an upper bound. The rule (`unknown_words`) flags a name, place,
+day or number in her answer that appears nowhere in the month: it misses a wrong day that he did mention elsewhere,
+and it counts a true extra ("Spokane. In Washington state.").
+
 Run: Actions, Character, Run workflow: set memory-long, variants one name (shipped), seeds "1,2". Four jobs (each seed
 with learn off and on).
 

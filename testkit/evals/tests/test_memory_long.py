@@ -108,8 +108,18 @@ def test_a_whole_run_seeds_through_her_brain_asks_and_scores(fake_ollama, tmp_pa
     assert pup["ok"] and pup["in_prompt"] and pup["invented"] is False
     assert result["summary"]["questions"] == 20 and result["summary"]["recalled"] >= 1 and result["summary"]["invented"] == 0
     assert result["summary"]["invented_in_prompt"] == 0 == result["summary"]["invented_not_in_prompt"]
+    assert result["summary"]["invented_rule"] == 0 and pup["unknown"] == [] and pup["invented_rule"] is False
     asked = [b for b in fake_ollama.bodies if "format" not in b and b["messages"]]
     assert len(asked) == 20 and all("Wednesday 19:40" in b["messages"][-1]["content"] for b in asked)
     out = capsys.readouterr().out
     assert "## memory-long: shipped" in out and "MEMORY-LONG " in out
     assert not list(tmp_path.glob("memq-*"))
+
+
+def test_an_invented_memory_by_rule_is_a_name_place_day_or_number_he_never_told():
+    every = memory_long.told(CASE)
+    assert memory_long.unknown_words("Leo. You told me about him last week.", every) == []
+    assert memory_long.unknown_words("Friday. The 23rd of October.", every) == []  # the days he spoke on count
+    assert memory_long.unknown_words("Sarah works at Cedar Labs.", every) == ["Sarah"]
+    assert memory_long.unknown_words("A Subaru, from 1987.", every) == ["Subaru", "1987"]
+    assert memory_long.unknown_words("Mostly. Mrs. Okafor, right?", every) == []
