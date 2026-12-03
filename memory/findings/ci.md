@@ -81,3 +81,8 @@ Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handle
 The container has no shellcheck, so test_shellcheck_clean skips locally. shellcheck-py 0.11.0 did not flag 'x=$(cd D && cmd || true)' (SC2015 info), but the CI runner's Ubuntu shellcheck 0.9.0 did, failing the bridge job of run 47123461781 and skipping the apple jobs. Use: python3 -m venv /tmp/claude-0/sc9 && /tmp/claude-0/sc9/bin/pip install shellcheck-py==0.9.0.6 pyyaml, then PATH=/tmp/claude-0/sc9/bin:$PATH for check_all (pyyaml because that venv's python3 shadows the system one for lint_plists).
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-ci-21 check_all.sh's Swift step can report pass when swift test fails
+check_all.sh's Swift step only read the last 3 lines of the swift test output, so a failing `swift test` could still show as passed. The lead reported this as F-ci-21; the fix (a95a8e59) is on the lead's side and is not yet on claude/v15-mail-truth. Until it is merged, run `swift test` in AmikaCore/ directly and read its exit code. Run with PATH=/opt/swift/usr/bin:$PATH; the run passed with rc=0 on 2b7fe62 (1392 tests in 219 suites).
+
+<!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L747 tool","c91d15d6:L753 agent","c91d15d6:L765 tool"],"by":["claude-code"]} -->

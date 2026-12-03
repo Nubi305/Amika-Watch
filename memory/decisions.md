@@ -437,3 +437,11 @@ Why: the lead's message: "The morning brief's 'Nothing needs you yet.' with no m
 Why not pushed: the branch is on hold until the lead says the Watch Talk/stall fix is on their branch, so the morning-brief commit (cc53a12) and the notes sync stay local and unpushed for now.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c91d15d6:L585 tool","c91d15d6:L590 agent","c91d15d6:L591 agent","c91d15d6:L595 agent","c91d15d6:L601 agent","c91d15d6:L605 agent","c91d15d6:L630 agent"],"by":["claude-code"]} -->
+
+## D-085 Watch UI test: the agent does not dispatch ci.yml; the lead's run decides
+Decision: the agent does not dispatch ci.yml for the Watch UI test. It runs check_all to green, pushes with [skip ci], and sends the lead the head and the Swift files changed; the lead's run decides whether the Watch UI test passes.
+Why: the lead's rule D-098, relayed in a cross-session message (L778). It replaces the earlier plan in T-083 to dispatch ci.yml.
+Why: the lead's Watch fix (watch-ui-green) is merged on their side but not yet pushed, and their branch on GitHub doesn't contain 90abb8a7, so the agent waits for the lead to send the pushed head (after their running apple-watch job ends) before merging the lead's branch into its own.
+Why: the agent limits its own Watch edits to adding the "Gmail disconnected" badge and the digest's status field to `WatchViews.swift` and `WatchViewModel.swift`, without rewriting any existing section, as the rule's required steps (merge, minimal edit, check_all, push with [skip ci], report head and changed Swift files to the lead).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c91d15d6:L778 agent","c91d15d6:L785 agent"],"by":["claude-code"]} -->
