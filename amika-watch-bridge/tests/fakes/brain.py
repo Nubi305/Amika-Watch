@@ -48,6 +48,9 @@ class FakeBrain:
     memory: list = field(default_factory=list)  # archived facts (her long-term memory)
     connects: int = 0
     step_s: float = 0.01
+    # How long a scheduled note (inject) takes before she speaks it; None: step_s. A test that cuts a note short sets
+    # it long, so the note cannot finish before his Talk reaches her on a loaded machine (F-build-32).
+    inject_delay_s: float | None = None
     refuse_protect: bool = False  # answer protect with {"ok": False}, as when there is no turn to protect
     sees: bool | None = None  # amika-brain's health `sees`: None leaves it out (OpenAmika's brain does not say)
     blind: bool = False  # answers a photo with "cannot see" whatever its health says
@@ -124,7 +127,7 @@ class FakeBrain:
             self.history.append(BrainTurn(turn_id, note))
 
             async def run() -> None:
-                await asyncio.sleep(self.step_s)
+                await asyncio.sleep(self.step_s if self.inject_delay_s is None else self.inject_delay_s)
                 await sio.emit("begin", {"turn_id": turn_id, "proactive": True}, to=sid)
                 said = f"About your note: {note}"
                 await sio.emit("deep_done", {"turn_id": turn_id, "speech": said, "segments": [{"text": said, "tone": "casual_smile"}]}, to=sid)

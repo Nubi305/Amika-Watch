@@ -86,3 +86,18 @@ AmikaCore's CrisisContrastTests (in 5f1f61f, local) measures the crisis screen's
 Unsure (self-check): The note says the 5.31:1 lowest pair is the card detail line in the light palette, but the commit message that pins it says it is the Watch's row detail, and the light palette is not named. The transcript: "lowest 5.31:1, the Watch's row detail" (L1639).
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1571 tool","351b4f2f:L1590 agent","351b4f2f:L1615 tool","351b4f2f:L1618 tool","351b4f2f:L1640 tool","351b4f2f:L1639 agent"],"by":["claude-code"]} -->
+
+## F-apps-17 Watch Streaming stall: the cause was the system voice lookup on main, not the line wrap
+Lead run 47172303568 (apple-watch job, 40 mm): the stall sampler caught a 34 s WATCH-STALL with the main thread blocked. The worker's reading of the sample: main in VoicePlayer.speak -> AVSpeechSynthesisVoice(language: "en-US") -> TextToSpeech -> AXCoreUtilities -> dispatch_semaphore_wait. Earlier theories (the first line wrap, the scrollTo call) did not hold. Fixed in e1be1b4 (lookup moved off main). Not yet compiled for the Watch or run on macOS: the next macOS run on e1be1b4 is the check. The claim that this explains every streaming stall is not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1592 agent","e3d8b360:L1594 tool","e3d8b360:L1604 agent","e3d8b360:L1608 tool","e3d8b360:L1612 agent","e3d8b360:L1650 agent","e3d8b360:L1699 agent"],"by":["claude-code"]} -->
+
+## F-apps-18 iPhone's system voice lookup sites and the unmeasured nil-voice question
+Before the fix, the iPhone called AVSpeechSynthesisVoice(language: "en-US") on main at AmikaPhone/Services/StreamingRelay.swift:119 and AmikaPhone/Services/PhoneAlwaysListening.swift:186. Whether AVSpeechUtterance speak with a nil voice does the same lookup inside the synthesizer, and on which thread, is not documented by Apple: not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1729 tool","e3d8b360:L1754 agent"],"by":["claude-code"]} -->
+
+## F-apps-19 DynamicType Pair case: Settings cannot be scrolled back up from the Lab link to Pair Bridge
+At the largest text size, scrolling Settings back up from the Lab link did not reach Pair Bridge. The comment in AmikaPhoneUITests/DynamicTypeUITests.swift says: 'Scrolling back up from the Lab link did not work: the drag toward the top starts at 16 % of the window'. The Pair case now relaunches the app so Settings opens at its top, and the drag start changed. Fixed in the working tree; not measured in CI.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2699 agent"],"by":["claude-code"]} -->

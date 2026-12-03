@@ -19,7 +19,7 @@ final class WatchSystemVoice {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
         speech.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.voice = SystemVoice.englishIfReady  // never looked up on main (SystemVoice)
         utterance.rate = speed.speechRate
         speech.speak(utterance)
     }
