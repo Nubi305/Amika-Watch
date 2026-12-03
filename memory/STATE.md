@@ -12,6 +12,7 @@ newest: 2026-12-03
 
 ## Where we left off
 - **Last step**: The eval's report prints a REPLY line for every turn, so I can also score just the turns that come after a history (turn index ≥ 1), where the change can show. Waiting for check_all. (then ran Bash)
+- **Next action** (the librarian's reading at 2026-12-03 09:12): The background `check_all.sh` run (bf4lqlspc) finished with ALL PASSED and rc=0, so the exact-history changes across `amika-brain`, `testkit/evals`, `tools/slot_check.py`, and `.github/workflows/intel-mac.yml` are verified. Next I would review the final diff and commit these changes to the `claude/v15-character-c` branch, then push; the `exact-history` variant has not yet been run through the character eval.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.

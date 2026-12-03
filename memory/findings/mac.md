@@ -119,3 +119,9 @@ Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS 
 Run 47062525164 (61db26e, Intel runner, gemma3:4b, 4 threads, one slot), from llama-server's DEBUG lines: each Talk re-read 145 to 242 tokens since the end of her persona, about 7 to 15 s on that runner. Checkpoints are saved at the end of her persona and of each prompt; restores took 22 to 316 ms. Agent's reading, not measured on the user's Mac: gemma3 uses sliding-window attention, so llama-server resumes only from a checkpoint. The next prompt differs from the last one partway through, because the history keeps only his plain words while the time-and-context block goes in front of the newest message. `_history_for` in amika_brain/brain.py already drops the older half at once when the window overflows. Time per token ran 47 to 97 ms in the same run.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4580 tool","984b05f9:L4586 tool","984b05f9:L4589 tool","984b05f9:L4605 agent"],"by":["claude-code"]} -->
+
+## F-mac-25 Exact-as-sent history is not faster on the Intel runner; stays off
+Intel run 47074084807 (8d35235b, gemma3:4b, one slot, window 4 turns, 3 rounds each): plain history first word median 5.44 s, 166-183 tokens read a Talk; exact history 4.80 s, 145-162 tokens, but the Talk after the window drops read 455-462 tokens (11.5-12.1 s vs plain 5.9-7.1 s); over Talks 2-6 in rounds 2-3 exact took 31.4/30.7 s vs plain 26.9/27.9 s. Her persona checkpoint held across drops (resume at 2213/2214). Character held-out run 47074107463: shipped 0.682/0.667, exact-history 0.670/0.637 (noise 0.04); replies after a history 0.661/0.756 vs 0.723/0.708. exact_history stays False; only the measurement ships (slot_check --history-only, tools/llama_log.py, character variant exact-history).
+Why: Lead asked to change the brain only if the measurement showed a gain and the character eval no loss
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

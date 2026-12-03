@@ -208,7 +208,10 @@ class OllamaMind:
         # Her history as it was sent (each message of his with this moment's context in front of it, as he was answered)
         # instead of his plain words: then each Talk's prompt begins with the whole of the last one, and llama-server
         # resumes at the end of it instead of reading the conversation again (gemma3's sliding window lets it resume
-        # only at a checkpoint; brain.py keeps the sent form in memory only). Off until measured on the Intel runner.
+        # only at a checkpoint; brain.py keeps the sent form in memory only). Off: on the Intel runner (run 47074084807) it read
+        # 146 tokens a Talk instead of 176 (first word about 0.6 s sooner), but each message carries its ~140-token context,
+        # so the Talk after the window drops read 460 tokens (11.5 to 12.1 s against 5.9 to 7.1 s), and 12 turns of it
+        # would not fit a 4096 context after her persona. Her held-out score was within the noise (character run 47074107463).
         self.exact_history = False
 
     @property

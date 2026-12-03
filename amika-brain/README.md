@@ -394,6 +394,26 @@ With `python -m amika_brain.measure`. Each line is for the machine named in it, 
   found with her persona first included things from the persona, not from him ("He lives in Larkhaven", "He won a
   sports match recently"). So her fact-finding is asked without her persona (`learn_with_persona` False). One run.
 
+- The same runner, run 47074084807 at 8d35235b (2026-12-03): six Talks in a row, his history given as his plain words
+  (as today) or exactly as each message was sent (`exact_history`: the context block in front of it, so the prompt
+  begins with the whole of the last one), the history window at 4 turns so it drops its older half at Talk 6.
+  Three rounds each, one slot; llama-server's own counts from its DEBUG log (`tools/llama_log.py`).
+
+  | history | first word, median (s) | tokens read, Talks 2 to 5 | Talk 6 (window dropped): tokens read, first word (s) |
+  |---|---|---|---|
+  | plain | 5.44 | 166 to 183 (resumes at 2214 to 2319) | 207 to 210, 5.91 to 7.11 |
+  | exact | 4.80 | 145 to 162 (resumes at 2361 to 2849) | 455 to 462, 11.51 to 12.07 |
+
+  Exact history resumed at the end of the last prompt, but each message of his carries its ~140-token context block,
+  so a Talk still read about 146 tokens instead of 176. When the window dropped, both resumed at the end of her
+  persona (2213 or 2214: its checkpoint held; nothing was read again whole), and exact history read every kept
+  message's context again. Over Talks 2 to 6, rounds 2 and 3, exact took 31.4 and 30.7 s against plain's 26.9 and
+  27.9 s. With the shipped window (12 turns, dropping 6) the drop would read about 1000 tokens and 12 turns would
+  pass a 4096 context after her persona: worked out, not measured. Her held-out character score (character run
+  47074107463, seeds 1 and 2): shipped 0.682 and 0.667, exact history 0.670 and 0.637; on the 14 replies that come
+  after a history, 0.661 and 0.756 against 0.723 and 0.708. Within the noise (up to 0.04). So `exact_history` stays
+  off. One run each.
+
 ## Not measured
 
 Built and tested on Linux. On the user's own Mac, nothing has been run. On Apple Silicon nothing has been run at
