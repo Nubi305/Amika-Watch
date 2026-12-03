@@ -38,6 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 137 decisions
+- `decisions.md`: 138 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -175,6 +176,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-152 Recall: a learned fact that only adds the day to his own words takes no room
   - D-153 Recall: a learned fact that says his own words in other words takes no room
   - D-154 Recall: at equal fit his own words come before what was learned from them
+  - D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
+  - D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
+  - D-154 Test variant story-mine: her story in her own first-person voice
 - `findings/apps.md`: 20 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -267,6 +271,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-35 Character runners: two CPU types in memory-long jobs
 - `findings/ci.md`: 43 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+  - F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
+  - F-character-35 The persona's Lite summary finds her story by its section headings
+- `findings/ci.md`: 45 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -310,6 +318,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
 - `findings/features.md`: 9 findings
+  - F-ci-49 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed, two new
+  - F-ci-50 Cancelling a character run that is in progress leaves no result
+- `findings/features.md`: 8 findings
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
+  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check

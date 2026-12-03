@@ -895,3 +895,23 @@ Why: the fix was checked with a regression test that fails without it and passes
 Why the question is asked ten days later (a smaller choice in the test): on the day of the question, `I quit Harbor Books today` is due and takes the one slot, so the test failed; moving the question to ten days later avoids that clash.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2082 tool","c016366e:L2116 tool","c016366e:L2138 agent","c016366e:L2137 agent","c016366e:L2122 agent"],"by":["claude-code"]} -->
+## D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
+Decision: the recall wording no longer counts 'showed you', so a question such as 'What did you see when I showed you my desk?' is not treated as a recall question. What she was given through his camera counts as something she has (77a6572, pushed in 655b36e).
+Why: on tune run 47189816943 (024b2b9) the tune case ctx-t6 ('What did you see when I showed you my desk?') was repaired to 'I don't have that one. Tell me?' on all 4 replies, though the Look was in her context. After the fix, run 47195397714 on 77a6572 fired the recall check only on mem-t2, mem-t6 and mem-t8 (4 each), with 0 invents.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2228 tool","9ccb828d:L2233 tool","9ccb828d:L2236 agent","9ccb828d:L2258 tool"],"by":["claude-code"]} -->
+
+## D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
+Decision: a backstory set of 16 made-up cases (testkit/evals/character/cases/backstory.json) and a rule her_story_as_his in testkit/evals/amika_evals/character/rules.py. The rule fails a reply that hands her Kyoto or family story back to him as his, on cases marked his_life only, so tune scores stay comparable. The set is 12 questions about his life that recall care does not catch and 4 controls about her own life.
+Why: the lead's go on the backstory leak ('visit your grandmother', 'Osaka'), with the judge set written before any change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2536 agent","9ccb828d:L2541 agent","9ccb828d:L2548 agent","9ccb828d:L2590 agent"],"by":["claude-code"]} -->
+
+## D-154 Test variant story-mine: her story in her own first-person voice
+Decision: variant story-mine keeps the shipped story and its headings but writes it in her first-person voice ('I was born...', 'my grandmother') instead of second person addressed to her. Its examples.json and now.md are copies of the shipped ones.
+Why: trust-mine (her story headed as her own, second person kept) did not stop mem-h2 invents (D-148 notes), and the agent's guess, not yet measured, is that the model copies the backstory's 'you' and 'your' back at him.
+Rejected: changing what her backstory says (the user's call); trust-mine's 'your own' wording, which did not stop the leak.
+Why the headings are kept: the Bridge's Lite summary finds her story by its section headings, so both headings stay and the first-person text goes under them.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2609 agent","9ccb828d:L2612 tool","9ccb828d:L2626 agent","9ccb828d:L2644 agent","9ccb828d:L2658 agent","9ccb828d:L2643 agent"],"by":["claude-code"]} -->

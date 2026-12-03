@@ -179,3 +179,12 @@ Runs 47205346592 and 47205359274 (on b5a3566, seeds 1 and 2, learn on): all four
 The memory-long job's CPU print (character.yml, 71f7a4c) showed two CPU models on the Intel runners: Intel(R) Xeon(R) 6975P-C and INTEL(R) XEON(R) PLATINUM 8573C. Which type the 16/20 learn-on runs had is not checked yet.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1998 tool"],"by":["claude-code"]} -->
+## F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
+On memory-long at 77a6572 (run 47195383809) and 024b2b9 (run 47189803554) the recall check made no replacements (recall_repaired 0). With learn on, recalled 16 of 16 in her prompt 16 (seed 1) and recalled 18, in prompt 19 (seed 2). The agent reported that the answers to three questions (interview day, what he can't eat, his car) never reached her prompt with learning on, so the drop is on her memory side, not from the recall repair. The lead was told this for the memory-life work.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2258 tool","9ccb828d:L2263 tool","9ccb828d:L2270 agent"],"by":["claude-code"]} -->
+
+## F-character-35 The persona's Lite summary finds her story by its section headings
+persona.simple() (amika-brain/amika_brain/persona.py, around lines 140 to 143) builds the Bridge's Lite story from the sections WHO YOU ARE, HOW YOU ARE and YOUR DAYS HERE, found by heading. A variant persona without those headings gives an empty story: test_every_variant_loads_as_her_persona_and_its_examples_keep_her_own_rules[story-mine] failed with `assert ''` on persona.simple()["story"][0]["text"]. Fix: keep the headings and put the first-person text under them.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2637 tool","9ccb828d:L2643 agent"],"by":["claude-code"]} -->
