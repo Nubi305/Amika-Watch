@@ -868,3 +868,14 @@ Why: the claim-word check repaired only 10 of 12 unheld questions and wrongly re
 Rejected: the claim-word list, which was the earlier version.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2145 tool","9ccb828d:L2152 tool","9ccb828d:L2154 agent","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2206 tool","9ccb828d:L2212 tool","9ccb828d:L2215 agent","9ccb828d:L2101 tool"],"by":["claude-code"]} -->
+
+## D-152 Recall: a learned fact that only adds the day to his own words takes no room
+Decision: in recall, digits are ignored when checking whether a learned fact repeats his own words, and a learned fact on the same day as one of his own that shares a word with it counts as a repeat, so it is left out of her block.
+Why: memory-long learn on, run 47195383809 job 144571936620 recalled 16/20. The learned sentences 'He will drive to Spokane on Saturday 2026-11-14.' and 'He will have a dentist appointment on 2026-11-20.' passed the 70% repeat check because the date's digits counted as new words, and took room in the 140-token block. With one dated Spokane sentence added to the offline replay, the Volvo line dropped out of q16's block; with the fix it stays.
+Rejected: not stated.
+Why: the interview, shellfish and Volvo lines tie with, or score below, other facts, so they are the first to lose their place in the 140-token recall block once repeated learned facts take room.
+Why: the dentist pair is due in two days, so it takes room in every recall block.
+Why the cause is trusted: an offline replay rebuilt from a run's recorded facts, without the model, reproduces the real run exactly (217 facts, 19/20 answers in her prompt, only q03 missing), and adding the one dated Spokane sentence drops the Volvo line from q16's block, the failure the lead saw.
+Why the failure is narrowed to this pattern: plausible extra "eat" and "job" sentences did not drop q14 or q05 in the replay.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1857 agent","c016366e:L1858 tool","c016366e:L1878 tool","c016366e:L1922 agent","c016366e:L1954 agent","c016366e:L1856 agent"],"by":["claude-code"]} -->
