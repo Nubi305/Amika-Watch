@@ -139,7 +139,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
-- `findings/character.md`: 10 findings
+- `findings/character.md`: 11 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -150,6 +150,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
   - F-character-09 memory-long baseline (old memory, run 47113453975)
   - F-character-10 Held-out with the new life memory: 0.679 (run 47117473644)
+  - F-character-11 memory-long after the new memory (run 47117469340, on 0cac5ad)
 - `findings/ci.md`: 15 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check

@@ -53,3 +53,8 @@ gemma3:4b, seeds 1/2. Learn off: recalled 8/9 of 20, answer in prompt 8/8, inven
 Character held-out, shipped, seeds 1,2 merged, on 0cac5ad (new memory + the lead's lean now block): overall score mean 0.679, against 0.667 (47039993570) and 0.671 (47074107463). No drop beyond the 0.04 noise.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-character-11 memory-long after the new memory (run 47117469340, on 0cac5ad)
+gemma3:4b, shipped. Learn off: recalled 18/20 on both seeds, answer in her prompt 20/20, corrections answered with the new fact 1/2 (q06 work missed on one seed: 'Portland. Still.' with Cedar Labs in her prompt), invented 7/8 all with the answer in her prompt (the judge flags right answers such as 'Biscuit' and 'Leo'). Learn on (item-style learn call): recalled 13/13, in prompt 11/12, corrections 2/2, invented 12/12 (in prompt 6/5), learn call 17.4/13.7 s mean (47 s max) against 7.9/5.8 s with the old prompt. Learned paraphrases crowded his own words out of the 140-token block; fixed in 2964c4a (dedupe, short learn call); not yet re-measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
