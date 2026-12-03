@@ -69,3 +69,9 @@ In art-proof run 46992292482 (ab229a1) the iPhone build step failed, so the Brid
 <!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-ci-10 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
+The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->

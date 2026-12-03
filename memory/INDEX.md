@@ -18,11 +18,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
+- F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
+- F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
+- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
+- F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
+- F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side (finding, merge, 2026-12-03)
+- F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
+- F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
+- F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, features, 2026-12-03)
 - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
 - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
-- F-mac-08 Ollama reloads a loaded model when a request's runner options differ (finding, mac, 2026-12-03)
-- F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit (finding, mac, 2026-12-03)
-- F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -74,6 +79,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-048 art-proof stage 2: pairing without the camera
 - `findings/a11y.md`: 1 finding
   - F-a11y-01 iPhone audit flags Dynamic Type on Home, Camera and Settings; cause not found
+  - D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
 - `findings/apps.md`: 3 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -89,6 +95,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-03 AmikaCore full swift test on this Linux PC
   - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
 - `findings/ci.md`: 12 findings
+- `findings/ci.md`: 9 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-03 GitHub: a dispatch-only workflow on a branch is not listed and dispatch returns 404 until it has run once
@@ -108,6 +115,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/install.md`: 2 findings
   - F-install-02 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-03 Bridge needs Python 3.12+, not 3.11
+  - F-ci-10 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
+- `findings/features.md`: 6 findings
+  - F-mail-01 Instruction regex misses 18 of 25 rewrites
+  - F-journal-01 Journal grounding still keeps recombined count facts
+  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+  - F-demo-01 The thread screen's reply path skipped the Demo Mode check
+  - F-features-01 Crisis backstop and guard gaps (review of 30a2801)
+- `findings/guards.md`: 1 finding
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
+- `findings/install-and-setup.md`: 4 findings
+  - F-installer-01 Bridge needs Python 3.12+, not 3.11
+  - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
+  - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
+  - F-install-and-setup-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 - `findings/mac.md`: 11 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
@@ -120,7 +142,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-08 Ollama reloads a loaded model when a request's runner options differ
   - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count
   - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening
-- `findings/merge.md`: 2 findings
+- `findings/merge.md`: 3 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
 - `findings/openamika.md`: 3 findings
@@ -132,6 +154,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-03 Sandbox cannot reach the Ollama registry
 - `findings/tools.md`: 8 findings
+  - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
+- `findings/tools.md`: 7 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
