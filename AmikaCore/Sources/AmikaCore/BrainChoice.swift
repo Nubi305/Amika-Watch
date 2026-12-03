@@ -114,7 +114,7 @@ public struct BrainSpeed: Codable, Sendable, Equatable {
     /// A probe times her brain's first token for a fixed short prompt, without the network, his words, her context
     /// block or speech to text, so it is much faster than a turn of the same Mac. Auto compares like with like
     /// (intel-waits): a probe counts as `probeScale` times its time, a turn's first word as it is. Measured on GitHub's
-    /// Intel runner (docs/PERF.md, "Probe next to Talk"); not measured on the user's Mac.
+    /// Intel runner (docs/PERF.md, "Probe next to Talk", run 47121177740: 4.1 from 2 probes); not measured on the user's Mac.
     public static let probeScale: Double = 4
 
     /// A sample as a turn's first word: a turn as it is, a probe scaled by `probeScale`.
