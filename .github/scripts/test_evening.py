@@ -91,6 +91,8 @@ def test_ui_lines_and_bridge_events_are_read(tmp_path):
     assert [t["n"] for t in evening.ui_turns(ui.read_text())] == [1, 2, 3]
     logs = ['{"event": "timing", "path": "/talk/stream"}', 'x {"event": "talk_fallback"}', "plain line", '{"event": "timing"}']
     assert evening.bridge_events(["\n".join(logs)]) == {"timing": 2, "talk_fallback": 1}
+    warming = '{"event": "talk_fallback", "error_kind": "warming"}'
+    assert evening.bridge_events([warming]) == {"talk_warming": 1}  # asked for on purpose: not her failing
     bridge = tmp_path / "bridge"
     bridge.mkdir()
     (bridge / "bridge.log").write_text('{"event": "timing"}\n{"event": "timing"}\n{"event": "timing"}\n')
@@ -134,6 +136,9 @@ def test_the_first_evening_job():
     assert "./setup-mac.sh --yes" in steps and "gemma3:4b" in steps
     assert "/pair.txt" in steps and "decode_qr.swift" in steps
     assert "FirstEveningUITests" in steps
+    # the lead's readiness route: the warming reply is checked, and the first message waits for "ready"
+    assert "evening.py warming" in steps and "evening.py ready" in steps and "5202" in steps
+    assert steps.index("evening.py ready") < steps.index("FirstEveningUITests")
     # the pairing link (a one-time token) never reaches the log
     assert "cat /tmp/amika-evening/pair-link" not in steps and "echo \"$LINK\"" not in steps
 
@@ -154,3 +159,49 @@ def test_stage_one_and_stage_two_can_each_run_alone():
     assert stage["options"] == ["both", "art", "evening"] and stage["default"] == "both"
     assert workflow["jobs"]["art-proof"]["if"] == "${{ inputs.stage != 'evening' }}"
     assert workflow["jobs"]["first-evening"]["if"] == "${{ inputs.stage != 'art' }}"
+
+
+def test_the_warming_reply_is_judged():
+    good = {"text": evening.WAKING_TEXT, "error": "warming", "fallback": True}
+    assert evening.warming_verdict(good, 0.4) == []
+    assert "not 'warming'" in evening.warming_verdict({**good, "error": "brain_down"}, 0.4)[0]
+    assert "not \"I'm still waking up" in evening.warming_verdict({**good, "text": "Sorry."}, 0.4)[0]
+    assert "not at once" in evening.warming_verdict(good, 20.0)[0]
+
+
+class FakeBrainAndBridge(BaseHTTPRequestHandler):
+    state = "warming"
+
+    def do_GET(self):  # noqa: N802
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps({"mind_state": FakeBrainAndBridge.state}).encode())
+
+    def do_POST(self):  # noqa: N802
+        assert self.path == "/talk"
+        self.send_response(503)
+        self.end_headers()
+        self.wfile.write(json.dumps({"text": evening.WAKING_TEXT, "error": "warming", "fallback": True}).encode())
+
+    def log_message(self, *args):
+        pass
+
+
+def test_warming_and_ready_against_a_fake(tmp_path, capsys, monkeypatch):
+    server = HTTPServer(("127.0.0.1", 0), FakeBrainAndBridge)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    env = tmp_path / ".env"
+    env.write_text("BRIDGE_API_KEY=made-up\n")
+    monkeypatch.setattr(evening.time, "sleep", lambda _s: None)
+    try:
+        assert evening.main(["warming", url, str(env), url]) == 0
+        assert evening.main(["ready", url, "0"]) == 1
+        FakeBrainAndBridge.state = "ready"
+        assert evening.main(["ready", url]) == 0
+        assert evening.main(["warming", url, str(env), url]) == 0
+        assert "not measured" in capsys.readouterr().out
+        assert evening.main(["warming", "http://example.com:1", str(env), url]) == 2
+    finally:
+        server.shutdown()
+        FakeBrainAndBridge.state = "warming"

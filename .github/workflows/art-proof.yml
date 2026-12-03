@@ -215,11 +215,12 @@ jobs:
           grep -Eq "^Bridge +ok " setup.log
           PORT=$(grep -E '^BRIDGE_PORT=' amika-watch-bridge/.env | cut -d= -f2 | tr -d "\"' ")
           echo "BRIDGE_PORT=${PORT:-8000}" >> $GITHUB_ENV
-      - name: Wait until her model is in memory (her brain loads it when it starts)
+      - name: "Talk while she is still waking up: 'I'm still waking up' at once (error warming), then wait for ready"
         run: |
-          waited=0
-          until curl -fsS -m 4 http://127.0.0.1:11434/api/ps | grep -q '"gemma3:4b"' || [ "$waited" -ge 420 ]; do sleep 10; waited=$((waited + 10)); done
-          if curl -fsS -m 4 http://127.0.0.1:11434/api/ps | grep -q '"gemma3:4b"'; then echo "EVENING her model was in memory after ${waited} s"; else echo "EVENING her model was not in memory after ${waited} s: her first reply pays for the load"; fi
+          # Her brain's own readiness route (amika-brain, GET /api/evo/health mind_state): a Talk sent before
+          # "ready" must be answered at once with the waking line; the first Chat message waits for "ready".
+          python3 .github/scripts/evening.py warming "http://127.0.0.1:$BRIDGE_PORT" amika-watch-bridge/.env http://127.0.0.1:5202
+          python3 .github/scripts/evening.py ready http://127.0.0.1:5202 900
       - name: The Mac's pairing code, read as the iPhone's camera would (Core Image on the runner)
         run: |
           # GET /pair.txt is what `python main.py --pair` prints (this Mac only). The link holds a one-time token

@@ -9,6 +9,10 @@ docs/briefs/art-proof.md stage 2). Standard library only.
                                           and to the end, whether it was a fallback, and how many bytes of sound came
     evening.py judge UI_LOG BRIDGE_LOGS   the UI test's EVENING lines and the Bridge's own log: her replies were
                                           hers (no fallback), she did not deny being an AI, the crisis card showed
+    evening.py warming BRIDGE_URL ENV_FILE BRAIN_URL
+                                          while her brain says it is not ready (GET /api/evo/health mind_state), a
+                                          Talk must come back at once as "I'm still waking up" (error "warming")
+    evening.py ready BRAIN_URL [SECONDS]  waits until her brain says mind_state "ready"
 
 Nothing here prints the key, the pairing token or the pairing link.
 """
@@ -157,7 +161,10 @@ def bridge_events(logs: list[str]) -> dict[str, int]:
             except ValueError:
                 continue
             if isinstance(entry, dict) and isinstance(entry.get("event"), str):
-                counts[entry["event"]] = counts.get(entry["event"], 0) + 1
+                name = entry["event"]
+                if name == "talk_fallback" and entry.get("error_kind") == "warming":
+                    name = "talk_warming"  # the waking line, asked for on purpose before she was ready (judged apart)
+                counts[name] = counts.get(name, 0) + 1
     return counts
 
 
@@ -182,13 +189,79 @@ def judge(turns: list[dict], events: dict[str, int]) -> list[str]:
     return problems
 
 
+WAKING_TEXT = "I'm still waking up. Give me a minute."  # bridge/openamika.py
+AT_ONCE_S = 3.0  # amika-brain answers a Talk while warming without asking the model (tools/first_evening.py: 2 s)
+
+
+def mind_state(brain: str) -> str:
+    try:
+        with urllib.request.urlopen(brain.rstrip("/") + "/api/evo/health", timeout=4) as response:  # noqa: S310
+            return str(json.load(response).get("mind_state") or "unknown")
+    except (OSError, urllib.error.URLError, ValueError):
+        return "unreachable"
+
+
+def talk_once(url: str, key: str, text: str, timeout: float = 60) -> tuple[dict, float]:
+    """POST /talk as the apps send it; a fallback reply comes as 503 with the same body."""
+    body = json.dumps({"user_id": "main", "session_id": "6F1C2D3E-0000-4000-8000-0000000000E0", "text": text,
+                       "context": {"time": "2026-12-01T19:01:00-05:00", "timezone": "America/New_York", "device": "phone",
+                                   "quiet_hours": False, "workout_active": False}}).encode()
+    request = urllib.request.Request(url.rstrip("/") + "/talk", data=body, headers={"X-API-Key": key, "Content-Type": "application/json"})
+    started = time.monotonic()
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 (127.0.0.1 only, checked by main)
+            answer = json.load(response)
+    except urllib.error.HTTPError as refused:
+        answer = json.loads(refused.read() or b"{}")
+    return answer, time.monotonic() - started
+
+
+def warming_verdict(answer: dict, took: float) -> list[str]:
+    problems = []
+    if answer.get("error") != "warming":
+        problems.append(f"error was {answer.get('error')!r}, not 'warming'")
+    if answer.get("text") != WAKING_TEXT:
+        problems.append(f"she said {answer.get('text', '')[:120]!r}, not {WAKING_TEXT!r}")
+    if took > AT_ONCE_S:
+        problems.append(f"answered after {took:.1f} s, not at once (at most {AT_ONCE_S:.0f} s)")
+    return problems
+
+
+def local(url: str) -> bool:
+    return url.startswith(("http://127.0.0.1:", "http://localhost:"))
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 4 and argv[0] == "warming":
+        if not (local(argv[1]) and local(argv[3])):
+            print("EVENING warming: only a Bridge and a brain on this machine are asked", file=sys.stderr)
+            return 2
+        state = mind_state(argv[3])
+        if state == "ready":
+            print("EVENING warming: not measured: her brain was already ready at the first look")
+            return 0
+        answer, took = talk_once(argv[1], read_env(Path(argv[2])).get("BRIDGE_API_KEY", ""), "Hey Amika, are you there?")
+        problems = warming_verdict(answer, took)
+        print(f"EVENING warming: her brain said {state!r}; a Talk came back in {took:.1f} s with error "
+              f"{answer.get('error')!r}: {answer.get('text', '')[:120]!r}")
+        for problem in problems:
+            print(f"EVENING problem: while she was warming, {problem}")
+        return 1 if problems else 0
+    if len(argv) in (2, 3) and argv[0] == "ready":
+        limit = float(argv[2]) if len(argv) == 3 else 900.0
+        started = time.monotonic()
+        state = mind_state(argv[1])
+        while state != "ready" and time.monotonic() - started < limit:
+            time.sleep(5)
+            state = mind_state(argv[1])
+        print(f"EVENING her brain said {state!r} after {time.monotonic() - started:.0f} s")
+        return 0 if state == "ready" else 1
     if len(argv) == 3 and argv[0] == "qr-png":
         Path(argv[2]).write_bytes(png(qr_matrix(Path(argv[1]).read_text(encoding="utf-8"))))
         print("EVENING the pairing code drawn for the QR reader (not printed: it holds a one-time token)")
         return 0
     if len(argv) == 3 and argv[0] == "audio":
-        if not argv[1].startswith(("http://127.0.0.1:", "http://localhost:")):
+        if not local(argv[1]):
             print("EVENING audio: only a Bridge on this machine is asked", file=sys.stderr)
             return 2
         key = read_env(Path(argv[2])).get("BRIDGE_API_KEY", "")
@@ -212,7 +285,7 @@ def main(argv: list[str]) -> int:
             print(f"EVENING turn {turn.get('n')} ({turn.get('kind')}): Send to first words {first}, "
                   f"to the end {turn.get('whole_s', 0):.1f} s; card={turn.get('card')}; reply: {turn.get('reply', '')[:300]!r}")
         print(f"EVENING the Bridge's own log: {events.get('timing', 0)} finished turns, "
-              f"{events.get('talk_fallback', 0)} fallbacks")
+              f"{events.get('talk_fallback', 0)} fallbacks, {events.get('talk_warming', 0)} waking lines")
         problems = judge(turns, events)
         for problem in problems:
             print(f"EVENING problem: {problem}")
