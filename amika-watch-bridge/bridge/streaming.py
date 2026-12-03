@@ -46,6 +46,7 @@ from .features import AppContext
 from .logging_setup import log_event
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaDown, OpenAmikaWarming, build_context_line
 from .reply_rules import with_english_note
+from . import reminders
 from .schemas import AudioRequest, TalkContext, TalkRequest
 from .storage import StoreSpec
 
@@ -202,14 +203,24 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             yield "sentence", sentence
         yield "done", {**reply.model_dump(exclude={"audio_base64"}), "audio_base64": None, "timing": {}}
 
+    async def reminder_reply(text: str, session_id: str, asked: reminders.ReminderAnswer) -> AsyncIterator[tuple[str, dict]]:
+        """Wrist part 4: a reminder request answered by the Bridge (her brain has no tools), as one sentence; the
+        reminder rides on `done`. Both lines go into the chat history here."""
+        remember(session_id, "user", text)
+        remember(session_id, "amika", asked.text)
+        log_event(logger, "reminder", event="reminder", session_id=session_id, status="set" if asked.reminder else "unread")
+        yield "text", {"delta": asked.text}
+        yield "status", {"phase": "speaking", "detail": ""}
+        yield "sentence", {"index": 0, "text": asked.text, "emotion": "casual_happy", "avatar_state": "talking"}
+        yield "done", {"text": asked.text, "audio_base64": None, "audio_format": "pcm16_24k_mono", "avatar_state": "talking",
+                       "fallback": False, "error": "", "emotion": "casual_happy", "care": None,
+                       "reminder": asked.reminder.model_dump() if asked.reminder else None, "timing": {}}
+
     async def events(request: Request, session_id: str, text: str, context: TalkContext, started: float,
                      transcript: Optional[str] = None, stt_ms: Optional[float] = None) -> AsyncIterator[bytes]:
-        streamed = hasattr(client, "talk_stream")
         medical_question = medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
         line = context_line(context, medical_question,
                             crisis=ctx.state.get("crisis_screen") is not None and backstop.matches(text))
-        source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
-        queue: asyncio.Queue = asyncio.Queue()
         # Crisis care (bridge/crisis.py, when loaded): his words are screened while she answers, as on /talk; the
         # `care` object rides on the last event (`done`, or `error` when her brain is down). Never changes her reply.
         screening = None
@@ -220,8 +231,29 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             except Exception as exc:
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)
+        # Wrist part 4, as on /talk: a reminder only on a turn the screening leaves alone (reminders.vet waits for its
+        # verdict first); a flagged turn books nothing and goes to her brain like any other.
+        asked = reminders.answer(text, context.time, context.timezone)
+        vetted = asked is not None
+        vetted_care = None
+        if vetted:
+            try:
+                asked, vetted_care = await reminders.vet(asked, text, screening)
+            except Exception as exc:  # never a reminder on a screening that could not finish
+                asked = None
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
+        # A reminder turn keeps its own history (reminder_reply) and starts no helper-job watch: as a non-streamed one.
+        streamed = hasattr(client, "talk_stream") and asked is None
+        if asked is not None:
+            source = reminder_reply(text, session_id, asked)
+        else:
+            source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
+        queue: asyncio.Queue = asyncio.Queue()
 
         async def care_for_turn() -> Optional[dict]:
+            if vetted:  # already finished by reminders.vet
+                return care_json(vetted_care)
             if screening is None:
                 return None
             try:

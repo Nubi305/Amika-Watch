@@ -118,7 +118,7 @@ struct MacNeedTests {
         #expect(MacNeed.of("Anything in my inbox that needs a reply?") == .mail)
         #expect(MacNeed.of("Read me the message from Dana") == .mail)
         #expect(MacNeed.of("Approve it") == .approvals)
-        #expect(MacNeed.of("Remind me to call mom at six") == .tools)
+        #expect(MacNeed.of("Remind me to call mom at six") == .reminder)  // wrist part 4: the Bridge reads it
         #expect(MacNeed.of("What's the weather tomorrow?") == .tools)
         #expect(MacNeed.of("Turn off the lights") == .tools)
         #expect(MacNeed.of("What’s on my calendar") == .tools)  // a curly apostrophe too

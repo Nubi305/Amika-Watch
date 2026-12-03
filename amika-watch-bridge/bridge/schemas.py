@@ -10,6 +10,8 @@ from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .reminders import Reminder
+
 MAX_TEXT = 2000
 SNIPPET_MAX = 200  # spec 25.4: "Only snippet (max 200 chars)"
 
@@ -62,6 +64,9 @@ class TalkResponse(BaseModel):
     # Crisis care (D-31, bridge/crisis.py): present when the app should show the crisis card beside this reply.
     # {kind: "crisis", categories: [...], sources: [...], version: 1}; null otherwise. Her text is never changed.
     care: Optional["Care"] = None
+    # Wrist part 4 (bridge/reminders.py): "Remind me at 4pm to stretch" -> {id, at, day, fire_at, text}; the apps book
+    # it as a local notification on the Watch. null on every other turn.
+    reminder: Optional[Reminder] = None
 
 
 MAX_AUDIO_B64 = 1_100_000  # sized for 15 s at 24 kHz (720,000 bytes = 960,000 base64 chars), which an older Watch still
@@ -123,6 +128,14 @@ class DigestSection(BaseModel):
     item_ids: List[str] = Field(default_factory=list)
 
 
+class EveningSummary(BaseModel):
+    """Wrist part 5: the 21:00 summary, booked on the devices ahead of time (a free Apple ID has no push) and its text
+    refreshed with each digest. None when the user turned the summary off."""
+    at: str  # "21:00", the user's local clock (the summary task's time)
+    fire_at: str  # ISO 8601 with offset: the next one
+    text: str
+
+
 class DigestResponse(BaseModel):
     digest_id: str
     timestamp: str
@@ -140,6 +153,8 @@ class DigestResponse(BaseModel):
     # alert haptic follows this, not needs_reply_count (which stays the list's and the spoken count), so a stranger's
     # mail alone never gives the alert. SUSPICIOUS is in neither. An app that gets none uses needs_reply_count.
     alert_count: Optional[int] = None
+    # Wrist part 5, additive: the next 21:00 summary for the devices to book (bridge/scheduler.py evening_summary).
+    evening: Optional[EveningSummary] = None
 
 
 class LookRequest(BaseModel):

@@ -141,9 +141,11 @@ public struct StreamDone: Codable, Sendable, Equatable {
     public var timing: StreamTiming
     /// Crisis care: nil on a Bridge that does not screen, and when nothing was flagged. Unreadable: dropped.
     public var care: StreamCare? = nil
+    /// Wrist part 4: the reminder she just set (Wrist.swift). Unreadable: dropped.
+    public var reminder: TalkReminder? = nil
 
     enum CodingKeys: String, CodingKey {
-        case text, avatarState = "avatar_state", fallback, error, emotion, transcript, timing, care
+        case text, avatarState = "avatar_state", fallback, error, emotion, transcript, timing, care, reminder
     }
 
     public init(text: String, avatarState: String = "talking", fallback: Bool = false, error: String = "", emotion: String = "",
@@ -167,6 +169,7 @@ public struct StreamDone: Codable, Sendable, Equatable {
         transcript = try c.decodeIfPresent(String.self, forKey: .transcript)
         timing = try c.decodeIfPresent(StreamTiming.self, forKey: .timing) ?? StreamTiming()
         care = (try? c.decodeIfPresent(StreamCare.self, forKey: .care)) ?? nil  // never costs him her reply
+        reminder = (try? c.decodeIfPresent(TalkReminder.self, forKey: .reminder)) ?? nil
     }
 
     /// A Stop or a newer turn cut this one off; `text` is what he had heard of it.

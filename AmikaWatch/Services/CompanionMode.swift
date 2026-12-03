@@ -398,6 +398,17 @@ final class CompanionMode: NSObject {
         updateNextRoute()
     }
 
+    /// Wrist part 3 (opt-in): the first time the app comes to the front after quiet hours, start as if Start were
+    /// tapped (AmikaCore CompanionAutoStart: once a morning, never against a guard). Called when the app is active.
+    func autoStartIfDue(now: Date = Date()) {
+        guard !uiTestMode else { return }
+        let last = UserDefaults.standard.object(forKey: CompanionAutoStart.lastKey) as? Date
+        guard CompanionAutoStart.shouldStart(now: now, calendar: .current, settings: settings, canStart: canStart,
+                                             lastAutoStart: last) else { return }
+        UserDefaults.standard.set(now, forKey: CompanionAutoStart.lastKey)  // once, even if the start then fails
+        Task { await start() }
+    }
+
     func stopTapped() {
         end(nil)
         state = CompanionGuard.next(.ready, stop: currentStop(), now: Date())
@@ -552,6 +563,7 @@ extension WatchViewModel {
     func voiceRoutesRefresh() {
         HourVoice.shared.audit()  // "when the app next runs": the hours it slept through
         CompanionMode.shared.refresh()
+        CompanionMode.shared.autoStartIfDue()  // wrist part 3: the opt-in morning start
         SmartAlarmChain.shared.recheck()  // an armed hour that no longer speaks is disarmed (review B3)
         SmartAlarmChain.shared.armIfPossible()
     }
@@ -559,6 +571,7 @@ extension WatchViewModel {
     /// Delete All: her line stops, Companion Mode ends, the armed alarm is cancelled, and their records go.
     func wipeVoiceRoutes() {
         CompanionMode.shared.stopTapped()
+        UserDefaults.standard.removeObject(forKey: CompanionAutoStart.lastKey)
         SmartAlarmChain.shared.wipe()
         HourVoice.shared.wipe()
     }

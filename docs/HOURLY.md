@@ -230,3 +230,55 @@ Non-blocking:
 | 13 | Answered: PhoneServices, WatchConnectivityManager and AmikaPhoneApp are edited, a few lines each, because the receive paths and app entry points live there. The Watch's `setNotificationCategories` is the only Watch registration on the lead branch; the iPhone now adds its category to the existing set. The Watch books background refreshes through M3's planner; if watch-interaction owns that, the hourly's work moves into its wake. |
 | 14 | Done in 355e311: M3's plan and planner are used; `HourlyRuntime.plan/nextRefresh` are gone. |
 | 15 | macOS CI now builds and runs both apps. See the reply to the lead for the run. |
+
+## Wrist part 1 (docs/briefs/wrist.md, 2026-12-03)
+
+- **One device per hour.** The Watch's `watch_state` carries `booked_through`, the last hour it has its own hourly
+  for; the iPhone books only hours after it (`HourlyRuntime.phoneHoursStart`), so a report hours old (no Amika on the
+  face = no background time) no longer gives both. On its charger the Watch withdraws its own hours and the iPhone
+  has every one. An older Watch app (no `booked_through`) keeps the 2-hour rule. Lead review: the Watch books at
+  most 2 h ahead, and a report holds the iPhone off at most 2 h whatever its `booked_through`, so a dead Watch
+  costs at most about 2 h of silence and a live one that gets no background time is never doubled. The price: past
+  those 2 h such a Watch's hours come from the iPhone (mirrored to the wrist while the iPhone is locked), not her
+  voice on the Watch, until it next runs; Amika on the face (part 2) gives it the runs.
+- **An hour with nothing new** (no new NEEDS REPLY since the previous top of the hour, `HourlyDigestInfo.newsAt`)
+  is a light tap: the time as text, no chime (`HourlyRuntime.sound` = silent; her own clip on the iPhone still
+  plays), or no notification at all (Settings > Hourly > "Hour with nothing new": Skip the hour).
+- **The first hour after quiet hours** opens with "Good morning." and is always the full one. Opening it (tap, or
+  arriving with the app open) records the morning: the morning moment's sheet is not laid on top that day
+  (`HourlyGreeting`, `MomentsWatch.greetingOpened`).
+- Not measured: whether a sound-less notification taps on the wrist at all (the light tap may be no tap).
+
+## Wrist part 4: reminders
+
+"Remind me at 4pm to stretch" is read by the Bridge (`bridge/reminders.py`) before her brain sees the turn: her
+fixed line ("Okay. I'll remind you at 4pm to stretch.") and a `reminder` field on /talk, /audio and the stream's
+`done` (`{id, at, day, fire_at, text}`). A time it cannot read gets "I can't set that one yet. ...", never a promise.
+Safety (lead review): nothing is booked on a turn the crisis screening flags. `reminders.vet` first waits for the
+turn's screening (the guard's verdict when one is up, within CRISIS_WAIT_MS) and reads the phrase backstop on the
+sentence and on what is to be reminded as "I want to <what>"; if any flags, there is no reminder, no confirming line,
+and her brain answers the turn with the crisis card, on /talk, /audio and /talk/stream alike.
+Today or tomorrow only (48 h). The iPhone hands the reminder to the Watch (`reminder_set`, sent now or queued), and
+the Watch books one local notification at `fire_at` (`ReminderBooking`); with no Watch app the iPhone books it
+(AmikaCore `ReminderPlan.device`). The id is the notification's, so a second copy replaces the first. Delete All
+removes pending reminders on both devices. When the iPhone brain answers and the Mac is away, a reminder gets the
+same "I can't set that one yet" line (BrainChoice `MacNeed.reminder`).
+
+Checked: AmikaCore tests (decode, round trip over WatchConnectivity, the 16:00 notification, one device), Bridge
+pytest (`tests/test_reminders.py`) and the stub day (`DAY_IN_LIFE=stub`: one alert on the Watch at 16:00). Not
+measured: the alert on a real Watch.
+
+## Wrist part 5: the 21:00 summary, booked ahead
+
+A free Apple ID has no push, so a summary the Bridge makes at 21:00 reached the iPhone only at its next fetch. Now
+each digest carries `evening` (`{at, fire_at, text}`, bridge/scheduler.py `evening_summary`): the next summary's
+time (the summary task's own cron, when it is once a day at a fixed time) and its words, counts only ("Good evening.
+2 messages still need you; the rest can wait until tomorrow."). The Watch books one notification from each digest
+push and each digest_current (fixed id `amika-evening-summary`, so newer words replace older ones; a time already
+past moves on a day); with no Watch app the iPhone books it from its own fetch. Summary off: `evening` is null and
+the booked one is removed; in quiet hours nothing is booked. The Bridge still runs her summary at 21:00, kept in
+the app as a passive alert, so 21:00 rings once.
+
+Checked: Bridge pytest (`tests/test_wrist_evening.py`), AmikaCore tests (`WristEveningTests`). Not measured: the
+notification on a real Watch. The digest ETag carries the evening too, so turning the summary off or moving it
+reaches the devices at their next fetch.

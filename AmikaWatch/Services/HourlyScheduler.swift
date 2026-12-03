@@ -23,6 +23,7 @@ final class HourlyScheduler: NSObject {
 
     private static let muteKey = "amika.hourlyMute"
     private static let runsKey = "amika.hourlyRefreshRuns"
+    private static let newsKey = "amika.hourlyDigestNewsAt"
     private let center = UNUserNotificationCenter.current()
     private let speech = AVSpeechSynthesizer()
     private(set) var mute: HourlyMute?
@@ -64,6 +65,15 @@ final class HourlyScheduler: NSObject {
 
     // MARK: plan (M3's HourlyNotificationPlan; clips from HourlyRuntime)
 
+    /// When the digest last brought news (wrist part 1): the first hourly after it is the full one, later ones light.
+    var digestNewsAt: Date? { UserDefaults.standard.object(forKey: Self.newsKey) as? Date }
+
+    func noteDigest(previousSummary: String?, new push: DigestPush, now: Date = Date()) {
+        let at = HourlyDigestInfo.newsAt(previousSummary: previousSummary, summary: push.summary,
+                                         needsReplyCount: push.needsReplyCount, previousNewsAt: digestNewsAt, now: now)
+        UserDefaults.standard.set(at, forKey: Self.newsKey)
+    }
+
     /// Rebuilds the next hours' notifications. Silent hours get none; old ones of ours are removed.
     /// Called from many places (digest, settings, clips, zone change, actions, wakes): one run at a time, in order.
     func replan(now: Date? = nil) async {
@@ -79,9 +89,12 @@ final class HourlyScheduler: NSObject {
     private func replanNow(now: Date) async {
         guard let inputs = inputs?() else { return }
         let calendar = Calendar.current
-        let notes = HourlyNotificationPlan.notifications(after: now, hours: Self.hoursAhead, calendar: calendar,
-                                                         clock: HourClock.preferred(), settings: inputs.settings, mute: mute,
-                                                         digest: inputs.digest)
+        let planned = HourlyNotificationPlan.notifications(after: now, hours: Self.hoursAhead, calendar: calendar,
+                                                           clock: HourClock.preferred(), settings: inputs.settings, mute: mute,
+                                                           digest: inputs.digest)
+        // Wrist part 1: on the charger (= off the wrist) the iPhone has every hour; the Watch withdraws its own, so
+        // exactly one device rings. Its report says which hours it kept (bookedThrough).
+        let notes = HourlyRuntime.watchNotifications(planned, charging: Self.charging, now: now)
         lastPlan = notes
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(
@@ -100,12 +113,13 @@ final class HourlyScheduler: NSObject {
         // watchOS: never her clip here (no custom notification sounds, docs/HOURLY.md 1a): the system tap + chime.
         // Kept although spec 19.2 says no chimes: whether a sound-less notification still taps is undocumented, and
         // the tap is criterion 2 (docs/VOICE.md 2b; check on a device).
+        // Nothing new this hour (wrist part 1): no chime, the light tap is the system's (not measured on a device).
         let sound = HourlyRuntime.sound(for: note, speaks: false, clips: clips, customSounds: false)
         content.sound = sound == .silent ? nil : .default
         content.categoryIdentifier = note.categoryIdentifier
         content.threadIdentifier = note.threadIdentifier
         content.interruptionLevel = .active  // Time Sensitive needs a paid account (docs/HOURLY.md 1e)
-        content.userInfo = ["hour_start": note.fireDate.timeIntervalSince1970]
+        content.userInfo = ["hour_start": note.fireDate.timeIntervalSince1970, "greeting": note.greeting]
         // Calendar components with no zone: the system reads them in the zone of the moment, so after travel the
         // pending ones still ring at :00 local even before the next re-plan (spec 16.7).
         let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: note.fireDate)
@@ -119,8 +133,10 @@ final class HourlyScheduler: NSObject {
     func backgroundRefresh(now: Date = Date()) async {
         recordRun(now)
         scheduleNextRefresh(now: now)  // first, so a task cut short still leaves the next one booked
-        reportWatchState()  // the iPhone answers with a fresh digest and the next clip (no digest request needed here)
         await replan(now: now)
+        // After the re-plan, so the report names the hours the Watch now has booked (wrist part 1). The iPhone answers
+        // with a fresh digest and the next clip (no digest request needed here).
+        reportWatchState()
     }
 
     func scheduleNextRefresh(now: Date = Date()) {
@@ -144,12 +160,16 @@ final class HourlyScheduler: NSObject {
     /// Snooze / Mute Today, so the iPhone's own hours obey them (review B3). sendMessage reaches the iPhone app only
     /// while the Watch side is reachable (not measured from a background wake); otherwise transferUserInfo, which is
     /// delivered when the iPhone app next runs.
+    static var charging: Bool {
+        let device = WKInterfaceDevice.current()
+        return device.batteryState == .charging || device.batteryState == .full
+    }
+
     func reportWatchState() {
         let device = WKInterfaceDevice.current()
-        let charging = device.batteryState == .charging || device.batteryState == .full
         let level = device.batteryLevel >= 0 ? Double(device.batteryLevel) : nil
-        let state = WatchStateReport(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, charging: charging,
-                                     batteryLevel: level, mute: mute)
+        let state = WatchStateReport(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, charging: Self.charging,
+                                     batteryLevel: level, mute: mute, bookedThrough: HourlyRuntime.bookedThrough(lastPlan))
         let report = state.dictionary()
         let session = WCSession.default
         guard session.activationState == .activated else { return }
@@ -208,7 +228,12 @@ final class HourlyScheduler: NSObject {
 
     // MARK: actions (spec 16.3, M3's HourlyNotificationAction)
 
-    func handle(action identifier: String, hour: Date, text: String) async {
+    func handle(action identifier: String, hour: Date, text: String, greeting: Bool = false) async {
+        // The morning greeting hourly opened: that is the morning, no moment sheet on top today (wrist part 1).
+        if greeting && identifier != HourlyNotificationAction.snooze1h.rawValue
+            && identifier != HourlyNotificationAction.muteToday.rawValue {
+            MomentsWatch.shared.greetingOpened()
+        }
         if identifier == UNNotificationDefaultActionIdentifier {
             speak(hour: hour, text: text, arrived: false)
             return
@@ -236,6 +261,7 @@ extension HourlyScheduler {
         lastPlan = []
         UserDefaults.standard.removeObject(forKey: Self.muteKey)
         UserDefaults.standard.removeObject(forKey: Self.runsKey)
+        UserDefaults.standard.removeObject(forKey: Self.newsKey)
     }
 }
 
@@ -259,10 +285,11 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
         let hour = Date(timeIntervalSince1970: content.userInfo["hour_start"] as? Double ?? Date().timeIntervalSince1970)
         let action = response.actionIdentifier
         let text = content.body
+        let greeting = content.userInfo["greeting"] as? Bool ?? false
         // Completion only once the action is applied (Snooze / Mute re-plan before the app is suspended, review 3).
         let done = UncheckedCompletion(completionHandler)
         Task { @MainActor in
-            await HourlyScheduler.shared.handle(action: action, hour: hour, text: text)
+            await HourlyScheduler.shared.handle(action: action, hour: hour, text: text, greeting: greeting)
             done.call()
         }
     }
@@ -274,7 +301,11 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
         guard content.categoryIdentifier == HourlyNotification.categoryIdentifier else { completionHandler([.banner, .sound]); return }
         let hour = Date(timeIntervalSince1970: content.userInfo["hour_start"] as? Double ?? Date().timeIntervalSince1970)
         let text = content.body
-        Task { @MainActor in HourlyScheduler.shared.speak(hour: hour, text: text, arrived: true) }
+        let greeting = content.userInfo["greeting"] as? Bool ?? false
+        Task { @MainActor in
+            if greeting { MomentsWatch.shared.greetingOpened() }  // she greets on screen: no second sheet (wrist part 1)
+            HourlyScheduler.shared.speak(hour: hour, text: text, arrived: true)
+        }
         completionHandler([.banner])
     }
 }

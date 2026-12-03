@@ -125,3 +125,8 @@ testkit/probe_vs_talk.py --start-bridge amika-watch-bridge/.venv/bin/python fail
 Tried: MessagingAndAudioTests aStreamThatGoesQuietStillGivesUp ticked at 34.9 s and 35 s, which fit the old 30 s give-up. It failed in run 47121156270 on e6b95de once giveUpAfter was 40 s: the Watch was still thinking at 35 s. Worked (f8136d8): tick at 5 + TalkMachine.giveUpAfter - 0.1 expecting thinking, then at 5 + TalkMachine.giveUpAfter expecting failed(tooSlow). All 1392 AmikaCore tests pass locally after the fix. Other fixed ticks are at MessagingAndAudioTests.swift lines 735 and 827 and PresentationAndTalkTests.swift line 119.
 
 <!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L583 tool","a80d0bf1:L587 tool","a80d0bf1:L592 tool"],"by":["claude-code"]} -->
+
+## F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
+`UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py` (run in amika-watch-bridge/) rewrote the whole set in AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/: the digest fixtures gained evening and reminder: null, and scheduled_task_run_response.json changed kind from notify to passive. Check git diff on the fixtures before committing and keep only the intended change.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L889 agent","d20d5b29:L976 agent"],"by":["claude-code"]} -->

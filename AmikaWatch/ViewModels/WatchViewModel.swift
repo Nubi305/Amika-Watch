@@ -383,11 +383,18 @@ final class WatchViewModel {
     /// Resilience: the iPhone's refresh found the inbox unchanged (digest_current). The digest held here counts as
     /// fresh again, so the next hourly line still names who waits; a Watch holding another digest (or none) asks
     /// for it, once per id (AmikaCore DigestConfirmation and its 08:00 -> 09:00 test).
+    /// Wrist part 5: the 21:00 summary, booked here ahead of time from the digest held (its words refreshed with each
+    /// digest; removed when the user turned it off). The iPhone books it only when there is no Watch app.
+    private func bookEvening() {
+        ReminderBooking.evening(eveningAt: digest?.eveningAt, text: digest?.eveningText, settings: settings)
+    }
+
     func digestConfirmed(digestId: String) {
         switch DigestConfirmation.decide(confirmedId: digestId, heldId: digest?.digestId, askedFor: askedForDigestId) {
         case .confirmed:
             digestUpdatedAt = Date()
             saveCache()
+            bookEvening()
             publishPet()
             Task { await HourlyScheduler.shared.replan() }
         case .ask:
@@ -525,9 +532,11 @@ final class WatchViewModel {
             }
         case .digestPush(let push):
             let alerts = DigestAlert.shouldAlert(previous: digest, new: push)  // D-59: known senders only
+            HourlyScheduler.shared.noteDigest(previousSummary: digest?.summary, new: push)  // wrist part 1: news or not
             digest = push
             digestUpdatedAt = Date()
             saveCache()
+            bookEvening()
             digestArrived()  // watch-screens: the evicted-digest skeleton timeout
             if alerts { Haptics.play(.alert, enabled: settings.haptics) }  // D-59: known senders only
             publishPet()
@@ -568,6 +577,8 @@ final class WatchViewModel {
             UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
         case .speechEnded(let id, _) where id == talkId:
             talkInput(.silenceDetected)  // the iPhone heard the end of speech; Hold-to-Talk ignores it (the finger decides)
+        case .reminderSet(let push):
+            ReminderBooking.book(push)  // wrist part 4: her reminder, on the wrist at its time
         case .calendarPush(let push):
             DayStore.write(push)  // the next-event complication (docs/CONTEXT.md)
         default:
@@ -635,6 +646,7 @@ final class WatchViewModel {
         WatchPresence.shared.wipe()  // her acknowledgment clips (DeleteAll.Store.presenceClips)
         IdeaStore.shared.wipe()
         Task { await HourlyScheduler.shared.wipe() }
+        Task { await ReminderBooking.wipe() }
         wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go
         MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
         PetStore.clear()
@@ -883,7 +895,8 @@ extension WatchViewModel {
         scheduler.inputs = { [weak self] in
             guard let self else { return (AmikaSettings(), nil) }
             let snapshot = self.digest.map {
-                HourlyDigestInfo(push: $0, receivedAt: self.digestUpdatedAt ?? .distantPast)
+                HourlyDigestInfo(push: $0, receivedAt: self.digestUpdatedAt ?? .distantPast,
+                                 newsAt: HourlyScheduler.shared.digestNewsAt)
             }
             return (self.settings, snapshot)
         }

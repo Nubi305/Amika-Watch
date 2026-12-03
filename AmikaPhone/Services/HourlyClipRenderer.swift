@@ -26,6 +26,9 @@ final class HourlyClipRenderer: NSObject {
     private static let clipsKey = "amika.phoneHourlyClips"
     private static let muteKey = "amika.phoneHourlyMute"
     private static let digestAtKey = "amika.phoneDigestConfirmedAt"
+    /// Wrist part 1: the digest id last seen and when the digest last brought news (ids and a time, no text).
+    private static let newsIdKey = "amika.phoneDigestNewsId"
+    private static let newsAtKey = "amika.phoneDigestNewsAt"
     private static let runsKey = "amika.phoneHourlyRefreshRuns"
     private weak var model: PhoneModel?
     private(set) var lastReport: WatchStateReport?
@@ -98,6 +101,7 @@ final class HourlyClipRenderer: NSObject {
         let fetched = model.digestError == nil && !PhoneResilience.shared.lastDigestFetchSkipped
         digestConfirmedAt = HourlyRuntime.digestConfirmedAt(previous: digestConfirmedAt, refreshSucceeded: fetched, now: now)
         UserDefaults.standard.set(digestConfirmedAt, forKey: Self.digestAtKey)
+        if fetched, let digest = model.digest { noteDigest(digest, now: now) }
         let calendar = Calendar.current
         let mute = effectiveMute()
         if let hour = HourlyRuntime.hourToRender(now: now, calendar: calendar, settings: model.settings, mute: mute, existing: clips),
@@ -122,7 +126,17 @@ final class HourlyClipRenderer: NSObject {
 
     private func digestInfo() -> HourlyDigestInfo? {
         guard let digest = model?.digest, let at = digestConfirmedAt else { return nil }
-        return HourlyDigestInfo(digest: digest, receivedAt: at)
+        return HourlyDigestInfo(digest: digest, receivedAt: at, newsAt: UserDefaults.standard.object(forKey: Self.newsAtKey) as? Date)
+    }
+
+    /// News or not (wrist part 1): a changed digest (by id: the iPhone keeps no digest text here) with a NEEDS REPLY.
+    private func noteDigest(_ digest: DigestResponse, now: Date) {
+        let defaults = UserDefaults.standard
+        let at = HourlyDigestInfo.newsAt(previousSummary: defaults.string(forKey: Self.newsIdKey), summary: digest.digestId,
+                                         needsReplyCount: digest.needsReplyCount,
+                                         previousNewsAt: defaults.object(forKey: Self.newsAtKey) as? Date, now: now)
+        defaults.set(digest.digestId, forKey: Self.newsIdKey)
+        defaults.set(at, forKey: Self.newsAtKey)
     }
 
     /// The newer of the Watch's mute (in its report) and the iPhone's own.
@@ -266,7 +280,7 @@ final class HourlyClipRenderer: NSObject {
         mute = nil
         lastReport = nil
         digestConfirmedAt = nil
-        for key in [Self.reportKey, Self.clipsKey, Self.muteKey, Self.digestAtKey, Self.runsKey] {
+        for key in [Self.reportKey, Self.clipsKey, Self.muteKey, Self.digestAtKey, Self.runsKey, Self.newsIdKey, Self.newsAtKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
     }

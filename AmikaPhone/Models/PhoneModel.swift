@@ -174,7 +174,9 @@ final class PhoneModel {
                 petDigestAt = Date()
                 publishPet()
                 connectivity.pushDigest(DigestPush(id: UUID().uuidString, digest: fresh, timestamp: Date().timeIntervalSince1970))
+                bookEveningWithoutWatch()
             case .notModified:
+                bookEveningWithoutWatch()
                 // Resilience (day-in-life finding): nothing new to push, but the Watch must hear that its digest is
                 // still current, or its hourly line stops naming who waits 75 minutes after the last push. A
                 // digest_current is about 100 bytes; the whole digest goes again only when the Watch asked for it.
@@ -529,6 +531,7 @@ final class PhoneModel {
     /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care))
+        bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
         petReplied(mood: AvatarState(bridge: reply.avatarState),
@@ -1034,11 +1037,34 @@ extension PhoneModel {
         return true
     }
 
+    /// Wrist part 4: the reminder she just set rings on one device: the Watch when its app is there (sent now, or
+    /// queued while it is away), else this iPhone (AmikaCore ReminderPlan).
+    private func bookReminder(_ reminder: TalkReminder?) {
+        guard let push = reminder?.push(now: Date()) else { return }
+        let link = connectivity.linkStatus
+        switch ReminderPlan.device(watchPaired: link.paired, watchAppInstalled: link.watchAppInstalled) {
+        case .watch: connectivity.sendOrQueue(.reminderSet(push))
+        case .phone: ReminderBooking.book(push)
+        }
+    }
+
+    /// Wrist part 5: the 21:00 summary rings on one device; this iPhone books it only when there is no Watch app (the
+    /// Watch books it from its digest push otherwise).
+    private func bookEveningWithoutWatch() {
+        let link = connectivity.linkStatus
+        guard ReminderPlan.device(watchPaired: link.paired, watchAppInstalled: link.watchAppInstalled) == .phone else { return }
+        let evening = digest?.evening
+        ReminderBooking.evening(eveningAt: evening?.fireDate?.timeIntervalSince1970, text: evening?.text, settings: settings)
+    }
+
     /// Chat lines and the Lite switch after a streamed turn that sent something.
     private func finishStreamedTurn(_ relay: StreamRelay, spoken: Bool) {
         if spoken, !relay.transcript.isEmpty { chat.append(ChatLine(fromAmika: false, text: relay.transcript, at: Date())) }
         var answered = false
-        if case .finished(let done) = relay.outcome { answered = !done.fallback }
+        if case .finished(let done) = relay.outcome {
+            answered = !done.fallback
+            bookReminder(done.reminder)  // wrist part 4
+        }
         // Her line and the crisis card beside it (D-31, D-60): StreamRelay.chatLine decides, tested in AmikaCore.
         if let line = relay.chatLine { chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care)) }
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }

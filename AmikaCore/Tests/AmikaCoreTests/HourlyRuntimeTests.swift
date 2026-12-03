@@ -24,10 +24,16 @@ struct HourlyRuntimeTests {
         let now = at(2026, 12, 1, 15, 45)
         let clip = meta(at(2026, 12, 1, 16))
         let n = notes(now: now, count: 2)
-        #expect(HourlyRuntime.sound(for: n[0], speaks: true, clips: [clip], customSounds: false) == .systemDefault)  // watchOS (1a)
+        // No digest: each hour is "nothing new" (wrist part 1), so no chime; her clip still plays on the iPhone.
+        #expect(n.allSatisfy { $0.nothingNew })
+        #expect(HourlyRuntime.sound(for: n[0], speaks: true, clips: [clip], customSounds: false) == .silent)  // watchOS (1a)
         #expect(HourlyRuntime.sound(for: n[0], speaks: true, clips: [clip], customSounds: true) == .clip(fileName: clip.fileName))
-        #expect(HourlyRuntime.sound(for: n[1], speaks: true, clips: [clip], customSounds: true) == .systemDefault)
-        #expect(HourlyRuntime.sound(for: n[0], speaks: false, clips: [clip], customSounds: true) == .systemDefault)
+        #expect(HourlyRuntime.sound(for: n[1], speaks: true, clips: [clip], customSounds: true) == .silent)
+        #expect(HourlyRuntime.sound(for: n[0], speaks: false, clips: [clip], customSounds: true) == .silent)
+        var news = n[0]
+        news.nothingNew = false
+        #expect(HourlyRuntime.sound(for: news, speaks: true, clips: [clip], customSounds: false) == .systemDefault)
+        #expect(HourlyRuntime.sound(for: news, speaks: false, clips: [clip], customSounds: true) == .systemDefault)
         var quiet = n[0]
         quiet.playsSound = false
         #expect(HourlyRuntime.sound(for: quiet, speaks: true, clips: [clip], customSounds: true) == .silent)

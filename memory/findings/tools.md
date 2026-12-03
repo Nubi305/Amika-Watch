@@ -57,3 +57,8 @@ Note IDs saved on a branch collide with the lead's IDs on merge, and saved notes
 Tried: saving the lead's Talk-timers decision with --replaces D-041. D-041 in the notes is the Watch Home decision, so that note was superseded and moved to ARCHIVE. The Talk-timers decision is the D-41 row in docs/DECISIONS.md, which has no note of its own. Worked: moved the D-041 block back by hand into memory/decisions.md and ran sync (it printed Imported hand edits: D-041, D-107); show D-041 then lists it active. Check an ID with show before using --replaces.
 
 <!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L521 agent","a80d0bf1:L525 agent","a80d0bf1:L531 agent","a80d0bf1:L539 agent","a80d0bf1:L540 tool"],"by":["claude-code"]} -->
+
+## F-tools-19 A sandbox container restart stops background watchers; the git commits survive
+A container restart during the wait for macOS run 47125971976 stopped the background CI watcher (bcg5y3l6n). The local commits were still there after the restart. The watcher was re-armed as background task be3ib8m75 with an until-loop on the run's status, sleep 120 between checks.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1318 agent","d20d5b29:L1321 agent","d20d5b29:L1329 agent"],"by":["claude-code"]} -->

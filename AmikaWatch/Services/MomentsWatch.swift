@@ -195,7 +195,18 @@ final class MomentsWatch {
         if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Keys.ledger) }
     }
 
+    /// The morning greeting hourly was opened (tapped, or it arrived with the app open): it said good morning, so the
+    /// morning moment's sheet is not laid on top today (wrist part 1), including one already up or still on its way.
+    func greetingOpened(now: Date = Date()) {
+        UserDefaults.standard.set(now, forKey: HourlyGreeting.openedKey)
+        if presented?.kind == .morning { presented = nil }
+    }
+
     private func present(_ push: MomentPush, sound: Bool = true) {
+        // A morning that arrives by itself (not one the user opened from a link) after the greeting hourly: no sheet.
+        if sound, push.kind == .morning,
+           HourlyGreeting.suppressesMorningSheet(openedAt: UserDefaults.standard.object(forKey: HourlyGreeting.openedKey) as? Date,
+                                                 now: Date(), calendar: .current) { return }
         presented = push
         showingDisclaimer = HealthDisclaimer.shouldShow(alreadyShown: disclaimerShown, kind: push.kind)
         guard sound else { return }  // the user opened it
@@ -291,6 +302,7 @@ final class MomentsWatch {
         UserDefaults.standard.removeObject(forKey: Keys.ledger)
         UserDefaults.standard.removeObject(forKey: Keys.disclaimer)
         UserDefaults.standard.removeObject(forKey: Keys.askIds)
+        UserDefaults.standard.removeObject(forKey: HourlyGreeting.openedKey)
         // Keys.bedtime stays (review r7 B-N2): Forget moments must not bring a second wind-down tonight. Delete All
         // removes it with every other key (WatchViewModel.wipeThisWatch) and plans from an empty memory.
         // The moment notifications carry its text (a stress check-in's too): delivered and pending go.

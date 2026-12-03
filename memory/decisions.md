@@ -589,3 +589,66 @@ TalkMachine.giveUpAfter = BridgeClient.turnTimeout + 5 = 40 s (was 30 s). 'Still
 Why: the Watch must outlast the Bridge's turnTimeout (35 s) so its fallback line arrives; decided by the lead.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## D-108 Reminders: the Bridge reads the request and the Watch books it
+Decision: bridge/reminders.py reads "Remind me at ..." before her brain sees the turn and answers itself. The reply carries a `reminder` field on /talk and on the stream's done; the Watch books the notification.
+Why: "Her brain has no tools and a free Apple ID has no push, so a reminder is a notification the Watch books ahead." (docstring of bridge/reminders.py, L390)
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L390 agent","d20d5b29:L410 agent","d20d5b29:L516 agent"],"by":["claude-code"]} -->
+
+## D-109 Reminders with the Mac away: the fixed true line, no model asked
+Decision: with the Mac away, a reminder turn gets the fixed line "I can't set that one yet" and no model is asked.
+Why: the agent's stated reason: "she says the true 'I can't set that one yet' line instead of promising."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L474 agent","d20d5b29:L478 agent"],"by":["claude-code"]} -->
+
+## D-110 One device per hour: booked_through on the Watch's report
+Decision: the Watch's watch_state carries booked_through, the last hour it has its own hourly for. The iPhone books only hours after it (HourlyRuntime.phoneHoursStart). On its charger the Watch withdraws its own hours.
+Why: docs/HOURLY.md (part 1): a report hours old (no Amika on the face = no background time) no longer gives both devices the same hour.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L260 agent","d20d5b29:L129 agent"],"by":["claude-code"]} -->
+
+## D-111 Hour with nothing new: a light tap, no chime, by default
+Decision: NothingNewHour.lightTap is the default for an hour with nothing new (setting nothingNewHour). The tap still shows the time, and she says it on a tap; no chime. The iPhone Settings screen has a picker "Hour with nothing new".
+Why: code comment in HourlyNotificationPlan.swift: "the time is there to read (and she says it on a tap), but no chime."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L150 agent","d20d5b29:L162 agent","d20d5b29:L238 agent"],"by":["claude-code"]} -->
+
+## D-112 Watch-face onboarding step: text in AmikaCore, iPhone flow waits for the lead
+Decision: WatchFaceSetup (the watch-face onboarding text and when it asks) is in AmikaCore/Sources/AmikaCore/OnboardingScreens.swift. Wiring it into the iPhone onboarding flow waits for the lead's go.
+Why: "it changes the step count the iPhone UI test checks" (agent, L293).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L293 agent","d20d5b29:L294 agent","d20d5b29:L295 tool"],"by":["claude-code"]} -->
+
+## D-113 Companion Mode starts by itself only as an opt-in, once a morning
+Decision: the opt-in "Start it when I first open Amika in the morning" (companionAutoStart) starts Companion Mode on the first app open after quiet hours, once a morning.
+Why: the code comment in AmikaCore/Sources/AmikaCore/Wrist.swift: "watchOS starts a workout session only from the app in front, so 'by itself' means: the first time the app comes to the front after" quiet hours.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L317 agent","d20d5b29:L322 agent"],"by":["claude-code"]} -->
+
+## D-114 Wrist part 5: the 21:00 summary is booked on the devices ahead of time
+Decision: each digest carries evening {at, fire_at, text} (bridge/scheduler.py evening_summary, counts only, following the summary task's time and on/off). The Watch books one notification with a fixed id from every digest push and digest_current; the iPhone books it only when no Watch app is there; the Bridge's own 21:00 run is a passive alert, so one device rings. The digest ETag also covers the evening field (bridge/app.py), so turning the summary off reaches the devices on the next pull.
+Why: 'A free Apple ID has no push, so a summary the Bridge makes at 21:00 reached the iPhone only at its next fetch.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L967 agent","d20d5b29:L977 tool","d20d5b29:L987 agent","d20d5b29:L1137 tool","d20d5b29:L1190 agent"],"by":["claude-code"]} -->
+
+## D-115 Wrist: the iPhone holds off for the Watch's booked hours only while the Watch's report is under 2 h old
+Decision: HourlyRuntime.phoneHoursStart (AmikaCore/Sources/AmikaCore/HourlyRuntime.swift) honours the Watch's booked_through only while its report is under watchReportStaleAfter (2 h). An older report with booked_through far ahead no longer silences the iPhone. A report 3 h old with booked_through 12 h ahead makes the iPhone book from hour 3 (test oneSenderPerHourWithAWatchReportThreeHoursOld in WristTests.swift; it failed at L1151 and passed after the fix).
+Why: the lead's message: 'Close the 12-hour gap before I merge: cap how far ahead the Watch's booked_through can hold the iPhone off ... a dead Watch costs at most about 2 h of silence and never a double tap while it is alive.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1140 agent","d20d5b29:L1150 agent","d20d5b29:L1151 tool","d20d5b29:L1180 tool","d20d5b29:L1183"],"by":["claude-code"]} -->
+
+## D-116 Wrist: the digest ETag also covers the evening field
+Decision: the Bridge's digest ETag (amika-watch-bridge/bridge/app.py) also changes when the evening field changes, so turning the 21:00 summary on or off gives a new ETag and reaches the devices on the next pull. Covered by the ETag test in amika-watch-bridge/tests/test_wrist_evening.py.
+Why: the lead's message: 'Fix the ETag to include the evening field too.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1190 agent","d20d5b29:L1191 tool"],"by":["claude-code"]} -->

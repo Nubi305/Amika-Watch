@@ -80,3 +80,8 @@ The sampler's log show search for WATCH-STALL matched the log command line, whic
 40 mm: room for her words 61.75 pt, her words 52.5 pt (three lines need 51), words end at y=90.75 above her face row at 96. Ultra: room 86.25 pt, words 77 pt, end at y=115.25 above the face row at 120.5. The scroll followed the newest words (127 pt on the 40 mm, 48 pt on the Ultra). Both Streaming tests passed (40.7 s and 42.2 s). No freeze on the 40 mm; the Ultra's stall was not checked. The 40 mm margin is thin (52.5 against 51).
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1440 tool","e3d8b360:L1469 agent"],"by":["claude-code"]} -->
+
+## F-apps-15 A new notification store must be listed in DeleteAll.knownStoringCalls
+The AmikaCore test everyStoringCallInTheAppsIsAListedStore (DeleteAllTests.swift:37) failed when Shared/ReminderBooking.swift added a .add(UNNotificationRequest call that was not listed. Fixed by listing "Shared/ReminderBooking.swift .add(UNNotificationRequest" as .notifications in DeleteAll.knownStoringCalls (AmikaCore/Sources/AmikaCore/DeleteAll.swift). Every new storing call in the apps needs an entry.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L953 tool","d20d5b29:L956 agent","d20d5b29:L960 agent"],"by":["claude-code"]} -->

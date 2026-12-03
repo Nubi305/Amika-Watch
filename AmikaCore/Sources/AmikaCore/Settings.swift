@@ -88,6 +88,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     /// v1.5 #6/#26: how the Watch Talk control behaves. Hold-to-Talk is the default. Old saved settings decode as it.
     /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
     public static let watchOnlyKeys: Set<String> = Set(["talk_mode", "crisis_country", "presence_enabled"]).union(voiceRouteKeys)
+        .union(wristKeys)
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
     /// Crisis care (D-31, Crisis.swift): the crisis card beside her reply, on by default. Old saved settings decode as on.
     @ListeningSetting<CrisisCardOnByDefault> public var crisisCard = true
@@ -117,6 +118,12 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<ListeningOffByDefault> public var homeContext = false
     /// Presence (Presence.swift): a short "Mm." or a breath while she thinks. On by default; old saved settings decode as on.
     @DefaultOn public var presence = true
+    /// Wrist (docs/briefs/wrist.md): device preferences, synced to the Watch, not stored by the Bridge.
+    public static let wristKeys: Set<String> = ["hourly_nothing_new", "companion_auto_start"]
+    /// An hour with nothing new: a light tap with the time (default), or no notification at all.
+    @ListeningSetting<NothingNewDefault> public var nothingNewHour = NothingNewHour.lightTap
+    /// Opt-in: Companion Mode starts by itself the first time the Watch app opens after quiet hours.
+    @ListeningSetting<VoiceRouteOff> public var companionAutoStart = false
 
     public init() {}
 
@@ -137,6 +144,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "smart_alarm_chain": smartAlarmChain, "phone_voice": phoneVoice,
             "calendar_context_enabled": calendarContext, "weather_enabled": weatherContext,
             "home_context_enabled": homeContext, "presence_enabled": presence,
+            "hourly_nothing_new": nothingNewHour.rawValue, "companion_auto_start": companionAutoStart,
         ].merging(momentsDictionary()) { current, _ in current }
     }
 
@@ -177,6 +185,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.weatherContext = r.bool("weather_enabled") ?? s.weatherContext
         s.homeContext = r.bool("home_context_enabled") ?? s.homeContext
         s.presence = r.bool("presence_enabled") ?? s.presence
+        s.nothingNewHour = r.string("hourly_nothing_new").flatMap(NothingNewHour.init(rawValue:)) ?? s.nothingNewHour
+        s.companionAutoStart = r.bool("companion_auto_start") ?? s.companionAutoStart
         self = s
     }
 }
@@ -207,6 +217,23 @@ public struct HourlyMute: Codable, Sendable, Equatable {
         return String(format: "%04d-%02d-%02d", p.year ?? 0, p.month ?? 0, p.day ?? 0)
     }
 }
+
+/// What an hour with nothing new does (docs/briefs/wrist.md part 1): the hourly was 16 identical taps and chimes a day.
+public enum NothingNewHour: String, Codable, Sendable, CaseIterable {
+    /// The notification with the time, no sound: the lightest tap the system gives (not measured on a device).
+    case lightTap = "light_tap"
+    /// No notification that hour (the complication still updates).
+    case skip
+
+    public var title: String {
+        switch self {
+        case .lightTap: "Light tap"
+        case .skip: "Skip the hour"
+        }
+    }
+}
+
+public enum NothingNewDefault: ListeningSettingDefault { public static let value = NothingNewHour.lightTap }
 
 // Defaults of the voice-route settings (decoded through ListeningSetting, so old saved settings keep working).
 public enum VoiceRouteOff: ListeningSettingDefault { public static let value = false }
