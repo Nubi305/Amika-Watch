@@ -12,18 +12,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
-- F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, setup-mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
+- F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side (finding, merge, 2026-12-03)
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
 - F-mac-12 Intel runner run 47012242010 on 3ababe6: her first evening is ready in 172.5 s; whole replies 7.6 to 10.1 s (finding, mac, 2026-12-03)
-- F-mac-12 Stage 2 of run 47012074203: first reply took 60.8 s after she said ready (finding, mac, 2026-12-03)
-- F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1" (finding, mac, 2026-12-03)
 - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
 
 ## Every entry
@@ -38,8 +36,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
 - `decisions.md`: 39 decisions
-- `decisions.md`: 47 decisions
-- `decisions.md`: 38 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -62,7 +58,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-024 setup-mac.sh on an Intel Mac: gemma3:4b on the processor, Xcode 26.3 check, device versions
   - D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
   - D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
-  - D-027 art-proof: a made-up pack proves the path on simulators; the Watch takes it through a DEBUG switch
   - D-028 amika-brain is route B as a program in amika-brain/ (claude/v15-mac-brain)
   - D-029 Intel Mac: amika-brain runs without PyTorch, Kokoro through ONNX Runtime
   - D-030 Non-Apple-Silicon Macs get gemma3:4b with a 4096 window and no idle fact-finding
@@ -74,36 +69,23 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state
   - D-037 The iPhone answers as her mind on its own on-device model (PhoneBrain.swift), a second documented on-device model file
   - D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
-  - D-039 art-proof: the Watch half runs first, on its own Bridge
-  - D-040 art-proof: each Bridge fully stops before the next; the no-pack phase must see a 404
   - D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
-  - D-042 art-proof stage 2: her first evening on the macOS runner, paired through the app with a DEBUG switch
   - D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
   - D-044 The first-evening check fails the run when she never becomes ready
   - D-045 setup-mac.sh on Intel: Ollama settings via launchctl setenv plus a run-once login item, checked from Ollama's server con
   - D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
   - D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
-- `findings/apps.md`: 5 findings
-  - D-046 art-proof stage 2: a warming reply is counted apart from fallbacks
-  - D-047 art-proof stage 2: a Talk before her model is ready, then wait for mind_state ready
-  - D-048 art-proof stage 2: pairing without the camera
-  - D-049 art-proof: rerun at the current head after the iPhone build failure
-  - D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
-  - D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
-  - D-046 ScreensUITests scrolls with the Digital Crown, not finger drags
 - `findings/apps.md`: 6 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
-  - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
+  - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
-  - F-apps-03 Watch screens run 47014616003: what passed and what still failed
 - `findings/art.md`: 2 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
 - `findings/build.md`: 10 findings
-- `findings/build.md`: 7 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -114,9 +96,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
-- `findings/ci.md`: 9 findings
-- `findings/ci.md`: 12 findings
-- `findings/ci.md`: 9 findings
+- `findings/ci.md`: 8 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -125,13 +105,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
-  - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
-  - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
-  - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
-  - F-ci-17 Swift 6 on macOS refuses a key path to an XCUIElement property (`.map(\.label)`); Linux swiftc -parse does not catch it
 - `findings/features.md`: 5 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
@@ -142,7 +117,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
 - `findings/mac.md`: 12 findings
-- `findings/mac.md`: 13 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
@@ -155,14 +129,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count
   - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening
   - F-mac-12 Intel runner run 47012242010 on 3ababe6: her first evening is ready in 172.5 s; whole replies 7.6 to 10.1 s
-  - F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
-  - F-mac-12 Stage 2 of run 47012074203: first reply took 60.8 s after she said ready
 - `findings/merge.md`: 3 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
-- `findings/openamika.md`: 1 finding
-  - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
 - `findings/setup-mac.md`: 1 finding
   - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three
 - `findings/tools.md`: 7 findings
@@ -174,9 +144,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
   - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
 - `findings/voice.md`: 8 findings
-- `findings/voice.md`: 7 findings
-  - F-audio-01 D-47 upload rate travels in audio_format
-  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
@@ -185,6 +152,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 24 superseded or retired entries
-- `ARCHIVE.md`: 31 superseded or retired entries
 - `ARCHIVE.md`: 24 superseded or retired entries
