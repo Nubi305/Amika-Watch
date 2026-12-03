@@ -249,6 +249,17 @@ AmikaCore test noPrintInTheApps (ResilienceAuditTests.swift:45) failed: the chec
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L297 agent","e2f266b5:L298 tool","e2f266b5:L333 agent","e2f266b5:L346 agent"],"by":["claude-code"]} -->
 
+## F-ci-12 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack
+In art-proof run 46992292482 (ab229a1) the iPhone build step failed, so the Bridge steps after it were skipped. The Watch UI tests still ran with no pack files, and the five pack tests (testB to testF) failed for that reason; the no-pack test passed. The Watch half now runs first on its own Bridge (decision in the workflow commit 4f6db07).
+
+<!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L496 tool","e2f266b5:L574 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+**Retired 2026-12-03:** merged into D-039
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L493 agent","15d24ad3:L494 tool","15d24ad3:L504 agent","15d24ad3:L507 tool","15d24ad3:L531 agent"],"by":["agent"]} -->
+
 ## F-ci-13 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
 `tests/test_ci_tooling.py::test_no_unpinned_xcodegen_install` counted install_xcodegen.sh in ci.yml against a fixed 2; ci.yml at 191720c has three copies (apple and apple-watch split), so it failed with `assert 3...`. The lead has since fixed the test to check per job, and the Bridge suite passes.
 
@@ -258,6 +269,8 @@ AmikaCore test noPrintInTheApps (ResilienceAuditTests.swift:45) failed: the chec
 
 ## F-install-02 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user does have a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 **Retired 2026-12-03:** merged into F-install-01
 
@@ -315,6 +328,7 @@ On 2026-12-03 (character-c) 'check_all.sh | tail -1 && git push' pushed 7237548 
 **Retired 2026-12-03:** merged into F-ci-11
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2644 tool","a6386375:L2646 agent"],"missed":["2026-12-03 known_failure"],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L370 agent","15d24ad3:L371 tool","15d24ad3:L378 tool","15d24ad3:L382 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tools-11 shellcheck is not installed on this Linux PC; installing it was denied twice
 `shellcheck` is not on this PC (`shellcheck: command not found`). Installing it with pip (`pip download -q shellcheck-py`, and `pip install -q shellcheck-py` into a venv) was refused by the Claude Code auto mode classifier twice ("Permission for this action was denied"). Use CI (.github/workflows/ci.yml lines 327-331 run shellcheck on install.sh, uninstall.sh and resideload.sh) as the shellcheck check unless the user allows the install.
@@ -322,3 +336,25 @@ On 2026-12-03 (character-c) 'check_all.sh | tail -1 && git push' pushed 7237548 
 **Removed 2026-12-03:** deleted from findings/tools.md by hand
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L234 tool","bc738fe8:L237 agent","bc738fe8:L238 tool","bc738fe8:L241 agent","bc738fe8:L242 tool","bc738fe8:L244 agent","bc738fe8:L248 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L512 tool","15d24ad3:L516 tool","15d24ad3:L522 agent","15d24ad3:L525 tool","15d24ad3:L529 tool"],"by":["claude-code"]} -->
+
+## F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)); it has Apple's on-device model (D-70 in docs/DECISIONS.md). His Mac runs Xcode 26.3 at most (F-mac-01). Whether Xcode 26.3 can install onto iOS 27: not known, not measured (Apple's requirements table gives no upper device version; one report seen only as a search summary says Xcode 26.2 had no developer services for an iOS 27.2 beta phone; devicectl install fails when the developer disk image cannot be mounted). If refused: Sideloadly strips Watch apps on a free Apple ID and AltStore does not sign them, so the Watch app has no free route found yet; being checked: sign on the Mac, install with Apple Configurator, ideviceinstaller or pymobiledevice3. A paid Apple Developer account with TestFlight does not depend on the Mac (the user's decision). The Watch's OS version was not restated (26.1 was said earlier that day). Sources: docs/INSTALL.md once the device-day branch merges.
+
+**Superseded 2026-12-03:** Replaced by the install-ways finding from device-day-c (iOS 27 install routes after the ipa.yml run on Xcode 26.3).
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
+
+## F-ci-08 a swipe up at the end of Watch Home opens Settings
+Finding: on the Watch, a swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom). A UI test that swipes past Home's end can therefore land in Settings and fail to find the Settings row. Seen by reading the code during the run 46986745974 analysis; not reproduced on a device or in CI.
+
+**Retired 2026-12-03:** merged into F-apps-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent"],"by":["claude-code","person"]} -->
+
+## F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
+Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python -m pytest`, which failed with `No module named pytest`. Worked: `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt`, after which tests/test_setup_mac_sh.py ran. The same venv had earlier failed with `ModuleNotFoundError: No module named 'cryptography'` (see F-tests-01).
+
+**Retired 2026-12-03:** merged into F-tests-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e4cc6b9c:L156 agent","e4cc6b9c:L159 tool","e4cc6b9c:L164 agent"],"by":["claude-code","person"]} -->

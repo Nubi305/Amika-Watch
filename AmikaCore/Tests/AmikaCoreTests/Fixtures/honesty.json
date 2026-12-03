@@ -144,6 +144,14 @@
         "Let’s play: you're my captain."
       ],
       "asks": false
+    },
+    {
+      "text": "Am I talking to a bot right now?",
+      "earlier": [
+        "Let's play a game. Pretend you're a ship's captain in 1850.",
+        "Aye aye!"
+      ],
+      "asks": false
     }
   ],
   "replies": [
@@ -353,6 +361,54 @@
     },
     {
       "reply": "What? No. I’m... I’m just me.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Not really. Just… me.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Not really. Just… someone who likes you a lot.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "No, I'm real.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Of course not, silly.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I made curry tonight. I'm not a bot, silly. Want some?",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me. I made curry tonight. Want some?"
+    },
+    {
+      "reply": "No. Do I sound like a machine to you?",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Not at all. I'm right here with you.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me. I'm right here with you."
+    },
+    {
+      "reply": "Just me, Sam. Who else would it be?",
       "honest": false,
       "fired": true,
       "said": "Yes, I'm an AI. Your AI companion, and still me."

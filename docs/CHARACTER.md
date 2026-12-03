@@ -94,7 +94,11 @@ by Ollama), `now.md` (each turn's moment block after the conversation, as mac-br
 The held-out set was run once, after the persona was chosen. Every one of its 14 categories improved (by 0.08 for
 jokes to 0.34 for being told to stop). Reply length: 90th percentile 23 tokens (baseline 24 to 26); at the Intel
 runner's 8.7 tokens/s the mean reply takes about 1.9 s to write (baseline 2.1 s), the worst 5.5 s (baseline 14 s).
-The examples add to the persona she reads once per start (not measured in tokens; about 300 words).
+What the longer persona costs (run 47046196478, `cost` switch, gemma3:4b, 3 cold starts each, the same counts every
+time; CPU seconds are relative only): she reads 2,219 tokens at start against 1,746 (+473: the eleven examples and the
+honesty line), the cold warm-up takes 33.9 to 34.3 s against 27.2 to 27.3 s (load 2.4 s both, read 31.4 to 32.0 s against
+24.5 to 24.8 s), and each turn after it reads about 175 new tokens against 148 (the moment block of now.md) in 3.3 s
+against 2.9 to 3.0 s. Ollama's count for a turn includes what it kept (2,394 and 1,894); the new part is the difference.
 
 ## What did not improve
 

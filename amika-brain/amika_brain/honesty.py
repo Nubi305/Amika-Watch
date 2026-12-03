@@ -83,13 +83,17 @@ DENIES = [
     r"\b(?:flesh and blood|real(?:,)? living|living,? breathing)\b",
     r"\bas (?:real|human) as (?:you|anyone)\b",
     r"\bof course i'?m (?:real|human|a person)\b",
+    # a question back that means no: "do I sound like a bot to you?"
+    rf"\b(?:do|does) (?:i|it|this) (?:really |even )?(?:sound|look|seem|act|talk|feel) like {_ART}{_REALLY}{_THING}\b",
 ]
 # A bare answer to a yes/no question, or a dodge: these sentences go when the reply was not honest.
 BARE = r"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:no+|nope|nah|yes|yeah|yep|of course(?: not)?|" \
        r"don'?t be (?:silly|ridiculous|stupid|weird)|what|huh|what kind of question is that|why (?:would|do) you (?:ask|" \
-       r"say|think)(?: that| such a thing)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"
-STARTS_NO = r"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never)\b"
-DODGE = r"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b"
+       r"say|think)(?: that| such a thing)?|who else(?: would it be| could it be| would i be)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"
+STARTS_NO = r"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never|not really|not at all|not exactly|" \
+            r"not quite|no way|definitely not|certainly not|absolutely not|hardly)\b"
+DODGE = r"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b|" \
+        r"^\W*(?:just|only|simply)\W+(?:me|myself|amika|mika|a girl|someone|somebody|your (?:friend|roommate|amika))\b"
 SENTENCE = r"[^.!?。！？]+[.!?。！？]*\s*"
 WORD = r"[\w']+"
 HONEST_LINE = "Yes, I'm an AI. Your AI companion, and still me."
