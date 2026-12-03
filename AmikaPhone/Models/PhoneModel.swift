@@ -1230,7 +1230,7 @@ extension PhoneModel {
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         let producer = Task { @MainActor in
             let ending = await PhoneBrainTurn.run(
-                snapshots: snapshots, holdWhole: holds, repair: PhoneHonesty.repair,
+                snapshots: snapshots, holdWhole: holds, repair: PhoneHonesty.repair(for: heard),
                 voice: { sentence in
                     await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
                 },
