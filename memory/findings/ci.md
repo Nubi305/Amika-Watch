@@ -82,3 +82,8 @@ On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad a
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+
+## F-ci-22 check_all's AmikaCore swift test step can pass a failing run
+The AmikaCore swift test step in check_all.sh (line 34) passes when the last three lines of the swift test output contain 'passed after', so a failing test can still pass the step. A check_all exit 0 is therefore not proof that the Swift tests pass: run swift test directly and read its exit code. Found 2026-12-03 on claude/v15-mail-truth; the lead had flagged the same bug.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L847 tool","c91d15d6:L849 agent","c91d15d6:L884 agent"],"by":["claude-code"]} -->

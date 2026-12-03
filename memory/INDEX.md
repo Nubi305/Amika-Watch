@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 76 decisions
+- `decisions.md`: 78 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -113,6 +113,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-085 Watch Talk: Send to Phone sits beside her face, out of the scroll
   - D-086 Watch stall: CI samples the app's main thread when it stalls
   - D-087 Watch stall sampler: acts only on the app's own stall line; printing samples never fails the step
+  - D-088 Mail-truth Watch badge: push with [skip ci], no ci.yml dispatch
+  - D-089 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
 - `findings/apps.md`: 17 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-apps-03 Streaming UI test: the whole-reply wait can exceed 20 s on the simulator
@@ -165,7 +167,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
   - F-character-07 Held-out character run 47083964583: lean variants against shipped
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
-- `findings/ci.md`: 14 findings
+- `findings/ci.md`: 15 findings
   - F-ci-13 A push to a branch cancels the run already going on it
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -180,6 +182,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
+  - F-ci-22 check_all's AmikaCore swift test step can pass a failing run
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts

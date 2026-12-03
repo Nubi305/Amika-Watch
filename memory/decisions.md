@@ -474,3 +474,15 @@ Why: in run 47103960044 the Ultra step ended with '##[error]Process completed wi
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1431 tool","e3d8b360:L1442 tool","e3d8b360:L1446 agent","e3d8b360:L1447 agent","e3d8b360:L1451 agent","e3d8b360:L1464 agent"],"by":["claude-code"]} -->
+
+## D-088 Mail-truth Watch badge: push with [skip ci], no ci.yml dispatch
+Decision: push claude/v15-mail-truth with [skip ci] once check_all.sh and a direct swift test both pass, with no ci.yml dispatch. The lead's macOS run decides the Watch UI test (-AmikaUITestGmailDisconnected).
+Why: the lead's instruction D-098 in the cross-session message: 'check_all green, push with [skip ci], no ci.yml dispatch'.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool"],"by":["claude-code"]} -->
+
+## D-089 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
+Decision: the Watch shows 'Gmail disconnected' or 'Outlook disconnected' from a source_status field on the digest. An empty digest says 'All caught up' only when mail was read; with no mail connected it says "No mail connected - connect Gmail or Outlook on the Mac". Added in bf5196d with the DEBUG seed -AmikaUITestGmailDisconnected.
+Why: the lead asked for 'the field and badge only' with the -AmikaUITestGmailDisconnected UI test (cross-session message).
+
+<!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent"],"by":["claude-code"]} -->
