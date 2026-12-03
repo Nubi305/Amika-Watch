@@ -78,6 +78,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - memory/ files: merge of the lead's notes took the lead's version of each conflict; memory/STATE.md notes committed as af0b2bb0 with [skip ci].
 
 ## Done (recent)
+- [x] Full AmikaCore `swift test` before the lead merge: 1239 tests in 192 suites passed (L2189).
 - [x] T-036 Home face fix pushed as 7897cfec (with the test_ci_tooling count fix). The lead merged it as 53eb4f0d. The regular CI run 47007130930 on 7897cfec passed.
 - [x] Bridge pytest (bw0wjvdxw): 2718 passed, 19 skipped, 1 failed (test_no_unpinned_xcodegen_install, assert 3 == 2). Fixed in 7897cfec; test_ci_tooling then 3 passed.
 - [x] Swift tests after the first lead merge: 1243 tests in 193 suites passed.
