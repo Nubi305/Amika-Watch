@@ -553,3 +553,17 @@ Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ra
 **Retired 2026-12-03:** obsolete: the cancelled run gave no numbers; its retest is F-mac-10
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2265 agent","984b05f9:L2271 tool","984b05f9:L2274 agent","984b05f9:L2286 agent","984b05f9:L2291 agent"],"by":["claude-code","person"]} -->
+
+## F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+2026-12-02: the lead built the private art pack (D-009: lives only in the lead's private folder, never in git) from the locked look and its existing state frames with art/alive.py export: phone and watch-40..49, eyes open/half/closed/happy_closed/surprised/look_up, mouth closed/a/i/u/e/o/smile. Checked: the Bridge with ART_PACK_DIR served it (26 files downloaded, every SHA-256 matched, 401 without the key); AmikaCore ArtPackIndex.decode and AliveManifest.validate accepted all 8 targets (local probe, not committed). Full-colour Watch targets are 170-260 KB (over the 200 KB figure on five sizes; nothing enforces it); 256-colour versions were 46-62 KB but banded. Not checked: the apps drawing it on a simulator or device. CI screenshots show the drawn face because CI builds hold no private art. The pack was handed to the user as a file.
+
+**Removed 2026-12-03:** deleted from findings/art.md by hand
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-ci-20 Unquoted off and on in a workflow matrix parse as booleans
+In a workflow matrix, unquoted off and on read as booleans (YAML 1.1), so learn: [off, on] gave the wrong values. The test test_memory_long_runs_one_plain_variant_on_each_seed_with_learning_off_and_on in .github/scripts/test_character_workflow.py failed (1 failed, 5 passed). Quoting them as "off" and "on" fixed it (200 passed with the testkit tests).
+
+**Removed 2026-12-03:** deleted from findings/ci.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L139 tool","c016366e:L142 agent"],"by":["claude-code"]} -->
