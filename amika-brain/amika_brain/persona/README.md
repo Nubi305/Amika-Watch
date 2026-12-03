@@ -32,3 +32,9 @@ Left out:
 
 `{user_name}` and `{city}` are filled from the settings (`user_name`, `city`); without them she says "him" and "his
 city". Edit these files to make her yours; `tests/test_persona.py` checks the parts the software relies on.
+
+## Tuned on gemma3:4b (docs/CHARACTER.md)
+
+`examples.json` (eleven short exchanges, read once after her character) and `now.md` (the layout of each turn's
+moment block: her own day only if he asks) came from the character measure on the tune set; `persona.md`'s honesty
+line says the truth to "are you a real person" as well (D-065). See docs/CHARACTER.md for the numbers.

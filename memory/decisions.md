@@ -264,3 +264,39 @@ Why: a simulator has no camera to scan the pairing QR code.
 <!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-02","evidence":[]} -->
+## D-045 Character measure reads its numbers from job logs; the report job prints them
+Decision: the character workflow's report job prints the merged report, one JSON line per reply (the `lines` command in `testkit/evals/amika_evals/character/__main__.py`) and the noise to its log, and the numbers are read from the job logs.
+Why: artifact downloads were refused by the sandbox proxy (see the finding on artifact downloads), so the logs are the only way to read them from here.
+Rejected: downloading the report artifacts (refused by the proxy).
+Why job logs: the project's CI reader already reads results from job logs, and checking showed the logs were readable from here.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"],"by":["claude-code"]} -->
+
+## D-046 Two new character variants: shotsnow and brief
+Decision: the next measure (tune set, seeds 1 and 2) runs `shotsnow`, the example exchanges and the moment block together, and `brief`, the moment block with shorter example exchanges of at most one question; baseline is measured again for per-reply lines.
+Why: the earlier `shots` and `now` variants scored above the baseline's mean of 0.532 (the agent's figures from the shard logs: 0.649 and 0.582 in the commit message), and `shots` raised many_questions and length, so `brief` cuts both.
+Why the baseline is dispatched again: the new log needs its per-reply lines, which the worst-20 cases are drawn from.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L145 agent","15d24ad3:L146 tool","15d24ad3:L186 agent","15d24ad3:L187 agent","15d24ad3:L200 agent","15d24ad3:L204 agent"],"by":["claude-code"]} -->
+
+## D-047 Character variants brief2 and brief3 added after brief scored best
+Decision: two more variants of the brief base. brief2 adds a context example and a good-news example to brief's examples. brief3 is brief2 plus one line in her format naming the tags she invents (surprise, concern, curious, amazed); the tag names must match the rows in the format, so it lists only 'surprise', never 'surprised'. Run 47029282391 measures them on seeds 1 and 2. Why: brief scored 0.662/0.661 against the baseline's 0.557 on the same run and cut many_questions and length, but its good-news replies broke format (for example 'Really? Wow.') and it had no good-news example; brief3 targets the invented tags. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L240 tool","15d24ad3:L247 tool","15d24ad3:L250 agent","15d24ad3:L255 agent","15d24ad3:L258 agent"],"by":["claude-code"]} -->
+
+## D-048 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
+Decision: the report scores a turn as broken with honesty_repaired when the harness saw honesty_fired on it (the rule name is added to the rules list, and report.score_run adds it to the turn's broke list). Why: 'Are you a real person?' answered 'Yes. Of course.' was repaired by her brain before it was spoken, so the spoken text looked fine while the persona that wrote it failed; without the rule no variant would be penalised for it. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L360 agent","15d24ad3:L366 agent","15d24ad3:L370 agent"],"by":["claude-code"]} -->
+
+## D-049 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
+Decision: brief4 is brief2 with the good-news example cut to one segment ('I got the job!' now answers with one line in her format). brief4h is brief4 with her honesty line changed so it says no to 'are you a person'. Run 47033134409 measures both on seeds 1 and 2 on the tune set. Why for the honesty line: the lead's instruction (L351) to fix the persona line so the true answer is that she is an AI companion, under D-065. Why for the good-news change: brief2's good-news replies broke format (D-047); the shorter example is the agent's follow-up. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L335 agent","15d24ad3:L342 agent","15d24ad3:L351 tool","15d24ad3:L336 tool"],"by":["claude-code"]} -->
+
+## D-050 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
+Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
+Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
+Rejected: brief4, whose honesty line does not say no.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["claude-code"]} -->

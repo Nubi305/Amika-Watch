@@ -55,3 +55,7 @@ Tried: `uv sync --locked --quiet` in amika-watch-bridge/ then `.venv/bin/python 
 tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper checked each function on its own, so a nested post() that sent a body built in its enclosing function was not seen. After the Talk-first gate was added the guard failed with `AssertionError: posts to Ollama without ollama_body: ['journal.py:364']`. Fixed by walking _outermost_functions(tree), so the nested post is checked with its enclosing body. Checked: a journal post sending a raw body fails the test again.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3520 tool","984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool"]} -->
+## F-build-06 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
+pip install -r ../requirements.txt (unverified) from testkit/evals (with the Bridge venv) failed: `ERROR: No matching distribution found for kokoro==0.9.4`. The evals tests still ran in that venv: 180 passed, and 185 passed once the workflow test was added.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["claude-code"]} -->
