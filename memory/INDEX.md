@@ -28,6 +28,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
 - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
 - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
+- F-mac-14 Not confirmed: a non-Talk call from her brain between Talks may evict her persona cache (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -43,6 +44,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
 - `decisions.md`: 44 decisions
 - `decisions.md`: 42 decisions
+- `decisions.md`: 46 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -93,6 +95,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-048 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
   - D-049 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
   - D-050 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
+  - D-053 Art-proof stage 2 is not rerun on the GitHub runner for now
+  - D-054 art-proof stage 2 logs Ollama's prompt cache and memory, to tell a dropped cache from a restart
 - `findings/apps.md`: 6 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -100,10 +104,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
-- `findings/art.md`: 3 findings
+- `findings/art.md`: 4 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
+  - F-art-03 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
 - `findings/build.md`: 10 findings
   - F-ci-08 a swipe up at the end of Watch Home opens Settings
 - `findings/art.md`: 2 findings
@@ -120,7 +125,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-07 uv sync leaves the Bridge venv without pytest; uv pip install fills it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
-- `findings/ci.md`: 12 findings
+- `findings/ci.md`: 13 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-build-06 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
 - `findings/character.md`: 5 findings
@@ -142,6 +147,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-17 Swift 6 on macOS refuses a key path to an XCUIElement property (`.map(\.label)`); Linux swiftc -parse does not catch it
+  - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
 - `findings/features.md`: 5 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -167,6 +173,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
 - `findings/mac.md`: 10 findings
+- `findings/mac.md`: 13 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -179,6 +186,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-12 Intel runner run 47012242010 on 3ababe6: her first evening is ready in 172.5 s; whole replies 7.6 to 10.1 s
   - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three
   - F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
+  - F-mac-14 Not confirmed: a non-Talk call from her brain between Talks may evict her persona cache
 - `findings/merge.md`: 4 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns

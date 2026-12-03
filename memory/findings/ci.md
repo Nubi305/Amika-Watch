@@ -75,3 +75,8 @@ Run 47020459526 (0cbb94d, stage=evening) stopped at the iPhone build: AmikaPhone
 The push run of the Character workflow on fd1ee1e failed in its tests job: `ModuleNotFoundError: No module named 'httpx'` at amika-brain/tests/test_ollama.py:260 (test_the_fake_ollama_refuses_a_unitless_string_as_the_real_one_does, from the lead merge). Fix in d68ead8: the character.yml tests job installs httpx==0.28.1, as amika-brain.yml does (its pip install line). The fix was checked with .github/scripts/test_character_workflow.py (5 passed).
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L493 agent","15d24ad3:L494 tool","15d24ad3:L504 agent","15d24ad3:L507 tool","15d24ad3:L531 agent"],"by":["claude-code"]} -->
+
+## F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
+In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "ModuleNotFoundError: No module named 'amika_brain'". Worked: the line now runs inside amika-brain (cd amika-brain, then .venv/bin/python). The test test_the_brain_tier_line_runs_where_amika_brain_can_be_imported in .github/scripts/test_ollama_tap.py fails before the fix (1 failed, 4 passed) and passes after (5 passed).
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L2149 tool","e2f266b5:L2158 agent","e2f266b5:L2166 agent","e2f266b5:L2167 tool"],"by":["claude-code"]} -->
