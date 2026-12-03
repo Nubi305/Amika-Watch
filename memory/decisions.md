@@ -403,13 +403,6 @@ Why: the test's own docstring: the Watch must wait longer than the Bridge, or it
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L446 agent","5104b33b:L470 agent"],"by":["claude-code"]} -->
 
-## D-079 setup-mac.sh sets VISION_TIMEOUT_INTEL="60" on an Intel Mac (not measured)
-Decision: setup-mac.sh sets the Bridge's VISION_TIMEOUT_S to 60 on an Intel Mac (VISION_TIMEOUT_INTEL="60"); the default in .env.example is 10.
-Why: not stated. The value is not measured: no Intel Look run has been dispatched yet (.github/workflows/intel-look.yml was only written at L238). The comment in setup-mac.sh says 'from the Intel runner's Look numbers', which is not true yet.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L238 agent","5104b33b:L407 agent"],"by":["claude-code"]} -->
-
 ## D-080 Look Intel measurement runs through intel-mac.yml, not intel-look.yml, until intel-look.yml is on the default branch
 Decision: the Intel Look numbers are measured by dispatching intel-mac.yml on claude/v15-look-her (run 47113700359), which already has the Look step. intel-look.yml stays undispatched until it is on the default branch.
 Why: the dispatch of intel-look.yml returned 404 Not Found (`gh: Not Found (HTTP 404)`), because a workflow_dispatch-only file not on the default branch cannot be dispatched yet (see F-art-proof-01).
@@ -431,3 +424,18 @@ Why: after the new optional fields were added to LookRequest, the contract test 
 Rejected: adding the new optional session_id and context fields to LookRequest, because they changed LookRequest's contract dump and broke tests/test_contract.py::test_request_fixtures_are_what_the_bridge_accepts[look_request.json]. LookRequest and /look were therefore left unchanged.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L631 tool","5104b33b:L633 tool","5104b33b:L636 agent","5104b33b:L640 agent","5104b33b:L641 tool"],"by":["claude-code"]} -->
+
+## D-083 Intel Mac Look timeout is 120 s on the Bridge, 135 s on the Watch
+Decision: setup-mac.sh sets VISION_TIMEOUT_INTEL="120", so the Bridge's VISION_TIMEOUT_S is 120 on an Intel Mac. AmikaCore LookTiming intelMac is 120, so the Watch waits 135 s. The .env.example default stays 10 and is not measured on Apple silicon. The numbers come from the Intel runner (run 47113700359), not the user's Mac.
+Why: the Intel runner's Look first sound took 46 to 79 s, and most runs were over 60 s.
+Rejected: keeping the 60 s placeholder.
+Why: the Intel runner's Look first sound took 46 to 79 s whatever the image size, so the timeout is set from that measured range rather than the image size.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L742 tool","5104b33b:L745 agent","5104b33b:L751 agent","5104b33b:L752 tool"],"by":["claude-code"]} -->
+
+## D-084 Look turns honour the crisis-card switch
+Decision: both Look turns (the Watch's Look and the iPhone's Look as her turn) pass crisisCard: settings.crisisCard to the streaming relay. StreamCareTests expects 6 occurrences of that argument in PhoneModel.swift.
+Why: dropping the argument would ignore the user's crisis-card setting on a Look.
+Rejected: dropping the argument.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L783 agent","5104b33b:L784 agent","5104b33b:L790 tool"],"by":["claude-code"]} -->

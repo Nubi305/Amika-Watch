@@ -125,3 +125,8 @@ Intel run 47074084807 (8d35235b, gemma3:4b, one slot, window 4 turns, 3 rounds e
 Why: Lead asked to change the brain only if the measurement showed a gain and the character eval no loss
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-26 Look on the Intel runner: first sound by route and image size (run 47113700359)
+Look on the GitHub macos-15-intel runner (gemma3:4b on CPU, three made-up images: shapes, desk objects, a sign; JPEG 70%) at 1024, 768 and 512 px long edge. Describer (Look today; its first sound equals its whole time): 46 to 72 s. Her turn: 65 to 79 s. No clear change with image size. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L741 agent","5104b33b:L742 tool","5104b33b:L745 agent","5104b33b:L766"],"by":["claude-code"]} -->

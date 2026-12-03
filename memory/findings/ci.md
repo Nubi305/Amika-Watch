@@ -95,3 +95,8 @@ Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handle
 intel-mac.yml has its own concurrency group `intel-mac-${{ github.ref }}` (cancel-in-progress true) and runs only on schedule and workflow_dispatch. ci.yml's group is `ci-${{ github.ref }}`. So a push to a branch does not cancel a running Intel run: run 47113700359 was still in progress after the push at L692 (seen at L721).
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L684 tool","5104b33b:L688 tool","5104b33b:L721 tool"],"by":["claude-code"]} -->
+
+## F-ci-21 StreamCareTests counts crisisCard call sites in PhoneModel.swift
+Swift coverage run 47116913829 (ff9193f) failed in StreamCareTests: theIPhonePutsTheCardOnTheStreamedLineAndHandsHisWordsToTheRelay counted `crisisCard: settings.crisisCard` in AmikaPhone/Models/PhoneModel.swift as 6 where it expected 4, after two Look calls were added. The test reads the source, so each new call site changes the count. Fixed by setting the expected count to 6 with a comment; local `swift test` passed 1391 tests in 219 suites.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L768 tool","5104b33b:L771 agent","5104b33b:L784 agent","5104b33b:L790 tool"],"by":["claude-code"]} -->

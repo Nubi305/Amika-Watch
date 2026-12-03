@@ -2,17 +2,26 @@
 # Intel Mac's, today (the Bridge's describer, read by the system voice) and as her turn (her brain with the photo,
 # streamed, her Kokoro voice on her first sentence). Three made-up images (amika-brain/tools/look_check.py draws them:
 # shapes, desk objects, a sign; no people, no photos) at 1024, 768 and 512 px. The report is the job summary.
-# Sparing: one macOS runner, no Xcode, on demand only (intel-mac.yml runs the same check nightly).
+# Her eyes (tools/eyes_check.py): smaller free vision models looking for her on the same CPU, each with its disk and
+# memory, and her first sentence once gemma3:4b is told what they saw (the lead's bar: a first real sentence within
+# 20 s on the runner). Sparing: one macOS runner, no Xcode. On demand, or when its own tools change on a Look branch
+# (a workflow file off the default branch cannot be dispatched). intel-mac.yml runs the gemma3 check nightly.
 name: Intel Look
 on:
   workflow_dispatch:
     inputs:
       model:
-        description: "The Ollama model that looks (free local models only)"
+        description: "Her model (the gemma3 check, and told what the eyes saw; free local models only)"
         default: "gemma3:4b"
       sizes:
-        description: "Long edges in px, comma separated"
+        description: "Long edges in px for the gemma3 check, comma separated"
         default: "1024,768,512"
+      eyes:
+        description: "Vision models to try as her eyes, comma separated (free local models only)"
+        default: "moondream,granite3.2-vision:2b,qwen2.5vl:3b,hf.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF"
+  push:
+    branches: ["claude/v15-look-*"]
+    paths: ["amika-brain/tools/eyes_check.py", ".github/workflows/intel-look.yml"]
 
 concurrency:
   group: intel-look-${{ github.ref }}
@@ -21,9 +30,10 @@ concurrency:
 jobs:
   intel-look:
     runs-on: macos-15-intel
-    timeout-minutes: 75
+    timeout-minutes: 100
     env:
       MODEL: ${{ inputs.model || 'gemma3:4b' }}
+      EYES: ${{ inputs.eyes || 'moondream,granite3.2-vision:2b,qwen2.5vl:3b,hf.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF' }}
       HF_HOME: ${{ github.workspace }}/.cache/hf
     steps:
       - uses: actions/checkout@v4
@@ -64,15 +74,27 @@ jobs:
           for _ in $(seq 60); do curl -fs http://127.0.0.1:11434/api/version && break; sleep 1; done
           ollama --version
           ollama pull "$MODEL" > "$RUNNER_TEMP/pull.log" 2>&1 || { tail -c 400 "$RUNNER_TEMP/pull.log"; exit 1; }
+          for eyes in ${EYES//,/ }; do  # a model Ollama cannot pull is reported by eyes_check as not measured
+            ollama pull "$eyes" > "$RUNNER_TEMP/pull-eyes.log" 2>&1 || { echo "::warning::$eyes not pulled"; tail -c 300 "$RUNNER_TEMP/pull-eyes.log"; }
+          done
           ollama list
-      - name: Look, describer and her turn
+          df -h "$HOME" | tail -1
+      - name: Her eyes (small vision models), then her words
         working-directory: amika-brain
-        timeout-minutes: 50
+        timeout-minutes: 55
+        run: |
+          python tools/eyes_check.py --models "$EYES" --her "$MODEL" --sizes 768,512 --budget 3000 \
+            --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/eyes.json"
+      - name: Look, describer and her turn (gemma3 itself; on demand only, the nightly intel-mac.yml runs it too)
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: amika-brain
+        timeout-minutes: 30
         run: |
           python tools/look_check.py --model "$MODEL" --sizes "${{ inputs.sizes || '1024,768,512' }}" --voice --budget 2400 \
             --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/look.json"
       - name: Numbers and Ollama's lines about the image
         if: always()
         run: |
-          cat "$RUNNER_TEMP/look.json" 2>/dev/null || echo "no numbers"
+          cat "$RUNNER_TEMP/eyes.json" 2>/dev/null || echo "no eyes numbers"
+          cat "$RUNNER_TEMP/look.json" 2>/dev/null || echo "no gemma3 numbers"
           grep -i -E "image|vision|clip|mmproj|projector|cpu|threads" "$RUNNER_TEMP/ollama.log" | head -60 || true

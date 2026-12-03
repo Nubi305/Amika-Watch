@@ -503,3 +503,12 @@ The user's iPhone is an iPhone 17 Pro Max on iOS 27.2.1 (24B156); his Mac runs X
 **Retired 2026-12-03:** merged into F-mac-13
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+
+## D-079 setup-mac.sh sets VISION_TIMEOUT_INTEL="60" on an Intel Mac (not measured)
+Decision: setup-mac.sh sets the Bridge's VISION_TIMEOUT_S to 60 on an Intel Mac (VISION_TIMEOUT_INTEL="60"); the default in .env.example is 10.
+Why: not stated. The value is not measured: no Intel Look run has been dispatched yet (.github/workflows/intel-look.yml was only written at L238). The comment in setup-mac.sh says 'from the Intel runner's Look numbers', which is not true yet.
+Rejected: not stated.
+
+**Superseded 2026-12-03:** The 60 s placeholder is replaced by 120 s from the measured Intel Look numbers (run 47113700359: describer and her-turn
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L238 agent","5104b33b:L407 agent"],"by":["claude-code"]} -->

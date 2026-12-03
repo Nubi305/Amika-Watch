@@ -43,7 +43,11 @@ def test_the_look_check_runs_nightly_and_has_a_sparing_workflow_of_its_own():
     look = ROOT / ".github/workflows/intel-look.yml"
     data = yaml.safe_load(look.read_text(encoding="utf-8"))
     on = data.pop(True, data.get("on"))
-    assert set(on) == {"workflow_dispatch"}  # on demand only: never a push, never nightly (intel-mac.yml does that)
+    # On demand, or a push to a Look branch that changes its own tools (a workflow off the default branch cannot be
+    # dispatched); never nightly (intel-mac.yml does that), never a push elsewhere.
+    assert set(on) == {"workflow_dispatch", "push"}
+    assert on["push"]["branches"] == ["claude/v15-look-*"]
+    assert set(on["push"]["paths"]) == {"amika-brain/tools/eyes_check.py", ".github/workflows/intel-look.yml"}
     assert list(data["jobs"]) == ["intel-look"] and data["jobs"]["intel-look"]["runs-on"] == "macos-15-intel"
     body = look.read_text(encoding="utf-8")
     assert "secrets." not in body and "openrouter" not in body.lower() and "requirements-voice.txt" not in body
