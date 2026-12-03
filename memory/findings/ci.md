@@ -49,9 +49,9 @@ The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.y
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
 
 ## F-ci-12 Apple's accessibility audit checks decorative text too
-performAccessibilityAudit tests every text element for contrast and Dynamic Type, decorative ones included. The sleeping "z" letters drawn as Text in Shared/AmikaFace.swift failed contrast and text size in CI run 47009983251. Fix: .accessibilityHidden(true) on the decoration. Not measured on a device.
+Apple's accessibility audit checks decorative text too. The sleeping "z" letters drawn as Text in Shared/AmikaFace.swift failed contrast and text size in CI run 47009983251. Hiding them with .accessibilityHidden(true) (522110e) did not stop it: run 47040633621 on 260bb41 still logged AUDIT [Amika] Contrast failed | label='z'. 73bbcf6 draws the letters as stroked paths, not Text. Not measured until run 47058656717 ends.
 
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L139 tool","351b4f2f:L149 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L139 tool","351b4f2f:L149 agent","351b4f2f:L831 tool","351b4f2f:L865 agent","351b4f2f:L868 agent"],"missed":["2026-12-03 misled"],"by":["claude-code"]} -->
 
 ## F-ci-13 On iOS 26 a confirmationDialog from a Send button hides its Cancel button
 In CI run 47009983251 the reply confirmation (confirmationDialog in AmikaPhone/Views/DigestWiringViews.swift) showed as a popover from the Send button with no visible Cancel. Changed to .alert, which keeps Cancel visible (spec 18.3).
@@ -69,7 +69,7 @@ Lead run 47019368397 (apple job, 20 failed) had OnboardingUITests failures not i
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L492 tool","351b4f2f:L495 tool","351b4f2f:L544 agent","351b4f2f:L595 agent"],"by":["claude-code"]} -->
 
 ## F-ci-16 A push to a branch cancels its pending dispatched CI run
-Pushing af08741 to claude/v15-phone-ui-green cancelled the earlier dispatched run 47021615176 (on 522110e) before its apple job ran any test: that job was cancelled, not measured. The new run is 47031433364, dispatched after the push. A dispatched run still queued on a branch is replaced by the next push to it that starts CI, so hold pushes that change app code until that run ends. A push that only changes memory/ (paths-ignore) started no CI run and did not cancel the queued run 47040633621 (L768-L769, 2026-12-03).
+Pushing af08741 to claude/v15-phone-ui-green cancelled the earlier dispatched run 47021615176 (on 522110e) before its apple job ran any test: that job was cancelled, not measured. The new run is 47031433364, dispatched after the push. A dispatched run still queued on a branch is replaced by the next push to it that starts CI, so hold pushes that change app code until that run's apple job ends. A push that only changes memory/ (paths-ignore) started no CI run and did not cancel the queued run 47040633621 (L768-L769). Repeated: dispatching run 47036494407 right after pushing 54ebe5e ended cancelled; 260bb41 pushed while the lead's dispatched run 47039803356 (on 9ac9f9e) was queued also ended cancelled (F-ci-18).
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent","351b4f2f:L768 agent","351b4f2f:L769 tool","351b4f2f:L772 agent"],"missed":["2026-12-03 known_failure"],"by":["person","claude-code"]} -->
 
@@ -78,7 +78,12 @@ Read from the lead's message and its log (run 47031428070, apple job, on the lea
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L674 tool","351b4f2f:L678 tool"],"by":["claude-code"]} -->
 
-## F-ci-18 A push to the branch cancelled a queued dispatched run again (known failure of F-ci-16)
-Dispatching run 47036494407 right after pushing 54ebe5e ended cancelled: the push-triggered run took its place. Then 260bb41 was pushed while the lead's dispatched run 47039803356 (on 9ac9f9e) was queued, and that run ended cancelled. Rule from F-ci-16: hold pushes until a queued dispatched run's apple job ends.
+## F-ci-19 a tap on the keyboard tip's Continue button fails after XCTest's interruption handling
+Run 47040633621 (apple job): DeleteAllUITests.swift:53, testABusyAmikaOffersDeleteAnywayWithAWarning failed with `Failed to tap "Continue" Button: Targeted element Button, {{89.0, 819.0}, {224.0, 21.0}}, label: 'Continue' is no longer valid after interruption handling.` Fix in 73bbcf6: tap the field instead, so XCTest dismisses the tip. Not measured until run 47058656717 ends.
 
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L648 agent","351b4f2f:L693 tool","351b4f2f:L701 agent","351b4f2f:L729 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L837 tool","351b4f2f:L1029 agent","351b4f2f:L1033 agent"],"by":["claude-code"]} -->
+
+## F-ci-20 at accessibilityXXXL, Settings, Lab and Pair Bridge read zero height in run 47040633621; cause not found
+AUDIT-DT-SCALE in the apple job of run 47040633621 logged Settings, Lab and Pair at accessibilityXXXL=0.0 (default 44.0, 52.0 and 61.67). DynamicTypeUITests testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize failed at DynamicTypeUITests.swift:65, :68 and :82. Cause not found. 73bbcf6 prints AUDIT-DT-UNREACHED and a screenshot when a key text is unreachable; not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1043 agent","351b4f2f:L1047 tool","351b4f2f:L1066 agent"],"by":["claude-code"]} -->

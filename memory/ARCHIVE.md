@@ -257,3 +257,27 @@ Tried: `/opt/swift/usr/bin/swift test --package-path AmikaCore` piped to grep in
 **Retired 2026-12-03:** merged into F-build-03
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2644 tool","a6386375:L2646 agent"],"by":["claude-code"]} -->
+
+## D-049 D-75: a contrast issue on an element partly under the floating tab bar is logged, not failed
+Decision: AmikaPhoneUITests/AuditRules.swift logs (AUDIT-IGNORED) a contrast issue on an element partly under the floating tab bar at rest: its top above the bar's top edge, its centre below it, within the bar's width. Every other issue still fails.
+Why: the agent's reading of run 47040633621: Home's "Our Story" (frame y 857 to 915 on an 874 pt screen) sits half under the tab bar when Home opens.
+Rejected: failing on half-covered elements; scrolling every screen to its end before the audit (the issue then moves to the bar's edge).
+Not measured: no audit yet measures the element wholly on screen.
+
+**Retired 2026-12-03:** merged into D-048
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1011 agent","351b4f2f:L1012 agent","351b4f2f:L1015 agent","351b4f2f:L1019 agent"],"by":["claude-code"]} -->
+
+## F-ci-08 a swipe up at the end of Watch Home opens Settings
+Finding: on the Watch, a swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom). A UI test that swipes past Home's end can therefore land in Settings and fail to find the Settings row. Seen by reading the code during the run 46986745974 analysis; not reproduced on a device or in CI.
+
+**Retired 2026-12-03:** merged into F-apps-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent"],"by":["claude-code","person"]} -->
+
+## F-ci-18 A push to the branch cancelled a queued dispatched run again (known failure of F-ci-16)
+Dispatching run 47036494407 right after pushing 54ebe5e ended cancelled: the push-triggered run took its place. Then 260bb41 was pushed while the lead's dispatched run 47039803356 (on 9ac9f9e) was queued, and that run ended cancelled. Rule from F-ci-16: hold pushes until a queued dispatched run's apple job ends.
+
+**Retired 2026-12-03:** merged into F-ci-16
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L648 agent","351b4f2f:L693 tool","351b4f2f:L701 agent","351b4f2f:L729 tool"],"by":["claude-code"]} -->

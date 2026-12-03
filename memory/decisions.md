@@ -219,16 +219,16 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3464 tool","984b05f9:L3501 agent","984b05f9:L3529 agent","984b05f9:L3639 agent"],"by":["claude-code"]} -->
 
 ## D-047 B-lite runs one Ollama slot (OLLAMA_NUM_PARALLEL=1)
-Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed.
-Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown.
-Rejected: two slots (737 MB more memory, no gain in one run).
-Why: the Bridge's calls on her model do not make her re-read her persona (the check ran Talk, mail sorting, Talk, journal, Talk), so the fix is a server setting, not code, and no code change was needed.
-Why: the Bridge's mail-sorting call does take her one slot, but Ollama keeps her conversation in RAM, and her persona (65 s to read) was never read again.
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed. Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model; the one-slot prompt cache restores her conversation in about 60 ms, and the Bridge's mail-sorting call takes her one slot without her persona being read again. So two slots cost 737 MB more for no gain shown, and the fix is a server setting, not code. Rejected: two slots (737 MB more memory, no gain in one run).
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"]} -->
 
 ## D-048 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
-Decision: AmikaPhoneUITests/AuditRules.swift also logs (AUDIT-IGNORED) a contrast issue on an element whose centre is at or below the floating tab bar's top edge, within the bar's width, when that element is past the screen's bottom. Every other issue still fails.
-Why: the audit reported Home's "Our Story" at y 873 to 931 on an 874 pt screen, so it is off screen (CI run 47009983251). Numbered D-74: renumbered from D-73 in 180a3ed, because the lead's D-73 is the Intel Talk time limit (9e1398c2). Merged in af08741 with the D-74 row after the lead's D-73 row.
+Decision: AmikaPhoneUITests/AuditRules.swift logs (AUDIT-IGNORED) a contrast issue on an element under the floating tab bar; every other issue still fails. Two cases: (a) an element whose centre is at or below the bar's top edge, within the bar's width, when it is past the screen's bottom (Home's "Our Story" at y 873 to 931 on an 874 pt screen, CI run 47009983251; D-25 widened, D-74); (b) an element partly under the bar at rest: its top above the bar's top edge, its centre below it, within the bar's width (D-75; run 47040633621: "Our Story" frame y 857 to 915 on an 874 pt screen). Rejected: failing on half-covered elements; scrolling every screen to its end before the audit. Not measured: no audit yet measures an element wholly on screen.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L367 agent","351b4f2f:L376 agent","351b4f2f:L468 tool","351b4f2f:L470 agent","351b4f2f:L473 tool","351b4f2f:L563 agent"],"by":["claude-code"]} -->
+
+## D-050 Chat search is an in-list field, as Digest's search is (D-25 applied to Chat)
+Decision: Chat's search is an in-list text field (the UI test finds it as chatSearchField), not the system searchable bar. Why: run 47040633621's dark audit flagged Chat's system search field (UISearchBarTextField) as "Contrast nearly passed"; the dark audit flags the system search field's placeholder contrast. Not measured until run 47058656717 ends.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L831 tool","351b4f2f:L986 agent","351b4f2f:L1026 agent"],"by":["claude-code"]} -->
