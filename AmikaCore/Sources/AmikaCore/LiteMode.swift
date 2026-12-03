@@ -12,9 +12,29 @@ import Foundation
 /// Which Amika answered. Carried by talk_reply as the optional `mode` key (absent = full).
 public enum ReplyMode: String, Codable, Sendable, Equatable {
     case full, lite
+    /// Made on the iPhone because Auto or his setting chose it (docs/PHONE_BRAIN.md), not because the Mac failed.
+    case phone
 
     /// The badge text on the Watch and the iPhone. Empty for full replies.
-    public var label: String { self == .lite ? "lite" : "" }
+    public var label: String {
+        switch self {
+        case .full: ""
+        case .lite: "lite"
+        case .phone: "on iPhone"
+        }
+    }
+
+    /// What VoiceOver says for the badge.
+    public var spokenLabel: String {
+        switch self {
+        case .full: ""
+        case .lite: "Lite Amika, a shorter version of her on your iPhone"
+        case .phone: "Amika, answered on your iPhone"
+        }
+    }
+
+    /// Made by the iPhone's own model, whatever the reason.
+    public var madeOnIPhone: Bool { self != .full }
 }
 
 /// GET /persona/summary (bridge/persona_cache.py). Cached on the iPhone.

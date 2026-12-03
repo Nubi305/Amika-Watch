@@ -25,9 +25,11 @@ SWIFT_DIRS = APP_DIRS + ["AmikaCore/Sources"]
 # AmikaVoiceKit wrapper (docs/LITE.md, docs/REUSE.md).
 ALLOWED_REMOTE_PACKAGES: set[str] = {"https://github.com/FluidInference/FluidAudio.git"}
 
-# docs/LITE.md: Lite Amika's on-device prompt is the one documented exception to "no own persona prompt" (spec 18.2).
+# docs/LITE.md: Lite Amika's on-device prompt is a documented exception to "no own persona prompt" (spec 18.2); so is
+# the iPhone answering as her mind when it is the faster one (decision D-70, docs/PHONE_BRAIN.md), from her persona's
+# own excerpts and her rules, in one file.
 PERSONA_PROMPT_FILES = {"AmikaCore/Sources/AmikaCore/LiteMode.swift", "AmikaPhone/Services/LiteAmika.swift",
-                        "amika-watch-bridge/bridge/persona_cache.py"}
+                        "AmikaPhone/Services/PhoneBrain.swift", "amika-watch-bridge/bridge/persona_cache.py"}
 
 # Spec 16.16: only Gmail and Outlook in v1 (iMessage is spec 6.3, behind a Mac Bridge). DM sources are v2.
 MAIL_SOURCES = {"gmail", "outlook"}

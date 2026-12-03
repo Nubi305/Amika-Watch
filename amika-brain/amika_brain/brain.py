@@ -28,7 +28,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import honesty
+from . import honesty, phone_turns
 from .memory import MemoryStore
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, parse_reply, tagged
 
@@ -79,6 +79,7 @@ class AmikaBrain(Brain):
         self._learn_stop = threading.Event()
         self.app.middlewares.append(guard)
         self.app.router.add_get("/api/build_f/persona/simple", self._persona_simple)
+        phone_turns.register(self)  # recall and filing for turns the iPhone answers (phone_turns.py)
         self._restore()
 
         @self.sio.on("standin_reset")

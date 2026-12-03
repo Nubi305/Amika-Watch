@@ -355,10 +355,10 @@ final class PhoneWiring {
 
 extension ChatLine {
     init(cached: CachedChatLine) {
-        self.init(fromAmika: cached.fromAmika, text: cached.text, at: cached.at, mode: cached.lite ? .lite : .full)
+        self.init(fromAmika: cached.fromAmika, text: cached.text, at: cached.at, mode: cached.mode)
     }
 
     var cached: CachedChatLine {
-        CachedChatLine(fromAmika: fromAmika, text: text, at: at, lite: mode == .lite)
+        CachedChatLine(fromAmika: fromAmika, text: text, at: at, lite: mode == .lite, phone: mode == .phone ? true : nil)
     }
 }
