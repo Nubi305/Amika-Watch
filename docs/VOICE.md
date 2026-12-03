@@ -155,8 +155,10 @@ heart; `alarm` is left out, see the smart alarm above). Free account per spike b
 - **Her voice for the hourly (12.4, 13.2, 13.8).** `LiveOpenAmika.synthesize` (Bridge, live mode) sends the line to
   her voice server over the path Talk uses (one request per sentence, her neutral voice `casual_neutral`, through
   the voice adapter's map) and returns 24 kHz mono PCM16, all or nothing. `/hourly/clip` finds it as its provider, so
-  clips come back `voice: "amika"` (`HourlyRuntime.spokenVoice`): the iPhone hourly plays her clip, the Watch plays
-  her clip copied from the iPhone. Mock mode has no `synthesize`: the tone, as before. The hourly is not a turn:
+  clips come back `voice: "amika"` (`HourlyRuntime.spokenVoice`) when her voice server is hers, `voice: "stock"` when
+  it is amika-brain's Kokoro (its voice map says `engine: kokoro`; on B-lite an unread map counts as Kokoro): the
+  iPhone hourly plays the clip, the Watch plays it copied from the iPhone, and the Watch's Lab line "She spoke at
+  :00" counts which voice was heard (`own`, `stock`, `system`; docs/briefs/own-voice.md). Mock mode has no `synthesize`: the tone, as before. The hourly is not a turn:
   nothing reaches her brain or memory. Tested against the fake voice server; against a real OpenAmika: not measured.
 - **Watch off the wrist / charging (13.8).** The iPhone hourly is her clip (above). Talk (D-57): a turn made on the
   Watch is spoken on the Watch. The iPhone says the reply only when the Watch is on its charger: the turn says so

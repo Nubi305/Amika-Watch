@@ -25,8 +25,9 @@ def parse_wav(data: bytes) -> dict:
 
 
 class FakeTTS:
-    def __init__(self, pcm: bytes = b"", fail: Exception | None = None, delay: float = 0):
+    def __init__(self, pcm: bytes = b"", fail: Exception | None = None, delay: float = 0, voice_label: str = "amika"):
         self.pcm, self.fail, self.delay, self.texts = pcm, fail, delay, []
+        self.voice_label = voice_label  # a TTS vouches for its voice; one that does not is "stock"
 
     async def synthesize(self, text: str) -> bytes:
         self.texts.append(text)
@@ -80,11 +81,22 @@ def test_tts_exposed_by_the_openamika_client_is_used(make_client, auth):
     from bridge.openamika import MockOpenAmika
 
     class Brain(MockOpenAmika):  # the mock client plus a TTS method, as a live client with TTS would have
+        async def voice_label(self):
+            return "amika"
+
         async def synthesize(self, text):
             return b"\x01\x00" * 2400
 
     body = clip(make_client(openamika=Brain()), auth).json()
     assert body["voice"] == "amika" and body["duration_ms"] == 100
+
+
+def test_a_tts_that_does_not_vouch_for_her_voice_is_labelled_stock(make_client, auth):
+    """Own-voice brief: `amika` only when her own voice made it. A TTS that does not say which voice it is, or says
+    Kokoro, is "stock"."""
+    for label in (None, "stock"):
+        body = clip(with_tts(make_client, FakeTTS(pcm=b"\x01\x00" * 2400, voice_label=label)), auth).json()
+        assert body["voice"] == "stock" and body["error"] == "" and body["own_voice_pending"] is False, body
 
 
 def test_a_long_line_is_cut_under_apples_30_second_limit_with_a_fade(make_client, auth):

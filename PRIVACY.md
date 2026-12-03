@@ -75,7 +75,7 @@ line, without content, when a message to the Watch fails. <!-- bridge/logging_se
   the pairing code. <!-- bridge/config.py; bridge/pairing.py -->
 - **Your home network:** on home Wi-Fi the iPhone may use plain HTTP, with a warning. Anyone on that network could
   read it, the API key included. The iPhone refuses plain HTTP to any address outside your LAN. <!-- AmikaCore/Sources/AmikaCore/BridgeClient.swift -->
-- **Hugging Face**, when the Bridge first fetches Lite Amika's voice files (after you tap "Download her voice from
+- **Hugging Face**, when the Bridge first fetches Lite Amika's voice files (after you tap "Download the Kokoro voice from
   your PC", or `python -m bridge.model_files fetch`): plain downloads of public files at pinned commits; nothing of
   yours is sent. <!-- bridge/model_files.py -->
 - **Hugging Face**, only if you run the art tools, to download pinned model weights. Your reference image stays on

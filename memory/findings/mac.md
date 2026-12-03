@@ -132,3 +132,7 @@ Intel run 47093047196 (attempt 1, on cdf329fe): the gemma3:4b pull from registry
 Run 47093047196 (attempt 2) measured the lean block first word median 7.48 s against shipped 10.29 s. Confirming run 47105380032 on dfdc23c5 (18 Talks per block) measured the lean block 10.28 s and now-lean 10.21 s, both 245 tokens read per Talk; now-lean-noday 8.62 s. Same runner, same block: the 2.8 s gap did not show twice. Treat the speed gain as unconfirmed until another run shows it. Not measured on the user's Mac.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5406 tool","984b05f9:L5409 tool"],"by":["claude-code"]} -->
+## F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
+Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver" and torch's "Skipping device Apple Paravirtual device that does not support Metal 2.0". Ollama ran gemma3:4b on the CPU: persona read 105.0 s for 1748 tokens (60.1 ms per token). After the iPhone simulator booted, Ollama stopped answering and her persona read took 370.9 s (212.2 ms per token). A Talk sent during warm-up was answered 'warming' in 0.1 s; she was ready after 122 s. Not measured with Metal; not the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
