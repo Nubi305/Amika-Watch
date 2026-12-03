@@ -94,7 +94,7 @@ Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS 
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4323 tool","984b05f9:L4329 agent","984b05f9:L4330 tool","984b05f9:L4342 tool","984b05f9:L4348 tool","984b05f9:L4355 tool","984b05f9:L4359 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
 
 ## F-mac-22 Learn call before a Talk: persona first overwrites Ollama's slot; the old body keeps the prompt cache
 Run 47055945729 (d896acc, Intel runner, one slot): llama-server's logs showed that after a learn call with the old body, the slot's state was saved to the RAM prompt cache and restored for the next Talk in 5 to 48 ms. With her persona first, the learn call took slot 0 by prompt similarity (LCP f_sim_best above 0.1) and overwrote the conversation, so the next Talk read more of it again.
