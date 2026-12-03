@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T15:00:24.267Z"
+through: "2026-12-03T15:24:43.449Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The eyes run (47132470036) is still waiting for a free Intel runner, so the eyes table doesn't exist yet. I'll pick up when it finishes. Done in the meantime, committed locally but not pushed: - **`LOOK_EYES` setting on the Bridge:** `her` or `describer`. With `describer`, a separate vision model looks at the photo and her brain is told what it saw, so the Intel Mac doesn't need gemma3:4b to read the image. Tested. - **Her first sound on a Look:** once the iPhone has the photo, the device that will say her answer plays "Hmm." or "Okay.". It follows the usual presence rules (the switch,…
-- **Next action** (the librarian's reading at 2026-12-03 15:00): [in progress] Waiting on the Intel eyes run (Intel Look 47132470036), which is still queued for a free Intel runner. Finished: the LOOK_EYES setting in bridge/config.py with its test, her first sound on a Look, the Swift suite (1392 tests passing), and local commit da7ceab. Remaining, in order: read the eyes table from the finished run and send it to the lead, set the winning model and LOOK_EYES=describer in setup-mac.sh, run check_all.sh (which pushes the 3 local commits), then do the one macOS CI run.
+- **Last step**: "Let me see." is now a Look-only clip: - **When it plays:** once the iPhone has the photo, on the device that will say her answer. It falls back to "Hmm." until the Bridge has made it, and is labelled stock until her voice makes it. - **Where it was added:** the clip list, the studio lines, the Look rule and their tests. - **Talk turns:** a new test checks they never get it. All the Swift tests pass (1392 tests, rc=0). `check_all.sh` is now running on the committed work. If it passes, it pushes the httpx fix and the "Let me see." commit, which restarts the Intel eyes measurement, and then…
+- **Next action** (the librarian's reading at 2026-12-03 15:24): [in progress] Waiting on the background command bki8007tj, which commits the "Let me see." presence change, runs `check_all.sh`, pushes the httpx fix and that commit, then waits for the restarted Intel eyes run. Still to do after it finishes: send the eyes table to the lead, then set the fastest model that reads the sign as the Intel Mac default.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,9 +29,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-084 [in progress] Wait for the Intel eyes run 47132470036 (intel-look.yml, triggered by the push of f6a84da). It was queued for a free Intel runner at L1012. When it finishes, read its job summary (artifacts are refused here, F-tools-13) and send the lead the table for moondream (1.8B), granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM if served: disk, RAM, sign read and her first sentence after the eyes. Table first, then the build (also T-082)
+- [ ] T-084 [in progress] Eyes run 47132470036 (intel-look.yml) failed at the amika-brain install step (pip could not resolve httpx), so no eyes numbers exist yet. The fix (install only the Bridge's Pillow) and the 'Let me see.' commit are local; background check_all task bki8007tj pushes them on ALL PASSED, which starts a new Intel Look run. When that run finishes, read its job summary (artifacts are refused, F-tools-13) and send the lead the table for moondream (1.8B), granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM if served: disk, RAM, sign read and her first sentence after the eyes. The lead…
 - [ ] T-085 [blocked] Set the chosen eyes model and `LOOK_EYES=describer` in setup-mac.sh's Intel block (around lines 680-730; its comment says 'Never a second model: memory', so the model choice needs the table first). Not started (also T-082, F-tools-13)
-- [ ] T-083 [blocked] Push da7ceab only after T-084's setup-mac change: run `.github/scripts/check_all.sh` and gate the push on its own exit code (F-tools-16), run `swift test` from AmikaCore/ too (F-ci-22), push, then dispatch the macOS app run. Do not push while that run is in progress (R-010; a push cancels a dispatched run, F-ci-12; also F-ci-19).
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the…
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not…
 - [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the…
@@ -54,30 +53,30 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `bridge/config.py`: LOOK_EYES setting added (`her` default, or `describer`; other values fail validation). Committed da7ceab, not pushed.
-- `bridge/look_turn.py`: with LOOK_EYES=describer the describer looks even when her model could see. Committed da7ceab, not pushed.
-- `tests/test_look_turn.py`: tests for LOOK_EYES=describer and config validation; 25 passed with the config tests. Committed da7ceab, not pushed.
-- `AmikaCore/Sources/AmikaCore/LookTurn.swift`: LookPresence: her first sound on a Look (her own clip, 'Hmm.' or 'Okay.') once the iPhone has the photo, under the presence rules. Committed da7ceab, not pushed; compiled only in macOS CI.
-- `AmikaCore/Tests/AmikaCoreTests/LookTurnTests.swift`: tests for her first sound on a Look. Committed da7ceab, not pushed.
-- `amika-brain/tools/eyes_check.py`: times small free vision models as her eyes on the Intel runner (disk, RAM, sign read, first sentence). Committed e6defe3, pushed in f6a84da.
-- `amika-brain/tests/test_eyes_check.py`: tests against the fake Ollama; 2 passed. Committed e6defe3, pushed in f6a84da.
-- `.github/workflows/intel-look.yml`: eyes step plus a push trigger on a Look branch that changes its own tools. Pushed in f6a84da; run 47132470036 is queued.
-- `.github/scripts/test_intel_mac_workflow.py`: trigger assertion allows workflow_dispatch or the Look-branch push; 4 passed. Pushed in f6a84da.
-- `setup-mac.sh`: VISION_TIMEOUT_INTEL is "120" (from run 47113700359); comment still says not measured on the user's Mac. Pushed in f6a84da. Not yet changed for LOOK_EYES or the eyes model. (checked 2026-12-03: `setup-mac.sh` exists on disk)
-- `AmikaCore/Tests/AmikaCoreTests/StreamCareTests.swift`: expected count of `crisisCard: settings.crisisCard` in PhoneModel.swift is 6. Pushed in f6a84da.
-- `docs/PERF.md`: 'Look on the Intel runner' with run 47113700359 numbers, marked not measured on the user's Mac. Pushed in f6a84da.
-- `docs/LOOK.md`: timeout table: Apple silicon 10 s (not measured) and 135 s Watch; Intel 120 s and 135 s. Pushed in f6a84da.
-- `memory/STATE.md` and `memory/.records.jsonl`: notes commits; the last one is on claude/v15-look-her at f6a84da.
+- `amika-watch-bridge/tests/test_presence.py`: line 152 now expects 5 clips with words (the new `see` clip is one; the breath is a file only). Local commit pending.
+- `amika-watch-bridge/tests/test_studio_lines.py`: line 212 now expects 54 wanted and Done: 54 lines for the new 'Let me see.' line. Local commit pending.
+- `AmikaCore/Sources/AmikaCore/Presence.swift`: adds clip `see` ('Let me see.', for Looks only). Local commit pending.
+- `AmikaCore/Tests/AmikaCoreTests/PresenceTests.swift`: test that `see` is never a Talk turn's candidate, spoken or typed. Local commit pending.
+- `docs/PRESENCE.md`, `docs/STUDIO.md`, `docs/LOOK.md`: document the `see` clip and its Look-only rule. Local commit pending.
+- `.github/workflows/intel-look.yml`: the amika-brain step installs only the Bridge's Pillow (the Bridge's httpx 0.28 clashed with the Intel voice pin httpx==0.29.0) and checks that httpx and PIL import. Local commit, pending the check_all push.
+- `bridge/config.py`: LOOK_EYES setting (her default, or describer; other values fail validation). Pushed in ed328c9.
+- `bridge/look_turn.py`: with LOOK_EYES=describer the describer looks even when her model could see. Pushed in ed328c9.
+- `tests/test_look_turn.py`: tests for LOOK_EYES=describer and config validation. Pushed in ed328c9.
+- `AmikaCore/Sources/AmikaCore/LookTurn.swift`: LookPresence, her first sound on a Look once the iPhone has the photo. Pushed in ed328c9; compiled only in macOS CI.
+- `AmikaCore/Tests/AmikaCoreTests/LookTurnTests.swift`: tests for her first sound on a Look. Pushed in ed328c9.
+- `amika-brain/tools/eyes_check.py`: times small free vision models as her eyes on the Intel runner (disk, RAM, sign read, first sentence). Pushed in f6a84da.
+- `amika-brain/tests/test_eyes_check.py`: tests against the fake Ollama. Pushed in f6a84da.
+- `setup-mac.sh`: VISION_TIMEOUT_INTEL is 120; not yet changed for LOOK_EYES or the eyes model. Pushed in f6a84da. (checked 2026-12-03: `setup-mac.sh` exists on disk)
 
 ## Done (recent)
-- [x] T-082 Pushed claude/v15-look-her 25f5bac..f6a84da after `.github/scripts/check_all.sh` printed ALL PASSED rc=0 (L930). Triggered runs: CI 47132470085, Intel Look 47132470036, amika-brain 47132470328, Swift coverage 47132470006.
+- [x] T-083 da7ceab (LOOK_EYES and her first sound) pushed inside ed328c9 (L1052), before the setup-mac change, because it touches no eyes file; the queued eyes run had already completed (L1034) (also T-084, F-tools-16, F-ci-22, R-010, F-ci-12, F-ci-19)
+- [x] T-082 Pushed claude/v15-look-her f6a84da and then ed328c9 (L1052). The eyes run 47132470036 failed at its install step (L1034 to L1040); its fix is local.
+- [x] 'Let me see.' Look-only clip built locally: Bridge test_presence, test_studio_lines and test_look_turn 45 passed (L1121); `swift test` in AmikaCore 1392 tests passed, rc=0 (L1129).
+- [x] Sent the lead the eyes harness status and the 'Let me see.' plan (L1059). The lead approved it in a cross-session message (L1075).
+- [x] check8 (the httpx-fix check) ended `2 failed, 2825 passed, 19 skipped` (L1142) because tests and code were edited while it ran; stopped its waiter and started a clean check (bki8007tj).
 - [x] Committed da7ceab locally (not pushed): LOOK_EYES (her | describer) on the Bridge, and her first sound on a Look. Checks: pytest tests/test_look_turn.py tests/test_config*.py 25 passed; `swift test` in AmikaCore 1392 tests in 219 suites passed, rc=0 (task b5jg93jca); both Watch files pass swiftc -parse.
 - [x] T-076 Intel run 47113700359 finished: Look step success. Describer first sound 46 to 72 s, her turn 65 to 79 s; measured on the GitHub Intel runner, not the user's Mac.
 - [x] T-081 Pillow fix 47cfd6d: CI run 47118371782 and amika-brain run 47118371702 both succeeded on it.
-- [x] Committed e6defe3: tools/eyes_check.py, its tests, the intel-look.yml eyes step and the workflow test change. Not pushed.
-- [x] Committed fc9d0b1: VISION_TIMEOUT_INTEL=120, LookTurn intelMac 120, Look numbers in docs/PERF.md, StreamCareTests count 6. Not pushed.
-- [x] Notes commit 'Notes: look-her' made; the working tree was clean after it.
-- [x] Stopped background `bosbnotcs` because check_all was still early; the restarted run has no macOS dispatch.
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -86,14 +85,14 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured.
 
 ## Key context
-- Intel run 47113700359 and the eyes run 47132470036 run on the GitHub macos-15-intel runner, not the user's Mac; their numbers are not measured on his Mac.
-- Intel Look (run 47113700359, gemma3:4b on CPU, three made-up images, JPEG 70%): describer first sound 46 to 72 s; her turn 65 to 79 s. Bridge VISION_TIMEOUT_S on Intel is 120; the Watch waits 135 s (docs/LOOK.md).
+- Eyes run 47132470036 failed at pip install: `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.` No eyes table exists yet.
+- origin `claude/v15-look-her` is at ed328c9 (LOOK_EYES, her first sound, notes). Local and unpushed: the httpx fix and the 'Let me see.' commit; background check_all task bki8007tj pushes them on ALL PASSED.
+- Lead (cross-session message, L1075): 'Let me see.' is a presence line for Look only, 'Hmm.' as the fallback until rendered, labelled stock until her voice makes it. Send the eyes table when the eyes run ends.
+- `amika-brain/requirements-voice-intel.txt` pins httpx==0.29.0 (line 44) and httpx2==2.17.0 (line 45).
+- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4). Run it in the background; a foreground run under timeout 115 is killed.
+- Pre-push check: `.github/scripts/check_all.sh`; gate the push on its own exit code (F-tools-16). Make all edits before starting it; editing during the run failed check8 (see finding).
+- Bridge pytest: last full pass 2796 passed, 19 skipped (state note); check8 gave 2825 passed, 2 failed (mid-run edits, L1142) (also F-ci-11)
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- Her first sound on a Look: 'Let me see.' is not one of her existing clips, so 'Hmm.' or 'Okay.' are used. It plays only for the Watch's Look button, not a spoken 'Amika, look'. Whether it lands within 2 s is not measured.
-- Pre-push check: `.github/scripts/check_all.sh`; a pipe into tail hides its exit code, so gate the push on the script's own exit code (F-tools-16). The lead's fix a95a8e59 for check_all's Swift step has not landed (F-ci-22).
-- Bridge pytest: Bridge last full run 2796 passed, 19 skipped; amika-brain 348 passed, 1 skipped; AmikaCore ALL PASSED (also F-ci-11).
-- Branch claude/v15-look-her: origin at f6a84da; da7ceab is local and unpushed.
-- Look timeouts: setup-mac.sh VISION_TIMEOUT_INTEL=120 on Intel; LookTiming intelMac 120 on the Watch side (135 s wait).
 - Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).

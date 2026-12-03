@@ -512,3 +512,12 @@ Rejected: not stated.
 **Superseded 2026-12-03:** The 60 s placeholder is replaced by 120 s from the measured Intel Look numbers (run 47113700359: describer and her-turn
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L238 agent","5104b33b:L407 agent"],"by":["claude-code"]} -->
+
+## D-087 Her first sound on a Look uses her existing clips, Hmm. or Okay.
+Decision: when the iPhone has the photo, the device that will say her answer plays one of her existing clips, 'Hmm.' or 'Okay.', under the usual presence rules (switch, Voice, haptics only, quiet hours, no repeats). It plays only for the Watch's Look button, not for a spoken 'Amika, look'.
+Why: 'Let me see.' is not one of her existing clips, so the agent used the existing ones (agent's statement at L1015).
+Rejected: not stated. Whether it lands within 2 s is not measured.
+
+**Superseded 2026-12-03:** Lead's instruction (L1075): 'Let me see.' is added as a Look-only presence line, with 'Hmm.' as the fallback until it is
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L975 agent","5104b33b:L981 agent","5104b33b:L1015 agent"],"by":["claude-code"]} -->

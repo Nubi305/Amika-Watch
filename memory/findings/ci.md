@@ -110,3 +110,13 @@ check_all.sh's Swift step greps the last 3 lines of output, so it can report pas
 intel-look.yml is on demand only and runs on the GitHub macos-15-intel runner. A workflow file off the default branch cannot be dispatched, so the workflow also runs on a push to a Look branch that changes its own tools. .github/scripts/test_intel_mac_workflow.py asserts this trigger.
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L865 agent","5104b33b:L871 agent"],"by":["claude-code"]} -->
+
+## F-ci-24 Intel look install: httpx pins clash on the Intel runner
+The eyes run 47132470036 (`.github/workflows/intel-look.yml`) failed at the amika-brain install step: `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.` followed by `ResolutionImpossible`. `amika-brain/requirements-voice-intel.txt` pins httpx==0.29.0 (line 44). The fix is to install only the Bridge's Pillow in that step.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1034 tool","5104b33b:L1037 tool","5104b33b:L1040 tool"],"by":["claude-code"]} -->
+
+## F-ci-25 Editing files while check_all.sh runs can fail it
+check8 (run for the httpx fix) ended `2 failed, 2825 passed, 19 skipped, 4 warnings in 314.76s (0:05:14)` with FAILED tests/test_presence.py::test_delete_all_forgets_rendered_clips and tests/test_studio_lines.py::test_cli_lines_job_and_dry_run. The cause was edits to the clip list and tests that landed while its Bridge pytest was running. Make all edits first, then run check_all.sh once on a stable tree.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1093 agent","5104b33b:L1120 agent","5104b33b:L1142 tool","5104b33b:L1144 agent"],"by":["claude-code"]} -->

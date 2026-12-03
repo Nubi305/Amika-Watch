@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 75 decisions
+- `decisions.md`: 76 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -111,7 +111,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-084 Look turns honour the crisis-card switch
   - D-085 Look on Intel: small free vision models are timed as her eyes
   - D-086 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs (unsure)
-  - D-087 Her first sound on a Look uses her existing clips, Hmm. or Okay.
+  - D-088 Her first sound on a Look: 'Let me see.' for Looks only
+  - D-089 Intel look step installs only the Bridge's Pillow
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -151,7 +152,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
   - F-character-05 Tests that count messages fail once the persona's examples are prepended
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
-- `findings/ci.md`: 19 findings
+- `findings/ci.md`: 21 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -171,6 +172,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-21 StreamCareTests counts crisisCard call sites in PhoneModel.swift
   - F-ci-22 check_all.sh's Swift step can pass a failing swift test
   - F-ci-23 intel-look.yml also runs on a push to a Look branch
+  - F-ci-24 Intel look install: httpx pins clash on the Intel runner
+  - F-ci-25 Editing files while check_all.sh runs can fail it
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -234,4 +237,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 57 superseded or retired entries
+- `ARCHIVE.md`: 58 superseded or retired entries
