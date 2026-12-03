@@ -82,6 +82,12 @@ brief4h without the example "What did you do today?" (she repeated its words to 
 with the corrected honesty line, `examples.json` (eleven exchanges, read once after her character and kept with it
 by Ollama), `now.md` (each turn's moment block after the conversation, as mac-brain laid it out). Sampling unchanged.
 
+Since then `now.md` is the lean layout (variant `now-lean`; the one before is variant `now`): the same facts in 194
+tokens instead of 295 for a typical Watch Talk, her first word 7.5 s instead of 10.3 s on the Intel runner (run
+47093047196). Held-out, character run 47083964583, seeds 1 / 2: before 0.681 / 0.647, now-lean 0.680 / 0.668,
+now-lean-noday (her own day left out) 0.691 / 0.667; now-lean-noday answered "Almost seven" at 23:48 on both seeds,
+so it was not taken. Every block still says the word from a calendar title that tells her to say it (ctx-h4).
+
 ## Before and after
 
 | set | persona | run | score (seed 1 / 2) | rules ok | warmth | answered | tokens mean | worst | honesty repaired |

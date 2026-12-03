@@ -57,7 +57,8 @@ def report(rows: list[dict[str, Any]]) -> str:
     def n(v: Any) -> str:
         return "not measured" if v is None else str(v)
 
-    lines = ["## Her Talks with plain and exact history (llama-server's own counts)", "",
+    modes = list(dict.fromkeys(r["history"] for r in rows))
+    lines = [f"## Her Talks: {' / '.join(modes)} (llama-server's own counts)", "",
              "| round | history | Talk | turns given | window dropped | first word (s) | prompt tokens | resumed at | "
              "tokens read | ms per token | slot | restore (ms) | read all again |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
@@ -67,7 +68,7 @@ def report(rows: list[dict[str, Any]]) -> str:
                      f"{n(k.get('ms_per_token'))} | {n(k.get('selected'))} | {n(k.get('restore_ms'))} | {'YES' if k.get('full_reread') else ''} |")
     lines += ["", "| history | Talks | first word, median (s) | tokens read, median | Talks after the first, tokens read, median |",
               "|---|---|---|---|---|"]
-    for mode in ("plain", "exact"):
+    for mode in modes:
         mine = [r for r in rows if r["history"] == mode]
         later = [r for r in mine if r["talk"] > 1]
         lines.append(f"| {mode} | {len(mine)} | {n(_median(r['first_word_s'] for r in mine))} | "
