@@ -9,7 +9,7 @@ final class AliveBlinkUITests: XCTestCase {
     func testSheBlinksAndOnlyHerEyesMove() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaAliveBlinkTest"]
-        app.launch()
+        launch(app)
         let face = app.descendants(matching: .any)["amikaFace"].firstMatch
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face")
         try AliveBlinkCheck.run(app: app, face: face, name: "phone", test: self)
@@ -19,9 +19,29 @@ final class AliveBlinkUITests: XCTestCase {
     func testHerHeadMovesOnHerShoulders() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaAliveHeadTest"]
-        app.launch()
+        launch(app)
         let face = app.descendants(matching: .any)["amikaFace"].firstMatch
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face")
         try AliveHeadCheck.run(app: app, face: face, name: "phone", test: self)
+    }
+
+    /// One retry on "Failed to get launch progress ... Timed out while requesting launch progress" only: the first
+    /// UI test of the suite (this class runs first) timed out launching the app on a cold simulator in CI run
+    /// 47190752670; the same launch passed in the next test. XCTest records that as a failure, not an error, so it
+    /// is expected here (non-strict, matched on that text only) and the app launched again. Any other launch
+    /// failure, or a second one, still fails the test.
+    private func launch(_ app: XCUIApplication) {
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        options.issueMatcher = { $0.compactDescription.contains("Failed to get launch progress") }
+        var timedOut = false
+        XCTExpectFailure("cold simulator: launch progress timed out", options: options) {
+            app.launch()
+            timedOut = app.state != .runningForeground
+        }
+        if timedOut {
+            print("AUDIT-RETRY [launch] the app was not running after the first launch; launching again")
+            app.launch()
+        }
     }
 }
