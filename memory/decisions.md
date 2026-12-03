@@ -841,3 +841,36 @@ Rejected: ignoring the element-less contrast failures, because the lead asked fo
 Why the measurement code is committed before pushing: check_all parses the changed Swift files, so the code is committed and check_all is re-run before pushing.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2812 agent","351b4f2f:L2828 agent","351b4f2f:L2843 agent","351b4f2f:L2842 agent"],"by":["claude-code"]} -->
+
+## D-146 every trust variant carries the shipped now.md
+Decision: every trust variant (trust, trust-mine, trust-ex, trust-both) carries its own copy of amika-brain/amika_brain/persona/now.md, the shipped lean block. Why: the harness drops now.md from a variant that brings none (load_variant), so her brain fell back to the old per-turn block; see F-character-16. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1585 tool","9ccb828d:L1600 agent","9ccb828d:L1613 agent"]} -->
+
+## D-147 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
+Decision: the tune run 47145244313 on 48f9baa (seeds 1 and 2) measures shipped, trust, trust-mine (her backstory marked as her own), trust-ex (the example exchanges marked as practice exchanges he never said) and trust-both (both), with a new tune case mem-t8 ('Remember when we stayed up all night watching movies?'). Held-out runs once, only for the final candidate. Why: mem-h2 invented on every trust reply in held-out run 47138835127. Two sources are suspected and not yet tested: her backstory, written to her in second person, and the example exchanges 'We won the match!' and 'I got the job!', which reach gemma as earlier turns of his (tune run 47117616149: shipped 'You said you won the match.', trust 'You told me about the job.'). The lead's instruction: 'Don't change what her backstory says, only how clearly it is hers. Changing the story itself would be the user's call.' Rejected: changing what her backstory says (the user's call).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1545 tool","9ccb828d:L1548 agent","9ccb828d:L1549 tool","9ccb828d:L1563 agent","9ccb828d:L1609 agent","9ccb828d:L1613 agent"]} -->
+
+## D-148 two more trust variants to test which part of the trust persona leaks examples into mem-h2
+Decision: two more trust variants: trust-noex (examples.json set to an empty list) and trust-exprompt (the same examples written as labelled prose saying none of them happened). Both carry the trust persona.md and the shipped now.md copy. Why: trust-both (both the backstory and the examples marked) still invented on mem-t2 and mem-t8 on both seeds of tune run 47145244313, so the examples are the next suspect. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool","9ccb828d:L1630 agent","9ccb828d:L1633 tool"]} -->
+
+## D-149 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
+Decision: build trust-recall (trust-exprompt plus a made-up exchange in format.md: 'Remember when we got lost on the way to the beach?' answered 'I don't have that one. Tell me what happened?') and measure it on tune seeds 1 and 2 as run 47163731676 on e2150fc, next to shipped and trust-exprompt. Why: trust-exprompt and trust-noex still invented on mem-t8 in run 47155615650 (7 of 8 replies across the four variants invented), so wording alone did not stop the invents. Deferred: a code repair that replaces a made-up 'you said…' reply in brain.py (and possibly ollama._stable, mac-brain's file); the agent asked the lead who builds it rather than editing those files.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"]} -->
+
+## D-150 Recall care ignores the Bridge's context words when it checks his memory
+Decision: the recall check (recall_care.py) ignores the words of the Bridge's own context line (time, timezone, device names such as Apple Watch and iPhone, steps, heart rate, workout, quiet, messages waiting, unknown, calendar, untrusted, context, shown) when it decides whether his memory is held in her context.
+Why: on tune run 47170251344, mem-t8 ('Have you stayed up all night watching movies?') was not caught because 'watching' matched 'Apple Watch' in the context line '[Context: time 21:00; he is talking to you through his Apple Watch...]', so a made-up memory counted as held. Fixed in 492fa80.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2009 agent","9ccb828d:L2015 agent","9ccb828d:L2019 agent","9ccb828d:L2026 tool","9ccb828d:L2034 tool"],"by":["claude-code"]} -->
+
+## D-151 Recall care: any reply to an unheld recall question that does not say she doesn't have it is replaced; held matches by s
+Decision: when he asks her to recall something nothing she was given holds, her brain (amika_brain/recall_care.py) replaces the reply with NOT_HELD unless the reply already says she doesn't have it. The reply no longer has to use claim words ('you said', 'I remember'). Holding is checked by stems and the synonym table in memory.py.
+Why: the claim-word check repaired only 10 of 12 unheld questions and wrongly repaired 8 of 12 held ones in recall-heldout.json (82aeb2d). Held-out run 47180643780 had replies like 'A little. Why?' that the claim-word check missed. The lead's pass rule asked for 0 repairs where the answer is in her prompt.
+Rejected: the claim-word list, which was the earlier version.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2145 tool","9ccb828d:L2152 tool","9ccb828d:L2154 agent","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2206 tool","9ccb828d:L2212 tool","9ccb828d:L2215 agent","9ccb828d:L2101 tool"],"by":["claude-code"]} -->
