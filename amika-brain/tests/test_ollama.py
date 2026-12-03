@@ -141,8 +141,11 @@ def test_facts_are_asked_in_json_mode(fake_ollama):
     facts = mind_for(fake_ollama).facts("Max and I visited my sister Ana in Tampa.", "Did Max behave?", threading.Event())
     assert facts == ["He has a dog called Max.", "His sister Ana lives in Tampa."]
     body = fake_ollama.chats[-1]
-    assert body["format"] == "json" and body["options"]["temperature"] == 0.0 and len(body["messages"]) == 1
-    assert "Sakurai" not in body["messages"][0]["content"]  # the extraction is not asked in her voice
+    assert body["format"] == "json" and body["options"]["temperature"] == 0.0 and len(body["messages"]) == 2
+    # her persona comes first only so Ollama's slot keeps it (D-72); the extraction itself is its own user message,
+    # in JSON mode at temperature 0, not a turn in her voice
+    assert body["messages"][0]["role"] == "system" and body["messages"][1]["role"] == "user"
+    assert "Sakurai" not in body["messages"][1]["content"] and "Answer with JSON only" in body["messages"][1]["content"]
     fake_ollama.facts = lambda body: "not a list"
     assert mind_for(fake_ollama).facts("x", "y", threading.Event()) == []
 
@@ -329,3 +332,66 @@ def test_her_threads_go_with_the_load_and_every_chat(fake_ollama):
     mind.reply([], "Hi", "", threading.Event())
     assert fake_ollama.loads[-1]["options"] == {"num_ctx": 4096, "num_thread": 6}
     assert fake_ollama.warms[-1]["options"]["num_thread"] == 6 and fake_ollama.chats[-1]["options"]["num_thread"] == 6
+
+
+def test_a_slow_check_on_a_busy_mac_keeps_her_ready_and_does_not_read_her_persona_again(fake_ollama):
+    """Art-proof run 47033987450: GET /api/ps timed out while the CPU was busy, her brain took that for Ollama gone,
+    and read her 1748-token persona again (371 s there). A late answer is a busy Mac, not a restart."""
+    fake_ollama.models.append("gemma3:4b")
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(user_name="Sam", city="Larkhaven"))
+    mind.ollama.check_s = 0.2
+    said: list[str] = []
+    stop = threading.Event()
+    thread = threading.Thread(target=mind.keep_warm, args=(stop,), kwargs={"retry_s": 0.05, "watch_s": 0.05, "log": said.append},
+                              daemon=True)
+    thread.start()
+    try:
+        assert _until(lambda: mind.ready) and len(fake_ollama.warms) == 1
+        fake_ollama.ps_s = 0.5  # longer than the check waits
+        assert _until(lambda: any("slow to answer" in line and "stays ready" in line for line in said))
+        time.sleep(0.4)
+        assert mind.ready and mind.state == "ready" and len(fake_ollama.warms) == 1
+        fake_ollama.ps_s = 0.0
+        time.sleep(0.2)
+        assert mind.ready and len(fake_ollama.warms) == 1
+    finally:
+        stop.set()
+        fake_ollama.ps_s = 0.0
+        thread.join(5)
+
+
+def test_a_second_warm_up_does_not_start_while_one_is_running(fake_ollama):
+    """Two warm-ups at once would have Ollama read her persona twice, the second behind the first."""
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.warm_s = 0.4
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(user_name="Sam", city="Larkhaven"))
+    said: list[str] = []
+    stop = threading.Event()
+    first = threading.Thread(target=mind._warm_now, args=(stop, said.append), daemon=True)
+    first.start()
+    try:
+        assert _until(lambda: len(fake_ollama.warms) == 1)
+        mind._warm_now(stop, said.append)  # while the first is still reading
+        first.join(5)
+        assert len(fake_ollama.warms) == 1 and mind.ready
+        assert "a warm-up is already running: not starting another" in said
+        mind._warm_now(stop, said.append)  # after it, a warm-up runs again as before
+        assert len(fake_ollama.warms) == 2
+    finally:
+        fake_ollama.warm_s = 0.0
+
+
+def test_her_idle_fact_finding_starts_with_her_persona_as_every_talk_does(fake_ollama):
+    """With Ollama's one slot (D-72) a call between Talks takes the slot; one that starts with her persona leaves it
+    there, so the next Talk reads only what is new (art-proof run 47033987450: 1870 tokens read again otherwise)."""
+    mind = mind_for(fake_ollama)
+    stop = threading.Event()
+    "".join(mind.stream([], "My dog is called Max.", "[Context: at home]", stop))
+    mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
+    talk, learn = fake_ollama.chats[-2], fake_ollama.chats[-1]
+    assert learn.get("format") == "json" and learn["messages"][0] == talk["messages"][0]
+    assert learn["messages"][0]["role"] == "system" and len(learn["messages"]) == 2
+    assert {k: learn["options"][k] for k in ("num_ctx",)} == {k: talk["options"][k] for k in ("num_ctx",)}
+    mind.learn_with_persona = False  # the measuring tool's "before"
+    mind.facts("My dog is called Max.", '[casual_happy]"Max! Cute."', stop)
+    assert [m["role"] for m in fake_ollama.chats[-1]["messages"]] == ["user"]

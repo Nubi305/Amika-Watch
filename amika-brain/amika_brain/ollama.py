@@ -31,6 +31,10 @@ class MindError(RuntimeError):
     """The model could not answer; the message is safe to log (no words of his or hers)."""
 
 
+class OllamaSlow(MindError):
+    """Ollama took longer than a short check allows (a busy CPU), but it is there: what it holds is not lost."""
+
+
 def loopback_url(url: str) -> str:
     """`url` as http://host:port when it is this Mac; else ValueError (her words never leave the machine)."""
     parts = urlsplit((url or DEFAULT_URL).strip().rstrip("/"))
@@ -46,9 +50,10 @@ class Ollama:
         self.base_url = loopback_url(base_url)
         parts = urlsplit(self.base_url)
         self.host, self.port, self.timeout_s = parts.hostname or "127.0.0.1", parts.port or 11434, timeout_s
+        self.check_s = 5.0  # a short check (version, tags, ps, show): longer means slow (OllamaSlow), not gone
 
-    def _json(self, method: str, path: str, body: Optional[dict] = None, timeout_s: float = 5.0) -> dict:
-        conn = http.client.HTTPConnection(self.host, self.port, timeout=timeout_s)
+    def _json(self, method: str, path: str, body: Optional[dict] = None, timeout_s: Optional[float] = None) -> dict:
+        conn = http.client.HTTPConnection(self.host, self.port, timeout=timeout_s or self.check_s)
         try:
             conn.request(method, path, body=json.dumps(body).encode() if body is not None else None,
                          headers={"Content-Type": "application/json"} if body is not None else {})
@@ -58,6 +63,8 @@ class Ollama:
                 raise MindError(f"Ollama answered HTTP {response.status}{_detail(data)}")
             value = json.loads(data or b"{}")
             return value if isinstance(value, dict) else {}
+        except TimeoutError as exc:  # socket.timeout: it accepted the connection but answered late
+            raise OllamaSlow(f"Ollama is slow to answer at {self.base_url} ({type(exc).__name__})") from exc
         except (OSError, http.client.HTTPException) as exc:
             raise MindError(f"Ollama is not answering at {self.base_url} ({type(exc).__name__})") from exc
         except ValueError as exc:
@@ -192,6 +199,10 @@ class OllamaMind:
         self.persona_read: dict = {}  # the last warm-up's numbers: tokens, seconds (load and the read), per token
         self.nudge = threading.Event()  # set by a Talk that found her not ready: keep_warm looks again at once
         self._cold_after_unload = False  # Ollama unloaded the model after keep_alive, and a warm-up is slow here
+        self._warming = threading.Lock()  # one warm-up at a time: a second would read her persona again behind it
+        # Her idle fact-finding starts with her persona, as every Talk does: with Ollama's one slot (D-72) the slot then
+        # still begins with it afterwards, and the next Talk reads only what is new (the measuring tool turns it off)
+        self.learn_with_persona = True
 
     @property
     def state(self) -> str:
@@ -277,6 +288,15 @@ class OllamaMind:
                             self.ready, self._cold_after_unload = False, True
                             say(f"Ollama unloaded the model after keep_alive ({self.keep_alive}); a warm-up takes "
                                 f"{self.persona_read['seconds']:.0f} s here: the next Talk is told she is warming and starts it")
+                except OllamaSlow as exc:
+                    self.warming_since = None
+                    if self.ready:  # busy, not gone: a warm-up now would read her persona again for nothing
+                        if str(exc) != waiting_said:
+                            waiting_said = str(exc)
+                            say(f"{exc}: she stays ready (a busy Mac, not a restart)")
+                    elif str(exc) != waiting_said:
+                        waiting_said = str(exc)
+                        say(f"model not loaded yet: {exc}; trying again every {retry_s:g} s")
                 except MindError as exc:
                     self.warming_since = None
                     if self.ready:
@@ -295,6 +315,15 @@ class OllamaMind:
             self.watched, self.warming_since = False, None
 
     def _warm_now(self, stop: threading.Event, say: Callable[[str], None]) -> None:
+        if not self._warming.acquire(blocking=False):
+            say("a warm-up is already running: not starting another")
+            return
+        try:
+            self._warm_locked(stop, say)
+        finally:
+            self._warming.release()
+
+    def _warm_locked(self, stop: threading.Event, say: Callable[[str], None]) -> None:
         self.warming_since = started = time.monotonic()
         try:
             # her num_ctx at load too: a load with Ollama's default context, then a chat with hers, loads it twice (D-72)
@@ -333,7 +362,10 @@ class OllamaMind:
                   "as one short sentence starting with \"He\" or \"His\". If there is nothing, give an empty list.\n"
                   "Answer with JSON only: {\"facts\": [\"...\"]}\n\n"
                   f"He said: {json.dumps(user_text[:1200])}\nShe said: {json.dumps(reply_text[:600])}")
-        raw = "".join(self.ollama.chat(self.body([{"role": "user", "content": prompt}], num_predict=200, json_format=True), stop))
+        messages = [{"role": "user", "content": prompt}]
+        if self.learn_with_persona:
+            messages.insert(0, {"role": "system", "content": self.persona.stable_prompt()})
+        raw = "".join(self.ollama.chat(self.body(messages, num_predict=200, json_format=True), stop))
         try:
             found = json.loads(raw).get("facts")
         except (ValueError, AttributeError):

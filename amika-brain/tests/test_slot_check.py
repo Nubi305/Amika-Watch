@@ -49,3 +49,17 @@ def test_a_talk_during_mail_sorting_is_timed_without_and_with_talk_first(fake_ol
     assert [r["gate"] for r in rows] == [False, True] and all(r["talk_whole_s"] >= 0 and r["sorting_done_s"] >= 2 for r in rows)
     assert all(r["talk_first_word_s"] is not None and r["sorting_cancelled"] == 0 for r in rows)
     assert "| Talk first (bridge/talk_first.py) | her first word (s) |" in summary.read_text()
+
+
+def test_her_talk_after_a_learn_call_is_timed_with_the_old_and_the_new_body(fake_ollama, tmp_path):
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.facts = lambda body: ["He has a dog called Max."]
+    summary, out = tmp_path / "summary.md", tmp_path / "slots.json"
+    assert slot_check.main(["--ollama", fake_ollama.url, "--model", "gemma3:4b", "--after-learn",
+                            "--summary", str(summary), "--json", str(out)]) == 0
+    data = json.loads(out.read_text())["talk_after_learn"]
+    assert [r["after"] for r in data["rows"]] == ["a Talk", "learn, old body", "learn, persona first"] * 3
+    learns = [c for c in fake_ollama.chats if c.get("format") == "json"]
+    assert [m["role"] for m in learns[0]["messages"]] == ["user"] and [m["role"] for m in learns[1]["messages"]] == ["system", "user"]
+    assert data["facts"]["persona first"] == [["He has a dog called Max."]] * 3
+    assert "| 1 | learn, persona first |" in summary.read_text()
