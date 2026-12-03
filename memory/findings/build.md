@@ -135,3 +135,8 @@ Tried: MessagingAndAudioTests aStreamThatGoesQuietStillGivesUp ticked at 34.9 s 
 amika-brain's CI run 47113686440 failed on claude/v15-look-her with `ModuleNotFoundError: No module named 'PIL'` at amika-brain/tests/test_look_check.py. amika-brain.yml's install line did not install Pillow. Fix: `.github/workflows/amika-brain.yml` line 39 now installs `pillow==13.0.0` (the Bridge's pin). After that the script tests gave 206 passed, check_all printed ALL PASSED, and the fix was pushed as 47cfd6d.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code"]} -->
+
+## F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
+`swift test` on Linux (Swift 6.2.4) failed in OnceLookupTests.swift with `class property 'current' is unavailable from asynchronous contexts` and `capture of 'thread' with non-Sendable type 'Thread' in a '@Sendable' closure`. Fixed by setting a flag inside the closure and checking it after the call, not by comparing threads.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1635 tool","e3d8b360:L1639 agent","e3d8b360:L1640 tool"],"by":["claude-code"]} -->

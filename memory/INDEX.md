@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 125 decisions
+- `decisions.md`: 127 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -163,7 +163,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-136 Embeddings stay off by default (recall by words on Intel)
   - D-137 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
   - D-138 Reminders: a turn the crisis screening flags books no reminder
-- `findings/apps.md`: 17 findings
+  - D-139 Watch speech: the en-US system voice is looked up once, off main, at launch (unsure)
+  - D-140 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
+- `findings/apps.md`: 19 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -181,13 +183,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
   - F-apps-15 A new notification store must be listed in DeleteAll.knownStoringCalls
   - F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen) (unsure)
+  - F-apps-17 Watch Streaming stall: the cause was the system voice lookup on main, not the line wrap
+  - F-apps-18 iPhone's system voice lookup sites and the unmeasured nil-voice question
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 24 findings
+- `findings/build.md`: 25 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -212,6 +216,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-28 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
   - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
+  - F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
 - `findings/character.md`: 22 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -322,8 +327,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
   - F-mac-32 Look on the Intel runner: first sound by route and image size (run 47113700359)
   - F-mac-33 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
-- `findings/mac-brain.md`: 1 finding
+- `findings/mac-brain.md`: 2 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
+  - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
 - `findings/merge.md`: 6 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns

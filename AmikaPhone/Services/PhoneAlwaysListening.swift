@@ -182,11 +182,16 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
                 VoiceMouth.shared.stop()
             }
             guard !text.isEmpty else { finish(number); return }
-            let utterance = AVSpeechUtterance(string: text)
-            utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-            utterance.rate = speed.speechRate
-            numbers.set(number, for: utterance)
-            speech.speak(utterance)
+            // The voice is looked up off main (SystemVoice). A stop() meanwhile ends this playback (`done` is set),
+            // so the line is not read once the voice comes.
+            SystemVoice.withEnglish { [weak self] voice in
+                guard let self, self.generation.current == number else { return }
+                let utterance = AVSpeechUtterance(string: text)
+                utterance.voice = voice
+                utterance.rate = speed.speechRate
+                self.numbers.set(number, for: utterance)
+                self.speech.speak(utterance)
+            }
         }
     }
 

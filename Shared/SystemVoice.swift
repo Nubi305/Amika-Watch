@@ -1,5 +1,7 @@
 // Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
-// The en-US system voice, looked up once and never on the main thread (watch-ui-green).
+// The en-US system voice, looked up once and never on the main thread (watch-ui-green). In Shared/: the Watch and the
+// iPhone both read text aloud with it (the iPhone's streamed reply and its always-listening answers made the same call
+// on main: StreamingRelay.swift, PhoneAlwaysListening.swift).
 // Lead run 47172303568, macOS `sample` of the Watch app during a 34 s WATCH-STALL: main was in VoicePlayer.speak ->
 // AVSpeechSynthesisVoice(language:) -> TextToSpeech -> AXCoreUtilities -> dispatch_semaphore_wait, from
 // WatchViewModel.handle reading her text-only reply aloud. While main waited, the Talk screen and the UI tests'
@@ -19,11 +21,13 @@ enum SystemVoice {
         SpeechVoice(voice: AVSpeechSynthesisVoice(language: "en-US"))
     }
 
-    /// At launch: the lookup starts off main, so the voice is usually known before she first speaks.
+    /// At launch (both apps): the lookup starts off main, so the voice is usually known before she first speaks.
     static func warmUp() { english.warmUp() }
 
     /// The voice if it is known, else nil (the utterance then takes the system's default voice). For the lines that
     /// must start now (the hour, the welcome): they never wait for the lookup, and never make it on main.
+    /// Whether AVSpeechSynthesizer.speak with a nil voice does the same lookup inside the synthesizer (and where): not
+    /// documented by Apple and not measured.
     static var englishIfReady: AVSpeechSynthesisVoice? { english.ready?.voice }
 
     /// Calls `then` on main with the voice: at once when it is known, else once the lookup is done (off main).
