@@ -61,6 +61,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `setup-mac.sh`: on Intel sets OLLAMA_KEEP_ALIVE=-1, OLLAMA_CONTEXT_LENGTH=4096, OLLAMA_NUM_PARALLEL=1 via launchctl setenv plus a run-once login item (com.amika.ollama-env); brain restarted only when health says waiting twice. Merged by the lead (9e1398c).
 
 ## Done (recent)
+- [x] T-035 done: lead run 47031428070 (07e8d0d9) apple-watch: ScreensUITests.testWatchScreens passed (103 s), InteractionUITests hold passed; scroll from her face "scrolled after 120 ms: no input". Remaining FirstRun:77 and Design:119 belong to watch-ui-green. Lead says the brief is done.
 - [x] T-030 Lead commit 9e1398c (merge of mac-setup-c 7f1557a): Intel Talk time limit is 30 s, not the 20 s recommended earlier; the open question is closed.
 - [x] T-049 mac-setup-c 7f1557a merged by the lead as 9e1398c: setup waits on her brain's readiness; Ollama settings on Intel kept across logins.
 - [x] T-050 Intel run 47023882878 on 7f1557a: launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup.
