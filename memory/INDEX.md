@@ -124,7 +124,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-097 Watch stall sampler: acts only on the app's own stall line; printing samples never fails the step
   - D-098 While macOS runners are jammed, the lead's ci.yml run is the deciding run for a worker's Swift changes
   - D-102 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
-  - D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
+  - D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words
   - D-100 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
   - D-101 The reading ahead reads the context line after context_guard, never a raw title that gives orders
   - D-103 Intel Mac: Bridge's Talk wait 30 s; the apps wait 35 s for the Bridge
@@ -143,7 +143,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-116 Wrist: the digest ETag also covers the evening field
   - D-117 Look turns honour the crisis-card switch
   - D-118 Look on Intel: small free vision models are timed as her eyes
-  - D-119 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs (unsure)
+  - D-119 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs
   - D-120 Her first sound on a Look: 'Let me see.' for Looks only
   - D-121 Intel look step installs only the Bridge's Pillow
   - D-122 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
@@ -180,14 +180,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
   - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
   - F-apps-15 A new notification store must be listed in DeleteAll.knownStoringCalls
-  - F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen) (unsure)
+  - F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen)
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 24 findings
+- `findings/build.md`: 25 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -212,6 +212,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-28 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
   - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
+  - F-build-31 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
 - `findings/character.md`: 22 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly

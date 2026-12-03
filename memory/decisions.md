@@ -536,13 +536,12 @@ Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ear
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5498 agent","984b05f9:L5513 tool","984b05f9:L5519 agent"]} -->
 
-## D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
-Decision: (1) SegmentStream in amika_brain/persona.py releases a quoted sentence at its closing quote, so her voice can start before the next tag. (2) now.md puts the context that rarely changes (device, city, quiet hours, calendar, weather, home) before her clock line (testkit variant now-settled); the clock, the per-Talk parts, any crisis or medical note and unknown parts go after it. (3) After her reply, once her voice and ears have been quiet for 1 s, the model reads the conversation and the block up to the clock line (OllamaMind.preread, brain._preread_later). It stops when a Talk or her own note starts, on a memory wipe, or when his clip reaches her ears; it yields while her voice speaks; it can be switched off.
-Why: Intel run 47118876145: first token median 16.0 s, about 75% of the wait was the model reading the Talk's new block before its first word; the closing-quote handover saved 2.7 s. The lead approved the plan with three constraints (pre-read yields the CPU; a Talk during it is not slower; held-out within 0.04 of D-081). Measurement pending: runs 47140042458 and 47140047956.
-Rejected: sending segments 2..N as they complete; not done, because nearly every reply has one segment (run 47118876145).
-Why the context is split only outside quotes: trust-care's withheld-title text contains "; " inside its quotes, so splitting on every "; " would break it.
+## D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words
+Decision: (1) SegmentStream in `amika_brain/persona.py` releases a quoted sentence at its closing quote, so her voice can start before the next tag. (2) `now.md` puts the context that rarely changes (device, city, quiet hours, calendar, weather, home) before her clock line (testkit variant now-settled); the clock, the per-Talk parts, any crisis or medical note and unknown parts go after it. (3) After her reply, once her voice and ears have been quiet for 1 s, the model reads ahead (`OllamaMind.preread`, `brain._preread_later`). It stops when a Talk or her own note starts, on a memory wipe, or when his clip reaches her ears; it yields while her voice speaks; it can be switched off.
+Why: Intel run 47118876145: first token median 16.0 s, about 75% of the wait was the model reading the Talk's new block; the closing-quote handover saved 2.7 s. The lead's constraints: the pre-read yields the CPU, a Talk during it is not slower, held-out within 0.04 of D-081. Rejected: sending segments 2..N as they complete (nearly every reply has one segment). The split is only outside quotes, because trust-care's withheld-title text contains "; " inside its quotes.
+Outcome: measured and shipped as D-100.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5745 tool","984b05f9:L5747 agent","984b05f9:L6035 agent","984b05f9:L6043 agent","984b05f9:L6048 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5745 tool","984b05f9:L5747 agent","984b05f9:L6035 agent","984b05f9:L6043 agent","984b05f9:L6048 agent"]} -->
 
 ## D-100 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
 343c0f03 stays as shipped: now.md in the now-settled order (settled parts before the clock, the clock, fresh parts incl. CRISIS_NOTE and the withheld title after), the first segment released at its closing quote, and the brain reading ahead in the quiet after her reply. Rejected for now: making the stop abort llama-server's prompt reading (it is not lost work, and the median Talk during it is not slower); segments 2..N released early (protocol change, small gain).
@@ -667,12 +666,8 @@ Why: a cross-session message asked for this table. The eyes_check docstring reco
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
 ## D-119 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs
-Decision: the Bridge gets a `LOOK_EYES` setting. `her` (default): her brain sees the photo when her model can. `describer`: the Bridge's describer looks at the photo even when her model could see it. Values other than her or describer fail validation (bridge/config.py).
-Why: the agent's reasoning, not the user's: the Intel Look numbers from run 47113700359 (describer first sound 46 to 72 s, her turn 65 to 79 s) show a slow Look on the CPU, so a small vision model may read the photo sooner. Which model is chosen waits on the eyes table (D-118). Not measured on the user's Mac.
-Rejected: not stated.
-Why: the Bridge setting doesn't depend on which model wins, so it was built while the eyes run (47132470036) was still going. The eyes table didn't exist yet, and the setting sends Intel Looks through the small eyes model first.
-Unsure (self-check): The claim states as settled fact that the setting sends Intel Looks through a small eyes model, but the transcript shows the eyes model is not chosen yet, the setting is opt-in (default her), and setup-mac.sh has not been set to use it. The transcript: "and the setting sends Intel Looks through the small eyes model first." (L1015, L938).
-Unsure (self-check): The note says the LOOK_EYES setting sends Intel Looks through a small eyes model, but L1191 shows the model is still to be chosen once the eyes run finishes, and the note itself says the model choice waits on the eyes table (D-118). The transcript: "set the fastest model that reads t…
+Decision: the Bridge gets a `LOOK_EYES` setting. `her` (default): her brain sees the photo when her model can. `describer`: the Bridge's describer looks at the photo even when her model could see it. Values other than her or describer fail validation (bridge/config.py). The setting is opt-in, and setup-mac.sh does not set it yet. Which small eyes model it uses waits on the eyes table (D-118).
+Why: Intel Look numbers from run 47113700359 (describer first sound 46 to 72 s, her turn 65 to 79 s) show a slow Look on the CPU, so a small vision model may read the photo sooner. Not measured on the user's Mac.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L485 agent","9ccb828d:L488 agent","9ccb828d:L489 agent"],"by":["claude-code"]} -->
 

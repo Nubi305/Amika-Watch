@@ -135,3 +135,8 @@ Tried: MessagingAndAudioTests aStreamThatGoesQuietStillGivesUp ticked at 34.9 s 
 amika-brain's CI run 47113686440 failed on claude/v15-look-her with `ModuleNotFoundError: No module named 'PIL'` at amika-brain/tests/test_look_check.py. amika-brain.yml's install line did not install Pillow. Fix: `.github/workflows/amika-brain.yml` line 39 now installs `pillow==13.0.0` (the Bridge's pin). After that the script tests gave 206 passed, check_all printed ALL PASSED, and the fix was pushed as 47cfd6d.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code"]} -->
+
+## F-build-31 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
+In a full check_all.sh run on the merged tree (lead's b49bd711 merged into claude/v15-phone-ui-green), tests/test_streaming.py::test_a_scheduled_note_gives_way_to_him failed with AssertionError: assert False, where the reply was 'About your note: Remind him to drink water' and its type was bridge.openamika.OpenAmikaDown. It passed 5 of 5 runs alone, and passed in the next full check_all run (3452 passed, 19 skipped). No Bridge code differed from the lead's branch. Treat as a flake if it recurs, and report it, as with F-build-25.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2506 tool","351b4f2f:L2513 tool","351b4f2f:L2519 tool","351b4f2f:L2536 tool","351b4f2f:L2538 tool"],"by":["claude-code"]} -->

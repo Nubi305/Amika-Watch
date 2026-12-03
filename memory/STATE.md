@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T17:36:35.469Z"
+through: "2026-12-03T18:42:06.193Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,7 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The librarian's latest notes are committed and pushed with `[skip ci]`. The commit touches only `memory/`, so no CI run started, and nothing is uncommitted or unpushed. I'm still waiting for the lead's run id before doing anything else on this branch.
+- **Last step**: Nothing needs pushing. The working tree is clean, and the local branch matches `origin/claude/v15-phone-ui-green` at `df063946`, which includes the librarian's 18:33 notes. That hook message reflects the state before my last push.
+- **Next action** (the librarian's reading at 2026-12-03 18:42): [in progress] Waiting on background watcher bdzp5yz25 for the apple job of lead run 47172303568. Done: merge of the lead (b49bd711) into the branch, notes commit, check_all passed twice, push of df063946 with [skip ci]. Remaining, in order: read the apple job's failures with ci_summary.py --run 47172303568, fix the ones that are mine, run check_all, push with [skip ci], then send the lead the new head and the failures expected gone, and give the same report as the final message. A backup check is scheduled for 20:25 UTC (trig_0127DagKVL3cimUcCqYVwW5r) in case the watcher times out.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -23,14 +24,13 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-077 State: Lead: review claude/v15-phone-ui-green (pushed through 03fbedf) against the lead's next ci.yml run once its apple job reports; run 47162100197 was cancelled while queued and never got a macOS runner. The crisis-row conditions (filled rounded shape, 44 pt minimum, .isButton trait) were met on run 47091853132's screenshot and the 44 pt test (also T-076).
 - [ ] T-076 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
-- [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
-- [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
-- [ ] T-088 Lead: send the run id of the lead's next ci.yml run so the agent can read its apple job's iPhone failures; nothing on this branch can be measured on a macOS runner until a run gets one.
-- [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-052 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
+- [ ] T-063 Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
+- [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
+- [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 
 ## Next
-- [ ] T-089 [blocked] Wait for the lead's run id. The lead asked (L2415) that the agent not dispatch ci.yml again. When the lead's apple job reports: merge the lead's branch into claude/v15-phone-ui-green first, read its iPhone failures, fix them on this branch, push with [skip ci], and send the lead the new head, then give a final report.
+- [ ] T-089 [in progress] Read the lead's run 47172303568 apple job when it completes: a background watcher (bdzp5yz25, output at /tmp/claude-0/-home-user-Amika-Watch/351b4f2f-640e-51d2-bd6a-f864ef84ac7d/tasks/bdzp5yz25.output) polls it, and a backup check (trig_0127DagKVL3cimUcCqYVwW5r) fires at 2026-12-03T20:25:00Z. Then run ci_summary.py --run 47172303568 and read the iPhone failures. Merge is done (f9a70bba). Fix this branch's own failures, but push only after run 47172303568 finishes (R-010: an app-code push cancels a running macOS job). Run .github/scripts/check_all.sh with output to a log…
 - [ ] T-086 [blocked] Once a macOS run gets a runner, read: the DynamicType duration against the lead's 400 s line; testDemoModeBannerLeavesEveryTitleVisible; Pair Bridge 'Text clipped' ('No camera on this device', frame y 486) in the 'fullres-audit-pair-bridge' screenshot at default size; Settings contrast with no element named (light and dark) and the Debug Info and thread evidence; whether the four…
 - [ ] T-069 [next step] Mac app: the lead picked the Touch Bar option (D-050, commit 37196ff: the system Touch Bar is ignored, logged, narrowly). Make the one change in AmikaMacUITests/MacAuditRules.swift to match, run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-055 Find out at accessibilityXXXL whether Settings, Lab and Pair Bridge are reachable now: run 47106182574 (b0737e4) passed DynamicTypeUITests at both sizes, reaching all of them in 1243 s; the left-margin drag change (468a028) is in that run. Run 47125869466 (805b938) was cancelled before it ran, so the duration is still to be measured in run 47162100197 (03fbedf).
@@ -45,7 +45,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-066 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-065 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do…
 - [ ] T-074 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
-- [ ] T-044 Find the cause of the contrast issues with no element named: Settings (light and dark) and Debug Info. Mail Accounts' likely cause (the system-red Disconnect buttons) is changed to the palette's danger colour, not yet measured. The 522110e fixes for the Settings and Debug issues are guesses, not confirmed.
+- [ ] T-057 [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
 - [ ] T-072 [in progress] Presence: poll Mac run 47027933453 on claude/v15-presence-c at 2167990 (dispatched by hand; background task bop7sstsg waits for it). Read its result, send the lead one report; the merge is the lead's call (R-004).
 - [ ] T-059 [in progress] Wait for character cost run 47046196478 (background wait b7x1rqa7z, output at /tmp/claude-0/-home-user-Amika-Watch/15d24ad3-5cd1-5ea0-9240-b5757207b5ed/tasks/b7x1rqa7z.output). When it ends, read the cost rows, add one cost line to docs/CHARACTER.md on claude/v15-character-c (gate the push on .github/scripts/check_all.sh's own exit code, not a pipe), then report to the lead: prompt…
@@ -57,7 +57,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
 - [ ] T-045 Still open, not started: T-001 to T-013, T-021, T-022, T-023, T-024, T-027 (Intel run 46977029603, Measure step; predates e22191b), T-040. See the older notes for each.
 - [ ] T-027 [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
-- [ ] T-057 [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
+- [ ] T-044 Find the cause of the contrast issues with no element named: Settings (light and dark) and Debug Info. Mail Accounts' likely cause (the system-red Disconnect buttons) is changed to the palette's danger colour, not yet measured. The 522110e fixes for the Settings and Debug issues are guesses, not confirmed.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -75,21 +75,19 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- memory/ (.records.jsonl, INDEX.md, STATE.md, decisions.md): new notes commit pushed with the message 'Notes filed by context-librarian [skip ci]' (touches memory/.records.jsonl only, so no CI run started); earlier notes commits a6dab04 and 64dee8d were pushed as 03fbedf.
-- `.github/workflows/ci.yml`: f2c7404 (pushed). The iOS build + UI tests step timeout goes 75 to 100 minutes and the apple job 100 to 125, with the reason written beside each; the lead accepted the new limits.
-- `AmikaPhoneUITests/DynamicTypeUITests.swift`: f2c7404 (pushed). Looks for Pair Bridge scrolling up first; 48 downward drags per size had moved nothing, since Settings was already at its bottom.
-- `AmikaPhoneUITests/CrisisUITests.swift`: f2c7404 (pushed). The second crisis audit retries up to 3 times when a text moves out of the band, with a 40 pt margin above the composer.
-- `AmikaPhone/Views/DemoModeBanner.swift`, `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhoneUITests/PairingUITests.swift`: bdb1566 (pushed). The banner is applied once per tab's content; the title-below-banner test covers every tab.
+- `memory/` (.records.jsonl, findings/ci.md, findings/mac.md, STATE.md, decisions.md, ARCHIVE.md): notes commit da3111ba ('Notes filed by context-librarian [skip ci]') pushed inside df063946; 15 section titles that were only on this branch were lost in the merge conflict (all still in 877096c4).
+- `.github/scripts/check_all.sh` and the lead's code under AmikaCore/, amika-watch-bridge/ and .github/: merged from the lead's b49bd711 in commit f9a70bba; no edits by the agent beyond the merge.
+- `memory/findings/ci.md`: lacks the F-ci-38 section 'macOS hosted runners can leave a dispatched run's app jobs queued for hours, then cancel them without running'; restore it from 877096c4 if needed.
 
 ## Done (recent)
+- [x] T-088 Lead sent the run id: it pushed b49bd711 with this branch merged, and its deciding ci.yml run 47172303568 is queued (lead asked: read the apple job, merge, fix, check_all, push with [skip ci], send the head and expected-gone failures, then final report).
+- [x] Merged b49bd711 into claude/v15-phone-ui-green as f9a70bba. Notes conflicts in memory/ took the lead's side for ARCHIVE.md, STATE.md, decisions.md, findings/build.md, ci.md and mac.md; this dropped 15 of this branch's sections (flagged to the librarian).
+- [x] Pushed df063946 (notes commit da3111ba on top of the merge) with [skip ci]. Confirmed no CI run started: the latest runs are still 47162100197 and 47125869466.
+- [x] check_all.sh second run ALL PASSED: Bridge pytest 3452 passed, 19 skipped; AmikaCore 1424 tests in 229 suites passed.
+- [x] First check_all run failed one Bridge test, tests/test_streaming.py::test_a_scheduled_note_gives_way_to_him (AssertionError: assert False, the reply was an OpenAmikaDown object). It passed 5 of 5 alone and in the second full run.
 - [x] Run 11 (47162100197, dispatched on 03fbedf) cancelled at the lead's request while queued (L2418, L2421). Its apple and apple-watch jobs show completed/cancelled and never got a runner. The hourly check trig_014TexKGiKjgSq4CtjrpKJ5J was deleted (L2422).
-- [x] Notes commit with [skip ci] pushed to claude/v15-phone-ui-green (L2436, L2437); no CI run started. Its hash was not shown in the transcript.
 - [x] Run 10 (47125869466, 805b938) produced no iPhone results: its apple and apple-watch jobs sat queued from 14:22 to 17:21 UTC, then GitHub cancelled both with 'The job was not acquired by Runner of type hosted even after multiple attempts'.
 - [x] AmikaCore swift test run directly at a6dab04 (the lead's check request): rc=0, 'Test run with 1387 tests in 219 suites passed'. Reported to the lead.
-- [x] Run 9 = 47106182574 (b0737e4): the iOS step hit its 75-minute limit; the DynamicType test took 1243 s; 27 passed, 4 failed, about 25 never ran.
-- [x] T-085 Pushed bdb1566 after run 47106182574's apple job ended, with f2c7404 on top; the branch is at 805b938. Pre-push check_all.sh gave ALL PASSED (2810 passed, 19 skipped; AmikaCore swift test all passed) (also R-010)
-- [x] Pushed the notes-only commits a6dab04 and 64dee8d as 03fbedf; no CI run started, nothing cancelled.
-- [x] Run 47106182574 (b0737e4) apple job timed out at the 75-minute iOS step in PairingUITests testSettingsPairBridgeOpensTheScanner: 27 passed, 4 failed (CrisisUITests testCrisisCardShowsBesideHerReplyAndPassesTheAudit; DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning; LookUITests testAccessibilityAuditOnEveryScreen; OnboardingUITests testDemoModeShowsTheMockDigestAndAMockReply). No…
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 has her never deny it; the user confirms or changes that.
@@ -98,16 +96,16 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Lead: is the two-audit crisis test (D-076 revised) enough for the lead's ask that her reply be audited? No answer yet.
 
 ## Key context
-- Run 9 = 47106182574 (b0737e4). Its DynamicType test passed at 1243 s, which pushed the suite past the 75-minute step.
-- Run 10 = 47125869466 (805b938): cancelled by GitHub for runner capacity, no results. Run 11 = 47162100197, dispatched on 03fbedf.
-- Lead's condition (accepted 100 min step, 125 min apple job): if DynamicType is still over 400 s in a run, cut its work before raising the limit again. The lead also said macOS runners are crowded.
-- Other macOS runs queued on the same runners at 17:21 UTC: 47146622937 (claude/epic-brown-wgr4lg, push), 47130785346 (claude/v15-intel-waits), 47125971976 (claude/v15-wrist).
-- Dispatch CI: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-phone-ui-green` (workflow id 437830293, ci.yml) (also F-ci-12, F-ci-19)
-- Push during a queued macOS run: pushing changes that touch only memory/** starts no run and cancels nothing (ci.yml paths-ignore). Pushing app code cancels a run in progress on that branch (R-010).
-- Apple job logs: `gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs`. Summary: `python3 .github/scripts/ci_summary.py --run <run id>`. Screenshots: `.github/scripts/screens_from_log.py JOB_LOG OUT_DIR` (artifact downloads are refused in this sandbox) (also F-tools-13)
-- Swift on this Linux PC: the binary is /opt/swift/usr/bin/swift; a bare `swift` fails with rc 127. Run it as PATH=/opt/swift/usr/bin:$PATH swift test in AmikaCore/, in the background (a foreground run is killed at 115 s).
+- Branch claude/v15-phone-ui-green is at df063946, which includes the lead's b49bd711 (merged as f9a70bba). The working tree was clean and nothing was unpushed at the end of the session.
+- Lead's run 47172303568 contains this branch's changes and was queued at 18:19 UTC on 2026-12-03. Its apple job is the deciding run; do not dispatch ci.yml (D-098).
+- Baseline for the lead: run 47146622937 on 299253d had the apple job at 20 failed / 35 passed UI tests (DeleteAll x2, Design x2, DigestReply, DynamicType, LiteChat, Look audit, Onboarding x3, Pairing, PhoneLab, PhoneWiring x6, Resilience); its iOS step took about 51 min.
+- Reading the lead's logs: ci_summary.py --run 47172303568; apple job logs: gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs. Screenshots: .github/scripts/screens_from_log.py JOB_LOG OUT_DIR (also F-tools-13)
+- Push during a queued or running macOS run: pushing changes that touch only memory/** starts no run and cancels nothing (ci.yml paths-ignore). Pushing app code cancels a run in progress on that branch (R-010).
 - Local check: `.github/scripts/check_all.sh > log 2>&1`, then `grep -a` for ALL PASSED. The last run passed: 2810 passed, 19 skipped (also F-build-13, F-build-03)
+- Swift on this Linux PC: the binary is /opt/swift/usr/bin/swift; a bare `swift` fails with rc 127. Run it as PATH=/opt/swift/usr/bin:$PATH swift test in AmikaCore/, in the background (a foreground run is killed at 115 s).
 - Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
+- Run 10 = 47125869466 (805b938): cancelled by GitHub for runner capacity, no results. Run 11 = 47162100197, dispatched on 03fbedf.
+- Run 9 = 47106182574 (b0737e4). Its DynamicType test passed at 1243 s, which pushed the suite past the 75-minute step.
 - Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 
@@ -118,4 +116,3 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - 2026-12-03: "Find the cause of the two contrast issues with no element named (Settings in dark mode; Pair Bridge and Mail Accounts). The 522110e fixes for them are guesses, not confirmed." became "Find the cause of the contrast issues with no element named: Settings (light and dark) and Debug Info. Mail Accounts' likely cause (the system-red Disconnect buttons) is changed to the palette's danger colour, not yet measured. The 522110e…" (self-check, L1774, L1855: "Mail Accounts has a clear cause: the Disconnect buttons use the system red.")
 - 2026-12-03: "Read run 47058656717: whether Chat's dark audit passes now that Chat's search is the in-list field (73bbcf6, chatSearchField). No longer blocked; the decision is in the notes." was dropped (self-check, L1891: "Chat empty state: passes now in light and dark.")
 - 2026-12-03: "Read the AUDIT-DT-UNREACHED lines and the screenshot in run 47058656717 to find why Settings, Lab and Pair Bridge are unreachable at accessibilityXXXL (F-ci-21)." became "Find out at accessibilityXXXL whether Settings, Lab and Pair Bridge are reachable now: run 47061838427 showed the cause was the test's centre-screen swipes landing in the Bridge address field; DynamicTypeUITests now drags from the left mar…" (self-check, L1515: "**Text-size test:** it couldn't reach Settings, Lab or Pair at the largest text size. The screenshot shows why: its swipes went through the middle of the scree…")
-- 2026-12-03: "[blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-d…" became "[next step] Mac app: the lead picked the Touch Bar option (D-050, commit 37196ff: the system Touch Bar is ignored, logged, narrowly). Make the one change in AmikaMacUITests/MacAuditRules.swift to match, run .github/scripts/check_all.sh > l…" (self-check, L1173: "37196ff Mac audits: the system Touch Bar is ignored, logged, narrowly; the menu-bar rule is dropped (D-050)")
