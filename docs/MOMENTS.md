@@ -202,7 +202,13 @@ ignored for the 30-minute block (Companion Mode saves none today).
 
 - Watch to iPhone, `moment_request`: `{id, kind: morning|stress|bedtime, timestamp, sleep_minutes?, on_demand}`.
 - iPhone to Watch, `moment_push`: `{id, kind, allowed, reason, text, timestamp}`.
-- Bridge: `POST /moments/claim {id, kind, sleep_minutes?}` returns `{id, kind, allowed, reason, text}`.
+- Bridge: `POST /moments/claim {id, kind, sleep_minutes?}` returns `{id, kind, allowed, reason, text, status}`.
+  `status` (intel-waits): on a morning claim `voiced` (her greeting, rendered ahead) or `template`; `""` otherwise.
+  Her greeting is rendered ahead: in the 20 minutes before quiet hours end (`AHEAD_LEAD`; or later in the morning
+  window for a Bridge started late) the Bridge asks her for it once, text only and silent, with up to 120 s
+  (`AHEAD_TIMEOUT_S`), and holds it in RAM with the claims (Delete All clears it). The claim plays it at once, so on
+  a slow Intel brain (a reply takes 7-18 s there) the 07:00 claim is her words, not the template. It does not say
+  the clock time, and last night's sleep (the Watch's, sent with the claim) is not in it.
   `GET /moments/morning?sleep_minutes=` returns `{text, time, sleep_minutes, needs_reply_count, first_item,
   first_approval, voiced}`.
 - Fixtures: `AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/moment_claim_request.json`, `moment_claim_response.json` and

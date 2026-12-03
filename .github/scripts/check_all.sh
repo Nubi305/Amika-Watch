@@ -28,10 +28,14 @@ step "scripts pytest"       $PY -m pytest -q -p no:cacheprovider .github/scripts
 step "bandit"               bash -c "cd amika-watch-bridge && .venv/bin/python -m bandit -q -r bridge main.py -b bandit-baseline.json"
 step "pip-audit"            bash -c "cd amika-watch-bridge && .venv/bin/python -m pip_audit -r requirements.txt"
 step "amika-brain pytest"   bash -c "cd amika-brain && ../$PY -m pytest -q -p no:cacheprovider"
+# The Character workflow's tests (character.yml): a lead merge once broke one that nothing here ran (F-tools-23).
+step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/tests .github/scripts/test_character_workflow.py
 step "app files parse"      bash -c 'for f in $(git diff --name-only origin/claude/epic-brown-wgr4lg -- "*.swift" | grep -v "^AmikaCore/"); do [ -f "$f" ] && '"$SWIFT"'/swiftc -parse "$f" || exit 1; done'
 if [ "${1:-}" != "quick" ]; then
   step "Bridge pytest"      bash -c "cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider"
-  step "AmikaCore swift test" bash -c "cd AmikaCore && PATH=$SWIFT:\$PATH swift test 2>&1 | tail -3 | grep -q 'passed after'"
+  # Pass only on swift test's own exit code 0, a passing summary and no failing one: a failed run's last lines can
+  # still hold a suite that "passed after" (a grep of the tail alone let a failing test through, F-ci-21).
+  step "AmikaCore swift test" bash -c "cd AmikaCore && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -3 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed|with [1-9][0-9]* failures?' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after|Executed [0-9]+ tests?, with 0 failures' \"\$out\" || bad=1; [ \$bad -eq 0 ] || grep -E 'failed|recorded an issue|error:' \"\$out\" | head -20; rm -f \"\$out\"; exit \$bad"
 fi
 if [ ${#fails[@]} -gt 0 ]; then
   echo "FAILED: ${fails[*]}"

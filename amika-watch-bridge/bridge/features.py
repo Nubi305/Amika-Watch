@@ -83,6 +83,7 @@ FEATURES.append("bridge.alerts")  # GET /alerts, POST /alerts/focus, /alerts/tes
 FEATURES.append("bridge.scheduler")  # /scheduled-tasks CRUD, cron runner via her inject, built-in daily summary
 FEATURES.append("bridge.moments")  # heart & rituals: POST /moments/claim, GET /moments/morning (docs/MOMENTS.md)
 FEATURES.append("bridge.streaming")  # v1.5: POST /talk/stream, /audio/stream (SSE, her voice per sentence), /talk/stop
+FEATURES.append("bridge.look_turn")  # POST /look/stream: a Look as her turn (docs/LOOK.md); after bridge.streaming
 FEATURES.append("bridge.live_dialog")  # v1.5: WS /live, live voice relayed to OpenAmika's /ws/dialog, Smart Turn end of turn
 FEATURES.append("bridge.fallback_voice")  # Amika Studio (docs/STUDIO.md): her voice on the CPU when her voice server is down
 FEATURES.append("bridge.model_files")  # GET /models/manifest, /models/files/{sha256}: Lite voice + VAD, pinned (docs/LITE.md)

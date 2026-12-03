@@ -104,7 +104,8 @@ public enum HourlyRuntime {
                              customSounds: Bool) -> HourlySound {
         guard notification.playsSound else { return .silent }
         if customSounds, speaks, let clip = clip(for: notification.fireDate, in: clips) { return .clip(fileName: clip.fileName) }
-        return .systemDefault
+        // Nothing new this hour: no chime (docs/briefs/wrist.md part 1); the light tap is the system's, not a sound.
+        return notification.nothingNew ? .silent : .systemDefault
     }
 
     /// The notification's text: the clip's line when there is one (what she will say), else M3's body.
@@ -190,12 +191,13 @@ public enum HourlyRuntime {
 
     // MARK: the iPhone's own hours (review B2-B4)
 
-    /// The iPhone's hourly notifications. The iPhone books its own hours ahead (launch, foreground, its background
-    /// refresh, each Watch report), so a Watch that dies or is left at home still leaves an hourly (criterion 8):
-    /// - every planned hour while it is the speaker (Watch charging = off the wrist, not paired, or silent for 2 h);
-    /// - otherwise only hours from 2 h after the Watch's last on-wrist report (or after now, never heard from it):
-    ///   each fresh report pushes the start out, and the caller removes the nearer ones as stale ids. The cost: a
-    ///   Watch whose reports stop reaching the iPhone gets both, the Watch's own and the iPhone's (mirrored to it).
+    /// The iPhone's hourly notifications. Exactly one device rings each hour (docs/briefs/wrist.md part 1):
+    /// - the Watch reports the last hour it has booked (`bookedThrough`); the iPhone books only hours after it, so a
+    ///   report hours old (no Amika on the face = no background time) still never gives both;
+    /// - on its charger (= off the wrist) the Watch withdraws its own hours, and the iPhone books every planned hour;
+    /// - a Watch that has not reported at all, or an older Watch app (no `bookedThrough`): as before, hours from 2 h
+    ///   after its last on-wrist report (or every hour once that report is 2 h old or the Watch is not there).
+    /// The cost of the first rule: a Watch that dies with hours booked leaves those hours silent (up to its 12).
     /// Snooze / Mute Today: the newer of the Watch's (in its report) and the iPhone's own.
     public static func phoneNotifications(now: Date, hours: Int, calendar: Calendar, clock: HourClock, settings: AmikaSettings,
                                           phoneMute: HourlyMute?, digest: HourlyDigestInfo?, watchPaired: Bool,
@@ -203,14 +205,39 @@ public enum HourlyRuntime {
         let mute = [lastReport?.mute, phoneMute].compactMap { $0 }.reduce(nil as HourlyMute?) { a, b in a.map { HourlyMute.latest($0, b) } ?? b }
         let notes = HourlyNotificationPlan.notifications(after: now, hours: hours, calendar: calendar, clock: clock,
                                                          settings: settings, mute: mute, digest: digest)
-        let from: Date
-        if speaker(watchPaired: watchPaired, watchAppInstalled: watchAppInstalled, lastReport: lastReport, now: now) == .phone {
-            from = .distantPast
-        } else {
-            let reportedAt = lastReport.map { Date(timeIntervalSince1970: $0.timestamp) } ?? now
-            from = reportedAt.addingTimeInterval(watchReportStaleAfter)
-        }
+        let from = phoneHoursStart(now: now, watchPaired: watchPaired, watchAppInstalled: watchAppInstalled, lastReport: lastReport)
         return notes.filter { $0.fireDate >= from }
+    }
+
+    /// The first instant the iPhone may ring (the rules above).
+    public static func phoneHoursStart(now: Date, watchPaired: Bool, watchAppInstalled: Bool,
+                                       lastReport: WatchStateReport?) -> Date {
+        guard watchPaired, watchAppInstalled else { return .distantPast }
+        if let report = lastReport, report.charging { return .distantPast }
+        if let report = lastReport, let booked = report.bookedThrough {
+            // The Watch's booked hours hold the iPhone off only while its report is at most 2 h old (lead review): a
+            // dead Watch costs at most about 2 h of silence, a live one reports again before then.
+            let held = Date(timeIntervalSince1970: report.timestamp).addingTimeInterval(watchReportStaleAfter)
+            return min(Date(timeIntervalSince1970: booked + 1), held)
+        }
+        if speaker(watchPaired: watchPaired, watchAppInstalled: watchAppInstalled, lastReport: lastReport, now: now) == .phone {
+            return .distantPast
+        }
+        let reportedAt = lastReport.map { Date(timeIntervalSince1970: $0.timestamp) } ?? now
+        return reportedAt.addingTimeInterval(watchReportStaleAfter)
+    }
+
+    /// The Watch's own hourly: the plan, or none while it is on its charger (the iPhone has those hours then). It books
+    /// at most 2 h ahead (`watchReportStaleAfter`, lead review), the same window its report holds the iPhone off: past
+    /// it the iPhone has the hours, so a dead Watch costs at most about 2 h and a live one that gets no background
+    /// time (not on the face) is never doubled; it books its next 2 h at its next run and reports them.
+    public static func watchNotifications(_ planned: [HourlyNotification], charging: Bool, now: Date) -> [HourlyNotification] {
+        charging ? [] : planned.filter { $0.fireDate <= now.addingTimeInterval(watchReportStaleAfter) }
+    }
+
+    /// What the Watch reports as booked: its last hour, nil when none.
+    public static func bookedThrough(_ booked: [HourlyNotification]) -> TimeInterval? {
+        booked.map(\.fireDate.timeIntervalSince1970).max()
     }
 
     /// When the digest was last confirmed by the Bridge: a failed refresh keeps the old time, so a digest from 9am

@@ -117,6 +117,8 @@ struct TalkMachineTests {
         m.handle(.tick, now: 11)
         #expect(m.state.label == "Amika is thinking...")
         m.handle(.tick, now: 31)
+        #expect(m.state == .thinking(since: 1, slow: true))  // a slow Intel Mac still has time (intel-waits)
+        m.handle(.tick, now: 1 + TalkMachine.giveUpAfter)
         #expect(m.state == .failed(.tooSlow))
     }
 

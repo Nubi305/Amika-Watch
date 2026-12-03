@@ -282,6 +282,9 @@ public struct MailAccountRow: Sendable, Equatable, Identifiable {
     public var needsReconnect: Bool
     public var id: String { source.rawValue }
 
+    /// What a mail row says for the Bridge's made-up threads (mail-truth).
+    public static let sample = "Sample - made-up messages, not your mail"
+
     public static func rows(_ response: MailSourcesResponse?) -> [MailAccountRow] {
         MessageSource.allCases.map { source in
             let status = response?.sources.first { $0.source == source }
@@ -298,10 +301,12 @@ public struct MailAccountRow: Sendable, Equatable, Identifiable {
         switch status.status {
         case "disconnected":
             return MailAccountRow(source: source, detail: MailReconnect.badge(source), canDisconnect: true, needsReconnect: true)
-        case "not_connected":
-            let detail = mode == "mock" ? "Sample messages (the Bridge is in mock mode)"
-                : "Not connected - run \(MailReconnect.command(source)) on the Mac"
-            return MailAccountRow(source: source, detail: detail, canDisconnect: false, needsReconnect: false)
+        case "not_connected" where mode != "mock":
+            return MailAccountRow(source: source, detail: "Not connected - run \(MailReconnect.command(source)) on the Mac",
+                                  canDisconnect: false, needsReconnect: false)
+        case "mock", "not_connected":
+            // mail-truth: made-up threads (the Bridge's DIGEST_MODE=mock, development and tests) are never "Connected".
+            return MailAccountRow(source: source, detail: MailAccountRow.sample, canDisconnect: false, needsReconnect: false)
         default:
             let state = status.badge ?? "Connected"
             return MailAccountRow(source: source, detail: email.map { "\(state) - \($0)" } ?? state, canDisconnect: true,

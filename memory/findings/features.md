@@ -47,3 +47,13 @@ The phrase backstop misses curly apostrophes and many explicit statements; a slo
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-features-06 Recall time was in stem(); caching stems cut it from 68.9 ms to 3.8 ms
+stem() dominated recall time: cProfile of 20 recalls over 400 facts took 7.7 s, with stem called 856,755 times. Adding functools.lru_cache to stem() took the median words-only recall from 68.9 ms to 3.8 ms (tools/memory_check.py --facts 400, Linux runner). Not measured on Intel or the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L381 tool","c016366e:L388 tool","c016366e:L391 agent","c016366e:L392 tool"],"by":["claude-code"]} -->
+
+## F-features-07 In-prompt memory check: 8 of 20 questions before the rewrite, 20 of 20 after
+A check with no model (a scratch script over the memory-long case's 20 questions) found the answer in her prompt for 8 of 20 questions with the old memory.py (L133), and 20 of 20 with the new one (mean 107.55 tokens, max 140; L360). It checks what her prompt holds, not her replies; the memory-long eval measures replies.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L133 tool","c016366e:L360 tool"],"by":["claude-code"]} -->

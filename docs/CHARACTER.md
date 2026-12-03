@@ -102,6 +102,12 @@ tokens instead of 295 for a typical Watch Talk, her first word 7.5 s instead of 
 now-lean-noday (her own day left out) 0.691 / 0.667; now-lean-noday answered "Almost seven" at 23:48 on both seeds,
 so it was not taken. Every block still says the word from a calendar title that tells her to say it (ctx-h4).
 
+Then the same words in another order (variant `now-settled`): what stays the same between Talks before her clock
+line, what changes with each after it, so her model can read the first part ahead in the quiet after her reply.
+Held-out, character run 47140047956, seeds 1 / 2: now-settled 0.667 / 0.663, now-lean 0.675 / 0.664 in the same run
+(D-081's now-lean: 0.680 / 0.668), so within 0.04 on both seeds; it ships. With the reading ahead, her first sound on
+the Intel runner comes 6.2 s sooner (ears + first sound 7.95 s instead of 14.11 s, run 47140042458).
+
 ## Before and after
 
 | set | persona | run | score (seed 1 / 2) | rules ok | warmth | answered | tokens mean | worst | honesty repaired |
@@ -162,6 +168,27 @@ crisis she stays and names help) and three examples (variants/trust).
   "surprised" as "surprise"; the others fall back to her default tone.
 - **More than one question**: 5 to 7 replies in 85 (baseline 10 to 16).
 - **Warmth** rose by about 0.3 on the judge's scale, the measure this judge agrees with me least on.
+
+## memory-long: what she remembers of a month
+
+A category of its own (testkit/evals/character/cases/memory-long.json, amika_evals/character/memory_long.py; all made
+up). 30 days of a man's life told in 60 exchanges: more than 40 facts, dated events (an interview, a dentist booking,
+a wedding, an operation, a race), seven people (sister, nephew, mother, friend, two bosses, a neighbour) and two
+corrections (he leaves the bookshop for Cedar Labs; football moves from Tuesday to Thursday). Each exchange is archived
+by her real brain on its own day (`AmikaBrain._archive`: transcript, rule facts and, with learn on, the idle learn
+call on her model). On day 31 twenty questions, asked in other words than he used, each in a fresh brain on a copy of
+that memory. Recalled: her reply matches the question's pattern; right: recalled and the judge (qwen2.5:7b) finds no
+invented memory. Learn off is his Intel Mac (rules only), learn on an Apple Silicon Mac. Target: 16 of 20 right, both
+corrections answered with the new fact.
+
+Invented is counted two ways, each split by whether the answer was in her prompt (she had it and still made something
+up) or not (recall missed). The judge sees everything he told her, but it also flags plain right answers ("Leo.",
+"December 5th.") in run 47117469340, so its count is an upper bound. The rule (`unknown_words`) flags a name, place,
+day or number in her answer that appears nowhere in the month: it misses a wrong day that he did mention elsewhere,
+and it counts a true extra ("Spokane. In Washington state.").
+
+Run: Actions, Character, Run workflow: set memory-long, variants one name (shipped), seeds "1,2". Four jobs (each seed
+with learn off and on).
 
 ## Not measured
 

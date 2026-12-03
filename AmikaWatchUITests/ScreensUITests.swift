@@ -19,10 +19,13 @@ final class ScreensUITests: XCTestCase {
     /// nothing on screen: finger drags here started on her face or turned into "swipe up = Settings" at the end of
     /// Home (spec 19.2); CI run 47014616003 left Tap to Talk unhittable after 16 of them. WatchReplyUITests scrolls
     /// Home the same way.
-    private func reach(_ element: XCUIElement, in app: XCUIApplication, _ what: String, delta: Double = 0.5) {
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "missing \(what)")
-        for _ in 0..<12 where !element.isHittable { XCUIDevice.shared.rotateDigitalCrown(delta: delta) }
-        XCTAssertTrue(element.isHittable, "\(what) cannot be tapped")
+    /// The turning is CrownScroll's (small steps, a check after each, then the other way), so a lazy List row is not
+    /// turned past; a negative `delta` starts upward.
+    private func reach(_ element: XCUIElement, in app: XCUIApplication, _ what: String, delta: Double = 0.5,
+                       file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "missing \(what)", file: file, line: line)
+        CrownScroll.reach(element, step: delta < 0 ? -0.2 : 0.2)
+        XCTAssertTrue(element.isHittable, "\(what) cannot be tapped", file: file, line: line)
     }
 
     private func label(_ element: XCUIElement, becomes predicate: String, _ argument: String, timeout: TimeInterval = 15) {
@@ -118,8 +121,7 @@ final class ScreensUITests: XCTestCase {
         try audit(app, "digest")
         // Sam's WAITING row is below the fold, and the list only builds rows near the screen.
         let samRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam Ortiz'")).firstMatch
-        for _ in 0..<8 where !samRow.exists { XCUIDevice.shared.rotateDigitalCrown(delta: 0.5) }
-        XCTAssertTrue(samRow.exists, "missing the WAITING row")
+        XCTAssertTrue(samRow.exists || CrownScroll.reach(samRow), "missing the WAITING row")
         reach(danaRow, in: app, "Dana Lee's row", delta: -0.5)
         danaRow.tap()
         let suggestion = app.buttons["On my way"].firstMatch
@@ -179,7 +181,7 @@ final class ScreensUITests: XCTestCase {
         let firstRow = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Hourly Time Voice'")).firstMatch
         XCTAssertTrue(firstRow.waitForExistence(timeout: 10), "Settings did not open")
         let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Version'")).firstMatch
-        for _ in 0..<12 where !(version.exists && version.isHittable) { app.swipeUp() }
+        CrownScroll.reach(version, steps: 30)
         XCTAssertTrue(version.exists, "missing About > Version")
         shot("settings-about")
         try audit(app, "settings-about")

@@ -7,5 +7,6 @@
   "error": "openamika_down",
   "fallback": true,
   "fallbackText": "Amika is sleeping, Bridge is up but brain is down",
+  "reminder": null,
   "text": "Amika is sleeping, Bridge is up but brain is down"
 }

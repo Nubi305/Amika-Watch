@@ -38,6 +38,7 @@ def settings(log_dir: Path):
     return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1", "BONJOUR": "off",
                           "CRISIS_GUARD": "off",  # no model in tests; tests/test_crisis.py puts a fake guard in
                           "WATCHDOG_STALL_S": "0",  # off: a slow test must never os._exit the test run
+                          "DIGEST_MODE": "mock",  # MockInbox: tests only (the default is "none", no made-up mail)
                           "BACKUP_DIR": str(log_dir.parent / "backups")})
 
 

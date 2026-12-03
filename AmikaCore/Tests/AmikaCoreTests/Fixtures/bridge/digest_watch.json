@@ -1,6 +1,11 @@
 {
   "alert_count": 2,
   "digest_id": "d63d8462649f86b8",
+  "evening": {
+    "at": "21:00",
+    "fire_at": "2026-12-01T21:00:00-05:00",
+    "text": "Good evening. 2 messages still need you; the rest can wait until tomorrow."
+  },
   "items": [
     {
       "has_attachment": false,
@@ -99,7 +104,7 @@
     }
   ],
   "source_status": {},
-  "summary": "You have 2 that need you: Sarah about dinner, Mike about code review.",
+  "summary": "Sample mail, not yours. You have 2 that need you: Sarah about dinner, Mike about code review.",
   "timestamp": "2026-12-01T15:00:00-05:00",
   "waiting_count": 1
 }

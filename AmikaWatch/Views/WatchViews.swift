@@ -1,5 +1,6 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
 import SwiftUI
+import UIKit  // UIFont: the streamed text's line height on Talk
 import WatchKit
 import AmikaCore
 
@@ -104,35 +105,64 @@ struct AmikaHomeView: View {
 }
 
 /// Screen 3: Talk (spec 4.1). Every waiting state has text and a timeout (spec 16.10).
+/// From her first words until the next turn, her streamed words replace the transcript bubble, with at least three
+/// lines (AmikaCore WatchTalkLayout), and her face gives way: smaller, beside the state line. Run 47069135932: with the
+/// transcript and the stream as two flexible scroll views beside her face, the words got no height on the 40 mm Watch.
 struct TalkView: View {
     @Bindable var model: WatchViewModel
+    private let screenHeight = Double(WKInterfaceDevice.current().screenBounds.height)
+    /// The height Talk is given (below the system's top bar), measured; 0 until then.
+    @State private var visibleHeight: Double = 0
 
     var body: some View {
-        VStack(spacing: AmikaSpacing.s) {
-            ScrollView {
-                VStack(spacing: AmikaSpacing.xs) {
-                    ForEach(Array(model.transcript.enumerated()), id: \.offset) { _, line in
-                        ChatBubble(text: line, fromAmika: true)
-                    }
+        let streamUp = WatchTalkLayout.showsStream(streamText: model.streaming.text)
+        VStack(spacing: streamUp ? AmikaSpacing.xs : AmikaSpacing.s) {
+            if streamUp {
+                StreamingTextView(text: model.streaming, minHeight: streamMinHeight) {
+                    // Under her words, in the same scroll: the care she is due.
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                     if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
                 }
+                .layoutPriority(1)
+                // Her face takes the room left (32 to 64 pt, WatchTalkLayout.streamFace), with Send to Phone beside her
+                // once she is done (not in the scroll, where it took her words' room). The state line is not shown:
+                // her words say she is answering. It stays for VoiceOver and the UI tests, at the top of her face's row.
+                HStack(spacing: AmikaSpacing.s) {
+                    TalkStage(model: model, faceSize: streamFace)
+                    if model.streaming.isFinal {
+                        SendToPhoneButton(text: model.streaming.text, compact: true) { model.sendToPhone($0) }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .top) {
+                    Color.clear.frame(height: 1)
+                        .accessibilityElement()
+                        .accessibilityLabel(model.talk.state.label)
+                        .accessibilityAddTraits(.isStaticText)
+                        .accessibilityIdentifier("talkStateLabel")
+                }
+            } else {
+                ScrollView {
+                    VStack(spacing: AmikaSpacing.xs) {
+                        ForEach(Array(model.transcript.enumerated()), id: \.offset) { _, line in
+                            ChatBubble(text: line, fromAmika: true)
+                        }
+                        if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
+                        if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
+                    }
+                }
+                .defaultScrollAnchor(.bottom)
+                TalkStage(model: model)  // Amika, or Retry / Type instead after a failed turn (spec 16.10)
+                Text(model.talk.state.label).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("talkStateLabel")
             }
-            .defaultScrollAnchor(.bottom)
-            if !model.streaming.isEmpty {
-                StreamingTextView(text: model.streaming)  // #4: her reply as it streams; the Crown scrolls it (#35)
-                SendToPhoneButton(text: model.streaming.isFinal ? model.streaming.text : "") { model.sendToPhone($0) }
-            }
-            TalkStage(model: model)  // Amika, or Retry / Type instead after a failed turn (spec 16.10)
-            Text(model.talk.state.label).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("talkStateLabel")
             if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
             HStack(spacing: AmikaSpacing.s) {
                 Button { model.tapTalk() } label: {
                     Image(systemName: AmikaSymbol.talk).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(AmikaPrimaryButtonStyle(minHeight: AmikaSpacing.minTap + 4))
+                .buttonStyle(AmikaPrimaryButtonStyle(minHeight: WatchTalkLayout.buttonRowHeight))
                 .accessibilityIdentifier("talkButton")
                 .accessibilityLabel("Talk, double-tap to talk to Amika")
                 .handGestureShortcut(.primaryAction)  // v1.5 #5: the Double Tap gesture presses Talk
@@ -141,6 +171,21 @@ struct TalkView: View {
             .modifier(TalkSwipeCancel(model: model))  // spec 19.2: swipe down on Talk = cancel
         }
         .padding(.horizontal, AmikaSpacing.watchPadding)
+        // The height Talk is given is set by the screen, not by what is in it, so measuring it cannot feed back.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { visibleHeight = $0 }
+    }
+
+    /// Three lines of the streamed text's font, or more on a larger Watch.
+    private var streamMinHeight: Double {
+        let font = UIFont.systemFont(ofSize: WatchTalkLayout.streamFontSize)
+        return WatchTalkLayout.streamMinHeight(screenHeight: screenHeight, lineHeight: Double(font.lineHeight))
+    }
+
+    /// Her face while her words are up: the room left, 32 to 64 pt (the Lite badge's line comes out of it).
+    private var streamFace: Double {
+        let badge = model.lastReplyMode.madeOnIPhone ? 16 + AmikaSpacing.xs : 0
+        return WatchTalkLayout.streamFace(visibleHeight: visibleHeight, streamMinHeight: streamMinHeight, extra: badge)
     }
 }
 
@@ -164,6 +209,12 @@ struct DigestListView: View {
                 Button("\(fresh) - Tap to retry", systemImage: AmikaSymbol.retry) { model.refreshDigest() }
                     .amikaFont(AmikaType.watchSnippet)
             }
+            // mail-truth, spec 16.6: "Gmail disconnected - Reconnect" when the Bridge could not read an account.
+            ForEach(model.digest?.badges ?? [], id: \.self) { badge in
+                Label(badge, systemImage: "exclamationmark.triangle.fill")
+                    .amikaFont(AmikaType.watchSnippet)
+                    .accessibilityIdentifier("mailBadge")
+            }
             // Spec 19.4 (ListScreenState, tested in AmikaCore): skeletons while the first digest is on its way, the
             // problem when there is none, "All caught up" only for a real empty digest.
             switch ListScreenState.watchDigest(hasDigest: model.digest != nil, banner: model.banner,
@@ -175,8 +226,12 @@ struct DigestListView: View {
                 Banner(.error, title: message, actionTitle: "Retry") { model.refreshDigest() }
                     .listRowBackground(Color.clear)
             case .empty:
-                AllCaughtUp()  // with her happy face (spec 19.4)
-                    .listRowBackground(Color.clear)
+                if let note = model.digest?.emptyNote {  // mail-truth: no mail, or an account not read: not "caught up"
+                    if model.digest?.noMailConnected == true { Text(note).amikaFont(AmikaType.watchSnippet) }
+                } else {
+                    AllCaughtUp()  // with her happy face (spec 19.4)
+                        .listRowBackground(Color.clear)
+                }
             case .items:
                 EmptyView()
             }

@@ -47,7 +47,7 @@ def test_the_built_in_lines_are_the_iphones_hourly_wording():
 
 def test_her_acknowledgments_are_built_in_and_come_first():
     built = lines.built_in_lines()
-    assert built[:4] == ["Mm.", "Hmm.", "Okay.", "Let me think."] and len(built) == 52 == len(set(built))
+    assert built[:5] == ["Mm.", "Hmm.", "Okay.", "Let me think.", "Let me see."] and len(built) == 53 == len(set(built))
 
 
 def test_studio_and_bridge_name_a_line_the_same_way():
@@ -209,7 +209,7 @@ def test_cli_lines_job_and_dry_run(tmp_path):
     s = io.StringIO()
     rc = cli.main(["--out", str(out), "lines", "--lines", str(more)], out=Out(s), worker_cmd=worker(tmp_path),
                   memory=lambda: 12.0, pressure=lambda: None, quiet_s=0.0)
-    assert rc == 0 and "53 wanted" in s.getvalue() and "Done: 53 lines" in s.getvalue(), s.getvalue()
+    assert rc == 0 and "54 wanted" in s.getvalue() and "Done: 54 lines" in s.getvalue(), s.getvalue()
     index = json.loads((out / "voice" / "lines" / "index.json").read_text())["lines"]
     assert list(index)[:4] == [lines.line_key(t) for t in ("Mm.", "Hmm.", "Okay.", "Let me think.")]  # made first
     (out / "dry-run").mkdir()

@@ -744,9 +744,9 @@ struct ReplyProgressTests {
         m.handle(.tapTalk(reachable: true, micAllowed: true), now: 0)
         m.handle(.recordingEnded(hadAudio: true), now: 1)
         m.handle(.replyProgress, now: 5)
-        m.handle(.tick, now: 34.9)
+        m.handle(.tick, now: 5 + TalkMachine.giveUpAfter - 0.1)
         #expect(m.state == .thinking(since: 5, slow: true))
-        m.handle(.tick, now: 35)
+        m.handle(.tick, now: 5 + TalkMachine.giveUpAfter)
         #expect(m.state == .failed(.tooSlow))
     }
 

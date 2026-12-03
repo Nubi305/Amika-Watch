@@ -11,16 +11,20 @@ struct DemoModeBanner: View {
             .padding(.vertical, 8)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
-            .background(Color.yellow)
+            .background(Color.yellow.ignoresSafeArea(edges: .top))  // yellow behind the status bar too
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("demoModeBanner")
     }
 }
 
 extension View {
+    /// The banner above this view, taking its own room: put it on a tab's root, outside its NavigationStack, so the
+    /// navigation bar and its title lay out below the banner, not under it (a safe-area inset inside the stack was
+    /// drawn over the bar, CI run 47091853132).
     func demoModeBanner(_ on: Bool) -> some View {
-        safeAreaInset(edge: .top, spacing: 0) {
+        VStack(spacing: 0) {
             if on { DemoModeBanner() }
+            self
         }
     }
 }

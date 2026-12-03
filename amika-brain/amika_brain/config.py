@@ -13,9 +13,10 @@ command line. The mac-setup installer writes config.json (or the launchd plist's
 | voice_character    | AMIKA_BRAIN_VOICE_CHARACTER | MekaHime_Amika (openamika) |
 | openamika_dir      | AMIKA_BRAIN_OPENAMIKA_DIR | (none) the user's OpenAmika clone: its config/voice_map.json is used |
 | ear                | AMIKA_BRAIN_EAR           | small.en; base.en on an Intel Mac (or none) |
-| user_name          | AMIKA_BRAIN_USER_NAME     | (none: "him")              |
+| user_name          | AMIKA_BRAIN_USER_NAME     | (none: "the person ...")   |
 | city               | AMIKA_BRAIN_CITY          | (none: "his city")         |
 | learn              | AMIKA_BRAIN_LEARN         | true on Apple Silicon: the mind adds facts in idle moments; false on an Intel Mac (rules only) |
+| embed              | AMIKA_BRAIN_EMBED         | (none: recall by words only) a small local Ollama embedding model for recall by meaning, like all-minilm |
 | own_voice_live     | AMIKA_BRAIN_OWN_VOICE_LIVE | with voice auto, live replies may use her own voice through Genie: true on Apple Silicon, false on an Intel Mac (Kokoro first; D-69) |
 | (not in the file)  | AMIKA_BRAIN_HOME          | ~/Library/Application Support/AmikaBrain |
 """
@@ -65,6 +66,7 @@ class Settings:
     city: str = ""
     learn: bool = True
     own_voice_live: bool = True
+    embed: str = ""  # an Ollama embedding model for her memory's recall by meaning; "" words only (memory.py)
     problems: list[str] = field(default_factory=list)
 
     @property
@@ -139,6 +141,7 @@ def load(env: Mapping[str, str] = os.environ, overrides: Optional[Mapping[str, A
                         openamika_dir=str(pick("openamika_dir", "")), ear=str(pick("ear", tier.ear)).lower(),
                         user_name=str(pick("user_name", "")), city=str(pick("city", "")), learn=_truthy(pick("learn", tier.learn)),
                         own_voice_live=_truthy(pick("own_voice_live", tier.own_voice_live)),
+                        embed=str(pick("embed", "")).strip(),
                         problems=problems)
     try:
         loopback_url(settings.voice_url)

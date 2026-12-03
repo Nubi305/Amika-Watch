@@ -491,4 +491,14 @@ def test_the_lean_now_variants_keep_her_examples_and_give_the_context_in_fewer_w
     assert "\nThursday 09:20. On his Watch;" in lean and "It is Thursday, 09:20." in before
     assert len(lean) < len(before) - 100 and lean.endswith(harness.turns_of(case)[0]["say"])
     assert ("Your own day" in lean) is has_day
-    assert ((variant.folder / "now.md").read_text() == (PERSONA_DIR / "now.md").read_text()) is has_day  # now-lean ships
+    # now-lean shipped until D-100; the shipped block is now-settled (its settled parts before the clock, for the
+    # read-ahead), so neither lean variant is the shipped file any more
+    assert (variant.folder / "now.md").read_text() != (PERSONA_DIR / "now.md").read_text()
+
+
+def test_the_shipped_moment_block_is_the_now_settled_variant():
+    from amika_brain.persona import PERSONA_DIR
+
+    shipped = (PERSONA_DIR / "now.md").read_text()
+    assert (REPO / "testkit/evals/character/variants/now-settled/now.md").read_text() == shipped  # D-100
+    assert "{context_settled}\n{clock_short} {context_fresh}" in shipped

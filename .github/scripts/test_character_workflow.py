@@ -21,8 +21,10 @@ def test_the_measure_is_started_by_hand_only_and_a_push_runs_only_the_tests():
     jobs = load()["jobs"]
     assert jobs["tests"]["if"] == "github.event_name == 'push'"
     assert "ollama" not in str(jobs["tests"]["steps"]).replace("test_ollama.py", "").lower()
-    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost" and jobs["run"]["needs"] == "plan"
-    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost")
+    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long'"
+    assert jobs["run"]["needs"] == "plan"
+    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long'")
+    assert jobs["memory"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'memory-long'"
     assert "paths" in load()["on"]["push"] and "testkit/evals/**" in load()["on"]["push"]["paths"]
     assert set(load()["on"]["workflow_dispatch"]["inputs"]) == {"set", "variants", "seeds", "shards", "cost"}
     assert load()["on"]["workflow_dispatch"]["inputs"]["cost"]["default"] is False
@@ -37,8 +39,8 @@ def test_linux_only_and_read_only():
 
 
 def test_only_the_two_free_local_models_and_no_key():
-    pulled = re.search(r"for model in ([^;]+); do", TEXT).group(1).split()
-    assert pulled == ["gemma3:4b", "qwen2.5:7b"]
+    pulled = {tuple(m.split()) for m in re.findall(r"for model in ([^;]+); do", TEXT)}
+    assert pulled == {("gemma3:4b", "qwen2.5:7b")}
     assert set(re.findall(r"ollama pull (\S+)", TEXT)) == {'"$model"', "gemma3:4b"}  # the cost job: her model only
     assert not re.search(r"secrets\.|API_KEY|openrouter|openai\.com|anthropic", TEXT, re.I)
     assert "actions/cache" not in TEXT  # 8 GB would push the other workflows' models out of the repository's cache
@@ -58,3 +60,10 @@ def test_the_plan_refuses_a_variant_name_that_is_not_a_plain_folder_name():
     assert 're.fullmatch(r"[a-z0-9][a-z0-9_-]{0,40}", v)' in script
     run = [s for s in load()["jobs"]["run"]["steps"] if "amika_evals.character run" in str(s.get("run", ""))][0]["run"]
     assert '--variant "${{ matrix.variant }}"' in run and '--set "${{ inputs.set }}"' in run
+
+
+def test_memory_long_runs_one_plain_variant_on_each_seed_with_learning_off_and_on():
+    job = load()["jobs"]["memory"]
+    assert job["strategy"]["matrix"]["learn"] == ["off", "on"] and job["strategy"]["fail-fast"] is False
+    step = [s for s in job["steps"] if "memory-long" in str(s.get("run", ""))][0]["run"]
+    assert "^[a-z0-9][a-z0-9_-]{0,40}$" in step and '--learn "${{ matrix.learn }}"' in step

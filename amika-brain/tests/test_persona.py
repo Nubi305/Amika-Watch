@@ -64,7 +64,7 @@ def test_the_prompt_has_her_character_the_moment_the_context_and_the_format():
 
 def test_without_a_name_she_says_him():
     prompt = Persona().system_prompt(MONDAY_3PM)
-    assert "{" not in prompt.replace("{user_name}", "") and "him calls you Amika" in prompt and "his city" in prompt
+    assert "{" not in prompt.replace("{user_name}", "") and "The person you talk to calls you Amika" in prompt and "him calls" not in prompt and "his city" in prompt
 
 
 def test_a_name_cannot_carry_instructions_into_her_prompt():
@@ -152,7 +152,7 @@ def test_clean_spoken_removes_what_cannot_be_said():
     assert clean_spoken('**Hello** _there_ `friend` # 😊 (waves)') == "Hello there friend"
 
 
-def test_the_stream_gives_a_segment_as_soon_as_the_next_one_starts():
+def test_the_stream_gives_a_quoted_segment_at_its_closing_quote():
     stream = SegmentStream()
     raw = '[casual_caring]"You okay?"[casual_worried]"You look kind of pale."[casual_smile]"Sit."'
     given: list[tuple[int, list[Segment]]] = []
@@ -160,10 +160,33 @@ def test_the_stream_gives_a_segment_as_soon_as_the_next_one_starts():
         fresh = stream.feed(raw[index:index + 5])
         if fresh:
             given.append((index, fresh))
-    assert [fresh for _i, fresh in given] == [[seg("You okay?", "casual_caring")], [seg("You look kind of pale.", "casual_worried")]]
-    assert given[0][0] < raw.index("You look")  # the first one is out before the second one's words are written
-    assert stream.finish() == [seg("Sit.", "casual_smile")]
+    assert [fresh for _i, fresh in given] == [[seg("You okay?", "casual_caring")], [seg("You look kind of pale.", "casual_worried")],
+                                              [seg("Sit.", "casual_smile")]]
+    assert given[0][0] < raw.index("[casual_worried]")  # out before the next tag has started (Intel run 47118876145)
     assert stream.finish() == []
+
+
+def test_the_stream_gives_one_quoted_reply_before_the_model_has_finished():
+    stream = SegmentStream()
+    assert stream.feed('[casual_neutral]"Morning. The miso') == []
+    assert stream.feed('\'s ready."') == [seg("Morning. The miso's ready.", "casual_neutral")]
+    assert stream.feed(" ") == [] and stream.finish() == []
+
+
+def test_the_stream_gives_what_parse_reply_gives_for_the_whole_reply():
+    cases = ['[casual_neutral]"Yes, I\'m an AI."[whisper_shy]"But I\'m still me."', 'Hello there. [happy]"Hi!"',
+             '[casual_neutral] no quotes here [sad]"ok"', '[x]"unclosed', "just text, no tag.", '[casual_happy]"Hi." 我心想: secret',
+             '[happy]"Hi!" *waves*', "[a]\"1\"[b]\"2\"[c]\"3\"[d]\"4\"[e]\"5\"", '[casual_shy]「うん。」']
+    for raw in cases:
+        for step in (1, 3, len(raw)):
+            stream = SegmentStream()
+            got = [s for i in range(0, len(raw), step) for s in stream.feed(raw[i:i + step])] + stream.finish()
+            assert got == parse_reply(raw), (raw, step)
+
+
+def test_the_stream_gives_each_quote_after_one_tag_on_its_own():
+    stream = SegmentStream()
+    assert stream.feed('[happy]"Hi!" *waves* "Again."') == [seg("Hi!", "casual_happy"), seg("Again.", "casual_happy")]
 
 
 def test_the_stream_with_one_untagged_reply_gives_it_at_the_end():

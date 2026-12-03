@@ -804,6 +804,55 @@ public enum MacTalk {
     }
 }
 
+/// The Mac's turn, streamed (intel-waits): the Mac app reads POST /talk/stream and /audio/stream, as the iPhone does,
+/// so her voice starts with her first sentence instead of after her whole reply, and no request has to outlast a slow
+/// Intel brain (the stream stays open with the Bridge's keep-alives). Fed one event at a time; says what to do with it.
+public struct MacStreamTurn: Sendable, Equatable {
+    public enum Step: Sendable, Equatable {
+        /// What speech to text heard (a spoken turn): his line in the chat.
+        case heard(String)
+        /// Her words so far, for the caption.
+        case words(String)
+        /// One sentence of her voice (24 kHz mono PCM16), to play before the next.
+        case play(Data)
+        /// The turn is over: her whole line (and its care notice) for the chat. Its voice already played.
+        case finish(TalkResponse)
+        case nothing
+    }
+
+    public private(set) var words = ""
+    public private(set) var finished = false
+
+    public init() {}
+
+    public mutating func step(_ event: StreamEvent) -> Step {
+        guard !finished else { return .nothing }
+        switch event {
+        case .transcript(let text):
+            return .heard(text)
+        case .text(let delta):
+            words += delta
+            return .words(words)
+        case .sentence(let sentence):
+            return sentence.audio.map(Step.play) ?? .nothing
+        case .done(let done):
+            finished = true
+            var reply = TalkResponse(text: done.text, avatarState: done.avatarState, fallback: done.fallback, error: done.error,
+                                     emotion: done.emotion)
+            reply.care = done.care?.notice
+            return .finish(reply)
+        case .error(let failure):
+            // Nothing of hers could go out: the Bridge's fallback line, as a 503 from /talk carried it.
+            finished = true
+            var reply = TalkResponse(text: failure.fallbackText, avatarState: "sad", fallback: true, error: failure.error)
+            reply.care = failure.care?.notice
+            return .finish(reply)
+        case .status, .tool, .approval:
+            return .nothing
+        }
+    }
+}
+
 // MARK: The full window
 
 /// The full window's sections, in sidebar order.

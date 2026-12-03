@@ -6,9 +6,9 @@ Spec: `../AMIKA_WATCH_SPEC.md` (sections 5.2 and 25). OpenAmika's real API: `../
 **Status: M1-M7 routes are built and tested against fakes only (never against a real OpenAmika or a real mailbox
 in CI): talk, vision, message triage, settings, health context, avatar state, feedback, Delete All, pairing,
 approvals, helper jobs, Quick Ideas and the hourly; `../docs/KNOWN_ISSUES.md` lists what is missing.** By default it
-serves mock data: canned replies with a short tone as her voice and a made-up digest; `OPENAMIKA_MODE=live` talks to
+serves mock data: canned replies with a short tone as her voice, and no mail until you connect some; `OPENAMIKA_MODE=live` talks to
 the real OpenAmika (below).
-Vision can be mock or real (see below). Messages can be mock or your real Gmail/Outlook (`DIGEST_MODE`, see below).
+Vision can be mock or real (see below). Messages: your real Gmail/Outlook once connected (`DIGEST_MODE`, see "Connect your mail" below).
 Auth, rate limiting, no-PII logs, the OpenAmika-down fallback and photo wiping are real.
 
 ## Run
@@ -80,25 +80,40 @@ Tested only against fakes of OpenAmika (`tests/fakes/`). Against a real OpenAmik
 
 ## Messages: Gmail + Outlook triage (M5, `DIGEST_MODE`)
 
-`DIGEST_MODE=mock` (default) serves made-up threads. `DIGEST_MODE=live` reads your Gmail and Outlook on this PC.
-Mute, snooze and done work in both modes.
+`DIGEST_MODE=none` (the default) means no mail is connected: the digest says "No mail is connected yet. Connect Gmail
+or Outlook on the Mac." and the hourly says the time only. `DIGEST_MODE=live` reads your Gmail and Outlook on this
+computer; `../setup-mac.sh` sets it by itself once an account is connected. `DIGEST_MODE=mock` (made-up threads,
+every spoken line starting "Sample mail, not yours.", shown as "Sample" on the iPhone) is for development and tests
+only. Mute, snooze and done work in every mode.
 
-**Where the tokens live (spec 6.3 says pick one):** only on this PC, in `bridge.db`, encrypted with
+**Where the tokens live (spec 6.3 says pick one):** only on this computer, in `bridge.db`, encrypted with
 `BRIDGE_TOKEN_KEY` (Fernet). The iPhone never holds them. Live mode refuses to start without the key and says how
 to make one. "Delete All" (the data wipe) also deletes the tokens, as does `disconnect`.
 
-**Connect (once, on the PC):**
+### Connect your mail
 
-1. `BRIDGE_TOKEN_KEY` in `.env`: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
-2. Gmail: in Google Cloud Console, enable the Gmail API and create an OAuth client ID of type *Desktop app*; put its
-   id and secret in `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET`. Run `.venv/bin/python -m bridge.connect gmail`: a
-   browser opens on this PC, you allow read + send, and the answer comes back to a local port.
-3. Outlook: in Azure Portal, register an app (any account type you need), turn on *Allow public client flows*, add
-   the delegated Microsoft Graph permissions `Mail.Read` and `Mail.Send`; put its id in `OUTLOOK_CLIENT_ID`. Run
-   `.venv/bin/python -m bridge.connect outlook`, open the page it prints and type the code. No client secret.
-4. `DIGEST_MODE=live` in `.env`, restart the Bridge. `python -m bridge.connect status` shows both accounts;
-   `python -m bridge.connect disconnect gmail` removes one. The Bridge reads the tokens from `bridge.db` at every
-   refresh, so a new connection should not need a restart (not measured with the two processes running at once).
+Once, on the Mac (or PC) that runs the Bridge, in a terminal in this `amika-watch-bridge` folder:
+
+1. A token key, if `.env` has none: run
+   `.venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and put the
+   line it prints after `BRIDGE_TOKEN_KEY=` in `.env`. Keep it: a new key means connecting again.
+2. Gmail, at console.cloud.google.com: create a project; *APIs & Services > Library*: enable **Gmail API**;
+   *OAuth consent screen*: External, add your own address under *Test users*; *Credentials > Create credentials >
+   OAuth client ID*: type **Desktop app**. Put its id and secret after `GMAIL_CLIENT_ID=` and `GMAIL_CLIENT_SECRET=`
+   in `.env`. Run `.venv/bin/python -m bridge.connect gmail`: a browser opens, you sign in and allow read + send.
+   Google's documentation says a consent screen left in *Testing* gives sign-ins that expire after 7 days; the
+   Watch then shows "Gmail disconnected" and you run the same command again (not measured here).
+3. Outlook, at portal.azure.com: *App registrations > New registration* (accounts: the kind you use; personal
+   Outlook.com needs "personal Microsoft accounts"); *Authentication*: **Allow public client flows** = Yes;
+   *API permissions > Microsoft Graph > Delegated*: `Mail.Read` and `Mail.Send`. Put its *Application (client) ID*
+   after `OUTLOOK_CLIENT_ID=` in `.env` (no secret). Run `.venv/bin/python -m bridge.connect outlook`, open the page
+   it prints and type the code it shows.
+4. Run `../setup-mac.sh` again: it sees the account (`.venv/bin/python -m bridge.connect status`), sets
+   `DIGEST_MODE=live` and restarts the Bridge. On a PC: set `DIGEST_MODE=live` in `.env` and restart the Bridge.
+
+`.venv/bin/python -m bridge.connect disconnect gmail` removes one. The Bridge reads the tokens from `bridge.db` at
+every refresh, so connecting a second account needs no restart (not measured with the two processes running at once).
+Reading real Gmail and Microsoft Graph is tested only against fakes here: not measured until you connect yours.
 
 Tokens refresh by themselves. If a provider refuses the refresh (password changed, access removed), that source
 becomes `disconnected`: `/health` says so, the digest carries `source_status: {"gmail": "disconnected"}` (the

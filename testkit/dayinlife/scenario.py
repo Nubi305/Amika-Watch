@@ -280,6 +280,7 @@ class Day:
             (at(0, "11:52"), lambda t: self.reply(t, "yes")),
             (at(0, "14:10"), self.heart),
             (at(0, "14:40"), self.heart),
+            (at(0, "15:40"), lambda t: self.talk(t, "remind_stretch")),
             (at(0, "21:30"), lambda t: self.talk(t, "ask_name")),
             (at(0, "23:50"), self.end_of_day),
             (at(1, "02:00"), self.wrist),

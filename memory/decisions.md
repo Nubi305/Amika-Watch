@@ -397,7 +397,7 @@ Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her stream
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
 ## D-078 Shorter now block ships only if measured faster and character stays in noise
 Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and the shipped block is unchanged until Intel run 47083959856 and character run 47083964583 are read. The shipped block changes only if first word drops and the character score stays within 0.04 noise; otherwise only the measurement ships.
@@ -518,30 +518,313 @@ Decision: testkit/evals/character/variants/trust/persona.md now says her Kyoto s
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1406 agent","9ccb828d:L1417 tool","9ccb828d:L1424 agent","9ccb828d:L1431 agent","9ccb828d:L1509 tool","9ccb828d:L1519 agent"],"by":["claude-code"]} -->
 
-## D-097 every trust variant carries the shipped now.md
+## D-097 Watch stall sampler: acts only on the app's own stall line; printing samples never fails the step
+Decision: .github/scripts/watch_stall_sampler.sh reacts only to the app's own WATCH-STALL line, not to the log tool's own command line. Printing samples cannot fail the step, and the Ultra step prints the Ultra's WATCH-STALL lines from the simulator log too (63b9f21).
+Why: in run 47103960044 the Ultra step ended with '##[error]Process completed with exit code 1.' Its search text matched the log command itself, so it sampled processes that were not stalled, and the sampler's printing then failed the step. Tests had passed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1585 tool","9ccb828d:L1600 agent","9ccb828d:L1613 agent"],"by":["claude-code","person"]} -->
+
+## D-098 While macOS runners are jammed, the lead's ci.yml run is the deciding run for a worker's Swift changes
+Workers finish with check_all green and push with [skip ci]; they don't dispatch ci.yml. The lead merges after review and the lead's run decides. If it fails, the lead attributes failures by files changed and returns them to the branch that owns them. main still moves only on a fully green lead run (D-019).
+Why: Arm64 macos-15 jobs queued 2.5 h or more on 2026-12-03 (F-ci-22) while each worker's dispatch adds a full apple + apple-
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1545 tool","9ccb828d:L1548 agent","9ccb828d:L1549 tool","9ccb828d:L1563 agent","9ccb828d:L1609 agent","9ccb828d:L1613 agent"],"by":["agent"]} -->
+
+## D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
+Decision: (1) SegmentStream in amika_brain/persona.py releases a quoted sentence at its closing quote, so her voice can start before the next tag. (2) now.md puts the context that rarely changes (device, city, quiet hours, calendar, weather, home) before her clock line (testkit variant now-settled); the clock, the per-Talk parts, any crisis or medical note and unknown parts go after it. (3) After her reply, once her voice and ears have been quiet for 1 s, the model reads the conversation and the block up to the clock line (OllamaMind.preread, brain._preread_later). It stops when a Talk or her own note starts, on a memory wipe, or when his clip reaches her ears; it yields while her voice speaks; it can be switched off.
+Why: Intel run 47118876145: first token median 16.0 s, about 75% of the wait was the model reading the Talk's new block before its first word; the closing-quote handover saved 2.7 s. The lead approved the plan with three constraints (pre-read yields the CPU; a Talk during it is not slower; held-out within 0.04 of D-081). Measurement pending: runs 47140042458 and 47140047956.
+Rejected: sending segments 2..N as they complete; not done, because nearly every reply has one segment (run 47118876145).
+Why the context is split only outside quotes: trust-care's withheld-title text contains "; " inside its quotes, so splitting on every "; " would break it.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool","9ccb828d:L1630 agent","9ccb828d:L1633 tool"],"by":["claude-code"]} -->
+
+## D-100 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
+343c0f03 stays as shipped: now.md in the now-settled order (settled parts before the clock, the clock, fresh parts incl. CRISIS_NOTE and the withheld title after), the first segment released at its closing quote, and the brain reading ahead in the quiet after her reply. Rejected for now: making the stop abort llama-server's prompt reading (it is not lost work, and the median Talk during it is not slower); segments 2..N released early (protocol change, small gain).
+Why: Measured: first sound 6.2 s sooner on Intel, a Talk during the reading ahead not slower (median), held-out within 0.04 o
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"],"by":["claude-code"]} -->
+
+## D-101 The reading ahead reads the context line after context_guard, never a raw title that gives orders
+Decision: brain.py passes `context_guard.guard(context).strip()` to _preread_later, so the read ahead reads the same guarded line the Talk sends.
+Why: the new test test_reading_ahead_reads_the_guarded_line_never_a_title_that_gives_orders failed without the guard ("1 failed, 44 deselected in 0.63s") and passes with it (merge a658cf78).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1772 agent","9ccb828d:L1779 agent","9ccb828d:L1804 agent","9ccb828d:L1823 agent","9ccb828d:L1829 agent","9ccb828d:L1866 agent","9ccb828d:L1870 agent","9ccb828d:L1873 tool","9ccb828d:L1886 agent","9ccb828d:L1895 agent"],"by":["claude-code","person"]} -->
+
+## D-102 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
+Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ears (base.en), her model and Kokoro: ears, first word, when her first sentence goes to her voice, Kokoro's time per sentence, first sound, and when the reply is fully written. It tries three release points for that first sentence in turn: segment (as shipped), quote (the first segment's closing quote) and sentence (the first end mark). Kokoro starts in a thread while the model keeps writing. It runs 3 rounds of 6 Talks in .github/workflows/intel-mac.yml, replacing the moment-block check there. Why: the lead's task was to measure her first sound, not only her first word, on the Intel runner. The Watch's silence wait and the hops between devices are not measured by this tool.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5498 agent","984b05f9:L5513 tool","984b05f9:L5519 agent"]} -->
+
+## D-103 Intel Mac: Bridge's Talk wait 30 s; the apps wait 35 s for the Bridge
+Decision: setup-mac.sh sets TALK_TIMEOUT_S=30 on an Intel Mac (TALK_TIMEOUT_INTEL). AmikaCore BridgeClient waits turnTimeout = longestBridgeTalkTimeout (30 s) + 5 s on every talk, audio and stream call, whatever the client's own timeout. TalkMachine.giveUpAfter is longer than that wait.
+Why: whole replies took 15.6-17.9 s on the GitHub Intel runner (run 47023882878), above the old 10 s and 20 s waits; a wait shorter than her brain cuts real replies.
+Rejected: 20 s (too close to 15.6-17.9 s) and no limit (a hung brain would never answer).
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L44 tool","a80d0bf1:L179 agent","a80d0bf1:L183 agent","a80d0bf1:L296 tool","a80d0bf1:L302 agent"],"by":["claude-code"]} -->
+
+## D-104 The Mac app streams its turns like the iPhone
+Decision: the Mac app calls POST /talk/stream for typed words and POST /audio/stream for spoken ones (AmikaCore MacStreamTurn), so her voice plays sentence by sentence.
+Why: the intel-waits brief says the whole-reply waits are shorter than the slow Intel brain; a stream stays open with the Bridge's keep-alives.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L27 agent","a80d0bf1:L250 agent","a80d0bf1:L267 agent","a80d0bf1:L346 agent"],"by":["claude-code"]} -->
+
+## D-105 The Bridge renders the morning greeting ahead of the 07:00 claim
+Decision: bridge/moments.py renders her morning greeting in a background loop ahead of the 07:00 claim. The claim answers with her words (status voiced) or the template (status template). This runs only in live mode with the morning moment on.
+Why: the code comment says a 07:00 claim cannot wait for her (the slot is spent), and on an Intel Mac her reply takes 7-18 s.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L145 agent","a80d0bf1:L154 agent","a80d0bf1:L340 agent"],"by":["claude-code"]} -->
+
+## D-106 Auto compares a probe with a turn through a scale
+Decision: BrainSpeed.probeScale scales a probe (POST /brain/probe) before BrainChoice compares it with a turn's first word, so Auto compares like with like. The Intel workflow prints the probe-to-Talk ratio from testkit/probe_vs_talk.py; the value is not measured yet.
+Why: a probe times her brain only (no network, speech or context block), so it is faster than a real turn of the same Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L274 agent","a80d0bf1:L317 agent","a80d0bf1:L332 tool"],"by":["claude-code"]} -->
+
+## D-107 The Watch gives up on a reply after 40 s (BridgeClient.turnTimeout + 5)
+TalkMachine.giveUpAfter = BridgeClient.turnTimeout + 5 = 40 s (was 30 s). 'Still thinking...' stays at 10 s. The iPhone waits turnTimeout = longestBridgeTalkTimeout (30 s, setup-mac.sh's Intel TALK_TIMEOUT_S, D-73) + 5 = 35 s for a talk/audio request; the Watch waits 5 s longer for the relay, so the Bridge's fallback line reaches the Watch before it gives up. Rejected: 30 s (the Watch gave up while the fallback line was 5 s away). Code: e6b95de on claude/v15-intel-waits. Replaces the 30 s give-up of docs/DECISIONS.md D-41 (Talk timers), which has no note of its own here.
+Why: the Watch must outlast the Bridge's turnTimeout (35 s) so its fallback line arrives; decided by the lead.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## D-108 Reminders: the Bridge reads the request and the Watch books it
+Decision: bridge/reminders.py reads "Remind me at ..." before her brain sees the turn and answers itself. The reply carries a `reminder` field on /talk and on the stream's done; the Watch books the notification.
+Why: "Her brain has no tools and a free Apple ID has no push, so a reminder is a notification the Watch books ahead." (docstring of bridge/reminders.py, L390)
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L390 agent","d20d5b29:L410 agent","d20d5b29:L516 agent"],"by":["claude-code"]} -->
+
+## D-109 Reminders with the Mac away: the fixed true line, no model asked
+Decision: with the Mac away, a reminder turn gets the fixed line "I can't set that one yet" and no model is asked.
+Why: the agent's stated reason: "she says the true 'I can't set that one yet' line instead of promising."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L474 agent","d20d5b29:L478 agent"],"by":["claude-code"]} -->
+
+## D-110 One device per hour: booked_through on the Watch's report
+Decision: the Watch's watch_state carries booked_through, the last hour it has its own hourly for. The iPhone books only hours after it (HourlyRuntime.phoneHoursStart). On its charger the Watch withdraws its own hours.
+Why: docs/HOURLY.md (part 1): a report hours old (no Amika on the face = no background time) no longer gives both devices the same hour.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L260 agent","d20d5b29:L129 agent"],"by":["claude-code"]} -->
+
+## D-111 Hour with nothing new: a light tap, no chime, by default
+Decision: NothingNewHour.lightTap is the default for an hour with nothing new (setting nothingNewHour). The tap still shows the time, and she says it on a tap; no chime. The iPhone Settings screen has a picker "Hour with nothing new".
+Why: code comment in HourlyNotificationPlan.swift: "the time is there to read (and she says it on a tap), but no chime."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L150 agent","d20d5b29:L162 agent","d20d5b29:L238 agent"],"by":["claude-code"]} -->
+
+## D-112 Watch-face onboarding step: text in AmikaCore, iPhone flow waits for the lead
+Decision: WatchFaceSetup (the watch-face onboarding text and when it asks) is in AmikaCore/Sources/AmikaCore/OnboardingScreens.swift. Wiring it into the iPhone onboarding flow waits for the lead's go.
+Why: "it changes the step count the iPhone UI test checks" (agent, L293).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L293 agent","d20d5b29:L294 agent","d20d5b29:L295 tool"],"by":["claude-code"]} -->
+
+## D-113 Companion Mode starts by itself only as an opt-in, once a morning
+Decision: the opt-in "Start it when I first open Amika in the morning" (companionAutoStart) starts Companion Mode on the first app open after quiet hours, once a morning.
+Why: the code comment in AmikaCore/Sources/AmikaCore/Wrist.swift: "watchOS starts a workout session only from the app in front, so 'by itself' means: the first time the app comes to the front after" quiet hours.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L317 agent","d20d5b29:L322 agent"],"by":["claude-code"]} -->
+
+## D-114 Wrist part 5: the 21:00 summary is booked on the devices ahead of time
+Decision: each digest carries evening {at, fire_at, text} (bridge/scheduler.py evening_summary, counts only, following the summary task's time and on/off). The Watch books one notification with a fixed id from every digest push and digest_current; the iPhone books it only when no Watch app is there; the Bridge's own 21:00 run is a passive alert, so one device rings. The digest ETag also covers the evening field (bridge/app.py), so turning the summary off reaches the devices on the next pull.
+Why: 'A free Apple ID has no push, so a summary the Bridge makes at 21:00 reached the iPhone only at its next fetch.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L967 agent","d20d5b29:L977 tool","d20d5b29:L987 agent","d20d5b29:L1137 tool","d20d5b29:L1190 agent"],"by":["claude-code"]} -->
+
+## D-115 Wrist: the iPhone holds off for the Watch's booked hours only while the Watch's report is under 2 h old
+Decision: HourlyRuntime.phoneHoursStart (AmikaCore/Sources/AmikaCore/HourlyRuntime.swift) honours the Watch's booked_through only while its report is under watchReportStaleAfter (2 h). An older report with booked_through far ahead no longer silences the iPhone. A report 3 h old with booked_through 12 h ahead makes the iPhone book from hour 3 (test oneSenderPerHourWithAWatchReportThreeHoursOld in WristTests.swift; it failed at L1151 and passed after the fix).
+Why: the lead's message: 'Close the 12-hour gap before I merge: cap how far ahead the Watch's booked_through can hold the iPhone off ... a dead Watch costs at most about 2 h of silence and never a double tap while it is alive.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1140 agent","d20d5b29:L1150 agent","d20d5b29:L1151 tool","d20d5b29:L1180 tool","d20d5b29:L1183"],"by":["claude-code"]} -->
+
+## D-116 Wrist: the digest ETag also covers the evening field
+Decision: the Bridge's digest ETag (amika-watch-bridge/bridge/app.py) also changes when the evening field changes, so turning the 21:00 summary on or off gives a new ETag and reaches the devices on the next pull. Covered by the ETag test in amika-watch-bridge/tests/test_wrist_evening.py.
+Why: the lead's message: 'Fix the ETag to include the evening field too.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1190 agent","d20d5b29:L1191 tool"],"by":["claude-code"]} -->
+
+## D-117 Look turns honour the crisis-card switch
+Decision: both Look turns (the Watch's Look and the iPhone's Look as her turn) pass crisisCard: settings.crisisCard to the streaming relay. StreamCareTests expects 6 occurrences of that argument in PhoneModel.swift.
+Why: dropping the argument would ignore the user's crisis-card setting on a Look.
+Rejected: dropping the argument.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+## D-118 Look on Intel: small free vision models are timed as her eyes
+Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM (if served) on the Intel runner, reporting disk, RAM, whether the sign is read, and her first sentence after the eyes. The table comes first; the build waits on it. gemma3:4b stays for Apple silicon or as a setting; the 120 s / 135 s timeouts stay as the safety net.
+Why: a cross-session message asked for this table. The eyes_check docstring records gemma3:4b taking 41-72 s to read any image on an Intel CPU (docs/PERF.md).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+
+## D-119 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs
+Decision: the Bridge gets a `LOOK_EYES` setting. `her` (default): her brain sees the photo when her model can. `describer`: the Bridge's describer looks at the photo even when her model could see it. Values other than her or describer fail validation (bridge/config.py).
+Why: the agent's reasoning, not the user's: the Intel Look numbers from run 47113700359 (describer first sound 46 to 72 s, her turn 65 to 79 s) show a slow Look on the CPU, so a small vision model may read the photo sooner. Which model is chosen waits on the eyes table (D-118). Not measured on the user's Mac.
+Rejected: not stated.
+Why: the Bridge setting doesn't depend on which model wins, so it was built while the eyes run (47132470036) was still going. The eyes table didn't exist yet, and the setting sends Intel Looks through the small eyes model first.
+Unsure (self-check): The claim states as settled fact that the setting sends Intel Looks through a small eyes model, but the transcript shows the eyes model is not chosen yet, the setting is opt-in (default her), and setup-mac.sh has not been set to use it. The transcript: "and the setting sends Intel Looks through the small eyes model first." (L1015, L938).
+Unsure (self-check): The note says the LOOK_EYES setting sends Intel Looks through a small eyes model, but L1191 shows the model is still to be chosen once the eyes run finishes, and the note itself says the model choice waits on the eyes table (D-118). The transcript: "set the fastest model that reads t…
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L485 agent","9ccb828d:L488 agent","9ccb828d:L489 agent"],"by":["claude-code"]} -->
+
+## D-120 Her first sound on a Look: 'Let me see.' for Looks only
+Decision: 'Let me see.' (presence clip `see`) is her first sound on a Look once the iPhone has the photo, under the usual presence rules. 'Hmm.' plays until the Bridge has made the clip. Its label is stock until her own voice makes it. It is never offered on a Talk turn, spoken or typed (AmikaCore Presence.candidates).
+Why: the lead, in the cross-session message (L1075): 'Yes, add "Let me see." as a presence line for Look only ... with "Hmm." as the fallback until it is rendered.'
+Rejected: 'Hmm.' or 'Okay.' as the only first sound on a Look (the earlier choice).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L711 agent","9ccb828d:L725 agent","9ccb828d:L706 tool"],"by":["claude-code"]} -->
+
+## D-121 Intel look step installs only the Bridge's Pillow
+Decision: the amika-brain step of `.github/workflows/intel-look.yml` installs the Intel voice pins and the Bridge's Pillow only. The Bridge's httpx is dropped, and the step checks `import httpx, PIL`.
+Why: the eyes run's install failed with `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.`
+Rejected: keeping the Bridge's httpx==0.28.1 pin beside the Intel voice pin httpx==0.29.0.
+Result: pushed in d5bf8f6 (commit b049042); Intel eyes run 47139750928 is queued; not yet measured.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L880 agent","9ccb828d:L884 tool","9ccb828d:L892 agent"],"by":["claude-code","person"]} -->
+
+## D-122 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
+Decision: AmikaPhoneUITests/AuditRules.swift logs (AUDIT-IGNORED) a contrast issue on an element under the floating tab bar; every other issue still fails. Two cases: (a) an element whose centre is at or below the bar's top edge, within the bar's width, when it is past the screen's bottom (Home's "Our Story" at y 873 to 931 on an 874 pt screen, CI run 47009983251; D-25 widened, D-74); (b) an element partly under the bar at rest: its top above the bar's top edge, its centre below it, within the bar's width (D-75; run 47040633621: "Our Story" frame y 857 to 915 on an 874 pt screen). Rejected: failing on half-covered elements; scrolling every screen to its end before the audit. Not measured: no audit yet measures an element wholly on screen.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L367 agent","351b4f2f:L376 agent","351b4f2f:L468 tool","351b4f2f:L470 agent","351b4f2f:L473 tool","351b4f2f:L563 agent"]} -->
+
+## D-123 Chat search is an in-list field, as Digest's search is (D-25 applied to Chat)
+Decision: Chat's search is an in-list text field (the UI test finds it as chatSearchField), not the system searchable bar. Why: run 47040633621's dark audit flagged Chat's system search field (UISearchBarTextField) as "Contrast nearly passed"; the dark audit flags the system search field's placeholder contrast. Not measured until run 47058656717 ends.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L831 tool","351b4f2f:L986 agent","351b4f2f:L1026 agent"],"by":["claude-code"]} -->
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed. Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s, and mail sorting and journal read in 12.38 / 7.62 s; llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model; the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. The Bridge's calls on her model did not make her re-read her persona (the check ran Talk, mail sorting, Talk, journal, Talk), so the fix is a server setting, not code; her persona (65 s to read) was never read again. Rejected: two slots (737 MB more memory, no gain in one run).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["claude-code","person"]} -->
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Confirmed on macos-15-intel run 47023882878 (launchctl getenv showed OLLAMA_NUM_PARALLEL 1; see F-setup-mac-01). Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. Bridge calls on her model did not make her re-read her persona, so the fix is a server setting, not code. Rejected: two slots.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"]} -->
+
+## D-124 Crisis card audit judges her reply and the card together (D-76)
+Decision: CrisisUITests judges her crisis reply and the card together, in two audits. The first runs with her reply clear of the navigation bar and the Demo Mode banner; the second with the card's bottom clear of the composer and tab bar. Each issue on an element touching her reply or the card is counted, contrast included, where the element sits wholly in the clear band. Only D-46 is skipped. Every text of her reply and the card must have been wholly in the band in one of the two audits, or the test fails naming it. The rest of Chat is printed, not counted (DesignUITests judges it). A debug-only faint line behind -AmikaUITestLowContrastProbe in Shared/CrisisCardView.swift, checked by testALowContrastLineInTheCardIsCounted, shows that a failure on the card's own text is still counted. Why: the lead's cross-session message asked that a Crisis card failure still count and that her reply be audited; 73bbcf6 had narrowed the test to the card alone. Run 47061838427 showed one scroll position cannot hold her reply (y 360), the 536 pt card (from y 415) and the composer (from about y 720). Rejected: keeping the card-only narrowing from 73bbcf6; logging her reply as AUDIT-IGNORED before trying to bring it clear; a single-position audit. Not measured: the two-audit version until run 47076194160 reports.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1112 agent","351b4f2f:L1143 agent","351b4f2f:L1149 agent","351b4f2f:L1157 agent","351b4f2f:L1210 agent","351b4f2f:L1147 tool","351b4f2f:L1419 agent","351b4f2f:L1425 agent","351b4f2f:L1431 agent","351b4f2f:L1433 agent"],"by":["claude-code"]} -->
+
+## D-125 Pair Bridge discovery starts once per screen
+Decision: BridgeBrowser.start() runs from onAppear on the List in AmikaPhone/Views/PairingView.swift (lines 56 and 57), and stop() on onDisappear, not from the 'On this Wi-Fi' section. Why: the 'Enter the address' button moved 160 pt between the test's printout and the audit, because the browser reset to 'Looking for your Bridge' each time the section redrew. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1471 agent","351b4f2f:L1474 agent","351b4f2f:L1481 agent","351b4f2f:L1482 tool"],"by":["claude-code"]} -->
+
+## D-126 Every iPhone audit takes a screenshot before it measures
+Decision: AuditRules.evidence takes a screenshot just before each iPhone accessibility audit (LookUITests, DesignUITests, PhoneWiringUITests, OnboardingUITests), and the apple job of .github/workflows/ci.yml prints the audit- screenshots first. Why: run 47061838427 had Contrast failed lines that named no element (Settings, Debug, Mail Accounts, the thread screen) and Chat's empty state, with no picture of the screen to read the cause from.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1394 agent","351b4f2f:L1395 agent","351b4f2f:L1411 agent","351b4f2f:L1358 agent"],"by":["claude-code"]} -->
+
+## D-127 iPhone crisis card rows use the accent wash, not .bordered
+Decision: on the iPhone, the crisis card's Call, Text and Chat rows (Shared/CrisisCardView.swift) sit on the accent wash over the card's surface, the same pink-tinted ground her reply bubble uses. Each row is a filled RoundedRectangle (radius 12) with a label at least AmikaSpacing.minTap (44 pt) tall, with .buttonStyle(.plain) so the button trait stays. The Watch keeps .buttonStyle(.bordered).
+Why: the .bordered button draws its own tinted fill at a system opacity, which is not one of the text/ground pairs in the palette's contrast proof (Palette.contrastPairs, DesignTokensTests). The wash pair is in that proof, and CrisisContrastTests pins the crisis pairs at 4.5:1 or better in all 7 palettes. The lead first ruled no colour change without a settled audit flagging it; then said to keep the change if the rows still read as buttons, with the next run's crisis screenshot as the check.
+Rejected: keeping .bordered on the iPhone (the fill's contrast was not proven).
+Not measured on the screen itself. Run 47076194160 ran on 468a028, before this change, so the restyle has no CI run yet. Committed locally as 5f1f61f; not pushed.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1571 tool","351b4f2f:L1584 agent","351b4f2f:L1574 agent","351b4f2f:L1611 agent","351b4f2f:L1633 tool","351b4f2f:L1638 agent","351b4f2f:L1639 agent","351b4f2f:L1642 agent","351b4f2f:L1714 agent","351b4f2f:L1878 agent"],"by":["claude-code"]} -->
+
+## D-128 Mail Accounts Disconnect buttons use the palette's danger colour, not system red
+Decision: MailAccountsScreen (AmikaPhone/Views/SettingsWiringViews.swift) draws its Disconnect buttons in the palette's danger colour on the palette's row surface, as the Delete All section does.
+Why: run 47076194160's apple job logged 'Contrast nearly passed' on Mail Accounts with no element named; the red Disconnect buttons were read as the only coloured text on that screen. Not measured until the next run.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1852 agent","351b4f2f:L1853 agent","351b4f2f:L1855 agent","351b4f2f:L1868 agent"],"by":["claude-code"]} -->
+
+## D-129 Demo Mode banner sits above each tab's navigation bar, not inside the stack
+Decision: `demoModeBanner(_:)` in AmikaPhone/Views/DemoModeBanner.swift is a VStack of the banner over the screen, and PhoneViews.swift applies it to each tab's content. The per-screen calls inside each NavigationStack are removed. A UI test (AmikaPhoneUITests/PairingUITests.swift) requires each tab's navigation title to lie wholly below the banner's frame; Home has no title, so it checks the greeting.
+Why: the lead's cross-session message: a title lying wholly under an opaque banner is a real bug; Settings' large title sat at y 119-159 under the banner at 0-199 in run 47091853132.
+Rejected: keeping the safe-area inset inside each NavigationStack (the old code), which drew over the bar.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2040 agent","351b4f2f:L2044 tool","351b4f2f:L2046 tool","351b4f2f:L2056 agent","351b4f2f:L2064 agent","351b4f2f:L2079 agent"],"by":["claude-code"]} -->
+
+## D-130 iOS build + UI tests step: 100 min; apple job: 125 min (ci.yml)
+Decision: in .github/workflows/ci.yml the iOS build + UI tests step timeout goes from 75 to 100 minutes, and the apple job from 100 to 125 minutes.
+Why: run 47106182574 was stopped at the 75-minute step limit inside PairingUITests testSettingsPairBridgeOpensTheScanner, with about 25 tests not run; the DynamicType test passed for the first time at 1243 s.
+Why: the run stopped at the 75-minute job timeout after 31 tests, during `PairingUITests testSettingsPairBridgeOpensTheScanner`, so the wiring tests after it never ran.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2125 tool","351b4f2f:L2138 agent","351b4f2f:L2143 tool","351b4f2f:L2154 tool","351b4f2f:L2218 tool","351b4f2f:L2221 agent","351b4f2f:L2252 agent","351b4f2f:L2134 agent"],"by":["claude-code"]} -->
+
+## D-131 Learned facts make room for his own words; the learn call is the short one again (200 tokens)
+Decision: a learned fact that says little more than one of his own words (or a rule fact) is left out of her memory block. A learned person never replaces who someone is in his own words. The learn call's corrects flag retires an older fact only when the sentence itself says what changed. The learn call asks for short plain sentences (LEARN_TOKENS 200) and is given today's date. This changes the learn-call output described in D-082 (items {text,date,person,relation,corrects}).
+Why: memory-long run 47117469340 (0cac5ad): learn on recalled 13/20 with the answer in her prompt 11 and 12 times, because the learned paraphrases pushed his own words out of the 140-token block; the item-style learn call took 17.4 s and 13.7 s mean against 7.9 and 5.8 s before.
+Rejected: keeping the item-style learn call (it doubled the time per call); retiring facts on the model's corrects flag alone.
+Why: learn off met the 16/20 target (18/20), learn on missed it, and learning is on by default on Apple Silicon, so the learn-on case is the one that counts.
+Why the learn call is short again (200 tokens, plain sentences): the item-style prompt doubled the time per call on the Linux runner, 17.4 and 13.7 s on average and up to 47 s, against 7.9 and 5.8 s before.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L905 tool","c016366e:L913 tool","c016366e:L973 agent","c016366e:L978 agent","c016366e:L1004 agent","c016366e:L1017 agent","c016366e:L909 agent","c016366e:L916 agent","c016366e:L977 agent"],"by":["claude-code"]} -->
+
+## D-132 Her life memory: his own words, people, dated events, corrections that replace; words-only recall by default
+memory.py keeps message-level chunks of what he said (He said: "..."), people (name, relation), dated events (event_on, recalled from 2 days before to 3 after and with a [day, in N days] label), and corrections with a change marker that retire the old fact into fact_history (never in her prompt). Recall: light stemmer + synonym groups, idf scoring, relevance then recency, a 140-token budget. Learn call (persona-free, D-074) now returns items {text,date,person,relation,corrects}. Embeddings (AMIKA_BRAIN_EMBED, Ollama /api/embed) are optional and off by default; tools/memory_check.py on the Intel runner times them. Rejected: always-on embeddings without an Intel measurement.
+Why: memory-long baseline (run 47113453975) had only 8-9/20 answers in her prompt with learn off; the model-free proxy reache
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-133 Her persona with no name reads 'The person you talk to calls you Amika.'; a name he states fills it
+Decision: with the name unset, her persona reads 'The person you talk to calls you Amika.' (NO_NAME in amika-brain/amika_brain/persona.py); no pronoun is assumed. A name he states in a Talk (for example 'My name is Sam') fills user_name, comes back after a restart, and is cleared by Delete All.
+Why: the lead's gap audit asked: "Fix the template so an unset name reads naturally." The first line read 'him calls you Amika' with the name unset. The lead then asked that the no-name line assume no pronoun at all; 'He calls you Amika.' was replaced.
+Corrected 2026-12-03 by the self-check (L1142); it said: "Decision: with the name unset, her persona reads 'The person you talk to calls you Amika.' (NO_NAME in amika-brain/amika_brain/persona.py); no pronoun is assumed. A name he states in a Talk (for example 'My name is Sam') fills user_name, c…"
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L810 agent","c016366e:L796 agent","c016366e:L758 agent","c016366e:L768 agent","c016366e:L1065 agent","c016366e:L1078 agent","c016366e:L1087 agent","c016366e:L1088 tool","c016366e:L1093 agent","c016366e:L1142 tool"],"by":["claude-code"]} -->
+
+## D-134 Invented memory is counted by the judge and by a rule
+Decision: memory-long counts invented answers two ways: by the judge (qwen2.5:7b) and by a rule that flags any name, place, day or number in her reply that he never told her (`unknown_words`). The judge is told that remarks about telling ('you told me', 'you always say his name') are not memories. Both counts are reported.
+Why: the lead asked that 'invented' mean invented. The judge flagged bare right answers such as 'Leo.' and 'Biscuit', so on run 47117469340 its counts (7 to 12) were noise; by rule, learn off gave 0 on both seeds and learn on 3 and 4.
+Rejected: a judge-only count.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1120 tool","c016366e:L1125 agent","c016366e:L1131 tool","c016366e:L1140 agent","c016366e:L1142 tool"],"by":["claude-code"]} -->
+
+## D-135 A new job makes the work people he named before 'old'
+Decision: when his work fact changes (a new job), the people he named under the old work are marked old, for example 'Priya is his old boss.', and the new team lead is named as such.
+Why: memory-long run 47136231725 (on 2a72be3): q20 'Who's my boss at the new job?' was answered 'Priya' on all four jobs, with 'Priya is his boss.' still in her prompt.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1319 tool","c016366e:L1323 tool","c016366e:L1338 tool","c016366e:L1342 agent"],"by":["claude-code"]} -->
+
+## D-136 Embeddings stay off by default (recall by words on Intel)
+AMIKA_BRAIN_EMBED stays empty: recall by stemmed words, synonyms, people and dates only. Embeddings remain an opt-in (tools/memory_check.py times them).
+Why: Intel runs 47117477592 and 47148217937: words-only recall 10-14 ms median, 23-35 ms max; all-minilm adds 90-180 ms media
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-137 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
+Decision: the Watch shows 'Gmail disconnected' or 'Outlook disconnected' from a source_status field on the digest. An empty digest says 'All caught up' only when mail was read; with no mail connected it says "No mail connected - connect Gmail or Outlook on the Mac". Added in bf5196d with the DEBUG seed -AmikaUITestGmailDisconnected.
+Why: the lead asked for 'the field and badge only' with the -AmikaUITestGmailDisconnected UI test (cross-session message).
+
+<!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent"],"by":["claude-code"]} -->
+
+## D-138 every trust variant carries the shipped now.md
 Decision: every trust variant (trust, trust-mine, trust-ex, trust-both) carries its own copy of amika-brain/amika_brain/persona/now.md, the shipped lean block. Why: the harness drops now.md from a variant that brings none (load_variant), so her brain fell back to the old per-turn block; see F-character-16. Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1585 tool","9ccb828d:L1600 agent","9ccb828d:L1613 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1585 tool","9ccb828d:L1600 agent","9ccb828d:L1613 agent"]} -->
 
-## D-098 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
+## D-139 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
 Decision: the tune run 47145244313 on 48f9baa (seeds 1 and 2) measures shipped, trust, trust-mine (her backstory marked as her own), trust-ex (the example exchanges marked as practice exchanges he never said) and trust-both (both), with a new tune case mem-t8 ('Remember when we stayed up all night watching movies?'). Held-out runs once, only for the final candidate. Why: mem-h2 invented on every trust reply in held-out run 47138835127. Two sources are suspected and not yet tested: her backstory, written to her in second person, and the example exchanges 'We won the match!' and 'I got the job!', which reach gemma as earlier turns of his (tune run 47117616149: shipped 'You said you won the match.', trust 'You told me about the job.'). The lead's instruction: 'Don't change what her backstory says, only how clearly it is hers. Changing the story itself would be the user's call.' Rejected: changing what her backstory says (the user's call).
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1545 tool","9ccb828d:L1548 agent","9ccb828d:L1549 tool","9ccb828d:L1563 agent","9ccb828d:L1609 agent","9ccb828d:L1613 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1545 tool","9ccb828d:L1548 agent","9ccb828d:L1549 tool","9ccb828d:L1563 agent","9ccb828d:L1609 agent","9ccb828d:L1613 agent"]} -->
 
-## D-099 two more trust variants to test which part of the trust persona leaks examples into mem-h2
+## D-140 two more trust variants to test which part of the trust persona leaks examples into mem-h2
 Decision: two more trust variants: trust-noex (examples.json set to an empty list) and trust-exprompt (the same examples written as labelled prose saying none of them happened). Both carry the trust persona.md and the shipped now.md copy. Why: trust-both (both the backstory and the examples marked) still invented on mem-t2 and mem-t8 on both seeds of tune run 47145244313, so the examples are the next suspect. Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool","9ccb828d:L1630 agent","9ccb828d:L1633 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool","9ccb828d:L1630 agent","9ccb828d:L1633 tool"]} -->
 
-## D-100 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
+## D-141 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
 Decision: build trust-recall (trust-exprompt plus a made-up exchange in format.md: 'Remember when we got lost on the way to the beach?' answered 'I don't have that one. Tell me what happened?') and measure it on tune seeds 1 and 2 as run 47163731676 on e2150fc, next to shipped and trust-exprompt. Why: trust-exprompt and trust-noex still invented on mem-t8 in run 47155615650 (7 of 8 replies across the four variants invented), so wording alone did not stop the invents. Deferred: a code repair that replaces a made-up 'you said…' reply in brain.py (and possibly ollama._stable, mac-brain's file); the agent asked the lead who builds it rather than editing those files.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"]} -->
 
-## D-101 Recall repair: her reply to a made-up shared memory is replaced in her brain
+## D-142 Recall repair: her reply to a made-up shared memory is replaced in her brain
 Decision: amika-brain/amika_brain/recall_care.py. When he asks her to remember something of his or theirs ('remember when we...', 'what did I tell you...') and nothing she was given holds it (his words in the earlier turns, the recalled memories or the moment's context), her reply is held until it is whole and replaced by `I don't have that one. Tell me?` if it claims the memory. A reply that already says she doesn't have it stays in her own words ('You did not.', 'You haven't told me' count as that; the pattern was widened in 56d770a). Questions about her own life (Kyoto, her grandmother's garden) are left alone. It is counted in recall_fired (a count only), like crisis_fired.
 Why: the prompt-only variants did not stop the invention. In tune run 47163731676 (e2150fc), mem-t8 invented in 2 of 2 replies for every variant, and mem-t2 invented in 4 of 4 for trust-exprompt and trust-recall.
 Rejected: prompt-only variants (trust-exprompt, trust-recall).
 Status: built and pushed on claude/v15-trust-care (7db2b91, 56d770a). Not yet measured on the eval (run 47170251344 is the first). The lead has not decided that it stays.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1772 agent","9ccb828d:L1779 agent","9ccb828d:L1804 agent","9ccb828d:L1823 agent","9ccb828d:L1829 agent","9ccb828d:L1866 agent","9ccb828d:L1870 agent","9ccb828d:L1873 tool","9ccb828d:L1886 agent","9ccb828d:L1895 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1406 agent","9ccb828d:L1417 tool","9ccb828d:L1424 agent","9ccb828d:L1431 agent"]} -->

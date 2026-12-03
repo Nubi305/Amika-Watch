@@ -249,7 +249,8 @@ struct HourlyNotificationPlanTests {
         #expect(first.actions.map(\.title) == ["Open Digest", "Snooze 1h", "Mute Hourly Today"])
         #expect(HourlyNotificationAction.allCases.filter(\.opensApp) == [.openDigest])
         #expect(notes[1].body == "It's 4pm. Tap for your digest.", "a 90-minute-old digest is not quoted as new")
-        #expect(notes[1].haptic == .notification, "an old digest's count does not buzz as a new NEEDS REPLY (spec 19.2)")
+        #expect(notes[1].haptic == .click, "an old digest's count does not buzz as a new NEEDS REPLY (spec 19.2)")
+        #expect(notes[1].nothingNew && !first.nothingNew, "wrist part 1: an hour with nothing new is the light tap")
     }
 
     @Test func atMostOnePerHourWithUniqueIds() {
@@ -336,7 +337,7 @@ struct HourlyNotificationPlanTests {
         let slots = plan(after: now, calendar: tokyo)
         let first = try #require(slots.first { $0.notification != nil })
         #expect(tokyo.component(.hour, from: first.date) == 7 && tokyo.component(.minute, from: first.date) == 0)
-        #expect(first.notification?.body.hasPrefix("It's 7am.") == true)
+        #expect(first.notification?.body.hasPrefix("Good morning. It's 7am.") == true)  // first hour after quiet hours
         let kolkata = m3Cal("Asia/Kolkata")
         #expect(plan(noQuiet, calendar: kolkata).allSatisfy { kolkata.component(.minute, from: $0.date) == 0 })
     }

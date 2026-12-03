@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import threading
 import time
@@ -228,8 +229,10 @@ def count_tokens(ollama: Ollama, model: str, text: str, num_ctx: int) -> Optiona
 def now_sections(persona: Persona, now: datetime) -> dict[str, str]:
     """Her moment block (now.md) cut into its parts; the Bridge's in its own words (as the Bridge sends them)."""
     block = persona.now_block(now, NOW_CONTEXT).splitlines()
-    # her clock line, without the Bridge's words after it when the block is the lean one ({clock_short} {context_lean})
-    sections = {"header": block[0], "her own day": block[1], "clock": block[2].split(". ")[0] + "."}
+    # her clock line, without the Bridge's words after it ({clock_short} {context_lean} or {context_fresh}), wherever
+    # it is in the block (after the settled context in the shipped one)
+    clock = next((line for line in block[2:] if re.match(r"(It is )?[A-Z][a-z]+day,? \d\d:\d\d\.", line)), block[2])
+    sections = {"header": block[0], "her own day": block[1], "clock": clock.split(". ")[0] + "."}
     sections.update({f"Bridge: {k}": v for k, v in NOW_PARTS.items()})
     sections.update({"Bridge: UNTRUSTED rule": BRIDGE_UNTRUSTED_RULE, "what she remembers": NOW_RECALL, "footer": block[-1]})
     return sections
@@ -375,7 +378,7 @@ def report(out: dict[str, Any], label: str) -> str:
         for r in out["talk_after_learn"]["rows"]:
             lines.append(f"| {r['round']} | {r['after']} | {n(r.get('learn_s'))} | {n(r['first_word_s'])} | {n(r['read_s'])} | {r['whole_s']} |")
         for kind, found in out["talk_after_learn"]["facts"].items():
-            lines.append(f"\nFacts found ({kind}): " + " / ".join("; ".join(f) or "none" for f in found))
+            lines.append(f"\nFacts found ({kind}): " + " / ".join("; ".join(x if isinstance(x, str) else str((x or {}).get("text", x)) for x in f) or "none" for f in found))
     for m in out.get("ps") or []:
         lines.append(f"\n/api/ps: {m.get('name')} size {round((m.get('size') or 0) / 2**20)} MiB, "
                      f"in GPU memory {round((m.get('size_vram') or 0) / 2**20)} MiB, context {n(m.get('context_length'))}, "

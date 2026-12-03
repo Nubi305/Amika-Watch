@@ -13,7 +13,8 @@ def test_every_lint_and_check_ci_runs_is_in_check_all():
 
 
 def test_the_scanners_and_suites_are_there():
-    for word in ("bandit", "pip_audit", "pytest tests/", "swift test", "amika-brain", ".github/scripts", "swiftc -parse"):
+    for word in ("bandit", "pip_audit", "pytest tests/", "swift test", "amika-brain", ".github/scripts", "swiftc -parse",
+                 "testkit/evals/tests"):
         assert word in ALL, word
 
 

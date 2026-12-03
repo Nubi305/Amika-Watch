@@ -111,6 +111,22 @@ public struct BrainSpeed: Codable, Sendable, Equatable {
         Self.median(samples(brain).suffix(last).map(\.firstWordMs))
     }
 
+    /// A probe times her brain's first token for a fixed short prompt, without the network, his words, her context
+    /// block or speech to text, so it is much faster than a turn of the same Mac. Auto compares like with like
+    /// (intel-waits): a probe counts as `probeScale` times its time, a turn's first word as it is. Measured on GitHub's
+    /// Intel runner (docs/PERF.md, "Probe next to Talk", run 47121177740: 4.1 from 2 probes); not measured on the user's Mac.
+    public static let probeScale: Double = 4
+
+    /// A sample as a turn's first word: a turn as it is, a probe scaled by `probeScale`.
+    public static func turnEquivalentMs(_ sample: Sample) -> Double {
+        sample.probe ? sample.firstWordMs * probeScale : sample.firstWordMs
+    }
+
+    /// Median of the newest `last` samples as turns' first words (probes scaled): what Auto compares with its limit.
+    public func medianTurnFirstWordMs(_ brain: BrainKind, last: Int = BrainChoice.window) -> Double? {
+        Self.median(samples(brain).suffix(last).map(Self.turnEquivalentMs))
+    }
+
     public func medianFirstSoundMs(_ brain: BrainKind, last: Int = BrainChoice.window) -> Double? {
         Self.median(samples(brain).suffix(last).compactMap(\.firstSoundMs))
     }
@@ -161,10 +177,14 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     case look
     case mail
     case approvals
+    /// Wrist part 4: "remind me at 4pm to stretch". The Bridge reads it (bridge/reminders.py) and sends the reminder
+    /// back for the Watch to book; no mind on the iPhone can promise one.
+    case reminder
     case tools
 
     public var line: String {
         switch self {
+        case .reminder: "reminders are set through the Mac"
         case .look: "a Look needs the Mac"
         case .mail: "mail and messages need the Mac"
         case .approvals: "approvals need the Mac"
@@ -183,6 +203,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         if has(lookWords) { return .look }
         if has(mailWords) { return .mail }
         if has(approvalWords) { return .approvals }
+        if has(reminderWords) { return .reminder }
         if has(toolWords) { return .tools }
         return nil
     }
@@ -195,9 +216,10 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                             "who wrote", "who emailed", "who texted", "needs a reply", "need a reply", "waiting on me"]
     static let approvalWords = ["approve", "approval", "approvals", "approved", "deny it", "reject it", "allow it", "go ahead with it",
                                 "permission", "confirm it"]
-    /// Things her tools do. Kept to words that ask for one ("remind me", "what's the weather"), not words of ordinary
-    /// talk ("my job", "an idea"): a turn sent to the Mac for nothing is a slow turn.
-    static let toolWords = ["remind", "reminder", "reminders", "timer", "alarm", "calendar", "schedule", "meeting", "meetings",
+    static let reminderWords = ["remind", "reminder", "reminders"]
+    /// Things her tools do. Kept to words that ask for one ("what's the weather"), not words of ordinary talk ("my
+    /// job", "an idea"): a turn sent to the Mac for nothing is a slow turn.
+    static let toolWords = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings",
                             "appointment", "appointments", "weather", "forecast", "umbrella", "search", "look up", "look it up",
                             "google", "browse", "website", "news", "play music", "play a song", "play some", "lights",
                             "thermostat", "turn on", "turn off", "switch on", "switch off", "send a", "send him", "send her",
@@ -220,7 +242,7 @@ public struct BrainChoice: Sendable, Equatable {
         case macAway
         /// Auto: too few measured Mac turns to call it slow.
         case macUnknown
-        /// Auto: median first word of the Mac's last turns, in ms, over the limit.
+        /// Auto: median first word of the Mac's last turns, in ms, over the limit (a probe counted as a turn: BrainSpeed.probeScale).
         case macSlow(Double)
         case macFast(Double)
     }
@@ -253,7 +275,7 @@ public struct BrainChoice: Sendable, Equatable {
         }
         if macAway { return BrainChoice(brain: .iPhone, reason: .macAway) }
         let measured = speed.samples(.mac)
-        guard measured.count >= minSamples, let median = speed.medianFirstWordMs(.mac, last: window) else {
+        guard measured.count >= minSamples, let median = speed.medianTurnFirstWordMs(.mac, last: window) else {
             return BrainChoice(brain: .mac, reason: .macUnknown)
         }
         guard median > slowMs else { return BrainChoice(brain: .mac, reason: .macFast(median)) }
@@ -907,6 +929,8 @@ public enum MacAway {
         case .mail: cannot = "I can't check your messages"
         case .approvals: cannot = "I can't see or answer approvals"
         case .tools: cannot = "I can't do that"
+        // Wrist part 4: the fixed true line, never a bare promise.
+        case .reminder: return "I can't set that one yet: I can't reach your Mac right now. Ask me again when it's back."
         }
         return "I can't reach your Mac right now, so \(cannot). Ask me again when it's back."
     }

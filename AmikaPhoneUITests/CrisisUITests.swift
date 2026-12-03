@@ -19,16 +19,156 @@ final class CrisisUITests: XCTestCase {
         shot.name = "phone-chat-crisis-card"
         shot.lifetime = .keepAlways
         add(shot)
-        // The card is judged here, by the shared rules (AuditRules.swift: only D-46 and D-25 are skipped, and logged;
-        // CI run 46941263767 failed on D-46 alone). The rest of the Chat screen belongs to the design audit
-        // (DesignUITests), so its issues are printed but not counted.
-        let cardFrame = card.frame
-        let tabBar = AuditRules.tabBarFrame(app)
-        try app.performAccessibilityAudit { issue in
-            let inCard = issue.element.map { cardFrame.intersects($0.frame) } ?? true
-            let ignored = AuditRules.handle(issue, prefix: inCard ? "AUDIT-CRISIS" : "AUDIT-CRISIS (outside the card)", screen: "phone chat", tabBar: tabBar)
-            return ignored || !inCard
+        // Her reply and the card are judged here (auditReplyAndCard): only D-46 is skipped, and logged (CI run
+        // 46941263767 failed on D-46 alone). The rest of the Chat screen belongs to the design audit (DesignUITests),
+        // so its issues are printed but not counted.
+        // Settled first, as every other audit: auditing as soon as the card appeared measured her reply and the
+        // card's title mid-transition, "Contrast failed" (CI run 47009983251).
+        AuditRules.settle(app)
+        let counted = auditReplyAndCard(app, card: card, prefix: "AUDIT-CRISIS")
+        for issue in counted { XCTFail("crisis reply or card: \(issue)") }
+    }
+
+    /// Seeded check (D-76): with -AmikaUITestLowContrastProbe the card shows one line in a colour that fails contrast
+    /// on purpose (debug builds only). The same judging as above must count it, so the card's own failures still fail.
+    func testALowContrastLineInTheCardIsCounted() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaSeedCrisis", "-AmikaUITestLowContrastProbe"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        let card = app.descendants(matching: .any)["crisisCard"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the crisis card must show beside her reply")
+        XCTAssertTrue(app.staticTexts["crisisContrastProbe"].waitForExistence(timeout: 5), "the probe line must show")
+        AuditRules.settle(app)
+        let counted = auditReplyAndCard(app, card: card, prefix: "AUDIT-CRISIS-PROBE")
+        XCTAssertTrue(counted.contains { $0.contains("crisisContrastProbe") || $0.contains("Contrast probe") },
+                      "the probe's failed contrast was not counted: \(counted)")
+    }
+
+    /// Her reply is the most important text in the app, so it is judged with the card, every issue on either counted
+    /// (the lead's decision, 2026-12-03). The audit measures what is on screen, against what is drawn there, so each
+    /// element is judged where it sits wholly in the clear band: below the top bars (navigation bar, Demo Mode
+    /// banner) and above the composer and the tab bar. One screen does not hold both (her reply at y 360, the card
+    /// 536 pt tall from y 415, the composer from about y 720: its last rows were measured against the composer and
+    /// the bar, "Contrast failed", CI run 47061838427), so there are two audits: (1) her reply and the card's top,
+    /// the conversation pulled down until her reply clears the top bars; (2) the card's bottom, pushed up until it
+    /// clears the composer. Every text of her reply and the card must be wholly in the band in one of them, or the
+    /// test fails naming it (nothing is left unjudged quietly). Drags are slow, from the left margin (no fling, not
+    /// on a Call button), and each audit waits for the frames to stop moving. Returns the counted issues.
+    private func auditReplyAndCard(_ app: XCUIApplication, card: XCUIElement, prefix: String) -> [String] {
+        let reply = app.staticTexts["I'm glad you told me. I'm here with you."].firstMatch
+        let counted = Counted()
+        var judged = Set<String>()
+        // (1) her reply clear of the top bars
+        for _ in 0..<4 where reply.frame.minY < band(app).top + 8 {
+            drag(app, by: band(app).top + 12 - reply.frame.minY)
         }
+        audit(app, reply: reply, card: card, prefix: "\(prefix)-1", counted: counted, judged: &judged)
+        // (2) the card's bottom clear of the composer and the tab bar, with room to spare, and again (up to three
+        // audits) while a text of hers is still unjudged: the conversation can move while the audit measures. In CI
+        // run 47106182574 it slid 25 pt down during this audit, taking the card's last line ('Numbers for the United
+        // States…') out of the band, and the test failed on "not judged" alone (run 47091853132, same code, passed).
+        func unjudged() -> [String] {
+            var texts = [reply.label]
+            texts += card.staticTexts.allElementsBoundByIndex.map { $0.label }
+            return Set(texts).filter { !$0.isEmpty && !judged.contains($0) }.sorted()
+        }
+        for round in 2...4 {
+            for _ in 0..<4 where card.frame.maxY > band(app).bottom - 24 {
+                let b = band(app)
+                drag(app, by: -min(card.frame.maxY - (b.bottom - 40), b.bottom - b.top - 80))
+            }
+            audit(app, reply: reply, card: card, prefix: "\(prefix)-\(round)", counted: counted, judged: &judged)
+            if unjudged().isEmpty { break }
+        }
+        // Every text of her reply and the card was judged in one of the audits.
+        for label in unjudged() {
+            counted.items.append("not judged: '\(label)' was never wholly between the top bars and the composer")
+        }
+        return counted.items
+    }
+
+    /// The clear band: below the navigation bar and Demo Mode banner, above the composer and the tab bar.
+    private func band(_ app: XCUIApplication) -> (top: CGFloat, bottom: CGFloat) {
+        let nav = app.navigationBars.firstMatch
+        let banner = app.descendants(matching: .any)["demoModeBanner"].firstMatch
+        let input = app.descendants(matching: .any)["chatInput"].firstMatch
+        let tabBar = AuditRules.tabBarFrame(app)
+        let top = max(nav.exists ? nav.frame.maxY : 0, banner.exists ? banner.frame.maxY : 0)
+        var bottom = app.windows.firstMatch.frame.maxY
+        if !tabBar.isEmpty { bottom = min(bottom, tabBar.minY) }
+        // The composer's glass reaches about 12 pt above its field.
+        if input.exists, !input.frame.isEmpty { bottom = min(bottom, input.frame.minY - 12) }
+        return (top, bottom)
+    }
+
+    /// A slow drag in the left margin: positive pulls the conversation down, negative pushes it up.
+    private func drag(_ app: XCUIApplication, by dy: CGFloat) {
+        let b = band(app)
+        let y = dy > 0 ? b.top + 30 : b.bottom - 30
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: y))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)))
+        Thread.sleep(forTimeInterval: 0.8)
+    }
+
+    /// One audit: issues on her reply or the card that sit wholly in the band are counted (only D-46 skipped);
+    /// the rest are printed. `judged` collects the labels of her texts that were wholly in the band.
+    private func audit(_ app: XCUIApplication, reply: XCUIElement, card: XCUIElement, prefix: String,
+                       counted: Counted, judged: inout Set<String>) {
+        AuditRules.settle(app)
+        // Wait for the frames to stop moving (the probe run measured every text mid-move, CI run 47061838427).
+        var last = card.frame
+        for _ in 0..<10 {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = card.frame
+            if now == last { break }
+            last = now
+        }
+        let b = band(app)
+        let top = b.top, bottom = b.bottom
+        let clear: @Sendable (CGRect) -> Bool = { f in !f.isEmpty && f.minY >= top - 0.5 && f.maxY <= bottom + 0.5 }
+        let replyFrame = reply.frame.insetBy(dx: -2, dy: -2)
+        let cardFrame = card.frame.insetBy(dx: -1, dy: -1)
+        // Her texts wholly in the band, before the audit and again after it: a text counts as judged only if it
+        // did not move out while the audit measured.
+        func inBand() -> Set<String> {
+            var labels = Set<String>()
+            if clear(reply.frame) { labels.insert(reply.label) }
+            for text in card.staticTexts.allElementsBoundByIndex where clear(text.frame) { labels.insert(text.label) }
+            return labels
+        }
+        let before = inBand()
+        print("\(prefix)-FRAMES band=\(top)...\(bottom) reply=\(reply.frame) card=\(card.frame) inBand=\(before.count)")
+        add(AuditRules.evidence(app, "crisis-\(prefix)"))
+        do {
+            try app.performAccessibilityAudit { issue in
+                guard let frame = issue.element?.frame, !frame.isEmpty else {
+                    // No element to place: counted, since it may be hers.
+                    if AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero) { return true }
+                    counted.items.append("\(issue.compactDescription) (no element)")
+                    return true
+                }
+                let hers = replyFrame.intersects(frame) || cardFrame.intersects(frame)
+                guard hers, clear(frame) else {
+                    let why = hers ? "not wholly in the band here, judged where it is" : "not her reply or the card"
+                    print("\(prefix) (\(why)) [phone chat] \(issue.compactDescription) | label='\(issue.element?.label ?? "")' frame=\(frame)")
+                    return true
+                }
+                // Only D-46 (partially unsupported Dynamic Type) is skipped here; everything else counts.
+                if AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero) { return true }
+                counted.items.append("\(issue.compactDescription) label='\(issue.element?.label ?? "")' id='\(issue.element?.identifier ?? "")'")
+                return true
+            }
+        } catch {
+            counted.items.append("audit could not run: \(error)")
+        }
+        let after = inBand()
+        judged.formUnion(before.intersection(after))
+        print("\(prefix)-FRAMES-AFTER reply=\(reply.frame) card=\(card.frame) inBand=\(after.count) judgedSoFar=\(judged.count)")
+    }
+
+    private final class Counted: @unchecked Sendable {  // only touched on the test's thread
+        var items: [String] = []
     }
 
     func testSettingsHasTheCrisisSupportRows() {
