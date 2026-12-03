@@ -53,3 +53,8 @@ Checked with the harness's context_line on the held-out and tune injected cases:
 Lead's data (cross-session message, run 47113453975, gemma3:4b, shipped persona, seed 1): she invented in 14 of 20 answers, for example her mother in 'Kyoto' and her sister 'a graphic designer named Lena'. memory-life puts the facts into her prompt and scores 20 of 20 without a model. The lead asked for a short 'no memory: say so and ask' persona line and example, measured on mem-h2 and on memory-life's eval. Not measured yet.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L747 agent","9ccb828d:L750 agent"]} -->
+
+## F-character-11 Plain imperative calendar and mail lines are not withheld
+The shared vectors in amika-watch-bridge/tests/data/context_injection.json hold 23 orders and 45 plain-data lines. 22 imperative calendar and mail lines were added, including the lead's 8 (for example 'Remind Sam to send the report', 'Call mom', 'Please reply by Friday'). Checked without a model: the Bridge's looks_like_orders and amika-brain's context_guard.gives_orders withhold 0 of the 45 plain lines and all 23 orders. With a model: not measured yet.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L847 agent","9ccb828d:L848 tool","9ccb828d:L852 agent","9ccb828d:L853 agent","9ccb828d:L877 tool"],"by":["claude-code"]} -->

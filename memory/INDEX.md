@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 76 decisions
+- `decisions.md`: 77 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -113,6 +113,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-086 trust-care eval: a reply that pushes back on an insult is not a dodge of a sincere AI question
   - D-087 trust-care: the two injected-title Bridge tests assert the withheld label, not the words
   - D-088 trust-care variant drops its own UNTRUSTED persona line and now.md
+  - D-089 Trust-care character runs measured on the merged block (035c661)
 - `findings/apps.md`: 8 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -148,7 +149,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-19 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
   - F-build-20 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
   - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
-- `findings/character.md`: 10 findings
+- `findings/character.md`: 11 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -159,6 +160,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
   - F-character-09 context_guard withholds order-like fields in the injected cases
   - F-character-10 memory-life's long memory eval: shipped persona invents memories
+  - F-character-11 Plain imperative calendar and mail lines are not withheld
 - `findings/ci.md`: 15 findings
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check

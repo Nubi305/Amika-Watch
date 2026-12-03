@@ -470,3 +470,9 @@ Why: the withholding in context_guard.py makes the UNTRUSTED persona line redund
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L711 agent","9ccb828d:L725 agent","9ccb828d:L706 tool"]} -->
+
+## D-089 Trust-care character runs measured on the merged block (035c661)
+Decision: the crisis, tune and held-out character runs for claude/v15-trust-care are dispatched on 035c661, which has the lead's shorter context block, as shipped against trust on seeds 1 and 2. The two runs queued on 13695e3 (47115485988, 47115490527) are cancelled.
+Why: the lead's message said 'merge it and rerun ctx-h4 there', and the runs on 13695e3 would have measured the old context block.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L880 agent","9ccb828d:L884 tool","9ccb828d:L892 agent"],"by":["claude-code"]} -->
