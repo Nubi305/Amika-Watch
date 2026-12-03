@@ -167,3 +167,27 @@ def test_on_b_lite_her_threads_go_too_or_ollama_would_load_her_model_again(monke
     monkeypatch.setattr(options, "physical_cores", lambda: 6)
     settings = load_settings({"BRIDGE_API_KEY": "k" * 40, "OLLAMA_MODEL": "gemma3:4b", "MAC_TIER": "b-lite"})
     assert OllamaCalls.from_settings(settings).num_thread == 6
+
+
+def test_a_keep_alive_without_a_unit_goes_as_a_number():
+    """Ollama 0.40.19 refuses keep_alive "-1" (a string, HTTP 400); the body carries a plain number of seconds as a
+    JSON number whichever caller named it."""
+    from bridge.ollama_options import wire_keep_alive
+
+    assert [wire_keep_alive(v) for v in ("-1", " 300 ", "0", "30m", -1, 0)] == [-1, 300, 0, "30m", -1, 0]
+    assert ollama_body(None, {"model": "m"}, keep_alive="-1")["keep_alive"] == -1
+    assert ollama_body(None, {"model": "m", "keep_alive": "600"})["keep_alive"] == 600
+    assert ollama_body(None, {"model": "m"}, keep_alive="30m")["keep_alive"] == "30m"
+
+
+def test_every_fake_ollama_in_these_tests_refuses_it_as_ollama_does():
+    """conftest makes every httpx.MockTransport answer a unitless keep_alive string at /api/chat or /api/generate
+    with Ollama's 400, so a test whose code sends one fails as it would on a Mac."""
+    import httpx
+
+    ok = httpx.MockTransport(lambda request: httpx.Response(200, json={"done": True}))
+    with httpx.Client(transport=ok) as client:
+        bad = client.post("http://127.0.0.1:11434/api/chat", json={"model": "m", "keep_alive": "-1"})
+        assert bad.status_code == 400 and "missing unit" in bad.json()["error"]
+        assert client.post("http://127.0.0.1:11434/api/generate", json={"model": "m", "keep_alive": -1}).status_code == 200
+        assert client.post("http://127.0.0.1:11434/api/chat", json={"model": "m", "keep_alive": "30m"}).status_code == 200
