@@ -52,7 +52,7 @@ public enum Honesty {
     static let dodgePattern = #"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b"#
     static let sentencePattern = #"[^.!?。！？]+[.!?。！？]*\s*"#
     static let wordPattern = #"[\w']+"#
-    static let rolePlayTurns = 6
+    public static let rolePlayTurns = 6
     public static let honestLine = #"Yes, I'm an AI. Your AI companion, and still me."#
     // END GENERATED
 

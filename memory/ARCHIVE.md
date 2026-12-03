@@ -42,7 +42,7 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 
 **Removed 2026-12-02:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L148 agent","e544daad:L149 tool","e544daad:L151 tool","e544daad:L191 agent","e544daad:L193 agent"],"by":["claude-code"]} -->
 
 ## F-mac-02 The user's iPhone and Watch are on 26.1
 User, 2026-12-02: iPhone on iOS 26.1, Watch on watchOS 26.1. Xcode 26.3 (the newest the user's Mac runs, D-61) ships the 26.2 SDKs and the apps require 26.0, so the versions allow an install; not measured on the devices. A later OS update on either device (26.4+, 27) may break installing from Xcode 26.3: not measured; the user was advised to keep automatic updates off until the apps are installed.
@@ -67,25 +67,7 @@ The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)). I
 
 **Superseded 2026-12-02:** F-mac-03 said reports show install and launch work from Xcode 26 on iOS 27. The device-day session read the sources on 2; replaced by F-mac-04
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
-
-## F-ci-05 Swift 6.2 on Linux rejects a mutating call inside #expect
-The amika-brain honesty-swift job (Swift 6.2 on Ubuntu) failed on run 46999558188 (1ed5f57): "macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable", from WarmingStatusTests calling recordHealth (a mutating method) inside #expect. Fixed by calling it outside #expect and asserting the result (ecf0b95); run 46999983638 passed. Same family as F-ci-02: fix it, then keep the Linux check.
-
-**Retired 2026-12-03:** merged into F-ci-02
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2352 tool","984b05f9:L2356 agent","984b05f9:L2359 agent","984b05f9:L2363 agent","984b05f9:L2368 tool"],"by":["claude-code"]} -->
-
-**Retired 2026-12-03:** merged into F-ci-02
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2352 tool","984b05f9:L2356 agent","984b05f9:L2359 agent","984b05f9:L2363 agent","984b05f9:L2368 tool"],"by":["agent","person"]} -->
-
-## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
-Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) Shared/AmikaFace.swift: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) AmikaWatch/Services/WatchResilience.swift: self?. after guard let self (lint_unwrapped_self.py); (3) AmikaPhoneUITests/OnboardingUITests.swift: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py). The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
-
-**Retired 2026-12-03:** merged into F-ci-08
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L610 tool","984b05f9:L614 agent","984b05f9:L626 tool","984b05f9:L913 tool"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## F-guards-01 Journal grounding still keeps recombined count facts
 At story-b a632117, grounded() dropped all 15 r2 sentences but kept about 49 of 152 invented sentences built by recombining the Bridge's own count facts (negation/number moved inside the digest fact, clauses from two facts chained, a quote attributed to Amika or continued); 16 of 30 true sentences were dropped. Source: docs/reviews/v15-story-r3.md.
@@ -104,3 +86,24 @@ At story-b a632117, grounded() dropped all 15 r2 sentences but kept about 49 of 
 **Retired 2026-12-03:** merged into F-tests-01
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2455 tool","984b05f9:L2459 tool","984b05f9:L2467 agent","984b05f9:L2488 tool","984b05f9:L2491 agent","984b05f9:L2742 tool","984b05f9:L2779 agent","984b05f9:L2780 tool","984b05f9:L2802 tool"],"by":["claude-code"]} -->
+
+## F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+2026-12-02: the lead built the private art pack (D-009: lives only in the lead's private folder, never in git) from the locked look and its existing state frames with art/alive.py export: phone and watch-40..49, eyes open/half/closed/happy_closed/surprised/look_up, mouth closed/a/i/u/e/o/smile. Checked: the Bridge with ART_PACK_DIR served it (26 files downloaded, every SHA-256 matched, 401 without the key); AmikaCore ArtPackIndex.decode and AliveManifest.validate accepted all 8 targets (local probe, not committed). Full-colour Watch targets are 170-260 KB (over the 200 KB figure on five sizes; nothing enforces it); 256-colour versions were 46-62 KB but banded. Not checked: the apps drawing it on a simulator or device. CI screenshots show the drawn face because CI builds hold no private art. The pack was handed to the user as a file.
+
+**Removed 2026-12-03:** deleted from findings/art.md by hand
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-demo-01 The thread screen's reply path skipped the Demo Mode check
+Finding: PhoneWiring.sendReply (used by the thread screen) did not check for Demo threads, while PhoneModel.sendReply did. A reply typed on a Demo thread went to the Bridge client and showed a Bridge error. Found by the new DigestReplyUITests flow; fixed by the AmikaCore ReplyOutcome.demo rule (commit 8305fff). The macOS run that confirms the fix is pending (run 46996286665).
+
+**Removed 2026-12-03:** deleted from findings/demo.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["b6347fd5:L1113 agent","b6347fd5:L1116 agent","b6347fd5:L1195 agent"],"by":["claude-code"]} -->
+
+## F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
+heart-b 86a9451 merged into the lead. Event-sequence probe (exhaustive depth 5/7 plus 60-150k random runs, 4 time zones): 0 sends with Health Context off, 0 double check-ins with a steady clock. A Watch clock set back 30-60 s inside the wait can still show two (Moments.swift:238 compares wall times; MomentsWatch.swift:172 can move the ledger backwards). Source: docs/reviews/v15-heart-r6.md.
+
+**Removed 2026-12-03:** deleted from findings/proactive.md by hand
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->

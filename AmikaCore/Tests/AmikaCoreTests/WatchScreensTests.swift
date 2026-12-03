@@ -354,6 +354,29 @@ struct WatchScreensTests {
 
     // MARK: layout and swipes
 
+    /// The lead's finding (art-proof run 46999081091): her whole face must be on Home's first screen, 40 mm to Ultra.
+    /// Visible heights are the screen heights (40 mm 197 pt, 41 mm 215, 44 mm 224, 45 mm 242, Ultra 251) less about
+    /// 32 pt of system top bar, an estimate: the UI test (AmikaWatchUITests/DesignUITests) checks the real frames.
+    @Test func herWholeFaceFitsOnHomesFirstScreen() {
+        let above = 34.0 + AmikaSpacing.s  // one line of time and date, then the stack's spacing
+        let below = 20.0  // the hold hint under her
+        for screen in [197.0, 215, 224, 242, 251] {
+            let visible = screen - 32
+            let face = WatchHomeLayout.fittedAvatarSize(visibleHeight: visible, aboveStage: above, belowFace: below)
+            #expect(face >= WatchHomeLayout.smallestAvatar && face <= WatchHomeLayout.avatarSize, "\(screen)")
+            #expect(above + WatchHomeLayout.stageHeight(avatar: face) + below <= visible, "\(screen): \(face)")
+        }
+        // The Ultra keeps spec 4.1's 120 pt; the 40 mm shrinks her rather than cut her chin off.
+        #expect(WatchHomeLayout.fittedAvatarSize(visibleHeight: 251 - 32, aboveStage: above, belowFace: below) == 120)
+        #expect(WatchHomeLayout.fittedAvatarSize(visibleHeight: 197 - 32, aboveStage: above, belowFace: below) < 120)
+        // Never smaller than the floor, and 120 before the first measurement.
+        #expect(WatchHomeLayout.fittedAvatarSize(visibleHeight: 100, aboveStage: 80, belowFace: 40) == WatchHomeLayout.smallestAvatar)
+        #expect(WatchHomeLayout.fittedAvatarSize(visibleHeight: 0, aboveStage: above, belowFace: below) == 120)
+        #expect(WatchHomeLayout.stageHeight(avatar: 120) == WatchHomeLayout.stageHeight)
+        // Room for the motion piece's head turn (about 2 degrees): the shift fits in the stage's side room.
+        #expect(WatchHomeLayout.headTurnShift(avatar: 120) < WatchHomeLayout.stagePadding / 2)
+    }
+
     @Test func homeButtonsAreAtLeast44PointsOnEveryWatch() {
         // Screen widths in points: 40, 41, 42, 44, 45, 46 mm and Ultra.
         for width in [162.0, 176, 187, 184, 198, 208, 205] {
