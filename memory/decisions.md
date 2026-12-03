@@ -433,3 +433,9 @@ memory.py keeps message-level chunks of what he said (He said: "..."), people (n
 Why: memory-long baseline (run 47113453975) had only 8-9/20 answers in her prompt with learn off; the model-free proxy reache
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-083 Her persona with no name reads 'He calls you Amika.'; a name he states fills it
+Decision: with the name unset, her persona reads 'He calls you Amika.' ('he' at a sentence start, 'him' elsewhere). A name he states in a Talk (for example 'My name is Sam') fills user_name, comes back after a restart, and is cleared by Delete All.
+Why: the lead's gap audit asked: "Fix the template so an unset name reads naturally." The persona's first line read 'him calls you Amika' with the name unset.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L718 tool","c016366e:L810 agent","c016366e:L796 agent","c016366e:L758 agent","c016366e:L768 agent"],"by":["claude-code"]} -->
