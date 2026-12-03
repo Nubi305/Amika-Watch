@@ -83,6 +83,7 @@ class FakeOllama:
         self.facts: Callable[[dict], list] = lambda body: []
         self.delay_s = 0.0
         self.warm_s = 0.0  # how long reading her persona takes (on an Intel Mac's CPU, a minute or more)
+        self.ps_s = 0.0  # how long GET /api/ps takes (a busy CPU: longer than the brain's 5 s check)
         self.status = 200
         self.error = ""
         self.cut_short = False
@@ -103,6 +104,8 @@ class FakeOllama:
                                              for name in self.models]})
 
     async def ps(self, _request: web.Request) -> web.Response:
+        if self.ps_s:
+            await asyncio.sleep(self.ps_s)
         return web.json_response({"models": [{"name": body.get("model"), "model": body.get("model")} for body in self.loads[-1:] if not self.forgot]})
 
     async def show(self, request: web.Request) -> web.Response:
@@ -119,6 +122,7 @@ class FakeOllama:
             return web.json_response({"error": f'time: missing unit in duration "{keep}"'}, status=400)
         if not body.get("messages"):
             self.loads.append(body)
+            self.forgot = False  # loaded again: in memory (GET /api/ps) from now on, as in Ollama
             return web.json_response({"model": body.get("model"), "done": True, "done_reason": "load"})
         if (body.get("options") or {}).get("num_predict") == 1 and self.status == 200 and body.get("model") in self.models:
             self.warms.append(body)

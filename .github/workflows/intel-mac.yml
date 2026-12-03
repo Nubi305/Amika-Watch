@@ -139,8 +139,8 @@ jobs:
             (OLLAMA_NUM_PARALLEL=$np OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1 \
               ollama serve > "$RUNNER_TEMP/ollama-np$np.log" 2>&1 &)
             for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
-            # with one slot (B-lite's), also a Talk sent 2 s into mail sorting, without and with Talk first
-            during=""; [ "$np" = 1 ] && during="--talk-during-sorting"
+            # with one slot (B-lite's), also a Talk sent 2 s into mail sorting (without and with Talk first) and a Talk right after learn
+            during=""; [ "$np" = 1 ] && during="--talk-during-sorting --after-learn"
             python tools/slot_check.py --model "$model" --label "OLLAMA_NUM_PARALLEL=$np" $during \
               --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/slots-np$np.json" || echo "not measured: slot check failed (NUM_PARALLEL=$np)"
             echo "--- resident memory with OLLAMA_NUM_PARALLEL=$np ---"

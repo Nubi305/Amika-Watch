@@ -48,15 +48,22 @@ amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` report
 Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: command not found`. Worked: `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck; then `shellcheck setup-mac.sh` ran clean.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e4cc6b9c:L128 tool","e4cc6b9c:L133 agent","e4cc6b9c:L134 tool","e4cc6b9c:L136 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3520 tool","984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-08 The Ollama-post guard test missed a post() nested inside another function
 tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper checked each function on its own, so a nested post() that sent a body built in its enclosing function was not seen. After the Talk-first gate was added the guard failed with `AssertionError: posts to Ollama without ollama_body: ['journal.py:364']`. Fixed by walking _outermost_functions(tree), so the nested post is checked with its enclosing body. Checked: a journal post sending a raw body fails the test again.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3520 tool","984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3520 tool","984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool"],"by":["claude-code"]} -->
 
 ## F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
 pip install -r ../requirements.txt (unverified) from testkit/evals (with the Bridge venv) failed: `ERROR: No matching distribution found for kokoro==0.9.4`. The evals tests still ran in that venv: 180 passed, and 185 passed once the workflow test was added.
 
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3961 agent","984b05f9:L3979 tool","984b05f9:L3973 agent","984b05f9:L3981 agent","984b05f9:L3994 tool"],"by":["claude-code"]} -->
+
+## F-build-10 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
+The test (amika-brain/tests/test_ollama.py) failed on other branches: three times on 2026-12-03, and twice in about 7 full check_all runs on claude/v15-character-c, both at test_ollama.py:217 (after host.stop(url), mind.ready did not turn false within _until's 5 s). Alone it passed 8 of 8; the full amika-brain suite passed 4 of 4 by itself. Here: 30 full-suite runs each on origin/claude/epic-brown-wgr4lg and on claude/v15-mac-brain (f17eb130) under CPU load; counts pending. Not reproduced yet. Suspected cause, not reproduced: the test sets fake_ollama.forgot to True then to False, and keep_warm's 0.05 s watch can see the gap and warm a third time. Uncommitted fix on claude/v15-mac-brain: tests/conftest.py FakeOllama sets forgot to False when a load arrives, and the test sets mind.ollama.check_s to 0.5. test_ollama.py: 44 passed after the fix; full amika-brain suite 357 passed, 1 skipped (run before the fix). Open: a stress script scratchpad/hang.py run with argument 200 logged 84 rounds where a GET /api/ps check on the fake ended in TimeoutError at 5.0 s; its meaning is not settled.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code"]} -->
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"]} -->
 
 ## F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
