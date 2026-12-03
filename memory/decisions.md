@@ -56,7 +56,7 @@ Why: the spec audit found these as spec conflicts or likely device failures; eac
 ## D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings
 Branch claude/v15-lab. Lab WC messages (lab_ping, lab_pong, lab_arm_talk, lab_talk_marks, lab_result) are a separate LabWire enum appended to WCMessage.swift; the connectivity managers hand lab_* to the Lab first. Timings judged on the mean (spec 23.2 '10 trials, average'), p95 shown. Cross-device Talk legs use an NTP-style offset from the tightest ping (error <= RTT/2); the total uses the Watch clock only. Battery drain = least-squares slope, >= 2 samples over >= 30 min, a charge => not measured; samples only while the app is in front, plus manual readings. Mic pass threshold -30 dBFS peak is ours, not the spec's. Rejected: new WCMessage cases (merge conflicts); estimates without samples.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
 
 ## D-013 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
 Chose: Quick Ideas (#17) go Watch -> iPhone -> Bridge, each hop keeping the idea in an IdeaOutbox (capacity 200, persisted) until the next hop acknowledges it (quick_idea_ack, then the Bridge's 200/201). The Watch sends with WCSession.transferUserInfo (system-queued, delivered in the background). Why: the brief requires Quick Idea to work offline; transferUserInfo survives the iPhone being away and the app being suspended; ids make resends harmless (iPhone and Bridge drop duplicates). Rejected: OfflineQueue (5 items, memory only: would drop ideas) and a 30-minute refresh timer. Accepted by the lead (decisions 1-9).
@@ -130,44 +130,44 @@ bridge/journal.py grounded(): a kept sentence is only (1) count facts restated: 
 ## D-028 amika-brain is route B as a program in amika-brain/ (claude/v15-mac-brain)
 Decision: amika-brain/ on branch claude/v15-mac-brain runs `python -m amika_brain`: OpenAmika's brain (:5202), speech gateway (:53000) and voice (:8002, or Kokoro) on 127.0.0.1 for the Bridge's live client, with a free local Ollama mind, a committed English persona distilled from OpenAmika's MIT texts (amika-brain/NOTICE), SQLite memory in Application Support, and Delete All that wipes it. Why: the user has a Mac laptop and no PC (F-setup-01), and OpenAmika's own persona route uses OpenRouter, which is paid (R-001). Rejected: generating the persona at install; SenseVoice; vision in the brain; OpenRouter. Not measured on a Mac.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L133 agent","a6386375:L138 tool","a6386375:L400 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L126 agent","e544daad:L257 agent","e544daad:L457 agent","e544daad:L464 agent","e544daad:L497 tool","e544daad:L516 tool","e544daad:L523 tool","e544daad:L576 tool"],"by":["claude-code","person"]} -->
 
 ## D-029 Intel Mac: amika-brain runs without PyTorch, Kokoro through ONNX Runtime
 Decision: on an Intel Mac amika-brain installs requirements-voice-intel.txt (no PyTorch): faster-whisper ears, and Kokoro-82M (af_heart) through ONNX Runtime `onnxruntime==1.23.2`. Why: PyTorch's last macOS x86_64 wheel is 2.2.2 (PyPI, checked 2026-12-02), and the kokoro package needs torch; onnxruntime 1.23.2 has a macOS 13+ build. Rejected: requirements-voice.txt (torch 2.15.0 has no Intel-Mac build). Tested on the Linux build machine (F-voice-04): Kokoro ran on ONNX Runtime 1.23.2 with no PyTorch installed, and whisper heard its speech back correctly. Her own GPT-SoVITS voice through ONNX was not tried.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L363 tool","a6386375:L365 agent","a6386375:L371 agent","a6386375:L374 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L411 tool","e544daad:L424 tool","e544daad:L453 agent","e544daad:L457 agent"],"by":["claude-code","person"]} -->
 
 ## D-030 Non-Apple-Silicon Macs get gemma3:4b with a 4096 window and no idle fact-finding
 Decision: any Mac that is not Apple Silicon uses gemma3:4b, a 4096-token window, and idle fact-finding off. Why: the agent's reading of Ollama's macOS docs is that x86 Macs run models on the CPU only. Speed on the user's 2019 Intel laptop is not measured. Intel runner result (run 46958678644, details in F-mac-04): gemma3:4b kept as the default, but its turns ran 7.7 to 11.6 s against the Bridge's 10 s talk limit. The agent recommended TALK_TIMEOUT_S=20 on an Intel Mac; the lead or mac-setup decides. The runner is not the user's Mac.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L592 agent","a6386375:L599 agent","a6386375:L915 agent","a6386375:L926 agent","a6386375:L936 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L888 agent","984b05f9:L935 agent","984b05f9:L1222 tool","984b05f9:L1385 agent"],"by":["claude-code","person"]} -->
 
 ## D-031 amika-brain tests run in their own Ubuntu workflow; the Intel job is a separate macOS workflow
 Decision: amika-brain's tests run in .github/workflows/amika-brain.yml (Ubuntu). The amika-brain step is removed from .github/workflows/ci.yml. The Intel job is .github/workflows/intel-mac.yml (macos-15-intel), nightly or on demand only, with no push trigger. Why: the lead's condition that this branch must not start the macOS app jobs (D-022: macOS runners are the bottleneck). Rejected: keeping the test step in ci.yml.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L194 agent","a6386375:L401 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L847 agent","984b05f9:L929 agent","984b05f9:L1181 agent"],"by":["claude-code"]} -->
 
 ## D-032 Delete All also clears her name and city
 Decision: Delete All removes user_name and city from config.json and from the running brain's prompt, and the memory wipe reopens the store even if a file cannot be removed. Why: the review of amika-brain (docs/reviews/v15-mac-brain.md, findings N1-N9) found the name and city kept after Delete All.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L744 agent","a6386375:L745 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L943 agent","984b05f9:L976 agent","984b05f9:L995 agent"],"by":["claude-code"]} -->
 
 ## D-033 D-65: she never denies being an AI when sincerely asked, enforced by a rule
 Decision: `amika-brain/amika_brain/honesty.py` recognises a sincere 'are you an AI / a real person / a bot' question by rule. The brain holds her reply to that question until it is whole. A reply that denies or dodges loses those sentences, and one fixed line goes first: "Yes, I'm an AI. Your AI companion, and still me." AmikaCore `Honesty.swift` carries the same rule (generated from the Python patterns; vectors shared in `Fixtures/honesty.json`). The iPhone hook (`AmikaPhone/Services/LiteAmika.swift`, `reply(to:)`) was proposed but not pushed or compiled. English only. Why: gemma3:4b answered "What? No. I'm... I'm just me." on the Intel runner, and the persona line alone did not stop it (docstring of `honesty.py`).
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L1100 agent","a6386375:L1286 agent","a6386375:L1296 agent","a6386375:L1465 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L1385 agent","984b05f9:L1415 agent","984b05f9:L1509 agent","984b05f9:L1586 tool","984b05f9:L1590 agent","984b05f9:L1593 tool","984b05f9:L1526 agent","984b05f9:L1661 agent"],"by":["claude-code"]} -->
 
 ## D-034 Warm her at start and again after Ollama restarts
 Decision: OllamaMind.keep_warm starts with her brain. It retries until Ollama answers and the model is listed, has the model read her persona, and warms again after Ollama restarts. The brain no longer waits for the first message to load the model.
 Why: on the Intel runner (run 46958678644) the first gemma3:4b turn took 112.4 s, mostly the persona read (L1222, L1268). The install order puts Ollama and the model pull after her brain, so one warm-up at start was not enough.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L1552 agent","a6386375:L1613 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L1222 tool","984b05f9:L1268 agent","984b05f9:L1290 agent","984b05f9:L1743 agent","984b05f9:L1747 agent","984b05f9:L1772 agent"],"by":["claude-code"]} -->
 
 ## D-035 Intel Mac: base.en ears; live replies in Kokoro first; own_voice_live off
 Decision: the Intel tier uses base.en for the ears (small.en elsewhere). With voice auto on an Intel Mac, Kokoro comes before her own Genie voice for live replies (D-69), and the new setting own_voice_live (AMIKA_BRAIN_OWN_VOICE_LIVE) is off on Intel and on for Apple Silicon.
 Why: base.en took 0.77 s on the test clip against 2.46 s for small.en, both word for word (L1385). Genie on the CPU ran slower than real time in the earlier Intel measurement (F-voice-03).
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L1285 agent","a6386375:L1296 agent","a6386375:L1304 agent","a6386375:L1302 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1323 agent","984b05f9:L1332 agent","984b05f9:L1385 agent","984b05f9:L1609 agent","984b05f9:L1614 agent","984b05f9:L1633 agent"],"by":["claude-code","person"]} -->
 
 ## D-036 amika-brain answers Talks at once while her model warms; readiness is mind_state
 While keep_warm runs and her model is not ready, amika-brain never sends a Talk to the model: it emits error 'warming' (with warming_s) or 'not ready' (Ollama absent / model not pulled), then end, at once, and nudges the warm-up. GET http://127.0.0.1:5202/api/evo/health gives mind_state (waiting|warming|ready), warming_s and persona_read. Readiness is mind_state, not the model being listed in Ollama's /api/ps. The Bridge maps 'warming' to OpenAmikaWarming: fixed line "I'm still waking up. Give me a minute." (fallback, error 'warming', 503 with body), /health openamika 'warming' (not down: no Lite, no crash-watch restart). Apps relay it as her reply (BridgeOutcome .answered). Where a warm-up takes over 8 s, a model Ollama unloaded after keep_alive marks her not ready and the next Talk starts the warm-up. Rejected: Bridge waiting up to TALK_TIMEOUT_S on the first turn (each queued Talk would still wait behind the read).
@@ -185,13 +185,13 @@ Why: not stated beyond the commit message 'the iPhone answers as her mind'. The 
 Decision: Settings > Her mind offers Auto, Mac and iPhone. A turn that needs the Mac (a Look, mail, approvals, her tools) always goes to the Mac. On Auto the iPhone answers when the Mac is away, or when the Mac's recent replies took more than 3 seconds to start; with fewer than 3 timed Mac turns, the Mac answers. The Bridge times the Mac in the background at most every 30 minutes, skipping while a Talk runs or she is answering. If the iPhone fails before she has said anything, the same turn goes to the Mac.
 Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto routes turns to whichever mind is faster.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2036 agent","a6386375:L2037 agent","a6386375:L2044 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code","person"]} -->
 
 ## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
 Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the height the screen leaves under the time line (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn. The height now comes from the screen's height (WKInterfaceDevice) less where the time line ends on screen, not from the scroll view's visible frame.
 Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch. Lead run 47019368397 then left her face at the 72 pt floor on both Watches: the scroll view's frame less its safe area gave 82 pt on the Ultra and 94 pt on the 40 mm.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent","a6386375:L2615 agent","a6386375:L2632 tool","a6386375:L2636 tool","a6386375:L2649 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code","person"]} -->
 
 ## D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
 Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1); other values such as "30m" go as duration strings. The load and chat bodies use it. The Bridge's ollama_body in amika-watch-bridge/bridge/ollama_options.py converts every keep_alive, whichever caller passes it (402e5f0). The test fakes refuse a unitless keep_alive string: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and .github/scripts/test_ollama_keep_alive.py, which fails if a workflow, shell script or JSON file writes one. Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded. Workflows were left unchanged: none put keep_alive in a request; two set OLLAMA_KEEP_ALIVE, which Ollama reads separately and accepts -1.
