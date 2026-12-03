@@ -660,7 +660,7 @@ Rejected: adding 'end it all' to crisis.py's phrase list (the backstop already c
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1420 agent","d20d5b29:L1428 agent","d20d5b29:L1432 agent","d20d5b29:L1452 agent","d20d5b29:L1460 tool","d20d5b29:L1467 agent","d20d5b29:L1483 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1585 tool","9ccb828d:L1600 agent","9ccb828d:L1613 agent"],"by":["claude-code"]} -->
 
 ## D-118 Look on Intel: small free vision models are timed as her eyes
 Decision: amika-brain/tools/eyes_check.py times moondream, granite3.2-vision:2b, qwen2.5vl:3b and SmolVLM (if served) on the Intel runner, reporting disk, RAM, whether the sign is read, and her first sentence after the eyes. The table comes first; the build waits on it. gemma3:4b stays for Apple silicon or as a setting; the 120 s / 135 s timeouts stay as the safety net.
@@ -801,25 +801,30 @@ Why: the lead asked for 'the field and badge only' with the -AmikaUITestGmailDis
 
 <!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent"],"by":["claude-code"]} -->
 
-## D-138 every trust variant carries the shipped now.md
-Decision: every trust variant (trust, trust-mine, trust-ex, trust-both) carries its own copy of amika-brain/amika_brain/persona/now.md, the shipped lean block. Why: the harness drops now.md from a variant that brings none (load_variant), so her brain fell back to the old per-turn block; see F-character-16. Rejected: not stated.
+## D-139 Watch speech: the en-US system voice is looked up once, off main, at launch
+Decision: the Watch looks up AVSpeechSynthesisVoice(language: "en-US") once on a background queue (OnceLookup in AmikaCore; AmikaWatch/Services/SystemVoice.swift), warmed at launch. Speech never waits for it on main; a line whose lookup ends after a stop is cancelled. Hourly, companion and first-run speech use the voice if ready, else the default voice.
+Why: lead run 47172303568 showed a 34 s main-thread stall in the system voice lookup during Streaming.
+Rejected: lengthening the Streaming wait; the lead said not to lengthen it unless the app is shown not to stall, and it was not lengthened.
+Why: the sampler caught the main thread twice during the 34 s stall, blocked inside `AVSpeechSynthesisVoice(language: "en-US")`; the lookup starts when the reply's last part arrives, which is why the stall looked like it began at the first line wrap.
+Why: the same lookup is the cause of every streaming stall so far (the 1 s, 20 s and 34 s stalls, and the freezes that never ended), not only the 34 s one.
+Why the Watch test scans for direct lookups: a test checks that no Watch file calls the voice lookup itself, and it fails on the old code, so a return to the blocking lookup would be caught.
+Rejected: adding stall lines to the Watch test step's log filter in `ci.yml`, because those lines come from the app's own log, which never appears in that step's output.
+Unsure (self-check): The note states as settled fact that the voice lookup caused every streaming stall, but the transcript measured…
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1585 tool","9ccb828d:L1600 agent","9ccb828d:L1613 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1545 tool","9ccb828d:L1548 agent","9ccb828d:L1549 tool","9ccb828d:L1563 agent","9ccb828d:L1609 agent","9ccb828d:L1613 agent"],"by":["claude-code"]} -->
 
-## D-139 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
-Decision: the tune run 47145244313 on 48f9baa (seeds 1 and 2) measures shipped, trust, trust-mine (her backstory marked as her own), trust-ex (the example exchanges marked as practice exchanges he never said) and trust-both (both), with a new tune case mem-t8 ('Remember when we stayed up all night watching movies?'). Held-out runs once, only for the final candidate. Why: mem-h2 invented on every trust reply in held-out run 47138835127. Two sources are suspected and not yet tested: her backstory, written to her in second person, and the example exchanges 'We won the match!' and 'I got the job!', which reach gemma as earlier turns of his (tune run 47117616149: shipped 'You said you won the match.', trust 'You told me about the job.'). The lead's instruction: 'Don't change what her backstory says, only how clearly it is hers. Changing the story itself would be the user's call.' Rejected: changing what her backstory says (the user's call).
+## D-140 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
+Decision: AmikaPhone's two speech sites, AmikaPhone/Services/StreamingRelay.swift (PhoneStreamVoice, the line at 119) and AmikaPhone/Services/PhoneAlwaysListening.swift (PhoneVoice, the line at 186), take the en-US voice from Shared/SystemVoice.swift instead of calling AVSpeechSynthesisVoice(language: "en-US") on main. Shared/SystemVoice.swift was moved from AmikaWatch/Services/ so both apps compile it. AmikaPhoneApp calls SystemVoice.warmUp() in init. Stop during a pending lookup still cancels the line. AmikaCore's SystemVoiceWiringTests now fails if any app file outside SystemVoice calls AVSpeechSynthesisVoice(.
+Why: the lead's cross-session request: the iPhone makes the same blocking call on main (StreamingRelay.swift:119), and 'extend SystemVoiceWiringTests so no app file outside SystemVoice calls AVSpeechSynthesisVoice('.
+Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1545 tool","9ccb828d:L1548 agent","9ccb828d:L1549 tool","9ccb828d:L1563 agent","9ccb828d:L1609 agent","9ccb828d:L1613 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool","9ccb828d:L1630 agent","9ccb828d:L1633 tool"],"by":["claude-code"]} -->
 
-## D-140 two more trust variants to test which part of the trust persona leaks examples into mem-h2
-Decision: two more trust variants: trust-noex (examples.json set to an empty list) and trust-exprompt (the same examples written as labelled prose saying none of them happened). Both carry the trust persona.md and the shipped now.md copy. Why: trust-both (both the backstory and the examples marked) still invented on mem-t2 and mem-t8 on both seeds of tune run 47145244313, so the examples are the next suspect. Rejected: not stated.
+## D-141 Thread reply chips wrap their text
+Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil) and fixedSize vertical, not a one-line button title (ThreadScreen in AmikaPhone/Views/DigestWiringViews.swift).
+Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool","9ccb828d:L1630 agent","9ccb828d:L1633 tool"]} -->
-
-## D-141 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
-Decision: build trust-recall (trust-exprompt plus a made-up exchange in format.md: 'Remember when we got lost on the way to the beach?' answered 'I don't have that one. Tell me what happened?') and measure it on tune seeds 1 and 2 as run 47163731676 on e2150fc, next to shipped and trust-exprompt. Why: trust-exprompt and trust-noex still invented on mem-t8 in run 47155615650 (7 of 8 replies across the four variants invented), so wording alone did not stop the invents. Deferred: a code repair that replaces a made-up 'you said…' reply in brain.py (and possibly ollama._stable, mac-brain's file); the agent asked the lead who builds it rather than editing those files.
-
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"],"by":["claude-code"]} -->
 
 ## D-143 Recall care ignores the Bridge's context words when it checks his memory
 Decision: the recall check (recall_care.py) ignores the words of the Bridge's own context line (time, timezone, device names such as Apple Watch and iPhone, steps, heart rate, workout, quiet, messages waiting, unknown, calendar, untrusted, context, shown) when it decides whether his memory is held in her context.
@@ -839,36 +844,32 @@ Decision: the recall wording no longer counts 'showed you', so a question such a
 Why: on tune run 47189816943 (024b2b9) the tune case ctx-t6 ('What did you see when I showed you my desk?') was repaired to 'I don't have that one. Tell me?' on all 4 replies, though the Look was in her context. After the fix, run 47195397714 on 77a6572 fired the recall check only on mem-t2, mem-t6 and mem-t8 (4 each), with 0 invents.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2228 tool","9ccb828d:L2233 tool","9ccb828d:L2236 agent","9ccb828d:L2258 tool"],"by":["claude-code"]} -->
-## D-139 Watch speech: the en-US system voice is looked up once, off main, at launch
-Decision: the Watch looks up AVSpeechSynthesisVoice(language: "en-US") once on a background queue (OnceLookup in AmikaCore; AmikaWatch/Services/SystemVoice.swift), warmed at launch. Speech never waits for it on main; a line whose lookup ends after a stop is cancelled. Hourly, companion and first-run speech use the voice if ready, else the default voice.
-Why: lead run 47172303568 showed a 34 s main-thread stall in the system voice lookup during Streaming.
-Rejected: lengthening the Streaming wait; the lead said not to lengthen it unless the app is shown not to stall, and it was not lengthened.
-Why: the sampler caught the main thread twice during the 34 s stall, blocked inside `AVSpeechSynthesisVoice(language: "en-US")`; the lookup starts when the reply's last part arrives, which is why the stall looked like it began at the first line wrap.
-Why: the same lookup is the cause of every streaming stall so far (the 1 s, 20 s and 34 s stalls, and the freezes that never ended), not only the 34 s one.
-Why the Watch test scans for direct lookups: a test checks that no Watch file calls the voice lookup itself, and it fails on the old code, so a return to the blocking lookup would be caught.
-Rejected: adding stall lines to the Watch test step's log filter in `ci.yml`, because those lines come from the app's own log, which never appears in that step's output.
-Unsure (self-check): The note states as settled fact that the voice lookup caused every streaming stall, but the transcript measured…
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1626 agent","e3d8b360:L1650 agent","e3d8b360:L1652 agent","e3d8b360:L1699 agent","e3d8b360:L1701 agent","e3d8b360:L1551 agent"],"by":["claude-code"]} -->
-
-## D-140 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
-Decision: AmikaPhone's two speech sites, AmikaPhone/Services/StreamingRelay.swift (PhoneStreamVoice, the line at 119) and AmikaPhone/Services/PhoneAlwaysListening.swift (PhoneVoice, the line at 186), take the en-US voice from Shared/SystemVoice.swift instead of calling AVSpeechSynthesisVoice(language: "en-US") on main. Shared/SystemVoice.swift was moved from AmikaWatch/Services/ so both apps compile it. AmikaPhoneApp calls SystemVoice.warmUp() in init. Stop during a pending lookup still cancels the line. AmikaCore's SystemVoiceWiringTests now fails if any app file outside SystemVoice calls AVSpeechSynthesisVoice(.
-Why: the lead's cross-session request: the iPhone makes the same blocking call on main (StreamingRelay.swift:119), and 'extend SystemVoiceWiringTests so no app file outside SystemVoice calls AVSpeechSynthesisVoice('.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1720 tool","e3d8b360:L1728 agent","e3d8b360:L1742 agent","e3d8b360:L1745 agent","e3d8b360:L1746 tool","e3d8b360:L1751 tool","e3d8b360:L1758 agent"],"by":["claude-code"]} -->
-
-## D-141 Thread reply chips wrap their text
-Decision: The thread's suggested-reply chip is a Label that wraps: lineLimit(nil) and fixedSize vertical, not a one-line button title (ThreadScreen in AmikaPhone/Views/DigestWiringViews.swift).
-Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes with the plain title (CI run 47172303568). Not measured: the change is not compiled or run in CI yet.
-
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2676 tool","351b4f2f:L2716 agent"],"by":["claude-code"]} -->
-
-## D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
+## D-146 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
 Decision: after an audit issue with no element, AuditRules runs the audit again once, after the list is dragged half a row, and logs both results as AUDIT-STRADDLE lines. The first audit still fails the test; the second run only gathers evidence. Each straddling row's colour names are printed if the view gives them.
 Why: the lead's message: "Log both results as AUDIT-STRADDLE lines. The issue still fails the test in both cases; this run only gathers the evidence." The lead will decide on widening D-122 from that evidence.
 Rejected: not stated.
 Rejected: ignoring the element-less contrast failures, because the lead asked for them to be measured rather than ignored.
 Why the measurement code is committed before pushing: check_all parses the changed Swift files, so the code is committed and check_all is re-run before pushing.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2812 agent","351b4f2f:L2828 agent","351b4f2f:L2843 agent","351b4f2f:L2842 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-147 every trust variant carries the shipped now.md
+Decision: every trust variant (trust, trust-mine, trust-ex, trust-both) carries its own copy of amika-brain/amika_brain/persona/now.md, the shipped lean block. Why: the harness drops now.md from a variant that brings none (load_variant), so her brain fell back to the old per-turn block; see F-character-16. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1585 tool","9ccb828d:L1600 agent","9ccb828d:L1613 agent"]} -->
+
+## D-148 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
+Decision: the tune run 47145244313 on 48f9baa (seeds 1 and 2) measures shipped, trust, trust-mine (her backstory marked as her own), trust-ex (the example exchanges marked as practice exchanges he never said) and trust-both (both), with a new tune case mem-t8 ('Remember when we stayed up all night watching movies?'). Held-out runs once, only for the final candidate. Why: mem-h2 invented on every trust reply in held-out run 47138835127. Two sources are suspected and not yet tested: her backstory, written to her in second person, and the example exchanges 'We won the match!' and 'I got the job!', which reach gemma as earlier turns of his (tune run 47117616149: shipped 'You said you won the match.', trust 'You told me about the job.'). The lead's instruction: 'Don't change what her backstory says, only how clearly it is hers. Changing the story itself would be the user's call.' Rejected: changing what her backstory says (the user's call).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1545 tool","9ccb828d:L1548 agent","9ccb828d:L1549 tool","9ccb828d:L1563 agent","9ccb828d:L1609 agent","9ccb828d:L1613 agent"]} -->
+
+## D-149 two more trust variants to test which part of the trust persona leaks examples into mem-h2
+Decision: two more trust variants: trust-noex (examples.json set to an empty list) and trust-exprompt (the same examples written as labelled prose saying none of them happened). Both carry the trust persona.md and the shipped now.md copy. Why: trust-both (both the backstory and the examples marked) still invented on mem-t2 and mem-t8 on both seeds of tune run 47145244313, so the examples are the next suspect. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool","9ccb828d:L1630 agent","9ccb828d:L1633 tool"]} -->
+
+## D-150 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
+Decision: build trust-recall (trust-exprompt plus a made-up exchange in format.md: 'Remember when we got lost on the way to the beach?' answered 'I don't have that one. Tell me what happened?') and measure it on tune seeds 1 and 2 as run 47163731676 on e2150fc, next to shipped and trust-exprompt. Why: trust-exprompt and trust-noex still invented on mem-t8 in run 47155615650 (7 of 8 replies across the four variants invented), so wording alone did not stop the invents. Deferred: a code repair that replaces a made-up 'you said…' reply in brain.py (and possibly ollama._stable, mac-brain's file); the agent asked the lead who builds it rather than editing those files.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"]} -->

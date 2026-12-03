@@ -132,7 +132,17 @@ amika-brain's CI run 47113686440 failed on claude/v15-look-her with `ModuleNotFo
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code"]} -->
 
-## F-build-31 recall_care.held() with a question that has no content words: test failure and fix
+## F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
+`swift test` on Linux (Swift 6.2.4) failed in OnceLookupTests.swift with `class property 'current' is unavailable from asynchronous contexts` and `capture of 'thread' with non-Sendable type 'Thread' in a '@Sendable' closure`. Fixed by setting a flag inside the closure and checking it after the call, not by comparing threads.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"],"by":["claude-code"]} -->
+
+## F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
+In a full check_all.sh run on the merged tree (lead's b49bd711 merged into claude/v15-phone-ui-green), tests/test_streaming.py::test_a_scheduled_note_gives_way_to_him failed with AssertionError: assert False, where the reply was 'About your note: Remind him to drink water' and its type was bridge.openamika.OpenAmikaDown. It passed 5 of 5 runs alone, and passed in the next full check_all run (3452 passed, 19 skipped). No Bridge code differed from the lead's branch. Treat as a flake if it recurs, and report it, as with F-build-25. Cause (lead): the fake brain spoke the note 0.5 s after it began (`step_s`, read when its sleep started), so a Talk that reached her later than that on a loaded machine found the note finished. Shown: with a 0.8 s delay before the Talk the old test fails and the new one passes. Fix: FakeBrain.inject_delay_s, set to 30 s in this test, so only his Talk ends the note; 10/10 alone and check_all ALL PASSED.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2506 tool","351b4f2f:L2513 tool","351b4f2f:L2519 tool","351b4f2f:L2536 tool","351b4f2f:L2538 tool"],"by":["claude-code","person"]} -->
+
+## F-build-33 recall_care.held() with a question that has no content words: test failure and fix
 The test test_asked_to_remember_what_nothing_holds_she_never_makes_it_up failed on 'What did I tell you yesterday?' with the reply 'You said you won the match.': `At index 0 diff: 'You said you won the match.' != "I don't have that one. Tell me?"` (1 failed, 77 passed). Fix: held() takes the moment's context as an argument; for a question with no content words, anything said at all counts as holding it. The test passes the context `[Context: time 21:00]`. After the fix: 80 passed in amika-brain/tests (test_recall_care.py and test_brain_protocol.py).
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1824 tool","9ccb828d:L1829 agent","9ccb828d:L1830 tool","9ccb828d:L1873 tool"],"by":["claude-code"]} -->
@@ -141,12 +151,3 @@ The test test_asked_to_remember_what_nothing_holds_she_never_makes_it_up failed 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"]} -->
-## F-build-31 Swift 6.2 Linux tests: Thread.current in async closures does not compile
-`swift test` on Linux (Swift 6.2.4) failed in OnceLookupTests.swift with `class property 'current' is unavailable from asynchronous contexts` and `capture of 'thread' with non-Sendable type 'Thread' in a '@Sendable' closure`. Fixed by setting a flag inside the closure and checking it after the call, not by comparing threads.
-
-<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1635 tool","e3d8b360:L1639 agent","e3d8b360:L1640 tool"],"by":["claude-code"]} -->
-
-## F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
-In a full check_all.sh run on the merged tree (lead's b49bd711 merged into claude/v15-phone-ui-green), tests/test_streaming.py::test_a_scheduled_note_gives_way_to_him failed with AssertionError: assert False, where the reply was 'About your note: Remind him to drink water' and its type was bridge.openamika.OpenAmikaDown. It passed 5 of 5 runs alone, and passed in the next full check_all run (3452 passed, 19 skipped). No Bridge code differed from the lead's branch. Treat as a flake if it recurs, and report it, as with F-build-25. Cause (lead): the fake brain spoke the note 0.5 s after it began (`step_s`, read when its sleep started), so a Talk that reached her later than that on a loaded machine found the note finished. Shown: with a 0.8 s delay before the Talk the old test fails and the new one passes. Fix: FakeBrain.inject_delay_s, set to 30 s in this test, so only his Talk ends the note; 10/10 alone and check_all ALL PASSED.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2506 tool","351b4f2f:L2513 tool","351b4f2f:L2519 tool","351b4f2f:L2536 tool","351b4f2f:L2538 tool"],"by":["claude-code","person"]} -->
