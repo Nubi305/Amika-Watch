@@ -59,7 +59,11 @@ class Persona:
         self.now_template = now.read_text(encoding="utf-8").strip() if now.is_file() else ""
 
     def _fill(self, text: str, user_name: Optional[str] = None) -> str:
+        """`{user_name}` and `{city}` filled in. With no name set, he is "He" where a sentence starts with him ("He calls
+        you Amika.") and "him" anywhere else; a name he states fills `user_name` (brain.py)."""
         name = _plain_name(user_name or "") or self.user_name
+        if not name:
+            text = re.sub(r"(^|[.!?]\s+|\n\s*)\{user_name\}", r"\1He", text)
         return text.replace("{user_name}", name or "him").replace("{city}", self.city or "his city")
 
     def period(self, now: datetime) -> str:

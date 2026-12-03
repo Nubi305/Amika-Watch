@@ -194,7 +194,7 @@ command line (wins over both). All optional.
 
 | config.json | environment | default |
 |---|---|---|
-| `user_name` | `AMIKA_BRAIN_USER_NAME` | none (she says "him") |
+| `user_name` | `AMIKA_BRAIN_USER_NAME` | none (she says "he"/"him" until he tells her his name in a Talk) |
 | `city` | `AMIKA_BRAIN_CITY` | none |
 | `model` | `AMIKA_BRAIN_MODEL` | from the Mac's memory |
 | `num_ctx` | `AMIKA_BRAIN_NUM_CTX` | 4096 or 8192 |

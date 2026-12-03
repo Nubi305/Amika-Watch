@@ -253,3 +253,43 @@ def test_the_month_of_the_eval_fits_and_recalls_fast(life):
         assert tokens(life.recall(q["ask"]).block()) <= memory.BUDGET_TOKENS + 10
     assert (time.perf_counter() - started) / len(case["questions"]) < 0.1  # the iPhone's recall gives the Bridge 250 ms
     assert len(stems("the a of")) == 0
+
+
+# ------------------------------------------------------------------------------------------------ his name (lead's gap audit)
+def test_with_no_name_set_her_persona_says_he_not_him_at_a_sentence_start():
+    from amika_brain.persona import Persona
+
+    persona = Persona()
+    first = persona.stable_prompt().splitlines()[0]
+    assert "He calls you Amika." in first and "him calls" not in persona.stable_prompt()
+    assert "{user_name}" not in persona.stable_prompt()
+    assert "You had met him online" in persona.stable_prompt()  # elsewhere he stays "him"
+    assert "Sam calls you Amika." in Persona(user_name="Sam").stable_prompt()
+
+
+def test_a_name_he_states_fills_her_persona_and_survives_a_restart_but_not_delete_all(tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+
+    from amika_brain.brain import AmikaBrain
+    from amika_brain.memory import stated_name
+    from amika_brain.persona import Persona
+
+    assert stated_name("Hi! My name is sam, by the way.") == "Sam"
+    assert stated_name("What's my name?") == "" and stated_name("Call me tired.") == ""
+
+    async def go():
+        store = MemoryStore(tmp_path / "m.sqlite3", repo_root=tmp_path)
+        persona = Persona()
+        brain = AmikaBrain(object(), store, persona, learn=False)
+        brain._archive(SimpleNamespace(protected=True, complete=True, speech_done=True, reply="Hi Sam!", archived=False,
+                                       turn_id="t1", text="My name is Sam.", raw="Hi Sam!", kind="talk"))
+        assert persona.user_name == "Sam" and "Sam calls you Amika." in persona.stable_prompt()
+        again = Persona()
+        AmikaBrain(object(), store, again, learn=False)  # a restart: the name comes back from her memory
+        assert again.user_name == "Sam"
+        await brain._forget()
+        assert persona.user_name == "" and "He calls you Amika." in persona.stable_prompt()
+        store.close()
+
+    asyncio.run(go())

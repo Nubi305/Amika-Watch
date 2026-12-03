@@ -13,7 +13,7 @@ command line. The mac-setup installer writes config.json (or the launchd plist's
 | voice_character    | AMIKA_BRAIN_VOICE_CHARACTER | MekaHime_Amika (openamika) |
 | openamika_dir      | AMIKA_BRAIN_OPENAMIKA_DIR | (none) the user's OpenAmika clone: its config/voice_map.json is used |
 | ear                | AMIKA_BRAIN_EAR           | small.en; base.en on an Intel Mac (or none) |
-| user_name          | AMIKA_BRAIN_USER_NAME     | (none: "him")              |
+| user_name          | AMIKA_BRAIN_USER_NAME     | (none: "he"/"him")         |
 | city               | AMIKA_BRAIN_CITY          | (none: "his city")         |
 | learn              | AMIKA_BRAIN_LEARN         | true on Apple Silicon: the mind adds facts in idle moments; false on an Intel Mac (rules only) |
 | embed              | AMIKA_BRAIN_EMBED         | (none: recall by words only) a small local Ollama embedding model for recall by meaning, like all-minilm |

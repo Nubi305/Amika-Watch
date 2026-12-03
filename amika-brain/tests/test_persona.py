@@ -64,7 +64,7 @@ def test_the_prompt_has_her_character_the_moment_the_context_and_the_format():
 
 def test_without_a_name_she_says_him():
     prompt = Persona().system_prompt(MONDAY_3PM)
-    assert "{" not in prompt.replace("{user_name}", "") and "him calls you Amika" in prompt and "his city" in prompt
+    assert "{" not in prompt.replace("{user_name}", "") and "He calls you Amika" in prompt and "him calls" not in prompt and "his city" in prompt
 
 
 def test_a_name_cannot_carry_instructions_into_her_prompt():

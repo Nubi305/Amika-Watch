@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T13:25:45.948Z"
+through: "2026-12-03T13:37:25.407Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Merged the lead (4ff421f), fixed the memory-long test for the lean now block, check_all rc=0, pushed 0cac5ad to claude/v15-memory-life, dispatched memory-long 47117469340, heldout 47117473644 and Intel 47117477592.
-- **Next action**: Wait for runs 47117469340 (memory-long), 47117473644 (heldout) and 47117477592 (Intel, memory_check and slot_check --after-learn); then report to the lead with run ids.
+- **Last step**: 47117469340 is memory-long, 47117473644 is heldout. Waiting on the monitor.
+- **Next action** (the librarian's reading at 2026-12-03 13:37): [in progress] Waiting on Monitor task b3rm5vzt2 for the three dispatched runs: memory-long 47117469340, heldout 47117473644, and Intel Mac 47117477592 (plus the push runs 47117457517 and 47117457433). Done so far: the lead merge, the memory-long test fix, check_all (rc=0), the push, the dispatches, the baseline comparison, and notes D-082 and F-character-09. Next, when the monitor reports, compare the new memory-long results with the baseline (learn on 12/20 and 10/20 recalled), then report.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -32,8 +32,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-080 Trust-care session (session_01E2Fzvjr78CHVs5dipDNC1E): merge its persona line 'no memory → say so and ask, never invent'; the lead then asks for a memory-long re-run on the combined tree (the memory-life agent does not edit that line).
 
 ## Next
-- [x] T-077 Memory-life pushed: 0cac5ad on claude/v15-memory-life after check_all rc=0 (merged the lead at 4ff421f).
-- [x] T-078 Baseline learn-on read from run 47113453975 (F-character-09): recalled 12/10, in prompt 10/9, invented 11/11, corrections new 1/0.
 - [ ] T-079 [in progress] Read memory-long 47117469340, heldout 47117473644 (compare 47039993570/47074107463, noise 0.04) and Intel 47117477592; report to the lead.
 - [ ] T-072 [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
@@ -57,11 +55,10 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-044 [in progress] Presence: poll Mac run 47027933453 on claude/v15-presence-c at 2167990 (dispatched by hand; background task bop7sstsg waits for it). Read its result, send the lead one report; the merge is the lead's call (R-004).
 - [ ] T-025 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-031 Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS; the macOS swift test job is skipped on the mac-brain branch, so it is not compiled yet.
-- [ ] T-066 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-066 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-070 Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
 - [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
-- [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -93,16 +90,17 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `docs/CHARACTER.md`: memory-long section (what it measures, target 16 of 20, how to run). Pushed in ecbc891.
 - `amika-brain/README.md`: memory described as what he tells her of his life, stemmed words, synonyms, people, dated events, corrections. Committed locally in 07ca070.
 - `/tmp/claude-0/-home-user-Amika-Watch/c016366e-b27a-57a1-8be9-6f70ede2dc41/scratchpad/ca2.log`: check_all log on 07ca070 (ALL PASSED).
+- `testkit/evals/tests/test_memory_long.py`: the memory-long test now expects 'Wednesday 19:40.' instead of 'It is Wednesday', because the lean now block writes the day that way; committed and pushed at 0cac5ad on claude/v15-memory-life.
 
 ## Done (recent)
+- [x] Lead merged (4ff421f). amika-brain tests 443 passed, 1 skipped. The memory-long test failed on the lean block's wording; fixed; `.github/scripts/check_all.sh` exited 0 (2810 passed, 19 skipped, ALL PASSED); pushed to claude/v15-memory-life at 0cac5ad.
+- [x] Dispatched on 0cac5ad: character memory-long (seeds 1,2, shipped), character heldout (seeds 1,2, shipped) and Intel gemma3:4b. Runs 47117469340, 47117473644 and 47117477592 are in progress.
+- [x] T-077 Memory-life pushed: 0cac5ad on claude/v15-memory-life after check_all rc=0 (merged the lead at 4ff421f).
+- [x] T-078 Baseline learn-on read from run 47113453975 (F-character-09): recalled 12/10, in prompt 10/9, invented 11/11, corrections new 1/0.
 - [x] check_all.sh printed ALL PASSED on 07ca070 (task b1vu22cv3, L540); the push is not done yet (also R-003)
 - [x] Baseline learn-off results, run 47113453975 (on ecbc891, before the memory rewrite, gemma3:4b, shipped persona): seed 1 recalled 8, right 5, invented 14 (answer in prompt for 3: q07, q09, q20; not in prompt for 11), in prompt 8 of 20; seed 2 recalled 9, right 4, invented 15 (in prompt 5, not in prompt 10). Both corrections came back with the old fact only.
 - [x] Sent the lead the first baseline number (L480), with the in-prompt split requested by the other session (L492).
 - [x] Commit 9a16246 (local): memory-long counts invented answers with and without the answer in her prompt; testkit/evals tests 194 passed (L498, L503).
-- [x] Notes commit for memory/ made locally with [skip ci] (L514).
-- [x] Pushed claude/v15-memory-life at ecbc891 (memory-long eval) after check_all printed ALL PASSED (L325); dispatched the baseline run 47113453975 (L329).
-- [x] Committed memory-life locally as 07ca070: amika-brain 440 passed, 1 skipped (L432); Bridge pytest 2810 passed, 19 skipped (L258).
-- [x] Recall time: caching stem() cut the median words-only recall from 68.9 ms to 3.8 ms over 400 facts on a Linux runner (L381, L392).
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.

@@ -30,8 +30,8 @@ from aiohttp import web
 from openamika_protocol.brain import Brain, Turn
 
 from . import honesty, phone_turns
-from .memory import MemoryStore
-from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, parse_reply, tagged
+from .memory import MemoryStore, stated_name
+from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
 NO_BACKUP = "amika-brain-no-backup"  # the Bridge wants an id; there is no backup folder to delete afterwards
@@ -90,6 +90,8 @@ class AmikaBrain(Brain):
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
         self._learn_stop = threading.Event()
+        if persona is not None and not persona.user_name:  # after a restart: the name he told her before
+            self._take_name(next((f.text[len("His name is "):].rstrip(".") for f in store.facts() if f.key == "name"), ""))
         self.app.middlewares.append(guard)
         self.app.router.add_get("/api/build_f/persona/simple", self._persona_simple)
         phone_turns.register(self)  # recall and filing for turns the iPhone answers (phone_turns.py)
@@ -120,6 +122,7 @@ class AmikaBrain(Brain):
             self.store.add_turn(turn.turn_id, turn.text, turn.reply, getattr(turn, "raw", turn.reply), kind)
             if kind == "talk":
                 self.store.learn_from(turn.text)
+                self._take_name(stated_name(turn.text))
         except Exception as exc:  # a full disk must not take her voice away: she still answers from this session
             log.warning("memory write failed: %s", type(exc).__name__)
             return
@@ -127,6 +130,11 @@ class AmikaBrain(Brain):
             if self.learn:
                 self._to_learn.append((turn.text, turn.reply))
             self._learn_later()
+
+    def _take_name(self, name: str) -> None:
+        """A name he states ("My name is Sam") fills her persona's name field, so she stops saying "he" and "him"."""
+        if name and self.persona is not None and name != self.persona.user_name:
+            self.persona.user_name = _plain_name(name)
 
     def _learn_later(self) -> None:
         if self._learning is None or self._learning.done():

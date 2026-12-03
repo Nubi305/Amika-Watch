@@ -438,6 +438,16 @@ def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
 
 
 # ------------------------------------------------------------------------------------------------ the store
+def stated_name(user_text: str) -> str:
+    """His own name when this message states it ("My name is Sam", "call me Sam"), else "". Questions don't count."""
+    for s in _sentences(user_text):
+        if s.rstrip().endswith("?"):
+            continue
+        if (m := _NAME.search(s)) and m.group(1).lower() not in _NOT_NAMES:
+            return m.group(1)[:1].upper() + m.group(1)[1:]
+    return ""
+
+
 class MemoryStore:
     def __init__(self, path: Path | str, keep_turns: int = 5000, max_facts: int = 2000, repo_root: Optional[Path] = None,
                  clock: Callable[[], float] = time.time, budget_tokens: int = BUDGET_TOKENS):
