@@ -45,16 +45,22 @@ def reads_the_sign(text: str) -> bool:
     return "MEETING" in upper and bool(re.search(r"\b3\s*(PM|P\.M\.|O'CLOCK)|THREE", upper))
 
 
+def same_model(listed: dict[str, Any], model: str) -> bool:
+    """Ollama lists `moondream` as `moondream:latest`."""
+    names = {listed.get("name"), listed.get("model")}
+    return model in names or (":" not in model.split("/")[-1] and f"{model}:latest" in names)
+
+
 def model_memory(ollama: Ollama, model: str) -> dict[str, Any]:
     """Disk (GET /api/tags) and memory once loaded (GET /api/ps), in MB."""
     out: dict[str, Any] = {}
     try:
         for m in ollama._json("GET", "/api/tags").get("models", []):
-            if m.get("name") == model or m.get("model") == model:
+            if same_model(m, model):
                 out["disk_mb"] = round(m.get("size", 0) / 1e6)
                 out["params"] = (m.get("details") or {}).get("parameter_size")
         for m in ollama._json("GET", "/api/ps").get("models", []):
-            if m.get("name") == model or m.get("model") == model:
+            if same_model(m, model):
                 if m.get("size"):
                     out["ram_mb"] = round(m["size"] / 1e6)
     except Exception as exc:  # noqa: BLE001: a number not read is reported, not fatal

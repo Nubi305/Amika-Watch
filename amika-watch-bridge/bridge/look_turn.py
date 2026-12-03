@@ -9,7 +9,7 @@
    Talk's (bridge/streaming.py: the same events, chat history, voice per sentence; the apps route her voice and
    honour the charger rule as for a Talk). Too dark (spec 16.5): she is told, and says so in her words.
 3. When her model cannot see (her brain answers "cannot see", or says `sees: false`; OpenAmika on a PC; the mock),
-   or LOOK_EYES=describer (an Intel Mac: a small vision model reads the photo far sooner than her own model), the
+   or LOOK_EYES=describer (a setting; docs/PERF.md has the Intel runner's numbers for small vision models), the
    describer looks within VISION_TIMEOUT_S and she is told what it saw (TOLD_WHAT_IS_THERE).
 4. VISION_TIMEOUT_S bounds the wait for her first sentence. Past LOOK_NOTICE_S without one, a `status` event says
    STILL_LOOKING (instead of "Amika is thinking..."); past VISION_TIMEOUT_S, an `error` event `look_timeout` with

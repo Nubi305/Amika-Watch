@@ -199,7 +199,7 @@ def test_look_waits_vision_timeout_s_not_ten(settings, make_client, auth):
 
 
 def test_look_eyes_describer_has_the_describer_look_even_when_she_could(oa, log_dir, wiped):  # noqa: F811
-    oa.brain.sees = True  # her model could see; on an Intel Mac a small vision model is far sooner (docs/PERF.md)
+    oa.brain.sees = True  # her model could see; LOOK_EYES=describer still has the describer look
     eyes = Eyes("a sign that says MEETING MOVED TO 3 PM")
     with app_for(oa, log_dir, eyes, LOOK_EYES="describer") as client:
         events = look(client)

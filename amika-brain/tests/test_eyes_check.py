@@ -50,3 +50,13 @@ def test_a_run_against_ollama(fake_ollama, tmp_path, monkeypatch):
 def _ollama(url, timeout_s):
     from amika_brain.ollama import Ollama
     return Ollama(url, timeout_s=timeout_s)
+
+
+def test_a_model_pulled_without_a_tag_is_found_as_latest():
+    """Ollama lists `moondream` as `moondream:latest` (run 47139750928 had no disk or RAM for it)."""
+    assert eyes_check.same_model({"name": "moondream:latest"}, "moondream")
+    assert eyes_check.same_model({"model": "hf.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF:latest"},
+                                 "hf.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF")
+    assert eyes_check.same_model({"name": "qwen2.5vl:3b"}, "qwen2.5vl:3b")
+    assert not eyes_check.same_model({"name": "qwen2.5vl:7b"}, "qwen2.5vl:3b")
+    assert not eyes_check.same_model({"name": "moondream2:latest"}, "moondream")

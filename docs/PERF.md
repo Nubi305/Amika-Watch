@@ -547,3 +547,39 @@ The setting that follows: `VISION_TIMEOUT_INTEL=120` in setup-mac.sh, because th
 
 **Not measured:** Apple silicon, where the default `VISION_TIMEOUT_S=10` applies; a real iPhone photo; and the upload
 from the iPhone.
+
+### Smaller vision models as her eyes on Intel
+
+**Not measured on his Mac.** These numbers are from the `macos-15-intel` runner, run 47139750928
+(`.github/workflows/intel-look.yml`, `amika-brain/tools/eyes_check.py`). The test uses the same 3 made-up images as
+above.
+
+How it was measured:
+- Each model looks with the Bridge's describer request.
+- gemma3:4b is then told what that model saw (`TOLD_WHAT_IS_THERE`), as a text turn.
+- The target was her first sound within 2 s and her first real sentence within 20 s.
+
+| eyes model | disk | RAM loaded | sign: read s, 768 / 512 px | sign: whole s, 768 / 512 px | reads the sign | eyes + her first sentence, 768 px (s) |
+|---|---|---|---|---|---|---|
+| moondream (1.8B) | 1.7 GB | not measured¹ | 22.8 / 19.1 | 23.1 / 19.3 | no (empty answer) | 23.1 + 22.4 = 45.5; she made up "a cat" |
+| SmolVLM2-2.2B (GGUF from Hugging Face, served by Ollama) | 1.7 GB | not measured¹ | 46.7 / 21.4 | 49.3 / 23.5 | no ("black and red lettering") | 49.3 + 25.3 = 74.5 |
+| qwen2.5vl:3b | 3.2 GB | 2.8 GB | 86.8 / 79.3 | 92.4 / 84.6 | yes | 92.4 + 16.3 = 108.6 |
+| granite3.2-vision:2b | 2.4 GB | 3.1 GB | 157.9 / 81.6 | 213.0 / 94.5 | yes | 213.0 + 34.5 = 247.5 |
+| gemma3:4b looking for itself (above) | 3.4 GB | - | 41–72 | describer 54.0 at 512 px | read right at 768 px | her voice 66.9 (median) |
+
+¹ eyes_check missed the `:latest` name for these 2 models; it is fixed and tested since. Their disk size comes from
+`ollama list`.
+
+Cold load times were 14.4 s for moondream, 12.4 s for SmolVLM, 51.0 s for qwen2.5vl and 20.9 s for granite. Her first
+sentence, once she was told what the model saw, took 16–34 s on this runner.
+
+What the run shows:
+- **No small free model reaches the 20 s bar on this CPU.**
+- **The fast models can't read the sign.** moondream and SmolVLM take about 20 s at 512 px, and neither reads it.
+- **The models that read it are slower than gemma3 looking for itself.** qwen2.5vl and granite both read the sign
+  right, and they would also need a second model in memory beside gemma3.
+
+So Intel keeps her own look: `LOOK_EYES=her`, the default. The 120 s / 135 s timeouts stay as the safety net, and
+"Let me see." covers the wait. `LOOK_EYES=describer` remains as a setting.
+
+**Not measured:** the time from the tap to "Let me see." on a real Watch and iPhone.

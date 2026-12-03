@@ -61,6 +61,9 @@ thinking...", and the Watch shows it. **Known gap:** that line is shown, not spo
 `amika-brain/tools/look_check.py` times the describer and her own look on three generated images (shapes, objects,
 text; no people, no photos) at several sizes. It runs in `.github/workflows/intel-mac.yml` (step "Look") and in
 `.github/workflows/intel-look.yml` (on demand; dispatchable once that file is on the default branch).
+`amika-brain/tools/eyes_check.py` times smaller vision models as her eyes (`LOOK_EYES=describer`). On the Intel
+runner, the models that read the sign were slower than gemma3 looking for itself. So Intel keeps `LOOK_EYES=her`
+(docs/PERF.md, "Smaller vision models as her eyes on Intel"; not measured on his Mac).
 
 ## Her first sound
 

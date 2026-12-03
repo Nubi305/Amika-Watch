@@ -113,8 +113,8 @@ class Settings:
     # Watch waits longer than this (AmikaCore LookTiming). setup-mac.sh sets it higher on an Intel Mac (docs/LOOK.md).
     vision_timeout_s: float = 10.0
     # LOOK_EYES: who looks at a Look's photo (docs/LOOK.md). "her": her brain sees it when her model can (gemma3:4b
-    # on Apple silicon); "describer": VISION_MODEL looks and her brain is told what it saw, as words (an Intel Mac,
-    # where a small vision model reads a photo far sooner than gemma3:4b; setup-mac.sh sets it there).
+    # and others); "describer": VISION_MODEL looks and her brain is told what it saw, as words. A setting only: on the
+    # Intel runner no small free model that read the sign was sooner than gemma3:4b (docs/PERF.md).
     look_eyes: str = "her"
     max_photo_bytes: int = 1_000_000
     # M5 message triage (bridge/messages.py). Secrets below are never printed (see __repr__).
