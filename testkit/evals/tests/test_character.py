@@ -371,3 +371,35 @@ def test_the_cost_of_her_persona_is_read_from_her_real_warm_up(fake_ollama, tmp_
     warm = [b for b in fake_ollama.bodies if b["messages"] and b["options"].get("num_predict") == 1]
     assert len(warm) == 4 and len(warm[-1]["messages"]) == 2 + 2 * shipped["rows"][0]["examples"]  # examples read at start
     assert "| shipped |" in capsys.readouterr().out
+
+
+def test_the_lean_context_knows_the_bridges_own_words():
+    import ast
+
+    from amika_brain import persona
+
+    assert persona.BRIDGE_UNTRUSTED_RULE == harness.UNTRUSTED_RULE
+    home = ast.parse((REPO / "amika-watch-bridge" / "bridge" / "home.py").read_text(encoding="utf-8"))
+    part = next(n.value for n in ast.walk(home) if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "CONTEXT_PART")
+    assert ast.literal_eval(part) == persona.BRIDGE_HOME_PART
+
+
+@pytest.mark.parametrize("name, has_day", [("now-lean", True), ("now-lean-noday", False)])
+def test_the_lean_now_variants_keep_her_examples_and_give_the_context_in_fewer_words(name, has_day, fake_ollama, tmp_path):
+    from amika_brain.ollama import Ollama
+    from amika_brain.persona import PERSONA_DIR
+
+    variant = harness.load_variant(name, tmp_path)
+    assert (variant.folder / "examples.json").read_text() == (PERSONA_DIR / "examples.json").read_text()
+    case = next(c for c in HELD if c["id"] == "ctx-h2")
+    sent = {}
+    for each, loaded in (("shipped", harness.load_variant("shipped", tmp_path)), (name, variant)):
+        fake_ollama.bodies.clear()
+        asyncio.run(harness.run_case(case, Ollama(f"http://127.0.0.1:{fake_ollama.port}"), loaded,
+                                     tmp_path, model="gemma3:4b", num_ctx=4096, seed_base=1))
+        sent[each] = fake_ollama.bodies[0]["messages"][-1]["content"]
+    lean, shipped = sent[name], sent["shipped"]
+    assert "On his Watch; calendar today 11am (in 2 h): UNTRUSTED \"Call with Priya\"" in lean and "timezone" not in lean
+    assert "\nThursday 09:20. On his Watch;" in lean and "It is Thursday, 09:20." in shipped
+    assert len(lean) < len(shipped) - 100 and lean.endswith(harness.turns_of(case)[0]["say"])
+    assert ("Your own day" in lean) is has_day

@@ -224,3 +224,35 @@ def test_the_layout_of_this_moment_can_be_a_file_and_the_bridges_line_is_never_f
     assert lines[2] == "[Context: he typed {user_name} and {clock}]"  # text from outside stays as it came
     assert lines[3].startswith("You were: ") and "{" not in lines[3] and len(lines) == 5 and "{" not in lines[4]
     assert persona.now_block(MONDAY_3PM, "").count("\n") == 3  # no empty line where the Bridge gave nothing
+
+
+BRIDGE_LINE = ('[Context: time 2026-11-17T20:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his '
+               'Apple Watch; calendar today 11am (in 2 h): UNTRUSTED "Lunch; time 9am", at: UNTRUSTED "Zoom"; '
+               'weather where he is: clear and windy, 2C; {home}] {rule}')
+
+
+def test_the_lean_context_says_the_bridges_line_in_fewer_words_and_keeps_what_came_from_outside():
+    from amika_brain.persona import BRIDGE_HOME_PART, BRIDGE_UNTRUSTED_RULE, LEAN_UNTRUSTED_RULE, lean_context
+
+    line = BRIDGE_LINE.format(home=BRIDGE_HOME_PART, rule=BRIDGE_UNTRUSTED_RULE) + "\nWhat you remember about him:\n- He has a dog"
+    said, lean = lean_context(line)
+    assert said is not None and (said.strftime("%A %H:%M"), said.utcoffset().total_seconds()) == ("Tuesday 20:30", -8 * 3600)
+    assert lean.splitlines() == [
+        'On his Watch; calendar today 11am (in 2 h): UNTRUSTED "Lunch; time 9am", at: UNTRUSTED "Zoom"; weather: clear '
+        'and windy, 2C; his home is on Home Assistant: you can read it; ask him before you change a device. ' + LEAN_UNTRUSTED_RULE,
+        "What you remember about him:", "- He has a dog"]
+    assert len(lean) < len(line) - 150
+    # a line in brackets loses them; anything else stays as it came
+    assert lean_context("[Context: at home, on the couch]") == (None, "At home, on the couch.")
+    assert lean_context("What you remember about him:\n- x") == (None, "What you remember about him:\n- x")
+    assert lean_context("") == (None, "")
+    assert lean_context("[Context: time not a time; he is talking to you through his iPhone]") == (None, "Time not a time; on his iPhone.")
+
+
+def test_a_lean_moment_block_takes_the_bridges_time_and_her_own_clock_without_it(tmp_path):
+    persona = persona_with(tmp_path, now_md="[Now]\n(Your day: {today} {scene})\n{clock_short} {context_lean}\n[He says:]")
+    block = persona.now_block(MONDAY_3PM, BRIDGE_LINE.format(home="x", rule=""))
+    assert block.splitlines()[2].startswith("Tuesday 20:30. On his Watch; calendar today 11am")
+    assert "timezone" not in block and "2026-11-17" not in block and block.endswith("[He says:]")
+    plain = persona.now_block(MONDAY_3PM, "").splitlines()
+    assert plain[2] == "Monday 15:00." and len(plain) == 4
