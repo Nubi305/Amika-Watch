@@ -15,8 +15,10 @@ enum AuditRules {
         let deadline = Date().addingTimeInterval(timeout)
         while loading.count > 0, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
         if loading.count > 0 { print("AUDIT-NOTE still loading after \(Int(timeout)) s; auditing anyway") }
-        // Short settle: the row that replaced the skeleton fades in (SwiftUI's default insertion), about 0.35 s.
-        Thread.sleep(forTimeInterval: 0.5)
+        // Settle: the row that replaced the skeleton fades in (SwiftUI's default insertion), about 0.35 s, and a
+        // step or tab that just changed is still moving in. 0.5 s measured onboarding's "Test Connection" button as
+        // "Contrast failed" in lead run 47019368397, on code that had passed in run 47009983251.
+        Thread.sleep(forTimeInterval: 1.2)
     }
 
     /// The tab bar's frame, or .zero when the screen hides it (Lab hides it; asking a missing bar for its frame

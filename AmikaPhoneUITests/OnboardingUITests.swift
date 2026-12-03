@@ -251,7 +251,11 @@ final class OnboardingUITests: XCTestCase {
         warning.buttons["Delete anyway"].tap()
         XCTAssertTrue(app.staticTexts["All Amika data deleted"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["onboardingTitle"].exists, "first-run must not cover the result")
-        app.tabBars.buttons["Amika"].tap()
+        // Settings was scrolled down to Delete All, so the tab bar is minimized to the current tab
+        // (.tabBarMinimizeBehavior(.onScrollDown)); scroll back up as a user would (lead run 47019368397).
+        let home = app.tabBars.buttons["Amika"]
+        for _ in 0..<6 where !(home.exists && home.isHittable) { app.swipeDown() }
+        home.tap()
         waitForTitle(app, "Meet Amika on your wrist")
     }
 }
