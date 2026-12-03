@@ -234,3 +234,10 @@ Decision: stage 2's evening.py warming sends one Talk before her model is ready 
 Why: the lead's readiness contract (D-036): a Talk while the model warms gets 'warming' at once, so readiness is checked before the Chat messages.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1148 agent","e2f266b5:L1154 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code","person"]} -->
+
+## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
+Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the measured height under the time (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn.
+Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home's first screen on the smallest Watch.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code"]} -->

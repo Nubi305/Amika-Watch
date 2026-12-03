@@ -9,7 +9,11 @@ INSTALL = (ROOT / ".github" / "scripts" / "install_xcodegen.sh").read_text()
 
 def test_no_unpinned_xcodegen_install():
     assert "brew install xcodegen" not in CI
-    assert CI.count(".github/scripts/install_xcodegen.sh") == 2  # the apple job and the wc-pair job
+    # Every job that runs xcodegen installs it through the pinned script: apple (iPhone), apple-watch, wc-pair.
+    jobs = re.split(r"\n  (?=[a-z][a-z0-9-]*:\n)", CI)
+    users = sorted(j.split(":", 1)[0].strip() for j in jobs if re.search(r"(?:^\s*(?:run:\s*)?|/)xcodegen\s*$", j, re.M))
+    installers = sorted(j.split(":", 1)[0].strip() for j in jobs if ".github/scripts/install_xcodegen.sh" in j)
+    assert users and users == installers
 
 
 def test_the_install_script_pins_a_version_and_checks_its_hash():

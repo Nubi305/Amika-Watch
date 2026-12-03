@@ -228,6 +228,9 @@ public struct TypeToken: Sendable, Equatable {
 public enum AmikaType {
     // Watch, spec 19.1.
     public static let watchTime = TypeToken(size: 48, weight: .bold, relativeTo: .largeTitle)
+    /// Home's time, one line beside the date above her face: 48 pt pushed her chin off the 40 mm Watch's first
+    /// screen (art-proof run 46999081091), and the system clock is already in the corner.
+    public static let watchHomeTime = TypeToken(size: 28, weight: .bold, relativeTo: .title2)
     public static let watchTitle = TypeToken(size: 17, weight: .semibold, relativeTo: .headline)
     public static let watchAmika = TypeToken(size: 14, weight: .regular, relativeTo: .body)
     public static let watchDigestName = TypeToken(size: 15, weight: .semibold, relativeTo: .headline)

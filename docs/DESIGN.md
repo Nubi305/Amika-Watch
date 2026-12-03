@@ -22,8 +22,15 @@ interaction, empty/loading/error states, visual QA), 16.9 (accessibility), steal
    Watch's Digest / Look / Settings row (`GlassEffectContainer` + `.glass`) are glass. Cards, bubbles, banners and the
    stage are solid surfaces. The main action (Talk, Look Now, Send) is a solid Amika pink capsule, because text on
    tinted glass can't be contrast-checked ahead of time and white on pink fails (2.58:1).
-3. **Glanceable Watch.** Pure black (OLED, Always On), the time first at 48 pt, Amika next, then one big Talk button
-   (56 pt tall) and three 44 pt glass buttons. Status pills are solid red / yellow / green with dark text, readable
+3. **Glanceable Watch.** Pure black (OLED, Always On), the time first on one line beside the date (28 pt,
+   watchHomeTime), Amika next with her whole face, eyes to chin, on Home's first screen on every Watch from 40 mm to
+   the Ultra, then one big Talk button (56 pt tall) and three 44 pt glass buttons. Her face is 120 pt where it fits
+   and shrinks (not below 72 pt) to the height under the time on the smallest Watch (WatchHomeLayout.fittedAvatarSize);
+   the stage keeps 12 pt around her for the glow and the motion piece's head turn (about 2 degrees about a neck
+   pivot, 4.2 pt at 120 pt). The 48 pt time (watchTime) pushed her mouth below the first screen on the 40 mm Watch
+   (art-proof run 46999081091), so her lip-sync could not be seen; the system clock is in the corner anyway. Status
+   rows (banner, Demo Mode) go under her face. DesignUITests checks her face's frame ("homeFaceFrame", UI tests
+   only) lies inside the screen on the 40 mm and the Ultra. Status pills are solid red / yellow / green with dark text, readable
    at a glance and when dimmed.
 4. **Never colour alone** (spec 16.9). Every status is colour + word + SF Symbol (`StatusChip`).
 5. **Every screen has its three states** (spec 19.4): `EmptyState` (icon or Amika, one sentence, the next step),
@@ -85,6 +92,7 @@ vertical: true)`); the Watch time shrinks to fit at the largest sizes instead of
 | Token | Size / weight | Scales like |
 |---|---|---|
 | watchTime | 48 bold | largeTitle |
+| watchHomeTime | 28 bold | title2 |
 | watchTitle | 17 semibold | headline |
 | watchDigestName | 15 semibold | headline |
 | watchAmika | 14 regular | body |

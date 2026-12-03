@@ -19,6 +19,7 @@ from typing import Any, Awaitable, Callable, Iterator, Protocol
 import httpx
 from PIL import Image, ImageOps, ImageStat, UnidentifiedImageError
 
+from .ollama_options import OllamaCalls, ollama_body
 from .sanitize import clean_untrusted
 
 COULD_NOT_SEE = "I tried to look but couldn't see clearly"  # spec 8.3
@@ -93,13 +94,14 @@ class MockDescriber:
 class OllamaDescriber:
     """V2: one image to a local Ollama vision model (POST /api/generate, images=[base64])."""
 
-    def __init__(self, base_url: str, model: str, client: httpx.AsyncClient | None = None, timeout: float = 10.0):
-        self.base_url, self.model, self.timeout = base_url.rstrip("/"), model, timeout
+    def __init__(self, base_url: str, model: str, client: httpx.AsyncClient | None = None, timeout: float = 10.0,
+                 calls: OllamaCalls | None = None):
+        self.base_url, self.model, self.timeout, self.calls = base_url.rstrip("/"), model, timeout, calls
         self.client = client
 
     async def describe(self, photo: bytearray) -> str:
-        body = {"model": self.model, "prompt": VISION_PROMPT, "images": [base64.b64encode(photo).decode()],
-                "stream": False, "options": {"temperature": 0.2}}
+        body = ollama_body(self.calls, {"model": self.model, "prompt": VISION_PROMPT, "images": [base64.b64encode(photo).decode()],
+                                        "stream": False, "options": {"temperature": 0.2}})
         client = self.client or httpx.AsyncClient()
         try:
             response = await client.post(f"{self.base_url}/api/generate", json=body, timeout=self.timeout)
@@ -161,9 +163,9 @@ class OpenAmikaCameraDescriber:
 
 
 def make_describer(provider: str, *, ollama_base_url: str, vision_model: str, openamika_base_url: str,
-                   openamika_vision_url: str) -> Describer:
+                   openamika_vision_url: str, calls: OllamaCalls | None = None) -> Describer:
     if provider == "ollama":
-        return OllamaDescriber(ollama_base_url, vision_model)
+        return OllamaDescriber(ollama_base_url, vision_model, calls=calls)
     if provider == "openamika":
         ws = openamika_base_url.replace("https://", "wss://").replace("http://", "ws://") + "/ws/camera"
         return OpenAmikaCameraDescriber(ws, openamika_vision_url)

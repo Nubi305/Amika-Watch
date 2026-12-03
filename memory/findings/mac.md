@@ -15,9 +15,9 @@ The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)); i
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 ## F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
-Run 46991146148 (macos-15-intel, 4 cores, setup-mac.sh for real, Ollama installed after her brain, as the docs order it): three POST /talk each 503 openamika_timeout after 20.0 s, brain_ms about 19990, no sound. Her brain logged 'model not loaded yet: Ollama is not answering' at start and never warmed later; Ollama had gemma3:4b in memory from a direct call, so a check on /api/ps reads warm when her brain is not. The first reply pays her persona's prefill (105.9 s in run 46958678644) and later Talks queue behind it. Being fixed by mac-brain (background re-warm with a real prefill, a warming/ready status, a true 'still waking up' line from the Bridge, stable prompt prefix) and mac-setup (wait on her brain's readiness). Not measured on the user's 6-core Mac.
+Run 46991146148 (macos-15-intel, 4 cores, setup-mac.sh for real, Ollama installed after her brain, as the docs order it): three POST /talk each 503 openamika_timeout after 20.0 s, brain_ms about 19990, no sound. Her brain logged 'model not loaded yet: Ollama is not answering' at start and never warmed later. The first reply pays her persona's prefill (105.9 s in run 46958678644). Fix in amika-brain (f706844, 1ed5f57, ecf0b95): Talks during the warm-up are answered at once with the waking-up line, and /api/evo/health gives mind_state. Not measured on the user's 6-core Mac. The first-evening replay on the Intel runner (run 46999575919) is not measured yet.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code"]} -->
 
 ## F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
 Runner: Intel Core i7-8700B 3.2 GHz, 4 logical CPUs, 14 GB, macOS 15.7.9, Python 3.12.10, Ollama 0.40.19 official build, all models on CPU. Not the user's Mac.
@@ -26,3 +26,38 @@ qwen3:4b wrote its reasoning as the reply on every turn (cause not found). qwen3
 Voice and ears: see the Intel decisions. Source: the run's log and the measure JSON.
 
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L1215 agent","984b05f9:L1222 tool","984b05f9:L1335 tool","984b05f9:L1385 agent"]} -->
+
+## F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit
+Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ran from 2026-12-02T21:44:12Z to 2026-12-02T23:49:12Z with the Measure step still running and no table written. Agent's guess, not confirmed: the 6-thread row on the runner's 4 logical CPUs. Fix: each model's measure run is capped at --budget 900 s and stopped with how far it got, and the thread rows run last (1ed5f57). Run 46999575919 is the retest.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2265 agent","984b05f9:L2271 tool","984b05f9:L2274 agent","984b05f9:L2286 agent","984b05f9:L2291 agent"],"by":["claude-code"]} -->
+
+## F-intel-keep-alive-01 Bridge Ollama calls on her model can undo keep_alive -1 (D-71)
+From reading the code, not measured. On Intel, setup-mac.sh sets the Bridge's OLLAMA_MODEL to her model. Before D-72 the Bridge's bridge/triage_llm.py and journal.py sent no keep_alive and no num_ctx, and crisis.py sent keep_alive 30m. Per Ollama's documentation each request sets the loaded model's expiry (the server default is 5 minutes or OLLAMA_KEEP_ALIVE). A num_ctx different from hers (4096) reloads the model and loses her read persona. Done: her brain side at 6d2419c; the Bridge side at 84762c0 (D-72), where on b-lite (MAC_TIER) every call to her model sends -1 and num_ctx 4096. Mac-setup was asked to set OLLAMA_KEEP_ALIVE=-1 and OLLAMA_CONTEXT_LENGTH=4096 on the Intel Ollama server and MAC_TIER=b-lite in the Bridge .env (L2812). Whether OLLAMA_NUM_PARALLEL needs 2 waits on the slot run. Not measured.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2596 agent","984b05f9:L2668 agent","984b05f9:L2812 agent","984b05f9:L2821 agent"],"by":["agent","claude-code"]} -->
+
+## F-intel-keep-alive-02 Linux test runners count as Intel, so tests that expected "30m" failed
+Linux test runners report chip x86_64, so the Intel tier's keep_alive -1 applies there. The check in tests/test_main.py asserted `"keep_alive 30m" in items["model"]["detail"]` and failed with detail 'qwen3:8b is pulled (num_ctx 4096, keep_alive -1)'. Fixed by comparing with the test machine's tier keep_alive instead (6d2419c).
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2468 tool","984b05f9:L2477 agent","984b05f9:L2481 agent"],"by":["claude-code"]} -->
+
+## F-intel-keep-alive-03 Ollama's pinned llama.cpp keeps a prompt cache and picks slots by prompt similarity (read from so
+Read from Ollama source at commit 0f111826dd6d09d6c69d2e8f937a48b567bd5d1d (2026-12-02): the llama-server launch sets -np from OLLAMA_NUM_PARALLEL (0 selects the backend default). Pinned llama.cpp is b12910 (commit 6d0716cff4966cb587c758b1c1baec13ee950fcd): its prompt cache is on by default (cache_ram_mib 8192), slot_prompt_similarity is 0.1, and a request takes a slot whose prompt is at least 10% similar; otherwise the free slots are sorted empty first, then least recently used. Whether a Bridge call takes her slot and makes her read her persona again: not measured. The runner has the older Ollama 0.40.19, so these facts may not hold there. tools/slot_check.py (D-72) is the measurement.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2617 tool","984b05f9:L2623 tool","984b05f9:L2637 tool","984b05f9:L2641 tool","984b05f9:L2643 tool","984b05f9:L2645 tool","984b05f9:L2648 tool","984b05f9:L2653 agent"],"by":["claude-code"]} -->
+
+## F-mac-08 Ollama reloads a loaded model when a request's runner options differ
+Read from Ollama's source (server/sched.go, reloadReason, from a clone in the scratchpad; not run on a Mac): a request that differs from the loaded runner's options (returned as "runner options changed") makes Ollama reload the model. num_thread and num_ctx are part of those options, so every call to her model must send the same values as her brain does. The Bridge's B-lite calls now do (see the physical-core decision). Not measured on a Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3006 agent","984b05f9:L3009 agent","984b05f9:L3010 tool"],"by":["claude-code"]} -->
+
+## F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count
+Ollama 0.40 runs llama-server (llm/llama_server.go). Its promptEvalCount is cache_n + prompt_n (PromptEvalCount in the code), so a turn's prompt count includes tokens that were already cached. The per-turn tokens re-read were therefore not measured by the earlier numbers. amika_brain/measure.py and tools/slot_check.py now report the read seconds and estimate re-read tokens from the cold rate, and say so.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2847 tool","984b05f9:L2851 tool","984b05f9:L2861 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
+
+## F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening
+Run 46999575919 (green, 00:00 to 00:40Z) on macos-15-intel, i7-8700B, 4 logical CPUs (4 physical), 14 GB, Ollama 0.40.19. gemma3:4b: load 51.8 s; persona read cold 140.9 s at Ollama's default threads (1748 tokens, 12 tokens/s, 80.4 ms per persona token); with 4 threads 60.1 s (34.3 ms per token), first word 6.8 s vs 8.7 s; 6 threads did not finish within 900 s. First evening: three Talks sent while she warmed were answered at once; her three replies after she was ready took 8.6, 7.0 and 12.5 s. Not the user's Mac. Table in amika-brain/README.md under Measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2844 tool","984b05f9:L2839 agent","984b05f9:L2947 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->

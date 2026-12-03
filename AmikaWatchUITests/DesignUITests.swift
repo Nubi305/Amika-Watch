@@ -29,6 +29,20 @@ final class DesignUITests: XCTestCase {
         return element.exists && element.isHittable
     }
 
+    /// Lead's art-proof finding (run 46999081091): on the smallest Watch her mouth was below Home's first screen, so
+    /// her lip-sync could not be seen. Her face's frame (the stage, eyes to chin plus the head-turn room; the UI-test
+    /// probe "homeFaceFrame" in AmikaHomeView) must lie inside the screen before any scroll, on the 40 mm and the Ultra.
+    private func assertFaceOnFirstScreen(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let face = app.descendants(matching: .any)["homeFaceFrame"].firstMatch
+        XCTAssertTrue(face.waitForExistence(timeout: 10), "Home: her face's frame probe is missing", file: file, line: line)
+        let screen = app.windows.firstMatch.frame
+        let frame = face.frame
+        print("WATCH-FACE screen=\(screen) face=\(frame) inside=\(screen.contains(frame))")
+        XCTAssertFalse(frame.isEmpty, "Home: her face's frame is empty", file: file, line: line)
+        XCTAssertTrue(screen.contains(frame),
+                      "Home: her face \(frame) is not wholly on the first screen \(screen)", file: file, line: line)
+    }
+
     func testEveryWatchScreen() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
@@ -44,6 +58,7 @@ final class DesignUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["Talk, double-tap to talk to Amika"].firstMatch.waitForExistence(timeout: 10))
         shot("home-top")
+        assertFaceOnFirstScreen(app)
         try audit(app, "home")
         // Swipe up on Home opens Settings when Home is already at its end (HomeRoutes, spec 19.2), which a taller
         // Watch can be from the start: only scroll when the bottom row isn't on screen yet.
