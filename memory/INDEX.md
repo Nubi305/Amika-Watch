@@ -36,7 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 83 decisions
+- `decisions.md`: 84 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -120,7 +120,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-094 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
   - D-095 trust-care: her brain makes a flagged reply stay and name help (amika-brain/amika_brain/crisis_care.py)
   - D-096 trust variant: her Kyoto story is hers, not his
-- `findings/apps.md`: 13 findings
+  - D-097 Watch stall sampler: acts only on the app's own stall line; printing samples never fails the step
+- `findings/apps.md`: 15 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -134,6 +135,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-10 Watch Talk: the streamed text had no height on the 40 mm screen
   - F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
   - F-apps-12 Watch Streaming test measured the text, not the room for her words
+  - F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
+  - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them

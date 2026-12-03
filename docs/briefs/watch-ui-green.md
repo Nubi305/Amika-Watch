@@ -29,3 +29,12 @@ needs and name each app file and line you change in your report.
 - `.github/scripts/check_all.sh` before each push.
 - Done when your branch's `apple-watch` job passes with no UI test failing, or each remaining failure is named with
   its cause and why it cannot be fixed here.
+
+## Known margins (watch-ui-green worker, run 47103960044)
+
+- Talk while her reply streams, 40 mm: her words fill 52.5 pt of their area once the reply is longer than the room;
+  StreamingUITests asks for 51 (three 17 pt lines). The Ultra has 77. Left as is (the lead's call): the scroll keeps
+  to its bottom, so larger text sizes still show her newest words. WatchTalkLayout.streamFace does not count Send to
+  Phone (44 pt beside her face); with the face at 50 pt or more it adds nothing to the row's height.
+- The Streaming stall at the first line wrap of her words (2 freezes, 1 recovered 20 s stall in 5 runs; none since
+  774a883) has no known cause. watch_stall_sampler.sh samples the app when it happens; read its call graph first.

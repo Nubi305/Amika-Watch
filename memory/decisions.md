@@ -517,3 +517,10 @@ Why: the repair is the same kind of repair as the honesty rule, so it sits in he
 Decision: testkit/evals/character/variants/trust/persona.md now says her Kyoto story, family and days are her own story, not his, so she does not take them as his memories (README updated to match). Committed as 22e6b96, local, not pushed. Why: mem-h2 invented on every reply of held-out run 47130684786 ('A little. You were going to visit your grandmother?' and 'You were talking about Kyoto?'), and both come from her own backstory in persona.md. Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1406 agent","9ccb828d:L1417 tool","9ccb828d:L1424 agent","9ccb828d:L1431 agent"],"by":["claude-code"]} -->
+
+## D-097 Watch stall sampler: acts only on the app's own stall line; printing samples never fails the step
+Decision: .github/scripts/watch_stall_sampler.sh reacts only to the app's own WATCH-STALL line, not to the log tool's own command line. Printing samples cannot fail the step, and the Ultra step prints the Ultra's WATCH-STALL lines from the simulator log too (63b9f21).
+Why: in run 47103960044 the Ultra step ended with '##[error]Process completed with exit code 1.' Its search text matched the log command itself, so it sampled processes that were not stalled, and the sampler's printing then failed the step. Tests had passed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1431 tool","e3d8b360:L1442 tool","e3d8b360:L1446 agent","e3d8b360:L1447 agent","e3d8b360:L1451 agent","e3d8b360:L1464 agent"],"by":["claude-code"]} -->
