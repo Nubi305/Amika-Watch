@@ -411,15 +411,15 @@ public struct AliveDirector: Sendable, Equatable {
 
 /// The mouth's shape changes as the players draw them: a new open shape fades in over the old one (no pop) and is held
 /// at least `hold` before the next open shape replaces it (no flicker); opening from closed and closing never wait.
+/// Closing is at once, as lips snap shut: a fade would draw the open shape whole on the first closed frame at 30 fps
+/// (measured: m/b/p drawn closed fell from 86 % to 49 % with a 40 ms fade). The jaw still eases.
 public struct MouthBlend: Sendable, Equatable {
     public static let hold: TimeInterval = 0.07
     public static let fade: TimeInterval = 0.08
-    public static let closeFade: TimeInterval = 0.04
 
     private var shown: AliveMouth?
     private var from: AliveMouth?
     private var changedAt: TimeInterval = -.infinity
-    private var fadeTime = MouthBlend.fade
 
     public init() {}
 
@@ -431,12 +431,12 @@ public struct MouthBlend: Sendable, Equatable {
             return (wanted, nil, 1)
         }
         if wanted != current, wanted == .closed || current == .closed || t - changedAt >= Self.hold {
-            from = current
+            from = wanted == .closed ? nil : current
             shown = wanted
             changedAt = t
-            fadeTime = wanted == .closed ? Self.closeFade : Self.fade
         }
-        let mix = min(1, max(0, (t - changedAt) / fadeTime))
+        guard from != nil else { return (shown ?? wanted, nil, 1) }
+        let mix = min(1, max(0, (t - changedAt) / Self.fade))
         return (shown ?? wanted, mix < 1 ? from : nil, mix)
     }
 }

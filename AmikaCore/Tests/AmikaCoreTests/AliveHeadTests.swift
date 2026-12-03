@@ -155,12 +155,10 @@ struct AliveHeadTests {
         #expect(r.mouth == .o && r.from == .a && r.mix < 0.1)
         r = blend.apply(.o, at: 1.2)
         #expect(r.mouth == .o && r.from == nil && r.mix == 1)
-        // Closing never waits, and fades quickly.
+        // Closing never waits and does not fade: lips snap shut.
         r = blend.apply(.e, at: 1.3)
         r = blend.apply(.closed, at: 1.31)
-        #expect(r.mouth == .closed && r.from == .e)
-        r = blend.apply(.closed, at: 1.31 + MouthBlend.closeFade)
-        #expect(r.from == nil && r.mix == 1)
+        #expect(r.mouth == .closed && r.from == nil && r.mix == 1)
     }
 }
 
