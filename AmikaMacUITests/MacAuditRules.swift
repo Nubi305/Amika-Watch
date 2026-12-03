@@ -1,4 +1,4 @@
-// One rule set for every Mac accessibility audit (D-049, the lead's decisions after Mac app runs 47039783714 and 47049006218, in the
+// One rule set for every Mac accessibility audit (D-050, the lead's decisions after Mac app runs 47039783714 and 47051041042, in the
 // notes). Every issue is printed with its element; only three kinds are skipped, each logged as AUDIT-IGNORED with its
 // reason, as AuditRules does on the iPhone (D-46, D-25). Everything else fails the test.
 import AppKit
@@ -8,14 +8,14 @@ import AmikaCore
 enum MacAuditRules {
     /// The title bar's height above a window's content: the close, minimise and zoom buttons sit in it.
     static let titleBar: CGFloat = 32
-    /// macOS's menu bar along the top of the screen; its frames reach a point past it either way (run 47049006218:
-    /// (80, 0, 685, 30) and an injected item at (79, -1, 74, 32)).
-    static let menuBar: CGFloat = 30
-    static let menuBarSlack: CGFloat = 2
+    /// The system Touch Bar's items reach a point or two past its frame (run 47049006218: bar (80, 0, 685, 30),
+    /// Emoji & Symbols (79, -1, 74, 32)).
+    static let touchBarSlack: CGFloat = 2
 
     /// The handler for `performAccessibilityAudit`: true = ignored (logged), false = a failure (logged).
     @MainActor
-    static func handle(_ issue: XCUIAccessibilityAuditIssue, screen: String, window: CGRect, prefix: String = "AUDIT") -> Bool {
+    static func handle(_ issue: XCUIAccessibilityAuditIssue, screen: String, window: CGRect, touchBar: CGRect = .zero,
+                       prefix: String = "AUDIT") -> Bool {
         let element = issue.element
         let frame = element?.frame ?? .zero
         let line = "[Mac \(screen)] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' type=\(element?.elementType.rawValue ?? 0) frame=\(frame) | \(issue.detailedDescription)"
@@ -33,11 +33,11 @@ enum MacAuditRules {
             }
         }
 
-        // (c) macOS's menu bar and the items it puts there (the app's Amika, Edit, View, Window, Help menus; Emoji &
-        // Symbols): system chrome. Only a menu bar, menu bar item or menu item inside the screen's top 30 points;
-        // any view of the app's with no description still fails.
-        if inScreenMenuBar(element, frame) {
-            print("AUDIT-IGNORED (macOS menu bar chrome, top 30 pt of the screen) " + line)
+        // (c) The system Touch Bar: the macOS runner simulates one, and with Home's type field focused macOS fills it
+        // with its own text-input items (Emoji & Symbols). Only an element of type Touch Bar, or one inside the Touch
+        // Bar's frame; any view of the app's with no description still fails.
+        if inTouchBar(element, frame, touchBar: touchBar) {
+            print("AUDIT-IGNORED (system Touch Bar) " + line)
             return true
         }
 
@@ -62,13 +62,13 @@ enum MacAuditRules {
     }
 
     @MainActor
-    static func inScreenMenuBar(_ element: XCUIElement?, _ frame: CGRect) -> Bool {
-        guard let element, [.menuBar, .menuBarItem, .menuItem].contains(element.elementType), !frame.isEmpty else { return false }
-        return inMenuBarStrip(frame)
+    static func inTouchBar(_ element: XCUIElement?, _ frame: CGRect, touchBar: CGRect) -> Bool {
+        if element?.elementType == .touchBar { return true }
+        return within(frame, touchBar: touchBar)
     }
 
-    static func inMenuBarStrip(_ frame: CGRect) -> Bool {
-        frame.minY >= -menuBarSlack && frame.maxY <= menuBar + menuBarSlack
+    static func within(_ frame: CGRect, touchBar: CGRect) -> Bool {
+        !touchBar.isEmpty && !frame.isEmpty && touchBar.insetBy(dx: -touchBarSlack, dy: -touchBarSlack).contains(frame)
     }
 
     static func inTitleBar(_ frame: CGRect, of window: CGRect) -> Bool {

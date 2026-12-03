@@ -72,9 +72,17 @@ final class AmikaMacUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         Thread.sleep(forTimeInterval: 0.6)  // let the section settle
         let window = mainWindow(app).exists ? mainWindow(app).frame : .zero
+        let touchBar = touchBarFrame(app)
         try app.performAccessibilityAudit { issue in
-            MacAuditRules.handle(issue, screen: screen, window: window)
+            MacAuditRules.handle(issue, screen: screen, window: window, touchBar: touchBar)
         }
+    }
+
+    /// The system Touch Bar's frame, or .zero when there is none.
+    @MainActor
+    private func touchBarFrame(_ app: XCUIApplication) -> CGRect {
+        let bar = app.touchBars.firstMatch
+        return bar.exists ? bar.frame : .zero
     }
 
     // MARK: Every window passes Apple's accessibility audit
@@ -199,11 +207,12 @@ final class AmikaMacUITests: XCTestCase {
         // run 47030663261 found one "Parent/Child mismatch" on an element with no frame, which cannot be placed.
         let card = window.descendants(matching: .any)["crisisCard"].firstMatch.frame
         let windowFrame = window.frame
+        let touchBar = touchBarFrame(app)
         Thread.sleep(forTimeInterval: 0.6)
         try app.performAccessibilityAudit { issue in
             let frame = issue.element?.frame ?? .zero
             let inCard = !frame.isEmpty && card.intersects(frame)
-            return MacAuditRules.handle(issue, screen: "home with the crisis card", window: windowFrame,
+            return MacAuditRules.handle(issue, screen: "home with the crisis card", window: windowFrame, touchBar: touchBar,
                                         prefix: inCard ? "AUDIT" : "AUDIT-OUTSIDE-CARD") || !inCard
         }
         shoot(window, "mac-home-crisis-card")
