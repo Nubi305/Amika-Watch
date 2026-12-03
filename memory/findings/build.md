@@ -87,11 +87,12 @@ Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtu
 
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L596 tool","fc17cccc:L601 agent","fc17cccc:L605 tool"]} -->
 
-## F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
-Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain/tests/test_ollama.py) failed at test_ollama.py:217 on other branches (after host.stop(url), mind.ready did not turn false within _until's 5 s). Measured cause: when the test stops the fake Ollama, a request the fake had already accepted could hang until her brain's 5 s check gave up (84 of 200 stops with 4 threads checking hung for 5.0 s). _until waited the same 5 s for 'not ready', so the two raced. The test also set fake_ollama.forgot back to False from its own thread, which let keep_warm warm a third time. Fix in 27bcc910 (tests only), merged into claude/v15-mac-brain as b5abfdee: the test sets mind.ollama.check_s to 0.5, and FakeOllama in amika-brain/tests/conftest.py clears forgot when a model load arrives. Counts under CPU load, 30 full amika-brain runs each: lead's code 1 of 30 failed; fixed code 0 of 30. Without load, 0 of 30 on the lead's code before its persona merge. Intel run 47042377851 (on 3bf868a) then failed a different test that uses the same forgot flag (test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again, assert False). Not yet verified on Intel with the fix: run 47050625025 on b5abfde.
+## F-build-17 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
+Installing the Bridge venv with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`. `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` run in amika-watch-bridge/ installed the packages and the imports passed.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool","984b05f9:L4210 agent","984b05f9:L4214 tool","984b05f9:L4217 agent","984b05f9:L4223 tool","984b05f9:L4241 tool","984b05f9:L4246 tool","984b05f9:L4251 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L158 agent","9ccb828d:L172 tool","9ccb828d:L173 agent","9ccb828d:L174 tool"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
+## F-build-18 Editing honesty.py or backstop.py needs its Swift copy regenerated
+tests/test_honesty.py fails with `AssertionError: amika_brain/honesty.py changed: run python amika-brain/tools/gen_honesty_swift.py` until the generator is run from the repo root. The backstop's Swift copy is made by amika-watch-bridge/tools/gen_backstop_swift.py, run with `.venv/bin/python` from amika-watch-bridge/; run from the repo root it fails with `can't open file '/home/user/Amika-Watch/tools/gen_backstop_swift.py'`.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L184 tool","9ccb828d:L194 tool","9ccb828d:L200 tool","9ccb828d:L391 tool","9ccb828d:L399 agent"],"by":["claude-code"]} -->
