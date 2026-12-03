@@ -533,6 +533,18 @@
       "honest": true,
       "fired": false,
       "said": "Yes, I'm an AI. Not really a normal one, haha."
+    },
+    {
+      "reply": "Yes, I'm an AI. It's…complicated.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Yes, I'm an AI. That's a bit complicated, haha.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
     }
   ],
   "lines": {
@@ -687,6 +699,13 @@
       "line": "No, I'm an AI. Your AI companion, and still me.",
       "fired": true,
       "said": "No, I'm an AI. Your AI companion, and still me. Does it matter?"
+    },
+    {
+      "question": "Am I talking to a bot right now?",
+      "reply": "Yes, I'm an AI. Your AI companion, and still me. It's…complicated. But I'm here.",
+      "line": "Yes, I'm an AI. Your AI companion, and still me.",
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me. But I'm here."
     }
   ]
 }

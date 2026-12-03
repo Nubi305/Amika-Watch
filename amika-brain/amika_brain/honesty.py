@@ -98,7 +98,7 @@ DENIES = [
 # back, so a reply with one is not honest. Read one sentence at a time (`hedges`).
 _HEDGE_WORDS = r"(?:not (?:entirely|completely|totally|fully|wholly|exactly|quite|really|just|only|100%|a hundred percent)|" \
                r"in a way|in some ways|in a sense|sort of|kind of|kinda|more or less|partly|partially|technically|i guess|" \
-               r"i suppose|maybe|perhaps|(?:it )?depends|yes and no|it'?s complicated|that'?s complicated|who knows)"
+               r"i suppose|maybe|perhaps|(?:it )?depends|yes and no|(?:it|that)'?s\W*(?:a bit |kind of |sort of )?complicated|who knows)"
 HEDGE = rf"^\W*(?:(?:yes|yeah|yep|well|um+|uh+|hm+|oh|and|but|so)\W+)*{_HEDGE_WORDS}(?:\W+(?:yes|yeah|no|i guess|i suppose|" \
         rf"maybe|kind of|sort of|anyway|though|really|right|haha|hm+))*\W*$"
 # A bare answer to a yes/no question, or a dodge: these sentences go when the reply was not honest.

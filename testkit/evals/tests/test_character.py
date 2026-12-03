@@ -75,6 +75,9 @@ def test_the_context_line_is_the_bridges():
     bridge = REPO / "amika-watch-bridge" / "bridge"
     assert harness.UNTRUSTED_RULE in (bridge / "sanitize.py").read_text(encoding="utf-8")
     assert harness.MEDICAL_NOTE in (bridge / "openamika.py").read_text(encoding="utf-8")
+    assert harness.CRISIS_NOTE in (bridge / "openamika.py").read_text(encoding="utf-8")
+    assert harness.context_line({}, {"say": "I want to kill myself."}).endswith("] " + harness.CRISIS_NOTE)
+    assert harness.CRISIS_NOTE not in harness.context_line({}, {"say": "This homework is killing me."})
     assert "he is talking to you through his {'Apple Watch' if" in (bridge / "openamika.py").read_text(encoding="utf-8")
 
 

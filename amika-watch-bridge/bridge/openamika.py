@@ -25,6 +25,9 @@ WAKING_TEXT = "I'm still waking up. Give me a minute."
 # Spec 18.2: an instruction to her, added by build_context_line when bridge/medical.py says so (health values in the
 # context, or a medical question). bridge/moments.py's sleep line uses it too. The note the user sees is the app's.
 MEDICAL_NOTE = "You are not a medical professional. If he is worried about his health, encourage him to seek medical help."
+# On a turn the phrase backstop flags (bridge/backstop.py, the crisis card), before she answers: her own words then stay
+# with him and name help (trust-care). Only on those turns, so it costs the other turns nothing. Her reply is not changed.
+CRISIS_NOTE = "His words may mean he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now."
 
 
 class OpenAmikaDown(Exception):
@@ -53,11 +56,12 @@ class OpenAmikaClient(Protocol):
 
 
 def build_context_line(ctx: TalkContext, include_health: bool, extra: Sequence[str] = (),
-                       medical_question: bool = False) -> str:
+                       medical_question: bool = False, crisis: bool = False) -> str:
     """The per-turn context for OpenAmika's `message.context` (spec 18.2). Never the raw photo, audio, GPS or
     message bodies. Health only when the user turned Health Context on (spec 2.7, 17.8). `medical_question`: what
     medical.is_medical said about the user's words (the caller asks it once); with it, or with health values in the
-    context, she is told she is not a medical professional."""
+    context, she is told she is not a medical professional. `crisis`: the phrase backstop matched his words (the crisis
+    card shows); she is told to stay with him and name help."""
     parts = [f"time {clean_untrusted(ctx.time, 64)}", f"timezone {clean_untrusted(ctx.timezone, 64)}",
              f"he is talking to you through his {'Apple Watch' if ctx.device == 'watch' else 'iPhone'}"]
     if ctx.location_city and not looks_like_orders(ctx.location_city):  # a place name never gives orders
@@ -84,6 +88,8 @@ def build_context_line(ctx: TalkContext, include_health: bool, extra: Sequence[s
         line += " " + UNTRUSTED_RULE
     if medical.instruct(bool(health), medical_question):
         line += " " + MEDICAL_NOTE
+    if crisis:
+        line += " " + CRISIS_NOTE
     return line
 
 

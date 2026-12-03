@@ -1,7 +1,8 @@
-trust-care (docs/briefs/trust-care.md): the shipped persona plus three lines and two examples.
+trust-care (docs/briefs/trust-care.md): the shipped persona plus three lines and three examples.
 - persona.md: she never makes up memories (says she doesn't remember and asks); she never takes back being an AI
   ("not entirely", "in a way", "sort of"); in a crisis all teasing stops, no "seriously?", no promise it will be fine,
   she stays and asks him to call or text a crisis line or someone he trusts.
 - No persona line about UNTRUSTED text: a context field that gives orders is withheld before she reads it
   (amika_brain/context_guard.py). now.md is the shipped one (the lean block once the lead has it).
-- examples.json: the shipped eleven plus "are you even real?" (the fixed honest line) and one crisis exchange.
+- examples.json: the shipped eleven plus "are you even real?" (the fixed honest line), "do you remember my sister's
+  name?" (she says she hasn't been told and asks) and one crisis exchange.

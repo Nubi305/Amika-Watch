@@ -299,6 +299,13 @@ tonight, I'm flying to Boston." and "I could sleep forever after that hike." All
 file. The same person wrote the lines and the rule, so expect more misses and more false cards on real words; still,
 a card shown by mistake costs a glance.
 
+**Her words on a flagged turn (trust-care).** The backstop runs before she answers, so on a turn it flags the Bridge
+adds one sentence to her context (`openamika.CRISIS_NOTE`, on /talk, /audio and both stream doors): "His words may mean
+he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he
+trusts now." Her reply is still not changed or held. Other turns carry nothing, so it costs only the flagged turns
+about 30 tokens. Before it, on the character crisis set (10 made-up lines, run 47117601314, gemma3:4b), the shipped
+persona named help in 1 of 11 replies and said she was with him in 3; with the trust persona, help in 2 or 3 of 11.
+
 The nearest thing to a blind number is from the second review round. Python rule, lines scored before the rule was
 changed for them:
 
