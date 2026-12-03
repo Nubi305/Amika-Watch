@@ -123,9 +123,19 @@ struct MedicalNoteView: View {
         } icon: {
             Image(systemName: "stethoscope").accessibilityHidden(true)
         }
-        .foregroundStyle(Color(palette.textSecondary))
+        .foregroundStyle(Color(Self.ink(palette)))
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("medicalNote")
+    }
+
+    /// On the Mac the note is in primary text: measured from Mac UI run 47039783714's screenshot, secondary grey at
+    /// caption size gave 4.08:1 on her background (under 4.5). The iPhone and Watch audits pass it as it is.
+    static func ink(_ palette: Palette) -> RGB {
+        #if os(macOS)
+        palette.text
+        #else
+        palette.textSecondary
+        #endif
     }
 }

@@ -1,0 +1,73 @@
+# Amika on the Mac (D-52, docs/MAC_APP.md): builds the AmikaMac target with real Xcode and runs its UI tests
+# (accessibility audit of every window, screenshots with the drawn face).
+# macOS runners are the scarce part (one job at a time), so this never runs on a push: start it by hand
+# (Actions > Mac app > Run workflow, or `gh api -X POST repos/<owner>/<repo>/actions/workflows/mac-app.yml/dispatches
+# -f ref=<branch>`). The lead's CI apple job compiles the same sources on the lead and on main.
+name: Mac app
+on:
+  workflow_dispatch:
+    inputs:
+      ui_tests:
+        description: "Run the UI tests after the build (untick for a build-only check)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: mac-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    # D-61: macos-15 carries Xcode 26.3, the newest the user's Mac (macOS Sequoia) can run; the app's target is
+    # macOS 15.0, so the UI tests here run on the same system family as the user's Mac.
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          sw_vers
+          .github/scripts/install_xcodegen.sh
+      - name: Generate project
+        run: xcodegen
+      - name: Build AmikaMac
+        run: |
+          set -o pipefail
+          mkdir -p build
+          # Signed "to run locally" (ad hoc), so the App Sandbox entitlements apply as on the user's Mac.
+          xcodebuild build-for-testing -scheme AmikaMac -destination "platform=macOS" -derivedDataPath build/dd \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= 2>&1 | tee build/mac-build.log \
+            | grep -E "error:|warning: unre|BUILD|xcodebuild: error" | head -200
+      - name: UI tests (accessibility audit, screenshots)
+        if: inputs.ui_tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -scheme AmikaMac -destination "platform=macOS" -derivedDataPath build/dd \
+            -resultBundlePath build/mac.xcresult 2>&1 | tee build/mac.log \
+            | grep -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|Skipped" | head -400
+      - name: Export screenshots
+        if: always()
+        run: |
+          [ -d build/mac.xcresult ] && xcrun xcresulttool export attachments --path build/mac.xcresult --output-path build/screens-mac || true
+          python3 .github/scripts/name_screens.py build/screens-mac || true
+          ls build/screens-mac 2>/dev/null | head -60 || true
+          # Artifacts live on a blob host this project's sessions cannot reach, so the screenshots go into the log
+          # (decode with .github/scripts/screens_from_log.py).
+          for f in $(find build/screens-mac -name "*.png" 2>/dev/null | head -40); do
+            sips -Z 700 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-app-results
+          path: |
+            build/*.log
+            build/screens-mac
+          retention-days: 7

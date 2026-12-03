@@ -115,6 +115,10 @@ public enum DeleteAll {
         "AmikaPhone/Services/Notifications.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Services/PhoneServices.swift SecItemAdd": .keychain,
         "Shared/PetStore.swift UserDefaults(suiteName": .appGroup,
+        // The Mac app (D-52): MacNotifier.wipe removes its notifications; the Bridge key stays, as on the iPhone.
+        "AmikaMac/MacServices.swift SecItemAdd": .keychain,
+        "AmikaMac/MacServices.swift center.add(": .notifications,
+        "AmikaMac/MacServices.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Services/LiteVoice.swift FileManager.default.urls(for:": .liteModels,
         "AmikaPhone/Services/LiteVoice.swift .write(to:": .liteModels,
         "Shared/ArtPackDisplay.swift FileManager.default.urls(for:": .artPack,

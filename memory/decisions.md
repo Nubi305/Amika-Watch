@@ -351,3 +351,27 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent","984b05f9:L4082 agent","984b05f9:L4086 agent","984b05f9:L4115 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3124 agent","984b05f9:L3134 agent","984b05f9:L3153 agent"],"by":["claude-code"]} -->
+
+## D-045 The Mac desk window floats above other apps' windows only while her full window is not the active one
+Decision: MacDeskController (AmikaMac/MacDeskWindow.swift) drops the desk window's above-other-windows level while the full window is key, and restores it when that window resigns key or closes.
+Why: the first Mac UI run (46990581324) screenshot showed the desk window over the full window's text field and Send button on the 1024x768 runner.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L176 tool","da8cfe4e:L140 agent","da8cfe4e:L229 agent"],"by":["claude-code"]} -->
+
+## D-046 The full Mac window sizes only its minimum, not its content's ideal height
+Decision: the full window takes its size from its 920x640 content size, and its hosting controller sizes only the minimum, so the window does not grow past the top of a 1024x768 screen.
+Why: in the first run the window grew past the top of the 1024x768 runner screen, and UI queries timed out.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L229 agent","da8cfe4e:L73 tool"],"by":["claude-code"]} -->
+
+## D-047 Mac app: a plain sidebar in her colours, not NavigationSplitView
+Decision: the Mac full window's sidebar is a plain sidebar, one button per section in her palette colours (AmikaMac/MacMainView.swift), not NavigationSplitView.
+Why: run 47035176393 (65bd2a4) reached 14 of 18: the four failing audits failed on NavigationSplitView's AppKit column panes ('Element has no description' on the 190-point sidebar and 729-point detail panes), which SwiftUI cannot label; its vibrant sidebar also failed contrast for 'Status'.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L388 tool","da8cfe4e:L418 agent","da8cfe4e:L423 agent"],"by":["claude-code"]} -->
+
+## D-050 Mac accessibility audits: three logged skips (frameless/title-bar parent-child, macOS menu bar chrome), contrast measure
+MacAuditRules (AmikaMacUITests/MacAuditRules.swift) handles every Mac audit issue. (a) 'Parent/Child mismatch' is ignored, logged as AUDIT-IGNORED, only on an element with no frame or one inside the window's title bar (top 32 pt, macOS's own window buttons); anywhere else it fails. (b) 'Contrast failed' is never skipped on the palette list's word: the test measures the element's own screenshot with AmikaCore ContrastMeter (WCAG; background = most common colour, each text line's colour = its farthest 5 % of ink pixels, worst line counts) and ignores it only at 4.5:1 or better, with the ratio in the AUDIT-IGNORED line; under 4.5 it fails with the measure. From run 47039783714's screenshot (.github/scripts/measure_contrast.py, same method): hotkey line 8.87:1, 'You' bubbles 6.89:1 and 6.67:1, medical note 4.08:1, so the medical note is in primary text on the Mac (MedicalNoteView.ink). (c) macOS's menu bar chrome (the menu bar and the items it holds, inside the screen's top 30 pt): the lead chose this narrow skip (option 1), logged as 'AUDIT-IGNORED (macOS menu bar chrome, top 30 pt of the screen)'; any app view with no description still fails. Run 47051041042 (dbb0d99) showed the element that still fails is type 81 (touchBar), not the menu bar (55), so the menu-bar skip never fired; whether to skip the Touch Bar is the lead's pending choice. The desk window's hosting view is labelled 'Amika on the desk', and its options are a plain button opening an NSMenu (a SwiftUI Menu faile…
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["da8cfe4e:L644 agent","da8cfe4e:L677 agent","da8cfe4e:L684 agent"],"by":["agent","claude-code"]} -->

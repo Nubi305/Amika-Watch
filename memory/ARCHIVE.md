@@ -224,6 +224,15 @@ Read from source at OpenAmika commit eaf2a641 (not run: needs Windows + NVIDIA).
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
+## F-features-02 Crisis backstop and guard gaps (review of 30a2801)
+The phrase backstop misses curly apostrophes and many explicit statements; a slow reply judgement switched guard screening off for 30 s; Lite replies (Mac asleep) had no screening; the medical-note change dropped the spec's 'not a medical professional' instruction to her. Pinned guard 8B Q4_K_M is 5.1 GB; its memory and speed on the user's Mac are not measured. Source: docs/reviews/v15-crisis.md. Answer: D-60.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+
+**Retired 2026-12-03:** merged into F-crisis-01
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
+
 ## F-mail-01 Instruction regex misses 18 of 25 rewrites
 bridge/sanitize.py looks_like_instructions (regex) missed 18 of 25 rewrites of an injection mail (Cyrillic letter, leet, accents, spaced letters, French, Spanish, plain rephrasings). With an obedient model a one-Cyrillic-letter subject became NEEDS_REPLY high, was spoken in her summary, and 'YES' was offered as the reply; nothing was sent. Source: docs/reviews/v15-bridge-ops.md B2. Answer: D-59 (fold text before matching; unknown senders' subjects never read aloud, no suggested reply).
 
@@ -378,3 +387,29 @@ In check_all's full run on claude/v15-character-c (2026-12-03), amika-brain pyte
 **Retired 2026-12-03:** merged into F-build-10
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+## F-install-and-setup-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
+docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user has a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
+
+
+
+## F-mac-13 Mac UI tests: text checks that ask every element's value time out; the sidebar must sit inside the window
+On the macos-15 runner, UI text queries that matched every element's value (`value CONTAINS`) failed with `Failed to get matching snapshots: Timed out while evaluating UI query.`. Run 47023810620 (d6c9074): 4 passed, 14 failed. Scoping the queries to the window and matching a text's words as its value, a combined element's as its label, fixed most of it: run 47030663261 (ad297db) had 13 of 18 passing. Also, the full window grew to its content's ideal height, which put the sidebar at y = -1045 (off the 1024x768 screen); fixing the least size at 760x520 is the fix in 65bd2a4. Audit lines still open at the last read: 'Element has no description' on desk, home and dark-mode screens, and 'Parent/Child mismatch' on the crisis card. Not measured on a device.
+
+**Retired 2026-12-03:** Duplicate of F-apps-03 (E53), which now carries the text-query fix, the window-size fix and the run history.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["da8cfe4e:L292 tool","da8cfe4e:L297 tool","da8cfe4e:L330 tool","da8cfe4e:L335 tool","da8cfe4e:L342 tool"],"by":["claude-code"]} -->
+
+## D-048 Mac accessibility audits: two logged skips, contrast measured from pixels
+MacAuditRules (AmikaMacUITests/MacAuditRules.swift) handles every Mac audit issue. (a) 'Parent/Child mismatch' is ignored, logged as AUDIT-IGNORED, only on an element with no frame or one inside the window's title bar (top 32 pt, macOS's own window buttons); anywhere else it fails. (b) 'Contrast failed' is never skipped on the palette list's word: the test measures the element's own screenshot with AmikaCore ContrastMeter (WCAG; background = most common colour, each text line's colour = its farthest 5 % of ink pixels, worst line counts) and ignores it only at 4.5:1 or better, with the ratio in the AUDIT-IGNORED line; under 4.5 it fails with the measure. Measured from run 47039783714's 700-px JPEG of the 1024-pt screen (.github/scripts/measure_contrast.py, same method): hotkey line 8.87:1, 'You: Good morning, Amika.' 6.89:1, 'You: care card test' 6.67:1, medical note 4.08:1, so the medical note is in primary text on the Mac (MedicalNoteView.ink). (c) The desk window's hosting view is labelled 'Amika on the desk'. Rejected: ignoring contrast because the colours are pairs from the palette's tested list.
+Why: Lead's decision after Mac app run 47039783714, where 4 Mac UI tests failed only on Apple's audit
+
+**Superseded 2026-12-03:** Lead added the menu bar skip (option 1) after run 47049006218; the rest of D-048 stands; replaced by D-049
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-049 Mac accessibility audits: three logged skips, contrast measured from pixels
+MacAuditRules (AmikaMacUITests/MacAuditRules.swift) handles every Mac audit issue. (a) 'Parent/Child mismatch' is ignored, logged as AUDIT-IGNORED, only on an element with no frame or one inside the window's title bar (top 32 pt, macOS's own window buttons); anywhere else it fails. (b) 'Contrast failed' is never skipped on the palette list's word: the test measures the element's own screenshot with AmikaCore ContrastMeter (WCAG; background = most common colour, each text line's colour = its farthest 5 % of ink pixels, worst line counts) and ignores it only at 4.5:1 or better, with the ratio in the AUDIT-IGNORED line; under 4.5 it fails with the measure. From run 47039783714's screenshot (.github/scripts/measure_contrast.py, same method): hotkey line 8.87:1, 'You' bubbles 6.89:1 and 6.67:1, medical note 4.08:1, so the medical note is in primary text on the Mac (MedicalNoteView.ink). (c) Any issue on macOS's menu bar chrome is ignored, logged: only an element of type menu bar, menu bar item or menu item whose frame lies in the screen's top 30 pt (2 pt slack); any app view with no description still fails. The desk window's hosting view is labelled 'Amika on the desk', and its options are a plain button opening an NSMenu (a SwiftUI Menu failed the audit). Rejected: ignoring contrast because the colours are pairs from the palette's tested list; making Amika an accessory app (a product change).
+
+**Superseded 2026-12-03:** Lead's decisions after Mac app runs 47039783714 and 47051041042. D-049's menu-bar rule rested on a wrong description: th; replaced by D-050
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->

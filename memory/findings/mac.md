@@ -93,3 +93,14 @@ Art-proof run 47033987450 (Apple Silicon runner, no Metal, iPhone simulator boot
 Reported by the lead's session in a cross-session message (2026-12-03), not measured here: a macos-15 (Apple Silicon) runner with setup-mac.sh for real and gemma3:4b was ready after 117 s, and the first /talk/stream reply's first words came at 60.8 s (whole 71.9 s). The Intel runner's replies were 7.6 to 10.1 s after ready (F-mac-12). Two suspects, not checked: (1) a model reload: the agent's reading is that on Apple Silicon the Bridge's calls to her model send no num_ctx, num_thread or keep_alive, so a call with different runner options reloads her model (F-mac-08) and her persona is read again (about 60 s); (2) her warm-up prompt differs from the stream path's, so the first reply reads more from scratch. The brain's timing lines from the next art-proof run will settle it.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3657 agent","984b05f9:L3660 agent","984b05f9:L3662 agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool"],"by":["claude-code"]} -->
+
+## F-mac-12 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows
+Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 1 passed, 17 failed. Errors included `Failed to get matching snapshots: Timed out while evaluating UI query.` and `Element has no description`. The borderless panel was not listed among the windows, so app.windows["amikaDesk"] found nothing; the fix finds the desk by its content identifier. The full window grew past the top of the screen and the desk window covered Delete All. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"],"by":["claude-code"]} -->
+
+## F-mac-14 Mac UI audits: the failing element is the Touch Bar (type 81), not the menu bar
+Runs 47049006218 (97a2bb9) and 47051041042 (dbb0d99) fail the Home, desk and dark-mode audits on 'Element has no description' for an element with label '', id '', type 81, frame (80.0, 0.0, 685.0, 30.0). In XCUIElement.ElementType, 81 is touchBar and the menu bar is 55. The agent first reported it as the menu bar, and the menu-bar skip the lead approved did not fire. The Touch Bar is the bar the runner simulates; its 'Emoji & Symbols' item (type 14, popUpButton) appears because Home's text field has focus when the window opens. Check element types against XCUIElement.ElementType before naming an element in a report.
+
+<!-- librarian {"since":"2026-12-03","evidence":["da8cfe4e:L618 tool","da8cfe4e:L673 tool","da8cfe4e:L677 agent"],"by":["claude-code"]} -->

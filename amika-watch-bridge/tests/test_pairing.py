@@ -157,6 +157,28 @@ def test_pair_txt_is_loopback_only_too(pair_app):
     assert pair_app("192.168.1.50").get("/pair.txt", headers=LOCAL).status_code == 403
 
 
+def test_pair_local_gives_an_app_on_this_computer_a_one_time_link(pair_app, log_dir):
+    client = pair_app()
+    response = client.get("/pair/local", headers=LOCAL)
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert set(body) == {"link", "expires_at"} and body["link"].startswith("amika://pair?")
+    assert "k" * 40 not in response.text, "the API key is never in the link"
+    token = parse_qs(urlsplit(body["link"]).query)["t"][0]
+    verified = client.post("/pair/verify", json={"token": token, "device_name": "Mac"})
+    assert verified.status_code == 200 and verified.json()["api_key"]
+    assert client.post("/pair/verify", json={"token": token, "device_name": "Mac"}).status_code == 401, "one use"
+    assert token not in read_log(log_dir)
+
+
+def test_pair_local_is_refused_to_other_machines_and_to_browsers(pair_app):
+    assert pair_app("192.168.1.50").get("/pair/local", headers=LOCAL).status_code == 403
+    assert pair_app().get("/pair/local", headers={"host": "evil.example:8000"}).status_code == 403
+    assert pair_app().get("/pair/local", headers={**LOCAL, "origin": "http://127.0.0.1:8000"}).status_code == 403
+    for site in ("same-origin", "none", "cross-site"):
+        assert pair_app().get("/pair/local", headers={**LOCAL, "sec-fetch-site": site}).status_code == 403, site
+
+
 def test_refusals_are_logged_without_the_ip(pair_app, log_dir):
     pair_app("192.168.1.50").get("/pair", headers=LOCAL)
     log = read_log(log_dir)
