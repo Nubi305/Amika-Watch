@@ -18,3 +18,8 @@ Streaming and crisis care each passed their own tests. Merged (2026-12-02), the 
 Finding: git merge of the lead branch failed with 'error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl'. The notes hook rewrites that file; commit it (git add memory, then commit) before merging.
 
 <!-- librarian {"since":"2026-12-02","evidence":["a6386375:L835 tool","a6386375:L837 agent"],"by":["claude-code"]} -->
+
+## F-merge-04 Merging the lead into claude/v15-design conflicts on the memory/ notes files
+Finding: git merge --no-edit FETCH_HEAD (unverified) of the lead (15685acc) into claude/v15-design stopped with 'Automatic merge failed; fix conflicts and then commit the result.' Conflicts were in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md, memory/findings/ci.md and memory/findings/tools.md. Resolved by taking the lead's version of each (git checkout --theirs), then committing; the merge commit is a4fbd4fd.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2079 agent","a6386375:L2080 tool"],"by":["claude-code"]} -->
