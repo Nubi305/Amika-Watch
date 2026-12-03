@@ -430,3 +430,10 @@ Decision: DIGEST_MODE defaults to none, meaning no mail is connected. The Bridge
 Why: the mail-truth brief's gap audit: DIGEST_MODE defaulted to mock and setup-mac.sh never set it, so a default install read made-up mail aloud.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L27 agent","c91d15d6:L101 agent","c91d15d6:L110 agent","c91d15d6:L118 agent","c91d15d6:L201 agent","c91d15d6:L207 agent","c91d15d6:L232 agent","c91d15d6:L343 agent","c91d15d6:L391 agent"],"by":["claude-code"]} -->
+
+## D-084 mail-truth: the morning brief claims nothing about mail when none is connected
+Decision: with every source not_connected, the morning brief says "No mail connected yet." instead of "Nothing needs you yet."; her voiced context says "no mail account connected yet" instead of "messages needing him 0". Text only in bridge/moments.py (template, context_line and _in_her_voice take a mail flag); no timing code touched. Committed locally as cc53a12, not pushed.
+Why: the lead's message: "The morning brief's 'Nothing needs you yet.' with no mail connected is a claim about mail she can't see." The lead confirmed the wording at L630.
+Why not pushed: the branch is on hold until the lead says the Watch Talk/stall fix is on their branch, so the morning-brief commit (cc53a12) and the notes sync stay local and unpushed for now.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c91d15d6:L585 tool","c91d15d6:L590 agent","c91d15d6:L591 agent","c91d15d6:L595 agent","c91d15d6:L601 agent","c91d15d6:L605 agent","c91d15d6:L630 agent"],"by":["claude-code"]} -->

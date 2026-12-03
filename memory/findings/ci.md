@@ -76,3 +76,8 @@ In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "
 Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code","person"]} -->
+
+## F-ci-20 Check setup-mac.sh with shellcheck 0.9.0 (CI's Ubuntu version); 0.11 misses SC2015
+The container has no shellcheck, so test_shellcheck_clean skips locally. shellcheck-py 0.11.0 did not flag 'x=$(cd D && cmd || true)' (SC2015 info), but the CI runner's Ubuntu shellcheck 0.9.0 did, failing the bridge job of run 47123461781 and skipping the apple jobs. Use: python3 -m venv /tmp/claude-0/sc9 && /tmp/claude-0/sc9/bin/pip install shellcheck-py==0.9.0.6 pyyaml, then PATH=/tmp/claude-0/sc9/bin:$PATH for check_all (pyyaml because that venv's python3 shadows the system one for lint_plists).
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
