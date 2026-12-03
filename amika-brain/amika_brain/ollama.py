@@ -205,6 +205,11 @@ class OllamaMind:
         # 13.5 s to her first word, growing each round) and it took facts from her persona. Without it, the Talk's
         # slot is saved to the prompt cache and restored in milliseconds (6.6 to 7.6 s; after a plain Talk 5.5 to 5.7 s)
         self.learn_with_persona = False
+        # Her history as it was sent (each message of his with this moment's context in front of it, as he was answered)
+        # instead of his plain words: then each Talk's prompt begins with the whole of the last one, and llama-server
+        # resumes at the end of it instead of reading the conversation again (gemma3's sliding window lets it resume
+        # only at a checkpoint; brain.py keeps the sent form in memory only). Off until measured on the Intel runner.
+        self.exact_history = False
 
     @property
     def state(self) -> str:
@@ -239,15 +244,20 @@ class OllamaMind:
             body["format"] = "json"
         return body
 
-    def messages(self, history: list[tuple[str, str]], text: str, context: str) -> list[dict]:
+    def messages(self, history: list[tuple[str, str]], text: str, context: str, sent: Optional[str] = None) -> list[dict]:
         """Ordered so that a model on a CPU reads as little as possible each turn: first what never changes (her
         character and format), then the conversation so far, and only then what is new: this moment's context and his
-        message. Ollama keeps what it has already read while the beginning of the prompt stays the same."""
+        message. Ollama keeps what it has already read while the beginning of the prompt stays the same. `sent`: his
+        message as `user_content` made it already (the brain keeps that form for the next Talk's history)."""
         messages = self._stable()
         for user, amika in history:
             messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
-        messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context) + "\n\n" + text})
+        messages.append({"role": "user", "content": self.user_content(text, context) if sent is None else sent})
         return messages
+
+    def user_content(self, text: str, context: str) -> str:
+        """His newest message as the model reads it: this moment's context, then his words."""
+        return self.persona.now_block(self.clock(), context) + "\n\n" + text
 
     def _stable(self) -> list[dict]:
         """What never changes: her character and format, then the persona's example exchanges (persona/examples.json)."""
@@ -361,12 +371,13 @@ class OllamaMind:
             f"read {read_s:.1f} s for {tokens} tokens" + (f", {self.persona_read['ms_per_token']} ms per token)" if tokens else ")"))
 
     def stream(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
-               stats: Optional[dict] = None) -> Iterator[str]:
-        yield from self.ollama.chat(self.body(self.messages(history, text, context)), stop, stats)
+               stats: Optional[dict] = None, sent: Optional[str] = None) -> Iterator[str]:
+        yield from self.ollama.chat(self.body(self.messages(history, text, context, sent)), stop, stats)
         self.last_used = time.monotonic()
 
-    def reply(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event) -> str:
-        raw = "".join(self.stream(history, text, context, stop))
+    def reply(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
+              sent: Optional[str] = None) -> str:
+        raw = "".join(self.stream(history, text, context, stop, sent=sent))
         return "" if stop.is_set() else tagged(parse_reply(raw))
 
     def facts(self, user_text: str, reply_text: str, stop: threading.Event) -> list[str]:

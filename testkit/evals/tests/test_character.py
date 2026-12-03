@@ -284,6 +284,20 @@ def test_a_conversation_goes_through_her_real_brain_with_her_memory_and_her_cloc
     assert not list(tmp_path.glob("case-*"))  # her memory for the case is deleted afterwards
 
 
+def test_the_exact_history_variant_gives_her_his_earlier_message_as_it_was_sent(fake_ollama, tmp_path):
+    from amika_brain.ollama import Ollama
+
+    case = next(c for c in TUNE if c["id"] == "greet-t2")
+    for name, as_sent in (("shipped", False), ("exact-history", True)):
+        fake_ollama.bodies.clear()
+        asyncio.run(harness.run_case(case, Ollama(f"http://127.0.0.1:{fake_ollama.port}"), harness.load_variant(name, tmp_path),
+                                     tmp_path, model="gemma3:4b", num_ctx=4096, seed_base=1))
+        first, second = fake_ollama.bodies[0]["messages"], fake_ollama.bodies[1]["messages"]
+        earlier = second[len(first) - 1]["content"]  # his first message, now in her history
+        assert (earlier == first[-1]["content"]) is as_sent and earlier.endswith(harness.turns_of(case)[0]["say"])
+        assert (second[:len(first)] == first) is as_sent
+
+
 def test_a_whole_run_writes_its_report(fake_ollama, tmp_path, capsys):
     code = main(["run", "--set", "tune", "--only", "greet-t1,mem-t3", "--no-judge", "--out", str(tmp_path),
                  "--ollama-url", f"http://127.0.0.1:{fake_ollama.port}", "--shard", "0/1"])
@@ -307,6 +321,8 @@ def test_the_baseline_variant_is_the_persona_before_tuning_and_a_variant_overrid
     assert base.options == {"temperature": 0.8, "num_predict": 220}
     assert (base.folder / "persona.md").read_text().startswith("You are Sakurai Mika")
     assert harness.load_variant("shipped", tmp_path).folder is None
+    exact = harness.load_variant("exact-history", tmp_path)  # her mind changes, her persona is the shipped one
+    assert exact.folder is None and exact.mind == {"exact_history": True} and exact.options == {}
     with pytest.raises(ValueError):
         harness.load_variant("no-such-variant", tmp_path)
 
@@ -323,7 +339,7 @@ def test_every_variant_loads_as_her_persona_and_its_examples_keep_her_own_rules(
     from amika_brain.persona import Persona, parse_reply
 
     variant = harness.load_variant(name, tmp_path)
-    persona = Persona(variant.folder, user_name="Sam", city="Portland")
+    persona = Persona(**({"folder": variant.folder} if variant.folder else {}), user_name="Sam", city="Portland")
     assert "{" not in persona.stable_prompt() and "{" not in persona.now_block(datetime(2026, 11, 18, 19, 40), "")
     assert persona.simple()["story"][0]["text"]  # the Bridge's Lite summary still finds who she is
     assert set(variant.options) <= {"temperature", "top_p", "top_k", "min_p", "repeat_penalty", "repeat_last_n", "num_predict"}

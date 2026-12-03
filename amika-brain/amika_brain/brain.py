@@ -60,6 +60,18 @@ class _Unkept(list):
         return None
 
 
+def history_window(kept: list, first, max_turns: int) -> list:
+    """The turns the model is given, from `kept` (oldest first), starting at `first` (the oldest given last time).
+    Not a window that slides by one each turn: that would change the beginning of the prompt every time, and a model
+    on a CPU would read the whole conversation again for every reply. It grows to `max_turns`, then drops its older
+    half at once, so the prompt after her persona changes once every max_turns // 2 Talks (every 6 with 12)."""
+    start = next((i for i, t in enumerate(kept) if t is first), None)
+    kept = kept[start:] if start is not None else kept[-max_turns:]
+    if len(kept) > max_turns:
+        kept = kept[-max(1, max_turns // 2):]
+    return kept
+
+
 class AmikaBrain(Brain):
     on_forget: Optional[Callable[[], None]] = None  # Delete All also runs this (his name and city in config.json)
 
@@ -223,14 +235,13 @@ class AmikaBrain(Brain):
         """The turns the model is given. Not a window that slides by one each turn: that would change the beginning of
         the prompt every time, and a model on a CPU would read the whole conversation again for every reply. The window
         grows to `max_turns`, then drops its older half at once."""
-        kept = [t for t in self.history if t is not turn and t.protected and t.complete and t.reply]
-        start = next((i for i, t in enumerate(kept) if t is self._window_first), None)
-        kept = kept[start:] if start is not None else kept[-self.max_turns:]
-        if len(kept) > self.max_turns:
-            kept = kept[-max(1, self.max_turns // 2):]
+        kept = history_window([t for t in self.history if t is not turn and t.protected and t.complete and t.reply],
+                              self._window_first, self.max_turns)
         self._window_first = kept[0] if kept else None
-        return [((NOTE_LEAD + t.text) if getattr(t, "kind", "talk") == "note" else t.text, getattr(t, "raw", t.reply))
-                for t in kept]
+        # `sent`: his message as the model read it (with that moment's context), kept in memory only when her mind
+        # keeps exact history; the memory store has his plain words, so after a restart those are given instead
+        return [(getattr(t, "sent", None) or ((NOTE_LEAD + t.text) if getattr(t, "kind", "talk") == "note" else t.text),
+                 getattr(t, "raw", t.reply)) for t in kept]
 
     async def _run(self, sid: str, turn: Turn, context: str, proactive: bool = False) -> None:
         async def emit(event: str, payload: Optional[dict] = None) -> None:
@@ -267,7 +278,11 @@ class AmikaBrain(Brain):
             # until it is whole (no first sentence goes out early), and made honest if the model was not.
             asked = not proactive and honesty.asks(turn.text, [t.text for t in self.history if t is not turn
                                                                and getattr(t, "kind", "talk") == "talk"])
-            async for fresh, more in self._segments(self._history_for(turn), text, full_context, turn.stop):
+            sent = None
+            if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
+                sent = self.mind.user_content(text, full_context)
+                turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
+            async for fresh, more in self._segments(self._history_for(turn), text, full_context, turn.stop, sent):
                 said += fresh
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked:
                     await surface("say+think")  # her first sentence, while the rest is still being written
@@ -309,11 +324,12 @@ class AmikaBrain(Brain):
         return {"speech": " ".join(s.text for s in segments), "segments": [{"text": s.text, "tone": s.tone} for s in segments],
                 "raw": tagged(segments)}
 
-    async def _segments(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event):
+    async def _segments(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
+                        sent: Optional[str] = None):
         """Her reply as (segments, more is coming), each list as soon as it is complete. A mind that can `stream` is
         read as it writes; any other mind (the stand-in's, a test's) gives its whole reply at once."""
         if not hasattr(self.mind, "stream"):
-            reply = await asyncio.to_thread(self.mind.reply, history, text, context, stop)
+            reply = await asyncio.to_thread(self.mind.reply, history, text, context, stop, **({"sent": sent} if sent else {}))
             yield ([] if stop.is_set() else parse_reply(reply)), False
             return
         loop = asyncio.get_running_loop()
@@ -322,7 +338,7 @@ class AmikaBrain(Brain):
         def read() -> None:
             reader = SegmentStream()
             try:
-                for delta in self.mind.stream(history, text, context, stop):
+                for delta in self.mind.stream(history, text, context, stop, **({"sent": sent} if sent else {})):
                     fresh = reader.feed(delta)
                     if fresh:
                         loop.call_soon_threadsafe(queue.put_nowait, (fresh, True))

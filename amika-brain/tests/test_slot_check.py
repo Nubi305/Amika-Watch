@@ -66,3 +66,60 @@ def test_her_talk_after_a_learn_call_is_timed_with_the_old_and_the_new_body(fake
     assert stable[0]["role"] == "system" and learns[1]["messages"][-1]["role"] == "user" and talks[-1]["messages"][:len(stable)] == stable
     assert data["facts"]["persona first"] == [["He has a dog called Max."]] * 3
     assert "| 1 | learn, persona first |" in summary.read_text()
+
+
+def test_history_only_has_plain_and_exact_rounds_through_the_brains_window(fake_ollama, tmp_path):
+    fake_ollama.models.append("gemma3:4b")
+    out = tmp_path / "history.json"
+    assert slot_check.main(["--ollama", fake_ollama.url, "--model", "gemma3:4b", "--history-only", "--json", str(out)]) == 0
+    rows = json.loads(out.read_text())["history"]
+    assert [(r["round"], r["history"]) for r in rows[::6]] == [(1, "plain"), (1, "exact"), (2, "plain"), (2, "exact"), (3, "plain"), (3, "exact")]
+    assert [r["given"] for r in rows[:6]] == [0, 1, 2, 3, 4, 2] and [r["dropped"] for r in rows[:6]] == [False] * 5 + [True]
+    talks = [c["messages"] for c in fake_ollama.chats if (c.get("options") or {}).get("num_predict") == 40]
+    assert len(talks) == 36
+    for start, exact in ((0, False), (6, True)):
+        for i in range(start + 1, start + 5):  # before the drop at the 6th Talk
+            before, now = talks[i - 1], talks[i]
+            assert (now[:len(before)] == before) is exact
+    assert len({t[-1]["content"] for t in talks[::6]}) == 6  # every round begins at a moment of its own (its clock)
+
+
+LOG = """\
+slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.927 (> 0.100 thold), f_keep = 0.934
+slot   operator(): id  0 | task 378 | new prompt, n_ctx_slot = 4096, n_keep = 4, task.n_tokens = 2389
+slot   operator(): id  0 | task 378 | cached n_tokens = 2214, memory_seq_rm [2214, end)
+slot print_timing: id  0 | task 378 | prompt processing, n_tokens =    171, progress = 1.00, t =  10.09 s / 16.94 tokens per second
+slot   operator(): id  0 | task 378 | cached n_tokens = 2385, memory_seq_rm [2385, end)
+slot print_timing: id  0 | task 378 | prompt eval time =   10739.56 ms /   175 tokens (   61.37 ms per token,    16.29 tokens per second)
+slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 2406, t_last = 2219885877
+slot   operator(): id  0 | task 398 | new prompt, n_ctx_slot = 4096, n_keep = 4, task.n_tokens = 160
+slot   operator(): id  0 | task 398 | forcing full prompt re-processing due to lack of cache data (likely due to SWA or hybrid/recurrent memory
+slot   operator(): id  0 | task 398 | cached n_tokens = 0, memory_seq_rm [0, end)
+slot print_timing: id  0 | task 398 | prompt eval time =    8547.95 ms /   160 tokens (   53.42 ms per token,    18.72 tokens per second)
+slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 178, t_last = 2233317898
+srv          load: slot 0: prompt cache restore took 126.74 ms
+slot   operator(): id  0 | task 419 | new prompt, n_ctx_slot = 4096, n_keep = 4, task.n_tokens = 2425
+slot   operator(): id  0 | task 419 | restored context checkpoint (pos_min = 1190, pos_max = 2213, n_tokens = 2214, n_past = 2213, size = 116.012 MiB)
+slot   operator(): id  0 | task 419 | cached n_tokens = 2213, memory_seq_rm [2213, end)
+slot print_timing: id  0 | task 419 | prompt eval time =    9909.12 ms /   212 tokens (   46.74 ms per token,    21.39 tokens per second)
+"""
+
+
+def test_llama_log_reads_where_each_call_resumed_and_what_it_read(tmp_path):
+    import llama_log
+
+    found = llama_log.tasks(LOG.splitlines())
+    assert [(t["task"], t["selected"], t["resumed_at"], t["read_tokens"], t["full_reread"]) for t in found] == [
+        (378, "LCP", 2214, 175, False), (398, "LRU", 0, 160, True), (419, "LRU", 2213, 212, False)]
+    assert found[2]["restore_ms"] == 126.74 and found[0]["ms_per_token"] == 61.37 and "restore_ms" not in found[1]
+    talks = [{"round": 1, "history": h, "talk": i, "given": 0, "dropped": False, "first_word_s": 1.0} for h, i in (("plain", 1), ("exact", 1))]
+    joined = llama_log.join(talks, found)
+    assert [j["llama"]["task"] for j in joined] == [398, 419]
+    assert "llama" not in llama_log.join(talks + [dict(talks[0], talk=2)], found[-2:])[0]  # a log cut short: not measured
+    (tmp_path / "ollama.log").write_text(LOG)
+    (tmp_path / "h.json").write_text(json.dumps({"history": talks}))
+    assert llama_log.main([str(tmp_path / "ollama.log"), "--json", str(tmp_path / "h.json"), "--summary", str(tmp_path / "s.md")]) == 0
+    summary = (tmp_path / "s.md").read_text()
+    assert "| 1 | exact | 1 | 0 |  | 1.0 | 2425 | 2213 | 212 | 46.74 | LRU | 126.74 |  |" in summary
+    assert "| 1 | plain | 1 | 0 |  | 1.0 | 160 | 0 | 160 | 53.42 | LRU | not measured | YES |" in summary
+    assert json.loads((tmp_path / "h.json").read_text())["history"][1]["llama"]["read_tokens"] == 212
