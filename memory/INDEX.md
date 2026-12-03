@@ -12,7 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-05 the Bridge's pytest has no -n option (finding, tools, 2026-12-03)
 - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
 - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md (finding, tools, 2026-12-03)
-- F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
+- F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
@@ -23,18 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-08 Ollama reloads a loaded model when a request's runner options differ (finding, mac, 2026-12-03)
 - F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit (finding, mac, 2026-12-03)
 - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm) (finding, mac, 2026-12-03)
-- F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
-- F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-03)
-- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, apple-platform, 2026-12-03)
-- F-journal-01 Journal grounding still keeps recombined count facts (finding, guards, 2026-12-03)
-- F-installer-01 Bridge needs Python 3.12+, not 3.11 (finding, setup, 2026-12-03)
-- F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art (finding, setup, 2026-12-03)
-- F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign (finding, apple-platform, 2026-12-03)
-- F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps (finding, proactive, 2026-12-03)
-- F-demo-01 The thread screen's reply path skipped the Demo Mode check (finding, demo, 2026-12-03)
-- F-crisis-01 Crisis backstop and guard gaps (review of 30a2801) (finding, guards, 2026-12-03)
-- F-ci-10 lead run 47005188688 iOS build fails on PhoneBrain.swift:106 ('rolePlayTurns' inaccessible) (finding, ci, 2026-12-03)
-- F-ci-09 Settings 'Amika at :00' row on the 40 mm Watch: press-then-drag scroll did not reach it (finding, ci, 2026-12-03)
 
 ## Every entry
 
@@ -95,7 +83,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
 - `findings/ci.md`: 8 findings
-- `findings/ci.md`: 9 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -104,16 +91,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-08 a swipe up at the end of Watch Home opens Settings
   - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
-  - F-ci-09 Settings 'Amika at :00' row on the 40 mm Watch: press-then-drag scroll did not reach it
-  - F-ci-10 lead run 47005188688 iOS build fails on PhoneBrain.swift:106 ('rolePlayTurns' inaccessible)
-- `findings/demo.md`: 1 finding
-  - F-demo-01 The thread screen's reply path skipped the Demo Mode check
 - `findings/guards.md`: 3 findings
+  - F-mail-01 Instruction regex misses 18 of 25 rewrites
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
 - `findings/mac.md`: 11 findings
-  - F-mail-01 Instruction regex misses 18 of 25 rewrites
-- `findings/mac.md`: 4 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
@@ -136,7 +118,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-03 Sandbox cannot reach the Ollama registry
 - `findings/tools.md`: 7 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
-  - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-02 A merge of memory/ can drop this branch's Done lines in STATE.md
@@ -146,13 +127,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/voice.md`: 8 findings
   - F-openamika-01 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
-- `findings/voice.md`: 7 findings
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
-  - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
 - `ARCHIVE.md`: 13 superseded or retired entries
-- `ARCHIVE.md`: 14 superseded or retired entries
