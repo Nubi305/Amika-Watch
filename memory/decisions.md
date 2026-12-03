@@ -427,3 +427,9 @@ amika-brain persona/now.md is testkit's now-lean: shorter labels, {clock_short} 
 Why: Lead: ship only if first word drops and character stays within noise; both held
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
+ci.yml ignores docs/**, memory/** and **/*.md, so a notes-only push starts no run and cancels none. From now on no [skip ci] on lead pushes; a code merge that would cancel a lead run that must finish is held locally until it ends (R-010). Run 47115522605 (8e3c015e) is the first full build of the merged tree.
+Why: The gap audit of 2026-12-03 found no macOS CI on the lead from 07e8d0d to 8e3c015e: every merge push ended in a notes co
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
