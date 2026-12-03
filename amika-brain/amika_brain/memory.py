@@ -416,6 +416,9 @@ def people_from(user_text: str, known: dict[str, str]) -> list[tuple[str, str]]:
     return found
 
 
+_WORK_PEOPLE = r"boss|manager|team lead|supervisor|coworker|co-worker|colleague"
+
+
 def _person_line(name: str, relation: str) -> str:
     return f"{name} is his {relation}." if "'" not in relation else f"{name} is {relation}."
 
@@ -541,6 +544,14 @@ class MemoryStore:
                             "event_on = excluded.event_on, person = excluded.person, "
                             "vec = CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END",
                             (key[:120], kind, text, at, event_on, person))
+            if key == "work" and old and old[1] != text:  # a new job: the work people he named before are from the old one
+                for pkey, ptext, pat, name in self.db.execute(
+                        "SELECT key, text, at, person FROM facts WHERE kind = 'person' AND person IS NOT NULL AND at < ?", (at,)).fetchall():
+                    m = re.fullmatch(rf"{re.escape(name)} is his ({_WORK_PEOPLE})\.", ptext)
+                    if m:
+                        self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, 'person', ?, ?, ?)",
+                                        (pkey, ptext, pat, at))
+                        self.db.execute("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", (_person_line(name, "old " + m.group(1)), pkey))
             # Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
             # people and events still to come stay.
             extra = self.db.execute("SELECT COUNT(*) FROM facts").fetchone()[0] - self.max_facts

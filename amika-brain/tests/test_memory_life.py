@@ -334,3 +334,14 @@ def test_the_intel_memory_check_embeds_every_fact_again_for_each_model(tmp_path,
     assert [r["how"] for r in rows] == ["words only", "words and a", "words and b"]
     assert rows[1]["embedded"] == rows[2]["embedded"] > 50  # the second model did not reuse the first one's vectors
     assert all("error" not in r for r in rows)
+
+
+def test_a_new_job_makes_the_boss_he_named_before_his_old_boss(life):
+    tell(life, "2026-10-20", "I work at Harbor Books. My boss there is Priya.")
+    tell(life, "2026-10-28", "I got the job! I work at Cedar Labs now.")
+    tell(life, "2026-11-02", "My team lead is called Marco.")
+    people = life.people()
+    assert people["priya"] == "old boss" and people["marco"] == "team lead"
+    assert any(f.text == "Priya is his boss." for f in life.history())
+    life.test_clock.set("2026-11-18")
+    assert "Priya is his old boss." in life.recall("Who's my boss at the new job?").facts
