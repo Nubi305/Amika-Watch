@@ -116,7 +116,7 @@ Why: Lead asked to change the brain only if the measurement showed a gain and th
 ## F-mac-26 Dropping unchanged now-block sections does not fit plain history
 Finding: with plain history only his newest message carries the now block (the moment, the Bridge's line, what she remembers), so a section dropped as unchanged since the last turn would vanish from the prompt entirely. Seen by reading amika-brain/amika_brain/brain.py and persona.py; not measured.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5233 agent"],"by":["claude-code"]} -->
 
 ## F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
 Intel run 47083959856 (bb7ab01d): the moment-block step printed 'not measured: moment block check failed' and the log shows "No such file or directory: '/Users/runner/work/_temp/slots-now.json'". Cause: tools/slot_check.py sent keep_alive as the string "-1" on /api/generate, which Ollama rejects (the agent's reading; the exact Ollama error text is not in the transcript). Fix: keep_alive -1 as a JSON number (cdf329fe). The FakeOllama in tests/conftest.py now refuses the string on /api/generate too; test_slot_check gave 1 failed, 5 passed without the fix and 6 passed with it.

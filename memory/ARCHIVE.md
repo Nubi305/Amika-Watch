@@ -527,18 +527,7 @@ Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServi
 
 **Retired 2026-12-03:** moved to topic mac
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L752 agent","e2f266b5:L956 agent","e2f266b5:L688 agent","e2f266b5:L1235 agent","e2f266b5:L1220 agent","e2f266b5:L1221 tool","e2f266b5:L1263 agent","e2f266b5:L1236 agent","e2f266b5:L1196 tool","e2f266b5:L1199 agent"]} -->
-
-## F-build-14 A new RAM store changes the /debug contract fixture
-Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
-
-**Retired 2026-12-03:** merged into F-tests-02
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
-
-**Retired 2026-12-03:** merged into D-053
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L752 agent","e2f266b5:L956 agent","e2f266b5:L688 agent","e2f266b5:L1235 agent","e2f266b5:L1220 agent","e2f266b5:L1221 tool","e2f266b5:L1263 agent","e2f266b5:L1236 agent","e2f266b5:L1196 tool","e2f266b5:L1199 agent"],"by":["person"]} -->
 
 ## F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain/tests/test_ollama.py) failed at test_ollama.py:217 on other branches (after host.stop(url), mind.ready did not turn false within _until's 5 s). Measured cause: when the test stops the fake Ollama, a request the fake had already accepted could hang until her brain's 5 s check gave up (84 of 200 stops with 4 threads checking hung for 5.0 s). _until waited the same 5 s for 'not ready', so the two raced. The test also set fake_ollama.forgot back to False from its own thread, which let keep_warm warm a third time. Fix in 27bcc910 (tests only), merged into claude/v15-mac-brain as b5abfdee: the test sets mind.ollama.check_s to 0.5, and FakeOllama in amika-brain/tests/conftest.py clears forgot when a model load arrives. Counts under CPU load, 30 full amika-brain runs each: lead's code 1 of 30 failed; fixed code 0 of 30. Without load, 0 of 30 on the lead's code before its persona merge. Intel run 47042377851 (on 3bf868a) then failed a different test that uses the same forgot flag (test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again, assert False). Not yet verified on Intel with the fix: run 47050625025 on b5abfde.
