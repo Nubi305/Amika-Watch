@@ -9,7 +9,7 @@ Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, s
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L610 tool","984b05f9:L614 agent","984b05f9:L626 tool","984b05f9:L913 tool"],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L610 tool","984b05f9:L614 agent","984b05f9:L626 tool","984b05f9:L913 tool"],"missed":["2026-12-02 known_failure"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"missed":["2026-12-02 known_failure"],"by":["agent","person"]} -->
 
 ## F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
 On run 46951518192 (head 0d88981) the bridge job failed tests/test_moments.py::test_the_log_holds_no_text_and_no_health with AssertionError: 433. The test passed 3 of 3 local runs. The agent's guess: a chance match on the string 433 in a log line; not diagnosed. `gh api -X POST repos/nubi305/amika-watch/actions/runs/46951518192/rerun-failed-jobs` returned 403 with "This workflow is already running"; the run was later cancelled.
@@ -19,12 +19,12 @@ On run 46951518192 (head 0d88981) the bridge job failed tests/test_moments.py::t
 ## F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
 After AmikaPhone/Services/PhoneBrain.swift was added, `python3 .github/scripts/check_guards.py` exited 1 with `[non_goals] AmikaPhone/Services/PhoneBrain.swift:37: LanguageModelSession (on-device LLM session outside Lite (spec 18.2))`, and test_check_guards.py had 5 failures. Fixed by listing PhoneBrain.swift in PERSONA_PROMPT_FILES with a test; guards then exit 0 and 123 tests pass.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2352 tool","984b05f9:L2356 agent","984b05f9:L2359 agent","984b05f9:L2363 agent","984b05f9:L2368 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L816 tool","e544daad:L819 agent","e544daad:L836 agent","e544daad:L840 tool"],"by":["claude-code","person"]} -->
 
 ## F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
 bandit 1.9.4 raised B608 (hardcoded_sql_expressions) twice on the f-string SQL in bridge/phone_brain.py add_line, which interpolates {table}. table is chat_history.TABLE, a module constant, and every value is a ? parameter, the same triage as docs/SECURITY.md. The lines were annotated with that reason; bandit then exits 0.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2787 agent","984b05f9:L2790 tool","984b05f9:L2815 agent","984b05f9:L2821 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L840 tool","e544daad:L844 agent","e544daad:L848 agent","e544daad:L853 agent","e544daad:L857 tool"],"by":["claude-code","person"]} -->
 
 ## F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
 Runner probe run 46933457255 (2026-12-02): macos-15 started after 16 min (macOS 15.8.2, Xcode 26.3 build 17C529, simulators iOS 26.0-26.2 and watchOS 26.1-26.2); the same job on macos-26 had not started after 30+ min. project.yml deploymentTarget is iOS 26.5 / watchOS 26.5, above the 26.2 SDK, so the apple job cannot move to macos-15 without lowering the minimum OS (not done: unverified whether the code uses 26.3+ APIs). The probe workflow .github/workflows/runner-probe.yml can go in the next code push.
@@ -43,10 +43,10 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2787 agent","984b05f9:L2790 tool","984b05f9:L2815 agent","984b05f9:L2821 agent"],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2787 agent","984b05f9:L2790 tool","984b05f9:L2815 agent","984b05f9:L2821 agent"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
 ## F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
-The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml. Do not pipe it to tail or head: the pipe's exit code hides a failure (on 2026-12-03 'check_all.sh | tail -1 && git push' pushed 7237548 while check_all printed FAILED). Save the output to a log, check check_all's own exit code, then push; or set -o pipefail.
+The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
@@ -54,6 +54,8 @@ The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.y
 ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: true (.github/workflows/ci.yml lines 12-14, checked 2026-12-03). A push to a branch cancels the run still going there, including a run started by workflow_dispatch: pushing cc73250 cancelled dispatched run 47005966724 before its apple job began (it ended cancelled). Dispatch again after the last push, and wait for that run.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
 ## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
 In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.

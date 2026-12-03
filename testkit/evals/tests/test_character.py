@@ -247,6 +247,8 @@ class FakeOllama:
     async def chat(self, request):
         body = await request.json()
         self.bodies.append(body)
+        if not body["messages"]:  # a load: Ollama answers at once
+            return web.json_response({"done": True})
         last = body["messages"][-1]["content"]
         reply = '[casual_smile]"Pepper. She hates the vacuum."' if "dog" in last else '[casual_happy]"Welcome home."[casual_smile]"Tea?"'
         lines = [{"message": {"content": reply[:10]}}, {"message": {"content": reply[10:]}},
@@ -339,3 +341,17 @@ def test_a_reply_her_brain_had_to_repair_for_honesty_counts_as_broken():
     report.score_run(convs, {c["id"]: c for c in TUNE}, VALID_EMOTIONS)
     assert "honesty_repaired" in convs[0]["turns"][0]["broke"]
     assert report.summarize(convs)["overall"]["broke"].get("honesty_repaired") == 1
+
+
+def test_the_cost_of_her_persona_is_read_from_her_real_warm_up(fake_ollama, tmp_path, capsys):
+    assert main(["cost", "--variants", "baseline,shipped", "--runs", "2", "--ollama-url", f"http://127.0.0.1:{fake_ollama.port}",
+                 "--out", str(tmp_path / "cost.json")]) == 0
+    result = json.loads((tmp_path / "cost.json").read_text(encoding="utf-8"))
+    base, shipped = result["personas"]["baseline"], result["personas"]["shipped"]
+    assert len(base["rows"]) == 2 and base["rows"][0]["examples"] == 0 and shipped["rows"][0]["examples"] >= 10
+    assert base["mean"]["warm_tokens"] == 900 and base["rows"][0]["turn_tokens_read"] == 900  # the fake's counts
+    loads = [b for b in fake_ollama.bodies if not b["messages"]]
+    assert any(b["keep_alive"] == 0 for b in loads)  # unloaded before every cold start
+    warm = [b for b in fake_ollama.bodies if b["messages"] and b["options"].get("num_predict") == 1]
+    assert len(warm) == 4 and len(warm[-1]["messages"]) == 2 + 2 * shipped["rows"][0]["examples"]  # examples read at start
+    assert "| shipped |" in capsys.readouterr().out

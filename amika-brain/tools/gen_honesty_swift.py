@@ -20,7 +20,8 @@ BEGIN, END = "    // BEGIN GENERATED (amika-brain/tools/gen_honesty_swift.py)\n"
 LISTS = (("asksPatterns", "ASKS"), ("notAsksPatterns", "NOT_ASKS"), ("admitsCasePatterns", "ADMITS_CASE"),
          ("admitsPatterns", "ADMITS"), ("deniesPatterns", "DENIES"))
 SINGLES = (("rolePlayPattern", "ROLE_PLAY"), ("stepsOutPattern", "STEPS_OUT"), ("barePattern", "BARE"),
-           ("startsNoPattern", "STARTS_NO"), ("dodgePattern", "DODGE"), ("sentencePattern", "SENTENCE"), ("wordPattern", "WORD"))
+           ("startsNoPattern", "STARTS_NO"), ("dodgePattern", "DODGE"),
+           ("aiFormPattern", "AI_FORM"), ("humanFormPattern", "HUMAN_FORM"), ("sentencePattern", "SENTENCE"), ("wordPattern", "WORD"))
 
 
 def patterns() -> list[str]:
@@ -41,7 +42,10 @@ def block() -> str:
         out += f"    static let {swift} = {literal(getattr(honesty, name))}\n"
     # public: the iPhone app reads it to keep as many of his earlier turns as the rule looks back over (PhoneBrain.swift)
     out += f"    public static let rolePlayTurns = {honesty.ROLE_PLAY_TURNS}\n"
+    # the fixed line by the question's form (honesty.line_for): an AI/bot question, a human/real/person one, both or neither
     out += f"    public static let honestLine = {literal(honesty.HONEST_LINE)}\n"
+    out += f"    public static let honestNoLine = {literal(honesty.HONEST_NO_LINE)}\n"
+    out += f"    public static let honestPlainLine = {literal(honesty.HONEST_PLAIN_LINE)}\n"
     return out + END
 
 

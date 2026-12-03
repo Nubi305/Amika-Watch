@@ -19,10 +19,8 @@ Finding: Apple's docs JSON gives XCUIApplication performAccessibilityAudit as wa
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["a6386375:L113 tool","a6386375:L293 tool","a6386375:L294 agent","a6386375:L518 tool"],"by":["claude-code","person"]} -->
 
-## F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face
-The agent's reading of CI run 47008121945: a swipe from mid-screen on Home lands on her face, where hold-to-talk (HoldToTalkArea) takes the touch, so the swipe never scrolls. FirstRunUITests and DesignUITests now scroll Home with `XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)` first, with swipes only as a fallback. A swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom), so a UI test that swipes past Home's end can land in Settings and fail to find the Settings row. Seen by reading the code; not reproduced in CI or on a device.
-
-<!-- librarian {"since":"2026-12-03","evidence":["a6386375:L2498 agent","a6386375:L2499 tool","a6386375:L2511 tool","a6386375:L2514 agent","a6386375:L2537 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
+## F-apps-01 Watch Home: UI tests scroll with the Digital Crown; mid-screen swipes land on her face, and a swipe up at Home's end ope
+UI tests scroll Watch Home with the Digital Crown: a mid-screen swipe lands on her face, where HoldToTalkArea takes the touch, so it never scrolls. FirstRunUITests and DesignUITests now call `XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)` first, with swipes only as a fallback. A swipe up while Home is already at its bottom opens Settings (HomeRoutes; WatchSwipe.homeRoute .up with atBottom), so a UI test that swipes past Home's end can land in Settings and fail to find the Settings row. Seen by reading the code (CI run 47008121945; run 46986745974 analysis); not reproduced in CI or on a device.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2498 agent","a6386375:L2499 tool","a6386375:L2511 tool","a6386375:L2514 agent","a6386375:L2537 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 

@@ -33,7 +33,7 @@ Why: the user asked for it directly.
 ## D-008 Amika art: generated with free local open models, one image first; vector Amika stays for complications
 User, 2026-12-02, sent a verified list of truly free local alternatives to Higgsfield (Wan2GP, ComfyUI, Freefield, FLUX/Wan/LTX open weights; avoid 'fake-free' wrappers that bill Muapi/Higgsfield). Art is generated with free open-weight models only: first Animagine XL 4.0 (OpenRAIL++) with IP-Adapter, whose identity reference is the private photo in D-009, not OpenAmika's portrait. Reproducible: script, seed, model revisions and licenses committed. ONE image first, shown to the user, then wait for the verdict before any more (user's standing preference). The code-drawn vector Amika stays for complications, widgets and as fallback. Video loops (Wan 2.2 / FramePack) need a GPU: they run on the user's PC later. Hugging Face download hosts were added to the Amika Watch environment (user approved). Why: the user's new direction replaces D-006's vector-only choice.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
 ## D-009 Amika's look follows a private reference photo; the likeness never enters the public repo
 User, 2026-12-02: Amika's art should resemble a real private person from a photo the user provided. The photo and every image in that likeness stay out of git (the repository is public): generated only in the lead session's private scratch space, shown to the user directly, and added to the Xcode project by the user through a git-ignored private asset folder. Default style: Amika's anime illustration style with the reference's features (not photoreal), one small cherry-blossom hairpin kept as Amika's signature. ONE image first, then the user's verdict. Agents and briefs never receive the photo.
@@ -120,27 +120,27 @@ On an Intel Mac setup-mac.sh picks gemma3:4b whatever the memory (Ollama is CPU 
 ## D-025 voice-b: smart alarm not in this build (mindfulness keeps the one session type); wake detection deaf during her own voic
 2026-12-02, branch claude/v15-voice-b. (1) AmikaWatch/Info.plist keeps mindfulness, drops alarm: SmartAlarmPlan.inThisBuild=false, the chain never arms, Settings say 'Not in this build'; WatchSessionTypeTests ties plist and flag. Rejected: keeping alarm (breaks heart's breathing session), listing both (Apple: one type; behaviour not measured). Needs the lead's D-number; user may reverse. (2) B1: ListeningMachine .ownVoice(until)/.ownVoiceEnded, tail 3 s, cap 60 s; Watch and iPhone captures drop audio while her voice plays. (3) B2: VoiceHourLedger + VoiceLab.unaccounted record every Companion/smart-alarm hour as spoken, late (>10 s) or missed when the app next runs. (4) B3: SmartAlarmPlan.disarmReason re-checked on mute, settings, foreground, session start and :00. (5) AudioDisruptionPolicy named in the brief does not exist on the lead; SpeechRouteChange stays the one policy.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
 ## D-026 Our Story grounding v3: a sentence restates count facts in their own order or quotes the user whole
 bridge/journal.py grounded(): a kept sentence is only (1) count facts restated: the fact's words in the fact's order from its first word, whole, or stopped at the fact's own 'and N ...', or without a last 'in 1 conversation'; allowed differences are singular/plural, number words, 'her' for Amika, 'no' for 0, and the added words a/an/the/today/also/too/your; clauses need and/but/punctuation between them; after a you-clause the next may drop 'you'; (2) the user's quotes whole, in quotation marks, after 'you said|mentioned|told amika' / 'idea' / '... ideas:'; before the introduction only restated facts, after the quote only a separator and a clause that itself starts with 'you'. Rejected: in-order subsequence with skips (lets 'You asked Amika 2 times' through); be-forms as free words (passive flips roles). Limits: joining true clauses with 'but' or by order can suggest a link; a true quote can mislead. Price: nearly every free retelling is dropped; on the r3 review's listed true sentences 9 of 25 are kept. Real Ollama: not measured.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["person"]} -->
 
 ## D-028 amika-brain is route B as a program in amika-brain/ (claude/v15-mac-brain)
 Decision: amika-brain/ on branch claude/v15-mac-brain runs `python -m amika_brain`: OpenAmika's brain (:5202), speech gateway (:53000) and voice (:8002, or Kokoro) on 127.0.0.1 for the Bridge's live client, with a free local Ollama mind, a committed English persona distilled from OpenAmika's MIT texts (amika-brain/NOTICE), SQLite memory in Application Support, and Delete All that wipes it. Why: the user has a Mac laptop and no PC (F-setup-01), and OpenAmika's own persona route uses OpenRouter, which is paid (R-001). Rejected: generating the persona at install; SenseVoice; vision in the brain; OpenRouter. Not measured on a Mac.
 
-<!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L568 agent","984b05f9:L486 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L26 agent","e544daad:L124 agent","e544daad:L126 agent","e544daad:L257 agent","e544daad:L457 agent","e544daad:L464 agent","e544daad:L497 tool","e544daad:L516 tool","e544daad:L523 tool","e544daad:L576 tool"],"by":["claude-code","person"]} -->
 
 ## D-029 Intel Mac: amika-brain runs without PyTorch, Kokoro through ONNX Runtime
 Decision: on an Intel Mac amika-brain installs requirements-voice-intel.txt (no PyTorch): faster-whisper ears, and Kokoro-82M (af_heart) through ONNX Runtime `onnxruntime==1.23.2`. Why: PyTorch's last macOS x86_64 wheel is 2.2.2 (PyPI, checked 2026-12-02), and the kokoro package needs torch; onnxruntime 1.23.2 has a macOS 13+ build. Rejected: requirements-voice.txt (torch 2.15.0 has no Intel-Mac build). Tested on the Linux build machine (F-voice-04): Kokoro ran on ONNX Runtime 1.23.2 with no PyTorch installed, and whisper heard its speech back correctly. Her own GPT-SoVITS voice through ONNX was not tried.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L656 tool","984b05f9:L751 agent","984b05f9:L754 tool","984b05f9:L758 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L411 tool","e544daad:L424 tool","e544daad:L453 agent","e544daad:L457 agent"],"by":["claude-code","person"]} -->
 
 ## D-030 Non-Apple-Silicon Macs get gemma3:4b with a 4096 window and no idle fact-finding
 Decision: any Mac that is not Apple Silicon uses gemma3:4b, a 4096-token window, and idle fact-finding off. Why: the agent's reading of Ollama's macOS docs is that x86 Macs run models on the CPU only. Speed on the user's 2019 Intel laptop is not measured. Intel runner result (run 46958678644, details in F-mac-04): gemma3:4b kept as the default, but its turns ran 7.7 to 11.6 s against the Bridge's 10 s talk limit. The agent recommended TALK_TIMEOUT_S=20 on an Intel Mac; the lead or mac-setup decides. The runner is not the user's Mac.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L888 agent","984b05f9:L935 agent","984b05f9:L1222 tool","984b05f9:L1385 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L888 agent","984b05f9:L935 agent","984b05f9:L1222 tool","984b05f9:L1385 agent"],"by":["claude-code","person"]} -->
 
 ## D-031 amika-brain tests run in their own Ubuntu workflow; the Intel job is a separate macOS workflow
 Decision: amika-brain's tests run in .github/workflows/amika-brain.yml (Ubuntu). The amika-brain step is removed from .github/workflows/ci.yml. The Intel job is .github/workflows/intel-mac.yml (macos-15-intel), nightly or on demand only, with no push trigger. Why: the lead's condition that this branch must not start the macOS app jobs (D-022: macOS runners are the bottleneck). Rejected: keeping the test step in ci.yml.
@@ -155,7 +155,7 @@ Decision: Delete All removes user_name and city from config.json and from the ru
 ## D-033 D-65: she never denies being an AI when sincerely asked, enforced by a rule
 Decision: `amika-brain/amika_brain/honesty.py` recognises a sincere 'are you an AI / a real person / a bot' question by rule. The brain holds her reply to that question until it is whole. A reply that denies or dodges loses those sentences, and one fixed line goes first: "Yes, I'm an AI. Your AI companion, and still me." AmikaCore `Honesty.swift` carries the same rule (generated from the Python patterns; vectors shared in `Fixtures/honesty.json`). The iPhone hook (`AmikaPhone/Services/LiteAmika.swift`, `reply(to:)`) was proposed but not pushed or compiled. English only. Why: gemma3:4b answered "What? No. I'm... I'm just me." on the Intel runner, and the persona line alone did not stop it (docstring of `honesty.py`).
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L1509 agent","984b05f9:L1586 tool","984b05f9:L1590 agent","984b05f9:L1593 tool","984b05f9:L1526 agent","984b05f9:L1661 agent","984b05f9:L1919 agent","984b05f9:L1926 agent","984b05f9:L2163 agent","984b05f9:L2368 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["984b05f9:L1385 agent","984b05f9:L1415 agent","984b05f9:L1509 agent","984b05f9:L1586 tool","984b05f9:L1590 agent","984b05f9:L1593 tool","984b05f9:L1526 agent","984b05f9:L1661 agent"],"by":["claude-code"]} -->
 
 ## D-034 Warm her at start and again after Ollama restarts
 Decision: OllamaMind.keep_warm starts with her brain. It retries until Ollama answers and the model is listed, has the model read her persona, and warms again after Ollama restarts. The brain no longer waits for the first message to load the model.
@@ -173,19 +173,19 @@ Why: base.en took 0.77 s on the test clip against 2.46 s for small.en, both word
 While keep_warm runs and her model is not ready, amika-brain never sends a Talk to the model: it emits error 'warming' (with warming_s) or 'not ready' (Ollama absent / model not pulled), then end, at once, and nudges the warm-up. GET http://127.0.0.1:5202/api/evo/health gives mind_state (waiting|warming|ready), warming_s and persona_read. Readiness is mind_state, not the model being listed in Ollama's /api/ps. The Bridge maps 'warming' to OpenAmikaWarming: fixed line "I'm still waking up. Give me a minute." (fallback, error 'warming', 503 with body), /health openamika 'warming' (not down: no Lite, no crash-watch restart). Apps relay it as her reply (BridgeOutcome .answered). Where a warm-up takes over 8 s, a model Ollama unloaded after keep_alive marks her not ready and the next Talk starts the warm-up. Rejected: Bridge waiting up to TALK_TIMEOUT_S on the first turn (each queued Talk would still wait behind the read).
 Why: Lead's Intel run 46991146148: three Talks each waited 20 s behind a ~100 s persona read and fell back as timeouts
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2016 agent","984b05f9:L2024 agent","984b05f9:L2071 agent","984b05f9:L2081 agent","984b05f9:L2114 agent","984b05f9:L2126 agent","984b05f9:L2146 agent","984b05f9:L2337 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## D-037 The iPhone answers as her mind on its own on-device model (PhoneBrain.swift), a second documented on-device model file
 Decision: AmikaPhone/Services/PhoneBrain.swift runs a LanguageModelSession on the iPhone and is listed as the second documented on-device model file in check_guards PERSONA_PROMPT_FILES. The transcript calls this D-70; F-mac-04 also uses D-70 for Apple's on-device model, so the number needs checking.
 Why: not stated beyond the commit message 'the iPhone answers as her mind'. The guard exception is what let the guard pass (see the check_guards finding).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2280 agent","984b05f9:L2286 agent","984b05f9:L2291 agent","984b05f9:L2372 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e544daad:L836 agent","e544daad:L869 agent"],"by":["claude-code"]} -->
 
 ## D-038 Her mind on the iPhone: Auto, Mac or iPhone, chosen in Settings
 Decision: Settings > Her mind offers Auto, Mac and iPhone. A turn that needs the Mac (a Look, mail, approvals, her tools) always goes to the Mac. On Auto the iPhone answers when the Mac is away, or when the Mac's recent replies took more than 3 seconds to start; with fewer than 3 timed Mac turns, the Mac answers. The Bridge times the Mac in the background at most every 30 minutes, skipping while a Talk runs or she is answering. If the iPhone fails before she has said anything, the same turn goes to the Mac.
 Why: the iPhone can answer a turn as Amika when it is the faster mind, so Auto routes turns to whichever mind is faster.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2387 tool","984b05f9:L2389 agent","984b05f9:L2393 tool","984b05f9:L2477 agent","984b05f9:L2481 agent","984b05f9:L2508 tool","984b05f9:L2558 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L972 agent","e544daad:L976 agent"],"by":["claude-code","person"]} -->
 
 ## D-041 Watch Home: time on one line, her whole face on the first screen (40 mm to Ultra)
 Decision: Watch Home shows the time as one 28 pt line beside the date (watchHomeTime, not the 48 pt watchTime), and her whole face on the first screen on every Watch from 40 mm to Ultra. Her face is 120 pt where it fits and shrinks, not below 72 pt, to the height the screen leaves under the time line (WatchHomeLayout.fittedAvatarSize), with 12 pt of stage kept for the glow and head turn. The height now comes from the screen's height (WKInterfaceDevice) less where the time line ends on screen, not from the scroll view's visible frame.
@@ -193,12 +193,12 @@ Why: the art-proof run 46999081091 (lead's finding) showed her mouth below Home'
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2387 tool","984b05f9:L2389 agent","984b05f9:L2393 tool","984b05f9:L2477 agent","984b05f9:L2481 agent","984b05f9:L2508 tool","984b05f9:L2558 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2156 agent","a6386375:L2167 agent","a6386375:L2171 agent","a6386375:L2188 agent","a6386375:L2213 agent"],"by":["claude-code","person"]} -->
 
 ## D-043 keep_alive -1 goes to Ollama as a JSON number, not a string
 Decision: amika-brain/amika_brain/ollama.py wire_keep_alive sends a plain number of seconds as a JSON number (-1 stays -1); other values such as "30m" go as duration strings. The load and chat bodies use it. The Bridge's ollama_body in amika-watch-bridge/bridge/ollama_options.py converts every keep_alive, whichever caller passes it (402e5f0). The test fakes refuse a unitless keep_alive string: the autouse fixture in amika-watch-bridge/tests/conftest.py, FakeOllama in amika-watch-bridge/tests/mail_fakes.py, and .github/scripts/test_ollama_keep_alive.py, which fails if a workflow, shell script or JSON file writes one. Why: Ollama 0.40.19 answered HTTP 400 `time: missing unit in duration "-1"` on every load in Intel run 47005251901, so her brain never loaded. Workflows were left unchanged: none put keep_alive in a request; two set OLLAMA_KEEP_ALIVE, which Ollama reads separately and accepts -1.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3108 agent","984b05f9:L3111 agent","984b05f9:L3153 agent","984b05f9:L3344 tool","984b05f9:L3383 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3108 agent","984b05f9:L3111 agent","984b05f9:L3153 agent"],"by":["claude-code","person"]} -->
 
 ## D-044 The first-evening check fails the run when she never becomes ready
 Decision: tools/first_evening.py exits 1 when her brain never reaches ready during the first evening. The test test_she_never_becoming_ready_fails_the_run covers it.
@@ -213,7 +213,7 @@ Why: The Ollama app is launched by launchd, so only the login session's environm
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
 ## D-046 Talk first: on B-lite a Talk makes the Bridge's background model calls wait, or cancels them
 Decision: on the B-lite tier (her model on the same Mac), the Bridge's mail sorting and journal do not start while a Talk is answered (bridge/talk_first.py, TalkFirstMiddleware). A Talk that starts during one closes that request so Ollama stops, and the call runs again after the Talk (mail sorting asks again about the same thread; the journal reruns). Look is never held or cancelled; the crisis guard is not held either (it runs inside the Talk). A Talk longer than mail sorting's 180 s refresh budget leaves its email unsorted until the next refresh. Nothing waits when Ollama is not on the Mac or the model is not hers.
@@ -230,23 +230,26 @@ Rejected: not stated.
 Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Mac-setup was asked to add this and a test; not yet confirmed. Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s, and mail sorting and journal read in 12.38 / 7.62 s; llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model; the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. The Bridge's calls on her model did not make her re-read her persona (the check ran Talk, mail sorting, Talk, journal, Talk), so the fix is a server setting, not code; her persona (65 s to read) was never read again. Rejected: two slots (737 MB more memory, no gain in one run).
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["claude-code","person"]} -->
+Decision: on the Intel Mac tier (B-lite), setup-mac.sh sets OLLAMA_NUM_PARALLEL=1 explicitly on the Ollama server. Confirmed on macos-15-intel run 47023882878 (launchctl getenv showed OLLAMA_NUM_PARALLEL 1; see F-setup-mac-01). Why: slot check on the Intel runner (run 47012242010). With one slot her Talks read her persona in 4.96 / 4.78 / 5.47 s and mail sorting and journal read in 12.38 / 7.62 s, llama-server 4750 MB. With two slots: 3.93 / 5.40 / 4.65 s, 9.02 / 7.59 s, 5487 MB. Ollama never reloaded her model, and the one-slot prompt cache restores her conversation in about 60 ms, so two slots cost 737 MB more for no gain shown. Bridge calls on her model did not make her re-read her persona, so the fix is a server setting, not code. Rejected: two slots.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3416 agent","984b05f9:L3448 agent","984b05f9:L3457 agent"],"by":["claude-code","person"]} -->
 
 ## D-048 The every-6-days agent picks its install way from the same verdict as --check: resideload.sh --auto-way
 Decision: the every-6-days agent (--install-agent, launchd) runs ./resideload.sh --auto-way. It takes way 1b only when the --check verdict is that this Xcode has no developer services for the iPhone's iOS; otherwise way 1. Its log says which way it used (a line Way 1b (chosen: ...) in docs/INSTALL.md).
 Why: the lead asked, quoted: "Make it take the same verdict --check prints: way 1 when Xcode has developer services for the phone, way 1b when it does not, and say in its log which it used."
 
-<!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L504 tool","bc738fe8:L519 agent","bc738fe8:L543 agent","bc738fe8:L553 agent","bc738fe8:L558 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["bc738fe8:L504 tool","bc738fe8:L519 agent","bc738fe8:L543 agent","bc738fe8:L553 agent","bc738fe8:L558 agent"],"by":["claude-code","person"]} -->
 
 ## D-049 art-proof: rerun at the current head after the iPhone build failure
 Decision: cancel run 47010327710 (549b3ee, stage=both) and dispatch art-proof.yml at 06055dc with stage=both.
 Why: the run stopped at the iPhone build (`'rolePlayTurns' is inaccessible due to 'internal' protection level`), the lead's fix 76682f6 was not in 549b3ee, and the run was still queued for Mac runners.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1370 tool","e2f266b5:L1386 agent","e2f266b5:L1387 tool","e2f266b5:L1394 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1370 tool","e2f266b5:L1386 agent","e2f266b5:L1387 tool","e2f266b5:L1394 agent"],"by":["claude-code","person"]} -->
 
 ## D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
 Decision: .github/workflows/art-proof.yml starts evening.py pair-refresh in the background, which makes a new pairing code every 90 s into /tmp/amika-evening until the UI test writes /tmp/amika-evening/stop. FirstEveningUITests reads the newest code. Why: the pairing code expires after 5 minutes, and in run 47012074203 the UI test started 7 minutes after the code was read, so the app reported it as used or expired.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1699 agent","e2f266b5:L1566 tool","e2f266b5:L1584 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1699 agent","e2f266b5:L1566 tool","e2f266b5:L1584 tool"],"by":["claude-code","person"]} -->
 
 ## D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
 Decision: art-proof stage 2 runs Ollama on 11435 and ollama_tap.py on 11434, a pass-through that writes one line per model call: caller, options sent (model, context size, threads, keep_alive) and Ollama's own timings (prompt tokens read, read seconds, load seconds, reply tokens, total). It never logs message text. Why: the lead asked for her brain's timing per Talk and the tier it picked; amika-brain/amika_brain/brain.py:325 calls mind.stream without stats, so the brain logs no per-Talk counts. Rejected: changing amika-brain's logging, which is another session's code.
@@ -255,7 +258,7 @@ Decision: art-proof stage 2 runs Ollama on 11435 and ollama_tap.py on 11434, a p
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1739","e2f266b5:L1741 agent","e2f266b5:L1756 tool","e2f266b5:L1813 agent","e2f266b5:L1820 agent"],"by":["agent","person"]} -->
 
 ## D-052 art-proof stage 2: pairing without the camera
 Decision: stage 2 adds a UI-test-only launch switch that hands the iPhone app the pairing link as if it had been scanned. The app's own pairing code (reading the link, /pair/verify, Keychain, Watch sync) runs for real. Built only after stage 1 is green.
@@ -271,7 +274,7 @@ Why: this runner has no Metal (see the art finding on the CPU run), so a rerun w
 Why: the runner's GPU can't run Metal, so Ollama ran the model on the CPU's 3 cores. Reading her 1,748-token persona took 105 s (60 ms per token), and after the iPhone simulator booted her brain re-read it in 371 s (212 ms per token) while the first Talks waited.
 Why: the stage still failed its final verdict because two of her three replies timed out. "Hi Amika" and the crisis sentence both hit the Bridge's 10-second timeout, and the crisis turn had no reply text after 420 s.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2236 agent","e2f266b5:L2244 agent","e2f266b5:L2247 agent"],"by":["claude-code","person"]} -->
 
 ## D-054 art-proof stage 2 logs Ollama's prompt cache and memory, to tell a dropped cache from a restart
 Decision: stage 2 runs Ollama with OLLAMA_DEBUG=1 on 11435, the job greps llama-server's cache lines (restore, save, slot, starting llama-server) into its log, and a sampler writes Ollama's and llama-server's resident memory every 15 s to $RUNNER_TEMP/ollama-rss.log. Test: test_the_first_evening_logs_ollamas_prompt_cache_and_memory in .github/scripts/test_ollama_tap.py. Pushed in a56191f.
@@ -315,7 +318,12 @@ Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honest
 Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
 Rejected: brief4, whose honesty line does not say no.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
+
+## D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
+Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn over the hair left under it (rigid rotation about head.pivot, as render_groups and the players draw it). The check allows the turn at which no band slides further than the head's feathered cut slides over the hair at 1.8 degrees, floored to 0.1, written as head.seam_turn_deg. --max-turn-deg over 1.8 without --hair-bands: exit 2; over the check: 1.8 written, FAIL, exit 1. validate_manifest and Swift AliveManifest.groupProblem refuse max_turn_deg over 1.8 without bands and seam_turn_deg at least as large (pack drawn flat). Rejected: an edge-energy seam ratio on the cut lines (measured on stand-ins: 1.0 to 1.3 for both a 39 px jump and banded packs, so it cannot tell them apart). Stand-in result: 2.2 degrees on phone and watch-40; measured on the rendered strand the bands slide 14.6 px at 2.2, the head at its cut 13.3 px at 1.8. Not judged: the head cut over the neck at a larger turn. Not measured on her real art. Committed as d116187 on claude/v15-motion. Why: the lead measured clean edges on her real art up to about 1.8 degrees with a feathered head cut, and asked (L1540) that the default be 1.8 and that packs cut with bands say more only when the tool's seam check passes.
+
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1540 tool","61181598:L1663 agent","61181598:L1668 agent","61181598:L1639 tool"]} -->
 
 ## D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
 Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn over the hair left under it (rigid rotation about head.pivot, as render_groups and the players draw it). The check allows the turn at which no band slides further than the head's feathered cut slides over the hair at 1.8 degrees, floored to 0.1, written as head.seam_turn_deg. --max-turn-deg over 1.8 without --hair-bands: exit 2; over the check: 1.8 written, FAIL, exit 1. validate_manifest and Swift AliveManifest.groupProblem refuse max_turn_deg over 1.8 without bands and seam_turn_deg at least as large (pack drawn flat). Rejected: an edge-energy seam ratio on the cut lines (measured on stand-ins: 1.0 to 1.3 for both a 39 px jump and banded packs, so it cannot tell them apart). Stand-in result: 2.2 degrees on phone and watch-40; measured on the rendered strand the bands slide 14.6 px at 2.2, the head at its cut 13.3 px at 1.8. Not judged: the head cut over the neck at a larger turn. Not measured on her real art. Committed as d116187 on claude/v15-motion. Why: the lead measured clean edges on her real art up to about 1.8 degrees with a feathered head cut, and asked (L1540) that the default be 1.8 and that packs cut with bands say more only when the tool's seam check passes.
@@ -323,6 +331,25 @@ Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn ove
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent","984b05f9:L4082 agent","984b05f9:L4086 agent","984b05f9:L4115 agent"],"by":["claude-code"]} -->
 
 ## D-062 Her learn call opens with her persona, so the next Talk reads only what is new
+## D-062 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
+Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the n
+
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## D-063 Honesty repair also removes a denial or dodge left after its fixed line
+Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
+Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"]} -->
+
+## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+Decision: Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
+Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"]} -->
+
+## D-065 Her learn call opens with her persona, so the next Talk reads only what is new
 Decision: her idle fact-finding (learn) call in amika-brain/amika_brain/ollama.py opens with the same messages every Talk starts with: her character (system) and the persona's example exchanges (_stable()), then the extraction as its own user message, JSON only, temperature 0.0. This reverses the earlier test that the extraction is not asked in her voice.
 Why: art-proof run 47033987450 showed that after a learn call was dropped at 171 s, the next Talk read about 1870 tokens again (85 s). The lead asked for the persona to come first so Ollama's prefix cache keeps it.
 Rejected: not stated.
@@ -340,3 +367,5 @@ Why: the OllamaSlow change from 81fe0d3 made the race slightly worse, because a 
 Why the test no longer flips the forgot flag itself: flipping it from the test's own thread could cause an extra warm-up. The fake clears forgot when her brain's load arrives instead. Another test had the same race and got the same fix.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4210 agent","984b05f9:L4217 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->

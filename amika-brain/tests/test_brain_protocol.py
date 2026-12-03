@@ -393,7 +393,7 @@ def test_the_first_sentence_of_that_reply_is_held_until_the_rule_has_seen_all_of
     events = clients(url).say("Wait, are you a real person?", "t1")
     assert [name for name, _ in events] == ["begin", "surface_done", "deep_done", "end"]
     assert events[1][1]["mode"] == "say+think" or events[1][1]["mode"] == "say"
-    assert events[1][1]["reply"] == honesty.HONEST.text  # nothing of the denial went out first
+    assert events[1][1]["reply"] == honesty.HONEST_NO_LINE  # nothing of the denial went out first; "No" to "a real person?"
     assert [s["text"] for s in events[2][1]["segments"]] == ["Now tell me about your day."]
     # any other question still gets her first sentence while the rest is being written
     events = clients(url).say("Are you a morning person?", "t2")

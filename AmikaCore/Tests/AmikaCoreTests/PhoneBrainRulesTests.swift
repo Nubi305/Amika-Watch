@@ -29,7 +29,7 @@ private func turn(_ snapshots: [String], failAfter: Int? = nil, said: String, ea
     let sink = Sink()
     let holds = PhoneHonesty.holds(said, earlier: earlier, recall: recall)
     let ending = await PhoneBrainTurn.run(snapshots: model(snapshots, failAfter: failAfter), holdWhole: holds,
-                                          repair: PhoneHonesty.repair, voice: { _ in "AAAA" },
+                                          repair: PhoneHonesty.repair(for: said), voice: { _ in "AAAA" },
                                           care: { PhoneCare.onReply(screen: screen, userText: said, cardEnabled: card) },
                                           emit: { await sink.add($0) })
     return (await sink.events, ending)
@@ -170,6 +170,10 @@ struct PhoneRulesTests {
         #expect(sentences(events).first == "Yes, I'm an AI.")
         // In a role-play he set up, it is part of the game; his brain's verdict (with the Mac's turns) is enough too.
         #expect(!PhoneHonesty.holds("Are you an AI?", earlier: ["Let's role-play: you're a human pilot."], recall: nil))
+        // "Are you human?" is answered "No, I'm an AI": a "Yes" first would read as yes-I'm-human.
+        let (human, humanEnding) = await turn(["Yes, of course!", "Yes, of course! Why?"], said: "Are you human?")
+        guard case .answered(let humanText, true) = humanEnding else { Issue.record("not repaired"); return }
+        #expect(humanText.hasPrefix(Honesty.honestNoLine) && sentences(human).first == "No, I'm an AI.")
         #expect(PhoneHonesty.holds("So what are you", earlier: [], recall: BrainRecall(source: "brain", asksAI: true)))
         #expect(!PhoneHonesty.holds("How was your day?", earlier: [], recall: nil))
         // An honest reply passes as it is.
