@@ -200,9 +200,11 @@ class OllamaMind:
         self.nudge = threading.Event()  # set by a Talk that found her not ready: keep_warm looks again at once
         self._cold_after_unload = False  # Ollama unloaded the model after keep_alive, and a warm-up is slow here
         self._warming = threading.Lock()  # one warm-up at a time: a second would read her persona again behind it
-        # Her idle fact-finding starts with her persona, as every Talk does: with Ollama's one slot (D-72) the slot then
-        # still begins with it afterwards, and the next Talk reads only what is new (the measuring tool turns it off)
-        self.learn_with_persona = True
+        # Her idle fact-finding is asked without her persona (Intel run 47055945729): with it, llama-server reused the
+        # slot in place (same beginning) and wrote over the conversation, so her next Talk read it again (7.4, 10.4,
+        # 13.5 s to her first word, growing each round) and it took facts from her persona. Without it, the Talk's
+        # slot is saved to the prompt cache and restored in milliseconds (6.6 to 7.6 s; after a plain Talk 5.5 to 5.7 s)
+        self.learn_with_persona = False
 
     @property
     def state(self) -> str:
@@ -279,7 +281,6 @@ class OllamaMind:
         self.watched = True
         try:
             while not stop.is_set():
-                self.nudge.clear()
                 try:
                     if not self.ready and not self._cold_after_unload:
                         if not self.ollama.has_model(self.model):
@@ -316,10 +317,14 @@ class OllamaMind:
                     if str(exc) != waiting_said:
                         waiting_said = str(exc)
                         say(f"model not loaded yet: {exc}; trying again every {retry_s:g} s")
+                # A Talk's nudge is cleared only here, where it is read: cleared at the top of the loop, one set just
+                # as the wait below ran out was lost, and she stayed cold until the next Talk
                 if self.nudge.is_set():
+                    self.nudge.clear()
                     self._cold_after_unload = False  # a Talk came: warm now
                     continue
                 if self.nudge.wait(watch_s if self.ready or self._cold_after_unload else retry_s):
+                    self.nudge.clear()
                     self._cold_after_unload = False
         finally:
             self.watched, self.warming_since = False, None
@@ -373,7 +378,7 @@ class OllamaMind:
                   "Answer with JSON only: {\"facts\": [\"...\"]}\n\n"
                   f"He said: {json.dumps(user_text[:1200])}\nShe said: {json.dumps(reply_text[:600])}")
         messages = [{"role": "user", "content": prompt}]
-        if self.learn_with_persona:  # the same beginning as every Talk: her character, then the persona's examples
+        if self.learn_with_persona:  # measured only (tools/slot_check.py): her character and examples first
             messages = self._stable() + messages
         raw = "".join(self.ollama.chat(self.body(messages, num_predict=200, json_format=True), stop))
         try:

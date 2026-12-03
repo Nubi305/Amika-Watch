@@ -100,6 +100,9 @@ Checked 2026-12-02 (PyPI's file lists, Ollama's and GitHub's own pages); details
 - Run 47021183940: with Talk first (the Bridge holds back and cancels its own mail sorting and journal while a Talk
   is answered), a Talk sent 2 s into mail sorting had her first word in 3.73 s, against 9.52 s without it. Mail
   sorting was asked again and finished 1.3 s later than it would have.
+- Run 47055945729: her next Talk right after her idle fact-finding call had her first word in 6.6 to 7.6 s when that
+  call was asked without her persona (5.5 to 5.7 s after a plain Talk), and 7.4, 10.4 and 13.5 s when it began with
+  her persona: llama-server then reused the slot and wrote over the conversation. Her fact-finding is asked without it.
 - Her own voice on an Intel Mac (D-63): Genie, her GPT-SoVITS model as ONNX on the CPU. amika-brain's `voice: auto`
   takes OpenAmika's voice server if it answers, else Genie if the studio has converted her voice
   (`FALLBACK_VOICE_DIR`, the studio's voice venv), else Kokoro, else text; it speaks through the studio's worker.
