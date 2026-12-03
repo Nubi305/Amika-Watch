@@ -14,8 +14,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable (finding, tools, 2026-12-03)
 - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
-- F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
-- F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works (finding, tools, 2026-12-03)
+- F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works (finding, tools, 2026-12-03)
 - F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
 - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again (finding, build, 2026-12-03)
 - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements (finding, build, 2026-12-03)
@@ -23,6 +22,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
+- F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
 
 ## Every entry
 
@@ -120,7 +120,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-094 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
   - D-095 trust-care: her brain makes a flagged reply stay and name help (amika-brain/amika_brain/crisis_care.py)
   - D-096 trust variant: her Kyoto story is hers, not his
-- `findings/apps.md`: 7 findings
+- `findings/apps.md`: 13 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -128,6 +128,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
+  - F-apps-05 watchOS Lists build rows lazily; a row far below the first screen may be missing from the UI test tree
+  - F-apps-06 Watch Settings: a missing row's identifier read throws before any fallback runs
+  - F-apps-09 Streaming hang: main froze at the scrollTo call on the second streamed chunk
+  - F-apps-10 Watch Talk: the streamed text had no height on the 40 mm screen
+  - F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
+  - F-apps-12 Watch Streaming test measured the text, not the room for her words
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
@@ -174,14 +180,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
   - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
-- `findings/ci.md`: 19 findings
+- `findings/ci.md`: 20 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
-  - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
+  - F-ci-09 CI does not always start on push: dispatch ci.yml instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
   - F-ci-12 A push cancels the dispatched CI run on the same branch
   - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
@@ -194,6 +200,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-21 check_all.sh's old Swift step could pass a failing swift test
   - F-ci-22 With eight workers pushing, macOS runners become the bottleneck: ci.yml runs queue for hours
   - F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
+  - F-ci-24 A push to a branch cancels the run already going on it
 - `findings/features.md`: 6 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -237,11 +244,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
   - F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
-- `findings/tools.md`: 10 findings
+- `findings/tools.md`: 9 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
-  - F-tools-04 from the sandbox, api.github.com returns 403 and git clone of GitHub repos works
-  - F-tools-06 the Swift image cannot be pulled in this sandbox
+  - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
   - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus
   - F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
@@ -257,4 +263,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 61 superseded or retired entries
+- `ARCHIVE.md`: 62 superseded or retired entries

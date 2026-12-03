@@ -144,6 +144,8 @@ struct HomeRoutes: ViewModifier {
 /// "No Silent Failures: every error must show a message + a next action" (spec 16.10).
 struct TalkStage: View {
     @Bindable var model: WatchViewModel
+    /// Her face's size: 52 pt, smaller while her streamed words are up (WatchTalkLayout.streamFace).
+    var faceSize: Double = 52
 
     var body: some View {
         switch model.talk.state.failureAction {
@@ -159,7 +161,7 @@ struct TalkStage: View {
             .buttonStyle(.glass)
             .accessibilityIdentifier("typeInsteadButton")
         case nil:
-            AmikaAvatar(state: model.petState, size: 52)
+            AmikaAvatar(state: model.petState, size: faceSize)
                 .onChange(of: model.petState) { model.publishPet() }
         }
     }

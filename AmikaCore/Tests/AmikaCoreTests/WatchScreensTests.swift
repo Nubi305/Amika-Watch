@@ -377,6 +377,43 @@ struct WatchScreensTests {
         #expect(WatchHomeLayout.headTurnShift(avatar: 120) < WatchHomeLayout.stagePadding / 2)
     }
 
+    /// The lead's calls (watch-ui-green): on Talk her streamed words get at least three lines, and her face takes the
+    /// height left, 32 to 64 pt, so her lip-sync still reads. Visible = screen less about 32 pt of top bar, an estimate:
+    /// StreamingUITests checks the real frames on the 40 mm and the Ultra. Screen heights: 40 mm 197 pt, 41 mm 215,
+    /// 44 mm 224, 45 mm 242, 46 mm 248, Ultra 49 mm 257 (the window CI measured, 211x257).
+    @Test func talkGivesHerStreamedWordsThreeLinesAndHerFaceTheRest() {
+        let line = 18.0  // a 15 pt rounded line, about
+        let screens: [(String, Double)] = [("40 mm", 197), ("41 mm", 215), ("44 mm", 224), ("45 mm", 242),
+                                           ("46 mm", 248), ("Ultra", 257)]
+        var faces: [String: Double] = [:]
+        for (name, screen) in screens {
+            let visible = screen - 32
+            let words = WatchTalkLayout.streamMinHeight(screenHeight: screen, lineHeight: line)
+            let face = WatchTalkLayout.streamFace(visibleHeight: visible, streamMinHeight: words)
+            faces[name] = face
+            print("WATCH-TALK \(name): screen \(Int(screen)) visible \(Int(visible)) words \(Int(words)) face \(Int(face))")
+            #expect(words >= 3 * line, "\(name)")
+            #expect(face >= WatchTalkLayout.smallestStreamFace && face <= WatchTalkLayout.largestStreamFace, "\(name)")
+            #expect(words + face + WatchTalkLayout.buttonRowHeight + 2 * AmikaSpacing.xs <= visible, "\(name): \(words) + \(face)")
+        }
+        // Pinned per size: 40 mm 50, 41 mm 63, then the 64 pt most.
+        #expect(faces["40 mm"] == 50)
+        #expect(faces["41 mm"] == 63)
+        for name in ["44 mm", "45 mm", "46 mm", "Ultra"] { #expect(faces[name] == 64, "\(name)") }
+        // 32 only where nothing more fits; the smallest before the first measurement.
+        #expect(WatchTalkLayout.streamFace(visibleHeight: 120, streamMinHeight: 59) == 32)
+        #expect(WatchTalkLayout.streamFace(visibleHeight: 0, streamMinHeight: 59) == 32)
+        // The Lite badge's room comes out of her face, not her words.
+        #expect(WatchTalkLayout.streamFace(visibleHeight: 165, streamMinHeight: 59, extra: 16) == 34)
+        // Larger Watches show more lines; the 40 mm keeps three.
+        #expect(WatchTalkLayout.streamMinHeight(screenHeight: 257, lineHeight: line) > WatchTalkLayout.streamMinHeight(screenHeight: 197, lineHeight: line))
+        #expect(WatchTalkLayout.streamMinHeight(screenHeight: 197, lineHeight: line) < 4 * line)
+        #expect(WatchTalkLayout.streamMinHeight(screenHeight: 100, lineHeight: line) == 54)
+        // Her words stay up from the first chunk until the next turn resets the stream.
+        #expect(!WatchTalkLayout.showsStream(streamText: ""))
+        #expect(WatchTalkLayout.showsStream(streamText: "Hi! "))
+    }
+
     @Test func homeButtonsAreAtLeast44PointsOnEveryWatch() {
         // Screen widths in points: 40, 41, 42, 44, 45, 46 mm and Ultra.
         for width in [162.0, 176, 187, 184, 198, 208, 205] {

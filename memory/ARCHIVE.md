@@ -564,3 +564,10 @@ Her persona ships tuned on gemma3:4b in `amika-brain/amika_brain/persona`: `exam
 **Retired 2026-12-03:** merged into D-064
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"],"by":["person"]} -->
+
+## F-tools-06 the Swift image cannot be pulled in this sandbox
+`docker pull -q swift:6.2-noble` from Docker Hub failed: "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests". The public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
+
+**Removed 2026-12-03:** deleted from findings/tools.md by hand
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"]} -->

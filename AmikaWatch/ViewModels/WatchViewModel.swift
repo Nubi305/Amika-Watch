@@ -1362,7 +1362,13 @@ extension WatchViewModel {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
             event(.recordingEnded(hadAudio: true))
-            let parts: [(String, Bool)] = [("Hi! ", false), ("Your reply ", false), ("arrives in parts.", true)]
+            // Long enough to need more lines than Talk shows (8 or more on the 40 mm Watch), so the test can see the
+            // scroll keep her newest words in sight (the lead's check, watch-ui-green).
+            let parts: [(String, Bool)] = [
+                ("Hi! ", false), ("Your reply ", false), ("arrives in parts. ", false),
+                ("This one is long on purpose, so it needs more lines than the screen shows, and her newest words must "
+                    + "stay in sight while it grows. That is the end.", true),
+            ]
             for (text, last) in parts {
                 try? await Task.sleep(for: .seconds(5))
                 guard talkId == id else { return }
