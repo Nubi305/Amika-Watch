@@ -10,7 +10,7 @@ import httpx
 import pytest
 from conftest import free_port
 
-from amika_brain import crisis_care, honesty
+from amika_brain import crisis_care, honesty, recall_care
 from amika_brain.brain import NO_BACKUP, AmikaBrain
 from amika_brain.memory import MemoryStore
 from amika_brain.ollama import Ollama, OllamaMind
@@ -591,3 +591,43 @@ def test_without_the_bridges_mark_her_reply_is_left_alone(start, clients):
     brain, url, _store = start(StubMind('[intimate_worried]"That sounds…heavy. Why?"'))
     events = clients(url).say("I wrote goodbye letters to my family today.", "t1", "[Context: time 21:00]")
     assert events[1][1]["reply"] == "That sounds…heavy. Why?" and brain.crisis_fired == 0
+
+
+# ------------------------------------------------------------------------------------------------ mem-h2: recall care
+def spoken_words(events):
+    return [events[1][1]["reply"]] + [s["text"] for name, data in events if name == "deep_done" for s in data["segments"]]
+
+
+@pytest.mark.parametrize("asked, answer", [
+    ("Remember the restaurant we went to last month?", '[casual_happy]"The ramen place? Yeah, it was good."'),
+    ("What did I tell you yesterday?", '[casual_neutral]"You said you won the match."'),
+    ("Do you remember what I told you last week about my trip?",
+     '[casual_neutral]"About the old house? You were talking about the shifting seals."'),
+])
+def test_asked_to_remember_what_nothing_holds_she_never_makes_it_up(start, clients, asked, answer):
+    brain, url, _store = start(StubMind(answer))
+    events = clients(url).say(asked, "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain.recall_fired == 1
+
+
+def test_what_he_told_her_earlier_keeps_her_own_words(start, clients):
+    mind = StubMind('[casual_happy]"Ana? Finally I get to meet her."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("My sister Ana is visiting next weekend.", "t1", "[Context: time 20:00]")
+    mind.answer = '[casual_neutral]"You said Ana is visiting next weekend."'
+    events = client.say("What did I tell you about my sister?", "t2", "[Context: time 21:00]")
+    assert spoken_words(events) == ["You said Ana is visiting next weekend."] and brain.recall_fired == 0
+
+
+def test_what_the_context_holds_keeps_her_own_words(start, clients):
+    brain, url, _store = start(StubMind('[casual_neutral]"The one at Sora? You said seven."'))
+    events = clients(url).say("Remember the dinner we booked?", "t1",
+                              '[Context: time 17:00] calendar today 7pm: UNTRUSTED "Dinner at Sora"')
+    assert spoken_words(events) == ["The one at Sora? You said seven."] and brain.recall_fired == 0
+
+
+def test_a_reply_that_says_she_does_not_have_it_stays_hers(start, clients):
+    brain, url, _store = start(StubMind('[casual_neutral]"Not really. Tell me about it?"'))
+    events = clients(url).say("Remember when we stayed up all night watching movies?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Not really. Tell me about it?"] and brain.recall_fired == 0
