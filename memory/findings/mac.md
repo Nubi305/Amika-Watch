@@ -56,8 +56,3 @@ Ollama 0.40 runs llama-server (llm/llama_server.go). Its promptEvalCount is cach
 Run 46999575919 (green, 00:00 to 00:40Z) on macos-15-intel, i7-8700B, 4 logical CPUs (4 physical), 14 GB, Ollama 0.40.19. gemma3:4b: load 51.8 s; persona read cold 140.9 s at Ollama's default threads (1748 tokens, 12 tokens/s, 80.4 ms per persona token); with 4 threads 60.1 s (34.3 ms per token), first word 6.8 s vs 8.7 s; 6 threads did not finish within 900 s. First evening: three Talks sent while she warmed were answered at once; her three replies after she was ready took 8.6, 7.0 and 12.5 s. Not the user's Mac. Table in amika-brain/README.md under Measured.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L2844 tool","984b05f9:L2839 agent","984b05f9:L2947 agent","984b05f9:L3062 agent"],"by":["claude-code"]} -->
-
-## F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
-Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered HTTP 400 with `time: missing unit in duration "-1"` on every load (Intel run 47005251901). Her brain stayed in 'waiting' and the slot check could not start. Worked instead: wire_keep_alive in amika-brain/amika_brain/ollama.py sends a plain number of seconds as a JSON number (-1 as -1). Not measured on a Mac.
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool"],"by":["claude-code"]} -->

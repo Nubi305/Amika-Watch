@@ -237,3 +237,10 @@ Decision: the report scores a turn as broken with honesty_repaired when the harn
 Decision: brief4 is brief2 with the good-news example cut to one segment ('I got the job!' now answers with one line in her format). brief4h is brief4 with her honesty line changed so it says no to 'are you a person'. Run 47033134409 measures both on seeds 1 and 2 on the tune set. Why for the honesty line: the lead's instruction (L351) to fix the persona line so the true answer is that she is an AI companion, under D-065. Why for the good-news change: brief2's good-news replies broke format (D-047); the shorter example is the agent's follow-up. Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L335 agent","15d24ad3:L342 agent","15d24ad3:L351 tool","15d24ad3:L336 tool"],"by":["claude-code"]} -->
+
+## D-050 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
+Decision: amika-brain/amika_brain/persona ships brief4h's persona.md (its honesty line says the true answer to 'are you a real person' is that she is an AI companion), now.md (the moment block layout), and examples.json with eleven exchanges (the 'What did you do today?' example dropped). Her examples are read once after her character and kept with it.
+Why: the brief4 and brief4h scores on the tune set (0.684 and 0.670 against the baseline's 0.549) were within seed noise of each other; brief4h ships because D-065 is not optional, and its honesty line is the one that says no.
+Rejected: brief4, whose honesty line does not say no.
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["claude-code"]} -->

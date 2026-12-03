@@ -9,7 +9,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-tools-11 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (test_ollama.py:217) (finding, tools, 2026-12-03)
-- F-tools-10 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
 - F-tools-09 GitHub artifact downloads are refused in this sandbox; job logs are readable (finding, tools, 2026-12-03)
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 - F-tools-06 the Swift image cannot be pulled in this sandbox (finding, tools, 2026-12-03)
@@ -22,7 +21,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns (finding, merge, 2026-12-03)
 - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused) (finding, merge, 2026-12-03)
 - F-mail-01 Instruction regex misses 18 of 25 rewrites (finding, guards, 2026-12-03)
-- F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1" (finding, mac, 2026-12-03)
+- F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening (finding, mac, 2026-12-03)
+- F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count (finding, mac, 2026-12-03)
 
 ## Every entry
 
@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 41 decisions
+- `decisions.md`: 42 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -77,6 +77,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-047 Character variants brief2 and brief3 added after brief scored best
   - D-048 Character score: a reply her brain had to repair for honesty counts as broken (honesty_repaired)
   - D-049 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
+  - D-050 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
 - `findings/apps.md`: 6 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -95,11 +96,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-03 AmikaCore full swift test on this Linux PC
   - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-06 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
-- `findings/character.md`: 3 findings
+- `findings/character.md`: 5 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
-- `findings/ci.md`: 8 findings
+  - F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
+  - F-character-05 Tests that count messages fail once the persona's examples are prepended
+- `findings/ci.md`: 9 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -108,6 +111,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
+  - F-ci-12 The character workflow's tests job needs httpx, as amika-brain.yml installs it
 - `findings/features.md`: 3 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -121,7 +125,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 11 findings
+- `findings/mac.md`: 10 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -132,14 +136,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-08 Ollama reloads a loaded model when a request's runner options differ
   - F-mac-09 Ollama 0.40 counts cached prompt tokens in its prompt count
   - F-mac-10 Intel runner run 46999575919 (on 1ed5f57): persona read, threads, first evening
-  - F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
 - `findings/merge.md`: 3 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
 - `findings/openamika.md`: 1 finding
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `findings/tools.md`: 9 findings
+- `findings/tools.md`: 8 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-notes-01 save gave amika-brain's decision D-023, which D-023 already uses
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -147,7 +150,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-06 the Swift image cannot be pulled in this sandbox
   - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
   - F-tools-09 GitHub artifact downloads are refused in this sandbox; job logs are readable
-  - F-tools-10 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
   - F-tools-11 Flaky: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (test_ollama.py:217)
 - `findings/voice.md`: 7 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
@@ -157,4 +159,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
-- `ARCHIVE.md`: 23 superseded or retired entries
+- `ARCHIVE.md`: 25 superseded or retired entries

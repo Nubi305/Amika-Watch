@@ -195,3 +195,17 @@ docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Wa
 **Retired 2026-12-03:** merged into F-install-01
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[]} -->
+
+## F-mac-11 Ollama 0.40.19 refuses keep_alive sent as the string "-1"
+Tried: her brain sent keep_alive "-1" as a JSON string. Ollama 0.40.19 answered HTTP 400 with `time: missing unit in duration "-1"` on every load (Intel run 47005251901). Her brain stayed in 'waiting' and the slot check could not start. Worked instead: wire_keep_alive in amika-brain/amika_brain/ollama.py sends a plain number of seconds as a JSON number (-1 as -1). Not measured on a Mac.
+
+**Retired 2026-12-03:** merged into D-043
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3102 tool","984b05f9:L3093 agent","984b05f9:L3105 agent","984b05f9:L3111 agent","984b05f9:L3115 tool"],"by":["claude-code"]} -->
+
+## F-tools-10 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
+On 2026-12-03 (character-c) 'check_all.sh | tail -1 && git push' pushed 7237548 although check_all printed FAILED: amika-brain pytest: the pipe's exit code is tail's. amika-brain pytest then passed 5 times in a row (352) and the failing test was not identified (a flaky test somewhere in amika-brain/tests). Run check_all.sh with its output saved to a log, check its own exit code, then push; or set -o pipefail.
+
+**Retired 2026-12-03:** merged into F-ci-11
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L370 agent","15d24ad3:L371 tool","15d24ad3:L378 tool","15d24ad3:L382 tool"],"missed":["2026-12-03 known_failure"],"by":["agent","claude-code"]} -->

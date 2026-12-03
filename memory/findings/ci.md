@@ -42,6 +42,11 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
 
 ## F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
-The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
+The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml. Do not pipe it to tail or head: the pipe's exit code hides a failure (on 2026-12-03 'check_all.sh | tail -1 && git push' pushed 7237548 while check_all printed FAILED). Save the output to a log, check check_all's own exit code, then push; or set -o pipefail.
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-ci-12 The character workflow's tests job needs httpx, as amika-brain.yml installs it
+The push run of the Character workflow on fd1ee1e failed in its tests job: `ModuleNotFoundError: No module named 'httpx'` at amika-brain/tests/test_ollama.py:260 (test_the_fake_ollama_refuses_a_unitless_string_as_the_real_one_does, from the lead merge). Fix in d68ead8: the character.yml tests job installs httpx==0.28.1, as amika-brain.yml does (its pip install line). The fix was checked with .github/scripts/test_character_workflow.py (5 passed).
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L493 agent","15d24ad3:L494 tool","15d24ad3:L504 agent","15d24ad3:L507 tool","15d24ad3:L531 agent"],"by":["claude-code"]} -->
