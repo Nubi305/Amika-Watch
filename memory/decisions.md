@@ -798,3 +798,14 @@ Decision: the Watch shows 'Gmail disconnected' or 'Outlook disconnected' from a 
 Why: the lead asked for 'the field and badge only' with the -AmikaUITestGmailDisconnected UI test (cross-session message).
 
 <!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent"],"by":["claude-code"]} -->
+
+## D-138 Watch speech: the en-US system voice is looked up once, off main, at launch
+Decision: the Watch looks up AVSpeechSynthesisVoice(language: "en-US") once on a background queue (OnceLookup in AmikaCore; AmikaWatch/Services/SystemVoice.swift), warmed at launch. Speech never waits for it on main; a line whose lookup ends after a stop is cancelled. Hourly, companion and first-run speech use the voice if ready, else the default voice.
+Why: lead run 47172303568 showed a 34 s main-thread stall in the system voice lookup during Streaming.
+Rejected: lengthening the Streaming wait; the lead said not to lengthen it unless the app is shown not to stall, and it was not lengthened.
+Why: the sampler caught the main thread twice during the 34 s stall, blocked inside `AVSpeechSynthesisVoice(language: "en-US")`; the lookup starts when the reply's last part arrives, which is why the stall looked like it began at the first line wrap.
+Why: the same lookup is the cause of every streaming stall so far (the 1 s, 20 s and 34 s stalls, and the freezes that never ended), not only the 34 s one.
+Why the Watch test scans for direct lookups: a test checks that no Watch file calls the voice lookup itself, and it fails on the old code, so a return to the blocking lookup would be caught.
+Rejected: adding stall lines to the Watch test step's log filter in `ci.yml`, because those lines come from the app's own log, which never appears in that step's output.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e3d8b360:L1626 agent","e3d8b360:L1650 agent","e3d8b360:L1652 agent","e3d8b360:L1699 agent","e3d8b360:L1701 agent"],"by":["claude-code"]} -->

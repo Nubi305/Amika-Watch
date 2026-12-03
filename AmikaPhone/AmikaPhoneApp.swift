@@ -10,6 +10,7 @@ struct AmikaPhoneApp: App {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         let model = PhoneModel()
+        SystemVoice.warmUp()  // the system voice is looked up off main before she first reads aloud (Shared/SystemVoice)
         // v1.5 alerts: the notification delegate and every category, in one place, before anything else posts.
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
