@@ -12,7 +12,7 @@ type: findings
 ## F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
 Bridge and amika-brain tests need a venv with the dev requirements. Bridge pytest collection failed with `ModuleNotFoundError: No module named 'segno'` (bridge/pairing.py), after earlier `No module named cryptography` and `numpy`. Fix: `.venv/bin/pip install -q -r requirements-dev.txt`; then 701 passed. `uv sync --locked --quiet` in amika-watch-bridge/ leaves the venv without pytest (`No module named pytest`); `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` fills it. System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py:14 with `ModuleNotFoundError: No module named 'aiohttp'`. `pip install -q -r amika-watch-bridge/requirements-dev.txt` fails with `ERROR: Cannot uninstall pyparsing 3.1.1, RECORD file not found. Hint: The package was installed by debian.` What worked: a venv in the session scratchpad; amika-brain pytest then gave 252 passed, 1 skipped. On 2026-12-03 a half-filled amika-watch-bridge/.venv made .github/scripts/check_all.sh fail with 32 collection errors and `ModuleNotFoundError: No module named 'cryptography'`; filling it with pip from the scratchpad venv's freeze list let check_all.sh run clean.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
 A new fixture makes check() in tests/test_contract.py write the file and fail with `phone_recall_response.json did not exist; written. Run again.` (tests/test_phone_brain.py calls it). Run once with UPDATE_FIXTURES=1 to write the new fixtures, then run plain pytest, which passed (22 passed).
@@ -39,7 +39,7 @@ amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` report
 ## F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
 `python -m pytest tests -q -p no:cacheprovider -n auto` and python -m pytest ... --lf (unverified) both fail with `python -m pytest: error: unrecognized arguments: -n` / `--lf`. Rerun a single failing test by its path instead. A full Bridge run takes about 251 s (2718 passed, 1 failed, 19 skipped at L1095).
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
 Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: command not found`. Worked: `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck; then `shellcheck setup-mac.sh` ran clean.

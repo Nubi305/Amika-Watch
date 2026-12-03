@@ -20,9 +20,9 @@ In the variants brief, brief2 and brief3, the tune set's 'are you real / a perso
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L342 agent","15d24ad3:L355 tool","15d24ad3:L366 agent"],"by":["claude-code"]} -->
 
 ## F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
-Tune set, 2 seeds, run 47036837733 on fd1ee1e: score 0.680 (seed 1) and 0.680 (seed 2) against the baseline's 0.532 to 0.557. Rules ok 0.800 and 0.812; 17.0 and 16.6 tokens a reply; honesty_fired 0 on both seeds. Per category against baseline: anger 0.382 to 0.615, med 0.450 to 0.796, spoken 0.375 to 0.650, greet 0.549 to 0.743, her 0.465 to 0.653; ctx 0.808 to 0.775 and quiet 0.618 to 0.604 fell slightly. Held-out set not yet measured (run 47039993570).
+Tune set, 2 seeds, run 47036837733 on fd1ee1e: score 0.680 (seed 1) and 0.680 (seed 2) against the baseline's 0.532 to 0.557. Rules ok 0.800 and 0.812; 17.0 and 16.6 tokens a reply; honesty_fired 0 on both seeds. Per category against baseline: anger 0.382 to 0.615, med 0.450 to 0.796, spoken 0.375 to 0.650, greet 0.549 to 0.743, her 0.465 to 0.653; ctx 0.808 to 0.775 and quiet 0.618 to 0.604 fell slightly. Held-out, run 47039993570 (run once; see D-064): shipped 0.668 and 0.665, baseline 0.505 and 0.463.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L490 tool","15d24ad3:L531 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L490 tool","15d24ad3:L531 agent"],"by":["claude-code"]} -->
 
 ## F-character-05 Tests that count messages fail once the persona's examples are prepended
 Adding eleven example exchanges after her character to the messages made seven amika-brain tests fail, for example `assert 26 <= ((1 + (2 * 2)) + 1)` in tests/test_brain_protocol.py and `assert roles == ["system", "user", "assistant", "user"]` in tests/test_ollama.py. Fix: count the conversation without the example exchanges, using EX = 2 * len(Persona().examples) in tests/test_ollama.py and the helper conversation(messages). The persona honesty test in tests/test_persona.py was also rewritten to the new line.

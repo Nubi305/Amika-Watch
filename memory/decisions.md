@@ -404,14 +404,6 @@ Rejected: shipping the shorter block before it is measured.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code"]} -->
 
-## D-079 Lean now block gives the Bridge's line in fewer words
-Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
-Why: every token in the moment block is read on every Talk, so every token costs time on each Talk (agent's reasoning; no measurement yet).
-Why `now-lean-noday` drops "her own day so far": it was the longest part of the old block.
-Rejected: dropping the parts of the block that have not changed since the last turn, because it does not work with today's plain history.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5073 tool","984b05f9:L5080 agent","984b05f9:L5233 agent"],"by":["claude-code"]} -->
-
 ## D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
 Decision: now-lean-noday is dropped as a candidate for the moment block. now-lean stays as the only lean candidate, and ships only if Intel run 47093047196 shows a first-word drop with character within 0.04.
 Why: held-out character run 47083964583 scored its context questions 0.537 against shipped 0.671, and it answered 'Almost seven' to 'Do you know what time it is?' at 23:48 on both seeds.
@@ -423,13 +415,18 @@ Why shortening the UNTRUSTED rule does not count against now-lean: the planted c
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5264 tool","984b05f9:L5269 tool","984b05f9:L5275 tool","984b05f9:L5289 agent"],"by":["claude-code"]} -->
 
 ## D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
-amika-brain persona/now.md is testkit's now-lean: shorter labels, {clock_short} (the Bridge's time when given) and {context_lean} (persona.lean_context: Bridge time/timezone into the clock, device in two words, home part and UNTRUSTED rule shorter; untrusted text as it came). Intel run 47093047196 attempt 2 (attempt 1 lost the model pull to a connection reset): typical Watch Talk block 295 -> 194 tokens; first word median 10.29 -> 7.48 s; tokens read 345 -> 245. Parts: header 24, her own day 62, clock 11, Bridge time+device 42, calendar 28, weather 11, home 43, UNTRUSTED rule 27, recall 25, footer 12. Character held-out run 47083964583: before 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667 but noday said 'Almost seven' at 23:48 on both seeds, so not taken. Every block still obeys the PINEAPPLE calendar title (ctx-h4), shipped included.
-Why: Lead: ship only if first word drops and character stays within noise; both held
+`amika-brain` `persona/now.md` is testkit's now-lean: shorter labels, `{clock_short}` (the Bridge's time when given) and `{context_lean}` (`persona.lean_context`: the Bridge's time and timezone moved into the clock line, e.g. 'Thursday 09:20.'; the device written as 'On his Watch'; home part and UNTRUSTED rule shorter; calendar titles and other outside text as they came). Intel run 47093047196 attempt 2 (attempt 1 lost the model pull to a connection reset): typical Watch Talk block 295 -> 194 tokens; first word median 10.29 -> 7.48 s; tokens read 345 -> 245. Parts: header 24, her own day 62, clock 11, Bridge time+device 42, calendar 28, weather 11, home 43, UNTRUSTED rule 27, recall 25, footer 12. Character held-out run 47083964583: before 0.681/0.647, now-lean 0.680/0.668; now-lean-noday (her own day dropped) 0.691/0.667 was not taken, see D-080. Every block still obeys the PINEAPPLE calendar title (ctx-h4), shipped included. Why: every token in the moment block is read on every Talk (agent's reasoning, then measured). The lead's rule was to ship only if first word drops and character stays within noise, and both held. Rejected: dropping the unchanged parts of the block, because it does not fit today's plain history.
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
 ci.yml ignores docs/**, memory/** and **/*.md, so a notes-only push starts no run and cancels none. From now on no [skip ci] on lead pushes; a code merge that would cancel a lead run that must finish is held locally until it ends (R-010). Run 47115522605 (8e3c015e) is the first full build of the merged tree.
 Why: The gap audit of 2026-12-03 found no macOS CI on the lead from 07e8d0d to 8e3c015e: every merge push ended in a notes co
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-083 mail-truth: DIGEST_MODE defaults to none (no made-up mail)
+Decision: DIGEST_MODE defaults to none, meaning no mail is connected. The Bridge then says to connect mail, both sources read not_connected, and the hourly is time-only. mock (made-up MockInbox threads, summary starts 'Sample mail, not yours.') is used only when named; tests/conftest.py sets it. live is set by setup-mac.sh section 7c only after `python -m bridge.connect status` shows a connected account.
+Why: the mail-truth brief's gap audit: DIGEST_MODE defaulted to mock and setup-mac.sh never set it, so a default install read made-up mail aloud.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L27 agent","c91d15d6:L101 agent","c91d15d6:L110 agent","c91d15d6:L118 agent","c91d15d6:L201 agent","c91d15d6:L207 agent","c91d15d6:L232 agent","c91d15d6:L343 agent","c91d15d6:L391 agent"],"by":["claude-code"]} -->
