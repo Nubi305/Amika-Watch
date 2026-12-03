@@ -323,12 +323,7 @@ Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn ove
 Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
 Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code"]} -->
-
-## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-Decision: Her persona ships tuned on gemma3:4b: eleven short examples (the 'What did you do today?' example dropped), the moment block (now.md), and the honest line to 'are you a person' (brief4h's: the true answer to 'are you a real person' is that she is an AI companion). Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`); her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags; brief4, whose honesty line does not say no (its tune-set score, 0.684 against brief4h's 0.670, is within seed noise). Lead merged 0759bdb. Why: the brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise; brief4h ships because D-065 is not optional.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code","person"]} -->
 
 ## D-067 The full Mac window sizes only its minimum, not its content's ideal height
 Decision: the full window takes its size from its 920x640 content size, and its hosting controller sizes only the minimum, so the window does not grow past the top of a 1024x768 screen.
@@ -400,14 +395,14 @@ Why the speed gain is small: exact history picks up where the last prompt ended,
 Decision: while her reply streams, and after it ends until the next turn, the streamed text replaces the transcript bubble in the Watch TalkView (one text area), with a minimum height of 3 lines on the 40 mm Watch (more on larger ones); her face shrinks to make room but stays visible. A UI test on 40 mm and Ultra checks the text's frame is on screen and at least 3 lines high. Rejected: two flexible ScrollViews side by side (the stream lost); hiding her face. Assigned to watch-ui-green after its branch merges.
 Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her streamed text got about zero height between the tra
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"],"by":["claude-code"]} -->
 
 ## D-078 Shorter now block ships only if measured faster and character stays in noise
 Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and the shipped block is unchanged until Intel run 47083959856 and character run 47083964583 are read. The shipped block changes only if first word drops and the character score stays within 0.04 noise; otherwise only the measurement ships.
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -439,9 +434,9 @@ Why: The gap audit of 2026-12-03 found no macOS CI on the lead from 07e8d0d to 8
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
-## D-077 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
+## D-083 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
 Decision: each hourly clip and presence line says whose voice made it: "amika" only when her own voice server or her own CPU voice made it; "stock" when amika-brain's Kokoro made it; "system" for the device's voice. A TTS that does not say which voice it is counts as "stock". Lite and Settings no longer call Kokoro "her voice" (now "the Kokoro voice"). Her own CPU voice on B-lite (bridge/own_voice.py) renders in the background ahead of the hour, never inside a Talk.
 Why: the brief forbids pretending ("Lite currently calls Kokoro 'her voice' in Settings — that's the pretending the brief forbids"), and the agent's rule was "never claim her voice without evidence". Her CPU voice is measured 1.5 to 3.8 times slower than the speech it makes, so it cannot answer in time.
 The brief numbers this D-69 (docs/briefs/own-voice.md); the notes already use D-069 for another decision, so it is not numbered here.
 
-<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"]} -->
