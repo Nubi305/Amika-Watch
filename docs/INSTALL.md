@@ -376,6 +376,7 @@ These talk to the iPhone's installer service, not to the developer disk image. W
 | `PROBLEM  The signing profile does not list this iPhone` (or `this Watch`) | Your free team has not registered that device. Open Xcode > Window > Devices and Simulators with the iPhone connected and unlocked (the Watch unlocked, nearby) until it stops preparing, then `--way-1b` again. Still missing: Xcode 26.3 cannot register it; way 3. |
 | `PROBLEM  Way 1b stopped at: the build` | Xcode's lines are above it: usually signing (`No Account for Team`: step 2; `maximum number of apps`: a free team has 3 apps per device and 10 app IDs per 7 days, Apple's membership page). |
 | `PROBLEM  Way 1b stopped at: pymobiledevice3 apps install` (or `ideviceinstaller`) with `ApplicationVerificationFailed` | The iPhone refused the signature: the profile does not list it, or Developer Mode is off (Settings > Privacy & Security > Developer Mode). |
+| `PROBLEM  Way 1b made Amika.ipa but has no installer to put it on the iPhone` (the every-6-days agent's log) | The agent chose way 1b and found neither pymobiledevice3 nor ideviceinstaller: `python3 -m pip install --user pymobiledevice3` once. Until then, install `build/Amika.ipa` with Apple Configurator by hand. |
 | The same, with a pairing or "lockdown" error | Unlock the iPhone, tap Trust again, run again. |
 | Installed, the Watch app does not appear in Available Apps | The Watch is not in the profile (see the first row), or watchOS refuses it: **not measured**; way 3. |
 
