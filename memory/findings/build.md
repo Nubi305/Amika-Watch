@@ -91,3 +91,8 @@ Loading one character variant twice into the same tmp_path raised FileExistsErro
 Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (brain protocol x2, Ollama request, persona, slot_check) and 2 testkit character tests, which assert the old labels such as '[Context: Time 4pm]' and '[What you know'. Fix: assert the Bridge's own words ('Time 4pm.', '[Known now') and compare the character test against the variant `now` as before.
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code"]} -->
+
+## F-build-19 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
+`UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py` (run in amika-watch-bridge/) rewrote the whole set in AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/: the digest fixtures gained evening and reminder: null, and scheduled_task_run_response.json changed kind from notify to passive. Check git diff on the fixtures before committing and keep only the intended change.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L889 agent","d20d5b29:L976 agent"],"by":["claude-code"]} -->

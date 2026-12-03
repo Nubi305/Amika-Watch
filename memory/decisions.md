@@ -475,3 +475,10 @@ Why: the code comment in AmikaCore/Sources/AmikaCore/Wrist.swift: "watchOS start
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L317 agent","d20d5b29:L322 agent"],"by":["claude-code"]} -->
+
+## D-089 Wrist part 5: the 21:00 summary is booked on the devices ahead of time
+Decision: each digest carries evening {at, fire_at, text} (bridge/scheduler.py evening_summary, counts only, following the summary task's time and on/off). The Watch books one notification with a fixed id from every digest push and digest_current; the iPhone books it only when no Watch app is there; the Bridge's own 21:00 run is a passive alert, so one device rings.
+Why: "A free Apple ID has no push, so a summary the Bridge makes at 21:00 reached the iPhone only at its next fetch."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L967 agent","d20d5b29:L977 tool","d20d5b29:L987 agent"],"by":["claude-code"]} -->
