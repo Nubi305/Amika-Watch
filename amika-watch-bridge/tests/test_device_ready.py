@@ -97,3 +97,12 @@ def test_no_iphone_or_two_iphones(tmp_path):
 def test_odd_device_lists_never_raise(tmp_path, odd):
     _, verdict = ask(tmp_path, odd)
     assert verdict[1] == "unknown"
+
+
+def test_an_iphone_xcode_lists_as_unsupported_has_no_developer_services(tmp_path):
+    # devicectl's pairingState when this Xcode cannot serve the iPhone's iOS (docs/briefs/install-week.md).
+    unsupported = phone()
+    unsupported["connectionProperties"] = {"pairingState": "unsupported", "tunnelState": "unavailable"}
+    rows, verdict = ask(tmp_path, [unsupported])
+    assert ["iphone", UDID, "iPhone 17 Pro Max", "27.2.1"] in rows
+    assert verdict[1] == "no-services" and "unsupported" in verdict[2] and "iOS 27.2.1" in verdict[2]

@@ -2,8 +2,9 @@
 
     python -m studio.measure_voice reference --folder F [--language Japanese]   # synthetic reference clip + voice.json
     python -m studio.measure_voice convert --folder F --ckpt X.ckpt --pth X.pth --python VENV_PYTHON --out r.json
-    python -m studio.measure_voice genie --folder F --python VENV_PYTHON --out r.json
+    python -m studio.measure_voice genie --folder F --python VENV_PYTHON --out r.json [--texts hourly]
     python -m studio.measure_voice kokoro --model kokoro.onnx --voices voices.bin --out r.json  # in a kokoro-onnx venv
+    (--texts hourly: typical hourly lines instead of replies, with `start_ahead`: how far before its hour to start)
     python -m studio.measure_voice beside --studio-out OUT --model gemma3:4b --out r.json  # lines job beside Ollama
 
 What it reports for two-sentence replies: seconds to load, time to the first audio, real-time factor (seconds of
@@ -31,6 +32,12 @@ REPLIES = {  # two sentences each, the length of a short spoken reply
     "English": ["Welcome back. How was your day?", "It's okay. I'm right here with you.",
                 "It's getting late. Shall we get some rest?"],
 }
+# Typical hourly lines (own-voice brief), as the iPhone composes them: the time (TimeText) and the Bridge's digest line
+# (bridge/triage.py summary_line). Made-up names: never anyone's real mail.
+HOURLY = ["It's 3pm. You have 2 that need you: Sarah about dinner, Mike about the code review.",
+          "It's 10am. You have 1 that needs you: Priya about the invoice.",
+          "It's 4pm. All caught up. Nothing needs you.",
+          "It's 11am. You have 3 that need you: Dana about Friday, Leo about the lease, Sam about lunch."]
 REFERENCE_LINES = ["ああああああ。", "いいいいいい。", "ええええええ。"]  # what the synthetic reference "says"
 TIME_TOOL = "/usr/bin/time"
 
@@ -115,13 +122,29 @@ def measure_convert(folder: Path, ckpt: Path, pth: Path, python: str) -> dict:
             "stdout_tail": r.stdout.strip().splitlines()[-3:]}
 
 
-def measure_genie(folder: Path, python: str, language: str, timeout_s: float = 600.0) -> dict:
+def lines_for(language: str, texts: str = "replies") -> list[str]:
+    """The lines to time: two-sentence replies in `language`, or the typical hourly lines (English)."""
+    return HOURLY if texts == "hourly" else REPLIES[language]
+
+
+def ahead(result: dict, margin: float = 1.5) -> Optional[dict]:
+    """How far before its hour a line must start to be ready, from the slowest hourly line measured: its whole render
+    time (and the worker's load, for a cold start), times `margin` for a runner that varies about twofold (D-69)."""
+    good = [r for r in result.get("rows") or [] if r.get("ok")]
+    if not good:
+        return None
+    worst = max(r["synth_s"] for r in good)
+    return {"slowest_line_s": worst, "warm_start_s": round(worst * margin, 1),
+            "cold_start_s": round((worst + float(result.get("load_s") or 0)) * margin, 1), "margin": margin}
+
+
+def measure_genie(folder: Path, python: str, language: str, timeout_s: float = 600.0, texts: str = "replies") -> dict:
     from .common import StudioError
     from .voice import WorkerClient
 
     voice_json = write_reference(folder, language)
     time_file = folder / f"serve-{language}.time.txt"
-    result: dict = {"what": "genie speak", "language": language, **machine()}
+    result: dict = {"what": "genie speak", "language": language, "texts": texts, **machine()}
     t0 = time.perf_counter()
     try:
         client = WorkerClient(timed([python, "-m", "studio.genie_worker"], time_file), voice_json, timeout_s=timeout_s)
@@ -131,7 +154,7 @@ def measure_genie(folder: Path, python: str, language: str, timeout_s: float = 6
     result["load_s"] = round(time.perf_counter() - t0, 1)
     rows = []
     try:
-        for text in REPLIES[language]:
+        for text in lines_for(language, texts):
             a = client.ask(cmd="say", text=text)
             rows.append(row(text, a["first_chunk_ms"] / 1000, a["synth_ms"] / 1000, a["seconds"]) if a.get("ok")
                         else {"ok": False, "text": text, "error": a.get("error")})
@@ -140,11 +163,14 @@ def measure_genie(folder: Path, python: str, language: str, timeout_s: float = 6
     finally:
         client.close()
     log = time_file.read_text(encoding="utf-8", errors="replace") if time_file.is_file() else ""
-    return {**result, "ok": any(r.get("ok") for r in rows), "rows": rows, **summarise(rows),
-            "peak_rss_mib": peak_rss_mib(log), "log_tail": log.strip().splitlines()[-8:]}
+    out = {**result, "ok": any(r.get("ok") for r in rows), "rows": rows, **summarise(rows),
+           "peak_rss_mib": peak_rss_mib(log), "log_tail": log.strip().splitlines()[-8:]}
+    if texts == "hourly":
+        out["start_ahead"] = ahead(out)
+    return out
 
 
-def measure_kokoro(model: Path, voices: Path, voice: str = "af_heart") -> dict:
+def measure_kokoro(model: Path, voices: Path, voice: str = "af_heart", texts: str = "replies") -> dict:
     """Runs inside a venv that has kokoro-onnx. Streams, so the first audio is the first sentence."""
     import resource
 
@@ -165,12 +191,15 @@ def measure_kokoro(model: Path, voices: Path, voice: str = "af_heart") -> dict:
             return {"ok": False, "text": text, "error": "no_audio"}
         return row(text, first - start, end - start, samples / rate)
 
-    rows = [asyncio.run(say(text)) for text in REPLIES["English"]]
+    rows = [asyncio.run(say(text)) for text in lines_for("English", texts)]
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     peak_mib = peak / (1 << 20) if platform.system() == "Darwin" else peak / 1024  # bytes on macOS, kbytes on Linux
-    return {"what": "kokoro-onnx speak", "language": "English", "voice": voice, "model": model.name,
-            "model_bytes": model.stat().st_size, **machine(), "ok": any(r.get("ok") for r in rows),
-            "load_s": round(load_s, 1), "rows": rows, **summarise(rows), "peak_rss_mib": round(peak_mib, 1)}
+    out = {"what": "kokoro-onnx speak", "language": "English", "texts": texts, "voice": voice, "model": model.name,
+           "model_bytes": model.stat().st_size, **machine(), "ok": any(r.get("ok") for r in rows),
+           "load_s": round(load_s, 1), "rows": rows, **summarise(rows), "peak_rss_mib": round(peak_mib, 1)}
+    if texts == "hourly":
+        out["start_ahead"] = ahead(out)
+    return out
 
 
 OLLAMA_URL = "http://127.0.0.1:11434"
@@ -298,6 +327,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         s = sub.add_parser(name)
         s.add_argument("--folder", required=True, type=Path)
         s.add_argument("--language", default="Japanese", choices=sorted(REPLIES))
+        if name == "genie":
+            s.add_argument("--texts", default="replies", choices=("replies", "hourly"))
         if name != "reference":
             s.add_argument("--python", required=True)
             s.add_argument("--out", required=True, type=Path)
@@ -308,6 +339,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     k.add_argument("--model", required=True, type=Path)
     k.add_argument("--voices", required=True, type=Path)
     k.add_argument("--voice", default="af_heart")
+    k.add_argument("--texts", default="replies", choices=("replies", "hourly"))
     k.add_argument("--out", required=True, type=Path)
     b = sub.add_parser("beside")
     b.add_argument("--studio-out", required=True, type=Path)
@@ -322,9 +354,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     elif args.cmd == "beside":
         result = measure_beside(args.studio_out, args.model)
     elif args.cmd == "genie":
-        result = measure_genie(args.folder, args.python, args.language)
+        result = measure_genie(args.folder, args.python, args.language, texts=args.texts)
     else:
-        result = measure_kokoro(args.model, args.voices, args.voice)
+        result = measure_kokoro(args.model, args.voices, args.voice, texts=args.texts)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=1))
     return 0 if result.get("ok") else 1

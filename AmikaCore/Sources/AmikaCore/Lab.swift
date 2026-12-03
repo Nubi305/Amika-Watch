@@ -230,7 +230,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .snippetsPerHourUngated, .snippetsPerHourGated:
             "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
         case .kokoroSynthesisMs:
-            "Download her voice (Settings > Lite Amika), turn the Mac off, and talk to her from the Watch 5 times. Each lite answer's Kokoro synthesis on the iPhone is timed."
+            "Download the Kokoro voice (Settings > Lite Amika), turn the Mac off, and talk to her from the Watch 5 times. Each lite answer's Kokoro synthesis on the iPhone is timed."
         case .speechGateChunkMs, .speechGateCpuMs:
             "Timed on the Watch while Always Listening runs: each 32 ms chunk the speech gate checks, wall clock and the app's CPU time. Tap Save."
         }

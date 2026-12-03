@@ -317,6 +317,11 @@ struct PhoneLabView: View {
                         .accessibilityIdentifier("lab.\(result.check.rawValue)")
                 }
             }
+            Section("Hourly voice") {
+                // Which voice each hour ahead will be heard in (docs/briefs/own-voice.md): never more than the truth.
+                Text(HourlyVoiceLabel.labLine(HourlyClipRenderer.shared.voiceSummary()))
+                    .font(.footnote).accessibilityIdentifier("labHourlyVoice")
+            }
             Section("Digest fetch") {
                 Text(LabCheck.digestFetch.instruction).font(.footnote)
                 Button(lab.digestRunning ? "Fetching..." : "Run digest fetch (5 times)") { Task { await lab.runDigest() } }

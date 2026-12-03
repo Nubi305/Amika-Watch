@@ -15,7 +15,7 @@ Bridge and amika-brain tests need a venv with the dev requirements. Bridge pytes
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L162 tool","e544daad:L167 tool","e544daad:L168 agent","e544daad:L169 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
-A new fixture makes check() in tests/test_contract.py write the file and fail with `phone_recall_response.json did not exist; written. Run again.` (tests/test_phone_brain.py calls it). Run once with UPDATE_FIXTURES=1 to write the new fixtures, then run plain pytest, which passed (22 passed).
+A new fixture makes check() in tests/test_contract.py write the file and fail with `phone_recall_response.json did not exist; written. Run again.` (tests/test_phone_brain.py calls it). Run once with UPDATE_FIXTURES=1 to write the new fixtures, then run plain pytest, which passed (22 passed). The same happens to the /debug contract: a new RAM store (presence_clips) made tests/test_contract.py bridge_ops_fixtures fail with `assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1"`. When the change is intended, run from amika-watch-bridge/: `UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py` (34 passed).
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e544daad:L206 tool","e544daad:L210 agent"],"by":["claude-code","person"]} -->
 
@@ -91,8 +91,19 @@ Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtu
 Loading one character variant twice into the same tmp_path raised FileExistsError: [Errno 17] File exists on its persona folder (persona-now-lean), in testkit/evals/tests/test_character.py. Fix: load each variant once per test and reuse it; the shipped one is loaded separately.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L118 agent","c016366e:L119 tool","c016366e:L128 agent","c016366e:L142 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code","person"]} -->
 
 ## F-build-18 Changing now.md breaks tests that assert its wording
 Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (brain protocol x2, Ollama request, persona, slot_check) and 2 testkit character tests, which assert the old labels such as '[Context: Time 4pm]' and '[What you know'. Fix: assert the Bridge's own words ('Time 4pm.', '[Known now') and compare the character test against the variant `now` as before.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"],"by":["claude-code","person"]} -->
+
+## F-build-19 swift test aborts if a test file is edited during the run
+Tried: editing AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift while a background `swift test` was building. The run ended with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`. Worked: wait for the run to end before editing, then run it again.
+
+<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L549 tool","4d9f4d9c:L550 agent","4d9f4d9c:L551 agent"]} -->
+
+## F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
+After the Bridge gained a voice label, the full suite gave 3 failed, 2827 passed, 19 skipped: the contract fixtures (tests/test_contract.py) and the red-team test (tests/test_redteam_new_routes.py, Tts fake). Fix: `UPDATE_FIXTURES=1` regenerated the fixtures, and the Tts fake sets voice_label = "amika" to vouch for her voice (a TTS without one counts as stock). Then tests/test_contract.py and tests/test_redteam_new_routes.py: 59 passed.
+
+<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"]} -->

@@ -265,9 +265,10 @@ public enum MacHourly {
         return MacHourlyAction(show: true, speak: true, reason: "")
     }
 
-    /// Her hourly clip is played only when it is in her voice. The Bridge's chime (voice "tone") is not her line: the
-    /// Mac then only shows the words, as the Watch and iPhone never play the chime for it.
-    public static func playsClip(voice: String) -> Bool { voice == HourlyRuntime.spokenVoice }
+    /// Her hourly clip is played when it has a voice in it: hers, or the stock one (labelled so: HourlyVoiceLabel).
+    /// The Bridge's chime (voice "tone") is not her line: the Mac then only shows the words, as the Watch and iPhone
+    /// never play the chime for it.
+    public static func playsClip(voice: String) -> Bool { HourlyRuntime.isSpoken(voice: voice) }
 
     /// True when, by the shared settings alone, the Watch (or the iPhone standing in for it) may speak the hour.
     /// HourlyPolicy can still silence the Watch for its own reasons (Focus, Theater Mode, a workout): then nobody

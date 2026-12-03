@@ -70,6 +70,7 @@ def devices(data) -> list[dict]:
                     "model": str(hw.get("marketingName") or ("Apple Watch" if kind == "watch" else "iPhone")),
                     "version": str(props.get("osVersionNumber") or "-"),
                     "paired": conn.get("pairingState", "paired") == "paired",
+                    "unsupported": conn.get("pairingState") == "unsupported",
                     "ddi": props.get("ddiServicesAvailable") if isinstance(props.get("ddiServicesAvailable"), bool) else None})
     return out
 
@@ -102,6 +103,8 @@ def verdict(xcode: str, phone: dict | None, services, status: int | None, said: 
     if phone is None:
         return "unknown", "no iPhone seen: connect it by cable, unlock it and tap Trust, then run this again"
     where = f"{xcode_text}, iPhone on iOS {phone['version']}"
+    if phone.get("unsupported"):  # devicectl's pairingState when this Xcode cannot serve the iPhone's iOS
+        return "no-services", f"this Xcode has no developer services for this iOS ({where}; Xcode lists it as unsupported)"
     if NO_SERVICES.search(f"{said} {text_of(services)}") or ios_ddi_usable(preferred) is False \
             or phone.get("ddi") is False:
         return "no-services", f"this Xcode has no developer services for this iOS ({where})"
