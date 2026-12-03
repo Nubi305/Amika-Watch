@@ -25,10 +25,15 @@ final class StreamingUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [partial], timeout: 4), .completed, "the first words alone, while she answers")
         attach(app, "watch-stream-partial")
 
-        let whole = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label CONTAINS %@", "Hi! Your reply arrives in parts."), object: text)
-        XCTAssertEqual(XCTWaiter().wait(for: [whole], timeout: 20), .completed, "the whole reply once its end came")
+        // The end comes about 10 s after the first part. The wait is wall time on a simulator where this test once
+        // took 108 s (run 47005188688: the whole reply was not seen within 20 s, and it passed on the next run), so it
+        // allows 60 s and asks for a fresh match each time; on a pass it ends as soon as the end shows.
+        let whole = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ AND label CONTAINS %@", "streamingText", "Hi! Your reply arrives in parts.")).firstMatch
+        let seen = whole.waitForExistence(timeout: 60)
+        let shown = seen ? "" : (text.exists ? text.label : "<streamingText gone>")
         attach(app, "watch-stream-whole")
+        XCTAssertTrue(seen, "the whole reply once its end came; shown instead: '\(shown)'")
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {
