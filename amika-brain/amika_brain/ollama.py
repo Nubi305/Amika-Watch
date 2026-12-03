@@ -279,6 +279,21 @@ class OllamaMind:
         for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
             pass
 
+    def preread(self, history: list[tuple[str, str]], context: str, stop: Optional[threading.Event] = None,
+                stats: Optional[dict] = None) -> None:
+        """Read ahead, in the quiet after her reply: the beginning of the next Talk's prompt as far as it is known now
+        (her persona, the conversation with the turn just finished, and the lines of the moment block before its clock:
+        her day and the settled part of the Bridge's line, `context` being the last Talk's). One token is written and
+        thrown away, as in `warm`. The next Talk then reads only its clock, what changed and his words; if the settled
+        part changed meanwhile, it reads from there, as it would have anyway. Setting `stop` closes the request.
+        Raises MindError."""
+        messages = self._stable()
+        for user, amika in history:
+            messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
+        messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context, upto_clock=True)})
+        for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
+            pass
+
     def keep_warm(self, stop: threading.Event, retry_s: float = 5.0, watch_s: float = 20.0,
                   log: Optional[Callable[[str], None]] = None, slow_s: float = 8.0) -> None:
         """Runs until `stop`: loads the model and has it read her persona as soon as Ollama answers and the model is

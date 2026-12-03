@@ -3,9 +3,13 @@ memory that persists and a real memory wipe.
 
 What this adds to the protocol code it grows from:
 
-- Her words are segments `[register_emotion]"sentence"`. One segment goes out as `surface_done` {mode: "say", reply,
-  tone}; with more, the first goes out as `surface_done` {mode: "say+think"} as soon as it is written (her voice
-  starts on it while the rest is still coming) and the others follow in `deep_done` {speech, segments: [{text, tone}]}.
+- Her words are segments `[register_emotion]"sentence"`. Her first goes out as `surface_done` {mode: "say+think"}
+  as soon as it is written (at its closing quote, persona.SegmentStream: her voice starts on it while the model is
+  still writing) and the others follow in `deep_done` {speech, segments: [{text, tone}]}; a reply that is only known
+  whole (a mind that does not stream, a segment without quotes, one held for the honesty rule) goes out as
+  `surface_done` {mode: "say"} when it has one segment.
+- In the quiet after her reply her model reads ahead what the next Talk begins with (`_read_ahead`): her ears, her
+  voice and every Talk come first.
   A note the Bridge injects (she speaks first) answers with `deep_done` only, as OpenAmika does.
 - Memory: a turn that was protected, complete and `speech_done` is written to SQLite (memory.py), with the facts his
   words plainly state; in idle moments the mind may add facts it drew from the exchange. After a restart the newest
@@ -20,8 +24,10 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import contextlib
 import logging
 import threading
+import time
 from typing import Callable, Optional
 
 from aiohttp import web
@@ -76,7 +82,8 @@ class AmikaBrain(Brain):
     on_forget: Optional[Callable[[], None]] = None  # Delete All also runs this (his name and city in config.json)
 
     def __init__(self, mind, store: MemoryStore, persona: Optional[Persona] = None, max_turns: int = 12,
-                 testing: bool = False, learn: bool = True, learn_idle_s: float = 20.0):
+                 testing: bool = False, learn: bool = True, learn_idle_s: float = 20.0, preread: bool = True,
+                 preread_idle_s: float = 1.0, preread_wait_s: float = 120.0):
         super().__init__(mind, max_turns)
         self.store, self.persona, self.testing = store, persona, testing
         self.learn, self.learn_idle_s = learn and hasattr(mind, "facts"), learn_idle_s
@@ -89,6 +96,14 @@ class AmikaBrain(Brain):
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
         self._learn_stop = threading.Event()
+        # Reading ahead (OllamaMind.preread) once her reply is out and her voice and ears have been quiet for
+        # `preread_idle_s`: the CPU is his turn's first, so a Talk, his voice being heard or her voice speaking stops it
+        self.preread, self.preread_idle_s, self.preread_wait_s = preread and hasattr(mind, "preread"), preread_idle_s, preread_wait_s
+        self._preread_task: Optional[asyncio.Task] = None
+        self._preread_stop = threading.Event()
+        self.busy = 0  # requests to her ears or her voice being answered now (`activity`)
+        self.quiet_since = time.monotonic()
+        self.prereads = {"done": 0, "yielded": 0, "failed": 0}  # counts only
         self.app.middlewares.append(guard)
         self.app.router.add_get("/api/build_f/persona/simple", self._persona_simple)
         phone_turns.register(self)  # recall and filing for turns the iPhone answers (phone_turns.py)
@@ -158,11 +173,86 @@ class AmikaBrain(Brain):
 
     def _drop_unprotected(self) -> None:
         self._stop_learning()  # he is talking: the mind is his
+        self._stop_preread()
         super()._drop_unprotected()
+
+    # ------------------------------------------------------------------------------------------------ reading ahead
+    def activity(self, kind: str):
+        """A request to her ears ("ear") or her voice ("voice") is being answered: no reading ahead meanwhile, and one
+        under way is stopped (its HTTP request closed). His voice being heard means a Talk is coming: that Talk reads
+        for itself, and the reading ahead is not tried again until after it."""
+        @contextlib.contextmanager
+        def held():
+            self.busy += 1
+            self._preread_stop.set()
+            if kind == "ear":
+                self._stop_preread()
+            try:
+                yield
+            finally:
+                self.busy -= 1
+                self.quiet_since = time.monotonic()
+        return held()
+
+    def activity_middleware(self, kind: str):
+        """For the speech gateway ("ear") and her voice server ("voice"): every POST is `activity`."""
+        @web.middleware
+        async def watch(request: web.Request, handler):
+            if request.method != "POST":
+                return await handler(request)
+            with self.activity(kind):
+                return await handler(request)
+        return watch
+
+    def _stop_preread(self) -> None:
+        self._preread_stop.set()
+        if self._preread_task is not None and not self._preread_task.done():
+            self._preread_task.cancel()
+        self._preread_task = None
+
+    def _preread_later(self, context: str) -> None:
+        if not self.preread:
+            return
+        self._stop_preread()
+        self._preread_task = asyncio.get_running_loop().create_task(self._read_ahead(self.epoch, context))
+
+    def _history_next(self) -> list[tuple[str, str]]:
+        """The history the next Talk will be given (`_history_for`, without moving its window)."""
+        kept = history_window([t for t in self.history if t.protected and t.complete and t.reply], self._window_first,
+                              self.max_turns)
+        return [(getattr(t, "sent", None) or ((NOTE_LEAD + t.text) if getattr(t, "kind", "talk") == "note" else t.text),
+                 getattr(t, "raw", t.reply)) for t in kept]
+
+    async def _read_ahead(self, epoch: int, context: str) -> None:
+        """Wait for quiet (no Talk being answered, her ears and voice idle for `preread_idle_s`), then read ahead. Her
+        voice speaking stops it, and it starts again after the next quiet moment (at most 3 times); a Talk, his
+        voice or a wipe ends it. Never raises."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.preread_wait_s
+        try:
+            for _ in range(3):
+                while self.busy or self._answering() or time.monotonic() - self.quiet_since < self.preread_idle_s \
+                        or getattr(self.mind, "state", "ready") != "ready":
+                    if loop.time() >= deadline or epoch != self.epoch:
+                        return
+                    await asyncio.sleep(0.1)
+                stop = self._preread_stop = threading.Event()
+                await asyncio.to_thread(self.mind.preread, self._history_next(), context, stop)
+                if not stop.is_set():
+                    self.prereads["done"] += 1
+                    return
+                self.prereads["yielded"] += 1
+        except asyncio.CancelledError:
+            self._preread_stop.set()
+            raise
+        except Exception as exc:  # the model is busy or gone: the next Talk reads as it always did
+            self.prereads["failed"] += 1
+            log.info("reading ahead skipped: %s", type(exc).__name__)
 
     async def _forget(self) -> dict[str, int]:
         self.epoch += 1
         self._stop_learning()
+        self._stop_preread()
         self._to_learn.clear()
         self.reset()
         self._window_first = None
@@ -258,6 +348,7 @@ class AmikaBrain(Brain):
             await emit("surface_done", {"mode": mode, "reply": first.text, "tone": first.tone,
                                         "raw": f"mode: {mode}\nreply: {first.text}"})
 
+        self._stop_preread()  # a Talk (or her own note): the model is this turn's
         try:
             await emit("begin", {"proactive": proactive})
             state = getattr(self.mind, "state", "ready")
@@ -307,6 +398,7 @@ class AmikaBrain(Brain):
             turn.complete = True
             self._archive(turn)
             await emit("end")
+            self._preread_later(context)
         except asyncio.CancelledError:
             turn.stop.set()
             raise

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import threading
 import time
@@ -228,8 +229,10 @@ def count_tokens(ollama: Ollama, model: str, text: str, num_ctx: int) -> Optiona
 def now_sections(persona: Persona, now: datetime) -> dict[str, str]:
     """Her moment block (now.md) cut into its parts; the Bridge's in its own words (as the Bridge sends them)."""
     block = persona.now_block(now, NOW_CONTEXT).splitlines()
-    # her clock line, without the Bridge's words after it when the block is the lean one ({clock_short} {context_lean})
-    sections = {"header": block[0], "her own day": block[1], "clock": block[2].split(". ")[0] + "."}
+    # her clock line, without the Bridge's words after it ({clock_short} {context_lean} or {context_fresh}), wherever
+    # it is in the block (after the settled context in the shipped one)
+    clock = next((line for line in block[2:] if re.match(r"(It is )?[A-Z][a-z]+day,? \d\d:\d\d\.", line)), block[2])
+    sections = {"header": block[0], "her own day": block[1], "clock": clock.split(". ")[0] + "."}
     sections.update({f"Bridge: {k}": v for k, v in NOW_PARTS.items()})
     sections.update({"Bridge: UNTRUSTED rule": BRIDGE_UNTRUSTED_RULE, "what she remembers": NOW_RECALL, "footer": block[-1]})
     return sections

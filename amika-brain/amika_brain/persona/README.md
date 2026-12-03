@@ -43,3 +43,10 @@ line says the truth to "are you a real person" as well (D-065). See docs/CHARACT
 one) and `{context_lean}` (the Bridge's line in fewer words, persona.py `lean_context`). `{clock}` and `{context}`
 still give the long forms. A typical Watch Talk's block went from 295 to 194 tokens, her first word from 10.3 s to
 7.5 s (median) on the Intel runner (run 47093047196), her held-out score within the noise (character run 47083964583).
+
+Since then it is in another order (testkit's `now-settled`): `{context_settled}` (the parts of the Bridge's line that
+stay the same between Talks: device, city, quiet hours, calendar, weather, home, and the UNTRUSTED rule with the
+calendar) before her clock line, `{context_fresh}` (health values, the camera, messages waiting, a withheld title,
+the medical and crisis notes, what she remembers) after it (persona.py `split_context`). In the quiet after her reply
+her model reads everything before the clock ahead of time (`OllamaMind.preread`, brain.py `_read_ahead`), so the next
+Talk reads only the clock, what changed and his words. Its gain and her held-out score: not measured yet.

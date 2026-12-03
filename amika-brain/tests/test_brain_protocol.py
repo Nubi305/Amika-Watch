@@ -553,3 +553,86 @@ def test_exact_history_stays_in_memory_never_on_disk_and_delete_all_wipes_it(sta
     assert "Okafor" not in str(last[:-1]) and conversation(last)[1:-1] == []
     left = b"".join(p.read_bytes() for p in home.rglob("*") if p.is_file())
     assert b"Okafor" not in left and b"Remind me" not in left
+
+
+# ------------------------------------------------------------------------------------------------ reading ahead
+BRIDGE = ("[Context: time 2026-11-30T15:00:00+00:00; timezone Europe/London; he is talking to you through his Apple Watch; "
+          "weather where he is: light rain, 7C; heart rate 80]")
+
+
+def read_aheads(fake, after: int = 0, wait_s: float = 5.0) -> list[dict]:
+    """The one-token calls with a conversation in them (her reading ahead; the warm-up has none), after the first `after`."""
+    deadline = time.monotonic() + wait_s
+    while time.monotonic() < deadline:
+        got = [b for b in fake.warms if len(conversation(b["messages"])) > 2][after:]
+        if got:
+            return got
+        time.sleep(0.02)
+    return []
+
+
+def test_after_her_reply_the_model_reads_ahead_what_the_next_talk_begins_with(start, clients, fake_ollama):
+    brain, url, _store = start(ollama_mind(fake_ollama), preread_idle_s=0.05)
+    client = clients(url)
+    client.say("Hello", "t1", BRIDGE)
+    ahead = read_aheads(fake_ollama)
+    assert ahead, "no reading ahead"
+    said = ahead[0]["messages"]
+    # her persona, the turn just finished (his plain words, her reply), then the moment block up to its clock line:
+    # her day and the settled part of the Bridge's line; not the clock, the heart rate or his next words
+    assert conversation(said)[1:3] == [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": '[casual_happy]"Hi there."'}]
+    head = said[-1]["content"]
+    assert head == brain.persona.now_block(NOW, BRIDGE, upto_clock=True) and "On his Watch; weather: light rain, 7C." in head
+    assert "15:00" not in head and "eart rate" not in head and "[He says:]" not in head
+    client.say("What's for dinner?", "t2", BRIDGE.replace("T15:00", "T15:02").replace("rate 80", "rate 84"))
+    talk = [c for c in fake_ollama.chats if c["messages"][-1]["content"].endswith("What's for dinner?")][-1]["messages"]
+    assert talk[:-1] == said[:-1] and talk[-1]["content"].startswith(head + "\n")  # all of it was read already
+    assert "Monday 15:02. Heart rate 84." in talk[-1]["content"]
+    assert brain.prereads["done"] >= 1
+
+
+def test_reading_ahead_waits_while_her_voice_speaks_and_stops_for_his_voice_and_his_talk(start, clients, fake_ollama, host):
+    brain, url, _store = start(ollama_mind(fake_ollama), preread_idle_s=0.2)
+    client = clients(url)
+    speaking = brain.activity("voice")
+    speaking.__enter__()  # the Bridge asks her voice for her first sentence
+    client.say("Hello", "t1", BRIDGE)
+    assert read_aheads(fake_ollama, wait_s=0.6) == []  # not while her voice speaks
+    speaking.__exit__(None, None, None)
+    assert len(read_aheads(fake_ollama)) == 1  # once it has been quiet for preread_idle_s
+
+    async def hear():
+        with brain.activity("ear"):
+            pass
+
+    fake_ollama.warm_s = 3.0  # a slow read
+    client.say("Hi again", "t2", BRIDGE)
+    assert len(read_aheads(fake_ollama, after=1)) == 1  # it started
+    host.run(hear())  # his voice: a Talk is coming; it stops and is not tried again before that Talk
+    assert brain._preread_task is None and brain._preread_stop.is_set()
+    time.sleep(0.5)
+    assert len(read_aheads(fake_ollama, after=1, wait_s=0.1)) == 1
+    started = time.monotonic()
+    client.say("Third", "t3", BRIDGE)
+    assert time.monotonic() - started < 2.5  # his Talk never waits for it
+    assert brain.prereads["done"] == 1
+
+
+def test_a_talk_stops_reading_ahead_and_a_wipe_ends_it(start, clients, fake_ollama):
+    fake_ollama.warm_s = 3.0
+    brain, url, _store = start(ollama_mind(fake_ollama), preread_idle_s=0.05)
+    client = clients(url)
+    client.say("Hello", "t1", BRIDGE)
+    assert read_aheads(fake_ollama)
+    client.say("Hi again", "t2", BRIDGE, wait=False)
+    assert client.ended.wait(2.5)  # answered while the read ahead was still under way
+    assert brain.prereads["done"] == 0
+    assert read_aheads(fake_ollama, after=1)  # and after this Talk, it reads ahead again
+    response = httpx.post(url + "/api/build_f/wipe", headers=WIPE, json={"confirmation": "WIPE", "force": True})
+    assert response.status_code == 200 and brain._preread_task is None
+
+
+def test_reading_ahead_can_be_switched_off(start, clients, fake_ollama):
+    brain, url, _store = start(ollama_mind(fake_ollama), preread=False, preread_idle_s=0.05)
+    clients(url).say("Hello", "t1", BRIDGE)
+    assert read_aheads(fake_ollama, wait_s=0.5) == [] and brain._preread_task is None

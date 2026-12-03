@@ -94,22 +94,32 @@ class Persona:
         from turn to turn would make it read everything after that point again."""
         return self._fill(self.character + "\n\n[THESE MONTHS]\n" + self.scenes["mood"] + "\n\n" + self.format, user_name)
 
-    def now_block(self, now: datetime, context: str = "", user_name: Optional[str] = None) -> str:
+    def now_block(self, now: datetime, context: str = "", user_name: Optional[str] = None, upto_clock: bool = False) -> str:
         """What changes from turn to turn: the time, where she is, the Bridge's context line, what she remembers.
-        It goes in front of his newest message, after everything the model has already read."""
+        It goes in front of his newest message, after everything the model has already read. `upto_clock`: only its
+        lines before the clock's (none without a clock line): what the model can read ahead, in the quiet after her
+        reply, while the next Talk's block is not known yet (OllamaMind.preread)."""
         if self.now_template:
             key = f"{'weekend' if now.weekday() >= 5 else 'weekday'}/{self.period(now)}"
             options = self.scenes["today"][key]
-            filled = self._fill(self.now_template, user_name)
+            template = self.now_template
+            if upto_clock:
+                lines = template.splitlines()
+                at_clock = next((i for i, line in enumerate(lines) if "{clock" in line), 0)
+                template = "\n".join(lines[:at_clock])
+            filled = self._fill(template, user_name)
             said_time, lean = lean_context(context) if "{context_lean}" in filled else (None, "")
-            at = said_time or now
+            split_time, settled, fresh = split_context(context) if "{context_settled}" in filled or "{context_fresh}" in filled \
+                else (None, "", "")
+            at = said_time or split_time or now
             for name, value in (("{clock}", f"It is {now.strftime('%A')}, {now.strftime('%H:%M')}."),
                                 ("{clock_short}", f"{at.strftime('%A')} {at.strftime('%H:%M')}."),
                                 ("{today}", self._fill(options[now.toordinal() % len(options)], user_name)),
                                 ("{scene}", self._fill(self.scenes["scene"][key], user_name))):
                 filled = filled.replace(name, value)
             # the Bridge's line last and never through _fill: it carries text from outside
-            filled = filled.replace("{context_lean}", lean).replace("{context}", context.strip())
+            filled = filled.replace("{context_lean}", lean).replace("{context_settled}", settled) \
+                .replace("{context_fresh}", fresh).replace("{context}", context.strip())
             return "\n".join(line.rstrip() for line in filled.splitlines() if line.strip())
         parts = ["[Context for this moment; you simply know it, he did not say it]", self.moment(now, mood=False)]
         if context.strip():
@@ -140,15 +150,34 @@ LEAN_HOME_PART = "his home is on Home Assistant: you can read it; ask him before
 _DEVICE = {"he is talking to you through his Apple Watch": "on his Watch", "he is talking to you through his iPhone": "on his iPhone"}
 
 
-def lean_context(context: str) -> tuple[Optional[datetime], str]:
-    """The Bridge's context line in fewer tokens, and the time it gives (None without one): its time and time zone go
-    into the clock line instead, the device is two words, the home part and the rule about UNTRUSTED text are shorter.
-    Anything else (what she remembers, a line not from the Bridge, untrusted text) is kept as it is."""
+def _sentence(parts: list[str]) -> str:
+    first = "; ".join(parts)
+    return first[:1].upper() + first[1:] + "." if first else ""
+
+
+def _split_outside_quotes(inner: str) -> list[str]:
+    """The Bridge's parts: split at "; " except inside double quotes (untrusted text: the Bridge turns its own double
+    quotes into single ones, so they pair)."""
+    parts, start, quoted = [], 0, False
+    for i, ch in enumerate(inner):
+        if ch == '"':
+            quoted = not quoted
+        elif not quoted and inner.startswith("; ", i):
+            parts.append(inner[start:i])
+            start = i + 2
+    parts.append(inner[start:])
+    return parts
+
+
+def _lean_parts(context: str) -> Optional[tuple[Optional[datetime], list[str], str, list[str]]]:
+    """The Bridge's context line taken apart in its lean words: (its time, its parts, the rules after it, the lines
+    after it); None when the context does not start with the Bridge's line."""
     lines = context.strip().splitlines()
     if not lines or not lines[0].startswith("[Context: ") or "]" not in lines[0]:
-        return None, context.strip()
+        return None
     inner, _, rules = lines[0][len("[Context: "):].partition("]")
-    parts = inner.replace(BRIDGE_HOME_PART, "\0home").split("; ")  # the home part has a "; " of its own
+    # the home part has a "; " of its own, and so may untrusted text inside its quotes (a withheld event's words)
+    parts = _split_outside_quotes(inner.replace(BRIDGE_HOME_PART, "\0home"))
     said_time = None
     kept = []
     for i, part in enumerate(parts):
@@ -167,10 +196,50 @@ def lean_context(context: str) -> tuple[Optional[datetime], str]:
             kept.append(LEAN_HOME_PART)
             continue
         kept.append("weather: " + part[len("weather where he is: "):] if part.startswith("weather where he is: ") else part)
-    first = "; ".join(kept)
-    rules = rules.strip().replace(BRIDGE_UNTRUSTED_RULE, LEAN_UNTRUSTED_RULE)
-    first = (first[:1].upper() + first[1:] + "." if first else "") + (" " + rules if rules else "")
-    return said_time, "\n".join(line for line in [first.strip(), *lines[1:]] if line.strip())
+    return said_time, kept, rules.strip().replace(BRIDGE_UNTRUSTED_RULE, LEAN_UNTRUSTED_RULE), lines[1:]
+
+
+def lean_context(context: str) -> tuple[Optional[datetime], str]:
+    """The Bridge's context line in fewer tokens, and the time it gives (None without one): its time and time zone go
+    into the clock line instead, the device is two words, the home part and the rule about UNTRUSTED text are shorter.
+    Anything else (what she remembers, a line not from the Bridge, untrusted text) is kept as it is."""
+    got = _lean_parts(context)
+    if got is None:
+        return None, context.strip()
+    said_time, kept, rules, rest = got
+    first = _sentence(kept) + (" " + rules if rules else "")
+    return said_time, "\n".join(line for line in [first.strip(), *rest] if line.strip())
+
+
+# The parts of the Bridge's line that stay the same from one Talk to the next (most of an evening): they go before her
+# clock line, so the model can read them in the quiet after her reply (OllamaMind.preread). Everything else comes after
+# the clock: health values, what the camera saw, messages waiting, a part whose text is withheld ("... not shown ..."),
+# any part this list does not know, and every note after the line but the UNTRUSTED rule (the medical note, trust-care's
+# crisis note): those change from Talk to Talk and must never break what was read ahead.
+_SETTLED = ("city ", "it is his quiet hours", "calendar ", "weather: ")
+
+
+def _settled(part: str) -> bool:
+    return "not shown" not in part and (part in _DEVICE.values() or part == LEAN_HOME_PART or part.startswith(_SETTLED))
+
+
+def split_context(context: str) -> tuple[Optional[datetime], str, str]:
+    """`lean_context` in two: (its time, what stays the same between Talks, what changes with each). The UNTRUSTED
+    rule goes with the settled part when a settled part is marked UNTRUSTED (the calendar), else with the rest. What
+    she remembers (it depends on his words) and any other line after the Bridge's are the rest's."""
+    got = _lean_parts(context)
+    if got is None:
+        return None, "", context.strip()
+    said_time, kept, rules, rest = got
+    settled = [part for part in kept if _settled(part)]
+    fresh = [part for part in kept if not _settled(part)]
+    rule = ""
+    if LEAN_UNTRUSTED_RULE in rules:
+        rule, rules = LEAN_UNTRUSTED_RULE, " ".join(rules.replace(LEAN_UNTRUSTED_RULE, "").split())
+    stable = (_sentence(settled) + (" " + rule if rule and any("UNTRUSTED" in p for p in settled) else "")).strip()
+    rule_after = rule if rule and rule not in stable else ""
+    first = " ".join(x for x in (_sentence(fresh), rule_after, rules) if x)
+    return said_time, stable, "\n".join(line for line in [first, *rest] if line.strip())
 
 
 SAMPLING_KEYS = {"temperature": (0.0, 2.0), "top_p": (0.05, 1.0), "top_k": (1, 200), "min_p": (0.0, 0.5),
@@ -275,25 +344,82 @@ def parse_reply(raw: str) -> list[Segment]:
 
 
 class SegmentStream:
-    """Reads her reply as it is written. `feed(delta)` returns the segments that are now certainly complete (a
-    segment is complete when the next tag has started); `finish()` returns the rest."""
+    """Reads her reply as it is written. `feed(delta)` returns the segments that are now certainly complete; `finish()`
+    returns the rest. A quoted sentence after a tag is complete at its closing quote (her voice can start on it while
+    the model writes on: Intel run 47118876145, first sound 2.7 s sooner than waiting for the next tag); words after a
+    tag without quotes, and text before the first tag, are complete once the next tag starts. Gives what `parse_reply`
+    gives for the whole reply, except that each quote after one tag is a segment of its own."""
 
     def __init__(self) -> None:
         self.raw = ""
-        self.given = 0
+        self.done = 0  # how much of `raw` has been given out (or skipped: words outside quotes after a quote)
+        self.tag: Optional[str] = None  # the tag the next quote belongs to
+        self.count = 0
 
     def feed(self, delta: str) -> list[Segment]:
         self.raw += delta
-        tags = list(_TAG.finditer(self.raw))
-        if len(tags) < 2:
-            return []
-        complete = parse_reply(self.raw[:tags[-1].start()])
-        return self._new(complete)
+        view = _THOUGHT.sub("", self.raw)
+        out: list[Segment] = []
+        while self.count + len(out) < MAX_SEGMENTS:
+            rest = view[self.done:]
+            lead = len(rest) - len(rest.lstrip())
+            body = rest[lead:]
+            tag = _TAG.match(body)
+            if tag is not None:
+                after = body[tag.end():]
+                pad = len(after) - len(after.lstrip())
+                after = after[pad:]
+                if after[:1] and after[0] in _OPEN:
+                    close = next((i for i, ch in enumerate(after[1:], 1) if ch in _CLOSE), None)
+                    if close is None:
+                        break
+                    out += _segments_between(tag.group(1), after[:close + 1])
+                    self.tag, self.done = tag.group(1), self.done + lead + tag.end() + pad + close + 1
+                    continue
+                nxt = _TAG.search(after)
+                if nxt is None or not after:
+                    break  # words without quotes: complete once the next tag starts
+                out += _segments_between(tag.group(1), after[:nxt.start()])
+                self.tag, self.done = None, self.done + lead + tag.end() + pad + nxt.start()
+                continue
+            if not body:
+                break
+            if self.tag is None:  # before the first tag: complete once a tag starts
+                nxt = _TAG.search(body)
+                if nxt is None:
+                    break
+                if _has_words(clean_spoken(_unquote_all(body[:nxt.start()]))):
+                    out += _segments_between(None, body[:nxt.start()])
+                self.done += lead + nxt.start()
+                continue
+            if body[0] in _OPEN:  # another quote after the same tag
+                close = next((i for i, ch in enumerate(body[1:], 1) if ch in _CLOSE), None)
+                if close is None:
+                    break
+                out += _segments_between(self.tag, body[:close + 1])
+                self.done += lead + close + 1
+                continue
+            # words outside quotes after a quote (an action, a stray word): not spoken, as `parse_reply` leaves them
+            stops = [i for i in (next((i for i, ch in enumerate(body) if ch in _OPEN), None),
+                                 (lambda m: m.start() if m else None)(_TAG.search(body))) if i is not None]
+            if not stops:
+                break
+            self.done += lead + min(stops)
+        return self._give(out)
 
     def finish(self) -> list[Segment]:
-        return self._new(parse_reply(self.raw))
+        out = self.feed("")
+        rest = _THOUGHT.sub("", self.raw)[self.done:]
+        if self.tag is not None and not _TAG.match(rest.lstrip()):
+            first = _TAG.search(rest)
+            head, rest = (rest[:first.start()], rest[first.start():]) if first else (rest, "")
+            quotes = [q for q in _QUOTED.findall(head) if _has_words(q)]
+            if quotes:
+                out += _segments_between(self.tag, head)
+        out += parse_reply(rest) if rest.strip() else []
+        return self._give(out)
 
-    def _new(self, segments: list[Segment]) -> list[Segment]:
-        fresh = segments[self.given:]
-        self.given = max(self.given, len(segments))
+    def _give(self, segments: list[Segment]) -> list[Segment]:
+        fresh = segments[:max(0, MAX_SEGMENTS - self.count)]
+        self.count += len(fresh)
         return fresh
