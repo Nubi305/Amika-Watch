@@ -68,18 +68,10 @@ Running swift test with a filter of Head turn cap|AliveManifest ran only the Ali
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code","person"]} -->
 
-## F-build-12 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
-Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain/tests/test_ollama.py) failed at test_ollama.py:217 on other branches (after host.stop(url), mind.ready did not turn false within _until's 5 s). Measured cause: when the test stops the fake Ollama, a request the fake had already accepted could hang until her brain's 5 s check gave up (84 of 200 stops with 4 threads checking hung for 5.0 s). _until waited the same 5 s for 'not ready', so the two raced. The test also set fake_ollama.forgot back to False from its own thread, which let keep_warm warm a third time. Fix in 27bcc910 (tests only), merged into claude/v15-mac-brain as b5abfdee: the test sets mind.ollama.check_s to 0.5, and FakeOllama in amika-brain/tests/conftest.py clears forgot when a model load arrives. Counts under CPU load, 30 full amika-brain runs each: lead's code 1 of 30 failed; fixed code 0 of 30. Without load, 0 of 30 on the lead's code before its persona merge. Intel run 47042377851 (on 3bf868a) then failed a different test that uses the same forgot flag (test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again, assert False). Not yet verified on Intel with the fix: run 47050625025 on b5abfde.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool","984b05f9:L4210 agent","984b05f9:L4214 tool","984b05f9:L4217 agent","984b05f9:L4223 tool","984b05f9:L4241 tool","984b05f9:L4246 tool","984b05f9:L4251 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"]} -->
-
 ## F-build-12 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
 amika-watch-bridge/.venv has Pillow 13.0.0. Calling `Image.Image.getdata` in .github/scripts/measure_contrast.py raised `DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.` The script now reads `crop.tobytes()` and splits the bytes into RGB triples instead.
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"],"by":["person"]} -->
 
 ## F-build-13 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
 Writing `.github/scripts/check_all.sh` output to a log file makes grep print `binary file matches`; use grep -a. The log file held two runs, so one grep showed ALL PASSED and a FAILED line together. Rerun the quick set into a fresh log to be sure.
@@ -95,3 +87,12 @@ Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtu
 `swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
 
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L596 tool","fc17cccc:L601 agent","fc17cccc:L605 tool"]} -->
+
+## F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
+Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain/tests/test_ollama.py) failed at test_ollama.py:217 on other branches (after host.stop(url), mind.ready did not turn false within _until's 5 s). Measured cause: when the test stops the fake Ollama, a request the fake had already accepted could hang until her brain's 5 s check gave up (84 of 200 stops with 4 threads checking hung for 5.0 s). _until waited the same 5 s for 'not ready', so the two raced. The test also set fake_ollama.forgot back to False from its own thread, which let keep_warm warm a third time. Fix in 27bcc910 (tests only), merged into claude/v15-mac-brain as b5abfdee: the test sets mind.ollama.check_s to 0.5, and FakeOllama in amika-brain/tests/conftest.py clears forgot when a model load arrives. Counts under CPU load, 30 full amika-brain runs each: lead's code 1 of 30 failed; fixed code 0 of 30. Without load, 0 of 30 on the lead's code before its persona merge. Intel run 47042377851 (on 3bf868a) then failed a different test that uses the same forgot flag (test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again, assert False). Not yet verified on Intel with the fix: run 47050625025 on b5abfde.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool","984b05f9:L4210 agent","984b05f9:L4214 tool","984b05f9:L4217 agent","984b05f9:L4223 tool","984b05f9:L4241 tool","984b05f9:L4246 tool","984b05f9:L4251 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"]} -->
