@@ -36,7 +36,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 70 decisions
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 124 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
@@ -84,6 +83,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-051 art-proof stage 2 records every Ollama call from outside; amika-brain's code is unchanged
   - D-052 art-proof stage 2: pairing without the camera
   - D-053 Art-proof stage 2 is not rerun on the GitHub runner for now
+  - D-054 art-proof stage 2 logs Ollama's prompt cache and memory, to tell a dropped cache from a restart
   - D-055 Character measure reads its numbers from job logs; the report job prints them
   - D-056 Two new character variants: shotsnow and brief
   - D-057 Character variants brief2 and brief3 added after brief scored best
@@ -99,18 +99,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-070 Grouped art: body/head/hair groups added to amika-alive/1, base kept
   - D-071 Grouped art caps the head turn at head.max_turn_deg (1.8 default); only the turn is scaled
   - D-072 Presence: her acknowledgment clips while the reply is on its way (docs/PRESENCE.md)
-  - D-073 Contrast issues on elements below the tab bar's top edge are logged, not failed (D-25 widened, D-74)
-  - D-074 Chat search is an in-list field, as Digest's search is (D-25 applied to Chat)
-  - D-075 Crisis card audit judges her reply and the card together (D-76)
-  - D-076 Pair Bridge discovery starts once per screen
-  - D-077 Every iPhone audit takes a screenshot before it measures
-  - D-078 iPhone crisis card rows use the accent wash, not .bordered
-  - D-079 Mail Accounts Disconnect buttons use the palette's danger colour, not system red
-  - D-080 Demo Mode banner sits above each tab's navigation bar, not inside the stack
-  - D-081 iOS build + UI tests step: 100 min; apple job: 125 min (ci.yml)
-  - D-082 Dynamic Type test: if it runs over 400 s, cut its work before raising the iOS step limit again
-  - D-083 Run 11 cancelled at the lead's request; no ci.yml dispatch until the lead's run is read
-- `findings/apps.md`: 9 findings
   - D-073 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
   - D-074 Her fact-finding (learn call) is asked without her persona again
   - D-076 Measure exact-as-sent history before changing the brain
@@ -174,7 +162,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-135 A new job makes the work people he named before 'old'
   - D-136 Embeddings stay off by default (recall by words on Intel)
   - D-137 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
-- `findings/apps.md`: 17 findings
+- `findings/apps.md`: 18 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -183,7 +171,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
   - F-mac-20 Mac UI tests on macos-15: the first run 46990581324 failed 17 of 18; the borderless desk panel is not in app.windows
-  - F-apps-05 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen) (unsure)
   - F-apps-05 watchOS Lists build rows lazily; a row far below the first screen may be missing from the UI test tree
   - F-apps-06 Watch Settings: a missing row's identifier read throws before any fallback runs
   - F-apps-09 Streaming hang: main froze at the scrollTo call on the second streamed chunk
@@ -206,8 +193,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
-  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-04 Bridge tests import mail_fakes as a top-level module
+  - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
   - F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
   - F-build-08 The Ollama-post guard test missed a post() nested inside another function
   - F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
@@ -232,8 +219,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
   - F-character-05 Tests that count messages fail once the persona's examples are prepended
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
-- `findings/ci.md`: 35 findings
-  - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: four found by 2026-12-03; three now have a Linux check
   - F-character-07 Held-out character run 47083964583: lean variants against shipped
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
   - F-character-09 context_guard withholds order-like fields in the injected cases
@@ -251,16 +236,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-21 memory-long on the learn fix (run 47136231725, on 2a72be3)
   - F-character-22 memory-long on 5e0eb40 (run 47142328838); Intel 47136237398 lost its runner
 - `findings/ci.md`: 43 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
   - F-ci-06 bandit B608 flags the SQL f-strings in bridge/phone_brain.py add_line
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-07 A macOS job cut off by its own time limit keeps no log; the app UI tests outgrew 60 minutes
   - F-ci-09 CI does not always start on push: dispatch ci.yml instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
   - F-ci-12 A push cancels the dispatched CI run on the same branch
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
@@ -268,6 +252,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
   - F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
   - F-ci-21 check_all.sh's old Swift step could pass a failing swift test
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
   - F-ci-24 A push to a branch cancels the run already going on it
   - F-ci-25 test_intel_mac_workflow forbids some words in intel-mac.yml
@@ -283,12 +268,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-35 Mail Accounts' 'Contrast nearly passed' cleared after the Disconnect buttons changed to the palette's danger co
   - F-ci-36 A stopped iOS test run leaves no result bundle, so no screenshots
   - F-ci-37 DynamicType test: Pair Bridge search scrolled the wrong way first (unsure)
-  - F-ci-38 macOS hosted runners can leave a dispatched run's app jobs queued for hours, then cancel them without running
-  - F-ci-39 check_all.sh's AmikaCore swift test step can pass on a failing run; the lead's fix is pending
-- `findings/features.md`: 6 findings
-  - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
-  - F-journal-01 Journal grounding still keeps recombined count facts
-  - F-demo-01 The thread screen's reply path skipped the Demo Mode check
   - F-ci-38 On iOS 26 a confirmationDialog from a Send button hides its Cancel button
   - F-ci-39 at accessibilityXXXL, Settings, Lab and Pair Bridge read zero height in run 47040633621; cause not found
   - F-ci-40 Apple's accessibility audit checks decorative text too
@@ -301,22 +280,19 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
 - `findings/features.md`: 8 findings
-  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
+  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-features-03 Instruction regex misses 18 of 25 rewrites
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
   - F-features-06 Recall time was in stem(); caching stems cut it from 68.9 ms to 3.8 ms
   - F-features-07 In-prompt memory check: 8 of 20 questions before the rewrite, 20 of 20 after
 - `findings/install-and-setup.md`: 5 findings
-  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
-  - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 18 findings
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
 - `findings/mac.md`: 27 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
@@ -334,8 +310,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-17 A Talk cancels her idle learn call; the 171 s drop on the Apple Silicon runner did not reproduce on Intel
   - F-mac-18 Apple Silicon first reply 60.8 s: the lead's report, not measured here
   - F-mac-19 Mac UI audits: the failing element is the Touch Bar (type 81), not the menu bar
-  - F-mac-21 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
-- `findings/merge.md`: 5 findings
   - F-mac-21 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
   - F-mac-22 Learn call before a Talk: persona first overwrites Ollama's slot; the old body keeps the prompt cache
   - F-mac-24 every Talk re-reads its history on the Intel runner (145 to 242 tokens)
@@ -377,13 +351,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
-  - F-audio-01 D-47 upload rate travels in audio_format
-  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
   - F-voice-04 Kokoro via ONNX Runtime on a Linux x86 build machine: real-time factor 0.21-0.24
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
+  - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
+  - F-audio-01 D-47 upload rate travels in audio_format
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 53 superseded or retired entries
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 68 superseded or retired entries
+- `ARCHIVE.md`: 67 superseded or retired entries
