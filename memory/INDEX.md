@@ -35,7 +35,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
-- `decisions.md`: 42 decisions
+- `decisions.md`: 43 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -78,6 +78,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-047 art-proof stage 2: a Talk before her model is ready, then wait for mind_state ready
   - D-048 art-proof stage 2: pairing without the camera
   - D-049 art-proof: rerun at the current head after the iPhone build failure
+  - D-050 art-proof stage 2: a fresh pairing code every 90 s until the UI test takes one
 - `findings/apps.md`: 3 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -92,7 +93,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-02 Swift Testing #expect shapes that fail on Swift 6.2.4 Linux, and the test settings name
   - F-build-03 AmikaCore full swift test on this Linux PC
   - F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
-- `findings/ci.md`: 14 findings
+- `findings/ci.md`: 16 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-03 GitHub: a dispatch-only workflow on a branch is not listed and dispatch returns 404 until it has run once
@@ -107,6 +108,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-12 a failed iPhone build step skips the later Bridge steps; the Watch tests then run with no pack
   - F-ci-13 test_no_unpinned_xcodegen_install counts install_xcodegen.sh in ci.yml; the lead's ci.yml now has it 3 times
   - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
+  - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
+  - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
 - `findings/features.md`: 3 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
