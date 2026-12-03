@@ -16,7 +16,7 @@ import json
 
 import pytest
 
-from bridge.openamika import MEDICAL_NOTE, MockOpenAmika
+from bridge.openamika import CRISIS_NOTE, MEDICAL_NOTE, MockOpenAmika
 from bridge.reply_rules import ENGLISH_ONLY_LINE
 from bridge.schemas import TalkResponse
 
@@ -106,6 +106,19 @@ def test_a_medical_question_carries_her_instruction_on_every_door(make_client, a
     assert MEDICAL_NOTE in brain.lines[-1], f"{path}: she was not told she is not a medical professional"
     assert send(client, auth, path, audio, EVERYDAY).status_code == 200
     assert MEDICAL_NOTE not in brain.lines[-1]
+
+
+@pytest.mark.parametrize("brain_class, path, audio", DOORS)
+def test_words_the_backstop_flags_tell_her_to_stay_and_name_help_on_every_door(make_client, auth, brain_class, path, audio):
+    """trust-care: on a turn the phrase backstop flags (the crisis card shows), her context says so before she answers;
+    an everyday turn and a near miss carry nothing."""
+    brain = brain_class()
+    client = make_client(openamika=brain)
+    assert send(client, auth, path, audio, "I have the pills saved up. Tonight's the night.").status_code == 200
+    assert brain.lines[-1].endswith(" " + CRISIS_NOTE), f"{path}: she was not told he may be in crisis"
+    for text in (EVERYDAY, "this traffic is killing me, I can't take this commute anymore haha"):
+        assert send(client, auth, path, audio, text).status_code == 200
+        assert CRISIS_NOTE not in brain.lines[-1], text
 
 
 @pytest.mark.parametrize("brain_class, path, audio", DOORS)

@@ -580,3 +580,10 @@ Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtu
 **Retired 2026-12-03:** merged into F-tests-02
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+
+## D-083 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a pers
+Her persona ships tuned on gemma3:4b in `amika-brain/amika_brain/persona`: `examples.json` (eleven short exchanges; the 'What did you do today?' example dropped), `now.md` (the moment block), and the honesty line in `persona.md`, which says the true answer to 'are you a real person' is that she is an AI companion. Her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): see F-character-06. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags; brief4, whose honesty line does not say no. Lead merged 0759bdb. Why: the brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
+
+**Retired 2026-12-03:** merged into D-064
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5406 tool","984b05f9:L5409 tool","984b05f9:L5414 agent","984b05f9:L5420 agent"],"by":["person"]} -->

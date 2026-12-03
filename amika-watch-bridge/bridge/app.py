@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from . import __version__, medical, request_scope
+from . import __version__, backstop, medical, request_scope
 from .auth import AuthFailure, AuthGuard
 from .config import Settings
 from .features import FEATURES, AppContext
@@ -129,11 +129,12 @@ def create_app(
         medical_question = medical.is_medical(body.text)  # the one place a turn is called medical (spec 18.2)
         # bridge/day_context.py: next events, weather, home. Cached values only: a slow service never holds a turn.
         extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
+        crisis = ctx.state.get("crisis_screen")
         context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
-                                          medical_question=medical_question)
+                                          medical_question=medical_question,
+                                          crisis=crisis is not None and backstop.matches(body.text))
         # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it never
         # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
-        crisis = ctx.state.get("crisis_screen")
         screening = crisis.start(body.text, medical=medical_question) if crisis is not None else None
         try:
             try:
