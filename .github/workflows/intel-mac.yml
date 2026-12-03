@@ -123,7 +123,7 @@ jobs:
         run: python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_bridge_live.py
       - name: Her persona and the Bridge's calls on one model (D-72), OLLAMA_NUM_PARALLEL 1 and 2
         if: always()
-        timeout-minutes: 40
+        timeout-minutes: 60   # with the history check (36 Talks), about 35 min on a slow runner
         working-directory: amika-brain
         run: |
           # On B-lite the Bridge's mail sorting and journal ask her model too. Does one such call make her next Talk read
@@ -147,7 +147,28 @@ jobs:
             ps -axo rss,command | grep -i -E "[l]lama-server|[o]llama runner|[o]llama serve" | awk '{printf "%.0f MB  %s %s\n", $1/1024, $2, $3}'
             echo "--- Ollama's slot and prompt cache lines (NUM_PARALLEL=$np) ---"
             grep -i -E "cancel|selected slot|prompt cache|cache state|n_slots|--parallel| -np |kv_unified|n_ctx_seq|n_ctx " "$RUNNER_TEMP/ollama-np$np.log" | head -120 || true
+            if [ "$np" = 1 ]; then
+              # the Talks right after learn are the last calls: where their extra reading goes (tokens read, a restore,
+              # a context checkpoint, SWA forcing a full re-read), in llama-server's own words
+              echo "--- llama-server's prompt reading lines, last calls (NUM_PARALLEL=1) ---"
+              grep -i -E "selected slot|restore|prompt_save|n_past|kv cache rm|memory_seq_rm|checkpoint|swa|full prompt|prompt eval time|new prompt|n_tokens = " \
+                "$RUNNER_TEMP/ollama-np$np.log" | tail -400 || true
+            fi
           done
+          # Her Talks with her history as his plain words and as each message was sent (exact_history), 3 rounds each,
+          # on a server of their own; llama-server's log, read once the server has stopped (lines still buffered are
+          # missing otherwise), gives where each Talk resumed and how many tokens it read
+          pkill -x ollama || true; pkill -f llama-server || true
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
+          (OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1 \
+            ollama serve > "$RUNNER_TEMP/ollama-history.log" 2>&1 &)
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
+          python tools/slot_check.py --model "$model" --label "OLLAMA_NUM_PARALLEL=1" --history-only \
+            --json "$RUNNER_TEMP/slots-history.json" || echo "not measured: history check failed"
+          pkill -x ollama || true; pkill -f llama-server || true
+          for _ in $(seq 30); do pgrep -f llama-server > /dev/null || break; sleep 1; done
+          python tools/llama_log.py "$RUNNER_TEMP/ollama-history.log" --json "$RUNNER_TEMP/slots-history.json" \
+            --summary "$GITHUB_STEP_SUMMARY" || echo "not measured: llama-server's log could not be read"
           cat "$RUNNER_TEMP"/slots-np*.json 2>/dev/null || true
       - name: Numbers and logs
         if: always()

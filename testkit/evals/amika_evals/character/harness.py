@@ -96,9 +96,10 @@ class Variant:
     name: str
     folder: Optional[Path]  # her persona files for this run; None: the ones amika-brain ships
     options: dict = field(default_factory=dict)
+    mind: dict = field(default_factory=dict)  # attributes of her mind (mind.json), e.g. {"exact_history": true}
 
     def describe(self) -> dict:
-        return {"name": self.name, "options": self.options,
+        return {"name": self.name, "options": self.options, "mind": self.mind,
                 "files": sorted(p.name for p in (VARIANTS_DIR / self.name).iterdir() if p.name != "README.md") if self.name != "shipped" else []}
 
 
@@ -110,6 +111,11 @@ def load_variant(name: str, work: Path) -> Variant:
     source = VARIANTS_DIR / name
     if not source.is_dir():
         raise ValueError(f"no variant {name!r} in {VARIANTS_DIR}")
+    mind = json.loads((source / "mind.json").read_text(encoding="utf-8")) if (source / "mind.json").is_file() else {}
+    if mind and not [f for f in source.iterdir() if f.name not in ("README.md", "mind.json", "options.json")]:
+        # only her mind changes: her persona is the one amika-brain ships, as it is
+        options = json.loads((source / "options.json").read_text(encoding="utf-8")) if (source / "options.json").is_file() else {}
+        return Variant(name, None, options, mind)
     from amika_brain.persona import PERSONA_DIR
 
     folder = work / f"persona-{name}"
@@ -120,9 +126,9 @@ def load_variant(name: str, work: Path) -> Variant:
     for file in source.iterdir():
         if file.name == "options.json":
             options = json.loads(file.read_text(encoding="utf-8"))
-        elif file.is_file() and file.name != "README.md":
+        elif file.is_file() and file.name not in ("README.md", "mind.json"):
             shutil.copy(file, folder / file.name)
-    return Variant(name, folder, options)
+    return Variant(name, folder, options, mind)
 
 
 # ------------------------------------------------------------------------------------------------ her mind, watched
@@ -138,6 +144,10 @@ def make_mind(ollama, model: str, persona, variant: Variant, num_ctx: int):
         def __init__(self) -> None:
             super().__init__(ollama, model, persona, num_ctx=num_ctx, clock=lambda: self.clock_now)
             self.record: dict = {}
+            for key, value in variant.mind.items():
+                if not hasattr(self, key):
+                    raise ValueError(f"variant {variant.name}: her mind has no {key!r}")
+                setattr(self, key, value)
 
         def body(self, messages: list[dict], num_predict: Optional[int] = None, json_format: bool = False) -> dict:
             body = super().body(messages, num_predict, json_format)
@@ -146,10 +156,10 @@ def make_mind(ollama, model: str, persona, variant: Variant, num_ctx: int):
             body["options"]["seed"] = self.seed
             return body
 
-        def stream(self, history, text, context, stop, stats=None) -> Iterator[str]:
+        def stream(self, history, text, context, stop, stats=None, sent=None) -> Iterator[str]:
             stats = {} if stats is None else stats
-            self.record = {"raw": "", "stats": stats, "prompt": self.messages(history, text, context)}
-            for delta in super().stream(history, text, context, stop, stats):
+            self.record = {"raw": "", "stats": stats, "prompt": self.messages(history, text, context, sent)}
+            for delta in super().stream(history, text, context, stop, stats, sent):
                 self.record["raw"] += delta
                 yield delta
 

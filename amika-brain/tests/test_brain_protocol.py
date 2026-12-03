@@ -478,3 +478,78 @@ def test_a_talk_while_ollama_is_not_there_says_not_ready_at_once(start, clients)
         assert [name for name, _ in events] == ["begin", "error", "end"] and events[1][1]["message"] == "not ready"
     finally:
         stop.set()
+
+
+# ------------------------------------------------------------------------------------------------ exact history
+def exact_mind(fake) -> OllamaMind:
+    mind = ollama_mind(fake)
+    mind.exact_history = True
+    return mind
+
+
+def test_with_exact_history_each_prompt_begins_with_the_whole_last_one_except_when_the_window_drops(start, clients, fake_ollama):
+    """gemma3's sliding window lets llama-server resume only at a checkpoint it saved, one of them at the end of the
+    last prompt: that one stays usable only if the next prompt begins with all of the last one. With max_turns 4 the
+    window drops its older half at Talks 6 and 9; there her persona still comes first, and the Talk after a drop
+    begins with the whole prompt of the drop's Talk again."""
+    brain, url, _store = start(exact_mind(fake_ollama), max_turns=4)
+    client = clients(url)
+    for index in range(10):
+        client.say(f"Line number {index}.", f"t{index}", f"[Context: Time {index + 1}pm]")
+    bodies = [body["messages"] for body in fake_ollama.chats]
+    stable = brain.mind._stable()
+    drops = []
+    for i in range(1, len(bodies)):
+        before, now = bodies[i - 1], bodies[i]
+        assert now[:len(stable)] == stable  # her persona first, always
+        if now[:len(before)] == before:
+            assert now[len(before)]["role"] == "assistant"  # then her reply to it, then only what is new
+        else:
+            drops.append(i)
+    assert drops == [5, 8]
+    sizes = [(len(conversation(b)) - 2) // 2 for b in bodies]
+    assert sizes == [0, 1, 2, 3, 4, 2, 3, 4, 2, 3]
+    assert "[Context: Time 1pm]" in bodies[1][len(stable)]["content"]  # his first message as it was sent
+
+
+def test_without_exact_history_his_last_message_goes_back_as_his_plain_words(start, clients, fake_ollama):
+    """Today's form: the next prompt differs from the last one at his last message, so llama-server reads the
+    conversation after her persona again."""
+    _brain, url, _store = start(ollama_mind(fake_ollama))
+    client = clients(url)
+    client.say("First line.", "t1", "[Context: Time 1pm]")
+    client.say("Second line.", "t2", "[Context: Time 2pm]")
+    first, second = (body["messages"] for body in fake_ollama.chats)
+    assert second[:len(first) - 1] == first[:-1] and second[len(first) - 1]["content"] == "First line."
+    assert first[-1]["content"] != "First line."
+
+
+def test_exact_history_stays_in_memory_never_on_disk_and_delete_all_wipes_it(start, clients, fake_ollama, host, home):
+    """The sent form carries this moment's context (his calendar, the weather, home): only in the running brain's
+    memory. The memory store keeps his plain words, as before; after a restart those are given; Delete All wipes both."""
+    brain, url, store = start(exact_mind(fake_ollama))
+    client = clients(url)
+    client.say("Remind me what I have today.", "t1", "[Context: Calendar: Dentist with Dr Okafor at 4pm]")
+    client.say("Thanks.", "t2", "[Context: Time 2pm]")
+    assert "Dr Okafor" in fake_ollama.chats[-1]["messages"][-3]["content"]  # in memory: the next prompt has it
+    assert store.counts()["turns"] == 2
+    on_disk = b"".join(p.read_bytes() for p in home.rglob("*") if p.is_file())
+    assert b"Remind me what I have today." in on_disk and b"Okafor" not in on_disk and b"Calendar:" not in on_disk
+    client.close()
+    host.stop(url)
+    store.close()
+
+    brain2, url2, store2 = start(exact_mind(fake_ollama))  # a restart: his plain words, read again once
+    client2 = clients(url2)
+    client2.say("And tomorrow?", "t3", "[Context: Time 3pm]")
+    restored = conversation(fake_ollama.chats[-1]["messages"])
+    assert restored[1]["content"] == "Remind me what I have today." and "Okafor" not in str(restored)
+    client2.say("Ok.", "t4", "[Context: Calendar: Dentist with Dr Okafor at 4pm]")
+    assert any("Okafor" in getattr(t, "sent", "") for t in brain2.history)
+    response = httpx.post(url2 + "/api/build_f/wipe", headers=WIPE, json={"confirmation": "WIPE", "wait_s": 12})
+    assert response.status_code == 200 and brain2.history == []
+    client2.say("Hello?", "t5", "[Context: Time 5pm]")
+    last = fake_ollama.chats[-1]["messages"]
+    assert "Okafor" not in str(last[:-1]) and conversation(last)[1:-1] == []
+    left = b"".join(p.read_bytes() for p in home.rglob("*") if p.is_file())
+    assert b"Okafor" not in left and b"Remind me" not in left

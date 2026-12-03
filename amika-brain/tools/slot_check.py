@@ -9,6 +9,11 @@ model again). Ollama 0.40 runs llama-server and counts the cached tokens too (ca
 again are estimated from the read seconds at the warm-up's rate (ms per token). It ends with GET /api/ps (the model's size in memory).
 With --talk-during-sorting it also sends a Talk 2 s into a mail-sorting call, first without the Bridge's
 Talk-first gate (bridge/talk_first.py), then with it, and times her first word.
+With --history-only it does nothing else: it warms her, then has 3 rounds of 6 Talks with her history as his plain words
+(today) and 3 with it as each message was sent (`exact_history`), in turn, through the brain's own window
+(brain.history_window, max_turns 4 here, so each round drops the older half once). Each round has a clock of its own:
+its first message differs from every other round's from the time line of her context block on (about 85 tokens in),
+so a round can reuse no more than that of another's, the same for both kinds. What llama-server read for each Talk comes from its log (tools/llama_log.py).
 The Bridge's request bodies are its own (bridge/triage_llm.py, bridge/journal.py, through bridge/ollama_options.py
 with MAC_TIER=b-lite), so it needs the Bridge's code importable: the Intel Mac workflow installs fastapi and
 cryptography for it. Run it once per Ollama server setting (OLLAMA_NUM_PARALLEL 1 and 2) and compare.
@@ -20,7 +25,7 @@ import json
 import sys
 import threading
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -29,7 +34,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT.parent / "amika-watch-bridge"))
 
 from amika_brain.ollama import Ollama, OllamaMind  # noqa: E402
-from amika_brain.persona import Persona  # noqa: E402
+from amika_brain.persona import Persona, parse_reply, tagged  # noqa: E402
 
 TALKS = [("[Context: Time 8:41pm, at home]", "Hey Amika, I'm back."),
          ("[Context: Time 8:43pm, at home]", "Did anything come in while I was out?"),
@@ -145,6 +150,55 @@ def talk_after_learn(ollama: Ollama, mind: OllamaMind) -> dict[str, Any]:
     return {"rows": rows, "facts": facts}
 
 
+HISTORY_TALKS = ["Hey, I'm home.", "Work was long today. The printer jammed twice.", "Do you think I should ask for a new one?",
+                 "Anyway. What did you do this afternoon?", "That sounds nice. Did you eat yet?", "What should we make for dinner?"]
+HISTORY_CONTEXT = "[Context: at home, on the couch]"
+
+
+def history_check(ollama: Ollama, mind: OllamaMind, clock: list, rounds: int = 3, max_turns: int = 4) -> list[dict[str, Any]]:
+    """Her Talks with plain history and with exact history (as sent), `rounds` rounds of each in turn."""
+    from amika_brain.brain import history_window
+
+    stop = threading.Event()
+    rows: list[dict[str, Any]] = []
+    for r in range(rounds):
+        for exact in (False, True):
+            base = datetime(2026, 12, 2, 21, 0) + timedelta(minutes=10 * (2 * r + exact))
+            kept: list[dict[str, str]] = []
+            first = None
+            for i, text in enumerate(HISTORY_TALKS):
+                clock[0] = base + timedelta(minutes=i)
+                window = history_window(kept, first, max_turns)
+                dropped = first is not None and bool(window) and window[0] is not first
+                first = window[0] if window else None
+                history = [(t["sent"] if exact else t["text"], t["reply"]) for t in window]
+                sent = mind.user_content(text, HISTORY_CONTEXT)
+                stats: dict[str, Any] = {}
+                started, first_word, out = time.perf_counter(), None, []
+                for piece in ollama.chat(mind.body(mind.messages(history, text, HISTORY_CONTEXT, sent), num_predict=40), stop, stats):
+                    if first_word is None and piece.strip():
+                        first_word = time.perf_counter() - started
+                    out.append(piece)
+                kept.append({"text": text, "sent": sent, "reply": tagged(parse_reply("".join(out))) or '[casual_neutral]"Mm."'})
+                read = stats.get("prompt_eval_duration")
+                rows.append({"round": r + 1, "history": "exact" if exact else "plain", "talk": i + 1, "given": len(window),
+                             "dropped": dropped, "first_word_s": None if first_word is None else round(first_word, 2),
+                             "read_s": round(read / 1e9, 2) if read else None, "whole_s": round(time.perf_counter() - started, 2),
+                             "prompt_tokens": stats.get("prompt_eval_count")})
+    return rows
+
+
+def history_only(ollama: Ollama, model: str, num_ctx: int) -> dict[str, Any]:
+    clock = [datetime(2026, 12, 2, 20, 40)]
+    mind = OllamaMind(ollama, model, Persona(user_name="Sam", city="Larkhaven"), num_ctx=num_ctx, keep_alive="-1",
+                      clock=lambda: clock[0])
+    from amika_brain.hardware import physical_cores
+
+    mind.num_thread = physical_cores()
+    mind._warm_now(threading.Event(), lambda _line: None)
+    return {"model": model, "num_ctx": num_ctx, "warm_up": dict(mind.persona_read), "history": history_check(ollama, mind, clock)}
+
+
 def _row(what: str, stats: dict, took: float) -> dict[str, Any]:
     def s(key: str) -> Optional[float]:
         return round(stats[key] / 1e9, 2) if isinstance(stats.get(key), (int, float)) else None
@@ -241,10 +295,17 @@ def main(argv: Optional[list[str]] = None) -> int:
                         help="also send a Talk 2 s into a mail-sorting call, without and with the Bridge's Talk-first gate")
     parser.add_argument("--after-learn", action="store_true",
                         help="also time her next Talk right after her fact-finding call, old body and persona first")
+    parser.add_argument("--history-only", action="store_true",
+                        help="only her Talks with plain and with exact history (tools/llama_log.py adds what was read)")
     args = parser.parse_args(argv)
-    out = check(Ollama(args.ollama, timeout_s=600), args.model, args.num_ctx, args.talk_during_sorting, args.after_learn)
-    out["label"] = args.label
-    text = report(out, args.label)
+    if args.history_only:
+        out = history_only(Ollama(args.ollama, timeout_s=600), args.model, args.num_ctx)
+        out["label"] = args.label
+        text = f"Her Talks with plain and exact history ({args.label}): {len(out['history'])} Talks; see tools/llama_log.py\n"
+    else:
+        out = check(Ollama(args.ollama, timeout_s=600), args.model, args.num_ctx, args.talk_during_sorting, args.after_learn)
+        out["label"] = args.label
+        text = report(out, args.label)
     print(text)
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as f:
