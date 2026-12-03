@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T14:48:16.548Z"
+through: "2026-12-03T15:35:29.343Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The three notes-and-docs commits are pushed; no run started and none was cancelled. I also pushed one fix (f8136d8) for a test failure I had missed earlier. **The miss:** Swift coverage run 47121156270 on e6b95de failed one AmikaCore test, `aStreamThatGoesQuietStillGivesUp`. It expected the Watch to give up at a fixed 35 s, but with the lead's 40 s decision (D-087) it is still thinking at 35 s. The test now uses the 40 s limit. All 1,392 AmikaCore tests pass here, and the quick `check_all.sh` passed. **Why I missed it:** the Swift test step in `check_all.sh` only searches the last 3 lines of…
-- **Next action** (the librarian's reading at 2026-12-03 14:48): [in progress] Waiting on background watcher bsiadzl2c for CI 47130785346, Swift coverage 47130724141 and Intel Mac 47121177740. Done: the 3 notes/docs commits are pushed, and the aStreamThatGoesQuietStillGivesUp fix is pushed as f8136d8. Next: read the Intel run's probe-to-Talk ratio, replace the placeholder probeScale 4, add the numbers to docs/PERF.md, run check_all.sh, push, and send the lead the full report.
+- **Last step**: The macOS runners are jammed, so the lead asked every worker to stop adding runs. From now on my in-between pushes are marked `[skip ci]`, and I won't start any new runs. I've told the lead. - **Swift coverage (run 47130724141):** passed on f8136d8, the commit with the corrected give-up test. - **CI (run 47130785346):** still queued for a macOS runner; the lead said to keep it. - **Intel Mac (run 47121177740):** has already run my step that times the probe against a real Talk's first word. That step's log can only be read once the whole job ends. When the Intel run finishes, I'll do the…
+- **Next action** (the librarian's reading at 2026-12-03 15:35): [in progress] Waiting on Intel Mac run 47121177740 (in its persona step) and CI run 47130785346 (queued). Done: Swift coverage 47130724141 passed on f8136d8, and the lead has been told. Next, once the Intel run ends: read the five probe and five Talk first-word timings, replace the placeholder probe scale of 4 with the measured ratio, update docs/PERF.md, run the checks, push with [skip ci], and send the lead the full report.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,7 +29,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-080 [in progress] Intel Mac run 47121177740 (gemma3:4b, threads 4) on e6b95de is still in_progress; CI run 47130785346 (dispatched on f8136d8) and Swift coverage run 47130724141 (push) are queued or running. Background watcher bsiadzl2c waits for all three; do not start a second copy and do not push while a macOS run is going (R-010). When they end: read the 'Probe next to Talk through the Bridge' table and ratio, set BrainSpeed.probeScale (placeholder 4) in AmikaCore/Sources/AmikaCore/BrainChoice.swift, add a section to docs/PERF.md, run .github/scripts/check_all.sh, push…
+- [ ] T-080 [in progress] Intel Mac run 47121177740 (gemma3:4b, threads 4, on e6b95de) is in its persona step and still in_progress; CI 47130785346 (on f8136d8) is queued. Background watcher bsiadzl2c waits for CI 47130785346, Swift coverage 47130724141 (done, success) and Intel 47121177740. When Intel ends: read the 'Probe next to Talk through the Bridge' output (five probe and five Talk first-word times), set BrainSpeed.probeScale (placeholder 4) in AmikaCore/Sources/AmikaCore/BrainChoice.swift, add a section to docs/PERF.md, run .github/scripts/check_all.sh > log 2>&1 and read its exit code,…
 - [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
 - [ ] T-055 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
@@ -74,26 +74,27 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- AmikaCore/Tests/AmikaCoreTests/MessagingAndAudioTests.swift: aStreamThatGoesQuietStillGivesUp now ticks to TalkMachine.giveUpAfter instead of a fixed 35 s (commit f8136d8).
-- memory/decisions.md, memory/ARCHIVE.md, memory/INDEX.md: D-087 (the Watch gives up after 40 s) added; D-041 (Watch Home) was superseded by mistake and restored by hand, then sync ran.
-- docs/DECISIONS.md: D-41 row now says the give-up was raised to 40 s (D-087); committed with the notes.
-- AmikaCore/Sources/AmikaCore/BrainChoice.swift: BrainSpeed.probeScale is a placeholder 4 until the Intel run measures the ratio.
-- AmikaCore/Sources/AmikaCore/TalkMachine.swift: giveUpAfter = BridgeClient.turnTimeout + 5 = 40 s.
+- memory/ (incl. memory/.records.jsonl): notes committed with [skip ci] on claude/v15-intel-waits (L631-632); no run started.
+- AmikaCore/Tests/AmikaCoreTests/MessagingAndAudioTests.swift: aStreamThatGoesQuietStillGivesUp ticks to TalkMachine.giveUpAfter instead of a fixed 35 s (commit f8136d8).
+- AmikaCore/Sources/AmikaCore/BrainChoice.swift: BrainSpeed.probeScale is a placeholder 4 until the Intel run measures the probe-to-Talk ratio.
+- AmikaCore/Sources/AmikaCore/TalkMachine.swift: giveUpAfter = BridgeClient.turnTimeout + 5 = 40 s (D-087).
 - AmikaCore/Sources/AmikaCore/BridgeClient.swift: talk, audio and streamed reads wait turnTimeout (35 s).
 - testkit/probe_vs_talk.py: probe next to Talk through a running Bridge; the Intel workflow runs it.
+- memory/decisions.md, memory/ARCHIVE.md, memory/INDEX.md: D-087 (the Watch gives up after 40 s) added; D-041 (Watch Home) was superseded by mistake and restored by hand.
+- docs/DECISIONS.md: D-41 row says the give-up was raised to 40 s (D-087).
 - .github/workflows/intel-mac.yml: 'Probe next to Talk through the Bridge' step, continue-on-error.
 - .github/workflows/mac-app.yml: builds AmikaMac Release for x86_64 with a lipo check; run 47121167839 passed on e6b95de.
 - amika-watch-bridge/bridge/moments.py: morning greeting rendered ahead; claim status field (voiced or template).
 
 ## Done (recent)
-- [x] T-075 intel-waits pushed as e6b95de to claude/v15-intel-waits (branched from 69c3898). check_all.sh ALL PASSED before the push, after two fixes.
-- [x] Mac app run 47121167839 completed success on e6b95de: x86_64 Release BUILD SUCCEEDED, lipo reported x86_64 (binary not run; no Intel runner), 18 of 18 UI tests passed. Reported to the lead.
-- [x] Pushed claude/v15-intel-waits: notes and docs commits 2fab380 and the D-087 commit (no run started), then f8136d8 with the Swift give-up test fix.
+- [x] f8136d8 pushed on claude/v15-intel-waits: aStreamThatGoesQuietStillGivesUp follows TalkMachine.giveUpAfter (40 s, D-087); all 1,392 AmikaCore tests passed locally.
+- [x] Swift coverage run 47130724141 on f8136d8 completed success (L645).
+- [x] Notes commit pushed on claude/v15-intel-waits with [skip ci]; no run started (L631-632) (also D-087)
+- [x] Told the lead (L648) that intermediate pushes carry [skip ci] and no new runs are dispatched; the lead asked to keep CI 47130785346 and the Intel run (L645, L648).
 - [x] Swift coverage run 47121156270 on e6b95de failed aStreamThatGoesQuietStillGivesUp (still thinking at 35 s under D-087's 40 s); fixed in f8136d8; all 1392 AmikaCore tests pass locally.
+- [x] Mac app run 47121167839 completed success on e6b95de: x86_64 Release BUILD SUCCEEDED, lipo reported x86_64 (binary not run; no Intel runner), 18 of 18 UI tests passed. Reported to the lead.
+- [x] T-075 intel-waits pushed as e6b95de to claude/v15-intel-waits (from 69c3898); check_all.sh ALL PASSED before the push.
 - [x] D-087 (the lead's decision: the Watch gives up after 40 s, so the Bridge's fallback line arrives) saved in memory/decisions.md with the lead's reason.
-- [x] Fixed check_all's first-run failures: amika-brain test_phone_turns_bridge delete-all (assert 2 == 1) and the Bridge's moment contract fixture. The greeting loop now has its own sleep key.
-- [x] Filtered runs: AmikaCore 170 tests in 34 suites passed; Bridge test_contract, test_moments and test_intel_waits 98 passed; setup-mac tests 115 passed, 1 skipped; amika-brain 13 passed.
-- [x] Dispatched by hand on e6b95de: mac-app.yml (ui_tests true), ci.yml and intel-mac.yml (models gemma3:4b, threads 4). The push's own CI run 47121156376 was cancelled.
 
 ## Open questions
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -102,18 +103,18 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured.
 
 ## Key context
-- The user's Mac is an Intel 2019 MacBook Pro with no Tahoe and Xcode 26.3 at most. The Intel runner (GitHub macos-15-intel) is not the user's Mac; nothing is measured on the user's 6-core Mac.
-- Mac app run 47121167839: TEST BUILD SUCCEEDED (arm64 Debug), BUILD SUCCEEDED (x86_64 Release), TEST EXECUTE SUCCEEDED with 18 passed.
-- Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
+- Lead's notice (L645, data from the lead session): macOS runners are jammed. watch-ui-green's deciding run has been queued since 13:31; the lead's since 14:52. Until the lead says it has cleared: [skip ci] on intermediate pushes, dispatch ci.yml only for a deciding run, the Intel runner only for a measurement needed now. Keep CI 47130785346 and the Intel run.
+- Lead is fixing check_all.sh's Swift step (L622): it will pass only on swift test exit 0 plus a 'passed after' or 'with 0 failures' summary and no failing summary. Branches get it at the next lead merge. Until then read swift test's exit code yourself.
 - Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
+- Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
+- Branches: claude/v15-intel-waits at f8136d8 (pushed); claude/v15-design af0b2bb0 pushed, local HEAD (merge with origin/claude/epic-brown-wgr4lg plus Settings scroll fix) not pushed; claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6; claude/v15-art-proof at a56191f (pushed) (also T-036)
+- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
-- Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
 - Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
-- shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 
 ## Changed by the checks
 - 2026-12-03: "Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit." was dropped (self-check, L44, L302: "TALK_TIMEOUT_INTEL="30" # on an Intel Mac: replies took 15.6-17.9 s on GitHub's 4-core Intel runner (run 47023882878)")
