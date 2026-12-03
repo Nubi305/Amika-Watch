@@ -1190,7 +1190,11 @@ extension PhoneModel {
         }
         let heard = text ?? spoken ?? ""
         // A Look, mail, approvals, her tools: the Mac's, whatever the setting says (MacNeed, broad on purpose).
-        guard brain.choose(text: heard, iPhoneAvailable: true, macAway: macAway).brain == .iPhone else { return false }
+        // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
+        let choice = brain.choose(text: heard, iPhoneAvailable: true, macAway: macAway)
+        let awayLine = MacAway.answer(choice, macAway: macAway)
+        guard choice.brain == .iPhone || awayLine != nil else { return false }
+        if awayLine != nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
         if macAway { Task { _ = await liteRoute() } }  // time to see if the Mac is back: in the background
         if streaming.isBusy {
             stopAmika()  // he talked over her: the older turn ends first
@@ -1200,11 +1204,18 @@ extension PhoneModel {
 
         let bridge = macAway ? nil : try? client()
         let screening: Task<BrainScreenResponse?, Never>? = bridge.map { b in Task { try? await b.brainScreen(heard) } }
-        let (memory, recall) = await brain.memory(for: heard, client: bridge)
-        let holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)
-        var here = liteContext()
-        if !fromWatch { here.device = "phone" }
-        let snapshots = brain.snapshots(for: heard, sessionId: sessionId, persona: persona, context: here, memory: memory)
+        let holds: Bool
+        let snapshots: AsyncThrowingStream<String, Error>
+        if let awayLine {
+            holds = false
+            snapshots = MacAway.reply(awayLine)
+        } else {
+            let (memory, recall) = await brain.memory(for: heard, client: bridge)
+            holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)
+            var here = liteContext()
+            if !fromWatch { here.device = "phone" }
+            snapshots = brain.snapshots(for: heard, sessionId: sessionId, persona: persona, context: here, memory: memory)
+        }
         let cardEnabled = settings.crisisCard
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         let producer = Task { @MainActor in

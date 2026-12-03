@@ -83,6 +83,9 @@ final class PhoneBrain {
         saveSpeed()
     }
 
+    /// This turn's clock is dropped: what it would measure is not her mind's speed (MacAway's fixed line).
+    func untimed(_ id: String) { clocks[id] = nil }
+
     private func saveSpeed() { UserDefaults.standard.set(speed.encoded, forKey: BrainSpeed.storageKey) }
 
     // MARK: - her memory here
