@@ -119,25 +119,28 @@ struct TalkView: View {
         VStack(spacing: streamUp ? AmikaSpacing.xs : AmikaSpacing.s) {
             if streamUp {
                 StreamingTextView(text: model.streaming, minHeight: streamMinHeight) {
-                    // Under her words, in the same scroll: the care she is due, then Send to Phone once she is done.
+                    // Under her words, in the same scroll: the care she is due.
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                     if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
-                    if model.streaming.isFinal {
-                        SendToPhoneButton(text: model.streaming.text) { model.sendToPhone($0) }
-                    }
                 }
                 .layoutPriority(1)
-                // Her face takes the room left (32 to 64 pt, WatchTalkLayout.streamFace). The state line is not shown:
+                // Her face takes the room left (32 to 64 pt, WatchTalkLayout.streamFace), with Send to Phone beside her
+                // once she is done (not in the scroll, where it took her words' room). The state line is not shown:
                 // her words say she is answering. It stays for VoiceOver and the UI tests, at the top of her face's row.
-                TalkStage(model: model, faceSize: streamFace)
-                    .frame(maxWidth: .infinity)
-                    .overlay(alignment: .top) {
-                        Color.clear.frame(height: 1)
-                            .accessibilityElement()
-                            .accessibilityLabel(model.talk.state.label)
-                            .accessibilityAddTraits(.isStaticText)
-                            .accessibilityIdentifier("talkStateLabel")
+                HStack(spacing: AmikaSpacing.s) {
+                    TalkStage(model: model, faceSize: streamFace)
+                    if model.streaming.isFinal {
+                        SendToPhoneButton(text: model.streaming.text, compact: true) { model.sendToPhone($0) }
                     }
+                }
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .top) {
+                    Color.clear.frame(height: 1)
+                        .accessibilityElement()
+                        .accessibilityLabel(model.talk.state.label)
+                        .accessibilityAddTraits(.isStaticText)
+                        .accessibilityIdentifier("talkStateLabel")
+                }
             } else {
                 ScrollView {
                     VStack(spacing: AmikaSpacing.xs) {

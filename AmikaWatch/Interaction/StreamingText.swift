@@ -5,7 +5,7 @@ import AmikaCore
 /// Her reply as it streams in (steal list #4): text grows with a blinking cursor until `text_is_final`. Long answers
 /// scroll with the Digital Crown (#35): the ScrollView takes Crown focus and keeps to its bottom as the text grows.
 /// `minHeight`: the text always has that much room (three lines or more, WatchTalkLayout); `below` goes under the words
-/// in the same scroll (care notes, Send to Phone).
+/// in the same scroll (care notes; Send to Phone sits beside her face).
 struct StreamingTextView<Below: View>: View {
     let text: StreamingText
     var minHeight: Double = 0
@@ -53,12 +53,21 @@ struct StreamingTextView<Below: View>: View {
 /// "Send to Phone" (#35): pushes the answer to the iPhone's Chat, clipboard and a notification.
 struct SendToPhoneButton: View {
     let text: String
+    /// Icon only, 44 pt square: Talk puts it beside her face, so her words keep the scroll's room (watch-ui-green: in
+    /// the scroll, the full button took most of the 40 mm's room once the scroll kept to its bottom, run 47092278555).
+    var compact = false
     let send: (String) -> Void
 
     var body: some View {
         Button { send(text) } label: {
-            Label("Send to Phone", systemImage: "iphone.and.arrow.forward")
-                .accessibilityLabel(AccessibilityText.label(.sendToPhone))
+            if compact {
+                Image(systemName: "iphone.and.arrow.forward")
+                    .frame(minWidth: AmikaSpacing.minTap, minHeight: AmikaSpacing.minTap)
+                    .accessibilityLabel(AccessibilityText.label(.sendToPhone))
+            } else {
+                Label("Send to Phone", systemImage: "iphone.and.arrow.forward")
+                    .accessibilityLabel(AccessibilityText.label(.sendToPhone))
+            }
         }
         .font(.footnote)
         .disabled(text.isEmpty)

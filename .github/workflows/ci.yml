@@ -174,8 +174,11 @@ jobs:
           mkdir -p build
           # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
           xcrun simctl bootstatus "$WATCH" -b
+          # Where main is stuck when the app's watchdog logs a stall (printed by the WATCH-STALL step).
+          .github/scripts/watch_stall_sampler.sh "$WATCH" build/stall-40mm & SAMPLER=$!
+          trap 'kill $SAMPLER 2>/dev/null || true' EXIT  # also when the tests fail and the step stops
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM" | head -600
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | head -600
       - name: Watch main-thread stalls (WATCH-STALL)
         if: always()
         timeout-minutes: 5
@@ -184,6 +187,11 @@ jobs:
           # unified log, which the xcodebuild output does not carry.
           xcrun simctl spawn "$WATCH" log show --last 90m --style compact --info \
             --predicate 'eventMessage CONTAINS "WATCH-STALL"' 2>&1 | tail -200 || true
+          # The main thread's call graph in each sample taken during a stall (watch_stall_sampler.sh).
+          for f in build/stall-40mm/stall-sample-*.txt; do
+            [ -f "$f" ] || { echo "no stall samples"; break; }
+            echo "== $f"; sed -n '/^Call graph:/,/^Total number in stack/p' "$f" | head -160  # main is the first thread
+          done
       - name: watchOS design screenshots on Ultra
         if: always()
         timeout-minutes: 15
@@ -192,11 +200,17 @@ jobs:
           mkdir -p build
           [ -n "$WATCH_ULTRA" ] || { echo "no Ultra simulator on this runner"; exit 0; }
           xcrun simctl bootstatus "$WATCH_ULTRA" -b
+          .github/scripts/watch_stall_sampler.sh "$WATCH_ULTRA" build/stall-ultra & SAMPLER=$!
+          trap 'kill $SAMPLER 2>/dev/null || true' EXIT
           # Streaming too: her streamed words must have three lines' room on the Ultra as well (watch-ui-green).
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
             -only-testing:AmikaWatchUITests/StreamingUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
-            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM" | head -500
+            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | head -500
+          for f in build/stall-ultra/stall-sample-*.txt; do
+            [ -f "$f" ] || break
+            echo "== $f"; sed -n '/^Call graph:/,/^Total number in stack/p' "$f" | head -160  # main is the first thread
+          done
       - name: watchOS pet screenshots (smallest + Ultra)
         if: always()
         timeout-minutes: 15
