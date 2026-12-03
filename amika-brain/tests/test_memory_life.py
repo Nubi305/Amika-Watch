@@ -204,6 +204,20 @@ def test_a_learned_fact_that_only_adds_the_day_takes_no_room(life):
     assert not any("2026-11-14" in line or "2026-11-20" in line for line in lines)
 
 
+def test_a_learned_fact_in_other_words_for_the_same_thing_takes_no_room(life):
+    """memory-long, learn on, q03: "His mother's name is Linda." and "He knows his mother's surgery went well." beside
+    his own "mum" words took the room of the day of her surgery."""
+    tell(life, "2026-10-25", "My mum Linda lives in Spokane. She's a retired teacher.")
+    life.learn_inferred(["His mother's name is Linda."])
+    tell(life, "2026-11-07", "My mum's hip surgery is on Thursday. I'm a bit worried.", "My dad passed away five years ago. Mum lives alone now.")
+    tell(life, "2026-11-12", "Mum's surgery went well. The surgeon said she'll walk properly in six weeks.")
+    life.learn_inferred(["He knows his mother's surgery went well."])
+    life.test_clock.set("2026-11-18")
+    lines = life.recall("When was Mum's operation?", budget_tokens=95).facts
+    assert any("Thursday" in line for line in lines)
+    assert not any(line.startswith(("His mother's name", "He knows")) for line in lines)
+
+
 # ------------------------------------------------------------------------------------------------ budget and ranking
 def test_her_memory_block_keeps_to_its_budget_and_core_facts_come_first(life):
     tell(life, "2026-10-19", "My name is Sam.")

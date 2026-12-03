@@ -72,6 +72,8 @@ CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 COLUMNS = {"event_on": "TEXT", "person": "TEXT", "vec": "BLOB"}  # added to facts by `_open` (older files lack them)
 MAX_FACT_CHARS = 240
 _SAID_WORDS = frozenset({"he", "his", "him", "say", "said", "tell", "told"})
+# What the learn call wraps his words in ("His mother's name is Linda", "He knows ...") says nothing he didn't
+_LEARNED_WRAP = _SAID_WORDS | {"know", "name"}
 CORE_KEYS = ("name", "home", "birthday", "work")
 BUDGET_TOKENS = 140  # her memory block's share of each Talk's prompt (the block before this change was 85 to 160)
 EVENT_DAYS_BEFORE, EVENT_DAYS_AFTER = 2, 3  # an event comes to mind from 2 days before its day to 3 days after
@@ -755,12 +757,16 @@ class MemoryStore:
         # What the learn call drew from his words mostly repeats them: a learned fact that says little more than one of
         # his own (a rule fact or his words) that fits too is left out, so it doesn't take their place in the budget.
         # The day it writes out ("on 2026-11-14") is no news: his own fact for that day, sharing a word, covers it.
+        # Its words count as his when he used them or an everyday synonym ("mother" for his "mum").
         own = [(stems(g.text) - _SAID_WORDS, g.event_on) for g in [*fitting, *due] if g.kind != "learned"]
 
         def repeats(f: Fact) -> bool:
-            mine = {s for s in stems(f.text) - _SAID_WORDS if not any(c.isdigit() for c in s)}
-            return bool(mine) and any(len(mine & g) >= 0.7 * len(mine) or (f.event_on and f.event_on == on and mine & g)
-                                      for g, on in own)
+            mine = {s for s in stems(f.text) - _LEARNED_WRAP if not any(c.isdigit() for c in s)}
+            for g, on in own:
+                shared = {s for s in mine if s in g or SYNONYMS.get(s, set()) & g}
+                if mine and (len(shared) >= 0.7 * len(mine) or (f.event_on and f.event_on == on and shared)):
+                    return True
+            return False
 
         def take(f: Fact) -> bool:
             nonlocal used
