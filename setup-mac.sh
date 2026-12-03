@@ -53,6 +53,8 @@ VOICE_URL="http://127.0.0.1:8002"
 BRIDGE_EXAMPLE_TRIAGE_MODEL="qwen2.5:7b"   # OLLAMA_MODEL in the Bridge's .env.example
 BRIDGE_EXAMPLE_VISION_MODEL="qwen2.5vl:7b" # VISION_MODEL in the Bridge's .env.example
 BRIDGE_EXAMPLE_TALK_TIMEOUT="10"           # TALK_TIMEOUT_S in the Bridge's .env.example (seconds the Bridge waits for her reply)
+VISION_TIMEOUT_INTEL="120"                  # Look on an Intel Mac (docs/LOOK.md): from the Intel runner's Look numbers, not measured on yours
+BRIDGE_EXAMPLE_VISION_TIMEOUT="10"         # VISION_TIMEOUT_S in the Bridge's .env.example (seconds a Look may take there)
 TALK_TIMEOUT_INTEL="30"                    # on an Intel Mac: replies took 15.6-17.9 s on GitHub's 4-core Intel runner (run 47023882878), not measured on yours
 # Ollama's own server settings on an Intel Mac (docs/DECISIONS.md D-71, D-72): her model stays loaded, with her
 # context window, in one slot (a second slot cost 737 MB for no measured gain, run 47012242010).
@@ -694,8 +696,9 @@ bridge_goes_live() {
                 say "         Mac's memory beside it. (A gemma3 model can see; see docs/INSTALL.md, 'Look'.)" ;;
         esac
     fi
-    # An Intel Mac answers on its processor alone: a whole reply from gemma3:4b took about 8 s (worst 12 s) on
-    # GitHub's 4-thread Intel runner, so the Bridge's 10 s wait for Talk would cut her off. 20 s, unless you chose.
+    # An Intel Mac answers on its processor alone: whole replies took 15.6-17.9 s on GitHub's 4-core Intel runner
+    # (run 47023882878), so the Bridge's 10 s wait for Talk would cut her off. 30 s (D-73), unless you chose. The apps
+    # wait 5 s longer than this (AmikaCore BridgeClient.longestBridgeTalkTimeout, tested in test_intel_waits.py).
     if [ "$CHIP" = Intel ]; then
         talk_set=0
         if ! grep -Eq '^[[:space:]]*TALK_TIMEOUT_S[[:space:]]*=' "$BRIDGE_DIR/.env" 2>/dev/null; then
@@ -706,6 +709,19 @@ bridge_goes_live() {
         if [ "$talk_set" = 1 ]; then
             say "ok       Bridge .env: TALK_TIMEOUT_S=$TALK_TIMEOUT_INTEL (it was $BRIDGE_EXAMPLE_TALK_TIMEOUT): on an Intel Mac her reply can take longer than 10 s."
             say "         Measure this Mac:  cd amika-brain && .venv/bin/python -m amika_brain.measure   then set it to suit."
+            changed=1
+        fi
+        # A Look on the processor alone: the photo is read before her first word (docs/LOOK.md). The Watch waits
+        # longer than this by itself (AmikaCore LookTiming). Once, unless you chose.
+        look_set=0
+        if ! grep -Eq '^[[:space:]]*VISION_TIMEOUT_S[[:space:]]*=' "$BRIDGE_DIR/.env" 2>/dev/null; then
+            printf 'VISION_TIMEOUT_S=%s\n' "$VISION_TIMEOUT_INTEL" >> "$BRIDGE_DIR/.env"; look_set=1
+        elif env_swap "$BRIDGE_DIR/.env" VISION_TIMEOUT_S "$BRIDGE_EXAMPLE_VISION_TIMEOUT" "$VISION_TIMEOUT_INTEL"; then
+            look_set=1
+        fi
+        if [ "$look_set" = 1 ]; then
+            say "ok       Bridge .env: VISION_TIMEOUT_S=$VISION_TIMEOUT_INTEL: on an Intel Mac a Look can take longer than 10 s."
+            say "         Measure this Mac:  cd amika-brain && .venv/bin/python tools/look_check.py   then set it to suit."
             changed=1
         fi
     fi
@@ -908,6 +924,45 @@ if [ "$CHECK" = 0 ] && [ ! -f "$SUPPORT_DIR/bridge-live" ] \
         say "         Run  ./setup-mac.sh  again in a minute: it connects them as soon as she answers."
     fi
 fi
+
+# ------------------------------------------------------------------ 7c. her mail (Gmail, Outlook)
+# Made-up mail is never read to you (mail-truth): with no account connected the Bridge says to connect mail and the
+# hourly says the time only (DIGEST_MODE=none). Once `python -m bridge.connect` has connected an account, the Bridge
+# reads it (DIGEST_MODE=live). "mock" (the old .env.example's line) and "none" are switched; any other value is yours.
+mail_step() {
+    bpy="$BRIDGE_DIR/.venv/bin/python"
+    if [ ! -x "$bpy" ] || [ ! -f "$BRIDGE_DIR/.env" ]; then return 0; fi
+    step "Your mail"
+    if ! mail=$(cd "$BRIDGE_DIR" && "$bpy" -m bridge.connect status 2>/dev/null); then mail=""; fi
+    accounts=$(printf '%s\n' "$mail" | sed -nE 's/^(gmail|outlook): connected.*/\1/p' | tr '\n' ' ' | sed 's/ $//')
+    mode=$(env_get "$BRIDGE_DIR/.env" DIGEST_MODE || true)
+    mail_changed=0
+    if [ -n "$accounts" ]; then
+        if ! grep -Eq '^[[:space:]]*DIGEST_MODE[[:space:]]*=' "$BRIDGE_DIR/.env"; then
+            printf 'DIGEST_MODE=live\n' >> "$BRIDGE_DIR/.env"; mail_changed=1
+        else
+            case "$mode" in ""|none|mock) env_swap "$BRIDGE_DIR/.env" DIGEST_MODE "$mode" live && mail_changed=1 ;; esac
+        fi
+        mode=$(env_get "$BRIDGE_DIR/.env" DIGEST_MODE || true)
+        if [ "$mode" = live ]; then
+            say "ok       mail connected: $accounts. The Bridge reads it on this Mac (DIGEST_MODE=live)"
+        else
+            say "note     mail connected: $accounts, but the Bridge's .env says DIGEST_MODE=$mode, which you chose: it is kept."
+            say "         To hear your mail, set  DIGEST_MODE=live  in amika-watch-bridge/.env."
+        fi
+    else
+        env_swap "$BRIDGE_DIR/.env" DIGEST_MODE mock none && mail_changed=1   # never made-up mail outside tests
+        say "none     no mail account is connected, so the hourly says the time only. To hear Gmail or Outlook, follow"
+        say "         'Connect your mail' in amika-watch-bridge/README.md, then run ./setup-mac.sh again."
+    fi
+    if [ "$mail_changed" = 1 ]; then   # the Bridge reads its .env when it starts
+        launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true
+        waited=0
+        while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "http://127.0.0.1:$BRIDGE_PORT/health"; do sleep 2; waited=$((waited + 2)); done
+    fi
+    return 0
+}
+if [ "$CHECK" = 0 ]; then mail_step; fi
 
 # ------------------------------------------------------------------ 8. what works
 step "What works now"

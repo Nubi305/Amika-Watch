@@ -15,8 +15,10 @@ Where each clip comes from, first that works (the approved design):
 1. PRESENCE_DIR (default ~/AmikaStudio/presence) `<id>.wav`: recorded or made by hand. The breath exists only this
    way: there is no synthetic breath.
 2. A line made ahead of time in her own voice, `ctx.state["premade_lines"].get(text)` (bridge/fallback_voice.py),
-   for the exact texts "Mm.", "Hmm.", "Okay.", "Let me think.".
-3. Her TTS (`ctx.state["tts"]`, else `ctx.openamika.synthesize`), as the hourly clip does (bridge/hourly_voice.py).
+   for the exact texts "Mm.", "Hmm.", "Okay.", "Let me think.", "Let me see." (a Look's).
+3. Her TTS (`ctx.state["tts"]`, else `ctx.openamika.synthesize`), as the hourly clip does (bridge/hourly_voice.py
+   render_line): "own" only when it vouches for her voice, else "stock". With her CPU voice set up (bridge/own_voice.py)
+   a stock clip is made hers in the background and replaced in the listing once it is ready.
 A clip longer than MAX_SECONDS is not an acknowledgment and is left out. Rendered clips are kept in memory only
 (a RAM store, so Delete All forgets them); nothing is written to disk. Text is never logged (it is fixed anyway).
 """
@@ -35,14 +37,16 @@ from fastapi.responses import JSONResponse, Response
 
 from .audio import SAMPLE_RATE, wav_to_pcm16_24k_mono
 from .features import AppContext
-from .hourly_voice import find_tts, wav_bytes
+from .hourly_voice import render_line, wav_bytes
 from .logging_setup import log_event
 from .storage import StoreSpec
 
 SCHEMA = "amika-presence/1"
 # (id, text). The breath has no text: only a recorded file can be it.
 CLIPS: tuple[tuple[str, Optional[str]], ...] = (
-    ("mm", "Mm."), ("hmm", "Hmm."), ("okay", "Okay."), ("think", "Let me think."), ("breath", None))
+    ("mm", "Mm."), ("hmm", "Hmm."), ("okay", "Okay."), ("think", "Let me think."),
+    ("see", "Let me see."),  # a Look's only (AmikaCore LookPresence, docs/LOOK.md)
+    ("breath", None))
 CLIP_IDS = frozenset(cid for cid, _ in CLIPS)
 MAX_SECONDS = 3.0  # longer than this is a sentence, not an acknowledgment
 MAX_FILE_BYTES = 2_000_000
@@ -108,27 +112,30 @@ class PresenceClips:
                     return self._keep(cid, text, pcm, voice="own", source="file", signature=sig)
         if text is None:
             return None  # the breath: no file, no breath (no synthetic one)
+        own: Any = self.ctx.state.get("own_lines")  # her CPU voice, rendering in the background (bridge/own_voice.py)
         kept = self.cache.get(cid)
         if kept and kept["source"] != "file":
-            return kept  # made once from a line or TTS: kept until Delete All or a restart
+            if kept["voice"] == "own" or own is None:
+                return kept  # made once from a line or TTS: kept until Delete All or a restart
+            ready = own.get(text)  # a stock clip is replaced as soon as hers is made
+            if ready:
+                return self._keep(cid, text, bytes(ready), voice="own", source="own_lines", signature="own_lines")
+            own.start(text)
+            return kept
         # 2. A line made ahead of time in her own voice.
         premade: Any = self.ctx.state.get("premade_lines")
         ready = premade.get(text) if premade is not None else None
         if ready:
             return self._keep(cid, text, bytes(ready), voice="own", source="premade", signature="premade")
-        # 3. Her TTS.
-        synthesize = find_tts(self.ctx)
-        if synthesize is None:
+        # 3. Her TTS: "own" only when it vouches for her voice (bridge/hourly_voice.py render_line, which also asks her
+        # CPU voice, ahead of the TTS when it already made the line, and in the background when the TTS is stock).
+        pcm, voice, error, _pending = await render_line(self.ctx, text, TTS_TIMEOUT_S)
+        if voice == "tone" or len(pcm) < 2:
+            if error and error != "tts_unavailable":  # timeout or a failed voice: this clip is simply not offered
+                log_event(self.ctx.logger, "presence clip", logging.WARNING, event="presence_clip", mode="tts",
+                          error_kind=error)
             return None
-        try:
-            pcm = bytes(await asyncio.wait_for(synthesize(text), TTS_TIMEOUT_S))
-        except Exception as exc:  # timeout or a failed voice: this clip is simply not offered
-            log_event(self.ctx.logger, "presence clip", logging.WARNING, event="presence_clip", mode="tts",
-                      error_kind=type(exc).__name__)
-            return None
-        if len(pcm) < 2:
-            return None
-        return self._keep(cid, text, pcm, voice="stock", source="tts", signature="tts")
+        return self._keep(cid, text, pcm, voice="own" if voice == "amika" else "stock", source="tts", signature="tts")
 
     def _keep(self, cid: str, text: Optional[str], pcm: bytes, voice: str, source: str, signature: str
               ) -> Optional[dict[str, Any]]:

@@ -133,6 +133,8 @@ Flow, every hour:
    - fetches the digest and notes when the Bridge last answered (a failed fetch keeps the old time, so an old
      digest is never read out as fresh);
    - asks the Bridge `POST /hourly/clip` for the next hour's line in her voice; a chime (`voice: "tone"`) is dropped;
+     a `stock` clip (Kokoro, on an Intel Mac) is kept and labelled so, and asked for again while the Bridge says her
+     own voice is still making the line (`own_voice_pending`: `HourlyRuntime.shouldAskAgain`, docs/briefs/own-voice.md);
    - `transferFile`s a voiced WAV to the Watch with `hourly_clip` metadata;
    - books its own next 12 hours (`HourlyRuntime.phoneNotifications`): all of them while the Watch is off the
      wrist, absent or silent for 2 h; otherwise only those from 2 h after the Watch's last on-wrist report. Each
@@ -204,7 +206,7 @@ the run against the old rules failed 6 of 6 tests with 17 issues):
 
 | # | Finding | Fix |
 |---|---|---|
-| B1 | A chime clip played instead of her line | `HourlyRuntime.clip(for:)` returns only `voice == "amika"` clips; the iPhone drops a tone response; the Watch refuses a tone file. Test `aToneClipIsTreatedAsNoClip`. |
+| B1 | A chime clip played instead of her line | `HourlyRuntime.clip(for:)` returns only clips with a voice (`amika`, or `stock` labelled so: own-voice brief); the iPhone drops a tone response; the Watch refuses a tone file. Test `aToneClipIsTreatedAsNoClip`. |
 | B2 | The iPhone hourly started only from a Watch report and booked 1 hour | `HourlyRuntime.phoneNotifications` books 12 hours, from 2 h after the last on-wrist report (all of them when off the wrist / absent / stale); run at launch, foreground, BGAppRefreshTask (`amika-hourly-phone-refresh`, Info.plist) and on reports. Test `theIPhonePreBooksHoursTheWatchMayNotCover`. |
 | B3 | The iPhone ignored Snooze/Mute | `WatchStateReport.mute` carries the Watch's mute; the Watch reports at once after an action; the iPhone has its own delegate and category actions; the newer mute wins; `hourToRender` gets the mute. Test `theWatchsMuteSilencesTheIPhone`. |
 | B4 | The digest was stamped "now" | `HourlyRuntime.digestConfirmedAt`: a failed refresh keeps the old time. Test `aDigestKeptAfterAFailedRefreshIsNotReadAsFresh`. |

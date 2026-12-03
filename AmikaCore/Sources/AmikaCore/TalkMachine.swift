@@ -80,7 +80,7 @@ public enum TalkEvent: Sendable, Equatable {
     /// Her voice started playing (handed to the player) and runs until `playsUntil`. Moves Thinking to Speaking even
     /// when the chunk with her text was lost, so Talk never sits on Thinking while she speaks (re-review N1).
     case audioPlaying(playsUntil: TimeInterval)
-    /// v1.5 streaming: part of her reply's text arrived before its end. While Thinking, the 30 s give-up counts
+    /// v1.5 streaming: part of her reply's text arrived before its end. While Thinking, the give-up (giveUpAfter) counts
     /// from the last part, so a long streamed answer without voice is not cut off as "taking too long".
     case replyProgress
     /// v1.5 streaming: her turn was stopped and its end came from the iPhone (error "interrupted"). Whatever of it had
@@ -91,8 +91,10 @@ public enum TalkEvent: Sendable, Equatable {
 public struct TalkMachine: Sendable {
     public static let maxListen: TimeInterval = AudioFormat.maxRecordSeconds
     public static let slowAfter: TimeInterval = 10
-    /// After this long with no reply at all, give up and offer Retry (spec 22.5 "Reply timeout").
-    public static let giveUpAfter: TimeInterval = 30
+    /// After this long with no reply at all, give up and offer Retry (spec 22.5 "Reply timeout"). Longer than the
+    /// iPhone's wait for the Bridge (BridgeClient.turnTimeout, 35 s) plus 5 s for the relay, so on a slow Intel Mac the
+    /// Bridge's own fallback line reaches the Watch before the Watch gives up (intel-waits; was 30 s, D-41).
+    public static let giveUpAfter: TimeInterval = BridgeClient.turnTimeout + 5
 
     public private(set) var state: TalkState = .idle
     /// When the voice queued for this turn runs out; nil until a chunk of her voice came (review B2).
@@ -145,7 +147,7 @@ public struct TalkMachine: Sendable {
             state = .idle
         case (.thinking, .stop):
             // Stop while she is still thinking (review r2): the turn is over on the Watch; a late reply does not start
-            // Speaking, and no "taking too long" follows 30 s later.
+            // Speaking, and no "taking too long" follows giveUpAfter later.
             state = .idle
         case (.thinking, .reply(let text, let hasAudio, let fallback)):
             // No audio from the Bridge: speak the text with the system voice (spec 4.6 fallback), never stay silent.

@@ -358,6 +358,7 @@ final class PhoneModel {
                     await AmikaNotifications.shared.requestLook(ask)
                     return
                 }
+                if await lookAsHerTurn(ask) { return }  // docs/LOOK.md: she answers, in her voice
                 var answer = await lookNow(camera: ask.camera, source: ask.source)
                 answer.id = ask.id
                 connectivity.send(.lookReply(answer))
@@ -518,6 +519,7 @@ final class PhoneModel {
         // Kokoro gets 6 s; later than that her reply goes as text and the Watch speaks it (docs/LITE.md).
         let voice = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(answer) }
         if let voice { reply.audioBase64 = voice.audio.base64EncodedString() }
+        LiteVoice.shared.heard(voice == nil ? .system : .stock)  // Kokoro is a stock voice, never called hers
         relay(reply, id: id, sessionId: sessionId, mode: .lite, mouth: voice?.mouth)
         // Barge-in is for her voice on the Watch; on the iPhone's own turn she speaks here, and Stop is on screen.
         guard let voice, TurnOrigin(sessionId: sessionId).repliesToWatch, !PhoneListening.shared.isListening else { return }  // or the iPhone mic is already busy
@@ -562,6 +564,7 @@ final class PhoneModel {
                   id: id, sessionId: sessionId)
             return
         }
+        if await lookTurnForTalk(id: id, sessionId: sessionId, camera: side) { return }  // docs/LOOK.md: her turn
         let answer = await lookNow(camera: side, source: .watchButton)
         relay(TalkResponse(text: answer.description, avatarState: answer.error.isEmpty ? "talking" : "sad",
                            fallback: !answer.error.isEmpty, error: answer.error), id: id, sessionId: sessionId)
@@ -1266,7 +1269,9 @@ extension PhoneModel {
             let ending = await PhoneBrainTurn.run(
                 snapshots: snapshots, holdWhole: holds, repair: PhoneHonesty.repair(for: heard),
                 voice: { sentence in
-                    await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
+                    let audio = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
+                    await MainActor.run { LiteVoice.shared.heard(audio == nil ? .system : .stock) }
+                    return audio
                 },
                 care: {  // the Bridge's verdict if it came in time (never holds her words: asked after her last sentence)
                     let screen = await Deadline.value(within: 2) { await screening?.value ?? nil }
@@ -1325,5 +1330,56 @@ extension PhoneModel {
     var brainLabAutoNow: String {
         BrainLab.autoNow(iPhoneAvailable: liteAvailability.isAvailable, macAway: liteSwitch.mode == .lite,
                          speed: PhoneBrain.shared.speed, now: Date().timeIntervalSince1970)
+    }
+}
+
+// MARK: - A Look as her turn (docs/LOOK.md)
+
+extension PhoneModel {
+    /// The Watch's Look button: the photo goes to POST /look/stream and she answers it like a Talk, streamed sentence
+    /// by sentence with her voice, relayed to the Watch as talk_reply messages with the Look's id (the Watch takes them
+    /// as her turn). D-57 as for a Talk: the Watch says it unless it is on its charger (AmikaCore LookVoice). The
+    /// Watch hears "looking" as soon as the photo is taken, so it waits for the Bridge (AmikaCore LookTiming), and
+    /// "answered as turn" at the end. False (nothing sent): the describer's /look answers instead.
+    fileprivate func lookAsHerTurn(_ ask: LookAsk) async -> Bool {
+        guard settings.manualLook, !streaming.isBusy, let bridge = try? client() else { return false }
+        guard let photo = try? await camera.takePhoto(camera: ask.camera) else { return false }
+        cameraLog = wiring.photoTaken()
+        connectivity.send(.lookReply(LookTiming.lookingNote(id: ask.id, at: Date().timeIntervalSince1970)))
+        let sessionId = "look-\(ask.id)"
+        let request = LookStreamRequest(photoBase64: photo.base64EncodedString(), source: ask.source, sessionId: sessionId,
+                                        context: context())
+        let onPhone = LookVoice.phoneSpeaks(source: ask.source, turnCharging: nil, lastReport: HourlyClipRenderer.shared.lastReport,
+                                            settings: settings, now: Date(), calendar: .current)
+        let (relay, _) = await streaming.run(bridge.lookStream(request), id: ask.id, sessionId: sessionId, speakHere: onPhone,
+                                             spokenOnPhone: onPhone, fromWatch: true, speed: settings.voiceSpeed,
+                                             crisisCard: settings.crisisCard) { chunk in
+            connectivity.send(.talkReply(chunk))
+        }
+        guard relay.hasSentAnything else { return false }
+        finishStreamedTurn(relay, spoken: false)
+        lastLook = (relay.text, Date())
+        connectivity.send(.lookReply(LookAnswer(id: ask.id, description: relay.text, timestamp: Date().timeIntervalSince1970,
+                                                photoTaken: true, error: LookTiming.answeredAsTurnError)))
+        return true
+    }
+
+    /// "Amika, look" said or typed on the Watch: the same, as the reply to that Talk turn (its id and session).
+    fileprivate func lookTurnForTalk(id: String, sessionId: String, camera side: CameraSide) async -> Bool {
+        guard settings.manualLook, !streaming.isBusy, let bridge = try? client() else { return false }
+        guard let photo = try? await camera.takePhoto(camera: side) else { return false }
+        cameraLog = wiring.photoTaken()
+        let request = LookStreamRequest(photoBase64: photo.base64EncodedString(), source: .watchButton, sessionId: sessionId,
+                                        context: context())
+        let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)  // D-57, as the Talk turn it answers
+        let (relay, _) = await streaming.run(bridge.lookStream(request), id: id, sessionId: sessionId, speakHere: onPhone,
+                                             spokenOnPhone: onPhone, fromWatch: true, speed: settings.voiceSpeed,
+                                             crisisCard: settings.crisisCard) { chunk in
+            connectivity.send(.talkReply(chunk))
+        }
+        guard relay.hasSentAnything else { return false }
+        finishStreamedTurn(relay, spoken: false)
+        lastLook = (relay.text, Date())
+        return true
     }
 }

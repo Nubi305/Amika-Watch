@@ -101,7 +101,8 @@ def test_now_only_counts_her_moment_block_by_part_and_has_each_block_in_turn(fak
     assert [(r["round"], r["history"]) for r in rows[::6]] == [(1, "shipped"), (1, "lean"), (2, "shipped"), (2, "lean"),
                                                                 (3, "shipped"), (3, "lean")]
     talks = [c["messages"][-1]["content"] for c in fake_ollama.chats if (c.get("options") or {}).get("num_predict") == 40]
-    assert len(talks) == 36 and "\nWednesday 21:00. On his Watch" in talks[0] and talks[6].startswith("[Now]\nWednesday 21:10. On his Watch")
+    assert len(talks) == 36 and "\nOn his Watch; calendar" in talks[0] and "\nWednesday 21:00. What you remember" in talks[0]
+    assert talks[6].startswith("[Now]\nWednesday 21:10. On his Watch")
     assert not any("Europe/London" in t for t in talks)  # her own block is the lean one too (run 47093047196)
     assert slot_check.Persona().now_template.startswith("[Known now")  # hers is left as it was
 
@@ -145,3 +146,9 @@ def test_llama_log_reads_where_each_call_resumed_and_what_it_read(tmp_path):
     assert "| 1 | exact | 1 | 0 |  | 1.0 | 2425 | 2213 | 212 | 46.74 | LRU | 126.74 |  |" in summary
     assert "| 1 | plain | 1 | 0 |  | 1.0 | 160 | 0 | 160 | 53.42 | LRU | not measured | YES |" in summary
     assert json.loads((tmp_path / "h.json").read_text())["history"][1]["llama"]["read_tokens"] == 212
+
+
+def test_the_report_shows_learned_facts_given_as_sentences_or_items():
+    out = {"model": "gemma3:4b", "num_ctx": 4096, "rows": [], "talk_after_learn": {"rows": [], "facts": {"old": [["His dog is Max.", {"text": "He runs."}], []]}}}
+    text = slot_check.report(out, "test")
+    assert "His dog is Max.; He runs. / none" in text

@@ -36,7 +36,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: amika-brain/requirements.txt
-      - run: pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1
+      - run: pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1 pillow==13.0.0  # tools/look_check.py draws its images (the Bridge's pin)
       - run: python -m pytest amika-brain/tests -q -p no:cacheprovider --ignore=amika-brain/tests/test_bridge_live.py
 
   # The Bridge's real live client against amika-brain, with the Bridge's own packages (Python 3.13, as ci.yml).

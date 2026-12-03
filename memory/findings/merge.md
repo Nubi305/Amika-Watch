@@ -19,7 +19,9 @@ Streaming and crisis care each passed their own tests. Merged (2026-12-02), the 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent","984b05f9:L3687 tool","984b05f9:L3689 agent","984b05f9:L3702 tool","984b05f9:L3705 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent","984b05f9:L3687 tool","984b05f9:L3689 agent","984b05f9:L3702 tool","984b05f9:L3705 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
 The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-039, D-040, D-042 and D-048 to D-051. They remain in memory/.field.jsonl and memory/.librarian/librarian.db. The ids collide with the lead's D-043, D-046 and D-047, and each re-render keeps one side. Not re-added by hand; flagged with `node .context-librarian/cli.mjs flag`.
@@ -32,4 +34,11 @@ The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-0
 ## F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
 Taking the lead's memory/STATE.md during the merge dropped 8 done lines from this branch's memory/STATE.md (e.g. the honesty and persona shipped lines). Restored from the pre-merge version and pushed as 4bd35d2 [skip ci]. After any memory/ merge, check the Done (recent) section.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L766 agent","15d24ad3:L768 tool","15d24ad3:L772 agent","15d24ad3:L780 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L766 agent","15d24ad3:L768 tool","15d24ad3:L772 agent","15d24ad3:L780 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
+
+## F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
+On claude/v15-mac-brain at 343c0f03, her first segment is released at its closing quote unless `asked` holds the reply. trust-care's commit e5c72dd (claude/v15-trust-care) adds `crisis = not proactive and crisis_care.flagged(context)` and the condition `... and not surfaced and not proactive and not asked and not crisis:`. When the branches merge, keep that line with both holds. Its test is tests/test_brain_protocol.py test_on_a_flagged_turn_she_stays_and_names_help_whatever_the_model_wrote.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6055 agent","984b05f9:L6073 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L6055 agent","984b05f9:L6073 tool"],"by":["claude-code","person"]} -->

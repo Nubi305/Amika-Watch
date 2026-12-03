@@ -311,12 +311,24 @@ struct AmikaDrawing: View {
         case .zzz:
             ZStack {
                 ForEach(0..<3, id: \.self) { i in
-                    Text("z")
-                        .font(.system(size: CGFloat(9 + 4 * i) * s, weight: .heavy, design: .rounded))
-                        .foregroundStyle(AmikaColor.sparkle.opacity(i <= frame.step ? 0.95 : 0.3))
-                        .position(x: CGFloat(78 + 7 * i) * s, y: CGFloat(30 - 9 * i) * s)
+                    // Each "z" is a stroked path, not Text: Apple's accessibility audit measured Text letters for
+                    // contrast and Dynamic Type even inside the face's single accessibility element and with
+                    // accessibilityHidden (CI runs 47009983251 and 47040633621, Home). The face's label says she is asleep.
+                    let h = 0.62 * CGFloat(9 + 4 * i)
+                    let w = 0.6 * h
+                    let cx = CGFloat(78 + 7 * i)
+                    let cy = CGFloat(30 - 9 * i)
+                    UnitShape { p in
+                        p.move(to: CGPoint(x: cx - w / 2, y: cy - h / 2))
+                        p.addLine(to: CGPoint(x: cx + w / 2, y: cy - h / 2))
+                        p.addLine(to: CGPoint(x: cx - w / 2, y: cy + h / 2))
+                        p.addLine(to: CGPoint(x: cx + w / 2, y: cy + h / 2))
+                    }
+                    .stroke(AmikaColor.sparkle.opacity(i <= frame.step ? 0.95 : 0.3),
+                            style: StrokeStyle(lineWidth: CGFloat(1.4 + 0.5 * Double(i)) * s, lineCap: .round, lineJoin: .round))
                 }
             }
+            .accessibilityHidden(true)
         case .gear:
             Image(systemName: "gearshape.fill")
                 .font(.system(size: 20 * s, weight: .bold))

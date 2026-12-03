@@ -46,6 +46,10 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
         HTTPResponse(status: status, headers: ["Content-Type": "application/json"], body: Data(text.utf8))
     }
 
+    private func events(_ text: String) -> HTTPResponse {
+        HTTPResponse(status: 200, headers: ["Content-Type": "text/event-stream"], body: Data(text.utf8))
+    }
+
     private func answer(_ request: HTTPRequest) -> HTTPResponse {
         let path = request.url.path
         switch (request.method, path) {
@@ -74,6 +78,16 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
         case ("GET", "/chat/history"):
             if wiped { return json(#"{"turns":[]}"#) }
             return json(#"{"turns":[{"id":1,"session_id":"s","role":"user","text":"Good morning, Amika.","at":"2026-12-02T08:00:00+00:00"},{"id":2,"session_id":"s","role":"amika","text":"Good morning! You have one message that needs you.","at":"2026-12-02T08:00:02+00:00"}]}"#)
+        // The Mac app streams its turns (intel-waits). This transport is not a streaming one, so BridgeClient reads the
+        // whole event stream from one body.
+        case ("POST", "/talk/stream") where String(decoding: request.body ?? Data(), as: UTF8.self).contains("care card test"):
+            return events(#"event: done\#ndata: {"text":"I'm here with you.","avatar_state":"idle","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1,"notes":["medical"]}}\#n\#n"#)
+        case ("POST", "/talk/stream"):
+            return events(#"event: text\#ndata: {"delta":"I'm right here on your desk."}\#n\#nevent: done\#ndata: {"text":"I'm right here on your desk.","avatar_state":"happy"}\#n\#n"#)
+        case ("POST", "/audio/stream") where careOnTalk:
+            return events(#"event: transcript\#ndata: {"text":"Hello Amika"}\#n\#nevent: done\#ndata: {"text":"I'm here with you.","transcript":"Hello Amika","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1,"notes":[]}}\#n\#n"#)
+        case ("POST", "/audio/stream"):
+            return events(#"event: transcript\#ndata: {"text":"Hello Amika"}\#n\#nevent: done\#ndata: {"text":"I heard you.","transcript":"Hello Amika"}\#n\#n"#)
         case ("POST", "/talk") where String(decoding: request.body ?? Data(), as: UTF8.self).contains("care card test"):
             // A made-up flagged turn, so the UI tests can see the crisis card and the medical note.
             return json(#"{"text":"I'm here with you.","audio_base64":null,"avatar_state":"idle","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1,"notes":["medical"]}}"#)

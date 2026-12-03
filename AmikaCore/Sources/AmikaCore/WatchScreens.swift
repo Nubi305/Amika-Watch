@@ -652,6 +652,46 @@ public enum WatchHomeLayout {
     }
 }
 
+/// Talk while her reply is on screen (the lead's call after watch-ui-green's run 47069135932, where her streamed words
+/// had no height on the 40 mm Watch: two flexible scroll views and her face shared the screen). From her first words
+/// until the next turn, her words replace the transcript bubble, get at least three lines (more on larger Watches),
+/// and her face gives way: smaller, beside the state line, still nodding and lip-syncing.
+public enum WatchTalkLayout {
+    /// The streamed text's font size (StreamingTextView).
+    public static let streamFontSize: Double = 15
+    /// Lines the streamed text always has room for.
+    public static let streamMinLines = 3
+    /// The share of the screen's height the text gets at least, so a larger Watch shows more lines.
+    public static let streamScreenShare = 0.3
+    /// The Talk button row's height (AmikaPrimaryButtonStyle(minHeight: minTap + 4)).
+    public static let buttonRowHeight: Double = AmikaSpacing.minTap + 4
+
+    /// Her face while her words are up: never below this (smaller, not hidden)...
+    public static let smallestStreamFace: Double = 32
+    /// ...and no more than this, so her words keep the room.
+    public static let largestStreamFace: Double = 64
+
+    /// Her face while her words are up (the lead's call: a fixed 32 pt is too small for her lip-sync to read): the
+    /// height left in `visibleHeight` once her words' least height (`streamMinHeight`), the Talk buttons, `extra`
+    /// (the Lite badge, when shown) and the gaps are placed, clamped to 32...64 pt. The state line is not on screen
+    /// then (her words say she is answering), so it takes no room. Before the first measurement (`visibleHeight` 0)
+    /// she is drawn at the smallest.
+    public static func streamFace(visibleHeight: Double, streamMinHeight: Double, extra: Double = 0) -> Double {
+        guard visibleHeight > 0 else { return smallestStreamFace }
+        let room = visibleHeight - streamMinHeight - buttonRowHeight - extra - 2 * AmikaSpacing.xs
+        return min(largestStreamFace, max(smallestStreamFace, room.rounded(.down)))
+    }
+
+    /// The streamed text's least height: three lines at `lineHeight`, or the screen share when that is more.
+    public static func streamMinHeight(screenHeight: Double, lineHeight: Double) -> Double {
+        max((Double(streamMinLines) * lineHeight).rounded(.up), (screenHeight * streamScreenShare).rounded(.down))
+    }
+
+    /// Whether Talk shows her streamed words in place of the transcript: from her first words until the next turn
+    /// (the stream is reset when listening starts again).
+    public static func showsStream(streamText: String) -> Bool { !streamText.isEmpty }
+}
+
 public enum SwipeDirection: Sendable, Equatable {
     case left, right, up, down
 

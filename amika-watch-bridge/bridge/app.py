@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from . import __version__, medical, request_scope
+from . import __version__, backstop, medical, request_scope
 from .auth import AuthFailure, AuthGuard
 from .config import Settings
 from .features import FEATURES, AppContext
@@ -60,7 +60,7 @@ def create_app(
     describer = describer or make_describer(settings.vision_provider, ollama_base_url=settings.ollama_base_url,
                                             vision_model=settings.vision_model, openamika_base_url=settings.openamika_base_url,
                                             openamika_vision_url=settings.openamika_vision_url,
-                                            calls=OllamaCalls.from_settings(settings))
+                                            calls=OllamaCalls.from_settings(settings), timeout=settings.vision_timeout_s)
     guard = AuthGuard(settings.api_key, logger, clock, next_key=settings.api_key_next)
     storage = storage or Storage(settings.db_path)
     inbox = MockInbox(now=now())
@@ -131,11 +131,12 @@ def create_app(
         medical_question = medical.is_medical(body.text)  # the one place a turn is called medical (spec 18.2)
         # bridge/day_context.py: next events, weather, home. Cached values only: a slow service never holds a turn.
         extra = [part for hook in ctx.state.get("context_line_hooks", ()) for part in hook(context)]
+        crisis = ctx.state.get("crisis_screen")
         context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
-                                          medical_question=medical_question)
+                                          medical_question=medical_question,
+                                          crisis=crisis is not None and backstop.matches(body.text))
         # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it never
         # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
-        crisis = ctx.state.get("crisis_screen")
         screening = crisis.start(body.text, medical=medical_question) if crisis is not None else None
         # Wrist part 4: "remind me ..." is answered here, not by her brain (it has no tools): her fixed line and the
         # reminder for the Watch, or the true "I can't set that one yet". Only on a turn the screening leaves alone
@@ -218,7 +219,7 @@ def create_app(
         feed = ctx.state.get("digest_feed")  # bridge/messages.py: mock or live (DIGEST_MODE), with mute/snooze/done
         digest = await feed.digest(device, force_refresh) if feed is not None else build_digest(inbox.items(), now(), device)
         if (evening := ctx.state.get("evening_summary")) is not None:  # wrist part 5: the 21:00 summary to book ahead
-            digest = digest.model_copy(update={"evening": evening(digest.needs_reply_count)})
+            digest = digest.model_copy(update={"evening": evening(digest.needs_reply_count, mail=digest.mail_connected)})
         etag = f'"{digest.digest_id}"'
         if digest.evening is not None:  # the summary moved, turned on or off, or tomorrow's: the devices hear it
             mark = hashlib.sha256(digest.evening.model_dump_json().encode()).hexdigest()[:12]
@@ -260,7 +261,7 @@ def create_app(
                         # Spec 16.5: say it is too dark rather than let a model guess.
                         description, error = TOO_DARK, "too_dark"
                     else:
-                        description, error = await asyncio.wait_for(describer.describe(upright), 10), ""
+                        description, error = await asyncio.wait_for(describer.describe(upright), settings.vision_timeout_s), ""
                 except Exception:
                     description, error = COULD_NOT_SEE, "vision_failed"
                 finally:

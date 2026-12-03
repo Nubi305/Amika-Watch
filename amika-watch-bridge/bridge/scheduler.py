@@ -66,6 +66,7 @@ SUMMARY_ID = "builtin-daily-summary"
 # each digest), so the Bridge's own run of it at 21:00 is kept in the app as a passive alert and rings nothing.
 EVENING_NONE = "Good evening. Nothing is waiting on you tonight."
 EVENING_SOME = "Good evening. {count} still {verb} you; the rest can wait until tomorrow."
+EVENING_NO_MAIL = "Good evening. No mail connected yet."  # mail-truth: nothing claimed about mail it cannot see
 
 SUMMARY_PROMPT = ("It is evening. In two or three short sentences, sum up his day for him and wish him a good evening. "
                   "Do not ask him to reply.")
@@ -581,9 +582,12 @@ def _error(status: int, error: str) -> JSONResponse:
     return JSONResponse({"error": error}, status_code=status)
 
 
-def evening_text(needs_reply: int) -> str:
+def evening_text(needs_reply: int, mail: bool = True) -> str:
     """The summary's words for the devices' 21:00 notification: counts only, no names or subjects (they rest on the
-    Watch's lock screen). Her own summary, from her brain at 21:00, waits in the app."""
+    Watch's lock screen). Her own summary, from her brain at 21:00, waits in the app. `mail=False`: no mail account is
+    connected, so it does not say that nothing is waiting (mail-truth)."""
+    if not mail:
+        return EVENING_NO_MAIL
     if needs_reply <= 0:
         return EVENING_NONE
     if needs_reply == 1:
@@ -591,7 +595,8 @@ def evening_text(needs_reply: int) -> str:
     return EVENING_SOME.format(count=f"{needs_reply} messages", verb="need")
 
 
-def evening_summary(scheduler: "Scheduler", needs_reply: int, now: Optional[datetime] = None) -> Optional[EveningSummary]:
+def evening_summary(scheduler: "Scheduler", needs_reply: int, now: Optional[datetime] = None,
+                    mail: bool = True) -> Optional[EveningSummary]:
     """The next summary for the devices to book, or None when it is off or not once a day at a fixed time."""
     row = scheduler.row(SUMMARY_ID)
     if row is None or not row["enabled"]:
@@ -606,7 +611,8 @@ def evening_summary(scheduler: "Scheduler", needs_reply: int, now: Optional[date
     when = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
     if when <= local:
         when = (when.replace(tzinfo=None) + timedelta(days=1)).replace(tzinfo=scheduler.tz)
-    return EveningSummary(at=f"{hour:02d}:{minute:02d}", fire_at=when.isoformat(timespec="seconds"), text=evening_text(needs_reply))
+    return EveningSummary(at=f"{hour:02d}:{minute:02d}", fire_at=when.isoformat(timespec="seconds"),
+                          text=evening_text(needs_reply, mail))
 
 
 def _digest_context(ctx: AppContext) -> Callable[[], Awaitable[str]]:
@@ -639,7 +645,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                                            prompt="", runs_on="devices"))
     scheduler.register_builtin(BuiltinTask(id=SUMMARY_ID, title="Daily summary", cron="0 21 * * *", deliver="notify",
                                            prompt=SUMMARY_PROMPT, context=_digest_context(ctx), rings_on_devices=True))
-    ctx.state["evening_summary"] = lambda needs_reply: evening_summary(scheduler, needs_reply)
+    ctx.state["evening_summary"] = lambda needs_reply, mail=True: evening_summary(scheduler, needs_reply, mail=mail)
 
     @app.get("/scheduled-tasks", response_model=TasksResponse, dependencies=ctx.authed)
     async def list_tasks():

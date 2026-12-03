@@ -9,7 +9,7 @@ Standing instructions and preferences from the user. Follow them unless the user
 ## R-001 Free models only
 "No paid models, only free models."
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent","claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","claude-code","person"]} -->
 
 ## R-002 Claim only what was checked
 "Don't claim anything you haven't checked. Say 'not measured' where you haven't measured."
@@ -48,3 +48,9 @@ Run the work on the Opus model. User said: "Use opus" [L404].
 Per the lead's rule, as restated by the assistant at L456: never push during a macOS run, because a push cancels the running macOS job (the IPA archive was the case named). The lead's own words are not in this transcript; only this restatement is shown. Push after the running macOS run completes.
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
+Until the lead says the macOS runners have cleared: put `[skip ci]` on intermediate pushes, dispatch ci.yml only for a deciding run, and use the Intel runner only for a measurement needed now. Linux workflows (character, amika-brain) are not affected. Keep the runs already queued.
+Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running ... Every code push to a claude/** branch adds a full ci.yml (apple + apple-watch, about 1 h each)."
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6085 tool"],"by":["claude-code"]} -->

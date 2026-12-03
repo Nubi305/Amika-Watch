@@ -21,9 +21,10 @@ def problems(env):
 
 # ---- config ----
 
-def test_mock_is_the_default_and_needs_no_token_key():
-    s = load_settings(GOOD)
-    assert s.digest_mode == "mock" and s.bridge_token_key == "" and s.outlook_tenant == "common"
+def test_no_mail_is_the_default_and_needs_no_token_key():
+    s = load_settings(GOOD)  # mail-truth: no made-up mail by default; mock is asked for by name (tests, development)
+    assert s.digest_mode == "none" and s.bridge_token_key == "" and s.outlook_tenant == "common"
+    assert load_settings({**GOOD, "DIGEST_MODE": "mock"}).digest_mode == "mock"
 
 
 def test_live_mode_refuses_to_start_without_a_token_key():

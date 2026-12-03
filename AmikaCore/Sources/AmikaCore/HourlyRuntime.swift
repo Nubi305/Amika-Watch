@@ -54,17 +54,41 @@ public enum HourlyRuntime {
 
     // MARK: clips
 
-    /// The Bridge's `voice` for a clip in her voice; "tone" is the two-note chime it sends when no TTS is plugged in.
-    public static let spokenVoice = "amika"
+    /// The Bridge's `voice` for a clip in her own voice; "stock" is Kokoro (her brain's voice on an Intel Mac), "tone"
+    /// the two-note chime it sends when no TTS is plugged in (docs/briefs/own-voice.md).
+    public static let spokenVoice = HourlyVoiceLabel.amika.rawValue
+    public static let stockVoice = HourlyVoiceLabel.stock.rawValue
 
-    /// A clip in her voice. A chime is not her line: it is never played for it, nor used as the iPhone's sound
-    /// (review B1); the Watch then reads the line with the system voice, the iPhone uses the default sound.
-    public static func isSpoken(_ clip: HourlyClipMeta) -> Bool { clip.voice == spokenVoice }
+    /// A clip with a voice in it: hers or the stock one. A chime is not her line: it is never played for it, nor used
+    /// as the iPhone's sound (review B1); the Watch then reads the line with the system voice, the iPhone uses the
+    /// default sound.
+    public static func isSpoken(_ clip: HourlyClipMeta) -> Bool { isSpoken(voice: clip.voice) }
+    public static func isSpoken(voice: String) -> Bool { voice == spokenVoice || voice == stockVoice }
 
-    /// The newest clip in her voice made for exactly this hour (an instant: after a zone change an old clip never
+    /// The voice that will be heard for this hour: the clip's (hers or stock), else the device's own system voice.
+    public static func voiceLabel(for hour: Date, in clips: [HourlyClipMeta]) -> HourlyVoiceLabel {
+        clip(for: hour, in: clips).flatMap { HourlyVoiceLabel(clipVoice: $0.voice) } ?? .system
+    }
+
+    /// The newest clip with a voice made for exactly this hour (an instant: after a zone change an old clip never
     /// matches). Chime clips are ignored.
     public static func clip(for hour: Date, in clips: [HourlyClipMeta]) -> HourlyClipMeta? {
         clips.filter { isSpoken($0) && abs($0.hourStart - hour.timeIntervalSince1970) < 1 }.max { $0.timestamp < $1.timestamp }
+    }
+
+    /// Ask the Bridge again for this clip: it is the stock voice and the Bridge said her own voice is still making the
+    /// line (`own_voice_pending`), and its hour has not come. Asked again, the same line comes back in her voice.
+    public static func shouldAskAgain(_ clip: HourlyClipMeta, now: Date) -> Bool {
+        clip.voice == stockVoice && clip.ownVoicePending && clip.hourStart > now.timeIntervalSince1970
+    }
+
+    /// How long to wait in the same pass before asking again (the iPhone is awake for a short while only): the
+    /// Bridge's `retry_after_s` when it is short enough, else nil (the next pass asks).
+    public static let askAgainWithin: Int = 15
+    public static func askAgainDelay(_ response: HourlyClipResponse) -> Int? {
+        guard response.voice == stockVoice, response.ownVoicePending, response.retryAfterS > 0,
+              response.retryAfterS <= askAgainWithin else { return nil }
+        return response.retryAfterS
     }
 
     /// Would her voice be heard this hour? M3's plan says whether the hour notifies at all; the policy adds the voice
@@ -109,7 +133,8 @@ public enum HourlyRuntime {
     }
 
     /// The spare clips to render now: the next planned hours (at most `ahead`) where her voice would be heard and
-    /// no clip of any kind exists, soonest first, at most `limit`. None when she does not say the time.
+    /// no clip of any kind exists (or a stock one her own voice is still making), soonest first, at most `limit`.
+    /// None when she does not say the time.
     public static func spareClipsToRender(now: Date, calendar: Calendar, clock: HourClock, settings: AmikaSettings,
                                           mute: HourlyMute?, existing: [HourlyClipMeta], ahead: Int = spareHoursAhead,
                                           limit: Int = sparesPerPass) -> [SpareClip] {
@@ -118,7 +143,7 @@ public enum HourlyRuntime {
                                                          settings: settings, mute: mute, digest: nil)
         return notes.filter { note in
             speaks(note, calendar: calendar, settings: settings, mute: mute, conditions: DeviceConditions())
-                && clip(for: note.fireDate, in: existing) == nil
+                && (clip(for: note.fireDate, in: existing).map { shouldAskAgain($0, now: now) } ?? true)
         }.prefix(limit).map { note in
             SpareClip(hour: note.fireDate, text: TimeText.hourlyAnnouncement(at: note.fireDate, calendar: calendar, clock: clock,
                                                                              includeTime: true, digestSummary: nil))
@@ -142,14 +167,15 @@ public enum HourlyRuntime {
 
     /// The hour the iPhone should render a clip for now, if any: the next hour M3's plan notifies, if her voice
     /// would be heard then and no clip for it exists yet (a spare, time-only clip does not count: the line with the
-    /// digest replaces it). Rendered once per hour.
+    /// digest replaces it; nor does a stock clip whose line her own voice is still making). Rendered once per hour.
     public static func hourToRender(now: Date, calendar: Calendar, settings: AmikaSettings, mute: HourlyMute?,
                                     existing: [HourlyClipMeta]) -> Date? {
         let slot = HourlyNotificationPlan.plan(after: now, hours: 1, calendar: calendar, clock: .twentyFour, settings: settings,
                                                mute: mute, digest: nil).first
         guard let note = slot?.notification,
               speaks(note, calendar: calendar, settings: settings, mute: mute, conditions: DeviceConditions()),
-              clip(for: note.fireDate, in: existing).map(isTimeOnly) ?? true else { return nil }
+              clip(for: note.fireDate, in: existing).map({ isTimeOnly($0) || shouldAskAgain($0, now: now) }) ?? true
+        else { return nil }
         return note.fireDate
     }
 
@@ -281,13 +307,44 @@ public struct HourlyClipResponse: Codable, Sendable, Equatable {
     public var audioFormat: String
     public var sampleRate: Int
     public var durationMs: Int
+    /// "amika" her own voice, "stock" Kokoro, "tone" the chime (no voice). HourlyVoiceLabel.
     public var voice: String
     public var truncated: Bool
     public var error: String
+    /// Her own voice is still making this line on the Bridge: ask again in about `retryAfterS` seconds for hers.
+    /// Absent from older Bridges (false, 0).
+    public var ownVoicePending: Bool
+    public var retryAfterS: Int
 
     enum CodingKeys: String, CodingKey {
         case hour, voice, truncated, error
         case audioBase64 = "audio_base64", audioFormat = "audio_format", sampleRate = "sample_rate", durationMs = "duration_ms"
+        case ownVoicePending = "own_voice_pending", retryAfterS = "retry_after_s"
+    }
+
+    public init(hour: String, audioBase64: String, audioFormat: String, sampleRate: Int, durationMs: Int, voice: String,
+                truncated: Bool, error: String, ownVoicePending: Bool = false, retryAfterS: Int = 0) {
+        self.hour = hour
+        self.audioBase64 = audioBase64
+        self.audioFormat = audioFormat
+        self.sampleRate = sampleRate
+        self.durationMs = durationMs
+        self.voice = voice
+        self.truncated = truncated
+        self.error = error
+        self.ownVoicePending = ownVoicePending
+        self.retryAfterS = retryAfterS
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(hour: try c.decode(String.self, forKey: .hour), audioBase64: try c.decode(String.self, forKey: .audioBase64),
+                  audioFormat: try c.decode(String.self, forKey: .audioFormat), sampleRate: try c.decode(Int.self, forKey: .sampleRate),
+                  durationMs: try c.decode(Int.self, forKey: .durationMs), voice: try c.decode(String.self, forKey: .voice),
+                  truncated: try c.decodeIfPresent(Bool.self, forKey: .truncated) ?? false,
+                  error: try c.decodeIfPresent(String.self, forKey: .error) ?? "",
+                  ownVoicePending: try c.decodeIfPresent(Bool.self, forKey: .ownVoicePending) ?? false,
+                  retryAfterS: try c.decodeIfPresent(Int.self, forKey: .retryAfterS) ?? 0)
     }
 
     /// The WAV bytes, or nil if they are not a RIFF/WAVE file (never handed to the system as a sound then).
@@ -295,5 +352,51 @@ public struct HourlyClipResponse: Codable, Sendable, Equatable {
         guard let data = Data(base64Encoded: audioBase64), data.count > 44,
               data.prefix(4) == Data("RIFF".utf8), data.subdata(in: 8..<12) == Data("WAVE".utf8) else { return nil }
         return data
+    }
+}
+
+// MARK: - which voice spoke (docs/briefs/own-voice.md)
+
+/// Which voice made a line the user hears, never more than the truth: `amika` only when her own voice made it.
+public enum HourlyVoiceLabel: String, Codable, Sendable, Equatable, CaseIterable {
+    /// Her own voice (OpenAmika's voice server, her Genie voice on the CPU, or a line made ahead of time in it).
+    case amika
+    /// A stock voice: Kokoro (her brain's voice on an Intel Mac, or Lite Amika's on the iPhone).
+    case stock
+    /// The device's own voice (AVSpeechSynthesizer): no clip could be had.
+    case system
+
+    /// The Bridge's clip `voice` ("amika", "stock"); nil for the chime ("tone") and anything unknown.
+    public init?(clipVoice: String) {
+        switch clipVoice {
+        case HourlyVoiceLabel.amika.rawValue: self = .amika
+        case HourlyVoiceLabel.stock.rawValue: self = .stock
+        default: return nil
+        }
+    }
+
+    /// For the Lab and Settings: what was heard, in a few words.
+    public var spokenName: String {
+        switch self {
+        case .amika: "her own voice"
+        case .stock: "a stock voice (Kokoro)"
+        case .system: "the system voice"
+        }
+    }
+
+    /// The Lab's line for the hours ahead, from `summary`.
+    public static func labLine(_ summary: String) -> String {
+        let counts = summary.isEmpty ? "no hours planned" : summary
+        return "Next 12 hours: \(counts). Own is her own voice, stock is Kokoro, system is the device's voice."
+    }
+
+    /// "own 3, stock 1, system 1": counts of what was heard, in this order, zeros left out ("" for none). Short: it
+    /// shares the Lab's 60-character label (BatteryRun.labelMax) with the outcomes.
+    public static func summary(_ labels: [HourlyVoiceLabel]) -> String {
+        let names: [HourlyVoiceLabel: String] = [.amika: "own", .stock: "stock", .system: "system"]
+        return allCases.compactMap { label in
+            let n = labels.filter { $0 == label }.count
+            return n > 0 ? "\(names[label] ?? label.rawValue) \(n)" : nil
+        }.joined(separator: ", ")
     }
 }

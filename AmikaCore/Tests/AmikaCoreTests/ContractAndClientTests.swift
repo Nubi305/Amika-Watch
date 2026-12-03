@@ -158,7 +158,8 @@ struct BridgeClientTests {
         let request = try #require(transport.sent.first)
         #expect(request.url.absoluteString == "http://192.168.1.10:8000/talk" && request.method == "POST")
         #expect(request.headers["X-API-Key"] == "KEY" && request.headers["Content-Type"] == "application/json")
-        #expect(request.timeout == 10)
+        // Her turn waits the Bridge's longest TALK_TIMEOUT_S + 5 s (intel-waits), not the client's 10 s default.
+        #expect(request.timeout == BridgeClient.turnTimeout && BridgeClient.turnTimeout >= BridgeClient.longestBridgeTalkTimeout + 5)
     }
 
     @Test func audioPostsTheUtteranceAndReadsTheTranscript() async throws {

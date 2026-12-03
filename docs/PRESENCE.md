@@ -13,6 +13,7 @@ anything: only "Mm.", "Hmm.", "Okay.", "Let me think." or a breath in, made ahea
 | `hmm` | Hmm. | file, made line, TTS |
 | `okay` | Okay. | file, made line, TTS |
 | `think` | Let me think. | file, made line, TTS |
+| `see` | Let me see. (a Look's only: AmikaCore `LookPresence`, docs/LOOK.md; "Hmm." until made) | file, made line, TTS |
 | `breath` | (a breath in) | **file only**: there is no synthetic breath |
 
 The Bridge (`bridge/presence.py`) takes each clip from the first source that works:

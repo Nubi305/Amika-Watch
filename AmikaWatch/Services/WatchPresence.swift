@@ -118,6 +118,19 @@ final class WatchPresence {
     /// A Look started: no clip over the camera.
     func becameLook() { player.stop() }
 
+    /// The iPhone has the Look's photo and she is looking (docs/LOOK.md): her first sound, if the rules allow one.
+    func lookIsLooking(settings: AmikaSettings, speaksHere: Bool) {
+        player.newTurn()
+        heardAudio = false
+        guard let clip = LookPresence.choose(settings: settings, now: Date(), calendar: .current, speaksHere: speaksHere,
+                                             available: Set(clips.map(\.id)), last: last,
+                                             pick: { Int.random(in: 0..<$0) }) else { return }
+        let played = player.play(PresenceFiles.url(clip)) { until in
+            AlwaysListeningEngine.shared.ownVoice(until: until, source: .reply)
+        }
+        if played { last = clip }
+    }
+
     /// When the clip started this turn (the Lab's first sound), if one played.
     var clipStartedAt: Date? { player.startedAt }
 

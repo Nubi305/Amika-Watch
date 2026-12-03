@@ -75,6 +75,7 @@ class FakeOllama:
     def __init__(self) -> None:
         self.models = ["qwen3:8b"]
         self.thinking: set[str] = set()
+        self.vision: set[str] = set()  # models that take images (Ollama's capability "vision")
         self.chats: list[dict] = []
         self.generates: list[dict] = []
         self.loads: list[dict] = []
@@ -114,7 +115,8 @@ class FakeOllama:
         model = (await request.json()).get("model")
         if model not in self.models:
             return web.json_response({"error": f"model '{model}' not found"}, status=404)
-        return web.json_response({"capabilities": ["completion"] + (["thinking"] if model in self.thinking else [])})
+        return web.json_response({"capabilities": ["completion"] + (["thinking"] if model in self.thinking else [])
+                                  + (["vision"] if model in self.vision else [])})
 
     async def generate(self, request: web.Request) -> web.Response:
         """A raw prompt (tools/slot_check.py counts tokens with it): its words as tokens, and a start token."""
@@ -123,6 +125,12 @@ class FakeOllama:
         if isinstance(keep, str) and re.fullmatch(r"\s*-?\d+(\.\d+)?\s*", keep) and keep.strip() != "0":
             return web.json_response({"error": f'time: missing unit in duration "{keep}"'}, status=400)  # as /api/chat
         self.generates.append(body)
+        if body.get("images"):  # the Bridge's describer (tools/look_check.py, tools/eyes_check.py streams it)
+            lines = [{"response": "A red circle", "done": False}, {"response": " and a blue square.", "done": False},
+                     {"response": "", "done": True, "prompt_eval_count": 300, "prompt_eval_duration": 2_000_000_000,
+                      "load_duration": 1_000_000, "eval_count": 9}]
+            return web.Response(body=b"".join(json.dumps(line).encode() + b"\n" for line in lines),
+                                content_type="application/x-ndjson")
         return web.json_response({"model": body.get("model"), "response": ".", "done": True,
                                   "prompt_eval_count": len(body.get("prompt", "").split()) + 1})
 
@@ -246,10 +254,15 @@ class Client:
     def names(self) -> list[str]:
         return [name for name, _ in self.events]
 
-    def say(self, text: str, turn_id: str, context: str = "", wait: bool = True, keep: bool = True) -> list[tuple[str, dict]]:
-        """One whole turn as the Bridge runs it: message, wait for `end`, then protect and speech_done."""
+    def say(self, text: str, turn_id: str, context: str = "", wait: bool = True, keep: bool = True,
+            image: Optional[str] = None) -> list[tuple[str, dict]]:
+        """One whole turn as the Bridge runs it: message, wait for `end`, then protect and speech_done. `image`: a
+        Look's photo (base64 JPEG)."""
         self.events.clear(); self.times.clear(); self.ended.clear()
-        self.sio.emit("message", {"text": text, "turn_id": turn_id, "context": context, "channel": "voice", "voice": True})
+        message = {"text": text, "turn_id": turn_id, "context": context, "channel": "voice", "voice": True}
+        if image is not None:
+            message["image"] = image
+        self.sio.emit("message", message)
         if wait:
             assert self.ended.wait(10), f"no end: {self.names()}"
             if keep:

@@ -142,7 +142,7 @@ import Foundation
             emit("phone", "hourly_clip", at: now, ["hour": iso(hour), "kept": false, "voice": "", "error": "bridge_unreachable"])
             return
         }
-        let kept = response.voice == HourlyRuntime.spokenVoice && response.wav != nil
+        let kept = HourlyRuntime.isSpoken(voice: response.voice) && response.wav != nil
         emit("phone", "hourly_clip", at: now, ["hour": iso(hour), "kept": kept, "voice": response.voice, "error": response.error,
                                                "duration_ms": response.durationMs])
         guard kept, let wav = response.wav else { return }
@@ -224,9 +224,10 @@ import Foundation
                                                     conditions: DeviceConditions())
                 if speaks, watch.talk.state == .idle {
                     let clip = HourlyRuntime.clip(for: hour, in: watch.clips)
-                    let own = clip.map { HourlyRuntime.isSpoken($0) && watch.clipFiles[$0.fileName] != nil } ?? false
+                    let played = clip.flatMap { watch.clipFiles[$0.fileName] != nil ? HourlyVoiceLabel(clipVoice: $0.voice) : nil }
                     watch.lastSaid = body
-                    emit("watch", "hourly_spoken", at: hour, ["voice": own ? "amika_clip" : "system_voice", "text": body,
+                    let heard = played.map { $0 == .amika ? "amika_clip" : "stock_clip" } ?? "system_voice"
+                    emit("watch", "hourly_spoken", at: hour, ["voice": heard, "text": body,
                                                              "by_herself": appOpen])
                 } else {
                     emit("watch", "hourly_not_spoken", at: hour, ["reason": speaks ? "talk in progress" : "policy"])

@@ -42,7 +42,7 @@ struct PublicWiFiNote: View {
         if resilience.wifi == .publicWiFi {
             VStack(alignment: .leading, spacing: 2) {
                 Text(PublicWiFi.warning)
-                Text(PublicWiFi.newRouterHint).font(.subheadline).foregroundStyle(.primary)
+                Text(PublicWiFi.newRouterHint).font(.subheadline).foregroundStyle(.amikaText)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("publicWiFiNote")
@@ -63,7 +63,7 @@ struct WatchLinkRows: View {
             // Title over value, like the Bridge rows: nothing is squeezed at large text sizes.
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title)
-                Text(row.value).font(.subheadline).foregroundStyle(.primary)
+                Text(row.value).font(.subheadline).foregroundStyle(.amikaText)
             }
             .accessibilityElement(children: .combine)
         }

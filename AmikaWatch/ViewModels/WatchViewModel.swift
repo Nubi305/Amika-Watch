@@ -114,6 +114,14 @@ final class WatchViewModel {
             digest = DigestPush(id: "ui-seed", digest: DemoMode.digest(now: Date(), timeZone: .current), timestamp: now)
             digestUpdatedAt = Date()
         }
+        // mail-truth (MailStatusUITests): the Bridge could not refresh the Gmail token, so the digest the iPhone passes
+        // on says gmail "disconnected" and holds nothing; the Digest screen must say so, not "All caught up".
+        if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaUITestGmailDisconnected") {
+            digest = DigestPush(id: "ui-gmail-gone", digestId: "ui-gmail-gone", timestamp: now, needsReplyCount: 0, waitingCount: 0,
+                                items: [], summary: "Gmail is disconnected. Reconnect it on the Mac.", moreCount: 0,
+                                sourceStatus: ["gmail": "disconnected", "outlook": "not_connected"])
+            digestUpdatedAt = Date()
+        }
         #endif
         configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -338,8 +346,9 @@ final class WatchViewModel {
             player.reset()
             event(.audioFinished)
         }
-        if look == .asking || look == .waitingForTap, Date().timeIntervalSince1970 - lookStartedAt > 10 {
-            look = .failed("Phone didn't respond - is it locked?")  // spec 16.5
+        if look == .asking || look == .waitingForTap,
+           Date().timeIntervalSince1970 - lookStartedAt > LookTiming.deadline(phoneIsLooking: lookPhoneLooking) {  // docs/LOOK.md
+            look = .failed(lookPhoneLooking ? LookTiming.tooSlow : "Phone didn't respond - is it locked?")  // spec 16.5
             lab.lookAnswered(ok: false)
             Haptics.play(.failure, enabled: settings.haptics)
         }
@@ -348,6 +357,8 @@ final class WatchViewModel {
     // MARK: - Look (spec 4.7)
 
     private var lookStartedAt: TimeInterval = 0
+    /// The iPhone has the photo and she is looking (docs/LOOK.md): the Watch waits LookTiming.watchDeadline.
+    private var lookPhoneLooking = false
 
     func lookNow(camera: CameraSide = .back) {
         if queueLookIfTalking(camera) { return }  // v1.5, spec 23.5: a Look waits for the Talk turn
@@ -357,6 +368,7 @@ final class WatchViewModel {
         lookStartedAt = Date().timeIntervalSince1970
         lastLookCamera = camera  // watch-screens: Retry asks the same camera again
         lookIsLooking = false
+        lookPhoneLooking = false
         // Spec 17.6: a Look asked for while the iPhone is away is queued (for 2 minutes: AmikaCore RetryQueue) and
         // sent when it comes back; one that fails mid-send is retried once (spec 22.5). lookRetried / lookGaveUp below.
         if connectivity.sendOrQueue(.lookRequest(LookAsk(id: lookId, timestamp: now, source: .watchButton, camera: camera))) {
@@ -509,6 +521,12 @@ final class WatchViewModel {
         case .talkTimeout(let id, _) where id == talkId:
             event(.timeoutFromPhone)
             Haptics.play(.failure, enabled: settings.haptics)
+        case .lookReply(let r) where r.id == lookId && LookTiming.isLooking(r):
+            lookStillLooking()  // docs/LOOK.md: not an answer; the iPhone has the photo
+        case .lookReply(let r) where r.id == lookId && LookTiming.isAnsweredAsTurn(r):
+            lookAnsweredAsTurn(r)  // her words came as her turn; nothing more is said
+        case .talkReply(let r) where r.id == lookId && talkId != lookId:
+            adoptLookTurn(r)  // her Look answer, in her voice, as a Talk turn
         case .lookReply(let r) where r.id == lookId && PendingLook.isWaitingForTap(r):
             // Not an answer yet: the iPhone asks the user to tap its notification; the 10 s timeout keeps running,
             // and a later answer with the same id still shows here.
@@ -1375,7 +1393,13 @@ extension WatchViewModel {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
             event(.recordingEnded(hadAudio: true))
-            let parts: [(String, Bool)] = [("Hi! ", false), ("Your reply ", false), ("arrives in parts.", true)]
+            // Long enough to need more lines than Talk shows (8 or more on the 40 mm Watch), so the test can see the
+            // scroll keep her newest words in sight (the lead's check, watch-ui-green).
+            let parts: [(String, Bool)] = [
+                ("Hi! ", false), ("Your reply ", false), ("arrives in parts. ", false),
+                ("This one is long on purpose, so it needs more lines than the screen shows, and her newest words must "
+                    + "stay in sight while it grows. That is the end.", true),
+            ]
             for (text, last) in parts {
                 try? await Task.sleep(for: .seconds(5))
                 guard talkId == id else { return }
@@ -1387,3 +1411,49 @@ extension WatchViewModel {
     }
 }
 
+// MARK: - A Look as her turn (docs/LOOK.md)
+
+extension WatchViewModel {
+    /// The iPhone took the photo and she is looking: the Watch waits for the Bridge now, and says so honestly.
+    private func lookStillLooking() {
+        if !lookPhoneLooking {  // her first sound, once: the device that says her answer (D-57)
+            let phoneSpeaks = LookVoice.phoneSpeaks(source: .watchButton, turnCharging: turnContext.charging, lastReport: nil,
+                                                    settings: settings, now: Date(), calendar: .current)
+            WatchPresence.shared.lookIsLooking(settings: settings, speaksHere: !phoneSpeaks)
+        }
+        lookPhoneLooking = true
+        lookStartedAt = Date().timeIntervalSince1970
+        if look == .asking || look == .waitingForTap { look = .asking }
+    }
+
+    /// Her first words for the Look arrived as talk_reply messages: this Look becomes her Talk turn, and the Talk
+    /// machinery plays her voice, moves her mouth and ends the turn as for any reply (the voice route included).
+    private func adoptLookTurn(_ first: TalkReplyChunk) {
+        streaming.reset()
+        talkId = lookId
+        chunkIndex = 0
+        replyText = ""
+        replyTextFinal = false
+        replyMouth = nil
+        replyFallback = false
+        voice = ReplyVoiceQueue()
+        LipSyncClock.shared.stop()
+        replay.clear()
+        lookPhoneLooking = false
+        look = .idle  // the turn shows her answer; the Look clock stops
+        event(.typedSent)
+        if !uiTestMode {
+            player.reset()
+            try? VoicePlayer.activateSession()  // her answer is heard
+        }
+        handle(.talkReply(first))
+    }
+
+    /// The Look's turn has ended: her words are the Look's answer too (the Look screen and the complication's last
+    /// Look), and nothing is spoken again.
+    private func lookAnsweredAsTurn(_ answer: LookAnswer) {
+        lab.lookAnswered(ok: true)
+        look = .sees(answer.description, Date())
+        rememberLook(answer.description)
+    }
+}

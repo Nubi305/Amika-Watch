@@ -160,17 +160,22 @@ then. (The brief's "Lite on the PC" has no Bridge-side reply path to attach it t
 On an Intel Mac her CPU voice is too slow to talk with (table at the top), so `amika-studio lines` renders lines
 whose words are known beforehand, once, into `voice/lines/<SHA-256 of the text>.wav` (24 kHz mono) with
 `lines/index.json` (hashes and lengths only, no text). Built in, 52 lines: first her four short acknowledgments
-("Mm.", "Hmm.", "Okay.", "Let me think."), which the presence piece asks for by these exact texts on every turn,
+("Mm.", "Hmm.", "Okay.", "Let me think.", and a Look's "Let me see."), which the presence piece asks for by these exact texts on every turn,
 then the hourly time line for every hour in the two forms the iPhone uses, "It's 3pm." and "It's 15:00.". `--lines FILE` adds your own, one per row (a
 greeting, the wind-down); `--language` says what language the lines are in (default English; her reference clip
 keeps its own language).
 
 The Bridge plays a made line when the hourly clip, or any piece that asks `ctx.state["premade_lines"]` (the
 acknowledgments), asks for exactly that text (white space aside): no voice runs,
-the answer is immediate. Any other text, e.g. "It's 3pm. You have 2 that need you: ...", is spoken as before (her
-voice server, else the live fallback, which on an Intel Mac is Kokoro by D-69). So today the made lines cover the
-hours with nothing to report; greetings and the wind-down are worded on the devices and reach the Bridge only if
-an app asks `/hourly/clip` for them. `GET /voice/fallback` counts the lines made and how often one was played.
+the answer is immediate. Any other text, e.g. "It's 3pm. You have 2 that need you: ...", goes to her voice server.
+On an Intel Mac (B-lite) that is Kokoro: the clip comes back now, labelled `stock`, never `amika`, and her own voice
+(the Bridge's Genie worker) then renders the same line in the background (bridge/own_voice.py; the answer says
+`own_voice_pending` and `retry_after_s`). The iPhone asks again before the hour and gets her clip, labelled `amika`.
+Presence clips made by a stock TTS are replaced the same way. Greetings and the wind-down are worded on the devices
+and reach the Bridge only if an app asks `/hourly/clip` for them. `GET /voice/fallback` counts the lines made, how
+often one was played, and (`own_lines`) the background renders: how many, their real-time factor, the last one's
+length and render time. They are kept in memory only, at most 48, for 3 hours, and Delete All forgets them; none
+starts while he talks to her.
 
 What the job keeps to:
 

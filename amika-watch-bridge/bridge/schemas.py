@@ -145,7 +145,8 @@ class DigestResponse(BaseModel):
     summary: str
     more_count: int = 0
     # M5, additive: per source "connected" | "disconnected" | "not_connected" | "throttled" | "error" | "syncing".
-    # Empty in DIGEST_MODE=mock. "disconnected" is the spec 16.6 "Gmail disconnected" badge.
+    # Empty in DIGEST_MODE=mock; both "not_connected" in DIGEST_MODE=none (the apps then make the hourly time-only).
+    # "disconnected" is the spec 16.6 "Gmail disconnected" badge.
     source_status: Dict[str, str] = Field(default_factory=dict)
     # bridge-ops, additive (spec 18.4, 24.1): the same items, grouped. Older apps ignore it.
     sections: List[DigestSection] = Field(default_factory=list)
@@ -156,6 +157,11 @@ class DigestResponse(BaseModel):
     # Wrist part 5, additive: the next 21:00 summary for the devices to book (bridge/scheduler.py evening_summary).
     evening: Optional[EveningSummary] = None
 
+    @property
+    def mail_connected(self) -> bool:
+        """mail-truth: False when every source is "not_connected" (DIGEST_MODE=none), so nothing about mail is claimed."""
+        return not (self.source_status and set(self.source_status.values()) == {"not_connected"})
+
 
 class LookRequest(BaseModel):
     user_id: str = Field(default="main", max_length=64)
@@ -163,6 +169,13 @@ class LookRequest(BaseModel):
     source: Literal["watch_button", "phone_button", "auto_look"] = "watch_button"
     # Spec 24.1: Desk Mode (v2) will send "continuous"; this Bridge answers it 400 "not_in_v1".
     mode: Literal["single", "continuous"] = "single"
+
+
+class LookStreamRequest(LookRequest):
+    """POST /look/stream (a Look as her turn, docs/LOOK.md): /look's body plus the Talk session it belongs to and the
+    moment's context, as a Talk sends them."""
+    session_id: Optional[str] = Field(default=None, min_length=1, max_length=64)
+    context: Optional[TalkContext] = None
 
 
 class LookResponse(BaseModel):
@@ -242,7 +255,7 @@ class MailSourceStatus(BaseModel):
 
 
 class MailSourcesResponse(BaseModel):
-    mode: Literal["mock", "live"]
+    mode: Literal["none", "mock", "live"]
     sources: List[MailSourceStatus]
     muted_senders: List[str] = Field(default_factory=list)
 

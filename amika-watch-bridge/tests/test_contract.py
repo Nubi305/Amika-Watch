@@ -129,6 +129,14 @@ def test_request_fixtures_are_what_the_bridge_accepts(name):
     check(name, example)
 
 
+def test_no_mail_fixture(make_client, auth, settings):
+    """mail-truth: the default install's digest (DIGEST_MODE=none); AmikaCore MailTruthTests reads it."""
+    from dataclasses import replace
+    no_mail = make_client(settings=replace(settings, digest_mode="none"))
+    check("digest_no_mail.json", no_mail.get("/hourly-digest?device=watch", headers=auth).json())
+    check("sources_none.json", no_mail.get("/digest/sources", headers=auth).json())
+
+
 def test_mail_triage_fixtures(client, auth, settings, log_dir):
     """M5: the digest's new fields, the mute / snooze / done / sources / disconnect answers, and a reply error."""
     from conftest import NOW

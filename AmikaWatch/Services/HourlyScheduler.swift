@@ -208,7 +208,11 @@ final class HourlyScheduler: NSObject {
         // Arriving with the app open in an hour a Watch route was to speak: the Lab has its line (review N8).
         if arrived {
             let planned = CompanionMode.shared.route(for: hour).route
-            if planned.playedByTheWatch { HourVoice.shared.recordSpoken(hour: hour, route: planned) }
+            // Which voice it is in: the clip's (hers or stock), else the system voice (docs/briefs/own-voice.md).
+            if planned.playedByTheWatch {
+                HourVoice.shared.recordSpoken(hour: hour, route: planned,
+                                              voice: HourlyRuntime.voiceLabel(for: hour, in: HourlyVoiceClips.shared.clips))
+            }
         }
         if HourlyVoiceClips.shared.play(hour: hour) { return }
         // The system voice into an open wake mic: deaf until the synthesizer says the line is over (the delegate
