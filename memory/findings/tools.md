@@ -79,3 +79,9 @@ Overwriting memory/STATE.md with this branch's pre-merge copy (a shell redirect 
 Filtering the gh API runs listing with jq `.runs[]` failed with 'cannot iterate over: null' in a background loop, which was then stopped. The listing's array is under `workflow_runs`; the same listing with `.workflow_runs[]` worked.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2230 tool","351b4f2f:L2237 tool","351b4f2f:L2240 tool","351b4f2f:L2241 agent"],"by":["claude-code"]} -->
+
+## F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen
+check_all.sh now has an 'evals pytest' step (testkit/evals/tests and test_character_workflow.py, about 4 s), pinned by test_check_all.py. The stale assertion became test_the_shipped_moment_block_is_the_now_settled_variant. The same gap hid a merge effect: mac-brain's read-ahead (preread, on by default) added model calls to the memory-long eval, so memory_long.py builds her brain with preread=False.
+Why: The mac-brain merge (343c0f03) shipped the now-settled moment block (D-100), and testkit/evals/tests/test_character.py s
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
