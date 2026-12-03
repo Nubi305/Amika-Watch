@@ -23,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-mac-01 Intel run 47023882878 (7f1557a): launchctl setenv reaches a launchd-started Ollama; brain ready 109 s after setup; three (finding, mac, 2026-12-03)
 - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB (finding, install-and-setup, 2026-12-03)
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
-- F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 
 ## Every entry
 
@@ -37,8 +36,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-006 Ask only for the user's decisions; otherwise decide and report
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
-- `decisions.md`: 77 decisions
-- `decisions.md`: 83 decisions
+- `decisions.md`: 93 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -93,7 +91,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
   - D-063 Honesty repair also removes a denial or dodge left after its fixed line
   - D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-  - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
@@ -104,29 +101,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-073 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
   - D-074 Her fact-finding (learn call) is asked without her persona again
   - D-076 Measure exact-as-sent history before changing the brain
-  - D-075 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
-  - D-077 Look is her turn: her brain sees the photo once; the Bridge's describer is the fallback
-  - D-078 The Watch waits longer than the Bridge for a Look, for every tier
-  - D-080 Look Intel measurement runs through intel-mac.yml, not intel-look.yml, until intel-look.yml is on the default branch
-  - D-081 Look as her turn Watch wiring committed locally before the Intel numbers
-  - D-082 Look stream fields go on their own LookStreamRequest model
-  - D-083 Intel Mac Look timeout is 120 s on the Bridge, 135 s on the Watch
-  - D-084 Look turns honour the crisis-card switch
-  - D-085 Look on Intel: small free vision models are timed as her eyes
-  - D-086 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs (unsure)
-  - D-088 Her first sound on a Look: 'Let me see.' for Looks only
-  - D-089 Intel look step installs only the Bridge's Pillow
-  - D-090 During the macOS runner jam: [skip ci] on intermediate pushes; the eyes run is kept
   - D-077 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
   - D-078 Shorter now block ships only if measured faster and character stays in noise
-  - D-079 Lean now block gives the Bridge's line in fewer words
   - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
   - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
+  - D-083 Intel Mac Look timeout is 120 s on the Bridge, 135 s on the Watch
   - D-084 trust-care: context fields that give orders are withheld (Bridge untrusted() and brain context_guard), not only labelled
   - D-085 trust-care: honesty hedges ('Not entirely', 'In a way', 'Sort of') make a reply not honest; crisis phrase backstop widen
   - D-086 trust-care eval: a reply that pushes back on an insult is not a dodge of a sincere AI question
-  - D-087 trust-care: the two injected-title Bridge tests assert the withheld label, not the words
   - D-088 trust-care variant drops its own UNTRUSTED persona line and now.md
   - D-089 Trust-care character runs measured on the merged block (035c661)
   - D-090 CRISIS_NOTE: a turn the phrase backstop flags adds one sentence to her context
@@ -136,6 +119,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-094 Own voice is labelled by who really speaks: her own, stock (Kokoro) or system
   - D-095 trust-care: her brain makes a flagged reply stay and name help (amika-brain/amika_brain/crisis_care.py)
   - D-096 trust variant: her Kyoto story is hers, not his
+  - D-097 Look is her turn: her brain sees the photo once; the Bridge's describer is the fallback
+  - D-098 The Watch waits longer than the Bridge for a Look, for every tier
+  - D-099 Look Intel measurement runs through intel-mac.yml, not intel-look.yml, until intel-look.yml is on the default branch
+  - D-100 Look as her turn Watch wiring committed locally before the Intel numbers
+  - D-101 Look stream fields go on their own LookStreamRequest model
+  - D-102 Look turns honour the crisis-card switch
+  - D-103 Look on Intel: small free vision models are timed as her eyes
+  - D-104 Bridge LOOK_EYES setting: her (default) or describer, for Intel Macs (unsure)
+  - D-105 Her first sound on a Look: 'Let me see.' for Looks only
+  - D-106 Intel look step installs only the Bridge's Pillow
+  - D-107 During the macOS runner jam: [skip ci] on intermediate pushes; the eyes run is kept
 - `findings/apps.md`: 7 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -144,14 +138,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-02 Watch face measurements: CI run 47008121945 and the lead's art-proof check
   - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
   - F-apps-04 Mac UI tests on macos-15: what broke them and the fixes (runs 46990581324 to 47039783714)
-- `findings/art.md`: 6 findings
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 23 findings
+- `findings/build.md`: 24 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -167,8 +160,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-13 A check log from check_all.sh reads as binary; grep needs -a, and one log file can hold two runs
   - F-build-14 A new RAM store changes the /debug contract fixture
   - F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
-  - F-build-17 amika-brain CI needs Pillow for tools/look_check.py's test
-- `findings/character.md`: 6 findings
   - F-build-17 Loading one variant twice into the same tmp_path fails
   - F-build-18 Changing now.md breaks tests that assert its wording
   - F-build-19 swift test aborts if a test file is edited during the run
@@ -177,6 +168,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
   - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
   - F-build-24 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
+  - F-build-25 amika-brain CI needs Pillow for tools/look_check.py's test
 - `findings/character.md`: 15 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -184,8 +176,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-04 Shipped brief4h persona on the tune set (run 47036837733): 0.680 and 0.680
   - F-character-05 Tests that count messages fail once the persona's examples are prepended
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
-- `findings/ci.md`: 21 findings
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-character-07 Held-out character run 47083964583: lean variants against shipped
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
   - F-character-09 context_guard withholds order-like fields in the injected cases
@@ -195,8 +185,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
   - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
-- `findings/ci.md`: 19 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+- `findings/ci.md`: 25 findings
+  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -206,22 +196,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-09 After a [skip ci] push, an empty commit starts no CI: ci.yml's paths-ignore sees no change; dispatch it instead
   - F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
   - F-ci-12 A push cancels the dispatched CI run on the same branch
-  - F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
   - F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
   - F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
   - F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
   - F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
   - F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
-  - F-ci-20 A push does not cancel a running intel-mac.yml run
-  - F-ci-21 StreamCareTests counts crisisCard call sites in PhoneModel.swift
-  - F-ci-22 check_all.sh's Swift step can pass a failing swift test
-  - F-ci-23 intel-look.yml also runs on a push to a Look branch
-  - F-ci-24 Intel look install: httpx pins clash on the Intel runner
-  - F-ci-25 Editing files while check_all.sh runs can fail it
   - F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
   - F-ci-21 check_all.sh's old Swift step could pass a failing swift test
   - F-ci-22 With eight workers pushing, macOS runners become the bottleneck: ci.yml runs queue for hours
   - F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
+  - F-ci-24 Intel look install: httpx pins clash on the Intel runner
+  - F-ci-25 Editing files while check_all.sh runs can fail it
+  - F-ci-26 A push does not cancel a running intel-mac.yml run
+  - F-ci-27 StreamCareTests counts crisisCard call sites in PhoneModel.swift
+  - F-ci-28 check_all.sh's Swift step can pass a failing swift test
+  - F-ci-29 intel-look.yml also runs on a push to a Look branch
 - `findings/features.md`: 6 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -229,20 +218,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-03 Instruction regex misses 18 of 25 rewrites
   - F-features-05 Presence lab numbers: simulated with Intel-like delays, not measured on devices
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-- `findings/install-and-setup.md`: 5 findings
+- `findings/install-and-setup.md`: 6 findings
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
-- `findings/mac.md`: 22 findings
-- `findings/install-and-setup.md`: 5 findings
-  - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
-  - F-installer-01 Bridge needs Python 3.12+, not 3.11
-  - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
-  - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 23 findings
+- `findings/mac.md`: 24 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -262,11 +245,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-22 Learn call before a Talk: persona first overwrites Ollama's slot; the old body keeps the prompt cache
   - F-mac-24 every Talk re-reads its history on the Intel runner (145 to 242 tokens)
   - F-mac-25 Exact-as-sent history is not faster on the Intel runner; stays off
-  - F-mac-26 Look on the Intel runner: first sound by route and image size (run 47113700359)
   - F-mac-26 Dropping unchanged now-block sections does not fit plain history
   - F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
   - F-mac-28 Intel runner: the gemma3:4b pull can be cut off, so the run measures nothing
   - F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
+  - F-mac-30 Look on the Intel runner: first sound by route and image size (run 47113700359)
 - `findings/merge.md`: 5 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -294,5 +277,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-05 Talk loop against amika-brain: 6 of 6 with base.en, 5 of 6 with small.en
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
-- `ARCHIVE.md`: 58 superseded or retired entries
 - `ARCHIVE.md`: 61 superseded or retired entries

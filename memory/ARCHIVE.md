@@ -485,14 +485,6 @@ Rejected: brief4, whose honesty line does not say no.
 **Retired 2026-12-03:** merged into D-064
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"],"by":["person"]} -->
-## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
-Decision: Her persona ships tuned on gemma3:4b: eleven short examples (the 'What did you do today?' example dropped), the moment block, and the honest line to 'are you a person'. The honest line is brief4h's: it says the true answer to 'are you a real person' is that she is an AI companion. brief4, whose honesty line does not say no, was rejected. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`); her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb. Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
-Decision: Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
-Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
-
-**Retired 2026-12-03:** merged into D-060
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"],"by":["person"]} -->
 
 ## D-075 Her fact-finding (learn) call is asked without her persona again
 Decision: her idle fact-finding (learn) call in amika-brain/amika_brain/ollama.py is asked without her character and examples: the extraction is its own user message, JSON only, temperature 0.0 (commit 9be062d8). The persona-first option stays only as the switch the measuring tool (amika-brain/tools/slot_check.py) compares.
@@ -548,13 +540,6 @@ Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_he
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["person"]} -->
 
-## F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-The user's iPhone is an iPhone 17 Pro Max on iOS 27.2.1 (24B156); his Mac runs Xcode 26.3 at most (F-mac-01). Routes from `./resideload.sh --check` (read-only verdict): way 1 (Xcode's own install) when Xcode has developer services for the iOS; way 1b (`--way-1b`) builds and signs on the Mac, makes `build/Amika.ipa`, and installs with pymobiledevice3 or ideviceinstaller, or Apple Configurator; way 3 is TestFlight (paid $99/yr, inert without secrets). ipa.yml run 47024591756 on eb4ebec archived with Xcode 26.3 (17C529): ARCHIVE SUCCEEDED, unsigned Amika-unsigned.ipa, 37 files, check_ipa ok. Not known, not measured: whether Xcode 26.3 can install onto iOS 27 (one search summary says Xcode 26.2 had no developer services for an iOS 27.2 beta phone; devicectl install fails when the developer disk image cannot be mounted); whether a watchOS 27 Watch registers to a free team; whether the Watch app installs by itself after way 1b. Sideloadly strips Watch apps on a free Apple ID and AltStore cannot install them, so no free Watch-app route is found yet. A paid Apple Developer account with TestFlight does not depend on the Mac (the user's decision). The Watch's OS version was not restated (26.1 was said earlier that day). Sources: docs/INSTALL.md once the device-day branch merges.
-
-**Retired 2026-12-03:** merged into F-mac-13
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["person"]} -->
-
 ## D-079 setup-mac.sh sets VISION_TIMEOUT_INTEL="60" on an Intel Mac (not measured)
 Decision: setup-mac.sh sets the Bridge's VISION_TIMEOUT_S to 60 on an Intel Mac (VISION_TIMEOUT_INTEL="60"); the default in .env.example is 10.
 Why: not stated. The value is not measured: no Intel Look run has been dispatched yet (.github/workflows/intel-look.yml was only written at L238). The comment in setup-mac.sh says 'from the Intel runner's Look numbers', which is not true yet.
@@ -572,16 +557,6 @@ Rejected: not stated. Whether it lands within 2 s is not measured.
 **Superseded 2026-12-03:** Lead's instruction (L1075): 'Let me see.' is added as a Look-only presence line, with 'Hmm.' as the fallback until it is
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L975 agent","5104b33b:L981 agent","5104b33b:L1015 agent"],"by":["claude-code"]} -->
-## F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
-The user's iPhone 17 Pro Max runs iOS 27.2.1; the Intel Mac's newest Xcode is 26.3. ipa.yml run 47024591756 on eb4ebec archived with Xcode 26.3 (17C529): ARCHIVE SUCCEEDED, unsigned Amika-unsigned.ipa, 37 files, check_ipa ok. Routes: ./resideload.sh --check (read-only verdict); way 1 (Xcode's own install) when Xcode has developer services for the iOS; way 1b (--way-1b) builds and signs on the Mac, makes build/Amika.ipa, installs with pymobiledevice3 or ideviceinstaller, or Apple Configurator; way 3 is TestFlight (paid $99/yr, inert without secrets). Sideloadly strips Watch apps on a free Apple ID; AltStore cannot install them. Not measured on the user's devices: whether a watchOS 27 Watch registers to a free team, and whether the Watch app installs by itself after way 1b.
-
-**Retired 2026-12-03:** merged into F-install-and-setup-02
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L430 agent","bc738fe8:L431 tool","bc738fe8:L477 agent"],"by":["claude-code","person"]} -->
-
-**Retired 2026-12-03:** merged into F-install-and-setup-02 (F-install-and-setup-02 already holds its facts)
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L430 agent","bc738fe8:L431 tool","bc738fe8:L477 agent"],"by":["claude-code","person"]} -->
 
 ## F-mac-07 Intel run 46977029603 gave no numbers; its Measure step ran past the job's limit
 Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ran from 2026-12-02T21:44:12Z to 2026-12-02T23:49:12Z with the Measure step still running and no table written. Agent's guess, not confirmed: the 6-thread row on the runner's 4 logical CPUs. Fix: each model's measure run is capped at --budget 900 s and stopped with how far it got, and the thread rows run last (1ed5f57). Run 46999575919 is the retest.
@@ -589,10 +564,3 @@ Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ra
 **Retired 2026-12-03:** obsolete: the cancelled run gave no numbers; its retest is F-mac-10
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2265 agent","984b05f9:L2271 tool","984b05f9:L2274 agent","984b05f9:L2286 agent","984b05f9:L2291 agent"],"by":["claude-code","person"]} -->
-
-## D-083 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a pers
-Her persona ships tuned on gemma3:4b in `amika-brain/amika_brain/persona`: `examples.json` (eleven short exchanges; the 'What did you do today?' example dropped), `now.md` (the moment block), and the honesty line in `persona.md`, which says the true answer to 'are you a real person' is that she is an AI companion. Her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): see F-character-06. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags; brief4, whose honesty line does not say no. Lead merged 0759bdb. Why: the brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
-
-**Retired 2026-12-03:** merged into D-064
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"],"by":["person"]} -->

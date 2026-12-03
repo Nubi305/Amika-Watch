@@ -91,25 +91,28 @@ Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handle
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code"]} -->
 
-## F-ci-20 A push does not cancel a running intel-mac.yml run
-intel-mac.yml has its own concurrency group `intel-mac-${{ github.ref }}` (cancel-in-progress true) and runs only on schedule and workflow_dispatch. ci.yml's group is `ci-${{ github.ref }}`. So a push to a branch does not cancel a running Intel run: run 47113700359 was still in progress after the push at L692 (seen at L721).
+## F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
+shellcheck is not installed in the session containers (installing it was refused for install-week), so tests/test_setup_mac_sh.py::test_shellcheck_clean skips locally and passes check_all. A shell change to setup-mac.sh, resideload.sh or install scripts is only linted by CI's bridge/install-lint jobs; a failure there skips the macOS jobs. Before dispatching macOS CI on a branch that changed a shell script, wait for the bridge job, or read the script for SC2015-style A && B || C.
+Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 failed test_setup_mac_sh.py::test_shellcheck_cl
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L684 tool","5104b33b:L688 tool","5104b33b:L721 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L684 tool","5104b33b:L688 tool","5104b33b:L721 tool"],"by":["agent"]} -->
 
-## F-ci-21 StreamCareTests counts crisisCard call sites in PhoneModel.swift
-Swift coverage run 47116913829 (ff9193f) failed in StreamCareTests: theIPhonePutsTheCardOnTheStreamedLineAndHandsHisWordsToTheRelay counted `crisisCard: settings.crisisCard` in AmikaPhone/Models/PhoneModel.swift as 6 where it expected 4, after two Look calls were added. The test reads the source, so each new call site changes the count. Fixed by setting the expected count to 6 with a comment; local `swift test` passed 1391 tests in 219 suites.
+## F-ci-21 check_all.sh's old Swift step could pass a failing swift test
+The step was 'swift test | tail -3 | grep -q passed after': a failed run's last lines can still hold a suite that passed after, so any branch's 'check_all green' before the fix may hide a Swift failure. Since the fix the step passes only on swift test's exit code 0, a passing summary and no failing summary; checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1.
+Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L768 tool","5104b33b:L771 agent","5104b33b:L784 agent","5104b33b:L790 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L768 tool","5104b33b:L771 agent","5104b33b:L784 agent","5104b33b:L790 tool"],"by":["agent"]} -->
 
-## F-ci-22 check_all.sh's Swift step can pass a failing swift test
-check_all.sh's Swift step greps the last 3 lines of output, so it can report pass when `swift test` fails. The lead's fix (a95a8e59) is on the lead's machine and pushes after the lead's macOS run. Until it lands, after check_all also run `swift test` from AmikaCore/ whenever Swift changed, and report its rc.
+## F-ci-22 With eight workers pushing, macOS runners become the bottleneck: ci.yml runs queue for hours
+Every code push to claude/** starts a full ci.yml (apple and apple-watch, about an hour each on macOS), and Intel-runner measurements take another hour each. With eight workers this saturates the account's macOS runners. Rule while it lasts: intermediate worker pushes carry [skip ci], ci.yml is dispatched only for a deciding run, Intel runs only for a measurement needed now; Linux workflows are unaffected.
+Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) while ci.yml runs had queued since 13:31 (watch-u
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L920 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L920 agent"],"by":["agent"]} -->
 
-## F-ci-23 intel-look.yml also runs on a push to a Look branch
-intel-look.yml is on demand only and runs on the GitHub macos-15-intel runner. A workflow file off the default branch cannot be dispatched, so the workflow also runs on a push to a Look branch that changes its own tools. .github/scripts/test_intel_mac_workflow.py asserts this trigger.
+## F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
+Reported by the lead to all workers (cross-session, 2026-12-03): check_all.sh's Swift step grepped only the last 3 lines, so it could report a pass on a failing swift test. The fix (a95a8e59) was on the lead's side until its macOS run ends. Until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L865 agent","5104b33b:L871 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L865 agent","5104b33b:L871 agent"],"by":["claude-code"]} -->
 
 ## F-ci-24 Intel look install: httpx pins clash on the Intel runner
 The eyes run 47132470036 (`.github/workflows/intel-look.yml`) failed at the amika-brain install step: `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.` followed by `ResolutionImpossible`. `amika-brain/requirements-voice-intel.txt` pins httpx==0.29.0 (line 44). The fix is to install only the Bridge's Pillow in that step.
@@ -120,27 +123,25 @@ The eyes run 47132470036 (`.github/workflows/intel-look.yml`) failed at the amik
 check8 (run for the httpx fix) ended `2 failed, 2825 passed, 19 skipped, 4 warnings in 314.76s (0:05:14)` with FAILED tests/test_presence.py::test_delete_all_forgets_rendered_clips and tests/test_studio_lines.py::test_cli_lines_job_and_dry_run. The cause was edits to the clip list and tests that landed while its Bridge pytest was running. Make all edits first, then run check_all.sh once on a stable tree.
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1093 agent","5104b33b:L1120 agent","5104b33b:L1142 tool","5104b33b:L1144 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code","person"]} -->
 
-## F-ci-20 check_all.sh skips the shellcheck test in these cloud containers; only CI's bridge job runs it
-shellcheck is not installed in the session containers (installing it was refused for install-week), so tests/test_setup_mac_sh.py::test_shellcheck_clean skips locally and passes check_all. A shell change to setup-mac.sh, resideload.sh or install scripts is only linted by CI's bridge/install-lint jobs; a failure there skips the macOS jobs. Before dispatching macOS CI on a branch that changed a shell script, wait for the bridge job, or read the script for SC2015-style A && B || C.
-Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 failed test_setup_mac_sh.py::test_shellcheck_cl
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L1093 agent","5104b33b:L1120 agent","5104b33b:L1142 tool","5104b33b:L1144 agent"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+## F-ci-26 A push does not cancel a running intel-mac.yml run
+intel-mac.yml has its own concurrency group `intel-mac-${{ github.ref }}` (cancel-in-progress true) and runs only on schedule and workflow_dispatch. ci.yml's group is `ci-${{ github.ref }}`. So a push to a branch does not cancel a running Intel run: run 47113700359 was still in progress after the push at L692 (seen at L721).
 
-## F-ci-21 check_all.sh's old Swift step could pass a failing swift test
-The step was 'swift test | tail -3 | grep -q passed after': a failed run's last lines can still hold a suite that passed after, so any branch's 'check_all green' before the fix may hide a Swift failure. Since the fix the step passes only on swift test's exit code 0, a passing summary and no failing summary; checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1.
-Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L684 tool","5104b33b:L688 tool","5104b33b:L721 tool"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+## F-ci-27 StreamCareTests counts crisisCard call sites in PhoneModel.swift
+Swift coverage run 47116913829 (ff9193f) failed in StreamCareTests: theIPhonePutsTheCardOnTheStreamedLineAndHandsHisWordsToTheRelay counted `crisisCard: settings.crisisCard` in AmikaPhone/Models/PhoneModel.swift as 6 where it expected 4, after two Look calls were added. The test reads the source, so each new call site changes the count. Fixed by setting the expected count to 6 with a comment; local `swift test` passed 1391 tests in 219 suites.
 
-## F-ci-22 With eight workers pushing, macOS runners become the bottleneck: ci.yml runs queue for hours
-Every code push to claude/** starts a full ci.yml (apple and apple-watch, about an hour each on macOS), and Intel-runner measurements take another hour each. With eight workers this saturates the account's macOS runners. Rule while it lasts: intermediate worker pushes carry [skip ci], ci.yml is dispatched only for a deciding run, Intel runs only for a measurement needed now; Linux workflows are unaffected.
-Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) while ci.yml runs had queued since 13:31 (watch-u
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L768 tool","5104b33b:L771 agent","5104b33b:L784 agent","5104b33b:L790 tool"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+## F-ci-28 check_all.sh's Swift step can pass a failing swift test
+check_all.sh's Swift step greps the last 3 lines of output, so it can report pass when `swift test` fails. The lead's fix (a95a8e59) is on the lead's machine and pushes after the lead's macOS run. Until it lands, after check_all also run `swift test` from AmikaCore/ whenever Swift changed, and report its rc.
 
-## F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
-Reported by the lead to all workers (cross-session, 2026-12-03): check_all.sh's Swift step grepped only the last 3 lines, so it could report a pass on a failing swift test. The fix (a95a8e59) was on the lead's side until its macOS run ends. Until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L920 agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1248 tool","9ccb828d:L1253 tool","9ccb828d:L1284 tool"]} -->
+## F-ci-29 intel-look.yml also runs on a push to a Look branch
+intel-look.yml is on demand only and runs on the GitHub macos-15-intel runner. A workflow file off the default branch cannot be dispatched, so the workflow also runs on a push to a Look branch that changes its own tools. .github/scripts/test_intel_mac_workflow.py asserts this trigger.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L865 agent","5104b33b:L871 agent"]} -->

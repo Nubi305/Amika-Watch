@@ -55,10 +55,11 @@ On 2026-12-03 (character-c) a push chained after `check_all.sh 2>&1 | tail -1` w
 ## F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
 Note IDs saved on a branch collide with the lead's IDs on merge, and saved notes vanish from lookup. `node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023, which the setup-mac decision already uses (on the mac-setup branch), so the lead must renumber. On claude/v15-character-c, F-tools-10, F-tools-11 and D-050 were saved before merging the lead (c2ea4c0), and the lead had used the same IDs. After taking the lead's memory/ copies and running `node .context-librarian/cli.mjs sync`, the lead's notes answered to those IDs (for example F-tools-10 showed 'Research sandbox blocks some hosts for the iOS 27 install research'). The notes were re-saved as F-tools-12, F-tools-13 and D-053, and a missing_note problem was flagged. Check IDs with `node .context-librarian/cli.mjs show` after each merge.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"missed":["2026-12-03 known_failure"],"by":["person"]} -->
 
 ## F-tools-18 check_all.sh can run on one commit in a git worktree while the working tree has other edits
 Run check_all on a commit while the working tree has other uncommitted edits: `git worktree add -q --detach $W HEAD` in the scratchpad, symlink the Bridge venv into the worktree as `amika-watch-bridge/.venv`, then run `.github/scripts/check_all.sh` in the background, writing its output to a log file. Read the log's rc line for the result.
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L243 agent","5104b33b:L244 agent","5104b33b:L250 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"missed":["2026-12-03 known_failure"],"by":["person"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L243 agent","5104b33b:L244 agent","5104b33b:L250 agent"],"by":["person"]} -->

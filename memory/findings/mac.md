@@ -113,14 +113,10 @@ Why: Lead asked to change the brain only if the measurement showed a gain and th
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
-## F-mac-26 Look on the Intel runner: first sound by route and image size (run 47113700359)
-Look on the GitHub macos-15-intel runner (gemma3:4b on CPU, three made-up images: shapes, desk objects, a sign; JPEG 70%) at 1024, 768 and 512 px long edge. Describer (Look today; its first sound equals its whole time): 46 to 72 s. Her turn: 65 to 79 s. No clear change with image size. Not measured on the user's Mac.
-
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L741 agent","5104b33b:L742 tool","5104b33b:L745 agent","5104b33b:L766"],"by":["claude-code"]} -->
 ## F-mac-26 Dropping unchanged now-block sections does not fit plain history
 Finding: with plain history only his newest message carries the now block (the moment, the Bridge's line, what she remembers), so a section dropped as unchanged since the last turn would vanish from the prompt entirely. Seen by reading amika-brain/amika_brain/brain.py and persona.py; not measured.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5233 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L741 agent","5104b33b:L742 tool","5104b33b:L745 agent","5104b33b:L766"],"by":["claude-code","person"]} -->
 
 ## F-mac-27 keep_alive as a string in tools/slot_check.py broke the moment-block step
 Intel run 47083959856 (bb7ab01d): the moment-block step printed 'not measured: moment block check failed' and the log shows "No such file or directory: '/Users/runner/work/_temp/slots-now.json'". Cause: tools/slot_check.py sent keep_alive as the string "-1" on /api/generate, which Ollama rejects (the agent's reading; the exact Ollama error text is not in the transcript). Fix: keep_alive -1 as a JSON number (cdf329fe). The FakeOllama in tests/conftest.py now refuses the string on /api/generate too; test_slot_check gave 1 failed, 5 passed without the fix and 6 passed with it.
@@ -136,3 +132,8 @@ Intel run 47093047196 (attempt 1, on cdf329fe): the gemma3:4b pull from registry
 Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver" and torch's "Skipping device Apple Paravirtual device that does not support Metal 2.0". Ollama ran gemma3:4b on the CPU: persona read 105.0 s for 1748 tokens (60.1 ms per token). After the iPhone simulator booted, Ollama stopped answering and her persona read took 370.9 s (212.2 ms per token). A Talk sent during warm-up was answered 'warming' in 0.1 s; she was ready after 122 s. Not measured with Metal; not the user's Mac.
 
 <!-- librarian {"since":"2026-12-03","evidence":[]} -->
+
+## F-mac-30 Look on the Intel runner: first sound by route and image size (run 47113700359)
+Look on the GitHub macos-15-intel runner (gemma3:4b on CPU, three made-up images: shapes, desk objects, a sign; JPEG 70%) at 1024, 768 and 512 px long edge. Describer (Look today; its first sound equals its whole time): 46 to 72 s. Her turn: 65 to 79 s. No clear change with image size. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L741 agent","5104b33b:L742 tool","5104b33b:L745 agent","5104b33b:L766"]} -->

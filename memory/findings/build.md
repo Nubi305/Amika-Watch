@@ -80,23 +80,19 @@ Writing `.github/scripts/check_all.sh` output to a log file makes grep print `bi
 ## F-build-14 A new RAM store changes the /debug contract fixture
 Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["person"]} -->
 
 ## F-build-15 AmikaSim's LabResult is ambiguous: name it AmikaSimKit.LabResult
 `swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
 
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L596 tool","fc17cccc:L601 agent","fc17cccc:L605 tool"]} -->
 
-## F-build-17 amika-brain CI needs Pillow for tools/look_check.py's test
-amika-brain's CI run 47113686440 failed on claude/v15-look-her with `ModuleNotFoundError: No module named 'PIL'` at amika-brain/tests/test_look_check.py. amika-brain.yml's install line did not install Pillow. Fix: `.github/workflows/amika-brain.yml` line 39 now installs `pillow==13.0.0` (the Bridge's pin). After that the script tests gave 206 passed, check_all printed ALL PASSED, and the fix was pushed as 47cfd6d.
-
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L698 tool","5104b33b:L701 agent","5104b33b:L702 tool","5104b33b:L705 agent","5104b33b:L706 tool","5104b33b:L721 tool"],"by":["claude-code"]} -->
 ## F-build-17 Loading one variant twice into the same tmp_path fails
 Loading one character variant twice into the same tmp_path raised FileExistsError: [Errno 17] File exists on its persona folder (persona-now-lean), in testkit/evals/tests/test_character.py. Fix: load each variant once per test and reuse it; the shipped one is loaded separately.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L158 agent","9ccb828d:L172 tool","9ccb828d:L173 agent","9ccb828d:L174 tool"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L698 tool","5104b33b:L701 agent","5104b33b:L702 tool","5104b33b:L705 agent","5104b33b:L706 tool","5104b33b:L721 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-18 Changing now.md breaks tests that assert its wording
 Switching amika-brain's now.md to the lean layout broke 5 amika-brain tests (brain protocol x2, Ollama request, persona, slot_check) and 2 testkit character tests, which assert the old labels such as '[Context: Time 4pm]' and '[What you know'. Fix: assert the Bridge's own words ('Time 4pm.', '[Known now') and compare the character test against the variant `now` as before.
@@ -134,3 +130,8 @@ After the trust-care change (D-077) withheld calendar titles that read like orde
 Installing the Bridge venv with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`. `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` run in amika-watch-bridge/ installed the packages and the imports passed.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L158 agent","9ccb828d:L172 tool","9ccb828d:L173 agent","9ccb828d:L174 tool"]} -->
+
+## F-build-25 amika-brain CI needs Pillow for tools/look_check.py's test
+amika-brain's CI run 47113686440 failed on claude/v15-look-her with `ModuleNotFoundError: No module named 'PIL'` at amika-brain/tests/test_look_check.py. amika-brain.yml's install line did not install Pillow. Fix: `.github/workflows/amika-brain.yml` line 39 now installs `pillow==13.0.0` (the Bridge's pin). After that the script tests gave 206 passed, check_all printed ALL PASSED, and the fix was pushed as 47cfd6d.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L698 tool","5104b33b:L701 agent","5104b33b:L702 tool","5104b33b:L705 agent","5104b33b:L706 tool","5104b33b:L721 tool"]} -->
