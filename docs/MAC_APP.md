@@ -6,15 +6,17 @@ Sandbox on). It talks to the Bridge on the same Mac directly through AmikaCore's
 
 How to build and run it, for someone who has never used Xcode: [BUILD_ON_MAC.md](BUILD_ON_MAC.md), section 4.
 
-**State (2026-12-03): it compiles and 14 of its 18 UI tests pass on a macos-15 runner (Xcode 26.3, macOS 15.8.2,
-a 1024x768 screen), Mac app run 47039783714 at 7ddce97 on claude/v15-desktop-c.** Passing there: typing and talking,
-the crisis card on Home, a flagged reply said to the desk window opening the full window with the card, the art pack
-fetched from a stub Bridge and drawn then removed by Delete All, pairing, Bridge offline, the denied microphone,
-Yes before a reply is sent, approvals, the hotkey rule, Delete All, the desk window (double-click, off the desk) and
-the menu bar extra. The 4 failing are accessibility audits only: Apple's audit reports a "Parent/Child mismatch" on
-an element with no frame (and one on the title bar's buttons), and "Contrast failed" on dark text over her light
-background that the run's screenshots show as dark on light pink. Those wait on a decision (as D-46 and D-25 did on
-the iPhone). The rules in AmikaCore are tested on Linux. Nothing here has run on the user's Mac. See "Not measured" at the end.
+**State (2026-12-03): it compiles and all 18 of its UI tests pass on a macos-15 runner (Xcode 26.3, macOS 15.8.2,
+a 1024x768 screen): Mac app run 47052876123 at 37196ff on claude/v15-desktop-c.** That covers typing and talking, the
+crisis card on Home, a flagged reply said to the desk window opening the full window with the card, the art pack
+fetched from a stub Bridge and drawn then removed by Delete All, pairing, Bridge offline, the denied microphone, Yes
+before a reply is sent, approvals, the hotkey rule, Delete All, the desk window, the menu bar extra, and Apple's
+accessibility audit of every section (light and dark) and of the desk window. The audits follow D-050
+(`AmikaMacUITests/MacAuditRules.swift`): three kinds of finding are ignored and logged as AUDIT-IGNORED (a
+Parent/Child mismatch on an element with no frame or in the title bar; the system Touch Bar the runner simulates),
+and a "Contrast failed" is ignored only when the element's own screenshot measures 4.5:1 or better (AmikaCore
+ContrastMeter; the lowest in that run was 6.76:1). The rules in AmikaCore are tested on Linux. Nothing here has run
+on the user's Mac. See "Not measured" at the end.
 
 ## What it is
 
@@ -171,7 +173,7 @@ removes the pack from the Mac.
 
 Nothing below has been tried; each needs the user's Mac, except the first, which needs a finished macOS CI run.
 
-- That the accessibility audits pass (14 of 18 UI tests pass on the runner; the 4 audits do not, see State).
+- The audits on another screen size, a real Touch Bar Mac, or with VoiceOver by hand (the runner's 1024x768 is measured).
 - What a `tel:` or `sms:` row of the crisis card opens on a Mac (FaceTime, Messages, or nothing).
 - A real art pack on the Mac: the UI test uses three made-up flat-colour images, so how her real art looks and how
   heavy the sprite player is on an Intel Mac are not measured.
