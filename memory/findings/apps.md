@@ -70,3 +70,8 @@ Observed in CI run 47061241966 (6d4d166) with MainStallWatch: 'WATCH-STALL main 
 On the 40 mm Watch, the Talk screen gave her streamed reply almost no height: two flexible scroll views and her face shared the screen (WatchViews.swift around lines 108-121, before the Talk rewrite). The whole-reply screenshot watch-stream-whole from run 47069135932 shows no reply text, so it cannot show whether the end stays in view as the text grows. The Streaming test passed anyway because it reads the accessibility tree, not the pixels.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1028 agent","e3d8b360:L1031 tool","e3d8b360:L1058 agent"],"by":["claude-code"]} -->
+
+## F-apps-11 Streaming freeze recurred on 58c7801 with no scrollTo call (run 47079040702)
+Run 47079040702 (ci.yml dispatch on 58c7801) apple-watch: 22 passed, 1 failed: StreamingUITests.testAStreamedReplyShowsAsItArrives at 56.119 s, 'Unable to perform work on main run loop, process main thread busy for 30.0s' (StreamingUITests.swift:35). WATCH-STALL: main unanswered from 10:05:51.8 and never answered again (reports 1.0 s to 19.7 s). Last answer before the freeze: face=thinking, talk=thinking, stream chars=15 ('Hi! Your reply '). The agent's reading, not measured: the freeze came when the third part arrived, the first part to wrap to a second line. Cause not diagnosed.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1282 tool","e3d8b360:L1290 agent","e3d8b360:L1291 tool"],"by":["claude-code"]} -->

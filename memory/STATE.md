@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T09:46:07.960Z"
+through: "2026-12-03T11:04:37.187Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I'm not pushing yet. The one unpushed commit is the Talk layout (b32b804), and pushing it now would cancel run 47079040702. That run is the second Watch run on the merged tree that the lead needs before merging, and a push just cancelled the previous one. The background task waits for the whole run to finish, then I push the layout and the notes together.
-- **Next action** (the librarian's reading at 2026-12-03 09:46): [in progress] Waiting on the background wait (bfvgavejq) for the second Watch run 47079040702 on merged commit 58c7801 to finish; the Talk layout commit b32b804 stays local until then. After it completes, push b32b804 with the notes, send the lead the run's counts, and dispatch the run that tests the new Talk layout on the 40 mm and Ultra.
+- **Last step**: The Watch suite isn't green yet: the second run on the merged tree (58c7801, run 47079040702) failed, so the lead shouldn't merge on it. I've pushed the Talk layout and dispatched a new Watch run (47092278555), and I'm waiting for it. **Run 47079040702 (measured):** - **apple-watch:** 22 passed, 1 failed. Design passed this time. The failure is the Streaming test, at its wait for the whole reply: the app froze ("main thread busy for 30.0s"). - **Where it froze:** the stall log shows the main thread stopped answering for good, with reports at 1 s up to 19.7 s and none saying it ended. The…
+- **Next action** (the librarian's reading at 2026-12-03 11:04): [in progress] Waiting on the background job bdgvxbeex for Watch run 47092278555 (commit eb48a68, the Talk layout fix). Done so far: the Talk layout was pushed to claude/v15-watch-ui-green and the run was dispatched. Remaining: read the apple-watch summary and the WATCH-STREAM/WATCH-STALL lines from job7.log, then report the text frames, face sizes, end-of-reply visibility, audit and any stall lines to the lead. If it freezes again, strip StreamingTextView down piece by piece to bisect.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,7 +21,7 @@ newest: 2026-12-03
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-080 Lead: after run 47079040702 gives its result, decide whether to merge claude/v15-watch-ui-green (the merge waits on it and on T-056) (also T-081, T-079)
+- [ ] T-080 Lead: decide the merge of claude/v15-watch-ui-green (head eb48a68). Run 47079040702 on 58c7801 failed Streaming, so do not merge until run 47092278555 on eb48a68 is read (T-080)
 - [ ] T-077 Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-074 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit (T-030).
@@ -29,14 +29,14 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-031 Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS; the macOS swift test job is skipped on the mac-brain branch, so it is not compiled yet (T-031).
 
 ## Next
-- [ ] T-081 [in progress] Background task bfvgavejq waits for the whole second Watch run 47079040702 (workflow_dispatch on 58c7801; the first dispatch 47078930649 was cancelled). When it ends, read /tmp/claude-0/-home-user-Amika-Watch/e3d8b360-8c3a-5dcf-a9c9-e390f04ba21c/tasks/bfvgavejq.output, then send the lead the apple-watch counts and the Streaming result, labelled as a second run on the unchanged merged tree (suggestive, not proof). Do not push while it runs (also T-056)
-- [ ] T-056 [blocked] push claude/v15-watch-ui-green (local HEAD 2026704: merge 45f7530 of the lead's epic-brown-wgr4lg at 7b9be49, notes 86f783c and c4933ed, Streaming test back to c6fcbe2) only after run 47069135932 has completed and the background check_all.sh (output beeu78jrx) prints ALL PASSED; a push cancels a running macOS job.
-- [ ] T-082 [blocked] Push the Talk layout commit b32b804 (one commit on 58c7801) and check the push to claude/v15-watch-ui-green only after run 47079040702 has completed (a push cancels a running run, F-ci-13). check_all ALL PASSED on b32b804 is already recorded. Then dispatch ci.yml once on the layout commit and read apple-watch: StreamingUITests on the 40 mm and Ultra, the WATCH-STREAM frame lines,…
-- [ ] T-083 Read the cause of the iPhone `apple` job failure in run 47069135932 (the job summary printed `apple failure`; the cause has not been read). Report it with T-081.
+- [ ] T-082 [in progress] Wait on the background task bdgvxbeex for Watch run 47092278555 (ci.yml dispatch on eb48a68, the Talk layout). Its output is at /tmp/claude-0/-home-user-Amika-Watch/e3d8b360-8c3a-5dcf-a9c9-e390f04ba21c/tasks/bdgvxbeex.output and the apple-watch job log is in the scratchpad as job7.log. When it ends, read the WATCH-STREAM and WATCH-STALL lines, the Streaming result, the 40 mm and Ultra frame lines, the face sizes, the audit and the screenshots, then send the lead one report. Do not push while it runs.
+- [ ] T-084 [blocked] If Streaming freezes again on eb48a68, strip StreamingTextView (AmikaWatch/Interaction/StreamingText.swift) down to bisect the freeze: no TimelineView and no ScrollView. Blocked until run 47092278555 has finished.
+- [ ] T-083 Read the cause of the iPhone `apple` job failure in run 47079040702 (17 failing tests, for example AmikaPhoneUITests.DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning and DesignUITests testAccessibilityAuditInDarkMode). The lead was told; the cause has not been read (also T-081)
+- [ ] T-085 Read the cause of the wc-pair failure in run 47079040702: the iPhone received 0 pings, the Watch got 0 replies, and the iPhone reported watch_app=false (the iPhone never got the Watch app). The lead was told; not read.
 - [ ] T-069 Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-050 Push claude/v15-mac-setup-c, then dispatch the setup-mac-intel workflow on that branch and report the three Talks after ready with their times (the 'one Talk through the Bridge' step), labelled as the Intel runner, not the user's Mac.
-- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
+- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-073 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
@@ -84,25 +84,18 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `AmikaWatchUITests/StreamingUITests.swift`: rewritten to check the streamingText area is on screen and at least 3 lines high, that the reply grows to the whole reply, that the end stays above her face's row, the accessibility audit, and frame values to the log; the state marker is found with `app.descendants(matching: .any)["talkStateLabel"]`. Committed locally in b32b804; not pushed.
-- `AmikaWatch/Views/WatchViews.swift`: TalkView is stream-first: her words replace the transcript bubble as one area at least 3 lines high; it measures its own height with onGeometryChange on a maxHeight .infinity frame and passes it to streamFace; adds `import UIKit`. Committed locally in b32b804; not pushed.
-- `AmikaWatch/Views/WatchScreens.swift`: TalkStage sizes her face with WatchTalkLayout.streamFace (faceSize). Committed locally in b32b804; not pushed.
-- `AmikaCore/Sources/AmikaCore/WatchScreens.swift`: WatchTalkLayout holds the Talk sizing math; streamFace(visibleHeight:streamMinHeight:extra:) is clamped to 32...64 pt. Committed locally in b32b804; not pushed.
-- `AmikaCore/Tests/AmikaCoreTests/WatchScreensTests.swift`: talkGivesHerStreamedWordsThreeLinesAndHerFaceTheRest pins the words and face sizes per screen size (prints WATCH-TALK lines). Committed locally in b32b804; not pushed.
-- `AmikaWatch/Interaction/StreamingText.swift`: the streamingArea identifier is removed. Committed locally in b32b804; c6fcbe2 still holds the scrollTo removal and defaultScrollAnchor(.bottom).
-- `AmikaWatch/ViewModels/WatchViewModel.swift`: uiTestSeedStream reply lengthened to about 190 characters so the text must scroll on the 40 mm. Committed locally in b32b804.
-- `.github/workflows/ci.yml`: the Ultra step also runs StreamingUITests, and both grep filters keep WATCH-STREAM lines. This is the lead's file, changed at the lead's request. Committed locally in b32b804; not pushed.
-- memory/: librarian notes are on origin as 58c7801 (after a55d6a9 and f750828); the Talk layout commit b32b804 is on top locally and not pushed.
+- `memory/` (STATE.md, decisions.md, findings/, INDEX.md, .records.jsonl): librarian notes committed as eb48a68 and pushed to claude/v15-watch-ui-green on top of the Talk layout commit.
+- `AmikaWatch/Views/WatchViews.swift`, `AmikaWatch/Views/WatchScreens.swift`, `AmikaCore/Sources/AmikaCore/WatchScreens.swift`, `AmikaCore/Tests/AmikaCoreTests/WatchScreensTests.swift`, `AmikaWatchUITests/StreamingUITests.swift`, `AmikaWatch/Interaction/StreamingText.swift`, `AmikaWatch/ViewModels/WatchViewModel.swift`, `.github/workflows/ci.yml` (the lead's file, changed at the lead's request):…
 
 ## Done (recent)
+- [x] T-081 Read run 47079040702 on 58c7801: apple-watch 22 passed, 1 failed (StreamingUITests at 56.119 s, main thread busy for 30.0s); design passed. Sent to the lead, who was told not to merge on it (also T-056)
+- [x] Pushed the Talk layout b32b804 with the notes as eb48a68 on claude/v15-watch-ui-green (58c7801..eb48a68) after run 47079040702 had completed. The check_all run first printed ALL PASSED: 2810 Python tests passed, and AmikaCore swift test passed.
+- [x] Dispatched ci.yml as run 47092278555 on eb48a68 (after the push runs 47092181662 and 47092181709 started).
+- [x] T-056 The branch claude/v15-watch-ui-green is now at eb48a68 (the Talk layout plus notes on 58c7801). The earlier push of local 2026704 is no longer the open item.
 - [x] prep: Talk layout committed locally as b32b804 on 58c7801; check_all ALL PASSED on it (AmikaCore swift test included; output in ba28asbrc).
 - [x] Lead's face request applied: her face takes the room left after her words' 3-line minimum, the button row and the Lite badge, clamped 32 to 64 pt. Pinned estimates (32 pt top bar assumed, not measured on a Watch): 40 mm face 50 pt, 41 mm 63, 44 to 46 mm 64, Ultra 64.
 - [x] Talk state line ('Thinking...'/'Speaking...') hidden while her words are up; talkStateLabel kept as an accessibility-only marker at the top of her face's row. Lead informed via send_message.
 - [x] Second Watch run dispatched on 58c7801 as 47079040702 after the first, 47078930649, was cancelled by the push runs of 58c7801.
-- [x] Notes pushed to claude/v15-watch-ui-green as 58c7801.
-- [x] T-079 Read run 47069135932 (c6fcbe2) apple-watch job: success, 26 test cases passed, 0 failed. Streaming passed in 29.289 s; one WATCH-STALL at launch (main unanswered 1.0 s, before anything was sampled), none while the reply streamed. Design passed on 40 mm (133.855 s) and Ultra (248.134 s). Reported to the lead (also T-056)
-- [x] Screenshot check for the lead: watch-stream-whole from run 47069135932 shows no reply text on the 40 mm Talk screen, so it cannot show whether the end stays in view. Reported; the lead asked for the Talk layout change (see Next).
-- [x] Talk layout written in AmikaCore (WatchTalkLayout) with its Linux test passing; the Watch views and the Streaming test were rewritten on top of it (not yet built on a Mac).
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -112,15 +105,15 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it in its log.
 
 ## Key context
-- Run 47069135932 on c6fcbe2: 26 passed, 0 failed (apple-watch). Streaming passed 29.289 s. Run history of Streaming: 47061241966 (6d4d166) failed at 61.511 s; 47045202376 failed twice (56.183 s, 55.905 s); 47035232161 (a9c3f0e) passed with the earlier query. The lead's wording: one pass vs three freezes is suggestive, not proof.
 - Dispatch ci.yml: gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-watch-ui-green. A push cancels a running run on the branch; dispatch after the push runs start, and do not push while a run is going (R-010, F-ci-13). rerun-failed-jobs while a run is going returns 403 (F-ci-04) (also F-ci-09)
-- Run 47069135932 (c6fcbe2) jobs: apple failure and wc-pair failure; apple-watch, bridge, changes, install-lint, install-macos, install-windows, latency and silero-vad success. Cause of the apple failure not read.
-- Local check output for b32b804: /tmp/claude-0/-home-user-Amika-Watch/e3d8b360-8c3a-5dcf-a9c9-e390f04ba21c/tasks/ba28asbrc.output (grep -a for ALL PASSED).
+- Watch Streaming history: 47069135932 (c6fcbe2) passed in 29.289 s; 47079040702 (58c7801) failed at 56.119 s; 47061241966 (6d4d166) failed at 61.511 s; 47045202376 failed twice (56.183 s, 55.905 s); 47035232161 (a9c3f0e) passed with the earlier query.
+- Run 47079040702 (58c7801) jobs: apple-watch failed; apple (iPhone) failed; wc-pair failed. Passed: latency, changes, bridge, install-lint, install-windows, silero-vad, install-macos. Design passed on the Watch.
+- The stall text in run 47079040702 read: WATCH-STALL main has not answered for 19.7 s; last answer face=thinking, talk=thinking, stream chars=15 ('Hi! Your reply ').
+- Local check output for eb48a68: /tmp/claude-0/-home-user-Amika-Watch/e3d8b360-8c3a-5dcf-a9c9-e390f04ba21c/scratchpad/check5.log (grep -a for ALL PASSED; check_all exit 0).
+- Job logs: gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs. Artifact downloads are refused (F-tools-13).
 - Bridge tests from amika-watch-bridge/: `python -m pytest tests/ -q -p no:cacheprovider --cov=bridge --cov=main --cov-fail-under=80` (80% gate; 95.64% before the merge). Bandit: `bandit -q -r bridge main.py -b bandit-baseline.json`.
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4); run it in the background (F-build-03).
-- Job logs: gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs. Artifact downloads are refused (F-tools-13).
-- Talk layout word minimums from AmikaCore: 59 pt (40 mm), 64 (41 mm), 67 (44 mm), 72 (45 mm), 74 (46 mm), 77 (Ultra).
-- Branch heads: origin claude/v15-watch-ui-green at 58c7801, local b32b804; claude/v15-phone-brain 3d74b75; claude/v15-mac-brain 3ababe6; claude/epic-brown-wgr4lg 7b9be49; claude/v15-mac-setup-c local (also T-052, T-053, T-036)
+- Branch heads: origin claude/v15-watch-ui-green at eb48a68 (58c7801 before it); claude/v15-phone-brain 3d74b75; claude/v15-mac-brain 3ababe6; claude/epic-brown-wgr4lg 7b9be49; claude/v15-mac-setup-c local (also T-052, T-053, T-036)
 - CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - Superseded run 46974643213 was cancelled by the 3e51690 dispatch. CI 46986692996 and amika-brain 46987813464 are the current green runs.
 - Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff, the origin/claude/epic-brown-wgr4lg tip), not from origin/claude/v15-mac-setup (c55e95f); origin/claude/epic-brown-wgr4lg is at 2d4e4dff.
