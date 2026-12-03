@@ -264,3 +264,12 @@ Why: a simulator has no camera to scan the pairing QR code.
 <!-- librarian {"since":"2026-12-02","evidence":["e2f266b5:L623 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-02","evidence":[]} -->
+
+## D-053 Art-proof stage 2 is not rerun on the GitHub runner for now
+Decision: the agent did not rerun art-proof stage 2 after run 47033987450. The lead is asked whether to rerun anyway.
+Why: this runner has no Metal (see the art finding on the CPU run), so a rerun would repeat the CPU times.
+Rejected: not stated.
+Why: the runner's GPU can't run Metal, so Ollama ran the model on the CPU's 3 cores. Reading her 1,748-token persona took 105 s (60 ms per token), and after the iPhone simulator booted her brain re-read it in 371 s (212 ms per token) while the first Talks waited.
+Why: the stage still failed its final verdict because two of her three replies timed out. "Hi Amika" and the crisis sentence both hit the Bridge's 10-second timeout, and the crisis turn had no reply text after 420 s.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2236 agent"],"by":["claude-code"]} -->
