@@ -89,7 +89,9 @@ struct PairingView: View {
             Text("Scan the code").foregroundStyle(.amikaText)
         } footer: {
             // Full-contrast text: the grey default footer style only "nearly passes" the contrast audit at this size.
-            Text("On your Mac, open http://localhost:8000/pair or run: python main.py --pair. Then point the camera at the code.")
+            // Verbatim: as a string key the address became a link, and a tap opened Safari at the iPhone's own
+            // localhost, which has no Bridge (CI run 47208824525: the Pair Bridge audit found Safari in front, -902).
+            Text(verbatim: "On your Mac, open http://localhost:8000/pair or run: python main.py --pair. Then point the camera at the code.")
                 .foregroundStyle(.amikaText)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pairingInstructions")

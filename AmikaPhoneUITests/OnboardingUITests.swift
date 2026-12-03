@@ -206,6 +206,12 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(labelled(app, "Bridge offline - Check Mac is on").waitForExistence(timeout: 10), "the exact error")
         XCTAssertTrue(labelled(app, "Mac asleep?").exists, "how to fix")
         XCTAssertFalse(app.buttons["onboardingNext"].exists)
+        // Test Connection is disabled (dimmed) while the test runs; the error shows before it is enabled again, and
+        // the audit measured the dimmed button, "Contrast failed" (CI run 47208824525; the screenshot, taken
+        // later, shows it at full colour). Audit once it is enabled.
+        let test = app.buttons["onboardingTest"]
+        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: test)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed, "Test Connection stays disabled after the test")
         shot(app, "bridge-failed")
         try audit(app, "bridge-failed")
         tap(app, "onboardingDemo")

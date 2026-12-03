@@ -38,7 +38,16 @@ final class DeleteAllUITests: XCTestCase {
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         // Waited for, not just checked: on the first launch after install the alert's message came after its title
         // (CI run 47009983251; the second test, same alert, passed).
-        XCTAssertTrue(alert.staticTexts[Self.confirmation].waitForExistence(timeout: 5), "the confirmation must be D-29 word for word")
+        // Anywhere in the app, longer: in CI run 47208824525 the first test of this class (first alert after launch)
+        // did not find the message under the alert within 5 s, and the next test did. If it is still missing, the
+        // alert's texts are printed so the log shows what it said.
+        let message = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.confirmation)).firstMatch
+        let shown = message.waitForExistence(timeout: 15)
+        if !shown {
+            let texts = alert.staticTexts.allElementsBoundByIndex.map { "'\($0.label)'" }
+            print("AUDIT-DELETEALL alert texts=\(texts) alerts=\(app.alerts.count)")
+        }
+        XCTAssertTrue(shown, "the confirmation must be D-29 word for word")
         // CI run 46930279185: on the first launch after install the alert's field was not under the alert within 2 s
         // (the second test found it). Look for it in the whole app, longer.
         var field = alert.textFields.firstMatch
