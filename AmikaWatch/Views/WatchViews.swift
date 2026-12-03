@@ -41,7 +41,7 @@ struct AmikaHomeView: View {
                     PetCycleButton()
                     Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika).lineLimit(WatchHomeLayout.lastTextLines)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    if model.lastReplyMode == .lite { WatchLiteBadge() }
+                    if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                     if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
                     NavigationLink { TalkView(model: model) } label: {
@@ -88,7 +88,7 @@ struct TalkView: View {
             Text(model.talk.state.label).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("talkStateLabel")
-            if model.lastReplyMode == .lite { WatchLiteBadge() }
+            if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
             HStack(spacing: AmikaSpacing.s) {
                 Button { model.tapTalk() } label: {
                     Image(systemName: AmikaSymbol.talk).frame(maxWidth: .infinity)

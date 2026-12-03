@@ -23,6 +23,7 @@ class Tier:
     note: str
     learn: bool = True   # may the model also pick out facts in idle moments? Not on a CPU-only Mac (see INTEL)
     ear: str = "small.en"  # the faster-whisper model that hears him
+    own_voice_live: bool = True  # with `voice: auto`, may live replies use her own voice through Genie? (D-69)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -46,11 +47,12 @@ TIERS = (
 # which is not the user's Mac): gemma3:4b writes 8.7 tokens a second and finishes a short reply in about 8 s once it
 # has read her persona; qwen3:8b needs 34 s; gemma3:1b 6 s but loses her character. So a 4B model whatever the
 # memory, and a 4096-token window. No idle fact-finding by the model: each such call kept all the CPU's cores busy
-# for 7 s there. The smaller ear: base.en heard the test clip in 0.8 s where small.en took 2.5 s, both word for word.
+# for 7 s there. Live replies in Kokoro, not her own voice through Genie (decision D-69; the studio's run 46971494324
+# on the same kind of runner: Genie 1.5 to 3.8 times slower than speech, Kokoro 0.74). The smaller ear: base.en heard the test clip in 0.8 s where small.en took 2.5 s, both word for word.
 INTEL = Tier("Intel", "gemma3:4b", 4096, "B-lite",
-             "An Intel Mac: the model runs on the CPU only, so a 4B model whatever the memory; her own voice through "
-             "Genie once the studio has converted it, else the Kokoro voice (OpenAmika's voice server has no "
-             "Intel-Mac build).", learn=False, ear="base.en")
+             "An Intel Mac: the model runs on the CPU only, so a 4B model whatever the memory; live replies in the "
+             "Kokoro voice (her own voice through Genie is slower than speech on this CPU; `own_voice_live` turns it "
+             "on anyway; OpenAmika's voice server has no Intel-Mac build).", learn=False, ear="base.en", own_voice_live=False)
 
 
 def memory_gb() -> Optional[float]:
