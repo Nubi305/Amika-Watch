@@ -284,6 +284,16 @@ public enum WatchFaceSetup {
         watchPaired && watchAppInstalled && !complicationEnabled
     }
 
+    /// UI tests: shows the step on a simulator with no Watch paired (macOS CI's onboarding test finds it and audits it).
+    public static let uiTestArgument = "-AmikaUITestWatchFace"
+
+    /// Where the iPhone's onboarding shows it: on the last step (Pick your defaults), under the Hourly switches it
+    /// serves, while `asks` holds; `uiTestArgument` shows it on a simulator.
+    public static func shows(watchPaired: Bool, watchAppInstalled: Bool, complicationEnabled: Bool, arguments: [String]) -> Bool {
+        arguments.contains(uiTestArgument)
+            || asks(watchPaired: watchPaired, watchAppInstalled: watchAppInstalled, complicationEnabled: complicationEnabled)
+    }
+
     /// The line under the steps: done once the complication is on the active face.
     public static func status(complicationEnabled: Bool) -> String? {
         complicationEnabled ? done : nil
