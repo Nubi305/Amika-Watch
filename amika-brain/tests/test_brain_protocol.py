@@ -17,6 +17,14 @@ from amika_brain.ollama import Ollama, OllamaMind
 from amika_brain.persona import NOTE_LEAD, Persona
 from conftest import _build
 
+
+EX = 2 * len(Persona().examples)  # her persona's example exchanges come right after her character, before the conversation
+
+
+def conversation(messages: list[dict]) -> list[dict]:
+    """The messages without her persona's example exchanges: her character, then the conversation."""
+    return messages[:1] + messages[1 + EX:]
+
 WIPE = {"X-Build-F-Action": "wipe-memory"}
 NOW = datetime(2026, 11, 30, 15, 0)
 
@@ -191,9 +199,10 @@ def test_her_memory_survives_a_restart_and_reaches_the_model(start, clients, fak
     assert [t.text for t in brain2.history] == ["My name is Sam and my dog is called Max.", "I work as a nurse."]
     clients(url2).say("What's my dog's name?", "t3", "[Context: Time 4pm]")
     body = fake_ollama.chats[-1]
-    assert [m["role"] for m in body["messages"]] == ["system", "user", "assistant", "user", "assistant", "user"]
-    assert body["messages"][1]["content"] == "My name is Sam and my dog is called Max."
-    assert body["messages"][2]["content"] == '[casual_happy]"Hi there."'  # her own words go back in her format
+    messages = conversation(body["messages"])
+    assert [m["role"] for m in messages] == ["system", "user", "assistant", "user", "assistant", "user"]
+    assert messages[1]["content"] == "My name is Sam and my dog is called Max."
+    assert messages[2]["content"] == '[casual_happy]"Hi there."'  # her own words go back in her format
     newest = body["messages"][-1]["content"]
     assert "[Context: Time 4pm]" in newest and "What you remember about him:" in newest and "His dog is called Max." in newest
     assert newest.index("[Context: Time 4pm]") < newest.index("What you remember about him:") < newest.index("What's my dog's name?")
@@ -208,7 +217,7 @@ def test_old_moments_come_back_when_they_fit_the_message(start, clients, fake_ol
         client.say(f"Filler number {index}.", f"f{index}")
     client.say("Remember that Appalachian trail last summer?", "t9")
     body = fake_ollama.chats[-1]
-    assert len(body["messages"]) <= 1 + 2 * 2 + 1  # at most the last two turns as history
+    assert len(conversation(body["messages"])) <= 1 + 2 * 2 + 1  # at most the last two turns as history
     assert "Diego" in body["messages"][-1]["content"] and "Diego" not in str(body["messages"][:-1])
 
 
@@ -219,8 +228,8 @@ def test_the_history_window_drops_half_at_once_not_one_turn_each_time(start, cli
     firsts = []
     for index in range(16):
         client.say(f"Line number {index}.", f"t{index}")
-        firsts.append(fake_ollama.chats[-1]["messages"][1]["content"])
-    sizes = [(len(body["messages"]) - 2) // 2 for body in fake_ollama.chats]
+        firsts.append(conversation(fake_ollama.chats[-1]["messages"])[1]["content"])
+    sizes = [(len(conversation(body["messages"])) - 2) // 2 for body in fake_ollama.chats]
     assert max(sizes) == 6 and sizes[:8] == [0, 1, 2, 3, 4, 5, 6, 3]
     changes = sum(1 for a, b in zip(firsts[1:], firsts[2:]) if a != b)
     assert changes <= 3  # the first turn she is given changed 3 times in 14 turns, not 8

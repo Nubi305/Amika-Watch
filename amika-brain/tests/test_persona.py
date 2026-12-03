@@ -74,9 +74,11 @@ def test_a_name_cannot_carry_instructions_into_her_prompt():
 
 def test_she_does_not_claim_to_be_human_and_is_not_an_assistant():
     character = Persona().character
-    assert 'the true answer is yes' in character and 'Never answer "no"' in character and "AI companion" in character
+    # D-065: asked "are you an AI" or "are you a real person", the truth is the same: his AI companion, not a human
+    assert "you are his AI companion, not a human" in character and "never deny being an AI" in character
+    assert "Never claim to be human or a real person" in character
     assert "You are not an assistant" in character and "never ask him to need only you" in character
-    assert "NOT an AI" not in character and "real person" not in character
+    assert "NOT an AI" not in character and "the true answer is yes" not in character
 
 
 def test_every_slot_of_the_week_has_a_day_and_a_scene():
