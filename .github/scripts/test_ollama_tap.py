@@ -125,3 +125,17 @@ def test_head_passes_through_with_no_body(tmp_path):
     assert again.status == 200 and json.loads(again.read()) == {"version": "0.0.0"}
     connection.close()
     assert not (tmp_path / "calls.jsonl").exists()
+
+
+def test_the_brain_tier_line_runs_where_amika_brain_can_be_imported():
+    # Run 47033987450: the tier line ran from the repository root and said "No module named 'amika_brain'".
+    import re
+    import subprocess
+    text = (ROOT / ".github/workflows/art-proof.yml").read_text()
+    line = next(l for l in text.splitlines() if "EVENING brain tier" in l)
+    assert line.strip().startswith("(cd amika-brain && .venv/bin/python -c ")
+    code = re.search(r'-c "(.*)"\) \|\| true$', line.strip()).group(1)
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "amika-brain", capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr[-500:]
+    told = json.loads(out.stdout.split("EVENING brain tier ", 1)[1])
+    assert {"tier", "route", "num_ctx", "num_thread", "keep_alive", "learn"} <= told.keys()
