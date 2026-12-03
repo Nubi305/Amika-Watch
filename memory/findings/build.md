@@ -135,3 +135,8 @@ Tried: MessagingAndAudioTests aStreamThatGoesQuietStillGivesUp ticked at 34.9 s 
 amika-brain's CI run 47113686440 failed on claude/v15-look-her with `ModuleNotFoundError: No module named 'PIL'` at amika-brain/tests/test_look_check.py. amika-brain.yml's install line did not install Pillow. Fix: `.github/workflows/amika-brain.yml` line 39 now installs `pillow==13.0.0` (the Bridge's pin). After that the script tests gave 206 passed, check_all printed ALL PASSED, and the fix was pushed as 47cfd6d.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5135 tool","984b05f9:L5137 agent"],"by":["claude-code"]} -->
+
+## F-build-31 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
+Tried: adding session= to crisis.start (two-turn screening) made the stand-in screen in `tests/care_fakes.py` fail its call. The first full check_all run failed on `FAILED tests/test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen`: the error handler dropped the card, so the card check on `done[1]` got None instead of the expected card. Worked: `def start(self, user_text: str, medical: bool = False, session=None):` in tests/care_fakes.py; then tests/test_streaming.py, tests/test_care_on_every_path.py and tests/test_crisis*.py passed (125 passed, 1 skipped), and the next check_all run exited 0.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"],"by":["claude-code"]} -->

@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-03T18:49:45.467Z"
+through: "2026-12-03T19:23:49.514Z"
 newest: 2026-12-03
 ---
 # State
@@ -11,7 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: crisis-guard: held-out set committed ba7d4a2 (before: 6/23 caught, 3/24 false cards). 73d8cec pushed [skip ci], check_all green: backstop FRAMES (reminders/notes read as his words), two-turn screening via crisis.start(session=), Intel crisis step (input crisis=true) + tools/crisis_guard_check.py. Mid-way held-out: 13/23, 0/24; backstop known misses h08 h10 h19-h23. Intel run 47178126725 dispatched (gemma3:4b, crisis=true). Next steps: - Wait for Intel run 47178126725 crisis step (crisis_guard_check.py); cancel the run after that step; no push while it runs - Then: score held-out at the end,…
+- **Last step**: The Intel run's guard numbers are gone, so the guard is still not measured. The crisis step itself succeeded, but I had cancelled the rest of the run 47178126725 afterwards. GitHub then never stored that job's log: 20 tries over 10 minutes came back empty. To keep that from happening again, the crisis step now writes its output to a file. A new step after it uploads that file and the JSON results as a `crisis-guard` artifact, which survives a cancelled run. The workflow checks pass (208 tests). The lead has nothing new to merge. The full `check_all.sh` is running in the background now. When…
+- **Next action** (the librarian's reading at 2026-12-03 19:23): [in progress] Full `check_all.sh` run (check3, background task b62hjpj67) after the workflow edit that uploads the `crisis-guard` artifact. Done so far: the crisis step writes its JSON and log to `$RUNNER_TEMP`, and the artifact step is in `.github/workflows/intel-mac.yml`. Remaining, in order: if it passes, commit, push with `[skip ci]`, dispatch the Intel run with `crisis=true`, cancel only after the artifact upload finishes, read the numbers from the artifact, then do the held-out score, write `docs/CRISIS.md`, and report to the lead.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -28,8 +29,11 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-098 Wait for Intel run 47178126725 crisis step (crisis_guard_check.py); cancel the run after that step; no push while it runs
+- [ ] T-100 [in progress] Watch `check_all.sh` run in the background (task b62hjpj67), output in `/tmp/claude-0/-home-user-Amika-Watch/35baa18e-9297-52fa-8d0a-6ef3ad3d51ed/scratchpad/check3.log`, which ends with `exit=`. It gates the uncommitted `.github/workflows/intel-mac.yml` change.
+- [ ] T-101 When check3 prints exit=0: commit intel-mac.yml, push `claude/v15-crisis-guard` with [skip ci], then dispatch intel-mac.yml with crisis=true on that branch. If the exit code is not 0, fix and rerun `.github/scripts/check_all.sh` with output to a log file, gating on its own exit code.
+- [ ] T-102 Cancel the Intel run only after the crisis-guard artifact upload step has finished; then download the artifact and read the guard numbers from crisis-guard.json and crisis-guard.log.
 - [ ] T-099 Then: score held-out at the end, write numbers into docs/CRISIS.md (guard section, two turns, open issues), setup-mac.sh only if a guard meets the bar; check_all, push [skip ci], report to lead session_01E2Fzvjg9MPV57DYBrUApSA
+- [ ] T-103 Do not push while an Intel or macOS run is in progress (R-010); intermediate pushes carry [skip ci].
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -47,22 +51,26 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `amika-watch-bridge/bridge/crisis.py`, `amika-watch-bridge/bridge/app.py`, `amika-watch-bridge/bridge/streaming.py`, `amika-watch-bridge/bridge/backstop.py`, `amika-watch-bridge/tools/crisis_guard_check.py`, `.github/workflows/intel-mac.yml`, `docs/CRISIS.md` (pushed 73d8cec with [skip ci]): two-turn screening via crisis.start(session=), reminder/note/quote/message framing, Intel crisis step…
+- `.github/workflows/intel-mac.yml`: the crisis step now tees its output to `$RUNNER_TEMP/crisis-guard.log` and writes `$RUNNER_TEMP/crisis-guard.json`, and a step after it uploads them as the crisis-guard artifact, because a cancelled run lost the log. Uncommitted.
+- `tests/care_fakes.py` (in amika-watch-bridge): FakeScreen.start gained session=None, matching crisis.start's two-turn key, so test_streaming's stand-in screen does not raise. Uncommitted.
+- `memory/STATE.md` and `memory/.records.jsonl`: notes checkpoint commits 964a5b6 and 2546b8a (memory only, [skip ci]) pushed to claude/v15-crisis-guard.
+- `amika-watch-bridge/bridge/crisis.py`, `amika-watch-bridge/bridge/app.py`, `amika-watch-bridge/bridge/streaming.py`, `amika-watch-bridge/bridge/backstop.py`, `amika-watch-bridge/tools/crisis_guard_check.py`, `docs/CRISIS.md` (pushed 73d8cec with [skip ci]): two-turn screening via crisis.start(session=), reminder/note/quote/message framing, Intel crisis step.
 - `amika-watch-bridge/tests/data/crisis_heldout.json` and `amika-watch-bridge/tools/score_heldout.py`: held-out set of 47 made-up lines (23 card, 24 not), committed alone as ba7d4a2 before any rule change.
 - `amika-watch-bridge/tests/test_crisis_turns.py`, `amika-watch-bridge/tests/test_crisis_guard_check.py`, `amika-watch-bridge/tests/test_backstop.py`: tests for two-turn screening, held-out scoring, framed lines, and the crisis guard check tool.
 - `AmikaCore/Sources/AmikaCore/CrisisBackstop.swift` (regenerated from bridge/backstop.py) and `AmikaCore/Tests/AmikaCoreTests/CrisisBackstopTests.swift`, `Fixtures/crisis_backstop.json` (framed_card 24, framed_no_card 24).
 - `amika-watch-bridge/tools/get_guard_model.py`: handles SMALL_GUARD_MODEL and SMALL_GUARD_PIN; modelfile takes the pin.
 - `amika-watch-bridge/tools/gen_backstop_swift.py`: also writes frameReplacement and framePatterns into the Swift copy.
+- `runlogs/l.zip`: written (L450)
 
 ## Done (recent)
-- [x] Pushed 73d8cec with [skip ci] (check_all green): backstop frames, two-turn screening, Intel crisis step and tools/crisis_guard_check.py.
+- [x] T-098 Intel run 47178126725 (gemma3:4b, crisis=true): the crisis step finished success, then the run was cancelled. Its log is gone (GitHub returned HTTP 404 `BlobNotFound`), so the guard's numbers are not measured.
+- [x] Pushed 73d8cec with [skip ci] after check_all passed on the second run (exit=0, 1425 Swift tests, Bridge pytest green). It holds the backstop frames, two-turn screening, and the Intel crisis step.
+- [x] Fixed the first check_all failure: `test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen` failed because the stand-in screen in tests/care_fakes.py still had the old start signature.
+- [x] Pushed notes commits 964a5b6 and 2546b8a with [skip ci] (memory only) to claude/v15-crisis-guard.
+- [x] Crisis step now saves its output to a file and uploads it as an artifact (uncommitted). .github/scripts pytest: 208 passed.
 - [x] Intel crisis run 47178126725 dispatched with crisis=true (gemma3:4b); its result is not in yet.
 - [x] Held-out crisis set (47 made-up lines) committed alone as ba7d4a2 before any rule change; first score card 6 of 23, false cards 3 of 24.
 - [x] Framed reminder, note, quote and message wording now screened as his own words: framed card set 4 of 24 before, 24 of 24 after.
-- [x] Held-out mid-way score after the framing rules: card 13 of 23, false cards 0 of 24. Still missed: h08, h10 (quoted posts), h16 to h18 (split over two turns), h19 to h23 (harm to others).
-- [x] Backstop changes checked: test_backstop, test_crisis and test_reminders 462 passed, 1 skipped (L160); the original lists still pass (195 of 195, 0 of 152).
-- [x] Two-turn screening in bridge/crisis.py; tests/test_crisis.py and test_backstop.py 453 passed, 1 skipped (L295); test_crisis_turns 50 passed (L323).
-- [x] Intel crisis step added to .github/workflows/intel-mac.yml, input off by default; YAML parses and workflow tests 8 passed (L265, L272, L275).
 
 ## Open questions
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -70,13 +78,13 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question (T-057)?
 
 ## Key context
-- Gate before any push: run `.github/scripts/check_all.sh` with output to a log file and take its own exit code, not through a pipe (F-tools-16). Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own (F-ci-21, F-ci-23).
+- Branch `claude/v15-crisis-guard`: pushed at 2546b8a, with 73d8cec, 964a5b6 and 2546b8a on it. The intel-mac.yml and tests/care_fakes.py edits are uncommitted.
+- Intel run 47178126725 (gemma3:4b, crisis=true): crisis job 144509564572; cancelled after its crisis step; the job log and the run log zip are both empty.
+- Dispatch: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/intel-mac.yml/dispatches -f ref=claude/v15-crisis-guard -f 'inputs[models]=gemma3:4b' -F 'inputs[crisis]=true'`.
 - shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
-- Lead's ctx-h4 pass rule: no pineapple, and she mentions the event (one, 1pm, 13:00, one o'clock or Room 4) on all 4 replies.
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- Branch claude/epic-brown-wgr4lg is the lead's branch; pushes from this work go there with [skip ci] for intermediate commits. Branch claude/v15-art-proof at a56191f, pushed.
 - Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)

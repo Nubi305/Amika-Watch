@@ -238,3 +238,8 @@ Run 47076194160 (apple job) logged 'Contrast failed' with label='' and frame zer
 Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link unreached at accessibilityXXXL. The drags covered about a third of the screen each and Settings is about 30 screens long at that size, so 36 drags per direction fell short. Changed to drags of about 70% of the screen with up to 48 per direction. Not measured until the next run.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1806 tool","351b4f2f:L1849 agent"],"by":["claude-code"]} -->
+
+## F-ci-49 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
+Tried: after Intel run 47178126725 (job 144509564572) finished its crisis step and was cancelled, gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified) returned `gh: HTTP 404` with `<Code>BlobNotFound</Code>` and `The specified blob does not exist.`; the run-level logs zip came back 22 bytes, empty. A retry loop over 20 tries in 10 minutes also got nothing. Not measured: the crisis step's numbers were lost. Worked instead: the crisis step writes its output to files and uploads them as an artifact (see the decision on the crisis-guard artifact).
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L439 agent","35baa18e:L445 tool","35baa18e:L447 tool","35baa18e:L450 agent","35baa18e:L453 agent","35baa18e:L458 agent","35baa18e:L478 tool","35baa18e:L481 agent"],"by":["claude-code"]} -->

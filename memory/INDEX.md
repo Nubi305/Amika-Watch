@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 123 decisions
+- `decisions.md`: 124 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -161,6 +161,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-138 Crisis backstop: reminder, note, quote and message wording is screened as his own words
   - D-139 Crisis screening reads his last two turns together, in memory only
   - D-140 Intel crisis guard step is opt-in and never fails the run
+  - D-141 Crisis guard step saves its output as the crisis-guard artifact; cancel only after the upload
 - `findings/apps.md`: 17 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -185,7 +186,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 24 findings
+- `findings/build.md`: 25 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -210,6 +211,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-28 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
   - F-build-29 UPDATE_FIXTURES=1 rewrites every Bridge fixture, not only the one changed
   - F-build-30 amika-brain CI needs Pillow for tools/look_check.py's test
+  - F-build-31 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
 - `findings/character.md`: 22 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -233,7 +235,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-20 The judge flags right answers as invented; a rule check finds the unknown names
   - F-character-21 memory-long on the learn fix (run 47136231725, on 2a72be3)
   - F-character-22 memory-long on 5e0eb40 (run 47142328838); Intel 47136237398 lost its runner
-- `findings/ci.md`: 43 findings
+- `findings/ci.md`: 44 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -277,6 +279,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-46 Crisis probe audit: the faint line sits below the screen bottom, so the audit never measured it
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
+  - F-ci-49 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
 - `findings/features.md`: 10 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
