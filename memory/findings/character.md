@@ -189,3 +189,8 @@ Runs 47205346592 and 47205359274 (on b5a3566, seeds 1 and 2, learn on): all four
 The memory-long job's CPU print (character.yml, 71f7a4c) showed two CPU models on the Intel runners: Intel(R) Xeon(R) 6975P-C and INTEL(R) XEON(R) PLATINUM 8573C. Which type the 16/20 learn-on runs had is not checked yet.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1998 tool"]} -->
+
+## F-character-38 memory-long learn on meets the bar on c57646b: 19/19 and 19/18, 20/20 in her prompt on every job, both learn outputs
+Runs 47221083038 and 47221095648 on ca94a2d (code c57646b: three recall fixes for the learn call's repeats, the lead's merge 3706599 with trust-care's diet facts, and memory-words' synonym and can't-eat changes). Learn on: 19/19 and 19/18 (the 18 on an AMD EPYC 7763 with the 8-facts learn output that gave the 16s); in her prompt 20/20 on all four; invented with the answer not in her prompt 0 (judge and rule); recall care 0 repairs. Learn off: 17/18 and 17/17, 20/20 in her prompt; lead's 47206718556 on trust-care's code had 18/17. Learn-off q14 answered 'Cilantro': trust-care's diet facts put 'I hate cilantro' beside 'I'm allergic to shellfish' (both twice) for a food question; same block on the lead's tip, so not from these changes; a reply miss, not a recall miss. The learn output follows the runner CPU: 8 facts on day 1 on AMD EPYC 7763; 7 on Intel Xeon 6975P-C, Xeon Platinum 8573C and AMD EPYC 9V74. Tune 47221108892: ALL 0.683 / 0.693 (lead's 47207080076: 0.693 / 0.693; 77a6572: 0.685 / 0.684). memory-words (24 made-up cases, cb69638): 7/18 -> 18/18 in her prompt, 0/6 -> 0/6 that must not.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
