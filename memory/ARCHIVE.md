@@ -476,3 +476,55 @@ Run 46990581324 (dc969d4, macos-15, Xcode 26.3, macOS 15.8.2, 1024x768 screen): 
 **Superseded 2026-12-03:** Intel run 47055945729 measured persona-first as slower: llama-server reused the slot in place and wrote over the convers; replaced by D-074
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["da8cfe4e:L53 tool","da8cfe4e:L63 tool","da8cfe4e:L145 agent","da8cfe4e:L163 agent","da8cfe4e:L176 tool"],"by":["claude-code","agent"]} -->
+
+## D-063 Honesty repair also removes a denial or dodge left after its fixed line
+Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
+Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
+
+**Retired 2026-12-03:** merged into D-033
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code"]} -->
+
+## D-064 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
+Decision: Her persona ships tuned on gemma3:4b: eleven short examples (the 'What did you do today?' example dropped), the moment block, and the honest line to 'are you a person'. The honest line is brief4h's: it says the true answer to 'are you a real person' is that she is an AI companion. brief4, whose honesty line does not say no, was rejected. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`); her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb. Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
+Decision: Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'. Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): 1,746 to 2,219 tokens read at start; warm-up 27 s to 34 s; see the character cost finding. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
+Why: The brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
+
+**Retired 2026-12-03:** merged into D-060
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L790 agent","15d24ad3:L795 agent"],"by":["person"]} -->
+
+## F-art-08 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
+Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver" and torch's "Skipping device Apple Paravirtual device that does not support Metal 2.0". Ollama ran gemma3:4b on the CPU: persona read 105.0 s for 1748 tokens (60.1 ms per token). After the iPhone simulator booted, Ollama stopped answering and her persona read took 370.9 s (212.2 ms per token). A Talk sent during warm-up was answered 'warming' in 0.1 s; she was ready after 122 s. Not measured with Metal; not the user's Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L2129 tool","e2f266b5:L2137 tool","e2f266b5:L2142 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L752 agent","e2f266b5:L956 agent","e2f266b5:L688 agent","e2f266b5:L1235 agent","e2f266b5:L1220 agent","e2f266b5:L1221 tool","e2f266b5:L1263 agent","e2f266b5:L1236 agent","e2f266b5:L1196 tool","e2f266b5:L1199 agent"],"by":["agent","claude-code"]} -->
+
+**Retired 2026-12-03:** moved to topic mac
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L752 agent","e2f266b5:L956 agent","e2f266b5:L688 agent","e2f266b5:L1235 agent","e2f266b5:L1220 agent","e2f266b5:L1221 tool","e2f266b5:L1263 agent","e2f266b5:L1236 agent","e2f266b5:L1196 tool","e2f266b5:L1199 agent"]} -->
+
+## F-build-14 A new RAM store changes the /debug contract fixture
+Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
+
+**Retired 2026-12-03:** merged into F-tests-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+
+## F-build-16 Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain
+Warm-up test flake: test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain (amika-brain/tests/test_ollama.py) failed at test_ollama.py:217 on other branches (after host.stop(url), mind.ready did not turn false within _until's 5 s). Measured cause: when the test stops the fake Ollama, a request the fake had already accepted could hang until her brain's 5 s check gave up (84 of 200 stops with 4 threads checking hung for 5.0 s). _until waited the same 5 s for 'not ready', so the two raced. The test also set fake_ollama.forgot back to False from its own thread, which let keep_warm warm a third time. Fix in 27bcc910 (tests only), merged into claude/v15-mac-brain as b5abfdee: the test sets mind.ollama.check_s to 0.5, and FakeOllama in amika-brain/tests/conftest.py clears forgot when a model load arrives. Counts under CPU load, 30 full amika-brain runs each: lead's code 1 of 30 failed; fixed code 0 of 30. Without load, 0 of 30 on the lead's code before its persona merge. Intel run 47042377851 (on 3bf868a) then failed a different test that uses the same forgot flag (test_with_keep_alive_minus_one_every_call_keeps_her_model_and_a_lost_model_is_warmed_again, assert False). Not yet verified on Intel with the fix: run 47050625025 on b5abfde.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool","984b05f9:L4210 agent","984b05f9:L4214 tool","984b05f9:L4217 agent","984b05f9:L4223 tool","984b05f9:L4241 tool","984b05f9:L4246 tool","984b05f9:L4251 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"]} -->
+
+**Retired 2026-12-03:** merged into D-073
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["person"]} -->
+
+## F-mac-13 iPhone on iOS 27 from Xcode 26.3: the verdict from resideload.sh --check picks way 1 or way 1b; the Watch app route is n
+The user's iPhone 17 Pro Max runs iOS 27.2.1; the Intel Mac's newest Xcode is 26.3. ipa.yml run 47024591756 on eb4ebec archived with Xcode 26.3 (17C529): ARCHIVE SUCCEEDED, unsigned Amika-unsigned.ipa, 37 files, check_ipa ok. Routes: ./resideload.sh --check (read-only verdict); way 1 (Xcode's own install) when Xcode has developer services for the iOS; way 1b (--way-1b) builds and signs on the Mac, makes build/Amika.ipa, installs with pymobiledevice3 or ideviceinstaller, or Apple Configurator; way 3 is TestFlight (paid $99/yr, inert without secrets). Sideloadly strips Watch apps on a free Apple ID; AltStore cannot install them. Not measured on the user's devices: whether a watchOS 27 Watch registers to a free team, and whether the Watch app installs by itself after way 1b.
+
+**Retired 2026-12-03:** merged into F-install-and-setup-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["bc738fe8:L430 agent","bc738fe8:L431 tool","bc738fe8:L477 agent"],"by":["claude-code","person"]} -->

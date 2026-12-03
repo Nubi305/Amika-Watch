@@ -1,6 +1,7 @@
 ---
 title: State
 type: state
+through: "2026-12-03T13:11:30.534Z"
 newest: 2026-12-03
 ---
 # State
@@ -10,8 +11,8 @@ newest: 2026-12-03
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The eval's report prints a REPLY line for every turn, so I can also score just the turns that come after a history (turn index ≥ 1), where the change can show. Waiting for check_all. (then ran Bash)
-- **Next action** (the librarian's reading at 2026-12-03 09:12): The background `check_all.sh` run (bf4lqlspc) finished with ALL PASSED and rc=0, so the exact-history changes across `amika-brain`, `testkit/evals`, `tools/slot_check.py`, and `.github/workflows/intel-mac.yml` are verified. Next I would review the final diff and commit these changes to the `claude/v15-character-c` branch, then push; the `exact-history` variant has not yet been run through the character eval.
+- **Last step**: Fixed (fixtures regenerated, the red-team fake now vouches for its voice). Replacing the in-flight run with the full `check_all.sh`. (then ran TaskStop, Bash)
+- **Next action** (the librarian's reading at 2026-12-03 13:11): [in progress] Waiting on the full `.github/scripts/check_all.sh` run (background task bc73le9tz, writing to scratchpad/check_all.txt). Lint steps `lint_plists`, `lint_isolation` and `lint_unwrapped_self` have passed so far; the rest of the checks remain. Once it finishes, read the summary for the `FAILED`/`ALL PASSED` lines, then check the AmikaCore `swift test` run (b0xemtg2a) and the Bridge pytest fixes, and report.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -28,12 +29,13 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-035 watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-032 Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
+- [ ] T-077 Lead: the own-voice brief (docs/briefs/own-voice.md) cites D-69 and D-32, but the notes already use D-069 for Mac accessibility audits; the lead picks the number for the own-voice decision before it is merged.
 
 ## Next
-- [ ] T-075 [in progress] Commit the exact-history change (amika-brain: amika_brain/ollama.py, amika_brain/brain.py, tests/test_brain_protocol.py, tools/slot_check.py, tools/llama_log.py, tests/test_slot_check.py; testkit/evals: amika_evals/character/harness.py, tests/test_character.py, character/variants/exact-history/; and .github/workflows/intel-mac.yml). check_all.sh printed ALL PASSED (bf4lqlspc, rc=0), but nothing is committed yet. Then push claude/v15-mac-brain (no macOS run in progress, R-010) and dispatch intel-mac.yml so the history check runs.
-- [ ] T-076 When the dispatched run ends, read the history rows (plain words vs exact history, turns after the first round) and report to the lead with run ids. Ship the brain change only if the measurement shows a gain and no loss (lead's rule); tests for every change, check_all before push.
-- [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
-- [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
+- [ ] T-078 [in progress] Own-voice brief on branch claude/v15-own-voice (created from detached HEAD at 478d905, not pushed): background check_all run bc73le9tz writes to /tmp/claude-0/-home-user-Amika-Watch/4d9f4d9c-e3c7-5185-b20e-8dcb03e1df49/scratchpad/check_all.txt; its task output is /tmp/claude-0/-home-user-Amika-Watch/4d9f4d9c-e3c7-5185-b20e-8dcb03e1df49/tasks/bc73le9tz.output. When rc is 0 and it prints ALL PASSED, read the AmikaCore swift test output in tasks/b0xemtg2a (the rerun after the edit-during-build error) and confirm it has no failures.
+- [ ] T-079 Commit the own-voice changes (Bridge, AmikaCore, AmikaPhone, AmikaWatch, testkit, docs, studio-mac-measure.yml, new tests) in one or a few commits on claude/v15-own-voice. Push only after check_all gives ALL PASSED and no macOS run is in progress (R-003, R-010).
+- [ ] T-080 After the push, dispatch studio-mac-measure.yml by hand with the hourly input to time Genie and Kokoro on typical hourly lines on an Intel runner; nothing is measured yet.
+- [ ] T-076 When the Intel history run ends, read the history rows (plain words vs exact history, turns after the first round) and report to the lead with run ids; ship the brain change only if the measurement shows a gain and no loss.
 - [ ] T-054 [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
 - [ ] T-072 [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
@@ -58,6 +60,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-066 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-070 Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
+- [ ] T-064 [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
+- [ ] T-060 [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -74,48 +78,36 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
-## Tasks (the agent's own list)
-_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
-- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
-- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
-- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
-- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
-- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
-- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
-- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
-- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
-- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
-- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
-- … 7 done earlier
-
 ## Files
-- `tests/test_brain_protocol.py` (amika-brain): three exact-history tests added (each prompt begins with the whole last one except when the window drops; Delete All still wipes the sent form); uncommitted.
-- `amika_brain/ollama.py` (amika-brain): adds the `exact_history` flag and a `sent` argument so history can go to the model as each message was sent; uncommitted.
-- `amika_brain/brain.py` (amika-brain): a shared history_window function; the sent form of each message is kept in memory only (SQLite keeps plain text); uncommitted.
-- `tools/slot_check.py` (amika-brain): --history-only mode, 3 rounds of 6 Talks with plain words and with exact history; uncommitted.
-- `tools/llama_log.py` (amika-brain): parses llama-server log lines (tokens read, cache restore, LCP/LRU selection) for the history rows; uncommitted.
-- `tests/test_slot_check.py` (amika-brain): history-only test; the firsts assertion now checks the whole moment text; uncommitted.
-- `testkit/evals/amika_evals/character/harness.py`: variant `mind` options; the variant folder copy skips mind.json; uncommitted.
-- `testkit/evals/character/variants/exact-history/mind.json` and `README.md`: exact history turned on, shipped persona; uncommitted.
-- `testkit/evals/tests/test_character.py`: test that the exact-history variant gives the earlier message as sent; Persona built without folder when shipped; uncommitted.
-- `.github/workflows/intel-mac.yml`: history check step on its own Ollama server; its timeout-minutes 40 raised to 60 (the job stays 120); uncommitted.
-- `memory/STATE.md`: notes commit eb74e682 [skip ci] pushed to claude/v15-mac-brain.
-- `testkit/evals/character/variants/exact-history/README.md`: written (L4705)
+- `amika-watch-bridge/bridge/own_voice.py`: new; renders her own CPU voice lines in the background for the hourly clip (D-69 brief); memory only.
+- `bridge/hourly_voice.py`: returns voice_label (own, stock or system) per clip; a TTS that does not say its voice counts as stock; render_line timeout is optional.
+- `bridge/fallback_voice.py`: HourlyVoice labels its clips; OwnLines wired in; Delete All covers the rendered lines.
+- `bridge/presence.py`: presence clips carry the voice label (own only when the voice vouches for it).
+- `bridge/openamika_live.py`: reads the engine from GET /api/voice_map (OWN_ENGINES: genie, openamika, gpt-sovits); unread map on B-lite counts as Kokoro.
+- `amika-watch-bridge/tests/test_own_voice.py`: new; tests for the own-voice renderer, label and Delete All (assert on counts, the fake has no memory wipe).
+- amika-watch-bridge/tests/test_hourly_voice.py (unverified), `amika-watch-bridge/tests/fakes/gateway.py`, `amika-watch-bridge/tests/fakes/genie.py`: updated for the voice label and the engine field.
+- amika-watch-bridge/tests/test_redteam_new_routes.py (unverified): the red-team Tts fake sets voice_label = "amika" to vouch for her voice; contract fixtures regenerated with UPDATE_FIXTURES=1.
+- `amika-watch-bridge/tests/test_studio_measure.py` and `studio/measure_voice.py`: new hourly measurement (typical hourly lines, start-ahead time).
+- `AmikaCore/Sources/AmikaCore/HourlyRuntime.swift`, `AmikaCore/Sources/AmikaCore/VoiceRoute.swift`, `AmikaCore/Sources/AmikaCore/Lab.swift`, `AmikaCore/Sources/AmikaCore/LiteVoice.swift`: HourlyVoiceLabel (own, stock, system), VoiceAtHourSample.voice, Lab wording; Kokoro is never called her voice.
+- `AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift`: new; label through the wire, the Lab, and Lite wording.
+- `AmikaPhone/Services/HourlyClipRenderer.swift`, `AmikaPhone/Views/LabView.swift`, `AmikaPhone/Models/PhoneModel.swift`: keep stock clips (labelled), ask again for hers, Lab line 'Hourly voice'.
+- `AmikaWatch/Services/CompanionMode.swift`, `AmikaWatch/Services/HourlyScheduler.swift`: record the voice heard at each hour.
+- `testkit/DayInLifeSwift/Sources/DayInLifeSwift/World.swift`, `testkit/dayinlife/diary.py`: stock_clip is its own label in the diary.
+- `PRIVACY.md`, `docs/LITE.md`, `docs/STUDIO.md`, `docs/VOICE.md`: 'Download the Kokoro voice' and 'Use the Kokoro voice again' wording; the voice label contract.
 
 ## Done (recent)
+- [x] Own-voice code written across Bridge, AmikaCore, AmikaPhone, AmikaWatch and testkit (branch claude/v15-own-voice, not pushed).
+- [x] Bridge full suite once: 2827 passed, 19 skipped, 3 failed (contract fixtures and red-team Tts). Fixed: fixtures regenerated, red-team fake vouches for her voice; tests/test_contract.py and tests/test_redteam_new_routes.py: 59 passed (L606).
+- [x] AmikaCore swift test: first run aborted by an edit during the build; rerun in background as b0xemtg2a (partial output showed passing tests).
+- [x] swiftc -parse passes on every changed app file (L571). Swift 6.2.4 installed at /opt/swift (signature checked, L359).
 - [x] T-073 Read Intel run 47062525164 (61db26e, passed) and reported to the lead: the extra 1 to 2 s after a learn call does not come from the restore or the learn call; llama-server re-reads each Talk's history (145 to 242 tokens); proposed exact-as-sent history, unmeasured.
 - [x] T-074 Notes commit eb74e682 pushed to claude/v15-mac-brain after run 47062525164 ended (also R-010)
 - [x] T-061 Intel run 47055945729 (d896acc, gemma3:4b, 4 threads, one slot) passed; the nudge test passed on the runner. Persona-first learn was slower and gave wrong facts, so it was reverted in 9be062d8 (D-074, E72). Lead's latest merged as 52605792; reported to the lead.
 - [x] Merged the lead again as 61db26e and pushed claude/v15-mac-brain; check_all.sh ALL PASSED before the push; intel-mac.yml logs llama-server's read lines after learn.
-- [x] Nudge race fixed in keep_warm (070d532b): a Talk's nudge was erased at the top of the loop. Merged as d896acc5; reported to the lead.
-- [x] T-053 Reported to the lead (L624, L677): run 47044805705 (2ca3365) 15 of 18, run 47049006218 (97a2bb9) 15 of 18, run 47051041042 (dbb0d99) 15 of 18; the measured ratios are in context (also D-048)
-- [x] Dispatched Intel run 47062525164 on 61db26e (L4546) to answer the lead's question about the extra 1 to 2 s after a learn call.
-- [x] Notes commit fa8f11d pushed with [skip ci].
 
 ## Open questions
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? It is the user's decision; without it the Watch app has no free route found yet on iOS 27.
-- Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it in its log.
 - Is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not yet decided.
 
 ## Key context
