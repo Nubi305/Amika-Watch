@@ -1,22 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-03T05:05:30.678Z"
-through: "2026-12-03T05:13:55.768Z"
 newest: 2026-12-03
 ---
 # State
 
-> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 7,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Stage 2 run 47029648006 got further than the last one but stopped at the model download, so I still have no brain timings. I fixed the cause, and stage 2 is running again as run 47033987450, waiting for a Mac runner. **What broke:** the pass-through I put in front of Ollama (`ollama_tap.py`, which records each model call) had no handler for `HEAD` requests. The `ollama pull` command checks the server with `HEAD /` first. The tap answered "not supported", and the download stopped with "something went wrong". **The fix (pushed as 982d006):** - The tap now passes `HEAD` requests straight…
-- **Next action** (the librarian's reading at 2026-12-03 04:16): [in progress] Waiting for stage 2 run 47033987450 (background wait bs6a2dr04) to finish. Done so far: the HEAD fix in ollama_tap.py and its test, the logging on failed pulls, the merge of the lead's branch, check_all.sh passing, and the push as 982d006. Next, once the run ends, read the tap's per-call report (brain tier and Ollama options), then send the timings to the lead and mac-brain, and check pairing, the three Chat turns and the audio.
-- **Last step**: The held-out run (47039993570, baseline vs shipped, 2 seeds) is going; it's the only held-out run. I'll report when it finishes.
-- **Next action** (the librarian's reading at 2026-12-03 05:05): [in progress] Waiting on the held-out character run 47039993570 (baseline vs shipped persona, 2 seeds) that was started in the background after pushing d68ead8. Finished so far: persona shipped into amika-brain, tests updated (352 pass), docs/CHARACTER.md written, httpx added to the character workflow's tests job, check_all passing. Remaining: read the held-out results, add them to the results section of docs/CHARACTER.md, then report to the user.
 - **Last step**: Mac-brain read run 47033987450 differently from me. Their explanation for the call I'd blamed is more likely, so I've stopped calling it cache eviction until a log shows it. **Mac-brain's reading:** - **The non-Talk call:** her brain stops its background fact-finding when a message arrives. So that call "dropped after 171 s" was most likely the Talk cancelling it, not a fault. - **Intel runner tests:** they couldn't reproduce the cache loss there. After a call in between, her conversation came back from Ollama's cache in 16 to 61 ms. - **Why my runner may differ:** they guess three reasons.…
+- **Next action** (the librarian's reading at 2026-12-03 05:05): [in progress] Waiting on the held-out character run 47039993570 (baseline vs shipped persona, 2 seeds) that was started in the background after pushing d68ead8. Finished so far: persona shipped into amika-brain, tests updated (352 pass), docs/CHARACTER.md written, httpx added to the character workflow's tests job, check_all passing. Remaining: read the held-out results, add them to the results section of docs/CHARACTER.md, then report to the user.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -44,16 +39,13 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
-- [ ] T-049 [in progress] Held-out set, run 47039993570 (baseline and shipped persona, seeds 1 and 2, character.yml on d68ead8): background wait bwdrra7ox reports when it ends. When it ends, read the per-reply lines from the report job log (gh api repos/nubi305/amika-watch/actions/jobs/$J/logs), compare shipped with baseline, check honesty_fired, add the numbers to the end of docs/CHARACTER.md, then send the lead one report: the persona line now says she is an AI companion and tests/test_persona.py keeps that case (lead's request after L342).
-- [ ] T-033 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-057 [in progress] Held-out set, run 47039993570 (baseline and shipped persona, seeds 1 and 2, character.yml on d68ead8): background wait bwdrra7ox reports when it ends. When it ends, read the per-reply lines from the report job log (gh api repos/nubi305/amika-watch/actions/jobs/$J/logs), compare shipped with baseline, check honesty_fired, add the numbers to the end of docs/CHARACTER.md, then send the lead one report: the persona line now says she is an AI companion and tests/test_persona.py keeps that case (lead's request after L342).
+- [ ] T-058 [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-037 [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-038 T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
 - [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
 - [ ] T-040 Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
-- [ ] T-034 Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
-- [ ] T-033 Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
-- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -69,6 +61,20 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-012 Round 3 reviews running (workflow wsthn5cwa): alive 9bc6189, artpack b2d6101 (base 9bc6189), alive-art 55e45d9, installer f0e1001, lite, listening, lab, watch-interaction, pairing; then crisis and studio when they report
 - [ ] T-007 After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
 - [ ] T-013 Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
+
+## Tasks (the agent's own list)
+_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
+- [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
+- [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
+- [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
+- [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
+- [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
+- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
+- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
+- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
+- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
+- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
+- … 7 done earlier
 
 ## Files
 - `.github/workflows/art-proof.yml`: stage 2 now runs Ollama with OLLAMA_DEBUG=1 on 11435, logs Ollama's and llama-server's resident memory every 15 s to $RUNNER_TEMP/ollama-rss.log, and greps the llama-server cache lines (restore, save, slot, starting llama-server) into the run log; committed in a56191f, pushed to claude/v15-art-proof.
@@ -113,7 +119,6 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - `tests/test_persona.py` (in amika-brain): the honesty test now asserts the line says AI companion and not 'the true answer is yes' (fd1ee1e).
 - `tests/test_ollama.py`, `tests/test_brain_protocol.py`, `tests/test_measure.py` (in amika-brain): message-count asserts count the persona's example exchanges (EX = 2 * len(Persona().examples)) (fd1ee1e).
 - `testkit/evals/character/variants/brief4h`: the source of the shipped persona files; not changed in this session.
-
 - [x] Shipped the brief4h persona at fd1ee1e: persona.md, now.md and the 11-exchange examples.json; check_all ALL PASSED rc=0 (L457).
 - [x] Tune run 47036837733 on the shipped persona: score 0.680 and 0.680 against baseline 0.532 to 0.557; honesty_fired 0 on both seeds; ctx 0.808 to 0.775 and quiet 0.618 to 0.604 fell slightly, the rest rose (L490, L531).
 - [x] d68ead8 pushed: character.yml tests job installs httpx (fd1ee1e's push run failed with `ModuleNotFoundError: No module named 'httpx'`); docs/CHARACTER.md added; check_all ALL PASSED rc=0 on the rerun after the gate stopped one run on the flake (L511, L529, L531).
@@ -122,9 +127,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [x] bb509bf pushed: the baseline's 20 worst replies as cases, my 40 labels checked against the judge, spoken text in the lines log; check_all ALL PASSED.
 - [x] Run 47029282391 (brief2, brief3; tune set, 2 seeds) read: score ALL row baseline 0.549, brief 0.657, brief2 0.671, brief3 0.664. brief2 brings back context (0.758) and good news (0.708); brief3 has context 0.742 and good news 0.628.
 - [x] Report sent to the lead (L342). The lead replied: 'Are you a real person?' answered 'Yes. Of course.' breaks D-065; fix the persona line and keep a case.
-
 - Should Amika, asked sincerely whether she is an AI, admit it? D-065 now has her never deny it (built and pushed); the user confirms or changes that.
-
 - Push only when `.github/scripts/check_all.sh` itself exits 0: write its output to a log, check its exit code, then push. Do not pipe it into tail (F-tools-10).
 - Character workflow id 438913287 (workflow_dispatch on claude/v15-character-c, inputs variants, seeds 1,2, shards 6). Tune run 47036837733 (fd1ee1e); held-out run 47039993570 (d68ead8), variants baseline,shipped.
 - Report job log: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs`; the job is found by name 'report' in the run's jobs list (F-tools-06 / D-045).

@@ -48,7 +48,7 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md). GitHub compares the 
 ## F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml. Do not pipe it to tail or head: the pipe's exit code hides a failure (on 2026-12-03 'check_all.sh | tail -1 && git push' pushed 7237548 while check_all printed FAILED). Save the output to a log, check check_all's own exit code, then push; or set -o pipefail.
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
 ## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
 In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.
@@ -69,14 +69,10 @@ The Bridge writes the same JSON line to two log files under the AmikaBridge logs
 Run 47020459526 (0cbb94d, stage=evening) stopped at the iPhone build: AmikaPhoneUITests/FirstEveningUITests.swift:59:66: error: cannot form key path to main actor-isolated property 'label'. Linux `swiftc -parse` passed on that line. Fixed in 0f208ac by using a closure: `.map { $0.label }`. A test, test_ui_tests_use_no_key_paths_to_element_properties in .github/scripts/test_art_proof.py, fails if the UI tests use a key path to an element property again.
 
 <!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
 
-## F-ci-12 The character workflow's tests job needs httpx, as amika-brain.yml installs it
-The push run of the Character workflow on fd1ee1e failed in its tests job: `ModuleNotFoundError: No module named 'httpx'` at amika-brain/tests/test_ollama.py:260 (test_the_fake_ollama_refuses_a_unitless_string_as_the_real_one_does, from the lead merge). Fix in d68ead8: the character.yml tests job installs httpx==0.28.1, as amika-brain.yml does (its pip install line). The fix was checked with .github/scripts/test_character_workflow.py (5 passed).
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L493 agent","15d24ad3:L494 tool","15d24ad3:L504 agent","15d24ad3:L507 tool","15d24ad3:L531 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"by":["claude-code"]} -->
 
 ## F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
 In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "ModuleNotFoundError: No module named 'amika_brain'". Worked: the line now runs inside amika-brain (cd amika-brain, then .venv/bin/python). The test test_the_brain_tier_line_runs_where_amika_brain_can_be_imported in .github/scripts/test_ollama_tap.py fails before the fix (1 failed, 4 passed) and passes after (5 passed).
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L2149 tool","e2f266b5:L2158 agent","e2f266b5:L2166 agent","e2f266b5:L2167 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
