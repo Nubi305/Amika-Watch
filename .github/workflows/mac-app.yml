@@ -41,6 +41,19 @@ jobs:
           xcodebuild build-for-testing -scheme AmikaMac -destination "platform=macOS" -derivedDataPath build/dd \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= 2>&1 | tee build/mac-build.log \
             | grep -E "error:|warning: unre|BUILD|xcodebuild: error" | head -200
+      - name: Build AmikaMac Release for x86_64 (the user's Mac is Intel)
+        if: always()
+        run: |
+          # The steps above build arm64 Debug on Apple silicon; the user's Mac is Intel (intel-waits). Release, x86_64 only,
+          # ad hoc signed as above. The x86_64 binary is not run here (no Intel runner with Xcode in this job).
+          set -o pipefail
+          xcodebuild build -scheme AmikaMac -configuration Release -destination "generic/platform=macOS" \
+            -derivedDataPath build/dd-x86 ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= 2>&1 | tee build/mac-build-x86_64.log \
+            | grep -E "error:|BUILD|xcodebuild: error" | head -200
+          grep -q "BUILD SUCCEEDED" build/mac-build-x86_64.log
+          app=$(find build/dd-x86/Build/Products/Release -maxdepth 1 -name "*.app" | head -1)
+          lipo -archs "$app/Contents/MacOS/$(defaults read "$PWD/$app/Contents/Info" CFBundleExecutable)"
       - name: UI tests (accessibility audit, screenshots)
         if: inputs.ui_tests
         run: |

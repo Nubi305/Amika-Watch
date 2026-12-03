@@ -694,8 +694,9 @@ bridge_goes_live() {
                 say "         Mac's memory beside it. (A gemma3 model can see; see docs/INSTALL.md, 'Look'.)" ;;
         esac
     fi
-    # An Intel Mac answers on its processor alone: a whole reply from gemma3:4b took about 8 s (worst 12 s) on
-    # GitHub's 4-thread Intel runner, so the Bridge's 10 s wait for Talk would cut her off. 20 s, unless you chose.
+    # An Intel Mac answers on its processor alone: whole replies took 15.6-17.9 s on GitHub's 4-core Intel runner
+    # (run 47023882878), so the Bridge's 10 s wait for Talk would cut her off. 30 s (D-73), unless you chose. The apps
+    # wait 5 s longer than this (AmikaCore BridgeClient.longestBridgeTalkTimeout, tested in test_intel_waits.py).
     if [ "$CHIP" = Intel ]; then
         talk_set=0
         if ! grep -Eq '^[[:space:]]*TALK_TIMEOUT_S[[:space:]]*=' "$BRIDGE_DIR/.env" 2>/dev/null; then

@@ -110,3 +110,18 @@ The first check_all.sh run on the first-sound work printed FAILED: Bridge pytest
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"]} -->
+
+## F-build-26 check_all's first run failed on two tests the greeting change touched
+The first check_all run failed in amika-brain tests/test_phone_turns_bridge.py::test_delete_all_from_the_app_deletes_filed_turns_in_her_brain (assert 2 == 1) and in the Bridge's tests/test_contract.py::test_moment_fixtures_match_the_bridge (moment_claim_response.json differed by "status": "template"). Cause: the greeting loop read the shared test hook scheduler_sleep. Fixed by renaming the key to moments_ahead_sleep, a tick wait in the brain test, and UPDATE_FIXTURES=1. check_all then printed ALL PASSED.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L380 tool","a80d0bf1:L385 agent","a80d0bf1:L398 agent","a80d0bf1:L399 tool","a80d0bf1:L404 agent","a80d0bf1:L405 agent","a80d0bf1:L412 tool"],"by":["claude-code"]} -->
+
+## F-build-27 probe script's Popen fails on a relative venv path
+testkit/probe_vs_talk.py --start-bridge amika-watch-bridge/.venv/bin/python failed with FileNotFoundError: [Errno 2] No such file or directory: 'amika-watch-bridge/.venv/bin/python'. Fixed by passing os.path.abspath for a path with a separator.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L327 tool","a80d0bf1:L331 agent"],"by":["claude-code"]} -->
+
+## F-build-28 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
+Tried: MessagingAndAudioTests aStreamThatGoesQuietStillGivesUp ticked at 34.9 s and 35 s, which fit the old 30 s give-up. It failed in run 47121156270 on e6b95de once giveUpAfter was 40 s: the Watch was still thinking at 35 s. Worked (f8136d8): tick at 5 + TalkMachine.giveUpAfter - 0.1 expecting thinking, then at 5 + TalkMachine.giveUpAfter expecting failed(tooSlow). All 1392 AmikaCore tests pass locally after the fix. Other fixed ticks are at MessagingAndAudioTests.swift lines 735 and 827 and PresentationAndTalkTests.swift line 119.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L583 tool","a80d0bf1:L587 tool","a80d0bf1:L592 tool"],"by":["claude-code"]} -->

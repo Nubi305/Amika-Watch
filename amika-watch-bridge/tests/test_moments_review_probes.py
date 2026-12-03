@@ -178,7 +178,7 @@ def test_with_health_context_off_a_stress_claim_leaves_nothing(make, box, log_di
     box["now"] = datetime(2026, 12, 2, 14, 3, tzinfo=NY)
     before = read_log(log_dir)
     r = client.post("/moments/claim", json={"id": "S1", "kind": "stress"}, headers=H).json()
-    assert r == {"id": "S1", "kind": "stress", "allowed": False, "reason": "off", "text": ""}
+    assert r == {"id": "S1", "kind": "stress", "allowed": False, "reason": "off", "text": "", "status": ""}
     assert read_log(log_dir) == before
     assert ctx.storage.query("SELECT COUNT(*) AS n FROM proactive_claims")[0]["n"] == 0
     assert not ctx.state["moment_claims"].answers and ctx.state["alerts"].proactive_today() == 0

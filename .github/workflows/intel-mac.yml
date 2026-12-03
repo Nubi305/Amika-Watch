@@ -115,6 +115,22 @@ jobs:
           curl -fs http://127.0.0.1:53000/health; echo
           ps -axo rss,command | grep "[a]mika_brain" | awk '{printf "amika-brain resident memory: %.0f MB\n", $1/1024}'
           exit $status
+      - name: Probe next to Talk through the Bridge (intel-waits; never fails the run)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          # Her brain from the first evening is still running (with Ollama): the Bridge, live, in a venv of its own, then
+          # POST /brain/probe and a streamed Talk in turn, 5 each (testkit/probe_vs_talk.py). Auto scales a probe by the
+          # ratio printed here (AmikaCore BrainSpeed.probeScale, docs/PERF.md). Separate from look-her's Look step.
+          curl -fs -m 4 http://127.0.0.1:5202/api/evo/health > /dev/null || { echo "not measured: her brain is not running"; exit 0; }
+          python -m venv "$RUNNER_TEMP/bridge-venv"
+          "$RUNNER_TEMP/bridge-venv/bin/python" -m pip install -q -r amika-watch-bridge/requirements.txt
+          python testkit/probe_vs_talk.py --start-bridge "$RUNNER_TEMP/bridge-venv/bin/python" --home "$RUNNER_TEMP/bridge-home" \
+            --count 5 --label "(macos-15-intel, TALK_TIMEOUT_S=30)" \
+            --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/probe-talk.json" || echo "not measured: probe_vs_talk.py failed"
+          cat "$RUNNER_TEMP/probe-talk.json" 2>/dev/null || true
+          tail -20 "$RUNNER_TEMP/bridge-home/bridge.log" || true
       - name: amika-brain's tests on macOS x86_64, with her ONNX voice heard back by her ears
         if: always()
         working-directory: amika-brain

@@ -111,6 +111,22 @@ public struct BrainSpeed: Codable, Sendable, Equatable {
         Self.median(samples(brain).suffix(last).map(\.firstWordMs))
     }
 
+    /// A probe times her brain's first token for a fixed short prompt, without the network, his words, her context
+    /// block or speech to text, so it is much faster than a turn of the same Mac. Auto compares like with like
+    /// (intel-waits): a probe counts as `probeScale` times its time, a turn's first word as it is. Measured on GitHub's
+    /// Intel runner (docs/PERF.md, "Probe next to Talk", run 47121177740: 4.1 from 2 probes); not measured on the user's Mac.
+    public static let probeScale: Double = 4
+
+    /// A sample as a turn's first word: a turn as it is, a probe scaled by `probeScale`.
+    public static func turnEquivalentMs(_ sample: Sample) -> Double {
+        sample.probe ? sample.firstWordMs * probeScale : sample.firstWordMs
+    }
+
+    /// Median of the newest `last` samples as turns' first words (probes scaled): what Auto compares with its limit.
+    public func medianTurnFirstWordMs(_ brain: BrainKind, last: Int = BrainChoice.window) -> Double? {
+        Self.median(samples(brain).suffix(last).map(Self.turnEquivalentMs))
+    }
+
     public func medianFirstSoundMs(_ brain: BrainKind, last: Int = BrainChoice.window) -> Double? {
         Self.median(samples(brain).suffix(last).compactMap(\.firstSoundMs))
     }
@@ -220,7 +236,7 @@ public struct BrainChoice: Sendable, Equatable {
         case macAway
         /// Auto: too few measured Mac turns to call it slow.
         case macUnknown
-        /// Auto: median first word of the Mac's last turns, in ms, over the limit.
+        /// Auto: median first word of the Mac's last turns, in ms, over the limit (a probe counted as a turn: BrainSpeed.probeScale).
         case macSlow(Double)
         case macFast(Double)
     }
@@ -253,7 +269,7 @@ public struct BrainChoice: Sendable, Equatable {
         }
         if macAway { return BrainChoice(brain: .iPhone, reason: .macAway) }
         let measured = speed.samples(.mac)
-        guard measured.count >= minSamples, let median = speed.medianFirstWordMs(.mac, last: window) else {
+        guard measured.count >= minSamples, let median = speed.medianTurnFirstWordMs(.mac, last: window) else {
             return BrainChoice(brain: .mac, reason: .macUnknown)
         }
         guard median > slowMs else { return BrainChoice(brain: .mac, reason: .macFast(median)) }

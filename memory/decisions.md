@@ -557,3 +557,35 @@ Decision: brain.py passes `context_guard.guard(context).strip()` to _preread_lat
 Why: the new test test_reading_ahead_reads_the_guarded_line_never_a_title_that_gives_orders failed without the guard ("1 failed, 44 deselected in 0.63s") and passes with it (merge a658cf78).
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6205 agent","984b05f9:L6213 agent","984b05f9:L6217 agent","984b05f9:L6218 tool"],"by":["claude-code"]} -->
+
+## D-103 Intel Mac: Bridge's Talk wait 30 s; the apps wait 35 s for the Bridge
+Decision: setup-mac.sh sets TALK_TIMEOUT_S=30 on an Intel Mac (TALK_TIMEOUT_INTEL). AmikaCore BridgeClient waits turnTimeout = longestBridgeTalkTimeout (30 s) + 5 s on every talk, audio and stream call, whatever the client's own timeout. TalkMachine.giveUpAfter is longer than that wait.
+Why: whole replies took 15.6-17.9 s on the GitHub Intel runner (run 47023882878), above the old 10 s and 20 s waits; a wait shorter than her brain cuts real replies.
+Rejected: 20 s (too close to 15.6-17.9 s) and no limit (a hung brain would never answer).
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L44 tool","a80d0bf1:L179 agent","a80d0bf1:L183 agent","a80d0bf1:L296 tool","a80d0bf1:L302 agent"],"by":["claude-code"]} -->
+
+## D-104 The Mac app streams its turns like the iPhone
+Decision: the Mac app calls POST /talk/stream for typed words and POST /audio/stream for spoken ones (AmikaCore MacStreamTurn), so her voice plays sentence by sentence.
+Why: the intel-waits brief says the whole-reply waits are shorter than the slow Intel brain; a stream stays open with the Bridge's keep-alives.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L27 agent","a80d0bf1:L250 agent","a80d0bf1:L267 agent","a80d0bf1:L346 agent"],"by":["claude-code"]} -->
+
+## D-105 The Bridge renders the morning greeting ahead of the 07:00 claim
+Decision: bridge/moments.py renders her morning greeting in a background loop ahead of the 07:00 claim. The claim answers with her words (status voiced) or the template (status template). This runs only in live mode with the morning moment on.
+Why: the code comment says a 07:00 claim cannot wait for her (the slot is spent), and on an Intel Mac her reply takes 7-18 s.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L145 agent","a80d0bf1:L154 agent","a80d0bf1:L340 agent"],"by":["claude-code"]} -->
+
+## D-106 Auto compares a probe with a turn through a scale
+Decision: BrainSpeed.probeScale scales a probe (POST /brain/probe) before BrainChoice compares it with a turn's first word, so Auto compares like with like. The Intel workflow prints the probe-to-Talk ratio from testkit/probe_vs_talk.py; the value is not measured yet.
+Why: a probe times her brain only (no network, speech or context block), so it is faster than a real turn of the same Mac.
+
+<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L274 agent","a80d0bf1:L317 agent","a80d0bf1:L332 tool"],"by":["claude-code"]} -->
+
+## D-107 The Watch gives up on a reply after 40 s (BridgeClient.turnTimeout + 5)
+TalkMachine.giveUpAfter = BridgeClient.turnTimeout + 5 = 40 s (was 30 s). 'Still thinking...' stays at 10 s. The iPhone waits turnTimeout = longestBridgeTalkTimeout (30 s, setup-mac.sh's Intel TALK_TIMEOUT_S, D-73) + 5 = 35 s for a talk/audio request; the Watch waits 5 s longer for the relay, so the Bridge's fallback line reaches the Watch before it gives up. Rejected: 30 s (the Watch gave up while the fallback line was 5 s away). Code: e6b95de on claude/v15-intel-waits. Replaces the 30 s give-up of docs/DECISIONS.md D-41 (Talk timers), which has no note of its own here.
+Why: the Watch must outlast the Bridge's turnTimeout (35 s) so its fallback line arrives; decided by the lead.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->

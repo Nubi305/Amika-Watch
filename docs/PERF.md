@@ -508,3 +508,27 @@ time a Watch speaker takes to sound after `AVAudioPlayer.play()` is **not modell
 
 The clip does not make her answer sooner: her first words still come after the same 8 s. It fills the silence.
 Real clips in her voice, the speaker's start latency and how it feels are for the device day.
+
+## Probe next to Talk (intel-waits)
+
+Measured on GitHub's Intel runner (macos-15-intel), Intel Mac run 47121177740, by `testkit/probe_vs_talk.py` (the step
+"Probe next to Talk through the Bridge"): a live Bridge with `TALK_TIMEOUT_S=30`, alternating `POST /brain/probe` and
+`POST /talk/stream`, 5 each. Times are from the client's clock.
+
+| # | probe (her brain's first token) | Talk first word | Talk first sentence | Talk done | how it ended |
+|---|---|---|---|---|---|
+| 1 | not measured (unreachable) | 93.27 s | 101.24 s | 101.28 s | tts_failed |
+| 2 | not measured (busy) | 30.74 s | 32.88 s | 35.49 s | ok |
+| 3 | 7.84 s | 23.55 s | 25.24 s | 26.60 s | ok |
+| 4 | not measured (busy) | 20.12 s | 21.55 s | 22.89 s | ok |
+| 5 | 7.09 s | 30.38 s | 32.10 s | 33.64 s | ok |
+
+Median probe: 7.46 s (2 of 5). Median Talk first word: 30.38 s (5 of 5). Ratio (Talk / probe): 4.1.
+
+- `BrainSpeed.probeScale` stays 4: the measured 4.1 rounded down, from only 2 probes, so it is rough. With 4, the
+  no-flap test (3 Mac turns at 8 s, then 3 probes at 1.2 s, Auto stays on the iPhone) holds: 1.2 s x 4 = 4.8 s.
+- Three probes were not measured: the first while her brain was still starting (turn 1 also waited 93 s for it),
+  two "busy" because the Talk before was still finishing on the brain.
+- Talk 2 ended (`done`) at 35.49 s, just past `BridgeClient.turnTimeout` (35 s). The Mac streams, so it does not wait
+  on that number; a non-streaming `/talk` fallback of this length would time out. Reported to the lead.
+- On the user's 6-core Mac: not measured.
