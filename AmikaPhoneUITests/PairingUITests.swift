@@ -72,8 +72,18 @@ final class PairingUITests: XCTestCase {
         full.name = "fullres-audit-pair-bridge"
         full.lifetime = .keepAlways
         add(full)
-        try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, prefix: "AUDIT", screen: "Pair Bridge", tabBar: tabBar)
+        // One retry when the audit itself cannot run: "Invalid target app" (accessibilityAudit code -902, CI run
+        // 47172303568) is the audit losing the app, not an issue on the screen.
+        do {
+            try app.performAccessibilityAudit { issue in
+                AuditRules.handle(issue, prefix: "AUDIT", screen: "Pair Bridge", tabBar: tabBar)
+            }
+        } catch let error as NSError where error.domain == "com.apple.accessibilityAudit" && error.code == -902 {
+            print("AUDIT-RETRY [Pair Bridge] \(error.localizedDescription)")
+            AuditRules.settle(app)
+            try app.performAccessibilityAudit { issue in
+                AuditRules.handle(issue, prefix: "AUDIT", screen: "Pair Bridge", tabBar: tabBar)
+            }
         }
 
         // Manual entry goes back to Settings, where the address and key fields are.
@@ -121,8 +131,9 @@ final class PairingUITests: XCTestCase {
                 }
                 continue
             }
-            let title = app.navigationBars.staticTexts[tab].firstMatch
-            XCTAssertTrue(title.waitForExistence(timeout: 5), "\(tab): no navigation title")
+            let name = tab == "Camera" ? "Eyes" : tab  // the Camera tab's screen is titled "Eyes" (PhoneViews.swift)
+            let title = app.navigationBars.staticTexts[name].firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "\(tab): no navigation title '\(name)'")
             print("AUDIT FRAMES [demo-\(tab)] banner=\(banner.frame) title=\(title.frame)")
             XCTAssertGreaterThanOrEqual(title.frame.minY, below, "\(tab): title \(title.frame) under the banner \(banner.frame)")
             shot(app, "phone-demo-\(tab.lowercased())")

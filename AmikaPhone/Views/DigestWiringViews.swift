@@ -108,9 +108,16 @@ struct ThreadScreen: View {
                 TextField("Reply", text: $draft, axis: .vertical)
                     .accessibilityIdentifier("replyField")
                 if let suggestion = ReplySuggestion.shown(for: item) {  // none for a stranger or a suspicious message (D-59)
-                    Button(suggestion, systemImage: AmikaSymbol.amika) { draft = suggestion }  // a chip, never auto-sent (spec 19.3)
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("suggestedReplyChip")
+                    // A chip, never auto-sent (spec 19.3). Its text wraps: the audit found "Yes, 7 works." clipped at
+                    // larger text sizes with the plain title (CI run 47172303568, wiring-thread).
+                    Button { draft = suggestion } label: {
+                        Label(suggestion, systemImage: AmikaSymbol.amika)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("suggestedReplyChip")
                 }
                 AmikaButton(sending ? "Sending..." : "Send", systemImage: AmikaSymbol.send) { confirming = true }
                     .disabled(draft.isEmpty || sending)
