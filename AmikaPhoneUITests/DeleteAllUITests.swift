@@ -36,7 +36,9 @@ final class DeleteAllUITests: XCTestCase {
         app.buttons["deleteAllButton"].tap()
         let alert = app.alerts["Delete All My Amika Data?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        XCTAssertTrue(alert.staticTexts[Self.confirmation].exists, "the confirmation must be D-29 word for word")
+        // Waited for, not just checked: on the first launch after install the alert's message came after its title
+        // (CI run 47009983251; the second test, same alert, passed).
+        XCTAssertTrue(alert.staticTexts[Self.confirmation].waitForExistence(timeout: 5), "the confirmation must be D-29 word for word")
         // CI run 46930279185: on the first launch after install the alert's field was not under the alert within 2 s
         // (the second test found it). Look for it in the whole app, longer.
         var field = alert.textFields.firstMatch
@@ -46,11 +48,16 @@ final class DeleteAllUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.25)
         }
         XCTAssertTrue(field.exists, "the alert must ask to type DELETE")
-        field.tap()
-        let tip = app.buttons["Continue"]  // a fresh simulator's first keyboard can show a typing tip over it
-        if tip.waitForExistence(timeout: 1) { tip.tap() }
-        field.typeText(word)
-        alert.buttons["Delete"].tap()
+        // The alert's field takes the keyboard by itself; tap it only when no keyboard came. Tapping it anyway lost
+        // the field: "No matches found ... Alert ... TextField" (CI run 47172303568, line field.tap()).
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { field.tap() }
+        // A fresh simulator's first keyboard can show a typing tip over it. Not tapped directly: XCTest's own
+        // interruption handling dismissed the tip first and then failed the tap, "no longer valid after interruption
+        // handling" (CI run 47040633621). Tapping the field again lets that handling dismiss it, on a target that stays.
+        let tip = app.buttons["Continue"]
+        if tip.waitForExistence(timeout: 1) { app.textFields.firstMatch.tap() }
+        app.typeText(word)  // into whatever has the keyboard: the alert's field
+        app.alerts.firstMatch.buttons["Delete"].tap()
     }
 
     func testTheWrongWordDeletesNothing() {
@@ -64,7 +71,7 @@ final class DeleteAllUITests: XCTestCase {
     func testABusyAmikaOffersDeleteAnywayWithAWarning() {
         let app = openDeleteAll()
         ask(app, typing: "DELETE")
-        XCTAssertTrue(app.staticTexts["Amika is busy - try again in a few seconds, or delete anyway"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Amika is busy - try again in a few seconds, or delete anyway"].waitForExistence(timeout: 30))
         let force = app.buttons["deleteAllForceButton"]
         XCTAssertTrue(force.waitForExistence(timeout: 5), "a busy OpenAmika must offer Delete anyway")
         shot(app, "phone-delete-all-busy")

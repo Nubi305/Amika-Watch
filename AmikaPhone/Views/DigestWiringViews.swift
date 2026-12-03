@@ -36,7 +36,7 @@ struct DigestSourcePicker: View {
         }
         .accessibilityIdentifier("digestSourceFilter")
         if let note = wiring.actionNote {
-            Text(note).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("digestNote")
+            Text(note).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("digestNote")
         }
     }
 }
@@ -48,7 +48,7 @@ struct DigestMoreRow: View {
     var body: some View {
         if let digest, let line = MailLinks.moreLine(count: digest.moreCount) {
             VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
-                Text(line).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("digestMoreCount")
+                Text(line).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("digestMoreCount")
                 ForEach(MailLinks.openAll(for: digest)) { link in
                     Link(link.title, destination: link.url)
                 }
@@ -108,16 +108,23 @@ struct ThreadScreen: View {
                 TextField("Reply", text: $draft, axis: .vertical)
                     .accessibilityIdentifier("replyField")
                 if let suggestion = ReplySuggestion.shown(for: item) {  // none for a stranger or a suspicious message (D-59)
-                    Button(suggestion, systemImage: AmikaSymbol.amika) { draft = suggestion }  // a chip, never auto-sent (spec 19.3)
-                        .buttonStyle(.glass)
-                        .accessibilityIdentifier("suggestedReplyChip")
+                    // A chip, never auto-sent (spec 19.3). Its text wraps: the audit found "Yes, 7 works." clipped at
+                    // larger text sizes with the plain title (CI run 47172303568, wiring-thread).
+                    Button { draft = suggestion } label: {
+                        Label(suggestion, systemImage: AmikaSymbol.amika)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("suggestedReplyChip")
                 }
                 AmikaButton(sending ? "Sending..." : "Send", systemImage: AmikaSymbol.send) { confirming = true }
                     .disabled(draft.isEmpty || sending)
                     .accessibilityIdentifier("replySendButton")
                     .listRowBackground(Color.clear)
                 if let outcome {
-                    Text(outcome.message).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("replyStatus")
+                    Text(outcome.message).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("replyStatus")
                     if outcome.offerRetry {
                         Button("Retry", systemImage: AmikaSymbol.retry) { confirming = true }
                             .disabled(draft.isEmpty || sending)
@@ -136,7 +143,9 @@ struct ThreadScreen: View {
             }
         }
         .amikaScreenBackground()
-        .confirmationDialog("Send reply to \(item.senderName)?", isPresented: $confirming, titleVisibility: .visible) {
+        // An alert, not a confirmationDialog: on iOS 26 the dialog is a popover from the Send button that hides its
+        // Cancel button (CI run 47009983251), and spec 18.3 wants a visible way out before anything is sent.
+        .alert("Send reply to \(item.senderName)?", isPresented: $confirming) {
             Button("Send Reply") { send() }
             Button("Cancel", role: .cancel) {}
         }
@@ -196,7 +205,7 @@ struct ReconnectSheet: View {
                     .disabled(checking)
                     .accessibilityIdentifier("reconnectCheckAgainButton")
                     if !result.isEmpty {
-                        Text(result).font(.footnote).foregroundStyle(.primary).accessibilityIdentifier("reconnectResult")
+                        Text(result).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("reconnectResult")
                     }
                 }
             }

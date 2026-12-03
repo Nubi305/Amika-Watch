@@ -52,8 +52,10 @@ final class DesignUITests: XCTestCase {
     func testThemePickerOffersThreeThemes() {
         let app = launch(scheme: "light")
         app.tabBars.buttons["Settings"].tap()
-        let picker = app.buttons["themePicker"].firstMatch
-        for _ in 0..<6 where !picker.exists { app.swipeUp() }
+        // Appearance sits below a dozen sections now (Day context, Her mind, Lite, Moments): 6 swipes stopped short
+        // of it (CI run 47009983251). Any element type: a menu Picker in a Form is not always a button.
+        let picker = app.descendants(matching: .any)["themePicker"].firstMatch
+        for _ in 0..<24 where !(picker.exists && picker.isHittable) { app.swipeUp() }
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "no Theme picker")
         picker.tap()
         for title in ["Amika Pink", "Dark", "Light"] {
@@ -68,10 +70,13 @@ final class DesignUITests: XCTestCase {
             app.tabBars.buttons[tab].tap()
             AuditRules.settle(app)
             let tabBar = AuditRules.tabBarFrame(app)
+            add(AuditRules.evidence(app, "dark-\(tab.lowercased())"))
             // The same rules as the light audit (AuditRules.swift), so both modes judge alike.
             try app.performAccessibilityAudit { issue in
                 AuditRules.handle(issue, prefix: "AUDIT-DARK", screen: tab, tabBar: tabBar)
             }
+            if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-DARK", screen: tab) { add(shot) }
+            AuditRules.straddleRecheck(app, prefix: "AUDIT-DARK", screen: tab, tabBar: tabBar)  // the lead's measurement
         }
     }
 }

@@ -13,10 +13,14 @@ What she does depends on the words sent, so a test reads like a conversation:
 - "... break"        -> begin, error, end (the turn is dropped, like a model-provider failure).
 - "... stall"        -> begin, then nothing (a slow model).
 - anything else      -> say mode, echoing the words.
+- a message with `image` (a Look, docs/LOOK.md): when `sees` is False, `error` "cannot see" then `end`; else two
+  sentences about the photo (its size in bytes), after `look_delay_s`. Every image is kept in `images`.
+GET /api/evo/health answers `sees` when it is set (amika-brain's own health).
 """
 from __future__ import annotations
 
 import asyncio
+import base64
 from dataclasses import dataclass, field
 
 import socketio
@@ -34,6 +38,7 @@ class BrainTurn:
     complete: bool = False
     speech_done: bool = False
     archived: bool = False
+    image: int = 0  # a Look: the photo's size in bytes (the photo itself is not kept on the turn)
 
 
 @dataclass
@@ -43,12 +48,20 @@ class FakeBrain:
     memory: list = field(default_factory=list)  # archived facts (her long-term memory)
     connects: int = 0
     step_s: float = 0.01
+    # How long a scheduled note (inject) takes before she speaks it; None: step_s. A test that cuts a note short sets
+    # it long, so the note cannot finish before his Talk reaches her on a loaded machine (F-build-32).
+    inject_delay_s: float | None = None
     refuse_protect: bool = False  # answer protect with {"ok": False}, as when there is no turn to protect
+    sees: bool | None = None  # amika-brain's health `sees`: None leaves it out (OpenAmika's brain does not say)
+    blind: bool = False  # answers a photo with "cannot see" whatever its health says
+    look_delay_s: float = 0.0  # how long she looks before her first sentence
+    images: list = field(default_factory=list)  # every Look photo that reached her (base64)
 
     def __post_init__(self) -> None:
         self.sio = socketio.AsyncServer(async_mode="aiohttp", logger=False, engineio_logger=False)
         self.app = web.Application()
         self.sio.attach(self.app)
+        self.app.router.add_get("/api/evo/health", self._health)
         self.sids: set[str] = set()
         self.tasks: dict[str, asyncio.Task] = {}
         sio = self.sio
@@ -73,6 +86,9 @@ class FakeBrain:
                 return
             self._prune_unprotected()
             turn = BrainTurn(turn_id, text)
+            if data.get("image"):
+                self.images.append(data["image"])
+                turn.image = len(base64.b64decode(data["image"]))
             if text.lower().startswith("remember "):
                 turn.fact = text[len("remember "):].strip().rstrip(".")
             self.history.append(turn)
@@ -111,7 +127,7 @@ class FakeBrain:
             self.history.append(BrainTurn(turn_id, note))
 
             async def run() -> None:
-                await asyncio.sleep(self.step_s)
+                await asyncio.sleep(self.step_s if self.inject_delay_s is None else self.inject_delay_s)
                 await sio.emit("begin", {"turn_id": turn_id, "proactive": True}, to=sid)
                 said = f"About your note: {note}"
                 await sio.emit("deep_done", {"turn_id": turn_id, "speech": said, "segments": [{"text": said, "tone": "casual_smile"}]}, to=sid)
@@ -142,6 +158,20 @@ class FakeBrain:
 
         text = turn.text.lower()
         await emit("begin", {"proactive": False})
+        if turn.image:
+            if self.blind or self.sees is False:
+                await emit("error", {"message": "cannot see"})
+                self.history.remove(turn)
+                await emit("end")
+                return
+            await asyncio.sleep(self.look_delay_s)
+            await emit("surface_done", {"mode": "say+think", "reply": "Ooh, let me see.", "tone": "casual_surprise"})
+            await emit("deep_done", {"speech": f"A photo of {turn.image} bytes.", "thought": THOUGHT,
+                                     "segments": [{"text": f"A photo of {turn.image} bytes.", "tone": "casual_happy"}]})
+            turn.complete = True
+            self._archive(turn)
+            await emit("end")
+            return
         if text.endswith("break"):
             await emit("error", {"message": "OpenRouter (HTTP 402): Insufficient credits"})
             self.history.remove(turn)
@@ -189,6 +219,12 @@ class FakeBrain:
         turn.complete = True
         self._archive(turn)
         await emit("end")
+
+    async def _health(self, _request: web.Request) -> web.Response:
+        body = {"app": "amika-brain", "status": "ok", "mind_state": "ready"}
+        if self.sees is not None:
+            body["sees"] = self.sees
+        return web.json_response(body)
 
     async def speak_first(self, text: str) -> None:
         """Her idle reflection makes her speak first: a turn nobody asked for, sent to the last client."""

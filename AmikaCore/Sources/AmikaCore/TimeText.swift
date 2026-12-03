@@ -33,13 +33,16 @@ public enum TimeText {
 
     /// What she says at the top of the hour (spec 4.4 step 6): "It's 3pm. You have 2 that need you: …".
     /// `digestSummary` is nil when Hourly Digest is off; `includeTime` false when Hourly Time Voice is off.
+    /// `greeting`: the first hour after quiet hours opens with "Good morning." (docs/briefs/wrist.md part 1).
     public static func hourlyAnnouncement(at date: Date, calendar: Calendar, clock: HourClock,
-                                          includeTime: Bool, digestSummary: String?) -> String {
-        var parts: [String] = []
+                                          includeTime: Bool, digestSummary: String?, greeting: Bool = false) -> String {
+        var parts: [String] = greeting ? [greetingLine] : []
         if includeTime { parts.append("It's \(spoken(date, calendar: calendar, clock: clock)).") }
         if let digestSummary, !digestSummary.isEmpty { parts.append(digestSummary) }
         return parts.joined(separator: " ")
     }
+
+    public static let greetingLine = "Good morning."
 
     /// Digest header (spec 4.1 screen 2): "2pm Digest - 2 need you" / "2pm Digest - All caught up".
     public static func digestHeader(at date: Date, needsReply: Int, calendar: Calendar, clock: HourClock) -> String {

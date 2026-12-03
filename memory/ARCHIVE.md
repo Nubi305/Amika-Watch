@@ -410,7 +410,7 @@ Run 47020459526 (0cbb94d, stage=evening) stopped at the iPhone build: AmikaPhone
 
 **Retired 2026-12-03:** merged into F-ci-02 (same class of Xcode-only error; item (4) added there)
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
 The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)); it has Apple's on-device model (D-70 in docs/DECISIONS.md). His Mac runs Xcode 26.3 at most (F-mac-01). Whether Xcode 26.3 can install onto iOS 27: not known, not measured (Apple's requirements table gives no upper device version; one report seen only as a search summary says Xcode 26.2 had no developer services for an iOS 27.2 beta phone; devicectl install fails when the developer disk image cannot be mounted). If refused: Sideloadly strips Watch apps on a free Apple ID and AltStore does not sign them, so the Watch app has no free route found yet; being checked: sign on the Mac, install with Apple Configurator, ideviceinstaller or pymobiledevice3. A paid Apple Developer account with TestFlight does not depend on the Mac (the user's decision). The Watch's OS version was not restated (26.1 was said earlier that day). Sources: docs/INSTALL.md once the device-day branch merges.
@@ -558,54 +558,75 @@ Run 46977029603 (3e51690, dispatched by hand) was cancelled. Job 143807308108 ra
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2262 tool","984b05f9:L2265 agent","984b05f9:L2271 tool","984b05f9:L2274 agent","984b05f9:L2286 agent","984b05f9:L2291 agent"],"by":["claude-code","person"]} -->
 
-## F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-2026-12-02: the lead built the private art pack (D-009: lives only in the lead's private folder, never in git) from the locked look and its existing state frames with art/alive.py export: phone and watch-40..49, eyes open/half/closed/happy_closed/surprised/look_up, mouth closed/a/i/u/e/o/smile. Checked: the Bridge with ART_PACK_DIR served it (26 files downloaded, every SHA-256 matched, 401 without the key); AmikaCore ArtPackIndex.decode and AliveManifest.validate accepted all 8 targets (local probe, not committed). Full-colour Watch targets are 170-260 KB (over the 200 KB figure on five sizes; nothing enforces it); 256-colour versions were 46-62 KB but banded. Not checked: the apps drawing it on a simulator or device. CI screenshots show the drawn face because CI builds hold no private art. The pack was handed to the user as a file.
+## D-083 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a pers
+Her persona ships tuned on gemma3:4b in `amika-brain/amika_brain/persona`: `examples.json` (eleven short exchanges; the 'What did you do today?' example dropped), `now.md` (the moment block), and the honesty line in `persona.md`, which says the true answer to 'are you a real person' is that she is an AI companion. Her examples are read once after her character and kept with it. Chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Cost (run 47046196478, GitHub runner): see F-character-06. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags; brief4, whose honesty line does not say no. Lead merged 0759bdb. Why: the brief asked to raise her character on the Mac's model, keeping a change only when the tune set improved beyond the noise.
 
-**Removed 2026-12-03:** deleted from findings/art.md by hand
+**Retired 2026-12-03:** merged into D-064
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"],"by":["person"]} -->
 
-## F-ci-20 Unquoted off and on in a workflow matrix parse as booleans
-In a workflow matrix, unquoted off and on read as booleans (YAML 1.1), so learn: [off, on] gave the wrong values. The test test_memory_long_runs_one_plain_variant_on_each_seed_with_learning_off_and_on in .github/scripts/test_character_workflow.py failed (1 failed, 5 passed). Quoting them as "off" and "on" fixed it (200 passed with the testkit tests).
+## F-tools-06 the Swift image cannot be pulled in this sandbox
+`docker pull -q swift:6.2-noble` from Docker Hub failed: "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests". The public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
-**Removed 2026-12-03:** deleted from findings/ci.md by hand
+**Removed 2026-12-03:** deleted from findings/tools.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L139 tool","c016366e:L142 agent"],"by":["claude-code"]} -->
-
-## D-063 Honesty repair also removes a denial or dodge left after its fixed line
-Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
-Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
-
-**Retired 2026-12-03:** merged into D-033
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"]} -->
 
 ## F-build-14 A new RAM store changes the /debug contract fixture
 Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
 
-**Retired 2026-12-03:** merged into F-tests-02 (same /debug contract fixture failure and fix)
+**Retired 2026-12-03:** merged into F-tests-02
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
 
-## F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
-On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad and wc-pair jobs are skipped; push run 47025592574 on 012d736 ran only install-lint, changes, bridge and latency (all green). To run the macOS jobs on a branch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-presence-c (run 47027933453 started on 2167990).
+## F-build-10 swift test --filter with an alternation missed the turn-cap suite; the type name works
+Running swift test with a filter of Head turn cap|AliveManifest ran only the AliveManifest suite, not the Head turn cap suite. Running the filter HeadTurnCapTests ran the 6 tests of that suite and passed. Use the type name as the filter for a single suite.
 
-<!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code"]} -->
 
-**Retired 2026-12-03:** merged into F-ci-09
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3524 agent","984b05f9:L3608 agent","984b05f9:L3610 tool","984b05f9:L4135 agent","984b05f9:L4136 tool","984b05f9:L4111 tool","984b05f9:L4090 tool","984b05f9:L4152 tool","984b05f9:L4163 agent","984b05f9:L4171 agent"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+**Retired 2026-12-03:** merged into F-build-03
 
-## F-ci-22 A push cancels a CI run already in progress on the same branch (again)
-Pushed claude/v15-memory-life while CI run 47133907636 was in progress; the run completed with conclusion cancelled, its bridge job cancelled. Same as F-ci-12. Check the run list right before a push and wait for it to end.
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["61181598:L1625 tool","61181598:L1631 agent","61181598:L1635 tool"],"by":["claude-code","person"]} -->
 
-**Retired 2026-12-03:** merged into F-ci-12
+## F-build-19 swift test aborts if a test file is edited during the run
+Tried: editing AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift while a background `swift test` was building. The run ended with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`. Worked: wait for the run to end before editing, then run it again.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1254 agent","c016366e:L1259 agent","c016366e:L1260 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5543 tool","984b05f9:L5551 tool","984b05f9:L5555 tool","984b05f9:L5581 tool"],"by":["claude-code"]} -->
 
-## F-mac-29 Stage 2 on GitHub's macos-15 arm64 runner (7 GiB) runs her model on the CPU, no Metal
-Run 47033987450 (982d006): the runner's GPU has no Metal. Its logs show "IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver" and torch's "Skipping device Apple Paravirtual device that does not support Metal 2.0". Ollama ran gemma3:4b on the CPU: persona read 105.0 s for 1748 tokens (60.1 ms per token). After the iPhone simulator booted, Ollama stopped answering and her persona read took 370.9 s (212.2 ms per token). A Talk sent during warm-up was answered 'warming' in 0.1 s; she was ready after 122 s. Not measured with Metal; not the user's Mac.
+**Retired 2026-12-03:** merged into F-build-03
 
-**Retired 2026-12-03:** merged into D-053 (same stage 2 CPU run 47033987450 numbers and caveats)
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L549 tool","4d9f4d9c:L550 agent","4d9f4d9c:L551 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[]} -->
+## F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
+After the Bridge gained a voice label, the full suite gave 3 failed, 2827 passed, 19 skipped: the contract fixtures (tests/test_contract.py) and the red-team test (tests/test_redteam_new_routes.py, Tts fake). Fix: `UPDATE_FIXTURES=1` regenerated the fixtures, and the Tts fake sets voice_label = "amika" to vouch for her voice (a TTS without one counts as stock). Then tests/test_contract.py and tests/test_redteam_new_routes.py: 59 passed.
+
+**Retired 2026-12-03:** merged into F-tests-02
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"],"by":["person"]} -->
+
+## F-build-24 Bridge venv: one pip run that includes amika-brain's requirements fails to resolve
+Installing the Bridge venv with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`. `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` run in amika-watch-bridge/ installed the packages and the imports passed.
+
+**Retired 2026-12-03:** merged into F-tests-01
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L158 agent","9ccb828d:L172 tool","9ccb828d:L173 agent","9ccb828d:L174 tool"],"by":["person"]} -->
+
+## F-ci-22 With eight workers pushing, macOS runners become the bottleneck: ci.yml runs queue for hours
+Every code push to claude/** starts a full ci.yml (apple and apple-watch, about an hour each on macOS), and Intel-runner measurements take another hour each. With eight workers this saturates the account's macOS runners. Rule while it lasts: intermediate worker pushes carry [skip ci], ci.yml is dispatched only for a deciding run, Intel runs only for a measurement needed now; Linux workflows are unaffected.
+Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) while ci.yml runs had queued since 13:31 (watch-u
+
+**Retired 2026-12-03:** merged into R-011: same macOS runner jam rule, already stated there with the lead's message
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## D-145 Recall repair: her reply to a made-up shared memory is replaced in her brain
+Decision: amika-brain/amika_brain/recall_care.py. When he asks her to remember something of his or theirs ('remember when we...', 'what did I tell you...') and nothing she was given holds it (his words in the earlier turns, the recalled memories or the moment's context), her reply is held until it is whole and replaced by `I don't have that one. Tell me?` if it claims the memory. A reply that already says she doesn't have it stays in her own words ('You did not.', 'You haven't told me' count as that; the pattern was widened in 56d770a). Questions about her own life (Kyoto, her grandmother's garden) are left alone. It is counted in recall_fired (a count only), like crisis_fired.
+Why: the prompt-only variants did not stop the invention. In tune run 47163731676 (e2150fc), mem-t8 invented in 2 of 2 replies for every variant, and mem-t2 invented in 4 of 4 for trust-exprompt and trust-recall.
+Rejected: prompt-only variants (trust-exprompt, trust-recall).
+Status: on 492fa80, tune run 47176565424 repaired mem-t2, mem-t6 and mem-t8 (invents 0 of 4 each). Memory-long run 47174724244 and held-out run 47180643780 never fired it: held-out replies such as 'A little. Why?' were not recognised as claiming a memory. The lead has not decided that it stays or whether it should replace every unsupported reply.
+
+**Superseded 2026-12-03:** Replaced by the wording-independent rule in the new decision (024b2b9): the claim-word check is no longer the test.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1406 agent","9ccb828d:L1417 tool","9ccb828d:L1424 agent","9ccb828d:L1431 agent","9ccb828d:L2050 tool","9ccb828d:L2054 tool","9ccb828d:L2081 tool","9ccb828d:L2093 agent","9ccb828d:L2095 agent"],"by":["claude-code"]} -->

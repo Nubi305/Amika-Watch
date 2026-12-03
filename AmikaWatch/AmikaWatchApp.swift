@@ -29,7 +29,9 @@ struct AmikaWatchApp: App {
         HourlyScheduler.shared.configure()
         WatchFirstRunStore.shared.attach()  // first run (spec 16.2): Amika says hi, then the Watch's two prompts with why
         let model = WatchViewModel()
+        SystemVoice.warmUp()  // the system voice is looked up off main before she first speaks (SystemVoice)
         model.wireMoments()  // heart: HealthKit observers at launch, not from a view (docs/MOMENTS.md)
+        MainStallWatch.shared.start { model.stallContext() }  // UI tests only (-AmikaStallWatch): WATCH-STALL lines
         _model = State(initialValue: model)
     }
 

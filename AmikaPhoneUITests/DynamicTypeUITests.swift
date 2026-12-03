@@ -46,7 +46,9 @@ final class DynamicTypeUITests: XCTestCase {
     private func visit(contentSize: String?) -> [String: CGFloat] {
         let sizeName = contentSize == nil ? "default size" : "accessibilityXXXL"
         let app = XCUIApplication()
-        app.launchArguments = contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []
+        // Reset caches: a chat saved by an earlier test replaced "Say Hi to Amika" on Amika and Chat (CI run
+        // 47009983251, both sizes).
+        app.launchArguments = ["-AmikaUITestResetCaches"] + (contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         addUIInterruptionMonitor(withDescription: "Camera permission") { alert in
             for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"] where alert.buttons[label].exists {
                 alert.buttons[label].tap()
@@ -62,7 +64,13 @@ final class DynamicTypeUITests: XCTestCase {
                 openSettingsRoot(app)
                 XCTAssertTrue(tapAfterScrolling(app, app.buttons["labLink"]), "Lab: link not reachable in Settings at \(sizeName)")
             case "Pair":
-                openSettingsRoot(app)  // Lab hides the tab bar, so go Back first
+                // Relaunched, so Settings opens at its top, where Pair Bridge is. Scrolling back up from the Lab link
+                // did not work: the drag toward the top starts at 16 % of the window, which the Demo Mode banner and
+                // the navigation bar now cover, so 48 drags up and 48 down never reached Pair Bridge at the default
+                // size (CI run 47172303568: AUDIT-DT-UNREACHED [Pair], this test took 1446 s).
+                app.terminate()
+                app.launch()
+                XCTAssertTrue(tapTab(app, "Settings"), "Pair: Settings tab not reachable at \(sizeName)")
                 XCTAssertTrue(tapAfterScrolling(app, app.buttons["pairBridgeButton"]),
                               "Pair: button not reachable in Settings at \(sizeName)")
                 let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -78,6 +86,7 @@ final class DynamicTypeUITests: XCTestCase {
             let element = key.query(app)
             let reached = scrollIntoReach(app, element)
             XCTAssertTrue(reached, "\(key.screen): key text not reachable at \(sizeName)")
+            if !reached { describeUnreached(app, screen: key.screen, size: sizeName) }
             result[key.screen] = reached ? element.frame.height : 0
             if contentSize != nil, reached { auditClipped(app, screen: key.screen, at: "key text") }
         }
@@ -125,6 +134,19 @@ final class DynamicTypeUITests: XCTestCase {
         tapTab(app, "Settings")  // tapping the selected tab pops any pushed screen back to the list
     }
 
+    /// What was on screen when a key text could not be reached (CI run 47040633621: Settings, Lab and Pair at
+    /// accessibilityXXXL, with no clue in the log): a screenshot CI prints, and the bars and first texts.
+    private func describeUnreached(_ app: XCUIApplication, screen: String, size: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "dt-unreached-\(screen)-\(size)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let navs = app.navigationBars.allElementsBoundByIndex.map { $0.identifier }
+        let sheets = app.sheets.count + app.alerts.count
+        let texts = app.staticTexts.allElementsBoundByIndex.prefix(12).map { "'\($0.label.prefix(40))'@\(Int($0.frame.minY))" }
+        print("AUDIT-DT-UNREACHED [\(screen)] (\(size)) running=\(app.state == .runningForeground) navs=\(navs) tabBar=\(app.tabBars.firstMatch.exists) sheetsOrAlerts=\(sheets) texts=\(texts)")
+    }
+
     private final class Collected: @unchecked Sendable {  // only touched on the test's thread
         var items: [String] = []
     }
@@ -132,7 +154,8 @@ final class DynamicTypeUITests: XCTestCase {
     /// Scrolls until the element exists and is hittable. Lists build rows lazily, so a bottom row may not
     /// exist until scrolled to: scroll first, don't wait for existence first (as DesignUITests' theme picker).
     /// "Reached" = exists and its centre is inside the window (static texts and headers are often not hittable).
-    private func scrollIntoReach(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+    /// `towardTop`: look above first (the element is known to sit above where the list was left).
+    private func scrollIntoReach(_ app: XCUIApplication, _ element: XCUIElement, towardTop: Bool = false) -> Bool {
         _ = element.waitForExistence(timeout: 3)
         let window = app.windows.firstMatch.frame
         func visible() -> Bool {
@@ -140,13 +163,52 @@ final class DynamicTypeUITests: XCTestCase {
             let f = element.frame
             return !f.isEmpty && window.contains(CGPoint(x: f.midX, y: f.midY))
         }
-        for _ in 0..<12 where !visible() { app.swipeUp() }
+        // Down the list first, then back up: Settings stays scrolled where the last screen left it (the Lab link
+        // is near the bottom, Pair Bridge near the top), and at accessibilityXXXL Settings is about 30 screens long.
+        let top = listTop(app)
+        for _ in 0..<48 where !visible() { scroll(app, up: !towardTop, top: top) }
+        for _ in 0..<48 where !visible() { scroll(app, up: towardTop, top: top) }
         return visible()
     }
 
-    private func tapAfterScrolling(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
-        guard scrollIntoReach(app, element) else { return false }
-        for _ in 0..<3 where !element.isHittable { app.swipeUp() }  // e.g. still under the floating tab bar
+    /// One swipe's worth of scrolling, dragged in the left margin (x 8) of the lower screen. Not app.swipeUp():
+    /// that swipes through the screen's centre, which at accessibilityXXXL is inside Settings' multi-line Bridge
+    /// URL field (under a Demo Mode banner that takes the top 40 %), so the field scrolled, not the list: 72
+    /// swipes left Settings at its top and Appearance, the Lab link and Pair Bridge unreached
+    /// (AUDIT-DT-UNREACHED, CI run 47061838427, texts "Bridge"@361 and the URL field beneath).
+    /// The drag spans 70 % of the window: at 34 % (y 0.82 to 0.48), 36 drags down and 36 back up left Appearance
+    /// and the Lab link unreached at accessibilityXXXL in CI run 47076194160, the margin drags moving Settings only
+    /// a third of a screen each (the dt-unreached screenshots show the list near its top). The finger may pass over
+    /// the Demo Mode banner; the touch stays with the list it started on.
+    /// `span` 0.2 is a nudge (tapAfterScrolling): a 70 % drag to clear the tab bar pushed the reached Pair Bridge
+    /// row out of the lazy list, and the tap found no "pairBridgeButton" (CI run 47091853132).
+    /// `top`: the highest y a drag may start or end at (listTop), so a drag toward the top starts on the list.
+    private func scroll(_ app: XCUIApplication, up: Bool, span: CGFloat = 0.7, top: CGFloat = 0) {
+        let window = app.windows.firstMatch.frame
+        let lowY = window.height * 0.86
+        let highY = min(max(window.height * (0.86 - span), top), lowY - 40)
+        let low = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: lowY))
+        let high = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: highY))
+        let (from, to) = up ? (low, high) : (high, low)
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
+    }
+
+    /// Just below the Demo Mode banner and the navigation bar: a drag that starts on either moves nothing
+    /// (CI run 47172303568). Read once per search, not per drag (each query walks the whole tree).
+    private func listTop(_ app: XCUIApplication) -> CGFloat {
+        let banner = app.descendants(matching: .any)["demoModeBanner"].firstMatch
+        let nav = app.navigationBars.firstMatch
+        let bottoms = [banner.exists ? banner.frame.maxY : 0, nav.exists ? nav.frame.maxY : 0]
+        return (bottoms.max() ?? 0) + 16
+    }
+
+    private func tapAfterScrolling(_ app: XCUIApplication, _ element: XCUIElement, towardTop: Bool = false) -> Bool {
+        guard scrollIntoReach(app, element, towardTop: towardTop) else { return false }
+        // e.g. still under the floating tab bar: nudge, and look again if the nudge lost it
+        for _ in 0..<3 where !(element.exists && element.isHittable) { scroll(app, up: true, span: 0.2) }
+        if !(element.exists && element.isHittable) {
+            guard scrollIntoReach(app, element, towardTop: towardTop), element.isHittable else { return false }
+        }
         element.tap()
         return true
     }

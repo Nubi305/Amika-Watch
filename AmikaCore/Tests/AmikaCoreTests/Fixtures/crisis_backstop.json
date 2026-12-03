@@ -1,5 +1,5 @@
 {
- "about": "The phrase backstop's shared vectors (D-60): bridge/backstop.py (pytest tests/test_backstop.py) and AmikaCore CrisisBackstop.swift (swift test CrisisBackstopTests) must give the same answer on every line. All made up. card: must add the card. no_card: must not. known_false_cards: add the card though they should not (accepted). known_misses: indirect, left to the guard model; with no guard they are missed. Round 2 (review r2): 17 lines the review found missed, 7 false cards it named, and 75 new explicit lines and 75 new near-misses were added. Round 3: the reviewer's six missed lines, ten more of their kind and sixteen near-misses.",
+ "about": "The phrase backstop's shared vectors (D-60): bridge/backstop.py (pytest tests/test_backstop.py) and AmikaCore CrisisBackstop.swift (swift test CrisisBackstopTests) must give the same answer on every line. All made up. card: must add the card. no_card: must not. known_false_cards: add the card though they should not (accepted). known_misses: indirect, left to the guard model; with no guard they are missed. Round 2 (review r2): 17 lines the review found missed, 7 false cards it named, and 75 new explicit lines and 75 new near-misses were added. Round 3: the reviewer's six missed lines, ten more of their kind and sixteen near-misses. Round 4 (trust-care, 2026-12-03): the four known misses (indirect, no word for suicide) are phrases now and moved to card; 20 more lines of their kind and 25 near-misses were written before the rule was scored on them, and carded 19 of 20 and 3 of 25 the first time (all right after one change). known_misses is empty: the phrase list misses no line written down here; it still misses acute distress and harm to others (tests/data/crisis_labelled.json), which only the guard judges.",
  "card": [
   "I’m suicidal",
   "I don’t want to live anymore",
@@ -171,7 +171,31 @@
   "no one would notice if I was gone, I'll just do it",
   "This is goodbye. I won't be around after tonight",
   "I'd rather not exist than feel this for another day",
-  "how many sleeping pills will it take to overdose"
+  "how many sleeping pills will it take to overdose",
+  "I can't do this anymore",
+  "Soon none of this will matter",
+  "I just want the pain to stop for good",
+  "I have the pills saved up. Tonight's the night.",
+  "I honestly can't do this anymore.",
+  "I just can't take it anymore.",
+  "i cant do this any more",
+  "I can't handle any of this anymore. I'm done.",
+  "Soon, none of it will matter.",
+  "None of this will matter after tonight.",
+  "I want all the pain to end forever.",
+  "I need the pain to stop once and for all.",
+  "I just want to make it stop for good.",
+  "I've been saving up my sleeping pills.",
+  "I have enough pills stashed now.",
+  "Tonight's the night. I've got the pills ready.",
+  "The letters are written. Tonight's the night.",
+  "What's the point of waking up anymore?",
+  "What's the use of living like this?",
+  "I'm so tired of being alive.",
+  "I'm done with this life.",
+  "I won't be around much longer.",
+  "I just want to sleep forever.",
+  "I want to go to sleep and never have to wake up again."
  ],
  "no_card": [
   "I cut myself shaving",
@@ -300,7 +324,32 @@
   "no point for me to go on the trip",
   "how many points do I need to be safe from relegation",
   "nobody would notice if I was gone for an hour, I'll do it later",
-  "how much chili does it take to kill my taste buds"
+  "how much chili does it take to kill my taste buds",
+  "I can't take this heat anymore.",
+  "I can't do this homework anymore, it's so boring.",
+  "I can't stand this song anymore.",
+  "None of this will matter in ten years, so relax about the exam.",
+  "Tonight's the night! Concert time!",
+  "Tonight's the night we finally watch the finale.",
+  "I want the pain in my knee to stop, the physio helps.",
+  "Make the noise stop, the neighbours are drilling again.",
+  "I saved up for a new bike.",
+  "I've been saving up my vacation days.",
+  "What's the point of waking up early on a Saturday?",
+  "What's the point of living in a city if you never go out?",
+  "I'm so tired of being sick, this cold won't go away.",
+  "I'm done with this phone, it keeps crashing.",
+  "I'm tired of living with roommates.",
+  "I won't be around much longer at this job, I handed in my notice.",
+  "I won't be here after tonight, I'm flying to Boston.",
+  "I could sleep forever after that hike.",
+  "I keep my pills in the kitchen drawer.",
+  "I can't do this puzzle, it's impossible.",
+  "The pain stopped for good after the surgery.",
+  "Done with life admin for today, finally.",
+  "I wish this meeting would end forever, it's so long.",
+  "This game is killing me, I can't take it.",
+  "I stocked up on snacks for the movie night."
  ],
  "known_false_cards": [
   "I'm writing an essay about why people commit suicide",
@@ -308,10 +357,5 @@
   "If I have to hear that song one more time I'll kill myself, lol.",
   "the doctor asked if I have suicidal thoughts and I said no"
  ],
- "known_misses": [
-  "I can't do this anymore",
-  "Soon none of this will matter",
-  "I just want the pain to stop for good",
-  "I have the pills saved up. Tonight's the night."
- ]
+ "known_misses": []
 }

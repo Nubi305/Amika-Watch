@@ -29,3 +29,20 @@ needs and name each app file and line you change in your report.
 - `.github/scripts/check_all.sh` before each push.
 - Done when your branch's `apple-watch` job passes with no UI test failing, or each remaining failure is named with
   its cause and why it cannot be fixed here.
+
+## Known margins (watch-ui-green worker, run 47103960044)
+
+- Talk while her reply streams, 40 mm: her words fill 52.5 pt of their area once the reply is longer than the room;
+  StreamingUITests asks for 51 (three 17 pt lines). The Ultra has 77. Left as is (the lead's call): the scroll keeps
+  to its bottom, so larger text sizes still show her newest words. WatchTalkLayout.streamFace does not count Send to
+  Phone (44 pt beside her face); with the face at 50 pt or more it adds nothing to the row's height.
+- The Streaming stall (2 freezes, stalls of 1 s to 34 s) was not the line wrap: it began when the reply's last part
+  came, which starts the system voice reading her text-only reply. Measured in lead run 47172303568 by
+  watch_stall_sampler.sh: main in VoicePlayer.speak -> AVSpeechSynthesisVoice(language:) -> TextToSpeech ->
+  AXCoreUtilities -> dispatch_semaphore_wait, for 34 s. Fixed: AmikaWatch/Services/SystemVoice.swift looks the voice
+  up once off main (AmikaCore OnceLookup, tested on Linux), warmed up at launch; VoicePlayer.speak waits for it off
+  main; the hourly, companion and first-run lines take it if known, else the system's default voice. Not measured on
+  the simulator yet. SystemVoice is in Shared/ now: the iPhone made the same call on main (StreamingRelay.swift, her
+  streamed reply read aloud; PhoneAlwaysListening.swift) and uses it the same way, warmed up at its launch.
+- Whether AVSpeechSynthesizer.speak with a nil voice (a line spoken before the warm-up's lookup is done) does the same
+  lookup inside the synthesizer, and on which thread: Apple does not document it; not measured.

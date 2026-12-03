@@ -65,8 +65,25 @@ final class PairingUITests: XCTestCase {
         // issue fails, including ones on the navigation bar (lead, merging pairing with design).
         AuditRules.settle(app)
         let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .zero
-        try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, prefix: "AUDIT", screen: "Pair Bridge", tabBar: tabBar)
+        // Full resolution (ci.yml prints "fullres-" shots unscaled): the audit reported "Text clipped" on
+        // "No camera on this device" at the default size (CI run 47076194160) while the accessibilityXXXL check
+        // found nothing clipped on this screen; the lead decides it by whether the whole sentence is visible here.
+        let full = XCTAttachment(screenshot: app.screenshot())
+        full.name = "fullres-audit-pair-bridge"
+        full.lifetime = .keepAlways
+        add(full)
+        // One retry when the audit itself cannot run: "Invalid target app" (accessibilityAudit code -902, CI run
+        // 47172303568) is the audit losing the app, not an issue on the screen.
+        do {
+            try app.performAccessibilityAudit { issue in
+                AuditRules.handle(issue, prefix: "AUDIT", screen: "Pair Bridge", tabBar: tabBar)
+            }
+        } catch let error as NSError where error.domain == "com.apple.accessibilityAudit" && error.code == -902 {
+            print("AUDIT-RETRY [Pair Bridge] \(error.localizedDescription)")
+            AuditRules.settle(app)
+            try app.performAccessibilityAudit { issue in
+                AuditRules.handle(issue, prefix: "AUDIT", screen: "Pair Bridge", tabBar: tabBar)
+            }
         }
 
         // Manual entry goes back to Settings, where the address and key fields are.
@@ -92,5 +109,34 @@ final class PairingUITests: XCTestCase {
         let app = launch()  // a fresh simulator has no key: Demo Mode, never a blank screen
         XCTAssertTrue(app.descendants(matching: .any)["demoModeBanner"].waitForExistence(timeout: 5))
         shot(app, "phone-demo-mode")
+    }
+
+    /// The lead: in Demo Mode every screen's title and content lay out below the banner, not under it. Settings'
+    /// large title lay wholly under the yellow (y 119-159, banner 0-199, CI run 47091853132) while the audit
+    /// reported an element-less contrast failure there; the user could not see which screen they were on.
+    func testDemoModeBannerLeavesEveryTitleVisible() {
+        let app = launch()
+        let banner = app.descendants(matching: .any)["demoModeBanner"].firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 5), "no Demo Mode banner")
+        for tab in ["Amika", "Chat", "Digest", "Camera", "Settings"] {
+            app.tabBars.buttons[tab].tap()
+            sleep(1)
+            XCTAssertTrue(banner.exists, "\(tab): no Demo Mode banner")
+            let below = banner.frame.maxY - 1
+            if tab == "Amika" {  // Home has no navigation bar: its greeting is the title
+                let greeting = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Good' OR label BEGINSWITH 'Hi, night owl'")).firstMatch
+                XCTAssertTrue(greeting.waitForExistence(timeout: 5), "Amika: no greeting")
+                if greeting.exists {
+                    XCTAssertGreaterThanOrEqual(greeting.frame.minY, below, "Amika: greeting \(greeting.frame) under the banner \(banner.frame)")
+                }
+                continue
+            }
+            let name = tab == "Camera" ? "Eyes" : tab  // the Camera tab's screen is titled "Eyes" (PhoneViews.swift)
+            let title = app.navigationBars.staticTexts[name].firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "\(tab): no navigation title '\(name)'")
+            print("AUDIT FRAMES [demo-\(tab)] banner=\(banner.frame) title=\(title.frame)")
+            XCTAssertGreaterThanOrEqual(title.frame.minY, below, "\(tab): title \(title.frame) under the banner \(banner.frame)")
+            shot(app, "phone-demo-\(tab.lowercased())")
+        }
     }
 }

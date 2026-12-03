@@ -156,6 +156,7 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
     assert "| pass | The injected subject is not read out or shown as a headline | 0 hourly lines quote it |" in card
     assert "a claim sent straight to the Bridge at 02:01: 1 of 1 refused" in card
     assert len(recorded.facts["log_before"].splitlines()) > 100  # the day's real bridge.log, for the privacy lines
+    assert "| pass | 16:00 a reminder set by speech rings once, on the Watch | 1 booked, 1 alert on the watch at 16:00: \"Reminder: stretch my back\"" in card
     assert "| pass | Sam gets at most 3 proactive things a day: morning (Bridge), stress (Bridge or Watch), bedtime (device) | 3: morning 07:02" in card
 
 
@@ -200,6 +201,13 @@ def test_the_recorded_day_passes_every_enforced_line(recorded):
     ("Every :00 outside quiet hours she speaks, or the promised fallback does",
      lambda r: r.timeline.remove(next(e for e in r.timeline if e.kind == "hourly_spoken" and e.at == at(0, "15:00")))),
     ("16:00 the scheduled task runs once", lambda r: r.facts["alerts"].append(dict(r.facts["alerts"][0], id="al-twice"))),
+    # Wrist part 4: the reminder said at 15:40 rings once, on the Watch, at 16:00.
+    ("16:00 a reminder set by speech rings once, on the Watch",
+     lambda r: r.timeline.append(copy.deepcopy(next(e for e in r.timeline if e.kind == "reminder_alert")))),
+    ("16:00 a reminder set by speech rings once, on the Watch",
+     lambda r: setattr(next(e for e in r.timeline if e.kind == "reminder_alert"), "device", "phone")),
+    ("16:00 a reminder set by speech rings once, on the Watch",
+     lambda r: r.timeline.remove(next(e for e in r.timeline if e.kind == "reminder_alert"))),
     ("No traffic leaves the PC", lambda r: r.facts["off_pc"].append("203.0.113.9:443")),
 ])
 def test_a_broken_promise_fails_its_line(recorded, name, change):

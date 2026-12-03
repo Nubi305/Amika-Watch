@@ -88,6 +88,11 @@ class Ollama:
         caps = self._json("POST", "/api/show", {"model": model}).get("capabilities")
         return isinstance(caps, list) and "thinking" in caps
 
+    def can_see(self, model: str) -> bool:
+        """Does the model take images (Ollama's capability "vision": gemma3:4b does, gemma3:1b and llama3.2:3b do not)?"""
+        caps = self._json("POST", "/api/show", {"model": model}).get("capabilities")
+        return isinstance(caps, list) and "vision" in caps
+
     def loaded(self, model: str) -> bool:
         """Is the model in memory now (GET /api/ps)? Raises MindError when Ollama does not answer."""
         rows = self._json("GET", "/api/ps").get("models") or []
@@ -224,6 +229,9 @@ class OllamaMind:
         # so the Talk after the window drops read 460 tokens (11.5 to 12.1 s against 5.9 to 7.1 s), and 12 turns of it
         # would not fit a 4096 context after her persona. Her held-out score was within the noise (character run 47074107463).
         self.exact_history = False
+        # Can her model see a photo (a Look, docs/LOOK.md)? Asked once, at the first warm-up or the first Look; None:
+        # not asked yet. When it cannot, the Bridge has its describer look and tells her what it saw.
+        self.sees: Optional[bool] = None
 
     @property
     def state(self) -> str:
@@ -258,7 +266,17 @@ class OllamaMind:
             body["format"] = "json"
         return body
 
-    def messages(self, history: list[tuple[str, str]], text: str, context: str, sent: Optional[str] = None) -> list[dict]:
+    def can_see(self) -> bool:
+        """Asked once (Ollama's /api/show); a failed ask is not remembered. Raises nothing: unknown is False."""
+        if self.sees is None:
+            try:
+                self.sees = self.ollama.can_see(self.model)
+            except (MindError, AttributeError):  # Ollama down, or a stand-in client without /api/show
+                return False
+        return bool(self.sees)
+
+    def messages(self, history: list[tuple[str, str]], text: str, context: str, sent: Optional[str] = None,
+                 images: Optional[list[str]] = None) -> list[dict]:
         """Ordered so that a model on a CPU reads as little as possible each turn: first what never changes (her
         character and format), then the conversation so far, and only then what is new: this moment's context and his
         message. Ollama keeps what it has already read while the beginning of the prompt stays the same. `sent`: his
@@ -266,7 +284,10 @@ class OllamaMind:
         messages = self._stable()
         for user, amika in history:
             messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
-        messages.append({"role": "user", "content": self.user_content(text, context) if sent is None else sent})
+        newest = {"role": "user", "content": self.user_content(text, context) if sent is None else sent}
+        if images:  # a Look: the photo rides on his newest message only, never in her history (docs/LOOK.md)
+            newest["images"] = list(images)
+        messages.append(newest)
         return messages
 
     def user_content(self, text: str, context: str) -> str:
@@ -287,6 +308,21 @@ class OllamaMind:
         holds exactly the part each turn starts with. Ollama keeps what it read for as long as it keeps the model
         (`keep_alive`). Raises MindError."""
         messages = self._stable() + [{"role": "user", "content": "..."}]
+        for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
+            pass
+
+    def preread(self, history: list[tuple[str, str]], context: str, stop: Optional[threading.Event] = None,
+                stats: Optional[dict] = None) -> None:
+        """Read ahead, in the quiet after her reply: the beginning of the next Talk's prompt as far as it is known now
+        (her persona, the conversation with the turn just finished, and the lines of the moment block before its clock:
+        her day and the settled part of the Bridge's line, `context` being the last Talk's). One token is written and
+        thrown away, as in `warm`. The next Talk then reads only its clock, what changed and his words; if the settled
+        part changed meanwhile, it reads from there, as it would have anyway. Setting `stop` closes the request.
+        Raises MindError."""
+        messages = self._stable()
+        for user, amika in history:
+            messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
+        messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context, upto_clock=True)})
         for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
             pass
 
@@ -381,17 +417,18 @@ class OllamaMind:
                              "read_s": round(read_s, 1), "tokens": tokens,
                              "ms_per_token": round(1000 * read_s / tokens, 1) if tokens else None}
         self.ready, self.last_used = True, done
+        self.can_see()  # one /api/show: the brain's health then says whether she can see a Look's photo
         say(f"persona read: model {self.model} loaded and warm in {done - started:.1f} s (load {loaded - started:.1f} s, "
             f"read {read_s:.1f} s for {tokens} tokens" + (f", {self.persona_read['ms_per_token']} ms per token)" if tokens else ")"))
 
     def stream(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
-               stats: Optional[dict] = None, sent: Optional[str] = None) -> Iterator[str]:
-        yield from self.ollama.chat(self.body(self.messages(history, text, context, sent)), stop, stats)
+               stats: Optional[dict] = None, sent: Optional[str] = None, images: Optional[list[str]] = None) -> Iterator[str]:
+        yield from self.ollama.chat(self.body(self.messages(history, text, context, sent, images)), stop, stats)
         self.last_used = time.monotonic()
 
     def reply(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
-              sent: Optional[str] = None) -> str:
-        raw = "".join(self.stream(history, text, context, stop, sent=sent))
+              sent: Optional[str] = None, images: Optional[list[str]] = None) -> str:
+        raw = "".join(self.stream(history, text, context, stop, sent=sent, images=images))
         return "" if stop.is_set() else tagged(parse_reply(raw))
 
     def facts(self, user_text: str, reply_text: str, stop: threading.Event) -> list[str]:

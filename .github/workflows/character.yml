@@ -19,10 +19,10 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "Which conversations: tune (to work on), heldout (once, at the end), memory-long (a month of his life, then 20 questions)"
+        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis) or memory-long (a month of his life, then 20 questions)"
         type: choice
         default: tune
-        options: [tune, heldout, memory-long]
+        options: [tune, heldout, crisis, memory-long]
       variants:
         description: "Variants, comma separated (testkit/evals/character/variants/, or shipped)"
         default: "shipped"

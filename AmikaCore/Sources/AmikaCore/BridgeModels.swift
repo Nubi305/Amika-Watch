@@ -106,10 +106,12 @@ public struct TalkResponse: Codable, Sendable, Equatable {
     /// Crisis care (D-31): present when the crisis card goes beside this reply (Crisis.swift). Additive: absent or
     /// null from a Bridge without it.
     public var care: CareNotice? = nil
+    /// Wrist part 4: "remind me at 4pm to stretch" (Wrist.swift TalkReminder). Absent from a Bridge without it.
+    public var reminder: TalkReminder? = nil
 
     enum CodingKeys: String, CodingKey {
         case text, audioBase64 = "audio_base64", audioFormat = "audio_format", avatarState = "avatar_state", fallback, error
-        case emotion, care
+        case emotion, care, reminder
     }
 
     public init(text: String, audioBase64: String? = nil, audioFormat: String = "pcm16_24k_mono",
@@ -135,6 +137,7 @@ public struct TalkResponse: Codable, Sendable, Equatable {
         // A malformed `care` never costs the user her reply; an unreadable one is dropped (CareNotice drops unknown
         // categories itself, so a newer Bridge's extra category still shows the card).
         care = (try? c.decodeIfPresent(CareNotice.self, forKey: .care)) ?? nil
+        reminder = (try? c.decodeIfPresent(TalkReminder.self, forKey: .reminder)) ?? nil
     }
 
     /// The PCM bytes of her voice, if the Bridge sent any.
@@ -267,6 +270,8 @@ public struct DigestResponse: Codable, Sendable, Equatable {
     public var sections: [DigestSection]
     /// D-59: NEEDS REPLY messages from senders the user has written to. The alert haptic follows this, so a
     /// stranger's mail alone never taps the wrist. nil from an older Bridge: use `alertingCount`.
+    /// Wrist part 5: the next 21:00 summary for the devices to book (Wrist.swift). nil: off, or an older Bridge.
+    public var evening: EveningSummary? = nil
     public var alertCount: Int?
 
     /// What the alert haptic counts: `alertCount`, or `needsReplyCount` when the Bridge sent none.
@@ -275,6 +280,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case digestId = "digest_id", timestamp, needsReplyCount = "needs_reply_count", waitingCount = "waiting_count"
         case items, summary, moreCount = "more_count", sourceStatus = "source_status", sections, alertCount = "alert_count"
+        case evening
     }
 
     public init(digestId: String, timestamp: String, needsReplyCount: Int, waitingCount: Int, items: [DigestItem],
@@ -304,6 +310,7 @@ public struct DigestResponse: Codable, Sendable, Equatable {
         sourceStatus = try c.decodeIfPresent([String: String].self, forKey: .sourceStatus) ?? [:]
         sections = try c.decodeIfPresent([DigestSection].self, forKey: .sections) ?? []
         alertCount = try c.decodeIfPresent(Int.self, forKey: .alertCount)
+        evening = (try? c.decodeIfPresent(EveningSummary.self, forKey: .evening)) ?? nil
     }
 }
 

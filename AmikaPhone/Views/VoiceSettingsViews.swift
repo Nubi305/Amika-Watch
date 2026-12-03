@@ -16,6 +16,9 @@ struct VoiceAtHourSettingsSection: View {
                 Stepper("Stop below \(model.settings.companionBatteryFloor)% battery",
                         value: $model.settings.companionBatteryFloor, in: 0...80, step: 5)
                     .accessibilityIdentifier("companionFloorStepper")
+                // Wrist part 3: opt-in, so the user does not tap Start every morning.
+                Toggle("Start it when I first open Amika in the morning", isOn: $model.settings.companionAutoStart)
+                    .accessibilityIdentifier("companionAutoStartToggle")
             }
             // D-55: not in this build (one extended-runtime type per Watch app; the breathing minute keeps it), so
             // the switch is not shown. docs/VOICE.md says why.

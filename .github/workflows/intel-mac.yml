@@ -91,6 +91,16 @@ jobs:
           # those rows last; each model's run is stopped after 900 s and reported as not finished
           python -m amika_brain.measure --models "$MODELS" --threads "${{ inputs.threads || '6,4' }}" --budget 900 \
             --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/numbers.json"
+      - name: Look (describer and her turn, three drawn images at 1024/768/512 px; docs/LOOK.md)
+        if: always()
+        timeout-minutes: 30
+        working-directory: amika-brain
+        run: |
+          python -m pip install "$(grep -E '^pillow==' ../amika-watch-bridge/requirements.txt)" \
+            "$(grep -E '^httpx==' ../amika-watch-bridge/requirements.txt)" > /dev/null
+          model=$(echo "$MODELS" | cut -d, -f1)
+          python tools/look_check.py --model "$model" --voice --budget 1200 --summary "$GITHUB_STEP_SUMMARY" \
+            --json "$RUNNER_TEMP/look.json" || echo "not measured: the Look check failed"
       - name: The first evening (her brain first, Ollama after it, Talks while she warms) and READY
         if: always()
         working-directory: amika-brain
@@ -115,6 +125,22 @@ jobs:
           curl -fs http://127.0.0.1:53000/health; echo
           ps -axo rss,command | grep "[a]mika_brain" | awk '{printf "amika-brain resident memory: %.0f MB\n", $1/1024}'
           exit $status
+      - name: Probe next to Talk through the Bridge (intel-waits; never fails the run)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          # Her brain from the first evening is still running (with Ollama): the Bridge, live, in a venv of its own, then
+          # POST /brain/probe and a streamed Talk in turn, 5 each (testkit/probe_vs_talk.py). Auto scales a probe by the
+          # ratio printed here (AmikaCore BrainSpeed.probeScale, docs/PERF.md). Separate from look-her's Look step.
+          curl -fs -m 4 http://127.0.0.1:5202/api/evo/health > /dev/null || { echo "not measured: her brain is not running"; exit 0; }
+          python -m venv "$RUNNER_TEMP/bridge-venv"
+          "$RUNNER_TEMP/bridge-venv/bin/python" -m pip install -q -r amika-watch-bridge/requirements.txt
+          python testkit/probe_vs_talk.py --start-bridge "$RUNNER_TEMP/bridge-venv/bin/python" --home "$RUNNER_TEMP/bridge-home" \
+            --count 5 --label "(macos-15-intel, TALK_TIMEOUT_S=30)" \
+            --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/probe-talk.json" || echo "not measured: probe_vs_talk.py failed"
+          cat "$RUNNER_TEMP/probe-talk.json" 2>/dev/null || true
+          tail -20 "$RUNNER_TEMP/bridge-home/bridge.log" || true
       - name: amika-brain's tests on macOS x86_64, with her ONNX voice heard back by her ears
         if: always()
         working-directory: amika-brain
@@ -123,7 +149,7 @@ jobs:
         run: python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_bridge_live.py
       - name: Her persona and the Bridge's calls on one model (D-72), OLLAMA_NUM_PARALLEL 1 and 2
         if: always()
-        timeout-minutes: 60   # with the moment block check (54 Talks), about 40 min on a slow runner
+        timeout-minutes: 75   # with the first sound check (24 spoken Talks and their reading ahead), about 50 min on a slow runner
         working-directory: amika-brain
         run: |
           # On B-lite the Bridge's mail sorting and journal ask her model too. Does one such call make her next Talk read
@@ -155,23 +181,21 @@ jobs:
                 "$RUNNER_TEMP/ollama-np$np.log" | tail -400 || true
             fi
           done
-          # Her moment block (now.md, in front of each message of his): its tokens by part, then her Talks with it and with
-          # two shorter blocks (testkit's now-lean and now-lean-noday), 3 rounds of each in turn, on a server of their
-          # own; llama-server's log, read once the server has stopped (lines still buffered are missing otherwise), gives
-          # how many tokens each Talk read. (The history check, run 47074084807, is `--history-only`.)
+          # Her first sound with and without her model reading ahead in the quiet before a Talk (the lead's plan after
+          # run 47118876145): one spoken Talk through her ears (base.en, as on an Intel Mac), her model and Kokoro, her
+          # first segment to her voice at its closing quote; 4 rounds of 6 Talks, three ways in turn: none, the reading
+          # ahead finished first, his Talk 2 s into it. Then what llama-server read for each call (OLLAMA_DEBUG).
+          # (The moment block check, run 47093047196, is `slot_check --now-only`; the history check `--history-only`.)
           pkill -x ollama || true; pkill -f llama-server || true
           for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
           (OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1 \
-            ollama serve > "$RUNNER_TEMP/ollama-now.log" 2>&1 &)
+            ollama serve > "$RUNNER_TEMP/ollama-sound.log" 2>&1 &)
           for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
-          variants=../testkit/evals/character/variants
-          python tools/slot_check.py --model "$model" --label "OLLAMA_NUM_PARALLEL=1" --now-only \
-            --now "now-lean=$variants/now-lean/now.md" --now "now-lean-noday=$variants/now-lean-noday/now.md" \
-            --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/slots-now.json" || echo "not measured: moment block check failed"
-          pkill -x ollama || true; pkill -f llama-server || true
-          for _ in $(seq 30); do pgrep -f llama-server > /dev/null || break; sleep 1; done
-          python tools/llama_log.py "$RUNNER_TEMP/ollama-now.log" --json "$RUNNER_TEMP/slots-now.json" \
-            --summary "$GITHUB_STEP_SUMMARY" || echo "not measured: llama-server's log could not be read"
+          python tools/first_sound.py --model "$model" --ear base.en --rounds 4 --summary "$GITHUB_STEP_SUMMARY" \
+            --json "$RUNNER_TEMP/first-sound.json" || echo "not measured: first sound check failed"
+          pkill -x ollama || true; sleep 2
+          echo "--- llama-server's calls during the first sound check (warm-up, then per Talk: reading ahead if any, the Talk) ---"
+          python tools/llama_log.py "$RUNNER_TEMP/ollama-sound.log" | tail -80 || true
           cat "$RUNNER_TEMP"/slots-np*.json 2>/dev/null || true
       - name: Her life memory on this CPU (recall by words, and by meaning with two small embedding models)
         if: always()

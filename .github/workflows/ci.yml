@@ -93,7 +93,8 @@ jobs:
     # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
     # This job: AmikaCore on macOS and the iPhone app with its UI tests (it builds the Watch app too: it is embedded).
     runs-on: macos-15
-    timeout-minutes: 100
+    # 125: the iOS step is 100 (see there), plus about 15 for checkout, AmikaCore and the screenshot export.
+    timeout-minutes: 125
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -112,7 +113,10 @@ jobs:
       - name: Pick simulators
         run: echo "IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)" >> $GITHUB_ENV
       - name: iOS build + UI tests
-        timeout-minutes: 75
+        # 100, was 75: with the Dynamic Type test reaching every screen (1243 s) the suite no longer fit; CI run
+        # 47106182574 was stopped at 75 min in PairingUITests with 25 tests (about 930 s in run 47091853132) still to
+        # run, and a stopped xcodebuild leaves no result bundle, so no screenshots either.
+        timeout-minutes: 100
         run: |
           set -o pipefail
           mkdir -p build
@@ -128,8 +132,16 @@ jobs:
           ls -R build/screens-* 2>/dev/null | head -120 || true
           # Artifacts live on a blob host this project's sessions cannot reach, so the screenshots go into the log:
           # downscaled JPEGs, base64, between markers (decode with .github/scripts/screens_from_log.py).
-          for f in $(find build/screens-* -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null | head -90); do
-            sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+          # The shots taken just before an audit, and of what a test could not reach, first: the 90 are otherwise
+          # an arbitrary pick of hundreds (DynamicType alone kept 854 in run 47061838427).
+          for f in $(find build/screens-* -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null \
+              | awk '{ print ($0 ~ /fullres-|audit-|dt-unreached|crisis/ ? 0 : 1) " " $0 }' | sort -s -k1,1n | cut -d" " -f2- | head -90); do
+            # "fullres-" shots (AuditRules.describeElementless) keep every pixel: the contrast of a text the audit
+            # named no element for is measured from them against the frames it prints (AUDIT-ELEMENTLESS-ON-SCREEN).
+            case "$(basename "$f")" in
+              fullres-*) sips -s format jpeg -s formatOptions 90 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
+              *) sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
+            esac
             echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
             base64 -i /tmp/shot.jpg | fold -w 1000
             echo "SCREENSHOT-END"
@@ -174,8 +186,24 @@ jobs:
           mkdir -p build
           # Boot first: the first launch on a cold watchOS simulator times out ("Failed to get launch progress").
           xcrun simctl bootstatus "$WATCH" -b
+          # Where main is stuck when the app's watchdog logs a stall (printed by the WATCH-STALL step).
+          .github/scripts/watch_stall_sampler.sh "$WATCH" build/stall-40mm & SAMPLER=$!
+          trap 'kill $SAMPLER 2>/dev/null || true' EXIT  # also when the tests fail and the step stops
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY" | head -600
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | head -600
+      - name: Watch main-thread stalls (WATCH-STALL)
+        if: always()
+        timeout-minutes: 5
+        run: |
+          # The app's UI-test watchdog (AmikaWatch/Interaction/MainStallWatch.swift, -AmikaStallWatch) logs to the
+          # unified log, which the xcodebuild output does not carry.
+          xcrun simctl spawn "$WATCH" log show --last 90m --style compact --info \
+            --predicate 'eventMessage CONTAINS "WATCH-STALL"' 2>&1 | tail -200 || true
+          # The main thread's call graph in each sample taken during a stall (watch_stall_sampler.sh).
+          for f in build/stall-40mm/stall-sample-*.txt; do
+            [ -f "$f" ] || { echo "no stall samples"; break; }
+            echo "== $f"; { sed -n '/^Call graph:/,/^Total number in stack/p' "$f" | head -160; } || true  # main is the first thread
+          done
       - name: watchOS design screenshots on Ultra
         if: always()
         timeout-minutes: 15
@@ -184,9 +212,19 @@ jobs:
           mkdir -p build
           [ -n "$WATCH_ULTRA" ] || { echo "no Ultra simulator on this runner"; exit 0; }
           xcrun simctl bootstatus "$WATCH_ULTRA" -b
+          .github/scripts/watch_stall_sampler.sh "$WATCH_ULTRA" build/stall-ultra & SAMPLER=$!
+          trap 'kill $SAMPLER 2>/dev/null || true' EXIT
+          # Streaming too: her streamed words must have three lines' room on the Ultra as well (watch-ui-green).
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
+            -only-testing:AmikaWatchUITests/StreamingUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
-            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY" | head -500
+            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | head -500
+          xcrun simctl spawn "$WATCH_ULTRA" log show --last 30m --style compact --info \
+            --predicate 'eventMessage CONTAINS "WATCH-STALL" AND process == "Amika"' 2>&1 | tail -60 || true
+          for f in build/stall-ultra/stall-sample-*.txt; do
+            [ -f "$f" ] || break
+            echo "== $f"; { sed -n '/^Call graph:/,/^Total number in stack/p' "$f" | head -160; } || true  # main is the first thread
+          done
       - name: watchOS pet screenshots (smallest + Ultra)
         if: always()
         timeout-minutes: 15

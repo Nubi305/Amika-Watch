@@ -7,8 +7,8 @@
     },
     "delivered": true,
     "downgraded_by": null,
-    "kind": "notify",
-    "requested_kind": "notify"
+    "kind": "passive",
+    "requested_kind": "passive"
   },
   "ok": true,
   "status": "sent"

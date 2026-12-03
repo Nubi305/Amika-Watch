@@ -37,6 +37,22 @@ def test_one_intel_runner_free_models_and_no_torch():
     assert "onnxruntime==1.23.2" in pins and all("==" in line or " @ https://" in line for line in pins)
 
 
+def test_the_look_check_runs_nightly_and_has_a_sparing_workflow_of_its_own():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "tools/look_check.py" in text
+    look = ROOT / ".github/workflows/intel-look.yml"
+    data = yaml.safe_load(look.read_text(encoding="utf-8"))
+    on = data.pop(True, data.get("on"))
+    # On demand, or a push to a Look branch that changes its own tools (a workflow off the default branch cannot be
+    # dispatched); never nightly (intel-mac.yml does that), never a push elsewhere.
+    assert set(on) == {"workflow_dispatch", "push"}
+    assert on["push"]["branches"] == ["claude/v15-look-*"]
+    assert set(on["push"]["paths"]) == {"amika-brain/tools/eyes_check.py", ".github/workflows/intel-look.yml"}
+    assert list(data["jobs"]) == ["intel-look"] and data["jobs"]["intel-look"]["runs-on"] == "macos-15-intel"
+    body = look.read_text(encoding="utf-8")
+    assert "secrets." not in body and "openrouter" not in body.lower() and "requirements-voice.txt" not in body
+    assert "OLLAMA_NUM_PARALLEL=1" in body and "OLLAMA_CONTEXT_LENGTH=4096" in body  # as setup-mac.sh on Intel
+
 def test_her_life_memory_is_timed_with_free_local_embedding_models_only():
     steps = load()["jobs"]["intel-mac"]["steps"]
     step = [s for s in steps if "memory_check.py" in str(s.get("run", ""))][0]

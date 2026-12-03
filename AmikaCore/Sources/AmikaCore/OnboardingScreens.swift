@@ -261,3 +261,41 @@ extension DemoMode {
         !hasRealDigest && (!iPhoneReachable || !bridgeConnected)
     }
 }
+
+/// Onboarding's watch-face step (docs/briefs/wrist.md part 2): put Amika on the watch face, with why. Without her on
+/// the active face watchOS gives the Watch app no background time at all (docs/HOURLY.md 1c), so the digest behind
+/// her hourly goes stale and the iPhone has to ring the hours instead.
+public enum WatchFaceSetup {
+    public static let title = "Put Amika on your watch face"
+    public static let why = "With Amika on your watch face, her hourly comes from your wrist with the latest messages, "
+        + "and you see her face every time you raise your wrist. Without it, your Watch gives her no time to update."
+    /// How, in the order the user does it (iPhone Watch app > Face Gallery is the other way; both add a complication).
+    public static let steps = [
+        "On your Watch, touch and hold the watch face, then tap Edit.",
+        "Swipe to Complications and tap a spot.",
+        "Choose Amika.",
+    ]
+    public static let done = "Amika is on your watch face."
+    public static let later = "I'll do it later"
+
+    /// Whether the step is shown: a Watch with the app, and Amika not on the active face yet
+    /// (`WCSession.isComplicationEnabled`). No Watch: nothing to put her on.
+    public static func asks(watchPaired: Bool, watchAppInstalled: Bool, complicationEnabled: Bool) -> Bool {
+        watchPaired && watchAppInstalled && !complicationEnabled
+    }
+
+    /// UI tests: shows the step on a simulator with no Watch paired (macOS CI's onboarding test finds it and audits it).
+    public static let uiTestArgument = "-AmikaUITestWatchFace"
+
+    /// Where the iPhone's onboarding shows it: on the last step (Pick your defaults), under the Hourly switches it
+    /// serves, while `asks` holds; `uiTestArgument` shows it on a simulator.
+    public static func shows(watchPaired: Bool, watchAppInstalled: Bool, complicationEnabled: Bool, arguments: [String]) -> Bool {
+        arguments.contains(uiTestArgument)
+            || asks(watchPaired: watchPaired, watchAppInstalled: watchAppInstalled, complicationEnabled: complicationEnabled)
+    }
+
+    /// The line under the steps: done once the complication is on the active face.
+    public static func status(complicationEnabled: Bool) -> String? {
+        complicationEnabled ? done : nil
+    }
+}

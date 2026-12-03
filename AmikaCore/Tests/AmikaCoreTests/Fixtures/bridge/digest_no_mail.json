@@ -1,0 +1,41 @@
+{
+  "alert_count": 0,
+  "digest_id": "34f12bd890f0c8c0",
+  "evening": {
+    "at": "21:00",
+    "fire_at": "2026-12-01T21:00:00-05:00",
+    "text": "Good evening. No mail connected yet."
+  },
+  "items": [],
+  "more_count": 0,
+  "needs_reply_count": 0,
+  "sections": [
+    {
+      "item_ids": [],
+      "kind": "needs_reply",
+      "title": "NEEDS REPLY"
+    },
+    {
+      "item_ids": [],
+      "kind": "waiting",
+      "title": "WAITING"
+    },
+    {
+      "item_ids": [],
+      "kind": "suspicious",
+      "title": "SUSPICIOUS"
+    },
+    {
+      "item_ids": [],
+      "kind": "done",
+      "title": "DONE"
+    }
+  ],
+  "source_status": {
+    "gmail": "not_connected",
+    "outlook": "not_connected"
+  },
+  "summary": "No mail is connected yet. Connect Gmail or Outlook on the Mac.",
+  "timestamp": "2026-12-01T15:00:00-05:00",
+  "waiting_count": 0
+}

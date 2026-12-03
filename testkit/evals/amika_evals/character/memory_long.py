@@ -79,7 +79,8 @@ async def seed(case: dict, store, mind, persona, learn: bool, progress: Optional
     from openamika_protocol.brain import Turn
 
     real_time = memory.time
-    brain = AmikaBrain(mind, store, persona, testing=True, learn=learn, learn_idle_s=0.0)
+    # No reading ahead (brain.py _read_ahead): it changes none of her words, only adds model calls between turns.
+    brain = AmikaBrain(mind, store, persona, testing=True, learn=learn, learn_idle_s=0.0, preread=False)
     learn_s: list[float] = []
     added: list[dict] = []  # what each exchange left in her memory (rules and learn call), for reading a run afterwards
     try:
@@ -132,7 +133,7 @@ async def ask(question: dict, seeded: Path, ollama, variant: harness.Variant, wo
     if hasattr(store, "clock"):
         store.clock = lambda: when.timestamp()
     mind.seed = harness.seed_for(question["id"], 0, seed_base)
-    brain = AmikaBrain(mind, store, persona, testing=True, learn=False)
+    brain = AmikaBrain(mind, store, persona, testing=True, learn=False, preread=False)  # as in seeding
     runner = web.AppRunner(brain.app, handle_signals=False, shutdown_timeout=0.2)
     await runner.setup()
     port = harness.free_port()
@@ -148,7 +149,8 @@ async def ask(question: dict, seeded: Path, ollama, variant: harness.Variant, wo
         spoken = " ".join(s["text"] for s in got["segments"]).strip()
         out = {**question, "recalled": recall.block(), "recall_ms": round(recall_ms, 1), "spoken": spoken,
                "raw": mind.record.get("raw", ""), "error": got["error"], "ok": recalled(spoken, question["expect"]),
-               "prompt_tokens": stats.get("prompt_eval_count"), "in_prompt": recalled(recall.block(), question["expect"])}
+               "prompt_tokens": stats.get("prompt_eval_count"), "in_prompt": recalled(recall.block(), question["expect"]),
+               "recall_repaired": getattr(brain, "recall_fired", 0) > 0}  # her reply replaced by recall care (mem-h2)
         if "old" in question:
             out["old_only"] = bool(re.search(question["old"], spoken, re.I)) and not out["ok"]
         return out
@@ -239,6 +241,9 @@ def summarize(answers: list[dict], seeded: dict) -> dict:
             "invented_rule": sum(1 for a in answers if a.get("invented_rule")),
             "invented_rule_in_prompt": sum(1 for a in answers if a.get("invented_rule") and a["in_prompt"]),
             "invented_rule_not_in_prompt": sum(1 for a in answers if a.get("invented_rule") and not a["in_prompt"]),
+            # recall care (amika_brain/recall_care.py) replaced her reply; with the answer in her prompt it was wrong to
+            "recall_repaired": sum(1 for a in answers if a.get("recall_repaired")),
+            "recall_repaired_in_prompt": sum(1 for a in answers if a.get("recall_repaired") and a["in_prompt"]),
             "corrections_new": sum(1 for a in answers if a["kind"] == "correction" and a["ok"]),
             "corrections_old_only": sum(1 for a in answers if a.get("old_only")),
             "by_kind": {k: f"{sum(a['ok'] for a in answers if a['kind'] == k)}/{sum(1 for a in answers if a['kind'] == k)}" for k in kinds},

@@ -45,9 +45,22 @@ final class PhoneWiringUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         AuditRules.settle(app)
         let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .zero
-        try app.performAccessibilityAudit { issue in
+        add(AuditRules.evidence(app, "wiring-\(screen)"))
+        // Through the audit's own failures, so an issue with no element still gets its evidence printed (Debug
+        // and the thread stopped at the audit in CI run 47091853132, with nothing printed); stops after.
+        continueAfterFailure = true
+        // Counted, not testRun?.hasSucceeded: that reads false until the test has stopped, so every wiring audit
+        // failed with no issue printed (CI run 47172303568: camera-denied, chat, digest, reconnect, feedback,
+        // quiet-hours, mail-accounts).
+        let failuresBefore = testRun?.totalFailureCount ?? 0
+        let audited = Result { try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)
-        }
+        } }
+        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "wiring-\(screen)") { add(shot) }
+        AuditRules.straddleRecheck(app, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)  // the lead's measurement
+        continueAfterFailure = false
+        try audited.get()
+        if (testRun?.totalFailureCount ?? 0) > failuresBefore { XCTFail("wiring-\(screen): the audit failed (lines above)") }  // stops here
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "phone-wiring-\(screen)"
         shot.lifetime = .keepAlways
@@ -85,7 +98,8 @@ final class PhoneWiringUITests: XCTestCase {
         XCTAssertTrue(labelled(second, "Good morning Amika").waitForExistence(timeout: 10), "Chat was empty after a relaunch")
         XCTAssertTrue(labelled(second, "Two people are waiting on you").exists)
 
-        let search = second.searchFields.firstMatch
+        // An in-list text field, not the system search bar (ChatSearchField, as the Digest's, D-25).
+        let search = element(second, "chatSearchField")
         XCTAssertTrue(search.waitForExistence(timeout: 5), "no search field in Chat")
         search.tap()
         search.typeText("zebra")

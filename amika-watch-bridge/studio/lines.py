@@ -5,7 +5,7 @@ On an Intel Mac her CPU voice (Genie) is slower than speech (measured with a sta
 and her own voice is kept for lines whose words are known beforehand. This job renders such lines once, into
 `<out>/voice/lines/<sha256 of the text>.wav` (24 kHz mono PCM16) with `lines/index.json`; the Bridge plays a file
 when the exact line is asked for (bridge/fallback_voice.py PremadeLines, the hourly clip) and otherwise speaks as
-before. Built in: her four short acknowledgments ("Mm.", "Hmm.", "Okay.", "Let me think."), made first, then the
+before. Built in: her five short acknowledgments ("Mm.", "Hmm.", "Okay.", "Let me think.", a Look's "Let me see."), made first, then the
 hourly time line for every hour, as the iPhone words it in 12-hour and 24-hour form ("It's 3pm.", "It's 15:00.").
 More with `--lines FILE` (one line per row: greetings, the wind-down).
 
@@ -57,7 +57,7 @@ def line_key(text: str) -> str:
     return hashlib.sha256(normalise(text).encode("utf-8")).hexdigest()
 
 
-ACK_LINES = ["Mm.", "Hmm.", "Okay.", "Let me think."]  # her short acknowledgments (the presence piece asks for these
+ACK_LINES = ["Mm.", "Hmm.", "Okay.", "Let me think.", "Let me see."]  # her short acknowledgments (the presence piece asks for these
 # exact texts first on every turn), so they are made before anything else
 
 
