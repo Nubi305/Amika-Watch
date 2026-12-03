@@ -90,3 +90,8 @@ On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad a
 Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code"]} -->
+
+## F-ci-20 A push does not cancel a running intel-mac.yml run
+intel-mac.yml has its own concurrency group `intel-mac-${{ github.ref }}` (cancel-in-progress true) and runs only on schedule and workflow_dispatch. ci.yml's group is `ci-${{ github.ref }}`. So a push to a branch does not cancel a running Intel run: run 47113700359 was still in progress after the push at L692 (seen at L721).
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L684 tool","5104b33b:L688 tool","5104b33b:L721 tool"],"by":["claude-code"]} -->

@@ -418,9 +418,16 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L545 tool","5104b33b:L556 agent"],"by":["claude-code"]} -->
 
 ## D-081 Look as her turn Watch wiring committed locally before the Intel numbers
-Decision: the Watch and Phone Look-as-her-turn code (lookStillLooking, lookAsHerTurn, LookTiming tooSlow line) is committed locally as the amended commit 2 on claude/v15-look-her, on top of the pushed 1f0b526. The amend added the LookStreamRequest split, so the earlier 1241ff4 is superseded. The push is held until the Intel run ends and check_all rc=0.
-Why: R-010 (no push while a macOS run is in progress) and R-003 (tests pass before push).
-Rejected: pushing commit 2 alone before the Intel run finished.
-Corrected 2026-12-03 by the self-check (C1); it said: "Decision: the Watch and Phone Look-as-her-turn code (lookStillLooking, lookAsHerTurn, LookTiming tooSlow line) is committed in 1241ff4 on claude/v15-look-her, with the push held until the Intel run ends and check_all rc=0. Why: R-010 (no p…"
+Decision: the Watch and Phone Look-as-her-turn code (lookStillLooking, lookAsHerTurn, LookTiming tooSlow line) is committed as the amended commit 2 (14041c4) on claude/v15-look-her, on top of the pushed 1f0b526. The amend added the LookStreamRequest split, so the earlier 1241ff4 is superseded. The push was held until check_all rc=0 (L671), and it went out at L692 while Intel run 47113700359 was still on its Measure step. The intel-mac workflow has its own concurrency group and runs only on schedule or dispatch, so the push did not cancel it (L684, L688, L721).
+Why: R-003 (tests pass before push). R-010 (no push during a macOS run) was the reason for the hold, but the push went out during the run.
+Rejected: pushing commit 2 alone before the Intel run finished, because a push could cancel the running Intel run (47113700359), which R-010 forbids. Both new commits were planned to stay local until that run finished, but they were pushed at L692 while it was still running.
+Corrected 2026-12-03 by the self-check (L677, L688, L692); it said: "Decision: the Watch and Phone Look-as-her-turn code (lookStillLooking, lookAsHerTurn, LookTiming tooSlow line) is committed as the amended commit 2 (14041c4) on claude/v15-look-her, on top of the pushed 1f0b526. The amend added the LookStr…"
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L563 agent","5104b33b:L599 agent","5104b33b:L603 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L603 agent","mcp-2026:C1 agent","5104b33b:L621 agent","5104b33b:L645 agent","5104b33b:L671 tool","5104b33b:L683 agent","5104b33b:L688 tool","5104b33b:L692 agent","5104b33b:L721 tool","5104b33b:L677 agent"],"by":["agent","claude-code"]} -->
+
+## D-082 Look stream fields go on their own LookStreamRequest model
+Decision: the Look-as-her-turn fields (session_id, context) go on a new `LookStreamRequest(LookRequest)` used only by POST /look/stream. `LookRequest` and `/look` are unchanged.
+Why: after the new optional fields were added to LookRequest, the contract test `tests/test_contract.py::test_request_fixtures_are_what_the_bridge_accepts[look_request.json]` failed with `AssertionError: assert {'user_id': '...'single', ...} == {'user_id': '...de': 'single'}` at tests/test_contract.py:128.
+Rejected: adding the new optional session_id and context fields to LookRequest, because they changed LookRequest's contract dump and broke tests/test_contract.py::test_request_fixtures_are_what_the_bridge_accepts[look_request.json]. LookRequest and /look were therefore left unchanged.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["5104b33b:L631 tool","5104b33b:L633 tool","5104b33b:L636 agent","5104b33b:L640 agent","5104b33b:L641 tool"],"by":["claude-code"]} -->

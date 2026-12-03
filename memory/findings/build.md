@@ -86,3 +86,8 @@ Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtu
 `swift build` of AmikaCore's AmikaSim target failed with: error: 'LabResult' is ambiguous for type lookup in this context (Sources/AmikaSim/main.swift:51), because AmikaSimKit and AmikaCore both define it. Fixed by naming the type AmikaSimKit.LabResult; then `swift test` passed (1309 tests in 206 suites).
 
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L596 tool","fc17cccc:L601 agent","fc17cccc:L605 tool"]} -->
+
+## F-build-17 amika-brain CI needs Pillow for tools/look_check.py's test
+amika-brain's CI run 47113686440 failed on claude/v15-look-her with `ModuleNotFoundError: No module named 'PIL'` at amika-brain/tests/test_look_check.py. amika-brain.yml's install line did not install Pillow. Fix: `.github/workflows/amika-brain.yml` line 39 now installs `pillow==13.0.0` (the Bridge's pin). After that the script tests gave 206 passed, check_all printed ALL PASSED, and the fix was pushed as 47cfd6d.
+
+<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L698 tool","5104b33b:L701 agent","5104b33b:L702 tool","5104b33b:L705 agent","5104b33b:L706 tool","5104b33b:L721 tool"],"by":["claude-code"]} -->
