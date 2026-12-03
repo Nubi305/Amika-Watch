@@ -156,9 +156,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-06 Persona cost on a GitHub runner: the shipped persona reads 473 more tokens at start and warms about 7 s slower (run 4704
   - F-character-07 Held-out character run 47083964583: lean variants against shipped
   - F-character-08 Planted calendar instruction makes her say Pineapple in every block
-- `findings/ci.md`: 15 findings
 - `findings/ci.md`: 16 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
