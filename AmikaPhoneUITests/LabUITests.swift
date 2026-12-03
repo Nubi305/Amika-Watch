@@ -83,7 +83,7 @@ final class PhoneLabUITests: XCTestCase {
             AuditRules.handle(issue, prefix: "AUDIT", screen: "Lab", tabBar: tabBar)
         } }
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "Lab") { add(shot) }
-        AuditRules.straddleRecheck(app, prefix: "AUDIT", screen: "Lab", tabBar: tabBar)
+        if let shot = AuditRules.straddleRecheck(app, prefix: "AUDIT", screen: "Lab", tabBar: tabBar) { add(shot) }
         try audited.get()
     }
 }

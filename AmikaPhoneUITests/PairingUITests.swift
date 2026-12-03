@@ -34,7 +34,10 @@ final class PairingUITests: XCTestCase {
             springboard.alerts.buttons[label].tap()
             return
         }
-        app.tap()  // lets the interruption monitor run if an alert is up
+        // No app.tap() here: it tapped the screen's centre, which hit the instructions' localhost link and opened
+        // Safari, so the audit ran with no app in front ("Invalid target app", -902, CI runs 47172303568 to
+        // 47208824525; the fullres shot shows Safari). The app is brought back if anything left it.
+        if app.state != .runningForeground { app.activate() }
     }
 
     func testSettingsPairBridgeOpensTheScanner() throws {
@@ -63,6 +66,7 @@ final class PairingUITests: XCTestCase {
         print("AUDIT FRAMES [Pair Bridge] banner=\(banner.exists ? banner.frame : .zero) navs=\(bars) tab=\(app.tabBars.firstMatch.frame)")
         // Audit this screen with the shared rules (AuditRules.swift, D-46 and D-25 only, both logged); every other
         // issue fails, including ones on the navigation bar (lead, merging pairing with design).
+        XCTAssertEqual(app.state, .runningForeground, "Amika must be in front for the audit (Safari was, run 47208824525)")
         AuditRules.settle(app)
         let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .zero
         // Full resolution (ci.yml prints "fullres-" shots unscaled): the audit reported "Text clipped" on

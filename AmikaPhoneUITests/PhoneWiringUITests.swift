@@ -57,7 +57,7 @@ final class PhoneWiringUITests: XCTestCase {
             AuditRules.handle(issue, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)
         } }
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "wiring-\(screen)") { add(shot) }
-        AuditRules.straddleRecheck(app, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)  // the lead's measurement
+        if let shot = AuditRules.straddleRecheck(app, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar) { add(shot) }  // the lead's measurement
         continueAfterFailure = false
         try audited.get()
         if (testRun?.totalFailureCount ?? 0) > failuresBefore { XCTFail("wiring-\(screen): the audit failed (lines above)") }  // stops here

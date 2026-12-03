@@ -66,13 +66,17 @@ enum AuditRules {
     /// none straddles the edge, print them again, and (3) audit the screen once more. Both results are logged as
     /// AUDIT-STRADDLE lines. Evidence only: the first audit's issue has already failed the test, and the second
     /// audit's issues are printed, not failed. XCUIElement exposes no colours, so no colour names are printed.
-    static func straddleRecheck(_ app: XCUIApplication, prefix: String, screen: String, tabBar: CGRect) {
-        guard flag.described else { return }
+    /// Returns a full-resolution shot of the screen the second audit measured (after the drag): in CI run
+    /// 47208824525 that audit failed rows far from the bar (Debug's 'Status' at y 84, 'iPhone and Watch app' at
+    /// y 143) and no picture showed where they sat.
+    @discardableResult
+    static func straddleRecheck(_ app: XCUIApplication, prefix: String, screen: String, tabBar: CGRect) -> XCTAttachment? {
+        guard flag.described else { return nil }
         flag.described = false
         let tag = "AUDIT-STRADDLE \(prefix) [\(screen)]"
         guard !tabBar.isEmpty else {
             print("\(tag) no tab bar on this screen: nothing can straddle it")
-            return
+            return nil
         }
         func straddlers() -> [XCUIElement] {
             let items = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
@@ -93,7 +97,7 @@ enum AuditRules {
         let before = straddlers()
         log("before", before)
         print("\(tag) colours: not available (XCUIElement exposes no foreground or background colour)")
-        guard let shortest = before.map({ $0.frame.height }).filter({ $0 > 0 }).min() else { return }
+        guard let shortest = before.map({ $0.frame.height }).filter({ $0 > 0 }).min() else { return nil }
         // Up by half a row: the straddling rows move half their height up, off the edge, or the next row's top
         // half moves under it; slow, held, so the list does not coast on.
         let distance = max(12, shortest / 2)
@@ -102,6 +106,9 @@ enum AuditRules {
         start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         settle(app, timeout: 5)
         log("after a \(Int(distance)) pt drag", straddlers())
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "fullres-straddle-\(prefix.lowercased())-\(screen.lowercased())"
+        shot.lifetime = .keepAlways
         let issues = Count()
         do {
             try app.performAccessibilityAudit { issue in
@@ -114,6 +121,7 @@ enum AuditRules {
         } catch {
             print("\(tag) second audit could not run: \(error)")
         }
+        return shot
     }
 
     private final class Count: @unchecked Sendable {  // only touched on the test's thread and the audit handler
