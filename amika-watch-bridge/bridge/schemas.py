@@ -145,7 +145,8 @@ class DigestResponse(BaseModel):
     summary: str
     more_count: int = 0
     # M5, additive: per source "connected" | "disconnected" | "not_connected" | "throttled" | "error" | "syncing".
-    # Empty in DIGEST_MODE=mock. "disconnected" is the spec 16.6 "Gmail disconnected" badge.
+    # Empty in DIGEST_MODE=mock; both "not_connected" in DIGEST_MODE=none (the apps then make the hourly time-only).
+    # "disconnected" is the spec 16.6 "Gmail disconnected" badge.
     source_status: Dict[str, str] = Field(default_factory=dict)
     # bridge-ops, additive (spec 18.4, 24.1): the same items, grouped. Older apps ignore it.
     sections: List[DigestSection] = Field(default_factory=list)
@@ -249,7 +250,7 @@ class MailSourceStatus(BaseModel):
 
 
 class MailSourcesResponse(BaseModel):
-    mode: Literal["mock", "live"]
+    mode: Literal["none", "mock", "live"]
     sources: List[MailSourceStatus]
     muted_senders: List[str] = Field(default_factory=list)
 

@@ -597,7 +597,7 @@ Tried: editing AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift while a b
 
 **Retired 2026-12-03:** merged into F-build-03
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L549 tool","4d9f4d9c:L550 agent","4d9f4d9c:L551 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L549 tool","4d9f4d9c:L550 agent","4d9f4d9c:L551 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-build-20 A new voice_label in the hourly clip changes the contract fixtures and the red-team Tts fake
 After the Bridge gained a voice label, the full suite gave 3 failed, 2827 passed, 19 skipped: the contract fixtures (tests/test_contract.py) and the red-team test (tests/test_redteam_new_routes.py, Tts fake). Fix: `UPDATE_FIXTURES=1` regenerated the fixtures, and the Tts fake sets voice_label = "amika" to vouch for her voice (a TTS without one counts as stock). Then tests/test_contract.py and tests/test_redteam_new_routes.py: 59 passed.

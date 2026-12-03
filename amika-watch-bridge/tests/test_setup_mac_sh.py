@@ -31,7 +31,7 @@ echo "bridge-install $*" >> "$FAKE_LOG"
 [ -f "$HERE/.env" ] || printf 'BRIDGE_API_KEY=fake-key-0123456789abcdef0123456789abcdef\\nART_PACK_DIR=\\nBRIDGE_PORT=8000\\nOPENAMIKA_MODE=mock\\nOLLAMA_MODEL=qwen2.5:7b\\nVISION_PROVIDER=mock\\nVISION_MODEL=qwen2.5vl:7b\\nTALK_TIMEOUT_S=10\\n' > "$HERE/.env"
 mkdir -p "$HERE/.venv/bin"
 if [ ! -e "$HERE/.venv/bin/python" ]; then
-    printf '#!/bin/sh\\ncase "$1" in -|-I) exec "$FAKE_REAL_PYTHON" "$@" ;; esac\\necho "bridge-python $*" >> "$FAKE_LOG"\\necho "[QR CODE]"\\n' > "$HERE/.venv/bin/python"
+    printf '#!/bin/sh\\ncase "$1" in -|-I) exec "$FAKE_REAL_PYTHON" "$@" ;; esac\\n[ "$2" != bridge.connect ] || { cat "$FAKE_STATE/mail" 2>/dev/null; exit 0; }\\necho "bridge-python $*" >> "$FAKE_LOG"\\necho "[QR CODE]"\\n' > "$HERE/.venv/bin/python"
     chmod 755 "$HERE/.venv/bin/python"
 fi
 echo "$HERE" > "$FAKE_STATE/up/bridge"
@@ -463,6 +463,38 @@ def test_a_chosen_env_value_is_never_replaced(mac):
     env_file.write_text(env_file.read_text().replace("=live", "=mock"))
     run(mac, "--yes", FAKE_MEM=8 * GB)
     assert "OPENAMIKA_MODE=mock" in env_file.read_text()
+
+
+def test_mail_goes_live_only_once_an_account_is_connected(mac):
+    """mail-truth: the .env install.sh writes has no DIGEST_MODE (the Bridge then says to connect mail); once
+    `python -m bridge.connect` has connected an account, setup writes DIGEST_MODE=live and restarts the Bridge."""
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    env_file = mac["repo"] / "amika-watch-bridge" / ".env"
+    first = run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert first.returncode == 0, first.stderr
+    assert "DIGEST_MODE" not in env_file.read_text()
+    assert "no mail account is connected, so the hourly says the time only" in first.stdout
+    # The old .env.example's made-up mail is switched off when nothing is connected.
+    env_file.write_text(env_file.read_text() + "DIGEST_MODE=mock\n")
+    run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert "DIGEST_MODE=none\n" in env_file.read_text()
+
+    (mac["state"] / "mail").write_text("gmail: connected (someone@example.com)\noutlook: not_connected\n")
+    log_before = calls(mac)
+    second = run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert second.returncode == 0, second.stderr
+    text = env_file.read_text()
+    assert "DIGEST_MODE=live\n" in text and "DIGEST_MODE=none" not in text
+    assert "mail connected: gmail. The Bridge reads it on this Mac (DIGEST_MODE=live)" in second.stdout
+    assert "someone@example.com" not in second.stdout  # the address stays out of the screen and the log
+    assert any(c.startswith("launchctl kickstart -k gui/501/com.amika.bridge") for c in calls(mac)[len(log_before):])
+    # Once live, a run changes nothing more; a value the person chose afterwards stays.
+    third = run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert env_file.read_text() == text and "mail connected: gmail" in third.stdout
+    env_file.write_text(text.replace("DIGEST_MODE=live", "DIGEST_MODE=off-for-now"))
+    kept = run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert "DIGEST_MODE=off-for-now" in env_file.read_text() and "which you chose: it is kept" in kept.stdout
 
 
 def test_check_changes_nothing(mac):

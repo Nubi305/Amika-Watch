@@ -54,16 +54,20 @@ public struct HourlyDigestInfo: Sendable, Equatable {
     /// D-59: NEEDS REPLY from senders the user has written to; the alert haptic follows it. nil (an older Bridge):
     /// the haptic follows `needsReplyCount` as before.
     public var alertCount: Int?
+    /// mail-truth: false when the Bridge says no mail account is connected. The hourly text is then the time only.
+    public var mailConnected: Bool
 
     /// What the alert haptic counts.
     public var alertingCount: Int { alertCount ?? needsReplyCount }
 
-    public init(summary: String, needsReplyCount: Int, receivedAt: Date, alertCount: Int? = nil, newsAt: Date? = nil) {
+    public init(summary: String, needsReplyCount: Int, receivedAt: Date, alertCount: Int? = nil, newsAt: Date? = nil,
+                mailConnected: Bool = true) {
         self.summary = summary
         self.needsReplyCount = needsReplyCount
         self.receivedAt = receivedAt
         self.alertCount = alertCount
         self.newsAt = newsAt
+        self.mailConnected = mailConnected
     }
 
     /// When the digest last brought news (a changed line with something needing a reply; `newsAt(...)`). nil: not
@@ -73,7 +77,7 @@ public struct HourlyDigestInfo: Sendable, Equatable {
     /// From the Watch's copy of the digest.
     public init(push: DigestPush, receivedAt: Date, newsAt: Date? = nil) {
         self.init(summary: push.summary, needsReplyCount: push.needsReplyCount, receivedAt: receivedAt, alertCount: push.alertCount,
-                  newsAt: newsAt)
+                  newsAt: newsAt, mailConnected: !push.noMailConnected)
     }
 
     /// The news time after a digest arrives: now when its line changed and something needs a reply, else the old one.
@@ -87,7 +91,7 @@ public struct HourlyDigestInfo: Sendable, Equatable {
     /// attacker wrote reaches the hourly notification or her voice; the apps build the hourly text only from this.
     public init(digest: DigestResponse, receivedAt: Date, newsAt: Date? = nil) {
         self.init(summary: digest.summary, needsReplyCount: digest.needsReplyCount, receivedAt: receivedAt,
-                  alertCount: digest.alertCount, newsAt: newsAt)
+                  alertCount: digest.alertCount, newsAt: newsAt, mailConnected: !digest.noMailConnected)
     }
 }
 
@@ -96,7 +100,8 @@ public struct HourlySlot: Sendable, Equatable {
     public var date: Date
     public var hourLabel: String
     public var notification: HourlyNotification?
-    /// "" when notified; else "hourly off", "snoozed or muted today", "quiet hours" or "nothing new".
+    /// "" when notified; else "hourly off", "snoozed or muted today", "quiet hours", "nothing new", or "no mail
+    /// connected" (only the digest was on, and there is no mail to tell).
     public var silentReason: String
 }
 
@@ -131,11 +136,14 @@ public enum HourlyNotificationPlan {
             let needsReply = current ? digest?.alertingCount ?? 0 : 0
             let action = HourlyPolicy.decide(at: date, calendar: calendar, settings: settings, mute: mute,
                                              conditions: DeviceConditions(), needsReply: needsReply)
-            let summary = settings.hourlyDigest && current ? digest.flatMap { $0.summary.isEmpty ? nil : $0.summary } : nil
+            // mail-truth: with no mail connected the hourly text is the time only (no digest line, no "tap for it").
+            let noMail = digest.map { !$0.mailConnected } ?? false
+            let summary = settings.hourlyDigest && current && !noMail ? digest.flatMap { $0.summary.isEmpty ? nil : $0.summary } : nil
             var body = TimeText.hourlyAnnouncement(at: date, calendar: calendar, clock: clock,
                                                    includeTime: settings.hourlyTimeVoice, digestSummary: summary,
                                                    greeting: greeting)
-            if settings.hourlyDigest && summary == nil {
+            if noMail && body.isEmpty { return silent("no mail connected") }
+            if settings.hourlyDigest && summary == nil && !noMail {
                 body += body.isEmpty ? "Your \(label) digest - tap to open." : " Tap for your digest."
             }
             var note = HourlyNotification(identifier: identifier(for: date), fireDate: date, title: "Amika", body: body,

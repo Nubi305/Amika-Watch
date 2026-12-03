@@ -39,7 +39,7 @@ amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` report
 ## F-build-05 The Bridge's venv pytest rejects `-n` and `--lf`
 `python -m pytest tests -q -p no:cacheprovider -n auto` and python -m pytest ... --lf (unverified) both fail with `python -m pytest: error: unrecognized arguments: -n` / `--lf`. Rerun a single failing test by its path instead. A full Bridge run takes about 251 s (2718 passed, 1 failed, 19 skipped at L1095).
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1084 tool","e2f266b5:L1092 tool","e2f266b5:L1095 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-06 shellcheck is not on this Linux PC; shellcheck-py installs it
 Tried: `shellcheck setup-mac.sh` on this Linux PC failed with `shellcheck: command not found`. Worked: `uv tool install shellcheck-py` installed shellcheck-py 0.11.0.1 with the binary at /root/.local/bin/shellcheck; then `shellcheck setup-mac.sh` ran clean.

@@ -792,3 +792,9 @@ AMIKA_BRAIN_EMBED stays empty: recall by stemmed words, synonyms, people and dat
 Why: Intel runs 47117477592 and 47148217937: words-only recall 10-14 ms median, 23-35 ms max; all-minilm adds 90-180 ms media
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## D-137 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
+Decision: the Watch shows 'Gmail disconnected' or 'Outlook disconnected' from a source_status field on the digest. An empty digest says 'All caught up' only when mail was read; with no mail connected it says "No mail connected - connect Gmail or Outlook on the Mac". Added in bf5196d with the DEBUG seed -AmikaUITestGmailDisconnected.
+Why: the lead asked for 'the field and badge only' with the -AmikaUITestGmailDisconnected UI test (cross-session message).
+
+<!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent"],"by":["claude-code"]} -->

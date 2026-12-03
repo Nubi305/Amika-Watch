@@ -114,6 +114,14 @@ final class WatchViewModel {
             digest = DigestPush(id: "ui-seed", digest: DemoMode.digest(now: Date(), timeZone: .current), timestamp: now)
             digestUpdatedAt = Date()
         }
+        // mail-truth (MailStatusUITests): the Bridge could not refresh the Gmail token, so the digest the iPhone passes
+        // on says gmail "disconnected" and holds nothing; the Digest screen must say so, not "All caught up".
+        if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaUITestGmailDisconnected") {
+            digest = DigestPush(id: "ui-gmail-gone", digestId: "ui-gmail-gone", timestamp: now, needsReplyCount: 0, waitingCount: 0,
+                                items: [], summary: "Gmail is disconnected. Reconnect it on the Mac.", moreCount: 0,
+                                sourceStatus: ["gmail": "disconnected", "outlook": "not_connected"])
+            digestUpdatedAt = Date()
+        }
         #endif
         configureLab()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in

@@ -697,3 +697,31 @@ def test_yesterdays_greeting_is_not_played_and_delete_all_forgets_it(app_for, bo
     # Morning switched off: nothing is rendered.
     set_settings(client, moment_morning_enabled=False)
     assert moments.ahead_due(ctx, datetime(2026, 12, 3, 6, 50, tzinfo=NY)) is None
+
+
+def test_with_no_mail_connected_the_brief_claims_nothing_about_mail(settings, log_dir, clock, box):
+    """mail-truth: DIGEST_MODE=none (the default install). "Nothing needs you yet" would be a claim about mail she
+    cannot see; the template says no mail is connected, and her voiced context says the same."""
+    from dataclasses import replace
+    logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
+    app = create_app(replace(settings, digest_mode="none"), logger=logger, clock=clock, now=lambda: box["now"],
+                     storage=Storage(None))
+    brief = asyncio.run(moments.morning_brief(app.state.ctx, datetime(2026, 12, 2, 8, 0, tzinfo=NY), voice=False))
+    assert brief.text == "Good morning. It's 8am. No mail connected yet." and "Nothing needs you" not in brief.text
+    line = moments.context_line(datetime(2026, 12, 2, 8, 0, tzinfo=NY), None, 0, None, None, mail=False)
+    assert "no mail account connected yet" in line and "messages needing him" not in line
+    assert moments.template("9am", None, 0, None, None) == "Good morning. It's 9am. Nothing needs you yet."  # mail read
+
+
+def test_her_greeting_rendered_ahead_claims_nothing_about_mail_when_none_is_connected(settings, log_dir, clock, box):
+    """The merge of intel-waits (render_ahead) and mail-truth: her words written ahead get the same mail line."""
+    from dataclasses import replace
+    brain = LiveBrain()
+    logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
+    app = create_app(replace(settings, digest_mode="none"), logger=logger, clock=clock, now=lambda: box["now"],
+                     storage=Storage(None), openamika=brain)
+    ctx = app.state.ctx
+    ctx.state["scheduler"] = FakeScheduler()
+    assert asyncio.run(moments.render_ahead(ctx, datetime(2026, 12, 2, 6, 45, tzinfo=NY))) is True
+    _note, line = brain.injected[0]
+    assert "no mail account connected yet" in line and "messages needing him" not in line
