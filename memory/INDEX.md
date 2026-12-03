@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps (finding, art-proof, 2026-12-03)
 - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not (finding, voice, 2026-12-02)
 - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code (finding, voice, 2026-12-02)
 - F-voice-01 Stale Watch report moved Talk replies to the iPhone (finding, voice, 2026-12-02)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app (finding, mac, 2026-12-02)
 - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most (finding, mac, 2026-12-02)
 - F-logging-01 AmikaCore's noPrintInTheApps test fails on any print call in app sources (finding, ci, 2026-12-02)
-- F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02) (finding, watch, 2026-12-02)
 
 ## Every entry
 
@@ -64,6 +64,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-030 art-proof stage 2: pairing without the camera
 - `findings/art.md`: 1 finding
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+- `findings/art-proof.md`: 1 finding
+  - F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
 - `findings/ci.md`: 5 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check

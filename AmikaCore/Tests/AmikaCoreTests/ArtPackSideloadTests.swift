@@ -93,6 +93,15 @@ struct ArtPackSideloadTests {
         #expect(ArtProofArguments.value(after: ArtProofArguments.watchDelete, in: arguments) == nil)  // last
         #expect(ArtProofArguments.value(after: "-Missing", in: arguments) == nil)
     }
+
+    /// The pairing link the camera stand-in hands over reaches PairingLink whole, and is a link PairingLink accepts.
+    @Test func thePairingCodeSwitchCarriesTheWholeLink() throws {
+        let link = "amika://pair?v=1&n=Mac&u=http://192.168.1.5:8000,http://mac.local:8000&t=made-up-token-123"
+        let arguments = ["Amika", ArtProofArguments.pairingCode, link]
+        let value = try #require(ArtProofArguments.value(after: ArtProofArguments.pairingCode, in: arguments))
+        #expect(value == link)
+        #expect(throws: Never.self) { try PairingLink.parse(value) }
+    }
 }
 
 // The made-up pack of the proof (art/proofpack.py), read by the runtime's own manifest code. The pack is generated,

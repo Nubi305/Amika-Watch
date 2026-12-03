@@ -46,6 +46,9 @@ public enum ArtProofArguments {
     public static let watchPack = "-AmikaUITestArtPack"
     /// Watch: `-AmikaUITestArtPackDelete` removes the art as the iPhone's `art_pack_delete` does.
     public static let watchDelete = "-AmikaUITestArtPackDelete"
+    /// iPhone, her first evening rehearsed: `-AmikaUITestPairingCode <link>` is what the camera would have read from
+    /// the Mac's pairing code (a simulator has no camera); everything after the camera runs as on a phone.
+    public static let pairingCode = "-AmikaUITestPairingCode"
 
     /// The word after `flag`; nil when the flag is absent, last, or followed by another switch.
     public static func value(after flag: String, in arguments: [String]) -> String? {

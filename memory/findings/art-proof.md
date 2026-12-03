@@ -1,0 +1,10 @@
+---
+title: Art proof
+type: findings
+---
+# Art proof
+
+## F-art-proof-01 Art-pack proof on simulators: what run 46999081091 showed, and two test traps
+art-proof.yml (workflow_dispatch only; branch claude/v15-art-proof) runs the real Bridge (mock brain, made-up key) with a made-up pack from art/proofpack.py. Run 46999081091 (4f6db07): on the iPhone simulator Home showed the pack's art from the Bridge, Settings said From your Mac, she blinked on it, her mouth flapped while talking (14 open / 10 closed of 24 looks); with no pack the same check failed with Home does not show the pack's art (the check can fail). On the Watch simulator the files the Bridge served, handed over by -AmikaUITestArtPack (no WatchConnectivity), were drawn, survived a relaunch, blinked, and a delete brought the drawn face back. Traps: (1) a workflow_dispatch-only workflow not on the default branch is 404 to dispatch until it has run once: register it with one push-triggered run, then remove the trigger; (2) the Watch Home shows the time first, so on the small Watch the lower part of her face (the mouth) is below the screen: scroll with short drags before judging the mouth (a full swipe at Home's end opens Settings). The iPhone-to-Watch transfer itself is not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
