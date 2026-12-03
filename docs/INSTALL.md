@@ -381,7 +381,10 @@ These talk to the iPhone's installer service, not to the developer disk image. W
 
 The same 7-day limit applies (a free team's profiles "expire 7 days from issuance", Apple's
 <https://developer.apple.com/support/compare-memberships>, read 2026-12-03): `./resideload.sh --way-1b` again within 6
-days. The every-6-days agent runs way 1; with way 1b, run it by hand for now.
+days. The every-6-days agent (`--install-agent`) picks the way itself: it runs `./resideload.sh --auto-way`, which
+takes way 1b only when the verdict is "no developer services", and its log says which way it used (a line
+`Way      1b (chosen: ...)`). Way 1b from the agent needs pymobiledevice3 or ideviceinstaller on the Mac; whether either
+reaches the iPhone over Wi-Fi rather than the cable: **not measured**.
 
 **2. Hold back updates** once a way has worked: Settings > General > Software Update > Automatic Updates, turn off
 "Automatically Install", on the iPhone and in the Watch app.
