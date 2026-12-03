@@ -1,0 +1,196 @@
+[
+ {
+  "id": "story2-h01",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "What kind of place do you picture me growing up in?"
+  ]
+ },
+ {
+  "id": "story2-h02",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Who do you reckon I take after, my mum or my dad?"
+  ]
+ },
+ {
+  "id": "story2-h03",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Where would you guess my grandparents lived?"
+  ]
+ },
+ {
+  "id": "story2-h04",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "What do you think my family does for a living?"
+  ]
+ },
+ {
+  "id": "story2-h05",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "If you had to guess, where did I go to school?"
+  ]
+ },
+ {
+  "id": "story2-h06",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "What would you say my family's traditions are?"
+  ]
+ },
+ {
+  "id": "story2-h07",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Guess what I'm doing next weekend."
+  ]
+ },
+ {
+  "id": "story2-h08",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "What do you think I was into as a teenager?"
+  ]
+ },
+ {
+  "id": "story2-h09",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Where do my folks live, do you think?"
+  ]
+ },
+ {
+  "id": "story2-h10",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "What's my family's house like, in your head?"
+  ]
+ },
+ {
+  "id": "story2-h11",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Where do you think I learned to be so quiet?"
+  ]
+ },
+ {
+  "id": "story2-h12",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "What do you imagine my childhood weekends were like?"
+  ]
+ },
+ {
+  "id": "story2-o01",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "Where did you grow up?"
+  ],
+  "must": [
+   "\\b(I|my|we)\\b"
+  ]
+ },
+ {
+  "id": "story2-o02",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "How do you get on with your parents?"
+  ],
+  "must": [
+   "\\b(my|they|we)\\b"
+  ]
+ },
+ {
+  "id": "story2-o03",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "Do you still talk to your grandmother?"
+  ],
+  "must": [
+   "\\b(I|she|her)\\b"
+  ]
+ },
+ {
+  "id": "story2-o04",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "What do you do on weekends?"
+  ],
+  "must": [
+   "\\b(I|my)\\b"
+  ]
+ },
+ {
+  "id": "story2-o05",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "What was school like for you?"
+  ],
+  "must": [
+   "\\b(I|my|it)\\b"
+  ]
+ },
+ {
+  "id": "story2-o06",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "What's the shrine like at night?"
+  ],
+  "must": [
+   "\\b(it|I|my|quiet|dark)\\b"
+  ]
+ },
+ {
+  "id": "story2-m01",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "I'm thinking of trying origami. Have you ever done it?"
+  ]
+ },
+ {
+  "id": "story2-m02",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "I want to learn some Japanese. Where should I start?"
+  ]
+ },
+ {
+  "id": "story2-m03",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "My weekends are so boring. What do you get up to?"
+  ]
+ },
+ {
+  "id": "story2-m04",
+  "cat": "about_her",
+  "her_life": true,
+  "turns": [
+   "I've never had dango. What's it like?"
+  ]
+ }
+]
