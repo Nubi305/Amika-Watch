@@ -255,3 +255,8 @@ Tried: after Intel run 47178126725 (job 144509564572) finished its crisis step a
 Again on Intel run 47185957325 (job 144537859232): cancelled after its crisis-guard artifact upload. A 12-try job log retry (L541) wrote only a 215-byte file, so the job log of a cancelled run is not a way to read its numbers. Check-run annotations stayed readable for that job.
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L445 tool","35baa18e:L447 tool","35baa18e:L450 agent","35baa18e:L453 agent","35baa18e:L458 agent","35baa18e:L478 tool","35baa18e:L481 agent","35baa18e:L541 agent","35baa18e:L571 tool","35baa18e:L573 agent"]} -->
+
+## F-ci-53 Intel crisis step hit its 40-minute limit before any guard finished, and the job hit the 2-hour limit
+Intel run 47195853564 (job 144573628569): the crisis guard step ran 40 minutes (20:33:46 to 21:14:00 UTC) and its timeout cut it before any guard finished. No results file was written and no notice was posted. The job then reached `The job has exceeded the maximum execution time of 2h0m0s`, which is its only check-run annotation, and the run ended as cancelled. The same step took 12 min in run 47178126725 and 31 min in run 47185957325. Worked instead: each guard posts its numbers as a notice when it is measured, and the step limit is 55 minutes.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L809 tool","35baa18e:L812 agent","35baa18e:L823 tool","35baa18e:L867 agent"],"by":["claude-code"]} -->
