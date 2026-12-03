@@ -330,3 +330,13 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L3772 agent","984b05f9:L3803 agent","984b05f9:L3884 agent","984b05f9:L3903 agent","984b05f9:L4082 agent","984b05f9:L4086 agent","984b05f9:L4115 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L412 agent","15d24ad3:L415 agent","15d24ad3:L459 agent","15d24ad3:L448 agent"]} -->
+
+## D-063 Warm-up flake fixed in the tests and the fake, not in OllamaSlow
+Decision: fix the warm-up test race in amika-brain/tests/test_ollama.py and amika-brain/tests/conftest.py (check_s 0.5 in the test; FakeOllama clears forgot when a load arrives). amika-brain's code is unchanged.
+Why: the hang measured in 84 of 200 stops came from the test's fake Ollama, and the test waited on the same 5 s check that the hang overran.
+Rejected: not stated.
+Why: the race is that when the test stops the fake Ollama, a request the fake had already accepted can hang until her brain's check gives up after 5 s, while the test also waited 5 s for her to turn not ready, so the two raced. This was reproduced directly: in 84 of 200 stops, with 4 threads checking, a request hung for 5.0 s.
+Why: the OllamaSlow change from 81fe0d3 made the race slightly worse, because a hung check now keeps her ready, and only the next check marks her not ready.
+Why the test no longer flips the forgot flag itself: flipping it from the test's own thread could cause an extra warm-up. The fake clears forgot when her brain's load arrives instead. Another test had the same race and got the same fix.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L4210 agent","984b05f9:L4217 agent"],"by":["claude-code"]} -->
