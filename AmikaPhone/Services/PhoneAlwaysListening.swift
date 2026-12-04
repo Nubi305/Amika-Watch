@@ -153,7 +153,8 @@ enum PhoneListeningError: Error {
 @MainActor
 final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     private var player: AVAudioPlayer?
-    private let speech = AVSpeechSynthesizer()
+    /// The system voice with her mouth on it (Shared/MouthSpeech.swift).
+    private let speech = MouthSpeech()
     private var done: CheckedContinuation<Void, Never>?
 
     override init() {
@@ -177,9 +178,9 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
                 player = p
                 p.delegate = self
                 numbers.set(number, for: p)
-                Self.startMouth(audio, player: p)
+                VoiceMouth.shared.follow(pcm: audio, player: p)
                 if p.play() { return }
-                VoiceMouth.shared.stop()
+                VoiceMouth.shared.stop(owner: ObjectIdentifier(p))
             }
             guard !text.isEmpty else { finish(number); return }
             // The voice is looked up off main (SystemVoice). A stop() meanwhile ends this playback (`done` is set),
@@ -195,24 +196,11 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
         }
     }
 
-    /// Alive (D-27): her mouth follows this reply. The whole reply is known before it plays, so it is analysed at once
-    /// and read at the player's clock (AmikaCore LipSync; the same VoiceMouth the Watch's player feeds).
-    static func startMouth(_ pcm: Data, player: AVAudioPlayer) {
-        let mouth = VoiceMouth.shared
-        mouth.begin()
-        mouth.outputLatency = AVAudioSession.sharedInstance().outputLatency
-        mouth.append(pcm)
-        mouth.finish()
-        mouth.position = { [weak player] in
-            guard let player, player.isPlaying else { return nil }
-            return player.currentTime
-        }
-    }
-
     /// Playback `number` is over. Ignored unless it is the current one (a late callback of a stopped playback).
     private func finish(_ number: Int?) {
         guard let number, generation.ends(number) else { return }
-        VoiceMouth.shared.stop()
+        // Only her mouth from this playback (another path may already be speaking): the clip's player, else the voice.
+        VoiceMouth.shared.stop(owner: player.map { ObjectIdentifier($0) } ?? ObjectIdentifier(speech))
         player = nil
         numbers.reset()
         done?.resume()

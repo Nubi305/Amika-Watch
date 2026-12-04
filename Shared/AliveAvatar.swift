@@ -8,6 +8,7 @@
 // - VoiceMouth: her voice's mouth track, fed by the audio players (Watch AudioManager, iPhone PhoneVoice), read by the
 //   faces at play time.
 // Complications and widgets keep still frames (AmikaStill, ArtPackDisplay.swift).
+import Observation
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -17,64 +18,108 @@ import WatchKit
 #endif
 import AmikaCore
 
-/// Her voice's mouth: the audio player appends each PCM16 chunk before it plays and says where playback is.
+/// Her mouth's one feed (AmikaCore VoiceFeed; docs/briefs/mouth-everywhere.md). Every path that makes her speak feeds
+/// it: a PCM player appends each chunk before it plays and says where playback is (`position`); a whole clip is
+/// handed over with its player (MouthSpeech.swift `follow`); the system voice reports each word (MouthSpeech.swift
+/// `MouthSpeech`). While any of it plays she is talking (`speaking`, which the faces show as her talking state); she
+/// nods when a spoken note starts and at sentence ends (through AliveCue, so a calm face drops it).
 @MainActor
+@Observable
 final class VoiceMouth {
     static let shared = VoiceMouth()
 
-    private var track = MouthTrack(profile: AliveArt.lipSyncProfile)
-    private var startedAt: Date?
-    /// Seconds of audio appended so far (the track's own clock).
-    private var appended: TimeInterval = 0
-    /// Seconds of audio played so far, from the player node (exact). nil = not playing.
-    var position: (@MainActor () -> TimeInterval?)?
+    /// Something of hers is playing or about to (observed: a paused face, Reduce Motion, wakes for it).
+    private(set) var on = false
+    @ObservationIgnored private var feed = VoiceFeed(profile: AliveArt.lipSyncProfile)
+    /// Seconds of audio played so far, from the player (exact). nil = not playing.
+    @ObservationIgnored var position: (@MainActor () -> TimeInterval?)?
     /// The audio output latency (AVAudioSession.outputLatency): the mouth waits for the sound to leave the speaker.
-    var outputLatency: TimeInterval = 0
+    @ObservationIgnored var outputLatency: TimeInterval = 0
 
-    /// A new reply starts.
-    func begin() {
-        track = MouthTrack(profile: AliveArt.lipSyncProfile)
-        startedAt = nil
-        appended = 0
+    /// Whose audio feeds her now (a player, a MouthSpeech); nil for a player that did not say. A late "ended" from
+    /// another one (the hourly's synthesizer finishing after a Talk reply began) is not acted on.
+    @ObservationIgnored private var owner: ObjectIdentifier?
+
+    private static var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
+
+    private func isCurrent(_ who: ObjectIdentifier?) -> Bool { who == nil || who == owner }
+
+    /// A new reply or clip of her voice starts: a spoken note, so she nods (`nod: false` for the Lab's measuring run).
+    func begin(nod: Bool = true, owner: ObjectIdentifier? = nil) {
+        position = nil
+        self.owner = owner
+        feed.beginPCM(at: Self.now, nod: nod)
+        cueNods()
     }
 
-    func append(_ chunk: Data) {
-        track.append(pcm16: chunk)
-        appended += Double(chunk.count / 2) / Double(AudioFormat.sampleRate)
-    }
+    func append(_ chunk: Data) { feed.append(pcm16: chunk) }
 
-    func append(samples: [Int16]) {
-        track.append(samples: samples)
-        appended += Double(samples.count) / Double(AudioFormat.sampleRate)
-    }
+    func append(samples: [Int16]) { feed.append(samples: samples) }
 
     /// The player ran dry and kept its clock going (a gap between sentences): pad the track with silence up to the
     /// play position, so the next chunk's mouth lines up with when it is heard.
     func alignToPosition() {
-        guard let played = position?(), played > appended else { return }
-        append(samples: [Int16](repeating: 0, count: Int((played - appended) * Double(AudioFormat.sampleRate))))
+        guard let played = position?() else { return }
+        feed.align(toPlayed: played)
     }
 
     /// Playback started now (used when the player cannot report its position).
-    func playing(since date: Date = Date()) {
-        if startedAt == nil { startedAt = date }
-    }
+    func playing(since date: Date = Date()) { feed.playing(since: date.timeIntervalSinceReferenceDate) }
 
-    func finish() { track.finish() }
+    func finish() { feed.finishPCM() }
 
-    func stop() {
-        track = MouthTrack(profile: AliveArt.lipSyncProfile)
-        startedAt = nil
-        appended = 0
+    /// Her audio ended by itself: she stops talking (and nods if the system voice was reading a sentence).
+    func ended(owner who: ObjectIdentifier? = nil) {
+        guard isCurrent(who) else { return }
         position = nil
+        owner = nil
+        feed.end(at: Self.now)
+        cueNods()
     }
 
-    var speaking: Bool { startedAt != nil || position?() != nil }
+    /// Stopped (Stop, a new turn, Delete All): she stops talking, no nod. With `owner`: only if that one feeds her.
+    func stop(owner who: ObjectIdentifier? = nil) {
+        guard isCurrent(who) else { return }
+        feed.stop()
+        position = nil
+        owner = nil
+        cueNods()
+    }
 
-    /// The mouth now; nil when no analysed voice is playing (the face then flaps gently while she talks).
+    // The system voice (MouthSpeech.swift).
+    func wordsBegan(owner who: ObjectIdentifier? = nil) {
+        position = nil
+        owner = who
+        feed.beginWords(at: Self.now)
+        cueNods()
+    }
+
+    func word(_ text: String, rate: Double, endsSentence: Bool, owner who: ObjectIdentifier? = nil) {
+        if who != nil, who != owner || feed.source != .words { wordsBegan(owner: who) }
+        feed.word(text, at: Self.now, rate: rate, endsSentence: endsSentence)
+        cueNods()
+    }
+
+    func wordsPaused(owner who: ObjectIdentifier? = nil) {
+        guard isCurrent(who) else { return }
+        feed.pauseWords()
+    }
+
+    /// What feeds her mouth now (DEBUG probes and the stall watch).
+    var source: VoiceSource { feed.source }
+
+    var speaking: Bool { feed.speaking(played: feed.source == .pcm ? position?() : nil) }
+
+    /// The mouth now; nil when nothing she plays can say (the face then flaps gently while she talks).
     func shape(at date: Date) -> MouthShape? {
-        guard let played = position?() ?? startedAt.map({ date.timeIntervalSince($0) }), !track.keyframes.isEmpty else { return nil }
-        return track.shape(at: played - outputLatency)
+        feed.shape(at: date.timeIntervalSinceReferenceDate, played: feed.source == .pcm ? position?() : nil,
+                   latency: outputLatency)
+    }
+
+    private func cueNods() {
+        let now = feed.source != .none
+        if on != now { on = now }
+        if let last = feed.takeNods().last { AliveCue.nod(at: Date(timeIntervalSinceReferenceDate: last)) }
     }
 }
 
@@ -110,9 +155,13 @@ final class AliveDirectorBox {
                 director.nod(at: AliveCue.nodDate.timeIntervalSinceReferenceDate)
             }
         }
-        // Her voice moves her mouth whenever it plays (the iPhone answers Always Listening without a talking state).
-        let speech = state == .talking || VoiceMouth.shared.speaking ? VoiceMouth.shared.shape(at: date) : nil
-        var frame = director.frame(at: date.timeIntervalSinceReferenceDate, state: state, speech: speech, conditions: conditions)
+        // Her voice moves her mouth whenever any of it plays, on every path (VoiceMouth): she is talking while it does,
+        // whatever state the screen was in (the hourly, a Look description, Always Listening's answer). Asleep in
+        // quiet hours she does not speak, and a sleeping face stays still.
+        let voice = VoiceMouth.shared
+        let shown = voice.speaking && state != .sleeping ? PetState.talking : state
+        let speech = shown == .talking ? voice.shape(at: date) : nil
+        var frame = director.frame(at: date.timeIntervalSinceReferenceDate, state: shown, speech: speech, conditions: conditions)
         #if DEBUG
         if AliveDebug.blinkTest { frame = AliveDebug.blinkOnly(frame, at: date) }
         if AliveDebug.headTest { frame = AliveDebug.headOnly(frame, at: date) }
@@ -142,7 +191,7 @@ struct AliveFace: View {
 
     var body: some View {
         let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.speaking, conditions: conditions))
+        let interval = AliveDebug.interval(AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions))
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions)
             ZStack {
@@ -152,7 +201,9 @@ struct AliveFace: View {
                     AmikaDrawing(state: old.state, frame: Self.petFrame(old, state: old.state, date: context.date),
                                  dimmed: luminanceReduced, alive: old)
                 }
-                AmikaDrawing(state: state, frame: Self.petFrame(alive, state: state, date: context.date), dimmed: luminanceReduced, alive: alive)
+                // alive.state: talking while her voice plays (VoiceMouth), whatever `state` the screen gave.
+                AmikaDrawing(state: alive.state, frame: Self.petFrame(alive, state: alive.state, date: context.date),
+                             dimmed: luminanceReduced, alive: alive)
                     .opacity(alive.incomingOpacity)
             }
             .frame(width: size, height: size)
@@ -188,7 +239,7 @@ struct AliveSpritePlayer: View {
 
     var body: some View {
         let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.speaking, conditions: conditions)
+        let interval = AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions,
                                   turnLimit: art.manifest.headTurnLimit)
