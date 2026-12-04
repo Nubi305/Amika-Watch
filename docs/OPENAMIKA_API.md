@@ -226,7 +226,10 @@ turn, the turn fails at once (503 "Amika is sleeping…") instead of waiting for
    time: a second `message` before the first is protected would make the brain drop the first (PROTOCOL 1.3).
 2. `surface_done.reply`, when not empty, is spoken in every mode (say, say+think, and a think-mode filler: OpenAmika
    CONTRACT §4.6, `speech/api.py:3665-3684`). `deep_done.segments` (`[{text, tone}]`, already parsed and deduplicated
-   by the brain, `brain/webui.py:3188`) follow. Without `segments`, the Bridge parses `deep_done.raw` itself
+   by the brain, `brain/webui.py:3188`) follow. A turn may have several `deep_done`, each with the segments after the
+   last: amika-brain and OpenAmika's brain send one (sending each later segment as written was measured and not
+   shipped: docs/VOICE.md 2e). Every reader appends them in order (openamika_live, the
+   eval adapter and the character harness; tests in each). Without `segments`, the Bridge parses `deep_done.raw` itself
    (`[tag]"…"` and `[tag] text`, rules 1-2 of `po_contract.extract_deep`, anywhere in the text: a tagged quote after
    我心想 is speech there too, rule 4 "unless tagged"). `thought` and untagged text after 我心想 are never used.
    【SFX】 and control markers are removed.

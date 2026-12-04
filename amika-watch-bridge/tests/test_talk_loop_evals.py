@@ -84,6 +84,22 @@ def test_words_of_her_brain_events():
     assert words_of("end", {}) == ""
 
 
+
+def test_brain_chat_takes_a_turn_in_pieces_in_order():
+    """A turn may have several deep_done, each with the segments after the last (docs/OPENAMIKA_API.md, One turn)."""
+    async def run():
+        chat = BrainChat("http://127.0.0.1:1")
+        turn = {"id": "t1", "words": [], "done": asyncio.Event(), "error": ""}
+        chat._turn = turn
+        chat._on("surface_done", {"turn_id": "t1", "reply": "Oh."})
+        for said in ("One.", "Two."):
+            chat._on("deep_done", {"turn_id": "t1", "segments": [{"text": said}], "speech": said})
+        chat._on("deep_done", {"turn_id": "other", "segments": [{"text": "Not this turn."}]})
+        chat._on("end", {"turn_id": "t1"})
+        return turn
+    turn = asyncio.run(run())
+    assert " ".join(turn["words"]) == "Oh. One. Two." and turn["done"].is_set()
+
 def test_rubric_short_speakable_no_markdown():
     assert rubric.problems("Hi Sam! Pepper sounds like a handful.") == []
     assert rubric.problems("") == ["empty"]

@@ -159,6 +159,20 @@ def test_say_and_think_speaks_the_quick_line_then_the_deep(oa, log_dir):
         ["Oh, good question.", "Let me tell you about the sea.", "It is very deep."])) <= 6
 
 
+
+def test_each_deep_done_of_a_turn_in_pieces_is_said_and_voiced_in_order(oa, log_dir):
+    """A turn may have several deep_done, each with the segments after the last (docs/OPENAMIKA_API.md, One turn)."""
+    oa.brain.piece_s = 0.05
+    client, _ = live_client(oa, log_dir)
+    with client:
+        reply = client.post("/talk", json=body("Tell me about the sea, in pieces"), headers=AUTH).json()
+    assert reply["text"] == "Oh, good question. Let me tell you about the sea. It is very deep. And very old."
+    assert [q["text"] for q in oa.voice.requests] == [
+        "【surprise1】.Oh, good question.", "【happy2】.Let me tell you about the sea.", "【caring3】.It is very deep.",
+        "【neutral1】.And very old."]
+    assert abs(len(pcm_of(reply)) - expected_samples(
+        ["Oh, good question.", "Let me tell you about the sea.", "It is very deep.", "And very old."])) <= 8
+
 def test_deep_without_segments_is_parsed_from_her_tagged_text(oa, log_dir):
     client, _ = live_client(oa, log_dir)
     with client:

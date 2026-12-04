@@ -52,3 +52,8 @@ After merging origin/claude/epic-brown-wgr4lg (b49bd71) into claude/v15-trust-ca
 Tried: `git merge -q --no-edit FETCH_HEAD` printed `Merge with strategy ort failed.` and aborted. After `git fetch origin claude/epic-brown-wgr4lg`, `git merge --no-edit origin/claude/epic-brown-wgr4lg` conflicted only in memory/STATE.md. Worked: `git checkout --theirs memory/STATE.md && git add memory/STATE.md && git commit -q --no-edit` gave merge d91cb8a.
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L472 tool","2e57cfcb:L494 tool","2e57cfcb:L496 agent","2e57cfcb:L497 tool"],"by":["claude-code"]} -->
+
+## F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
+Merge of origin/claude/epic-brown-wgr4lg at 5fa551c8 was run with memory/ modified: `Please commit your changes or stash them before you merge.` / `Aborting` / `Merge with strategy ort failed.` After `git add memory && git commit`, the merge conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md, memory/findings/build.md and memory/findings/ci.md, and in brain.py and testkit/evals/tests/test_character.py. What worked for the notes: `git merge-file --union` on each file, keeping both sides, then check for duplicate lines. Code conflicts were resolved by hand.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1166 agent","7b272c4d:L1169 tool","7b272c4d:L1178 agent","7b272c4d:L1179 tool","7b272c4d:L1200 agent"],"by":["claude-code"]} -->

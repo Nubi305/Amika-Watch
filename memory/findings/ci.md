@@ -377,3 +377,8 @@ Deciding run 47329011475 on 12aa76fe (phone-amika's three Home fixes and mouth-e
 ci.yml pipes each iOS test step through `grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE"` then `awk 'NR<=2500'` (ci.yml line 136). A print such as HOME-AX5 ... (unverified) is dropped, so the CI log shows no frames for it. Any Home evidence print must start with `AUDIT-` to reach the log.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L832 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
+
+## F-ci-75 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
+Dispatching intel-mac.yml with `inputs[her_tone]=true` skips the main job and crisis-guard, and the her-tone job alone (job 144873308659) finished success in about 15 minutes on the Intel runner (run 47283129574, head c156949). Use it for a Kokoro-only Intel measurement instead of the roughly 100-minute full run.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L456 agent","7b272c4d:L460 tool","7b272c4d:L471 agent","7b272c4d:L486 tool"]} -->

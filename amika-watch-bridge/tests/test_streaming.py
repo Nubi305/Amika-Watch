@@ -133,6 +133,39 @@ def test_say_and_think_never_sends_her_thoughts(oa, log_dir):
     assert all(d["detail"] == "" for e, d in events if e == "status")  # status lines are fixed words, never hers
 
 
+
+def test_a_turn_in_pieces_streams_each_deep_done_in_order(oa, log_dir):
+    """A turn may have several deep_done, each with the segments after the last (docs/OPENAMIKA_API.md, One turn).
+    Each goes out in order, once, and the whole reply is what she said."""
+    oa.brain.piece_s = 0.05
+    client, _ = live_client(oa, log_dir)
+    with client:
+        events = parse(client.post("/talk/stream", json=body("Tell me about the sea, in pieces"), headers=AUTH).text)
+        said = "Oh, good question. Let me tell you about the sea. It is very deep. And very old."
+        sentences = [d for e, d in events if e == "sentence"]
+        assert [s["text"] for s in sentences] == said.replace(". ", ".|").split("|")
+        assert [s["index"] for s in sentences] == [0, 1, 2, 3] and all(s.get("audio_base64") for s in sentences)
+        assert events[-1][0] == "done" and events[-1][1]["text"] == said and events[-1][1]["error"] == ""
+        assert history(client)[-1] == ("amika", said)
+
+
+def test_stop_in_a_turn_in_pieces_says_where_she_was(oa, log_dir):
+    oa.voice.serial_s = 0.3
+    oa.brain.piece_s = 0.05
+    client, app = live_client(oa, log_dir)
+    with client:
+        turn = Background(lambda: stream(client, "Tell me about the sea, in pieces"))
+        live = app.state.ctx.openamika
+        assert wait_for(lambda: live._in_flight is not None and len(live._in_flight.stream.spoken) == 2)
+        played_ms = int((seconds_for("Oh, good question.") + 0.5 * seconds_for("Let me tell you about the sea.")) * 1000)
+        client.post("/talk/stop", json={"session_id": "s1", "played_ms": played_ms}, headers=AUTH)
+        events = turn.join()
+        done = events[-1][1]
+        assert done["error"] == "interrupted" and done["text"].startswith("Oh, good question. Let me tell")
+        assert "It is very deep" not in done["text"] and "speech_done" not in oa.brain.names()
+        client.post("/talk", json=body("Wait"), headers=AUTH)
+        assert [d for e, d in oa.brain.events if e == "message"][-1]["my_partial"].startswith("Let me tell")
+
 def test_first_voice_does_not_wait_for_the_whole_reply(oa, log_dir):
     """Time to her first sentence with voice. FAKE SERVICES (0.15 s per sentence, one at a time): not measured on
     a real OpenAmika."""

@@ -7,6 +7,8 @@ What she does depends on the words sent, so a test reads like a conversation:
 - "what ..."         -> say mode; answers with the remembered fact, or says she doesn't know.
 - "... think it over" -> think mode: no quick line, the reply comes in deep_done.
 - "... say and think" -> say+think: a quick line, then two deep segments with emotions (and a thought).
+- "... in pieces"    -> say+think with several deep_done (the protocol allows it; docs/OPENAMIKA_API.md): a quick
+                        line, then each later segment as its own deep_done (`piece_s` apart), then end.
 - "... raw only"     -> think mode whose deep_done has no `segments`, only `raw` ([tag]"..." text).
 - "... silent"       -> think mode with nothing said.
 - "... speech only"  -> think mode whose deep_done has only `speech` (no segments, no tags in `raw`).
@@ -56,6 +58,7 @@ class FakeBrain:
     blind: bool = False  # answers a photo with "cannot see" whatever its health says
     look_delay_s: float = 0.0  # how long she looks before her first sentence
     images: list = field(default_factory=list)  # every Look photo that reached her (base64)
+    piece_s: float = 0.0  # "in pieces": time between her later segments being written
 
     def __post_init__(self) -> None:
         self.sio = socketio.AsyncServer(async_mode="aiohttp", logger=False, engineio_logger=False)
@@ -197,6 +200,14 @@ class FakeBrain:
                                      "segments": [{"text": "Let me tell you about the sea.", "tone": "casual_happy"},
                                                   {"text": "It is very deep. 【Laugh】", "tone": "intimate_caring"}],
                                      "raw": raw})
+        elif text.endswith("in pieces"):
+            await emit("surface_done", {"mode": "say+think", "reply": "Oh, good question.", "tone": "casual_surprise",
+                                        "raw": "mode: say+think\nreply: Oh, good question."})
+            for said, tone in (("Let me tell you about the sea.", "casual_happy"), ("It is very deep.", "intimate_caring"),
+                               ("And very old.", "casual_neutral")):
+                await asyncio.sleep(self.piece_s)
+                await emit("deep_done", {"speech": said, "segments": [{"text": said, "tone": tone}],
+                                         "raw": f'[{tone}]"{said}"'})
         elif text.endswith("raw only"):
             await emit("surface_done", {"mode": "think", "reply": "", "tone": "casual_neutral", "raw": "mode: think"})
             await emit("deep_done", {"speech": "", "thought": THOUGHT,
