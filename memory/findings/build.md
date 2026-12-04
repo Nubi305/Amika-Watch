@@ -151,3 +151,8 @@ The test test_asked_to_remember_what_nothing_holds_she_never_makes_it_up failed 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"]} -->
+
+## F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
+The helper read_aheads filtered out calls with only two messages, which hid the first reading-ahead piece (assert 'assistant' == 'user' in test_the_reading_ahead_goes_in_pieces_and_a_stop_lands_between_them). The filter now excludes only the warm-up by its "..." line. The stop test's timing check failed at 3.01 s (assert (486.949887635 - 483.939151704) < 2.0), so the test was rewritten: it hears his voice, sleeps 1.0 s, and counts the calls (tests/test_brain_protocol.py, tests pass 7 of 7).
+
+<!-- librarian {"since":"2026-12-03","evidence":["f81e0230:L163 tool","f81e0230:L166 agent","f81e0230:L167 agent","f81e0230:L170 tool","f81e0230:L172 agent","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L178 tool"]} -->

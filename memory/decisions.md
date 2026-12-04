@@ -1047,3 +1047,39 @@ Why: not stated. The agent cropped the bottom of the lead run's fullres-audit-wi
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3472 agent","351b4f2f:L3481 agent","351b4f2f:L3485 agent"],"by":["claude-code"]} -->
+
+## D-143 Her voice speaking counts as activity through a wrapper on her voice speaker
+Decision: brain.voiced(speaker) (amika_brain/brain.py) wraps the speaker that the VoiceServer calls. The voice_server function in amika-brain/amika_brain/__main__.py builds the server with it, so her voice speaking is seen as activity and stops the reading ahead.
+Why: her voice server's synthesis is reached over a WebSocket (Socket.IO), so no POST request passes the activity middleware, which only sees POST requests.
+Rejected: not stated.
+Test: test_her_voice_over_the_websocket_holds_her_reading_ahead in amika-brain/tests/test_main.py asks the built server over a websocket and fails when the wrapper is removed.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["f81e0230:L92 tool","f81e0230:L95 tool","f81e0230:L99 agent","f81e0230:L104 tool","f81e0230:L135 agent","f81e0230:L136 agent","f81e0230:L526 agent","f81e0230:L533 agent","f81e0230:L563 agent","f81e0230:L566 tool"],"by":["claude-code"]} -->
+
+## D-175 Reading ahead goes in 32-token pieces; a stop lands between pieces
+Decision: OllamaMind.preread (amika-brain/amika_brain/ollama.py) reads the prompt in pieces of PREREAD_PIECE_TOKENS = 16 (cut by CHARS_PER_TOKEN = 4 characters per token) with num_batch set. A stop (his voice being heard, a Talk, her voice speaking, a memory wipe) ends it at the end of the piece under way, not after the whole prompt. The piece size was 32 until D-178.
+Why: Intel run 47172521947 (F-mac-brain-03): a stopped single request still read its whole prompt, and her ears took 6.61 s against 0.78 s without a reading ahead.
+Rejected: one request closed early, as shipped in D-100, because llama-server does not stop a batch under way.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["f81e0230:L136 agent","f81e0230:L163 tool","f81e0230:L170 tool","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L231 agent","f81e0230:L166 agent","f81e0230:L690 tool","f81e0230:L694 agent","f81e0230:L746 agent"],"by":["claude-code"]} -->
+
+## D-176 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse
+Decision: .github/workflows/intel-mac.yml's second first-sound pass uses pieces of 16 tokens (--piece-tokens 16, first-sound-16.json) in place of the 64-token leg, and a 32-token pass runs beside it for comparison. Pushed in c98798e; measured in run 47236631356 (4 Talks per case, F-mac-brain-06) and to be decided by the final run 47251226029 (T-103).
+Why: the 64-token leg was worse for a Talk during the reading ahead (16.05 s against 13.93 s with none; his ears 4.17 s). With 32-token pieces his ears still waited about 1.2 s longer when he spoke during it (2.26 s against 1.02 s with none, pooled), against the about 0.5 s the brief asked for, so a shorter piece is tried (F-mac-brain-05).
+Rejected: keeping the 64-token leg (measured worse in F-mac-brain-05).
+Why: on its own, run 47236631356 with 32-token pieces gave a "finished before he spoke" gain of 3.39 s, just under the 3.5 s bar (the three runs combined gave 4.99 s), so the 32-token setting was not clearly passing on its own.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["f81e0230:L461 tool","f81e0230:L469 agent","f81e0230:L470 tool","f81e0230:L481 agent","f81e0230:L691 agent","f81e0230:L710 agent","f81e0230:L746 agent"],"by":["claude-code"]} -->
+
+## D-177 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
+The lead's call (2026-12-04), on the readahead brief's step 3. Her brain starts reading ahead 1 s after her voice and the turn are done (AmikaBrain.voiced marks her voice as busy over the Bridge's websocket path; __main__.voice_server wires it). Her voice synthesizes faster than the Watch plays it, so it starts about 1.25-1.46 s (median) before the Watch ends her audio, 23-24 of 24 Talks per run (Intel runs 47200257323 and 47220778751; estimate assuming back-to-back playback). Kept as is. Rejected: holding it until her audio's length has passed.
+Why: a stop lands in about 0.1 s now (median 0.07-0.09 s, worst 0.17 s with pieces of 32), so an earlier start only raises the chance it finishes before he speaks (5.1-6.7 s sooner when it does); his voice during her playback still ends it. Holding it would cost about 1.3 s of the idle window for no measured gain.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-178 Reading ahead pieces: 16 tokens by default; 32 kept beside it in the Intel run
+Decision: PREREAD_PIECE_TOKENS = 16 (amika-brain/amika_brain/ollama.py) is the default; the 32-token pieces stay in .github/workflows/intel-mac.yml as a comparison pass. Pushed in c98798e.
+Why: Intel run 47236631356 at af020c3 (F-mac-brain-06): with 16-token pieces his ears in a Talk during the reading ahead took 1.42 s against 1.41 s with none (32-token pieces: 2.50 s against 0.96 s), and the reading ahead finished in about the same time (20.2 s against 19.5 s). That is only 4 Talks per case, so the final run 47251226029 decides; the lead agreed.
+Rejected: keeping 32 (his ears waited about 1.2 s longer when he spoke during it). If a bar misses at 16 and holds at 32, 32 ships and the reason is said (lead's instruction).
+
+<!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L690 tool","f81e0230:L694 agent","f81e0230:L706 agent","f81e0230:L727 tool","f81e0230:L730 agent"],"by":["claude-code"]} -->

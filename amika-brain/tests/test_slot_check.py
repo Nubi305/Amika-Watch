@@ -148,6 +148,23 @@ def test_llama_log_reads_where_each_call_resumed_and_what_it_read(tmp_path):
     assert json.loads((tmp_path / "h.json").read_text())["history"][1]["llama"]["read_tokens"] == 212
 
 
+def test_llama_log_tells_how_far_a_stopped_call_read():
+    """Run 47172521947, tasks 50 and 53: the reading ahead was stopped 2 s in, yet the Talk after it resumed 6 tokens
+    before its end (the template's closing tokens), as after one that finished: it had read all of it."""
+    import llama_log
+
+    lines = ["selected slot by LCP similarity", "slot launch_slot_: id  0 | task 50 | new prompt, n_ctx_slot = 4096, task.n_tokens = 2480",
+             "slot update_slots: id  0 | task 50 | n_past = 2276, cached n_tokens = 2276",
+             "selected slot by LCP similarity", "slot launch_slot_: id  0 | task 53 | new prompt, n_ctx_slot = 4096, task.n_tokens = 2531",
+             "slot update_slots: id  0 | task 53 | cached n_tokens = 2474",
+             "slot print_timing: id  0 | task 53 | prompt eval time =    5679.86 ms /    57 tokens (   99.65 ms per token,    10.04 tokens per second)"]
+    found = llama_log.tasks(lines)
+    assert found[0]["stopped"] and found[0]["to_read"] == 204 and found[0]["read_before_next"] == 198
+    assert "stopped" not in found[1] and found[1]["read_tokens"] == 57
+    last = llama_log.tasks(lines[:3])  # a stopped call with nothing after it: how far it read is not known
+    assert last[0]["stopped"] and "read_before_next" not in last[0]
+
+
 def test_the_report_shows_learned_facts_given_as_sentences_or_items():
     out = {"model": "gemma3:4b", "num_ctx": 4096, "rows": [], "talk_after_learn": {"rows": [], "facts": {"old": [["His dog is Max.", {"text": "He runs."}], []]}}}
     text = slot_check.report(out, "test")

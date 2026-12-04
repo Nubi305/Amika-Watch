@@ -26,6 +26,8 @@ KEEP_ALIVE = "30m"
 ANSWER_TOKENS = 220       # one to three short spoken segments
 LEARN_TOKENS = 200        # the learn call: up to five short sentences about him (memory.py)
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
+PREREAD_PIECE_TOKENS = 16  # the reading ahead's pieces (OllamaMind.preread): a stop lands at the end of the one under way
+CHARS_PER_TOKEN = 4       # a piece is cut by characters: about this many per token of her model, in English
 
 
 class MindError(RuntimeError):
@@ -172,6 +174,25 @@ class Ollama:
             conn.close()
 
 
+def pieces(messages: list[dict], fresh: int, chars: int) -> Iterator[list[dict]]:
+    """`messages` cut a little further on each time, from message `fresh` on (what comes before it is read already):
+    about every `chars` characters, at a space where there is one, and at the end of each message. The last is
+    `messages` whole. `chars` 0: only that."""
+    if chars <= 0:
+        yield messages
+        return
+    fresh = max(1, min(fresh, len(messages) - 1))
+    for i in range(fresh, len(messages)):
+        text = messages[i]["content"]
+        at = 0
+        while len(text) - at > chars:
+            cut = text.rfind(" ", at + 1, at + chars + 1)
+            cut = cut if cut > at else at + chars
+            yield messages[:i] + [{**messages[i], "content": text[:cut]}]
+            at = cut
+        yield messages[:i + 1]
+
+
 def wire_keep_alive(keep_alive: Any) -> Any:
     """keep_alive as Ollama takes it: a plain number of seconds goes as a JSON number (-1: as long as Ollama runs),
     anything else as a duration string ("30m"). Ollama 0.40.19 refuses the string "-1" with HTTP 400 "time: missing
@@ -208,6 +229,12 @@ class OllamaMind:
         self.name = f"ollama:{model}"
         self._think: Optional[bool] = None  # can this model think? asked once (then thinking is switched off)
         self.num_thread: Optional[int] = None  # None: Ollama's own choice (the measuring tool tries others)
+        self.num_batch: Optional[int] = None  # None: Ollama's own (512); tools/first_sound.py --num-batch tries others
+        # The reading ahead reads in pieces of about this many tokens, each its own request, and a stop is looked at
+        # between them. One request is not stoppable: closing it does not stop llama-server's read of the batch under
+        # way, and the reading ahead (about 190-250 tokens) is one batch, so his ears shared the CPU with it for 4 to 7 s
+        # after it was stopped (Intel run 47172521947: every stopped call read its whole prompt). None or 0: one request.
+        self.preread_piece_tokens: Optional[int] = PREREAD_PIECE_TOKENS
         self.last_used = 0.0  # time.monotonic() of the last reply or warm-up (to tell a restart from keep_alive running out)
         self.ready = False  # has the model been loaded and has it read her persona? (keep_warm keeps this)
         self.watched = False  # keep_warm is running: only then are Talks held back while she is not ready (`state`)
@@ -255,6 +282,8 @@ class OllamaMind:
                             "temperature": 0.0 if json_format else float(self.temperature), **sampling}}
         if self.num_thread:
             body["options"]["num_thread"] = int(self.num_thread)
+        if self.num_batch:  # a load option: every call carries it, or Ollama would load the model again between them
+            body["options"]["num_batch"] = int(self.num_batch)
         if self._think is None:
             try:
                 self._think = self.ollama.can_think(self.model)
@@ -317,14 +346,30 @@ class OllamaMind:
         (her persona, the conversation with the turn just finished, and the lines of the moment block before its clock:
         her day and the settled part of the Bridge's line, `context` being the last Talk's). One token is written and
         thrown away, as in `warm`. The next Talk then reads only its clock, what changed and his words; if the settled
-        part changed meanwhile, it reads from there, as it would have anyway. Setting `stop` closes the request.
-        Raises MindError."""
+        part changed meanwhile, it reads from there, as it would have anyway.
+
+        What is new since the last Talk (the turn just finished and the moment block) is read in pieces
+        (`preread_piece_tokens`, `pieces`): each piece is the prompt cut a little further on, its own request, and
+        llama-server's prompt cache keeps what each one read, so the next starts where the last ended (each pays the
+        few tokens that close the cut message, and its one token). `stop` is looked at between pieces and closes the
+        request under way: a stop lands at the end of that piece, not at the end of the whole read. The last piece is
+        the whole prompt, as one request would have been. `stats`: Ollama's counts summed over the pieces, and
+        `pieces`. Raises MindError."""
         messages = self._stable()
+        fresh = len(messages) + 2 * max(0, len(history) - 1)  # the turn just finished: the last Talk sent it otherwise
         for user, amika in history:
             messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
         messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context, upto_clock=True)})
-        for _ in self.ollama.chat(self.body(messages, num_predict=1), stop, stats):
-            pass
+        for piece in pieces(messages, fresh, int(self.preread_piece_tokens or 0) * CHARS_PER_TOKEN):
+            if stop is not None and stop.is_set():
+                return
+            got: dict = {}
+            for _ in self.ollama.chat(self.body(piece, num_predict=1), stop, got):
+                pass
+            if stats is not None:
+                stats["pieces"] = stats.get("pieces", 0) + 1
+                for key, value in got.items():
+                    stats[key] = stats.get(key, 0) + value if key.endswith(("_count", "_duration")) else value
 
     def keep_warm(self, stop: threading.Event, retry_s: float = 5.0, watch_s: float = 20.0,
                   log: Optional[Callable[[str], None]] = None, slow_s: float = 8.0) -> None:

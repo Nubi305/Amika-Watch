@@ -607,3 +607,60 @@ So Intel keeps her own look: `LOOK_EYES=her`, the default. The 120 s / 135 s tim
 "Let me see." covers the wait. `LOOK_EYES=describer` remains as a setting.
 
 **Not measured:** the time from the tap to "Let me see." on a real Watch and iPhone.
+
+## Reading ahead: how fast it stops when he speaks (docs/briefs/readahead.md)
+
+In the quiet after her reply, her brain reads the next turn's prompt ahead (`OllamaMind.preread`, D-100), so his next
+Talk starts on a warm cache. Run 47172521947 showed why a Talk during it was slow: closing the request does not stop
+llama-server's batch under way, and the whole read-ahead (about 190–250 tokens) is one batch of up to 512. Every stopped
+read-ahead there read its whole prompt; his ears waited 6.61 s on the CPU instead of 0.78 s (F-mac-brain-03).
+
+Now the reading ahead goes in **pieces of 16 tokens** (`PREREAD_PIECE_TOKENS`; 32 until run 47236631356), each a request of its own that carries on
+the last one's cache; it checks for a stop between pieces. Intel runner (macos-15-intel, 4 CPUs, gemma3:4b on CPU, ears
+base.en, Kokoro ONNX), `tools/first_sound.py`, medians, ears + first sound:
+
+| way | run | none | finished before he spoke | he spoke 2 s into it | his ears: none / during | stop landed (median / worst) | its time |
+|---|---|---|---|---|---|---|---|
+| one request (before) | 47172521947 | 12.9 | 8.53 | 14.27 | 0.78 / 6.61 | whole prompt read | 7.6 |
+| pieces of 32 | 47200257323 | 15.81 | 9.13 | 13.93 | 1.17 / 2.26 | 0.07 / 0.17 | 21.4 |
+| pieces of 32 | 47220778751 | 13.13 | 8.01 | 13.76 | 0.89 / 2.71 | 0.09 / 0.15 | 16.1 |
+| pieces of 32 | 47236631356 | 13.59 | 10.20 | 13.15 | 0.96 / 2.50 | 0.14 / 0.17 | 19.5 |
+| pieces of 32, three runs (24 Talks each) | | 13.38 | 8.39 | 13.26 | 1.02 / 2.26 | | 18.6 |
+| pieces of 16 | 47236631356 (4 Talks each) | 12.54 | 8.52 | 12.94 | 1.41 / 1.42 | 0.05 / 0.17 | 20.2 |
+| **pieces of 16 (final, judged)** | 47251226029 (8 Talks each) | 13.7 | 8.31 | 13.0 | 0.80 / 1.38 | 0.07 / 0.18 | 16.4 |
+| pieces of 32, beside it | 47251226029 (4 Talks each) | 12.37 | 6.92 | 13.18 | 0.93 / 2.98 | 0.04 / 0.10 | 14.3 |
+| pieces of 64 | 47220778751 (4 Talks each) | 13.93 | 8.62 | 16.05 | 0.98 / 4.17 | 0.08 / 0.19 | 12.9 |
+| one request, num_batch 32 | 47200257323 (4 Talks each) | 74.9¹ | 5.58 | 14.82 | 0.87 / 2.79 | 0.12 / 0.15 | 58.5¹ |
+
+"Stop landed" is when the reading ahead's thread returns; llama-server still finishes the piece under way, which is
+what his ears feel: about 1.2 s more than with no reading ahead with pieces of 32 (5.8 s as one request), none
+with pieces of 16 in the same run, at about the same time to finish (20.2 s against 19.5 s). Hence 16.
+
+What each costs:
+- **Pieces of 16 or 32:** the reading ahead takes 16–21 s to finish instead of 7.6 s: a small request reads at 50–340 ms per
+  token against about 40 ms per token in one 200-token read. Only the idle time is longer; his Talk is not.
+- **Pieces of 64:** fewer requests (12.9 s) but his ears wait on a longer last piece (4.17 s).
+- **num_batch 32:** a load option, so it slows every call: her persona read took 169.0 s instead of 58.9 s (2.9×), and
+  Ollama reloaded the model between calls with and without it, with full re-reads of 2400–2600 tokens (98–126 s). Dropped.
+  ¹ those reloads are in its none and its-time figures.
+
+The final run (47251226029, on c98798e, 4 rounds) judged 16 against the brief's bars:
+- a Talk during reading ahead 13.0 s, not more than none (13.7 s): **holds** (0.7 s sooner; spread 10.73–14.55 against 10.01–17.43);
+- finished before he spoke 8.31 s, 5.39 s sooner than none (bar 3.5 s): **holds**;
+- none 13.7 s, 0.8 s from 12.9 s (bar 1 s): **holds**;
+- brain table, later turns' first word (median / worst): 6.0 / 8.8 s default, 5.7 / 7.0 s with 4 threads (bar 5.4 s): **misses**.
+  `amika_brain.measure` never reads ahead, so piece size cannot move it: it follows the runner's speed (her persona read
+  186.4 s here; over the four runs on this branch the row went 5.5, 4.2, 7.3, 6.0 s default and 4.9, 6.1, 4.8, 5.7 s with
+  4 threads). The 6-thread row did not finish in 900 s in any of them.
+
+In the same run 32 lets his ears wait 2.98 s during it against 1.38 s with 16, so 16 stays. One Talk (round 3, Talk 6,
+before) took 148 s to read ahead and its ears 15.1 s: three of its 20-token pieces read in 77.2, 27.8 and 17.7 s
+(3.9 s per token), and whisper stalled at the same time, so the runner stalled; it is in the medians and its spread (25.2 s).
+
+When it starts: once her voice and the turn are done and it has been quiet 1 s. Her voice server is reached over a
+websocket, so its POST hook never marked her voice as busy; now the voice itself does (`AmikaBrain.voiced`). Her voice
+synthesizes faster than the Watch plays it, so the reading ahead starts about 1.3–1.5 s (median) before the Watch ends
+her audio (23–24 of 24 Talks per run; 1.48 s and 24 of 24 in the final run), assuming back-to-back playback.
+
+**Not measured:** the user's 6-core Mac; a real Watch's playback gaps and hops; how long a stopped piece keeps the CPU
+(llama-server does not log a stopped call's read time).
