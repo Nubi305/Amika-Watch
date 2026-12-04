@@ -638,13 +638,19 @@ Seen in the memory-long report (L1454), not stated as a rule by the user. The ru
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1454 agent"],"by":["claude-code"]} -->
 
-## D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
-Decision: after an audit issue with no element, AuditRules runs the audit again once, after the list is dragged half a row, and logs both results as AUDIT-STRADDLE lines. The first audit still fails the test; the second run only gathers evidence. Each straddling row's colour names are printed if the view gives them.
-Why: the lead's message: "Log both results as AUDIT-STRADDLE lines. The issue still fails the test in both cases; this run only gathers the evidence." The lead will decide on widening D-122 from that evidence.
+## D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive)
+Decision: a contrast issue on an element whose isEnabled is false may be logged AUDIT-IGNORED (WCAG inactive). Nothing else is widened.
+Why: the lead's message (decision B in the cross-session notification): WCAG 1.4.3 exempts inactive controls.
+
+**Removed 2026-12-04:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["351b4f2f:L3168 tool"],"by":["claude-code"]} -->
+
+## D-169 Debug Info hides the tab bar, as Lab does
+Decision: DebugScreen in AmikaPhone/Views/SettingsWiringViews.swift has `.toolbar(.hidden, for: .tabBar)` after its navigation title (line 202). PhoneWiringUITests asserts the tab bar is gone before the Debug Info audit. No other screen reached from Settings changes; the straddle screenshot stays, and no exception is widened.
+Why: the lead's message: Debug Info is a pushed diagnostic page, so hiding the tab bar there is a fair design choice, and with no bar nothing straddles the bar's top edge (the Debug Info audit failed element-less contrast with rows across the bar's edge in run 47208824525).
 Rejected: not stated.
-Rejected: ignoring the element-less contrast failures, because the lead asked for them to be measured rather than ignored.
-Why the measurement code is committed before pushing: check_all parses the changed Swift files, so the code is committed and check_all is re-run before pushing.
 
-**Superseded 2026-12-04:** The lead's cross-session message replaces the evidence-only step: element-less contrast text that fails must be fixed in
+**Removed 2026-12-04:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["351b4f2f:L2812 agent","351b4f2f:L2828 agent","351b4f2f:L2843 agent","351b4f2f:L2842 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["351b4f2f:L3109 agent","351b4f2f:L3120 agent","351b4f2f:L3136 agent"],"by":["claude-code"]} -->
