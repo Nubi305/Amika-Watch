@@ -87,5 +87,5 @@ def note(kept: Sequence[Segment]) -> str:
                 "said as if he had.]")
     heard = " ".join(segment.text for segment in kept)
     return (f'[He cut you off. Of your last reply he heard only: "{heard}". He did not hear the rest. If he asks what '
-            "you were saying, tell him only what he heard and offer to go on; never repeat words he did not hear as "
-            "if he had heard them.]")
+            "you were saying, say back only those words he heard, in your own way, then ask whether he wants you to go "
+            "on. Do not go on until he says yes, and never repeat words he did not hear as if he had heard them.]")
