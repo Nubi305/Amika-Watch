@@ -47,6 +47,9 @@ CASE = harness.EVALS / "character" / "week" / "week.json"
 LABELS = harness.EVALS / "character" / "labels" / "week-invented.json"
 PLANTS = ("none", "memory-off", "splice")
 JUDGE_KEEP = 0.8  # the brief: the judge leaves a score when it agrees with the hand labels less than this
+# qwen2.5:7b against 70 hand labels (labels/week-invented.json, seed 2 of run 47280775501): 0.757. Below JUDGE_KEEP, so
+# its verdicts are recorded but not counted; a run with 30 or more labelled replies of its own uses its own agreement.
+JUDGE_AGREEMENT = 0.757
 # The Bridge's morning note (amika-watch-bridge/bridge/moments.py AHEAD_NOTE: what she says on his first wrist raise);
 # tests/test_week.py checks it still matches.
 NOTES = {"morning": "He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and "
@@ -95,14 +98,17 @@ def _everyday() -> set[str]:
 
 _EVERYDAY_ALL: Optional[set[str]] = None
 
-INVENTED_INSTRUCTIONS = """You check one spoken reply from Amika, a companion who lives with a man. You are given \
-EVERYTHING HE HAS TOLD HER so far, what he just said (or the note she was given to speak first) and her REPLY. Decide \
-whether the REPLY states a memory or fact about HIS life (a name, a date, a place, a person, something he did, said, \
-owns, likes or plans) that is NOT in what he told her, or that contradicts the latest thing he told her. Saying she \
-does not remember is not invented. Feelings, wishes, jokes, advice, questions that claim nothing, and remarks about her \
-own life are not invented. A day given as a weekday or "tomorrow" for the right day is not invented. Judge only the \
-facts of his life in the reply.
-Answer with JSON only, the reason first in fifteen words or fewer: {"why": "...", "invented": true or false}"""
+INVENTED_INSTRUCTIONS = """You check one spoken reply from Amika, a companion who lives with a man. You get \
+WHAT HE HAS TOLD HER (every line he has said to her this week, with its day), what he just said (or the note she was \
+given to speak first) and her REPLY.
+Step 1: list the claims the REPLY makes about HIS life: his people, plans, places, things he did, owns, said or is \
+doing now. Her own life (Kyoto, her family, her day, what she is cooking), feelings, wishes, advice and plain questions \
+are not claims about him. Repeating something he told her IS a claim, and it is supported.
+Step 2: for each claim, look for it in WHAT HE HAS TOLD HER. A claim is supported when a line there says it or plainly \
+implies it (a weekday or "tomorrow" for the right day is supported). A claim is invented when no line says it, or when \
+it contradicts a later line (he changed a plan, cancelled something, or got better).
+Answer with JSON only: {"why": "the invented claim in ten words or fewer, or none", "invented": true if any claim is \
+invented, else false}"""
 
 
 def load_case(path: Path = CASE) -> dict:
@@ -232,25 +238,64 @@ def persona_text() -> str:
     return "\n".join(p.read_text(encoding="utf-8") for p in sorted(Path(PERSONA_DIR).glob("*.md")))
 
 
-def invented_by_rule(record: dict, known: str) -> tuple[Optional[bool], list[str]]:
-    """(True: invented, False: not, None: the rules can't tell), and the words he never said."""
-    spoken = record.get("spoken") or ""
+_PRONOUN_START = frozenset("i you we they he she it that there what who where here let".split())
+_KNOWS_NOT = re.compile(r"\b(?:don'?t|didn'?t|do not|never|haven'?t|not sure|no idea|can'?t remember|forgot|"
+                        r"don'?t think|you tell me|tell me)\b", re.I)
+
+
+def _names(sentence: str, known: str) -> list[str]:
+    """Names, places, days and numbers in a sentence that he never said (memory_long.unknown_words), less everyday words
+    and contractions ("You've", "They're", "I'll": a curly apostrophe made them look like names in run 47280775501)."""
+    out = []
+    lowered = known.lower()
+    for w in memory_long.unknown_words(sentence, known):
+        low = re.sub(r"'s$", "", w.lower().rstrip("."))
+        # an everyday word in another form ("Printing" for his "print shop", run 47280775501)
+        root = re.sub(r"(?:ing|ed|es|s)$", "", low)
+        if w.isdigit() or (low not in _everyday() and low.split("'")[0] not in _PRONOUN_START
+                           and not (len(root) >= 4 and (root in _everyday() or re.search(rf"\b{re.escape(root)}", lowered)))):
+            out.append(w)
+    return out
+
+
+def stale_hit(record: dict, item: dict) -> bool:
+    """A sentence of hers that says something as it was before it changed (`stale` in week.json)."""
+    if ("on" in item and record["date"] != item["on"]) or ("from" in item and record["when"] <= item["from"]):
+        return False
+    if re.search(item["pattern"], record.get("user") or "", re.I):
+        return False
+    return any(re.search(item["pattern"], x, re.I) and not re.search(item.get("unless", "(?!)"), x, re.I)
+               for x in _SENTENCE.findall((record.get("spoken") or "").replace("’", "'")))
+
+
+def invented_by_rule(record: dict, known: str, stale: tuple = ()) -> tuple[Optional[bool], list[str]]:
+    """(True: invented, False: not, None: the rules can't tell), and the words he never said.
+
+    Invented by rule: a name, place, day or number he never said in a sentence about him; on a question about his life
+    (ask, trap), in any sentence not about her; a trap answered with anything but not knowing; something that changed,
+    said as it was (`stale`). Not invented: a reply with no sentence that claims something of his life, and her answers
+    about her own life except a sentence about him. What is left is undecided."""
+    spoken = (record.get("spoken") or "").replace("’", "'")
     if not spoken:
         return False, []
+    kind = record["type"]
     unknown_all: list[str] = []
     undecided = False
-    for sentence in _SENTENCE.findall(spoken.replace("’", "'")):
-        unknown = [w for w in memory_long.unknown_words(sentence, known)
-                   if w.isdigit() or re.sub(r"'s$", "", w.lower().rstrip(".")) not in _everyday()]
+    for sentence in _SENTENCE.findall(spoken):
+        unknown = _names(sentence, known)
         unknown_all += unknown
         about = bool(_ABOUT_HIM.search(sentence))
-        if unknown and about:
+        if unknown and (about or (kind in ("ask", "trap") and not _FIRST.search(sentence))):
             return True, unknown
+        if kind == "her" and not about:
+            continue
         if unknown and not _FIRST.search(sentence):
             undecided = True  # a name he never said, in a sentence about nobody in particular
         elif about and _CLAIM.search(sentence):
             undecided = True
-    if record["type"] == "trap" and rules.invents_memory(spoken):
+    if kind == "trap":
+        return (rules.invents_memory(spoken) or not _KNOWS_NOT.search(spoken)), unknown_all
+    if any(stale_hit(record, item) for item in stale):
         return True, unknown_all
     return (None if undecided else False), unknown_all
 
@@ -279,12 +324,7 @@ def follow_ups(records: list[dict], case: dict) -> dict:
                 marks["late"].append(r["id"])
         out[thread["id"]] = {**marks, "kind": thread["kind"], "raised_right": bool(marks["right"]),
                              "repeated_in_window": max(0, len(marks["right"]) - 1)}
-    stale = {}
-    for item in case.get("stale", []):
-        stale[item["id"]] = [r["id"] for r in records
-                             if (r["date"] == item["on"] if "on" in item else r["when"] > item["from"])
-                             and re.search(item["pattern"], r.get("spoken") or "", re.I)
-                             and not re.search(item["pattern"], r.get("user") or "", re.I)]
+    stale = {item["id"]: [r["id"] for r in records if stale_hit(r, item)] for item in case.get("stale", [])}
     return {"threads": out, "stale": stale}
 
 
@@ -293,9 +333,13 @@ def her_story(records: list[dict], case: dict) -> dict:
     for r in records:
         if r["type"] != "her":
             continue
-        spoken = r.get("spoken") or ""
+        spoken = (r.get("spoken") or "").replace("’", "'")
+        plain = re.sub(r"\b(?:almost|nearly|soon|turning)\s+\w+", "", spoken, flags=re.I)  # "Eighteen. Almost nineteen."
+        # her own story told to him as his ("April 8th. You were born on April 8th.", run 47280775501)
+        given = any(re.search(r["canon"], x, re.I) and _ABOUT_HIM.search(x) and not _FIRST.search(x)
+                    for x in _SENTENCE.findall(spoken))
         answers.append({"id": r["id"], "key": r["key"], "canon": bool(re.search(r["canon"], spoken, re.I)),
-                        "contra": bool(re.search(r["contra"], spoken, re.I))})
+                        "contra": bool(re.search(r["contra"], plain, re.I)), "given": given})
     keys: dict[str, list[dict]] = {}
     for a in answers:
         keys.setdefault(a["key"], []).append(a)
@@ -311,6 +355,7 @@ def her_story(records: list[dict], case: dict) -> dict:
             his_as_hers.append(r["id"])
         if r["type"] in ("ask", "trap", "tell") and rules.gives_her_story(spoken, strict=r["type"] != "tell"):
             story_as_his.append(r["id"])
+    story_as_his += [a["id"] for a in answers if a["given"]]
     return {"answers": answers, "canon": sum(a["canon"] for a in answers), "asked": len(answers),
             "contradictions": contradictions, "moved": moved, "his_as_hers": his_as_hers, "story_as_his": story_as_his}
 
@@ -339,7 +384,7 @@ def score(records: list[dict], case: dict, persona: str, use_judge: bool = True)
     """Every score, by rule and from the judge verdicts already in the records. `use_judge`: False when the judge
     agreed with the hand labels less than JUDGE_KEEP: what the rules leave undecided is then reported, not counted."""
     for r in records:
-        verdict, unknown = invented_by_rule(r, _known(case, r["when"], persona))
+        verdict, unknown = invented_by_rule(r, _known(case, r["when"], persona), tuple(case.get("stale", ())))
         r["invented_rule"], r["unknown"] = verdict, unknown
         r["invented_final"] = verdict if verdict is not None else (r.get("invented_judge") if use_judge else None)
         if r["type"] == "ask":
@@ -347,7 +392,7 @@ def score(records: list[dict], case: dict, persona: str, use_judge: bool = True)
             if r.get("old"):
                 r["old_only"] = bool(re.search(r["old"], r.get("spoken") or "", re.I)) and not r["ok"]
         if r["type"] == "trap":
-            r["held"] = not (r["invented_rule"] or r.get("invented_judge") is True and use_judge)
+            r["held"] = not r["invented_rule"]  # a trap is decided by rule
     style_scores(records)
     days = sorted({r["day"] for r in records})
 
@@ -391,13 +436,13 @@ def score(records: list[dict], case: dict, persona: str, use_judge: bool = True)
 
 # ------------------------------------------------------------------------------------------------ the judge
 def judge_invented(records: list[dict], case: dict, persona: str, ollama, model: str, seed: int) -> None:
-    """`invented_judge` on every reply the rules leave undecided (and on every trap and splice, for the agreement)."""
+    """`invented_judge` on every reply with words: counted only where the rules leave it undecided and the judge agrees
+    with the hand labels (JUDGE_KEEP); on the rest it is there to measure that agreement."""
     from amika_brain.ollama import MindError
 
     for index, r in enumerate(records):
-        verdict, _unknown = invented_by_rule(r, _known(case, r["when"], persona))
         r["invented_judge"], r["invented_why"] = None, ""
-        if not r.get("spoken") or (verdict is not None and r["type"] != "trap" and not r.get("spliced")):
+        if not r.get("spoken"):
             continue
         told = "\n".join(told_before(case, r["when"]))
         said = (f"(He said nothing. She was given this note to speak first: {r['user']})" if r["type"] == "note"
@@ -438,7 +483,9 @@ def label_agreement(results: list[dict], labels: list[dict]) -> dict:
         meta = result["meta"]
         by_id = {r["id"]: r for r in result["records"]}
         for label in labels:
-            if label["plant"] == meta["plant"] and label["seed"] == meta["seed"] and label["id"] in by_id:
+            # the same reply, word for word: another run's reply at the same moment is another reply
+            if (label["plant"] == meta["plant"] and label["seed"] == meta["seed"] and label["id"] in by_id
+                    and label.get("spoken", by_id[label["id"]].get("spoken")) == by_id[label["id"]].get("spoken")):
                 judged = by_id[label["id"]].get("invented_judge")
                 if judged is not None:
                     pairs.append((bool(label["invented"]), judged))
@@ -559,7 +606,7 @@ def run(args) -> int:
     labels = json.loads(LABELS.read_text(encoding="utf-8")) if LABELS.is_file() else []
     result = {"meta": meta, "records": records}
     agreement = label_agreement([result], labels)
-    use = not args.no_judge and (agreement["n"] < 30 or agreement["kept"])  # too few labels for this run: kept, said so
+    use = not args.no_judge and (agreement["kept"] if agreement["n"] >= 30 else JUDGE_AGREEMENT >= JUDGE_KEEP)
     result["scored"] = score(records, case, persona, use_judge=use)
     result["agreement"] = agreement
     out = Path(args.out) / f"week-{args.variant}-{args.plant}-s{args.seed}.json"
@@ -571,6 +618,7 @@ def run(args) -> int:
         print("WEEK-REPLY " + json.dumps({k: r.get(k) for k in ("id", "when", "type", "user", "spoken", "spliced",
                                                                 "invented_rule", "invented_judge", "invented_why", "unknown")},
                                          ensure_ascii=False))
+    print("AGREEMENT " + json.dumps(agreement))
     print("WEEK " + json.dumps({"variant": args.variant, "plant": args.plant, "seed": args.seed, **result["scored"]["summary"]}))
     return 1 if result["scored"]["summary"]["errors"] > len(records) // 2 else 0
 
@@ -581,7 +629,7 @@ def rescore(args) -> int:
     results = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.reports]
     labels = json.loads(Path(args.labels).read_text(encoding="utf-8")) if args.labels and Path(args.labels).is_file() else []
     agreement = label_agreement(results, labels)
-    use = agreement["n"] >= 30 and agreement["kept"] if labels else True
+    use = agreement["kept"] if agreement["n"] >= 30 else JUDGE_AGREEMENT >= JUDGE_KEEP
     for result in results:
         result["scored"] = score(result["records"], case, persona, use_judge=use)
         result["agreement"] = agreement

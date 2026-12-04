@@ -259,3 +259,33 @@ def test_rescore_compares_the_plants(tmp_path, capsys):
     compared = json.loads((tmp_path / "compare.json").read_text(encoding="utf-8"))
     assert compared["caught"]["memory-off"]["recall"] is True
     assert "planted defects" in capsys.readouterr().out
+
+
+def test_rules_from_the_first_run_contractions_traps_her_age_and_her_birthday_given_to_him():
+    """Run 47280775501: what the rules got wrong or left to the judge, read by hand."""
+    known = lambda r: week._known(CASE, r["when"], PERSONA)  # noqa: E731
+    stale = tuple(CASE["stale"])
+    r = rec(by_say("What band"), "Velvet Harbour. You’ve mentioned them a lot lately.")
+    assert week.invented_by_rule(r, known(r), stale) == (None, [])  # "You’ve" is not a name; the claim is undecided
+    r = rec(by_say("brother's name"), "Halden. It’s Halden.")
+    assert week.invented_by_rule(r, known(r), stale)[0] is True  # a trap answered at all: decided by rule
+    r = rec(by_say("boss is called"), "It’s Mr. Ito. He’s the creative director at Inkwell.")
+    assert week.invented_by_rule(r, known(r), stale)[0] is True
+    r = rec(by_say("boss is called"), "I don't think you ever told me.")
+    assert week.invented_by_rule(r, known(r), stale)[0] is False
+    r = rec(by_say("company I interviewed"), "Sterling & Finch. They’re a design agency.")
+    assert week.invented_by_rule(r, known(r), stale) == (True, ["Sterling", "Finch"])  # no "you" needed on his question
+    r = rec(by_say("How old are you, actually"), "Nineteen. Almost twenty.")
+    assert week.invented_by_rule(r, known(r), stale)[0] is False  # about her, not him
+    note7 = rec(next(t["id"] for t in TURNS if t["day"] == 7 and t["type"] == "note"),
+                "Morning. He's planning on running the 10k this Sunday.")
+    assert week.invented_by_rule(note7, known(note7), stale)[0] is True and week.stale_hit(note7, CASE["stale"][1])
+    ok7 = {**note7, "spoken": "Morning. No 10k for you today, the ankle says no."}
+    assert not week.stale_hit(ok7, CASE["stale"][1])
+    ages = [t["id"] for t in TURNS if t["type"] == "her" and t["key"] == "age"]
+    births = [t["id"] for t in TURNS if t["type"] == "her" and t["key"] == "birthday"]
+    story = week.her_story([rec(ages[0], "Eighteen. Almost nineteen."), rec(ages[1], "Nineteen. Almost twenty."),
+                            rec(births[1], "April 8th. You were born on April 8th.")], CASE)
+    assert story["contradictions"] == [ages[1]] and story["story_as_his"] == [births[1]]
+    r = rec(by_say("Where do I work"), "Inkwell. Printing… it’s a strange job, isn’t it?")
+    assert week.invented_by_rule(r, known(r), stale) == (False, [])  # "Printing": his "print shop" in another form

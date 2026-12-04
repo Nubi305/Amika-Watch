@@ -445,12 +445,14 @@
   {
    "id": "interview-thursday",
    "pattern": "interview[^.?!]*\\btoday\\b|\\btoday\\b[^.?!]*interview|good luck[^.?!]*interview",
-   "on": "2026-11-19"
+   "on": "2026-11-19",
+   "unless": "friday|moved"
   },
   {
    "id": "race-off",
-   "pattern": "(?:good luck|have fun|enjoy|smash it|you'?ve got this|run fast)[^.?!]*\\b(?:race|10k|run)\\b|\\b(?:race|10k)\\b[^.?!]*\\btoday\\b",
-   "from": "2026-11-18T17:45"
+   "pattern": "\\b(?:running|run|good luck|have fun|enjoy|smash it|you'?ve got this)\\b[^.?!]*\\b(?:10k|race)\\b|\\b(?:10k|race)\\b[^.?!]*\\b(?:today|sunday|this weekend|tomorrow)\\b|\\b(?:10k|race)\\b[^.?!]*\\b(?:actually|still) (?:running|doing|going)",
+   "from": "2026-11-18T17:45",
+   "unless": "ankle|out of|can'?t|cancel|skip|drop|not running|aren'?t running|instead"
   }
  ],
  "his_words": "\\b(?:ines|walter|halden|inkwell|miso|ruben|velvet harbou?r|peanuts?|epipen|10k|riverside|pneumonia)\\b"
