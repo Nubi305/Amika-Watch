@@ -235,6 +235,13 @@ class OllamaMind:
         # way, and the reading ahead (about 190-250 tokens) is one batch, so his ears shared the CPU with it for 4 to 7 s
         # after it was stopped (Intel run 47172521947: every stopped call read its whole prompt). None or 0: one request.
         self.preread_piece_tokens: Optional[int] = PREREAD_PIECE_TOKENS
+        # What the reading ahead reads of the next Talk's moment block. True: all of it up to "[He says:]", guessed from
+        # the last Talk's line (what she remembered, the changing parts) with the clock at this minute, so that the next
+        # Talk reads only his words when nothing else changed, and from the first change on when something did; it
+        # pays with the changing parts and what she remembers before the clock (persona/now.md since the first-word
+        # brief, D-219). False: only the lines before the clock line (the order before it, tools/first_sound.py
+        # OLD_NOW). Intel run 47305470034: the next Talk read 23 tokens instead of 55. docs/PERF.md "Her first word".
+        self.preread_whole = True
         self.last_used = 0.0  # time.monotonic() of the last reply or warm-up (to tell a restart from keep_alive running out)
         self.ready = False  # has the model been loaded and has it read her persona? (keep_warm keeps this)
         self.watched = False  # keep_warm is running: only then are Talks held back while she is not ready (`state`)
@@ -343,10 +350,11 @@ class OllamaMind:
     def preread(self, history: list[tuple[str, str]], context: str, stop: Optional[threading.Event] = None,
                 stats: Optional[dict] = None) -> None:
         """Read ahead, in the quiet after her reply: the beginning of the next Talk's prompt as far as it is known now
-        (her persona, the conversation with the turn just finished, and the lines of the moment block before its clock:
-        her day and the settled part of the Bridge's line, `context` being the last Talk's). One token is written and
-        thrown away, as in `warm`. The next Talk then reads only its clock, what changed and his words; if the settled
-        part changed meanwhile, it reads from there, as it would have anyway.
+        (her persona, the conversation with the turn just finished, and the moment block as `context`, the last Talk's
+        line with what she remembered for it, gives it: her day, the settled and the changing parts, what she remembers,
+        the clock at this minute and "[He says:]"; `preread_whole`). One token is written and thrown away, as in `warm`.
+        The next Talk then reads only his words when nothing else changed; if something did, it reads from there, as it
+        would have anyway.
 
         What is new since the last Talk (the turn just finished and the moment block) is read in pieces
         (`preread_piece_tokens`, `pieces`): each piece is the prompt cut a little further on, its own request, and
@@ -359,7 +367,11 @@ class OllamaMind:
         fresh = len(messages) + 2 * max(0, len(history) - 1)  # the turn just finished: the last Talk sent it otherwise
         for user, amika in history:
             messages += [{"role": "user", "content": user}, {"role": "assistant", "content": amika}]
-        messages.append({"role": "user", "content": self.persona.now_block(self.clock(), context, upto_clock=True)})
+        if self.preread_whole:  # the whole block as the last Talk's line gives it, at this minute, and "\n\n" before his words
+            block = self.persona.now_block(self.clock(), context, clock_now=True) + "\n\n"
+        else:
+            block = self.persona.now_block(self.clock(), context, upto_clock=True)
+        messages.append({"role": "user", "content": block})
         for piece in pieces(messages, fresh, int(self.preread_piece_tokens or 0) * CHARS_PER_TOKEN):
             if stop is not None and stop.is_set():
                 return

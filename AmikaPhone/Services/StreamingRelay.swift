@@ -6,6 +6,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import UIKit
 import AmikaCore
 
 /// Her voice on the iPhone for a streamed turn: each sentence plays when the one before it has finished.
@@ -75,6 +76,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
 
     func pause() {
         guard isSpeaking else { return }
+        MouthTrace.note("stream pause")
         paused = true
         player?.pause()
         if reading { speech.pauseSpeaking(at: .immediate) }
@@ -93,6 +95,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     func stop() {
+        MouthTrace.note("stream stop")
         readTurn += 1
         waiting.removeAll()
         if let player { VoiceMouth.shared.stop(owner: ObjectIdentifier(player)) }
@@ -122,7 +125,9 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                 // Her mouth follows each sentence (it was a flap on a timer here; mouth-everywhere).
                 VoiceMouth.shared.follow(pcm: pcm, player: next, nod: !noddedThisTurn)
                 noddedThisTurn = true
-                if next.play() {
+                let played = next.play()
+                MouthTrace.note("stream sentence: \(pcm.count) bytes, play() \(played), \(waiting.count) waiting")
+                if played {
                     player = next
                     return
                 }
@@ -147,6 +152,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     private func sentenceEnded() {
+        MouthTrace.note("stream sentence ended: \(waiting.count) waiting, reading \(reading)")
         if let player { VoiceMouth.shared.ended(owner: ObjectIdentifier(player)) }
         finishedSeconds += player?.duration ?? 0
         player = nil
@@ -162,7 +168,10 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.sentenceEnded() }
+        Task { @MainActor in
+            MouthTrace.note("stream player finished, successfully \(flag)")
+            self.sentenceEnded()
+        }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
@@ -237,13 +246,33 @@ final class StreamingRelay {
             guard let i = args.firstIndex(of: name) else { return nil }
             return i + 1 < args.count ? TimeInterval(args[i + 1]) ?? 4 : 4
         }
+        if args.contains("-AmikaUITestMouthTrace") {
+            // Whatever could cut her audio short shows in the trace (art-proof run 47317195892: the iPhone's made-up
+            // reply and line went quiet well before their end).
+            let center = NotificationCenter.default
+            let names: [(Notification.Name, String)] = [
+                (AVAudioSession.interruptionNotification, "audio session interruption"),
+                (AVAudioSession.routeChangeNotification, "audio route change"),
+                (AVAudioSession.mediaServicesWereResetNotification, "media services reset"),
+                (UIApplication.willResignActiveNotification, "app will resign active"),
+                (UIApplication.didEnterBackgroundNotification, "app entered background"),
+                (UIApplication.didBecomeActiveNotification, "app became active"),
+            ]
+            for (name, label) in names {
+                center.addObserver(forName: name, object: nil, queue: .main) { @Sendable note in
+                    let info = (note.userInfo ?? [:]).map { "\($0.key)=\($0.value)" }.sorted().joined(separator: " ")
+                    MainActor.assumeIsolated { MouthTrace.note("\(label) \(info)") }
+                }
+            }
+        }
         if let seconds = delay("-AmikaUITestMouthStreamedReply") {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(seconds))
                 guard let self else { return }
                 self.voice.begin()
-                for _ in 0..<MadeUpSpeech.uiTestSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10)) }
+                for _ in 0..<MadeUpSpeech.uiTestPhoneSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10)) }
                 AmikaLog.app.notice("MOUTH-PROOF phone streamed reply queued, speaking: \(self.voice.isSpeaking, privacy: .public)")
+                MouthTrace.note("made-up streamed reply queued: \(MadeUpSpeech.uiTestPhoneSentences) sentences")
             }
         }
         if let seconds = delay("-AmikaUITestMouthStreamedWords") {
@@ -251,8 +280,9 @@ final class StreamingRelay {
                 try? await Task.sleep(for: .seconds(seconds))
                 guard let self else { return }
                 self.voice.begin()
-                self.voice.enqueue(text: MadeUpSpeech.uiTestLine)
+                self.voice.enqueue(text: MadeUpSpeech.uiTestPhoneLine)
                 AmikaLog.app.notice("MOUTH-PROOF phone system voice queued")
+                MouthTrace.note("made-up line queued for the system voice")
             }
         }
     }

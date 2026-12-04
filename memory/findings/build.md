@@ -182,3 +182,9 @@ Tried: test_contract.py::test_bridge_ops_fixtures_match_the_bridge after builtin
 Running all four follow-up test files in one pytest call from amika-watch-bridge/.venv stopped with 'Interrupted: 1 error during collection'. The agent's reading: two of the test packages share module names. Running each file in its own call works: testkit/evals/tests/test_follow_up_eval.py 12 passed, amika-brain/tests/test_follow_up.py 47 passed, amika-watch-bridge/tests/test_follow_up.py 10 passed after one morning-note assertion was updated, amika-watch-bridge/tests/test_moments.py 39 passed.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L631 agent","ddec2ac7:L632 tool","ddec2ac7:L641 tool","ddec2ac7:L644 agent","ddec2ac7:L645 agent","ddec2ac7:L646 tool","ddec2ac7:L727 tool"],"by":["claude-code"]} -->
+
+## F-build-40 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
+testkit/evals/tests/test_character.py (around line 548) pinned shipped now.md to the now-settled variant until 8771166. It now asserts that amika-brain/amika_brain/persona/now.md equals testkit/evals/character/variants/now-tail/now.md (D-191) and that it contains "{context_settled}\n{context_fresh}\n{clock_short}\n[He says:]". Changing shipped now.md alone would fail it (AssertionError: assert '[Known now, ...' == '[Known now, ...'), so the flip must change both files together.
+Corrected 2026-12-04 by the self-check (L865, L855, L912); it said: "`test_the_shipped_moment_block_is_the_now_settled_variant` (testkit/evals/tests/test_character.py around line 548 to 552) asserts that amika-brain/amika_brain/persona/now.md equals testkit/evals/character/variants/now-tail/now.md (D-191) a…"
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L439 tool","fc50b39d:L443 agent","fc50b39d:L449 agent","fc50b39d:L899","fc50b39d:L917 agent","fc50b39d:L865 agent","fc50b39d:L855 agent","fc50b39d:L912 tool"]} -->

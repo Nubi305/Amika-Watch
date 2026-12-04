@@ -654,3 +654,11 @@ Rejected: pushing the librarian's committed notes (54dd2e3) now, because any pus
 **Retired 2026-12-04:** obsolete: Intel run 47195853564 has ended (see F-ci-61), and notice annotations are not readable while a job runs (see F
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L604 agent","35baa18e:L606 agent","35baa18e:L614 agent"]} -->
+
+## D-218 Reading ahead of the whole block (OllamaMind.preread_whole) stays off until the character run decides
+Decision: OllamaMind.preread_whole defaults to False in amika-brain/amika_brain/ollama.py. The reading ahead keeps its shipped shape until the held-out character run and the Intel bars pick the order.
+Why: the lead had not yet answered the now.md flip. The agent wrote: 'Until you answer, shipped now.md stays as it is' (L448).
+
+**Superseded 2026-12-04:** Its condition ('stays off until the character run decides') was met: the character run 47305466156 decided now-tail with
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L448 agent","fc50b39d:L463 agent","fc50b39d:L505 agent"],"by":["claude-code"]} -->

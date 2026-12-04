@@ -1,7 +1,6 @@
 ---
 title: State
 type: state
-through: "2026-12-04T10:41:08.394Z"
 newest: 2026-12-04
 ---
 # State

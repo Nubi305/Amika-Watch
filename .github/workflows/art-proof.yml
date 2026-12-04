@@ -149,6 +149,17 @@ jobs:
           TEST_RUNNER_AMIKA_ART_PROOF=pack xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" \
             -derivedDataPath build/dd-ios -resultBundlePath build/ios-pack.xcresult -only-testing:"$PHONE_TESTS" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios-pack.log | grep -E "error:|Test Case|TEST|xcodebuild: error|ART-PROOF|ALIVE" | head -400
+      - name: Her mouth's trace and verdicts into the log
+        # The test steps keep only some lines (grep, head -400); the mouth tests' MOUTH-PROOF verdicts (each look, when
+        # it was taken, whether her audio played then) and MOUTH-TRACE blocks (the app's own trace) come here whole.
+        if: always()
+        run: |
+          for log in build/watch-pack.log build/ios-pack.log; do
+            echo "== her mouth in $log"
+            [ -f "$log" ] || { echo "(no $log)"; continue; }
+            grep -E "MOUTH-PROOF" "$log" | head -120 || true
+            grep -E "MOUTH-TRACE" "$log" | head -6000 || true
+          done
       - name: What the Bridge saw
         if: always()
         run: |
