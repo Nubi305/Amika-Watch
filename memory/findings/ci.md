@@ -336,3 +336,29 @@ The repository's default branch is claude/epic-brown-wgr4lg, so ci.yml's daily s
 Why: Lost a deciding run; the rule that a dispatch is safe from cancellation held only for pushes
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-67 test_intel_mac_workflow.py pins the Intel workflow's job list
+The test asserts list(jobs) == ["intel-mac", "crisis-guard"]; adding the barge-in job fails it with AssertionError: assert ['intel-mac',...', 'barge-in'] == ['intel-mac', 'crisis-guard']. Any new job in .github/workflows/intel-mac.yml needs that test updated in .github/scripts/test_intel_mac_workflow.py.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L361 tool","53353387:L364 agent","53353387:L368 agent"],"by":["claude-code"]} -->
+
+## F-ci-68 test_character_workflow.py asserts the plan and report `if` strings word for word
+Adding a set option to .github/workflows/character.yml (here `week`) means the plan and report job `if` strings change, and .github/scripts/test_character_workflow.py asserts them exactly (for example `inputs.set != 'memory-long'`). Edit those assertions when a set is added; the file is outside the week-eval brief's list, so the lead was asked (L126).
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L126 agent","86b3bfb3:L190 agent","86b3bfb3:L193 tool"]} -->
+
+## F-ci-69 Lead run 47296620287 (bee17035): bridge failed on art/test_proofpack.py; the iPhone ArtProofCheck.swift changed alone an
+Deciding run 47296620287 on bee17035 (merges of device-truth, phone-amika, her-tone, watch-reply, mouth-everywhere): the bridge job failed one test, art/test_proofpack.py::test_the_ui_tests_hold_the_same_colours_in_both_targets, which requires AmikaPhoneUITests/ArtProofCheck.swift and AmikaWatchUITests/ArtProofCheck.swift to be the same text. phone-amika added the cutBothSides face box to the iPhone copy only (the worker's own check_all and the lead's passed: check_all.sh had no `pytest art` step, which ci.yml's bridge job runs). Fix: the Watch copy is the iPhone copy (the cut-both-sides rule only applies to a frame taller than wide spanning the window, which the Watch face never is); check_all.sh gains `art pytest`; test_check_all.py test_every_pytest_target_ci_runs_is_in_check_all checks every `python -m pytest <target>` in ci.yml is in check_all.sh. IPA run 47296653817 on main 2ed4045e succeeded in the same hour.
+Why: A merge's Linux failure reached the macOS-gated deciding run because check_all lacked one of ci.yml's pytest targets
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-70 Lead run 47296620287 (bee1703): the iPhone Home UI tests failed on the apple job
+Apple job (id 144917786400) of run 47296620287 failed in AmikaPhoneUITests.PhoneHomeUITests: testEverythingReachableAndNothingClippedAtTheLargestTextSize (failed twice, 198.9 s and 180.8 s), testHomeAuditPassesInDarkWithTheCameraWindowOpen (twice), and testLookWithMeShowsThePreviewAndLooksFromItInDemoMode at PhoneHomeUITests.swift:223 with 'Element has no description' and 'Hit area is too small'. The Home audit reported 'Contrast failed' on home-look-window for '2 need you' and 'Watch not connected' (both y 768.7); PhoneWiringUITests.swift:56 testDigestShowsBadgesFilterAndMoreLine failed on the same two texts (wiring-home). AUDIT-DT-CLIPPED [Home] (homeInput) reported 'Text clipped' at the largest text size (the composer text field). AUDIT [Amika] 'Hit area is too small' on a 40x4 frame at y 147.7. Not ours in the same run: bridge 'Art tests' had 1 failure; wc-pair failed 'WatchConnectivity round trip'; DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L534 tool","01e77706:L542 agent","01e77706:L543 tool","01e77706:L546 agent","01e77706:L547 tool"],"by":["claude-code"]} -->
+
+## F-ci-71 A modifier on a view that can render nothing fails Apple's accessibility audit
+Padding and a sort priority on PetCycleButton() and LinkBanners() in AmikaPhone/Views/HomeStageViews.swift made an empty 40 x 4 pt box with no description, which the audit failed as 'Hit area is too small' (AUDIT [Amika] at y 147.7, run 47296620287, 'Element has no description' at PhoneHomeUITests.swift:223). Both views are VStacks of `if`s that render nothing most of the time. Fixed by padding one header container instead, and guarded by `no_modifiers_on_views_that_may_be_empty` in .github/scripts/check_guards.py.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L639 tool","01e77706:L642 agent","01e77706:L651 tool","01e77706:L726 agent"],"by":["claude-code"]} -->

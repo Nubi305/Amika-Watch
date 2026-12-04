@@ -20,6 +20,8 @@ Built in:
   book it themselves 12 hours ahead. It is listed here so the user sees it, runs_on "devices", and is never run or
   edited here (409 `owned_by_devices`).
 - `builtin-daily-summary`: 21:00, a short summary of the day (steal list #22). Not proactive: the user can turn it off.
+- `builtin-follow-up`: 17:40, her follow-up of something he told her, only when her memory has one due (FOLLOW_UP_NOTE,
+  docs/FOLLOW_UP.md). Proactive (the 2-a-day cap, quiet hours, Focus); the user can turn it off.
 
 API for other features (heart, story):  `scheduler = ctx.state["scheduler"]`
     scheduler.register_builtin(BuiltinTask(id="builtin-morning", title="Morning greeting", cron="30 7 * * *",
@@ -67,6 +69,20 @@ SUMMARY_ID = "builtin-daily-summary"
 EVENING_NONE = "Good evening. Nothing is waiting on you tonight."
 EVENING_SOME = "Good evening. {count} still {verb} you; the rest can wait until tomorrow."
 EVENING_NO_MAIL = "Good evening. No mail connected yet."  # mail-truth: nothing claimed about mail it cannot see
+
+# follow-up (docs/FOLLOW_UP.md): something he told her that a friend would ask about (an open thread in her memory,
+# amika-brain memory.py) whose time has come and that no morning brief or greeting has raised yet. Once a day the
+# Bridge peeks (her recall route with FOLLOW_UP_PEEK: nothing marked, no model) and only when one is due, outside quiet
+# hours and Focus, with a proactive slot left, gives her FOLLOW_UP_NOTE: her memory hears FOLLOW_UP_MARK, adds the
+# thread and marks it asked. Proactive: it counts toward the 2-a-day cap.
+FOLLOW_UP_ID = "builtin-follow-up"
+FOLLOW_UP_CRON = "40 17 * * *"  # early evening: after his day, before the 21:00 summary
+FOLLOW_UP_MARK = "ask him about it"      # amika-brain memory.py FOLLOW_UP_MARK (its tests check both)
+FOLLOW_UP_PEEK = "(follow-up check)"     # amika-brain memory.py FOLLOW_UP_PEEK
+FOLLOW_UP_NOTE = ("Your memory has something he told you that a friend would ask about now: ask him about it, once, in "
+                  "your own words, as one short, warm question. Say nothing else.")
+RECALL_PATH = "/api/build_f/recall"      # amika-brain phone_turns.py
+PEEK_TIMEOUT_S = 3.0
 
 SUMMARY_PROMPT = ("It is evening. In two or three short sentences, sum up his day for him and wish him a good evening. "
                   "Do not ask him to reply.")
@@ -630,6 +646,48 @@ def _digest_context(ctx: AppContext) -> Callable[[], Awaitable[str]]:
     return line
 
 
+Poster = Callable[[str, dict, float], Awaitable[tuple[int, object]]]
+
+
+def brain_poster(ctx: AppContext) -> Optional[Poster]:
+    """POST to her brain (the recall route), as bridge/phone_brain.py does; None in mock mode. Tests set
+    ctx.state["phone_brain_poster"]."""
+    poster = ctx.state.get("phone_brain_poster")
+    if poster is not None or getattr(ctx.settings, "openamika_mode", "mock") == "mock":
+        return poster
+    from .phone_brain import http_poster
+    return http_poster(ctx.settings.openamika_brain_url)
+
+
+def follow_up_task(ctx: AppContext, hub: AlertHub) -> Callable[[datetime], Awaitable[Optional[Alert]]]:
+    """The follow-up's run: None (nothing sent, no slot used, nothing marked in her memory) in quiet hours, in Focus,
+    with the day's cap spent, when her brain has no thread due or cannot be reached, or when she does not answer."""
+    async def run(local: datetime) -> Optional[Alert]:
+        if hub.quiet_now() or hub.focus_now() or hub.proactive_left() <= 0:
+            return None
+        poster = brain_poster(ctx)
+        inject = getattr(ctx.openamika, "inject", None)
+        if poster is None or inject is None:
+            return None
+        try:
+            status, data = await poster(RECALL_PATH, {"message": FOLLOW_UP_PEEK}, PEEK_TIMEOUT_S)
+        except Exception:  # her brain is away: nothing to ask today
+            return None
+        if status != 200 or not isinstance(data, dict) or not str(data.get("block") or "").strip():
+            log_event(ctx.logger, "follow-up: none due", event="scheduled_task", task_id=FOLLOW_UP_ID, status="none_due")
+            return None
+        context = f"[Context: time {local.isoformat(timespec='minutes')}; your reply reaches him as a notification on his Apple Watch]"
+        try:
+            text = await asyncio.wait_for(inject(FOLLOW_UP_NOTE, context), INJECT_TIMEOUT_S)
+        except Exception:  # down or slow: unlike a reminder, a question of hers is not sent in her absence
+            return None
+        text = text if isinstance(text, str) else getattr(text, "text", "")
+        if not text or not text.strip():
+            return None
+        return Alert(kind="notify", title="Amika", body=text.strip(), deep_link="amika://chat", proactive=True)
+    return run
+
+
 def register(app: FastAPI, ctx: AppContext) -> None:
     ctx.storage.register(STORE)
     hub: AlertHub = ctx.state["alerts"]  # bridge.alerts registers first (bridge/features.py)
@@ -645,6 +703,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                                            prompt="", runs_on="devices"))
     scheduler.register_builtin(BuiltinTask(id=SUMMARY_ID, title="Daily summary", cron="0 21 * * *", deliver="notify",
                                            prompt=SUMMARY_PROMPT, context=_digest_context(ctx), rings_on_devices=True))
+    scheduler.register_builtin(BuiltinTask(id=FOLLOW_UP_ID, title="Follow-up", cron=FOLLOW_UP_CRON, deliver="notify",
+                                           proactive=True, run=follow_up_task(ctx, hub)))
     ctx.state["evening_summary"] = lambda needs_reply, mail=True: evening_summary(scheduler, needs_reply, mail=mail)
 
     @app.get("/scheduled-tasks", response_model=TasksResponse, dependencies=ctx.authed)

@@ -729,16 +729,20 @@ public enum MacTalk {
     public static let tooShort = "Hold the key while you speak, then let go."
     public static let heardNothing = "I didn't hear anything. Try again, or type."
 
-    /// What pressing the hotkey or the Talk button does now. Talking over her stops her and starts listening.
+    /// What pressing the hotkey or the Talk button does now. He can cut her off at any moment (barge-in): while she
+    /// speaks, and while she is still thinking (8-13 s on an Intel Mac), a press ends her turn and starts listening.
     public enum Press: Sendable, Equatable { case startListening, stopHerThenListen, ignore }
 
     public static func onPress(_ phase: MacTalkPhase) -> Press {
         switch phase {
         case .idle: .startListening
-        case .talking: .stopHerThenListen
-        case .listening, .thinking: .ignore
+        case .talking, .thinking: .stopHerThenListen
+        case .listening: .ignore
         }
     }
+
+    /// Whether the Stop button shows: whenever there is a turn of hers to end.
+    public static func canStop(_ phase: MacTalkPhase) -> Bool { phase == .talking || phase == .thinking }
 
     /// Whether a recording is worth sending: long enough, and not silence.
     public static func worthSending(seconds: Double, peak: Double) -> Bool {
@@ -801,6 +805,34 @@ public enum MacTalk {
     public static func smoothedMouth(previous: Double, target: Double) -> Double {
         let rate = target > previous ? 0.6 : 0.3
         return previous + (target - previous) * rate
+    }
+}
+
+/// How much of her voice he heard this turn, for POST /talk/stop's `played_ms` when he cuts her off: the sentences
+/// that played to their end, plus how far into the one playing now. The Bridge places the cut with it, and her brain
+/// keeps only what he heard (bridge/interruption.py, amika-brain barge.py).
+public struct MacPlayedClock: Sendable, Equatable {
+    public private(set) var finishedSeconds: Double = 0
+
+    public init() {}
+
+    /// A new turn: nothing of it played yet.
+    public mutating func reset() { finishedSeconds = 0 }
+
+    /// One sentence's voice (`pcmBytes` of 16-bit mono PCM) played to its end.
+    public mutating func finished(pcmBytes: Int, sampleRate: Int = AudioFormat.sampleRate) {
+        finishedSeconds += Self.seconds(pcmBytes: pcmBytes, sampleRate: sampleRate)
+    }
+
+    public static func seconds(pcmBytes: Int, sampleRate: Int = AudioFormat.sampleRate) -> Double {
+        guard pcmBytes > 0, sampleRate > 0 else { return 0 }
+        return Double(pcmBytes / 2) / Double(sampleRate)
+    }
+
+    /// At the cut: `current` is the playing sentence's position in seconds (nil when none is playing).
+    public func playedMs(current: Double?) -> Int {
+        let seconds = finishedSeconds + max(0, current.flatMap { $0.isFinite ? $0 : nil } ?? 0)
+        return min(600_000, Int((seconds * 1000).rounded()))  // the Bridge's own limit (StopRequest.played_ms)
     }
 }
 

@@ -94,6 +94,12 @@ class FakeBrain:
             self.history.append(turn)
             self.tasks[turn_id] = asyncio.get_running_loop().create_task(self._run(sid, turn))
 
+        @sio.on("interrupt")
+        async def interrupt(sid, data=None):
+            # amika-brain's barge-in event (amika_brain/barge.py): recorded only; OpenAmika has no such event
+            self.events.append(("interrupt", dict(data or {})))
+            return {"ok": True}
+
         @sio.on("protect")
         async def protect(sid, _data=None):
             self.events.append(("protect", {}))

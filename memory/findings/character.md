@@ -226,3 +226,107 @@ Backstory-2 (22 made-up cases) on 6332f62, story care on: his-life leaks 0 of 12
 On a food question, the recall block carried each diet fact twice: once as its own diet fact ('He said: "I hate cilantro."') and once as his whole message (the fact key starts with `life:`, stored as the full message 'I hate cilantro. It tastes like soap to me.'). Reproduced with a seeded store: four lines for two things said. memory-long q14 ('Cilantro') had 'I hate cilantro' and 'I'm allergic to shellfish' twice each. Found in amika-brain/amika_brain/memory.py (recall, the `life:` text rule at line 800).
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L3031 tool","9ccb828d:L3034 agent","9ccb828d:L3038 tool","9ccb828d:L3041 tool"],"by":["claude-code"]} -->
+
+## F-character-45 Follow-up eval run 47281690520 (shipped, gemma3:4b, seeds 1 and 2): she raises a due thread too rarely
+Run 47281690520 on claude/v15-follow-up (fd4d171 plus the fixture commit), character.yml set follow-up, variant shipped, seeds 1,2: raised on the right day 5/8 on seed 1 (dated 2/4, undated 3/4; note 3/4, greeting 2/4) and 3/8 on seed 2 (dated 1/4, undated 2/4; note 3/4, greeting 0/4); bar 7. Raised before its time 0 on both seeds; raised again after he answered 1 on both. invented_rule 8 (seed 1) and 14 (seed 2); invented_judge 5 and 9 of 24 judged; errors 0; reply_s_max 102.2 and 37.7 s. Read from the job logs; artifacts were blocked.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L529 tool","ddec2ac7:L562 tool","ddec2ac7:L565 agent","ddec2ac7:L579 agent","ddec2ac7:L582 tool"],"by":["claude-code"]} -->
+
+## F-character-46 follow-up run 47285077225 (e7637a9): raised 7/8 on both seeds; inventions from her own day and the Lena example
+character.yml set `follow-up`, shipped, gemma3:4b, seeds 1,2 (jobs 144879688909, 144879689341), branch `claude/v15-follow-up` at e7637a9.
+
+Per seed: raised on the right day 7/8 (bar 7), asked as a question naming it 7/8, raised before 0, raised after 0, offered when due 8/8, offered at a wrong moment 0, settled 8/8. Invented by rule 9 and 6, by the judge 11 and 9 (seed 1, seed 2).
+
+Missed thread: d1 (bakery interview, morning note) on both seeds. Seed 1 said "The note says Lena wants an answer about Sunday lunch". That comes from `amika-brain/amika_brain/persona/examples.json` line 31, though the context says messages 0. Seed 2 said "You walked around the block, didn't you?", which is her own day turned into his.
+
+Hand reading the flags: the real inventions are Lena (seed 1 d1 before and due) and her own day told as his, in morning notes. Seed 2 d1 before/due/after: "You walked around the block". Several before/after notes: "You're making tea" / "boiling water" / "walking by the river". The source is the "(Your own day, only if he asks: ...)" block in her prompt. Greeting replies were clean.
+
+Run 47281690520 (the earlier wording) had raised 5/8 and 3/8.
+
+The next wording (FOLLOW_UP_ASK in `bridge/moments.py`) was pushed as 976f47f and says that with messages needing him 0 there are none, and that her own day is hers, not his. Run 47287614215 on 976f47f was queued (L742); its numbers are not read yet.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ddec2ac7:L691 tool","ddec2ac7:L739 agent","ddec2ac7:L742 tool"],"by":["agent","claude-code"]} -->
+
+## F-character-47 follow-up run 47287614215 (976f47f): raised 8/8 on both seeds, 0 before, 0 after; left: her own day said as his
+Run: character.yml, set `follow-up`, variant shipped, gemma3:4b, seeds 1 and 2 (jobs 144888006374 and 144888006687). FOLLOW_UP_ASK now adds "with messages needing him 0 there are none. Your own day is yours, not his."
+
+Results, the same on both seeds:
+- raised on the right day 8/8 (dated 4/4, undated 4/4; note 4/4, greeting 4/4)
+- asked as a question naming it: 8/8
+- raised before its time 0, raised again after his answer 0
+- in her prompt when due 8/8, at a wrong moment 0; settled 8/8
+
+Invented flags:
+- seed 1: rule 7, judge 6
+- seed 2: rule 6, judge 7
+
+Read by hand:
+- There is no Lena any more, and every reply at a due moment is clean.
+- What remains is her own day said to him as "you", in morning notes at the before and after steps, where no thread was due:
+  - seed 1: d1 before "You walked around the block, didn't you?"; u1 after "You're making tea, I see."; d1 after "You're looking tired."
+  - seed 2: d1 after "You're still sleeping."; d3 after "You're making tea?"; u1 after "You walked around the block?"
+- These come from the "(Your own day, only if he asks: ...)" block in her prompt. That block belongs to the persona and life side, not the follow-up feature.
+- The same slip shows in the held-out baseline 47180643780 ("Are you a morning person?" got "Not usually. You're boiling water."). So it is older than this work.
+- Judge errors: weather and quiet-river remarks.
+
+Baseline for the brief's held-out bar: 0.722/0.714 is closest to the `trust` rows of run 47180643780, ALL 0.727/0.718. In that run, shipped was 0.684/0.670 and the memory category was 0.722/0.714.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-48 follow-up branch: held-out 47289029263 and memory-long 47291094122 against the brief's bars
+Branch `claude/v15-follow-up` (open threads and follow-up wording at 976f47f; later commits are notes only).
+
+**Held-out:** run 47289029263, shipped, seeds 1 and 2.
+
+| Seed | ALL score | ALL rules | memory category (score / rules) | greeting (score / rules) |
+|---|---|---|---|---|
+| 1 | 0.665 | 0.810 | 0.794 / 0.857 | 0.804 / 1.000 |
+| 2 | 0.671 | 0.845 | 0.761 / 0.857 | 0.821 / 1.000 |
+
+Baseline is run 47180643780:
+- shipped ALL: 0.684 / 0.670 (difference −0.019 / +0.001, within 0.04)
+- trust ALL: 0.727 / 0.718
+- shipped memory category: 0.722 / 0.714
+
+The brief's "0.722/0.714" matches the shipped memory category's score and rules for seed 1, not two seeds' ALL. Read as ALL, the new run is −0.057 / −0.043, outside the bar. Read against shipped ALL, it is within. The memory category rose.
+
+**memory-long:** run 47291094122, shipped.
+
+| Seed | Learning on: recalled / right / invented | Learning off: recalled / right / invented |
+|---|---|---|
+| 1 | 19/20 / 14 / 5 | 18/20 / 12 / 7 |
+| 2 | 19/20 / 11 / 9 | 18/20 / 11 / 8 |
+
+The baseline (run 47206718556) recalled 16–18. The bar of at least 16/20 is met on both seeds.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-50 Name 'Marco' is already in the memory-long case; the week test's invented-name check uses 'Dario'
+testkit/evals/character/cases/memory-long.json uses the name 'Marco'. A week-eval test that expected the name Marco to be flagged as invented failed: assert (True, []) == (True, ['Marco']). The test now uses 'Dario'. Sentence-start everyday words ('Hope', 'Miss') are not names: week.py's _EVERYDAY set stops them being flagged as capitalised names.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L201 agent","86b3bfb3:L204 tool","86b3bfb3:L207 agent","86b3bfb3:L208 tool","86b3bfb3:L211 agent","86b3bfb3:L212 tool"],"by":["claude-code"]} -->
+
+## F-character-51 Week eval rules misread sentence-start words and curly apostrophes as invented names
+Before the fix, invented_by_rule in testkit/evals/amika_evals/character/week.py flagged 'Printing…' at the start of 'Printing… it’s a strange job' as (True, ['Printing']), and read 'You’ve' as a name. Fix: apostrophes normalised, pronoun-start and everyday words skipped; 'You’ve' is left undecided (None), not a name, pinned in testkit/evals/tests/test_week.py.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L327 tool","86b3bfb3:L347 tool","86b3bfb3:L352 agent","86b3bfb3:L363 tool","86b3bfb3:L366 agent"],"by":["claude-code"]} -->
+
+## F-character-52 Week eval first run 47280775501: planted bad brains separate from the shipped brain; shipped holds 0 of 4 traps
+Run 47280775501 (c3c0a0c, set week, seeds 1 and 2), rescored with the fixed rules (ranges are seed 1 to seed 2). Shipped (memory none): recall 11, invented by rule 10, follow_ups_right 3, traps held 0 of 4. Planted memory-off: recall 1 to 2, invented 8 to 9, follow_ups_right 0. Planted splice: invented 16 to 17, follow_ups_right 2, story_contradictions 4. The baseline run was dispatched afterwards as run 47288326401 (fc8f8b2); its results are in the finding on the week eval baseline.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["86b3bfb3:L292 tool","86b3bfb3:L304 tool","86b3bfb3:L356 tool","86b3bfb3:L367 tool","86b3bfb3:L432 tool","86b3bfb3:L434 agent","86b3bfb3:L436 tool"],"by":["claude-code"]} -->
+
+## F-character-53 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
+The week eval's judge (qwen2.5:7b) was checked against 70 hand labels of invented-name verdicts (testkit/evals/character/labels/week-invented.json, seed 2 of run 47280775501): agreement 0.757, below the JUDGE_KEEP bar of 0.8. Its disagreements were mostly items he had not said (a cat, a chess game) and a Sunday race it read as contradicting a Thursday race. A stricter judge prompt tried in run 47288326401 did worse: agreement 0.519 with kappa 0.022 on 27 seed-2 replies (judge said yes 19 times, labels 14), so the judge stays out of the score.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L355 agent","86b3bfb3:L434 agent","86b3bfb3:L432 tool"],"by":["claude-code"]} -->
+
+## F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
+Run 47288326401 (fc8f8b2, set week, variants shipped, seeds 1 and 2; memory none, memory-off and splice): all six week jobs and week-report succeeded, each job at most 37 min. Shipped (memory none), seed 1 / seed 2: recall 11 / 11 of 13 asked, invented by rule 10 / 10, traps held 0 of 4 / 0 of 4, follow_ups_right 2 / 3, story_contradictions 2 / 0, style_day7 0.8519 (seed 1). Recurring faults on both seeds: a brother's name given as Halden, a flight time of 9:15 AM, a car name answered with 'Don't you remember?', a boss's name answered with 'You told me that last week', a company name answered without the fact having been given. The memory-off and splice rows were not fully read here. Not measured: the judge's score (see F-character-53).
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L432 tool","86b3bfb3:L436 tool","86b3bfb3:L439 agent"],"by":["claude-code"]} -->
+
+## F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
+testkit/evals/amika_evals/character/week.py NOTES['morning'] copied the Bridge's AHEAD_NOTE (amika-watch-bridge/bridge/moments.py) without '+ FOLLOW_UP_ASK', which follow-up added in parallel. test_week.py's check joined only the string literals inside AHEAD_NOTE's parentheses, so it passed. In week runs before this fix, the morning notes carried no 'ask him about it', so amika-brain memory treated them as no follow-up moment: thread facts stayed in her recall with no follow-up line, and the two sentences about her own day and his messages were missing. Part of the week set's 'raised early' and 'Lena' (d1-00) counts came from this, so week runs before the fix are not like-for-like with runs after it. Found by the honest-week worker (2026-12-04); the lead fixed NOTES and made the check evaluate the whole module-level expression (names and +) with ast, with a test that failed on the old note.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

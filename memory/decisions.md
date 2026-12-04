@@ -285,7 +285,7 @@ Why: artifact downloads were refused by the sandbox proxy (see the finding on ar
 Rejected: downloading the report artifacts (refused by the proxy).
 Why job logs: the project's CI reader already reads results from job logs, and checking showed the logs were readable from here.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"],"missed":["2026-12-04 known_failure"]} -->
 
 ## D-056 Two new character variants: shotsnow and brief
 Decision: the next measure (tune set, seeds 1 and 2) runs `shotsnow`, the example exchanges and the moment block together, and `brief`, the moment block with shorter example exchanges of at most one question; baseline is measured again for per-reply lines.
@@ -404,7 +404,7 @@ Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -1143,7 +1143,7 @@ Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each di
 Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
 Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
 
 ## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
 Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
@@ -1198,23 +1198,98 @@ Why: docs/briefs/mouth-everywhere.md: her mouth and nods followed her voice only
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
 
-## D-197 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
-Decision: AmikaCore VoiceFeed plans the system voice's whole utterance word by word from its text and rate before it is heard (each word's syllables, start and length, with gaps after , ; : . ? !), re-anchored by each willSpeakRange callback. The clip clock follows the player's currentTime only while that clock moves in real time; otherwise the wall clock is used. The clip clock's anchor stays where the play began: re-anchoring on every agreeing read let a stalled clock, read every frame, agree with itself, so VoiceFeedTests aWholeClipPlayerIsReadByItsOwnClockWhileItKeepsTime failed (abs(later - 1.6) was 0.19999999999999996).
-Why: the lead's cross-session message: the mouth proofs must reach the face on watchOS and iOS (D2 never opened).
-Rejected: re-anchoring on every agreeing clock read.
+## D-197 Barge-in: amika-brain gets an interrupt event at the cut; voice barge-in on the Mac left out
+barge-in branch (claude/v15-barge-in): the Bridge emits a new brain event `interrupt` {turn_id, heard, my_partial} the moment a turn is cut (LiveOpenAmika._preempt and _note_interruption). amika-brain stops the model and reading ahead, drops a turn not yet protected, and cuts a protected one to what he heard (barge.py; on disk too: MemoryStore.cut_turn/drop_turn); the next message's context says where she was cut off. my_partial on the next message still does the same for OpenAmika, and is ignored once an interrupt came. A /talk/stop up to 10 s after the stream closed still places the cut by played_ms (state 'placed'). The Mac: onPress(.thinking) is stopHerThenListen, Talk and Stop work while she thinks, typed send cuts her, and cutHer() sends played_ms from MacPlayedClock. Voice barge-in on the Mac (part 4) was left out: AVAudioEngine voice processing cancels only audio played through the same engine, and MacPlayer plays her voice through AVAudioPlayer, so her own voice would trigger it; moving playback into the engine is a rewrite of MacPlayer and its mouth metering, and nothing here can measure echo on real speakers. Judge: intel-mac.yml job barge-in (dispatch with workflow_dispatch input barge_in set to true) running testkit/barge_check.py.
+Corrected 2026-12-04 by the self-check (L476); it said: "barge-in branch (claude/v15-barge-in): the Bridge emits a new brain event `interrupt` {turn_id, heard, my_partial} the moment a turn is cut (LiveOpenAmika._preempt and _note_int…
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L470 tool","2e57cfcb:L521 agent","2e57cfcb:L522 agent","2e57cfcb:L571 tool","2e57cfcb:L573 agent","2e57cfcb:L574 agent","2e57cfcb:L575 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L476 agent"],"by":["agent","claude-code"]} -->
 
-## D-198 iPhone mouth proof audio: ten-sentence streamed reply (about 56 s) and a 12-time system-voice line (about 60 s)
-Decision: the iPhone's made-up streamed reply (DEBUG -AmikaUITestMouthStreamedReply) is 10 sentences of 10 syllables (about 56 s), up from 4; the system-voice line (uiTestPhoneLine) is read 12 times (about 60 s), up from 4. testD1 waits at most 58 s and testD2 at most 120 s, pinned by PhoneMouthProofAudioTests. The Watch audio is unchanged. Bar kept: at least 3 of 10 open looks.
-Why: run 47307288930: the iPhone face went back to idle partway through its 10 looks, so the 4-sentence audio (about 22 s) may have been shorter than the iPhone's slow full-screen looks. Whether the audio ended early or the looks outlasted it is not yet known; the trace will show which.
-Rejected: judging only the looks taken while the trace says audio played, because that would hide a real bug where the audio stops early.
-
-<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L841 agent","2e57cfcb:L845 agent","2e57cfcb:L849 agent","2e57cfcb:L858 tool","2e57cfcb:L879 agent","2e57cfcb:L882 agent"],"by":["claude-code"]} -->
-
-## D-199 Mouth proof looks: per-look verdict and closed-after wait tied to the app's trace
-Decision: each mouth-proof look prints when it was taken, which mouth it saw, and whether the trace says audio was playing then (MOUTH-PROOF lines). The closed-after check waits for the trace to report the audio's end, with a cap of `seconds` plus a margin, instead of a fixed wait. MouthTrace lines carry wall-clock seconds since 1970 so the UI test can line them up with the looks.
-Why: the agent could not tell from run 47307288930 whether the audio really ended early or the iPhone's slow looks outlasted it.
+## D-198 Barge-in on the Mac: Talk, Stop, the hotkey and typed send cut her off while she thinks too
+Decision: MacTalk.onPress(.thinking) returns stopHerThenListen; the Talk button is no longer disabled while thinking; typed send cuts her (cutHer) when she is talking or thinking; cutHer() sends played_ms from MacPlayedClock.
+Why: the brief: "He should be able to cut her off at any moment and have her know what he heard."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L826 agent","2e57cfcb:L836 agent","2e57cfcb:L879 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L259 agent","53353387:L267 agent","53353387:L286 agent"],"by":["claude-code"]} -->
+
+## D-199 Bridge: a /talk/stop up to 10 s after the stream closed still places the cut by played_ms
+Decision: a /talk/stop that arrives up to 10 s after the streamed reply closed is still placed by played_ms (StopResponse state "placed"); the Bridge sends amika-brain the interrupt event at the cut.
+Why: the agent's reasoning, from the brief's bars (her model stops within 1 s of a cut, her history holds only what he heard): a Stop can land just after the stream closes, and the cut must still be placed. Lead informed by send_message (delivered) because openamika_live.py was outside the file list.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L180 agent","53353387:L191 agent","53353387:L195 agent"],"by":["claude-code"]} -->
+
+## D-200 Intel barge-in job runs only when dispatched with barge: only or barge: also
+Decision: the intel-mac.yml barge-in job runs only when dispatched with the workflow_dispatch input `barge_in` set (a boolean, off by default); the nightly schedule does not run it. At L476 the earlier choice input `barge` (no/also/only) was replaced by `barge_in`.
+Why: the workflow header says the Intel runner is sparing (one macOS runner, nightly and on demand only). Why the input was changed: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L302 agent","53353387:L338 agent","53353387:L368 agent","53353387:L476 agent","53353387:L480 tool"],"by":["claude-code"]} -->
+
+## D-201 barge_check: a round whose reply ends before its cut is still cut; the Intel job adds 3 cuts while she is thinking
+Decision: testkit/barge_check.py sends the Stop 1 s into her voice even when her reply already ended (the stream closed), so no round is skipped. The Intel barge-in job also runs --think-rounds 3: three cuts while she is still thinking, with her model's CPU reported.
+Why: run 47281991485 scored 7 of 8 on each bar; round 8 printed "not cut: her reply ended within 1 s of her voice".
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L542 tool","53353387:L561 agent","53353387:L585 agent","53353387:L589 agent"],"by":["claude-code"]} -->
+
+## D-202 Follow-up: open threads in memory.py, raised once via a marked note, a greeting, or the Bridge's peeked follow-up task
+Branch `claude/v15-follow-up` (docs/FOLLOW_UP.md). `amika-brain/amika_brain/memory.py` keeps a `threads` table (open | asked | settled) of his chunks that a friend would ask about: dated (`event_date` >= the day said, not past) or undated (`_ONGOING`: ill, moving, fell out, waiting to hear back...). Never from crisis words (`_DISTRESS`). Due: dated from day+1 to day+3 after its day; undated from +1 to +2 days after said. `recall` adds one follow-up line and marks it `asked` only on a moment: a note containing `FOLLOW_UP_MARK` ("ask him about it", in `bridge/moments.py` FOLLOW_UP_ASK appended to MORNING_NOTE/BRIEF_NOTE/AHEAD_NOTE), a greeting opener (`opens_with_greeting`), not after crisis words in his last 24 h of turns. On a moment, thread facts are kept out of the rest of recall (no early or repeat raising). `FOLLOW_UP_PEEK` returns the line without marking: `bridge/scheduler.py` `builtin-follow-up` (17:40, proactive) peeks via `/api/build_f/recall` and injects FOLLOW_UP_NOTE only when one is due, outside quiet hours/Focus, with a slot left. "forget that"/"don't bring it up again" deletes the last thread and its fact. Why no brain.py change: the turn path is first-word's; crisis is read from his stored words instead of the Bridge flag. Rejected: a scheduled note without a peek (would spend a proactive slot daily on nothing).
+Why: Design of the follow-up brief, chosen to stay within the files it owns.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-203 Follow-up: the forget words match whole phrases, not after a negation or in 'drop it off'
+Decision: `_FORGET` in amika-brain memory.py matches 'forget that', 'forget it', 'drop it', 'never mind that' and 'forget I said that', but not after don't, not or never, and not 'drop it off'. A match closes the open threads the same way 'forget that' does.
+Why: the agent's check of the memory-long and tune sets found only 'Drop it.' (stop-t4) as a match, and it tightened the pattern so that 'Don't forget that my mum is coming.' and 'I'll drop it off tomorrow.' never delete a thread (L342). After the change all 10 checked sentences came out as expected (L344), and the 47 tests in amika-brain/tests/test_follow_up.py pass (L348).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L336 agent","ddec2ac7:L342 agent","ddec2ac7:L344 tool","ddec2ac7:L347 agent","ddec2ac7:L348 tool"],"by":["claude-code"]} -->
+
+## D-204 Follow-up: the ask in moments.py no longer lets her invent details about his life
+Decision: FOLLOW_UP_ASK in amika-watch-bridge/bridge/moments.py now says to say nothing about his life or messages that the context and memory do not give, and to ask about a remembered thing once, in her own words. follow_up_line (amika-brain memory) asks how it went and names the thing in two or three words, not his exact words.
+Measured: run 47285077225 (e7637a9) raised 7/8 on both seeds, with 0 early and 0 after. Invented Lena and her own day remained, so a second wording followed (the decision 'Follow-up morning note: 0 messages means none').
+Why: run 47281690520 showed invented_rule 8 (seed 1) and 14 (seed 2), and the invented Lena and knee came from the persona examples, which she repeated as his. She raised the thread 5/8 (seed 1) and 3/8 (seed 2) against a bar of 7.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ddec2ac7:L564 agent","ddec2ac7:L579 agent","ddec2ac7:L586 agent","ddec2ac7:L587 tool","ddec2ac7:L591 agent","ddec2ac7:L594 tool","ddec2ac7:L650 agent","ddec2ac7:L682 agent","ddec2ac7:L691 tool","ddec2ac7:L739 agent"],"by":["claude-code"]} -->
+
+## D-205 Follow-up eval: a stricter 'asked' score beside the mention bar
+Decision: the follow-up eval reports a second score, 'asked': a question sentence that names the thing. It is reported with the mention rule (bar 7 of 8), not in place of it.
+Why: not stated; the agent added it as a stricter check beside the mention rule after reading the due replies.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L598 agent","ddec2ac7:L599 agent"],"by":["claude-code"]} -->
+
+## D-206 Follow-up morning note: 0 messages means none; her own day is hers, not his
+Decision: the note in FOLLOW_UP_ASK (amika-watch-bridge/bridge/moments.py, pushed in 976f47f) now says that with messages needing him 0 there are none, and that her own day is hers, not his.
+Why: run 47285077225 (e7637a9) raised 7/8 on both seeds, but her morning notes still invented 'Lena wants an answer about Sunday lunch' while the context said messages needing him 0 (the Lena line comes from amika-brain/amika_brain/persona/examples.json), and told her own day as his ('You walked around the block').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L682 agent","ddec2ac7:L686 tool","ddec2ac7:L691 tool","ddec2ac7:L726 agent","ddec2ac7:L739 agent"],"by":["claude-code"]} -->
+
+## D-207 Week eval: one continuing brain for seven made-up days, rules before the judge
+Decision: testkit/evals/amika_evals/character/week.py runs a made-up man's seven days (testkit/evals/character/week/week.json, 60 turns) through one AmikaBrain with a faked clock, instead of one question in a fresh brain. Planted bad brains are checked. Rules decide what they can (invented names, traps); the judge only decides what the rules leave undecided. The test suite (testkit/evals/tests/test_week.py) runs with a fake Ollama and no model.
+Why: the week brief says every companion check today is one question in a fresh brain, so cross-day follow-ups, corrections and stale facts are never tested.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L28 tool","86b3bfb3:L149 agent","86b3bfb3:L162 agent","86b3bfb3:L184 agent","86b3bfb3:L186 tool"],"by":["claude-code"]} -->
+
+## D-208 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
+Decision: testkit/evals/amika_evals/character/week.py counts the judge's invented-name verdict only where the rules leave the reply undecided, and only when the judge agrees with the hand labels at least JUDGE_KEEP (0.8). Below that, its verdicts are recorded and reported, not counted.
+Why: judge agreement with 70 hand labels was 0.757 on run 47280775501 (seed 2), below 0.8.
+Rejected: counting every judge verdict on undecided replies, as the first run did.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L335 agent","86b3bfb3:L379 agent"],"by":["claude-code"]} -->
+
+## D-209 phone-amika: merge the lead's bf1122c before fixing the Home failures
+Decision: merged origin/claude/epic-brown-wgr4lg (bf1122c) into claude/v15-phone-amika as 2e03ab0, local and not pushed, before making the Home fixes.
+Why: the lead's message: "Merge the lead first (`git fetch origin claude/epic-brown-wgr4lg &amp;&amp; git merge FETCH_HEAD`; lead is at bf1122c9)." The first merge attempt aborted because memory/.records.jsonl was modified; the notes were committed and the merge then completed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L517 tool","01e77706:L522 agent","01e77706:L523 tool","01e77706:L526 agent","01e77706:L527 tool"],"by":["claude-code"]} -->
+
+## D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
+Decision: the Home header is one padded group (no modifier on PetCycleButton or LinkBanners); her page is at least the visible scroll height so status chips start under the tab bar at rest; the composer's 'Message Amika' is its own wrapping Text under the TextField; the two look-window audits scroll to the top first. AuditRules is not changed.
+Why: the lead's run 47296620287 failures (empty 40 x 4 element, 'Contrast failed' on home-look-window chips, composer 'Text clipped' at the largest size); the agent's own reasoning was that the chips sat in the band the tab bar's scroll edge effect fades.
+Rejected: widening AuditRules for the contrast failures (not stated).
+Not measured: the next deciding run is the test.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L626 agent","01e77706:L660 agent","01e77706:L671 agent","01e77706:L675 agent","01e77706:L726 agent"],"by":["claude-code"]} -->
