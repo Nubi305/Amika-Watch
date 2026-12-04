@@ -34,13 +34,14 @@ import contextlib
 import logging
 import threading
 import time
+from datetime import datetime
 from typing import Callable, Optional
 
 from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import barge, canon_care, context_guard, crisis_care, honesty, phone_turns, recall_care, story_care
+from . import barge, canon_care, context_guard, crisis_care, day_care, honesty, phone_turns, recall_care, story_care
 from .memory import MemoryStore, stated_name
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
@@ -104,6 +105,7 @@ class AmikaBrain(Brain):
         self.story_fired = 0  # times story care (story_care.py) replaced her story given to him as his (a count)
         self.canon_fired = 0  # times canon care (canon_care.py) put her own age, birthday or home back (a count)
         self._canon = canon_care.canon(persona.character) if persona is not None else {}
+        self.day_fired = 0  # times day care (day_care.py) left out her own day said to him as his (a count)
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
         self._learn_stop = threading.Event()
@@ -469,6 +471,18 @@ class AmikaBrain(Brain):
         return [(getattr(t, "sent", None) or ((NOTE_LEAD + t.text) if getattr(t, "kind", "talk") == "note" else t.text),
                  getattr(t, "raw", t.reply)) for t in kept]
 
+    def _now(self) -> datetime:
+        clock = getattr(self.mind, "clock", None)
+        try:
+            now = clock() if callable(clock) else None
+        except Exception:  # a mind without a usable clock: the wall clock
+            now = None
+        return now if isinstance(now, datetime) else datetime.now()
+
+    def _day_words(self) -> frozenset:
+        scenes = getattr(self.persona, "scenes", None) if self.persona is not None else None
+        return day_care.day_words(scenes, self._now()) if scenes else frozenset()
+
     async def _run(self, sid: str, turn: Turn, context: str, proactive: bool = False) -> None:
         async def emit(event: str, payload: Optional[dict] = None) -> None:
             await self.sio.emit(event, {**(payload or {}), "turn_id": turn.turn_id}, to=sid)
@@ -538,6 +552,11 @@ class AmikaBrain(Brain):
             # never hers given as his. Her reply is held until whole and put right (canon_care.py).
             canon = (None if proactive or asked or crisis or unheld or story
                      else canon_care.asks(turn.text, self._canon))
+            # her own day stays hers (day_care.py): what her scene holds, said to him as his, is left out. A sentence
+            # is checked when whole, before it is said, so nothing waits for it.
+            day = self._day_words()
+            his_words = [turn.text, recall.block()]
+            greeting = day_care.greeting_for("" if proactive else turn.text, self._now())
             sent = None
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
                 sent = self.mind.user_content(text, full_context)
@@ -545,6 +564,12 @@ class AmikaBrain(Brain):
             # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
             early = not proactive and not asked and not crisis and not unheld and not story
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
+                if day and not crisis:
+                    fresh, fired = day_care.repair(fresh, day, his_words, greeting)
+                    if fired:
+                        self.day_fired += 1
+                        log.info("day care: a sentence gave her own day to him as his; it was left out")
+                        fresh = [x for x in fresh if x.text != greeting] if said else fresh
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \

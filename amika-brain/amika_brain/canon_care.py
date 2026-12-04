@@ -22,7 +22,7 @@ _SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
 _HERS = re.compile(r"\b(?:i|i'm|i've|i'd|i'll|my|me|mine)\b", _I)
 _HIS = re.compile(r"\b(?:you|your|you're|you've|you'd|yours)\b", _I)
 # hers said to be his too: his age, birthday or home are his to tell (memory), not hers to share
-_SAME = re.compile(r"\b(?:the\s+)?same\s+(?:as|like)\s+(?:you|yours)\b|\bjust like (?:you|yours)\b", _I)
+_SAME = re.compile(r"\b(?:the\s+)?same\s+(?:as|like)\s+(?:you|yours)\b|\bjust like (?:you|yours)\b|^\s*like (?:you|yours)\s*[.!?…]*\s*$", _I)
 _NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
             "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
 _TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60}

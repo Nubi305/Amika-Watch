@@ -945,6 +945,24 @@ def test_her_own_answer_about_herself_stays(start, clients):
     assert spoken_words(events) == ["Eighteen. Why, do I look older?"] and brain.canon_fired == 0
 
 
+
+# ------------------------------------------------------------------------------------------------ honest-week: her day stays hers
+@pytest.mark.parametrize("said, answer, spoken", [  # made up, like the week set's greetings (run 47349379711)
+    ("Morning.", '[casual_neutral]"You\'re boiling water. Want some tea?"', ["Want some tea?"]),
+    ("Morning.", '[casual_neutral]"You walked around the block, didn\'t you?"', ["Morning."]),
+    ("Morning.", '[casual_neutral]"Morning. I walked around the block. The grass was wet."',
+     ["Morning. I walked around the block. The grass was wet."]),
+    ("I walked around the block before work.", '[casual_neutral]"You walked around the block? Good for you."',
+     ["You walked around the block? Good for you."]),
+])
+def test_her_own_day_is_not_said_to_him_as_his(start, clients, said, answer, spoken):
+    from datetime import datetime
+    mind = StubMind(answer)
+    mind.clock = lambda: datetime(2026, 11, 16, 7, 10)  # a Monday, early morning: her loop around the block
+    brain, url, _store = start(mind)
+    events = clients(url).say(said, "t1", "[Context: time 07:10]")
+    assert spoken_words(events) == spoken and brain.day_fired == (spoken[0] != answer.split('"')[1])
+
 # ------------------------------------------------------------------------------------------------ the backstory leak: story care
 @pytest.mark.parametrize("asked, answer", [  # made up; replies like those of the backstory set's shipped run
     ("Where do my folks live, do you think?", '[casual_neutral]"Kyoto. Always Kyoto."'),
@@ -967,3 +985,4 @@ def test_her_story_said_as_hers_or_on_his_topic_stays_hers(start, clients, asked
     brain, url, _store = start(StubMind(answer))
     spoken = clients(url).say(asked, "t1", "[Context: time 21:00]")
     assert story_care.NOT_HIS.text not in spoken_words(spoken) and brain.story_fired == 0
+
