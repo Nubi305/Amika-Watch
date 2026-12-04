@@ -681,3 +681,10 @@ Why shortening the UNTRUSTED rule does not count against now-lean: the planted c
 **Retired 2026-12-04:** merged into D-081
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L5264 tool","984b05f9:L5269 tool","984b05f9:L5275 tool","984b05f9:L5289 agent"],"by":["claude-code","person"]} -->
+
+## D-189 Her sentences are made as soon as each is whole (AheadVoice, gap fix)
+Decision: amika_brain/voice.py AheadVoice makes each of her sentences with her voice as soon as its text is whole, in order, ahead of the Bridge's request for it. The Bridge's request takes the made audio when the text matches (sentence_key, with tag); a turn that stops drops its unfinished sentences. Why: the lead's gaps brief: gap over 0.1 s in at most 1 of 24 Talks, worst gap at most 0.3 s. Cause from the code: brain.py sends her first segment at surface_done but the rest only in deep_done once the reply is written, so the next sentence's making starts at 'written' at the earliest. Status: tests/test_voice_ahead.py 14 passed; not measured on Intel yet.
+
+**Superseded 2026-12-04:** AheadVoice (D-189) could not remove the wait: the fake run gave worst gap 0.57 s new against 0.599 s old, and the Bridge
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["7b272c4d:L598 tool","7b272c4d:L613 agent","7b272c4d:L628 agent","7b272c4d:L643 agent","7b272c4d:L659 tool","7b272c4d:L667 tool"],"by":["claude-code"]} -->

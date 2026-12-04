@@ -1120,7 +1120,12 @@ Decision: Her tone on Kokoro and Genie: 8 tones from the Bridge's tag; no tone m
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["mcp-2026:C1 agent","7b272c4d:L486 tool","7b272c4d:L493 agent","7b272c4d:L497 agent","7b272c4d:L523 tool","7b272c4d:L526 agent"],"by":["agent","claude-code"]} -->
 
-## D-189 Her sentences are made as soon as each is whole (AheadVoice, gap fix)
-Decision: amika_brain/voice.py AheadVoice makes each of her sentences with her voice as soon as its text is whole, in order, ahead of the Bridge's request for it. The Bridge's request takes the made audio when the text matches (sentence_key, with tag); a turn that stops drops its unfinished sentences. Why: the lead's gaps brief: gap over 0.1 s in at most 1 of 24 Talks, worst gap at most 0.3 s. Cause from the code: brain.py sends her first segment at surface_done but the rest only in deep_done once the reply is written, so the next sentence's making starts at 'written' at the earliest. Status: tests/test_voice_ahead.py 14 passed; not measured on Intel yet.
+## D-190 Later segments go to the Bridge as they are written, on turns no gate holds
+Decision: amika-brain sends each later segment of her reply to the Bridge as its own deep_done as soon as it is written, on a turn no gate holds (brain.py _run, flag `early`). A held turn (asked, crisis, unheld, story; canon too once honest-week is merged) goes out whole through its gate, once. A stopped turn sends nothing after the stop. The Bridge voices each deep_done as it comes, in order.
+Why: AheadVoice (local e972319, which made each sentence in amika-brain ahead of the Bridge's request) could not remove the wait, because the Bridge learns the later sentences only at deep_done, which came once the whole reply was written. Fake-run worst gap with AheadVoice: old 0.599 s, new 0.57 s (L862). The lead approved the first approach with four conditions (L739) and this one with three (L974).
+Rejected: AheadVoice (superseded; reverted in 27e5cec).
+Status: fake tests only; not measured on Intel.
+Why every reader of `deep_done` was swept in the repo: it was condition 2 of the lead's three conditions for the later approval.
+Corrected 2026-12-04 by the self-check (L974, L739); it said: "Decision: amika-brain sends each later segment of her reply to the Bridge as its own deep_done as soon as it is written, on a turn no gate holds (brain.py _run, flag `early`). A held turn (asked, crisis, unheld, story; canon too once hones…"
 
-<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L598 tool","7b272c4d:L613 agent","7b272c4d:L628 agent","7b272c4d:L643 agent","7b272c4d:L659 tool","7b272c4d:L667 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["7b272c4d:L739 agent","7b272c4d:L862 tool","7b272c4d:L877 tool","7b272c4d:L881 agent","7b272c4d:L888 agent","7b272c4d:L974 agent","7b272c4d:L1110 tool","7b272c4d:L1115 agent","7b272c4d:L975 agent"],"by":["claude-code"]} -->

@@ -166,3 +166,13 @@ Tried: adding session= to crisis.start (two-turn screening) made the stand-in sc
 tests/test_measure.py asserted onnx_voice.PINS held only the model, tokenizer.json and voices/af_heart.bin. The tone blends add af_sarah, af_nicole, af_bella, af_sky and af_aoede, so test_every_file_of_the_onnx_voice_is_pinned failed in the full check run. Fix: the test adds the blend voices taken from onnx_voice.PROSODY.
 
 <!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L375 tool","7b272c4d:L381 tool","7b272c4d:L384 agent"],"by":["claude-code"]} -->
+
+## F-build-37 Bridge pytest rejects -n
+python -m pytest tests/ -q -p no:cacheprovider -n 4 (unverified) in amika-watch-bridge fails with `python -m pytest: error: unrecognized arguments: -n 4`. Run the suite without -n, in the background.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1129 tool","7b272c4d:L1131 agent"],"by":["claude-code"]} -->
+
+## F-build-38 Scratchpad venv: pip does not install the Bridge's requirements; uv does
+In the session scratchpad venv, `pip install -q -r ../amika-watch-bridge/requirements.txt` left fastapi missing (SKIPPED [1] tests/test_bridge_live.py:15: could not import 'fastapi': No module named 'fastapi') and `python -m pip` says No module named pip. Worked: `uv pip install -q --python /tmp/claude-0/s/622558895517/scratchpad/venv/bin/python -r ../amika-watch-bridge/requirements.txt`; then tests/test_bridge_live.py: 11 passed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L949 tool","7b272c4d:L952 tool","7b272c4d:L955 tool","7b272c4d:L959 agent","7b272c4d:L960 tool"],"by":["claude-code"]} -->
