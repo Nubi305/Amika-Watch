@@ -285,7 +285,7 @@ Why: artifact downloads were refused by the sandbox proxy (see the finding on ar
 Rejected: downloading the report artifacts (refused by the proxy).
 Why job logs: the project's CI reader already reads results from job logs, and checking showed the logs were readable from here.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"],"missed":["2026-12-04 known_failure"]} -->
 
 ## D-056 Two new character variants: shotsnow and brief
 Decision: the next measure (tune set, seeds 1 and 2) runs `shotsnow`, the example exchanges and the moment block together, and `brief`, the moment block with shorter example exchanges of at most one question; baseline is measured again for per-reply lines.
@@ -1164,3 +1164,9 @@ Why: the workflow header says the Intel runner is sparing (one macOS runner, nig
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L302 agent","53353387:L338 agent","53353387:L368 agent","53353387:L476 agent","53353387:L480 tool"],"by":["claude-code"]} -->
+
+## D-192 barge_check: a round whose reply ends before its cut is still cut; the Intel job adds 3 cuts while she is thinking
+Decision: testkit/barge_check.py sends the Stop 1 s into her voice even when her reply already ended (the stream closed), so no round is skipped. The Intel barge-in job also runs --think-rounds 3: three cuts while she is still thinking, with her model's CPU reported.
+Why: run 47281991485 scored 7 of 8 on each bar; round 8 printed "not cut: her reply ended within 1 s of her voice".
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L542 tool","53353387:L561 agent","53353387:L585 agent","53353387:L589 agent"],"by":["claude-code"]} -->
