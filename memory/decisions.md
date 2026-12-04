@@ -1499,3 +1499,10 @@ Decision: reach() in AmikaPhoneUITests/PhoneHomeUITests.swift, after its swipes,
 Why: run 47385559777 showed the field top (223) under the Demo Mode banner (bottom 234) when the audit ran; the agent's reach() only checked exists and isHittable.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1446 tool","01e77706:L1457 tool","01e77706:L1493 tool"],"by":["claude-code"]} -->
+
+## D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints)
+Decision: the element-less clipped text on iPhone Home at accessibilityXXXL is hunted with probes, not an app change. (1) Drift watch: after reaching the composer, Home is watched 10 s with no audit running and must not move by itself (AUDIT-HOME-DRIFT). (2) One test, testBisectTheElementlessClippedTextAtTheLargestTextSize, relaunches once per Home section hidden with -AmikaHideHomeSection <section> (header, approvals, sparks, helpers, composer) and prints AUDIT-HOME-BISECT with issues and elementless counts; the section whose removal clears it holds the text. The switch (AmikaCore HomeBisect) is honoured only with -AmikaUITest. (3) Element-less AUDIT-DT-CLIPPED lines print issue.auditType and issue.detailedDescription. No audit rule is widened and nothing is ignored.
+Why: the lead's cross-session message: "Lead: run 47417221050 (7ac16341). Everything is green except PhoneHome AX5." and the lead asked for the probes: "Keep it to one test so the run stays affordable."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1658 tool","01e77706:L1660 agent","01e77706:L1701 agent","01e77706:L1705 agent","01e77706:L1736 agent","01e77706:L1752 agent","01e77706:L1753 tool"],"by":["claude-code"]} -->

@@ -18,7 +18,7 @@ struct PhoneRootView: View {
     var body: some View {
         TabView(selection: $navigator.tab) {
             Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) {
-                HomeView(model: model).demoModeBanner(model.isDemoMode)
+                HomeView(model: model).demoModeBanner(model.isDemoMode && !HomeBisect.hides("banner"))
             }
             Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) {
                 ChatView(model: model).demoModeBanner(model.isDemoMode)
@@ -111,9 +111,11 @@ struct HomeView: View {
             } else if model.shownDigest == nil {
                 HomeWaiting(model: model)  // Home loading; after 10 s "Tap to retry" (spec 19.4). Not in Demo Mode.
             }
-            ViewThatFits {
-                HStack(spacing: AmikaSpacing.s) { homeChips }
-                VStack(alignment: .leading, spacing: AmikaSpacing.s) { homeChips }
+            if !HomeBisect.hides("chips") {
+                ViewThatFits {
+                    HStack(spacing: AmikaSpacing.s) { homeChips }
+                    VStack(alignment: .leading, spacing: AmikaSpacing.s) { homeChips }
+                }
             }
             if let look = model.lastLook {
                 AmikaCard {
@@ -124,7 +126,9 @@ struct HomeView: View {
             }
             ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
             HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
-            JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
+            if !HomeBisect.hides("journal") {
+                JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
+            }
         }
         .accessibilitySortPriority(PhoneHomeOrder.more.priority)
     }

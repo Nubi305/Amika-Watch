@@ -53,7 +53,7 @@ AmikaCore `PhoneHome.swift` (tests: `PhoneHomeTests.swift`): `PhoneHomeLayout.st
 the words below her chin (`HOME-WORDS`), the status chips under the tab bar at rest (`HOME-CHIP`), Chat history opens Chat, typing on Home, Look with me shows `lookPreview` and
 Look from it answers in Demo Mode with no photo logged (`HOME-LOOK`), the audit in dark with the window open, and at
 accessibilityXXXL every part reachable with no text clipped (`AUDIT-HOME-AX5`, `AUDIT-DT-CLIPPED`). A clipped issue with no element
-prints every text, field and button on screen with its frame (`AUDIT-HOME-ONSCREEN`) and a `fullres-home-ax5-` screenshot.
+prints every text, field and button on screen with its frame (`AUDIT-HOME-ONSCREEN`) and a `fullres-home-ax5-` screenshot. After reaching the composer, Home is watched for 10 s with no audit running (`AUDIT-HOME-DRIFT`): it must not move by itself. `testBisectTheElementlessClippedTextAtTheLargestTextSize` relaunches once per Home section hidden (`-AmikaHideHomeSection <section>`, honoured only with `-AmikaUITest`; AmikaCore `HomeBisect`) and prints `AUDIT-HOME-BISECT <section> hidden … issues=<n> elementless=<n>`, to find the section holding the element-less clipped text of runs 47385559777 and 47417221050.
 The test's prints start with `AUDIT-` so ci.yml's log grep keeps them.
 `AliveBlinkCheck` and `ArtProofCheck` take a face frame clipped at both sides as centred on the real square.
 
