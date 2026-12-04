@@ -1398,3 +1398,10 @@ Decision: no change to Home's layout or text for the clipped-text audit. PhoneHo
 Why: in run 47352586384 the audit gave 'Text clipped' with label '' and frame zero, so the clipped text could not be named; the reached element moved from y 303.67 to about y 1625 across the audit.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1022 tool","01e77706:L1031 tool","01e77706:L1098 agent","01e77706:L1105 agent"],"by":["claude-code"]} -->
+
+## D-235 Element-less iPhone audit issues print shift, system overlay and a full-size screenshot (evidence only)
+Decision: when an iPhone accessibility audit issue names no element, AuditRules prints each element's position just before the audit and after it (AUDIT-EVIDENCE-SHIFT), any system alert, notification banner or labelled system element over the top 200 pt (AUDIT-SYSTEM), and a full-size screenshot taken right after the audit returns. The onboarding audit helper calls the same evidence. Every line starts with AUDIT- so ci.yml keeps it. Evidence only: no audit rule is widened and the app is not changed.
+Why: the lead's cross-session message after run 47352586384 asked for the element's shift, a system-overlay check and a full-resolution screenshot.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1189 tool","01e77706:L1284 agent"],"by":["claude-code"]} -->

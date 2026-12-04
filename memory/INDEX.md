@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 208 decisions
+- `decisions.md`: 209 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -246,7 +246,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-230 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
   - D-233 Early deep_done reverted; the voice-gaps run is not shipped
   - D-234 Home clipped audit at AX5: no app change until the evidence names the element
-- `findings/apps.md`: 27 findings
+  - D-235 Element-less iPhone audit issues print shift, system overlay and a full-size screenshot (evidence only)
+- `findings/apps.md`: 29 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -274,6 +275,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-24 Art-proof test steps' grep | head -400 dropped the mouth trace lines
   - F-apps-25 Blocks passed to addObserver from @MainActor code must be @Sendable (lint_isolation)
   - F-apps-26 Run 47352586384: the Home page moved during the AX5 audit
+  - F-apps-27 Notifications during iPhone UI tests: which launches book them (static read, not measured)
+  - F-apps-28 Run 47352586384: 'Yes, 7 works.' sat 42 pt lower in the failing audit; cause not found
 - `findings/art.md`: 5 findings
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
