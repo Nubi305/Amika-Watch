@@ -56,10 +56,15 @@ DIGEST_TIMEOUT_S = 3.0
 WEATHER_WAIT_S = 2.0
 CLAIM_MEMORY = timedelta(hours=24)
 _ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+# follow-up (docs/FOLLOW_UP.md): her memory adds "Something he told you that a friend would ask about now" when one of
+# his open threads is due (amika-brain memory.py, which listens for FOLLOW_UP_ASK's "ask him about it"); with none, she
+# asks about nothing from before.
+FOLLOW_UP_ASK = (" If your memory has something he told you that a friend would ask about now, ask him about it after "
+                 "that, once, in your own words, as one short question; if it has none, do not ask about anything.")
 MORNING_NOTE = ("It is morning and he just raised his wrist for the first time today. Greet him warmly and give him a "
-                "short morning brief from the context, in two or three sentences.")
+                "short morning brief from the context, in two or three sentences." + FOLLOW_UP_ASK)
 BRIEF_NOTE = ("He opened his brief on his Apple Watch. Give him a short brief from the context, in two or three "
-              "sentences, fitting the time of day.")
+              "sentences, fitting the time of day." + FOLLOW_UP_ASK)
 MORNING_WINDOW = timedelta(hours=4)
 # Her morning greeting is rendered ahead (intel-waits): a 07:00 claim can't wait for her (the slot is spent), and on
 # an Intel Mac her reply takes 7-18 s (runs 47023882878, D-81). So in the AHEAD_LEAD before quiet hours end she
@@ -68,7 +73,8 @@ AHEAD_LEAD = timedelta(minutes=20)
 AHEAD_TIMEOUT_S = 120.0
 AHEAD_TICK_S = 60.0
 AHEAD_NOTE = ("He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and "
-              "give him a short morning brief from the context, in two or three sentences. Do not say the clock time.")
+              "give him a short morning brief from the context, in two or three sentences. Do not say the clock time."
+              + FOLLOW_UP_ASK)
 
 
 class MomentClaim(BaseModel):
