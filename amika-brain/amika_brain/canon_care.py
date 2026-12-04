@@ -118,7 +118,9 @@ def repair(segments: list[Segment], key: str, values: dict, character: str) -> t
     for segment in segments:
         parts = []
         for sentence in _SENTENCE.findall(segment.text.replace("’", "'")):
-            given = _says(sentence, key, value) and _HIS.search(sentence) and not _HERS.search(sentence)
+            # any of hers given as his, whichever was asked ("April eighth. You're eighteen.", run 47332527831)
+            given = bool(_HIS.search(sentence) and not _HERS.search(sentence)
+                         and any(_says(sentence, k, v) for k, v in values.items()))
             given = given or bool(_SAME.search(sentence))  # "April 8th. The same as you." (week run 47324361290)
             if _other(sentence, key, value, known) or given:
                 fired = True

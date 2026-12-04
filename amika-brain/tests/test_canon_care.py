@@ -43,6 +43,7 @@ def test_what_she_is_asked(text, key):
     ("birthday", "April 8th. You were born on April 8th.", "April 8th."),
     ("birthday", "March 3rd, I think.", "April 8th."),
     ("birthday", "April 8th. The same as you.", "April 8th."),  # week run 47324361290, seed 2, d2-05
+    ("birthday", "April eighth. You're eighteen.", "April eighth."),  # week run 47332527831, seed 2, d6-06
     ("age", "Eighteen. Just like you.", "Eighteen."),
     ("home", "Ohio. It was quiet there.", "Kyoto. Kitayama, by the shrine. It was quiet there."),
     ("home", "Kyoto. The old house behind the shrine. Honestly, Osaka was closer to school.",

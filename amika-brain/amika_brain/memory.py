@@ -1112,11 +1112,13 @@ class MemoryStore:
         return query
 
     def recall(self, message: str, skip_recent: int = 12, max_facts: int = 12, max_moments: int = 2,
-               budget_tokens: Optional[int] = None, note: bool = False) -> Recall:
+               budget_tokens: Optional[int] = None, note: bool = False, mark: bool = True) -> Recall:
         """What she should have in mind for `message`, within `budget_tokens`. `skip_recent`: the newest turns are
         already in her history. `note`: she speaks first (a note the Bridge injects): what he told her that is a thread
         comes up only through its follow-up line, at its time, as on a note that asks for one (the week run 47288326401's
-        notes said "Halden's interview is tomorrow" and "you're running the 10k on Sunday" two days early)."""
+        notes said "Halden's interview is tomorrow" and "you're running the 10k on Sunday" two days early). `mark`: False
+        looks without marking the thread asked (an eval that records what she had in mind before her turn: the week
+        set's own look took the line from her, follow-ups 0/4 in runs 47324361290 and 47332527831)."""
         budget = self.budget_tokens if budget_tokens is None else budget_tokens
         now = self.clock()
         today = date.fromtimestamp(now)
@@ -1244,7 +1246,8 @@ class MemoryStore:
         follow_up = ""
         if thread is not None:
             follow_up = follow_up_line(thread, today)
-            self.mark_asked(thread.key, now)  # once: whatever she makes of it, it is not raised again
+            if mark:
+                self.mark_asked(thread.key, now)  # once: whatever she makes of it, it is not raised again
         return Recall(tuple(lines[f.key] for f in sorted(picked, key=lambda f: order[f.key])), tuple(moments), follow_up)
 
     def _add_meaning(self, message: str, rest: list[Fact], scores: dict[str, float]) -> None:
