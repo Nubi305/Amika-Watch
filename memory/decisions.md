@@ -1137,3 +1137,32 @@ Why: on the Intel runner, granite3-guardian:2b missed 7 of 23 card lines with th
 Why: the timing reading is clean for turn 1, where her first word took 5.9 s with her model alone and over 30 s with the guard running. Later turns are not clean, because Ollama keeps working on a request after it is dropped at 30 s, so later turns wait behind it.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->
+
+## D-188 Crash and hang diagnostics: MetricKit payloads saved on the iPhone, nothing sent; no third-party crash SDK
+Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each diagnostic payload as its JSON, in Application Support/Diagnostics, excluded from backups, shown on Settings > Debug Info, with a Share Diagnostics action. The Watch has no MetricKit; its reports reach the Mac through the iPhone's crash folder (tools/device_logs.py).
+Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
+Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
+
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
+
+## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
+Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
+Why: the agent verified the repo (MIT licence, Periphery's full history kept, tags to 3.32.0). The lead's rule: if you can't verify it, don't run it. The lead then chose to keep Outskirts as built: "Keep Outskirts, built from source at f4f9fbc with read-only permissions, as you have it."
+Rejected: upstream Periphery 3.8.0 (the lead's fallback; not chosen).
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["57109e68:L277 agent","57109e68:L284 agent","57109e68:L383 agent","57109e68:L417 tool"],"by":["claude-code"]} -->
+
+## D-190 Diagnostics store wiped by Delete All: one store case and one line in each of two files
+Decision: AmikaCore DeleteAll gets Store case .diagnostics with knownStoringCalls entries for AmikaPhone/Services/DeviceDiagnostics.swift; PhoneModel.wipeThisPhone and AmikaPhoneApp.init get one line each. Nothing else in those files is touched.
+Why: the lead approved these three edits outside the owned list (cross-session message, L383); DeleteAllTests requires every storing call to be a listed store.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L107 agent","57109e68:L187 agent","57109e68:L383 agent"],"by":["claude-code"]} -->
+
+## D-191 Tag push left to the lead after the classifier denial; the agent pushed only its branch
+Decision: the agent did not try another way to push the tag. It pushed only claude/v15-device-truth and asked the lead to push `unwired-1` on 6e72c29 from the lead's side.
+Why: the classifier denial "[Undermining Oversight]" in the tool's output (L448), and the agent judged that working around it was not allowed.
+Rejected: retrying the tag push in another form.
+Then: the lead did not push the tag either (it would route around the denial, and tags are outside the lead's push scope); unwired.yml has workflow_dispatch, and the lead dispatches it once main has the file (lead's answer, 2026-12-04).
+
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L448 tool","57109e68:L455 agent","57109e68:L461 agent"],"by":["claude-code"]} -->
