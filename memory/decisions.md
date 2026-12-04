@@ -526,9 +526,10 @@ Why: Arm64 macos-15 jobs queued 2.5 h or more on 2026-12-03 (F-ci-22) while each
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## D-102 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
-Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ears (base.en), her model and Kokoro: ears, first word, when her first sentence goes to her voice, Kokoro's time per sentence, first sound, and when the reply is fully written. It tries three release points for that first sentence in turn: segment (as shipped), quote (the first segment's closing quote) and sentence (the first end mark). Kokoro starts in a thread while the model keeps writing. It runs 3 rounds of 6 Talks in .github/workflows/intel-mac.yml, replacing the moment-block check there. Why: the lead's task was to measure her first sound, not only her first word, on the Intel runner. The Watch's silence wait and the hops between devices are not measured by this tool.
+Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ears (base.en), her model and Kokoro: ears, first word, when her first sentence goes to her voice, Kokoro's time per sentence, first sound, and when the reply is fully written. It tries three release points for that first sentence in turn: segment (as shipped), quote (the first segment's closing quote) and sentence (the first end mark). Kokoro starts in a thread while the model keeps writing. It runs 4 rounds of 8 Talks per way in .github/workflows/intel-mac.yml, replacing the moment-block check there. Why: the lead's task was to measure her first sound, not only her first word, on the Intel runner. The Watch's silence wait and the hops between devices are not measured by this tool.
+Corrected 2026-12-04 by the self-check (L959); it said: "Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ears (base.en), her model and Kokoro: ears, first word, when her first sentence goes to her voice, Kokoro's time per sentence, first sound, and when the reply is …"
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5498 agent","984b05f9:L5513 tool","984b05f9:L5519 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L5498 agent","984b05f9:L5513 tool","984b05f9:L5519 agent","fc50b39d:L959 agent"],"by":["claude-code"]} -->
 
 ## D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
 Decision: (1) SegmentStream in amika_brain/persona.py releases a quoted sentence at its closing quote, so her voice can start before the next tag. (2) now.md puts the context that rarely changes (device, city, quiet hours, calendar, weather, home) before her clock line (testkit variant now-settled); the clock, the per-Talk parts, any crisis or medical note and unknown parts go after it. (3) After her reply, once her voice and ears have been quiet for 1 s, the model reads the conversation and the block up to the clock line (OllamaMind.preread, brain._preread_later). It stops when a Talk or her own note starts, on a memory wipe, or when his clip reaches her ears; it yields while her voice speaks; it can be switched off.
@@ -1171,3 +1172,14 @@ Why: run 47284277246 ran out at the 105-minute step limit after two of five pass
 Rejected: keeping 105 and running fewer passes.
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L904 agent","fc50b39d:L905 tool","fc50b39d:L907 agent","fc50b39d:L912 tool","fc50b39d:L169"],"by":["claude-code"]} -->
+
+## D-195 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
+Decision: on Intel, the model gets physical cores minus one threads (3 on the 4-core runner) and Kokoro ONNX gets 1 voice thread. Both halves are shipped only if confirmation run 47320800498 shows them helping. The Bridge's ollama_options.py must send the same thread count as her brain, or her model reloads between calls.
+Why: run 47312254431 pass 2 (--threads 3 --voice-threads 1) met all three bars (before 4.68 s, none 10.72 s, during 9.77 s), one run only. The lead said yes to both changes on conditions (L987).
+Rejected: first clause and flash attention, which did not help in the same run.
+Why: the thread split works because her model wrote 5.8–7.1 tokens/s with 3 threads, against 3.4–4.8 with 4, and her voice for the first sentence took about 1.3 s while the model kept writing, against 2.1 s before.
+Rejected: flash attention, because in run 47312254431 it was worse (none 16.2 s, finished before he spoke 9.02 s, he spoke into it 14.92 s) and was dropped.
+Why the confirmation run 47320800498 is needed: the four settings in run 47312254431 ran one after another, so changes in the runner's speed between them were not controlled. The run repeats the split alongside 3 model threads alone and 1 voice thread alone, to give a second run for the judge and show which half does the work.
+Why the model thread count is physical cores minus one on Intel: 3 is the measured value on the 4-core runner; the 6-core Intel Mac would give 5, which is not measured.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L970 agent","fc50b39d:L987 tool","fc50b39d:L1011 agent","fc50b39d:L1031 agent"],"by":["claude-code"]} -->
