@@ -194,3 +194,8 @@ amika-brain tests: `pip install -q -r amika-brain/requirements.txt pytest==9.2.0
 Bridge: check_all.sh exits 2 with 'The Bridge venv lacks packages'. Fix: `cd amika-watch-bridge && .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt`.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L218 tool","a5fab8da:L223 tool","a5fab8da:L369 tool","a5fab8da:L371 agent"]} -->
+
+## F-build-42 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
+Changing amika-brain/amika_brain/persona/examples.json made testkit/evals/tests/test_character.py line 529 fail for variants now-lean and now-lean-noday: `assert (variant.folder / "examples.json").read_text() == (PERSONA_DIR / "examples.json").read_text()`. Fix: copy the shipped file into each such variant (cp), then evals pytest gave 329 passed and check_all printed ALL PASSED.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1098 tool","a5fab8da:L1103 agent","a5fab8da:L1104 tool","a5fab8da:L1154 tool"],"by":["claude-code"]} -->

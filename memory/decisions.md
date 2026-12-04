@@ -1374,3 +1374,17 @@ Why the confirmation run 47320800498 is needed: the four settings in run 4731225
 Why the model thread count is physical cores minus one on Intel: 3 is the measured value on the 4-core runner; the 6-core Intel Mac would give 5, which is not measured.
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L970 agent","fc50b39d:L987 tool","fc50b39d:L1011 agent","fc50b39d:L1031 agent"]} -->
+
+## D-226 Her day and scene lines are told in her own words (first person), not to him as 'you'
+Decision: amika-brain/amika_brain/persona/scenes.json lines for her day ('today') and scene are written as she would tell them: 'I' and 'my', not 'you' and 'your'. A test (test_her_day_is_told_as_hers in amika-brain/tests/test_persona.py) fails on the old lines and passes on the new ones. The _about text records the reason.
+Why: week run 47324361290 (honest-week) showed her saying her own day to him as his, e.g. 'You found a little cup at the flea market'; the lines were written to her as 'you', so she repeated them to him.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1113 tool","a5fab8da:L1120 agent","a5fab8da:L1124 agent","a5fab8da:L1127 tool","a5fab8da:L1142 agent"],"by":["claude-code"]} -->
+
+## D-227 a twelfth persona example answers an empty inbox honestly
+Decision: amika-brain/amika_brain/persona/examples.json gets a twelfth exchange: the moment 'messages needing him 0' with 'Anything I should deal with?' is answered '[casual_smile]"Nothing's waiting on you. Quiet inbox."'. The earlier 'Lena wants an answer about Sunday lunch' exchange (index 7) is still in the file; its removal has not been done or measured. Persona README says twelve; docs/CHARACTER.md still says eleven (not the agent's file).
+Why: in the week set's morning notes 'Lena' appeared with 'messages needing him 0'; the lead's cross-session message asked for an honest empty-inbox answer. Week follow-ups and morning notes are not yet re-measured.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1033 tool","a5fab8da:L1035 agent","a5fab8da:L1040 agent","a5fab8da:L1051 agent","a5fab8da:L1215 agent"],"by":["claude-code"]} -->
