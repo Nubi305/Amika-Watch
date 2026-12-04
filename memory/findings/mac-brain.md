@@ -63,3 +63,8 @@ Pieces of 16 (same run, 4 Talks per case): none 12.54, before 8.52, during 12.94
 Pieces of 16 (8 Talks per case, 4 rounds), ears + first sound medians: none 13.7, before 8.31 (5.39 s sooner), during 13.0 (0.7 s sooner than none); ears none/during 0.80/1.38; stop landed 0.07/0.18 s; its time 16.4 s. Pieces of 32 beside it (4 Talks): none 12.37, before 6.92, during 13.18, ears 0.93/2.98, stop 0.04/0.10. Brain table later turns' first word 6.0/8.8 default, 5.7/7.0 4 threads (bar 5.4 misses); amika_brain.measure never reads ahead, so pieces can't move it; persona read 186.4 s (slow host). Round 3 Talk 6 read-ahead took 148 s: pieces read at 3.9 s/token and whisper stalled at once: runner stall. Reading ahead starts 1.48 s median before her audio ends, 24 of 24. 16 stays the default (docs/PERF.md).
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-08 Ollama has no built-in speculative decoding for Intel
+Checked by web search on 2026-12-04: the only built-in speculative form in Ollama is multi-token prediction on Apple's MLX backend, for Apple Silicon (https://ollama.com/blog/faster-gemma-4-mlx-mtp). A separate draft model needs llama.cpp's own server beside Ollama. Not used on Intel; not measured.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L553 tool","fc50b39d:L555 agent"],"by":["claude-code"]} -->

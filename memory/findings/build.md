@@ -161,3 +161,8 @@ The helper read_aheads filtered out calls with only two messages, which hid the 
 Tried: adding session= to crisis.start (two-turn screening) made the stand-in screen in `tests/care_fakes.py` fail its call. The first full check_all run failed on `FAILED tests/test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen`: the error handler dropped the card, so the card check on `done[1]` got None instead of the expected card. Worked: `def start(self, user_text: str, medical: bool = False, session=None):` in tests/care_fakes.py; then tests/test_streaming.py, tests/test_care_on_every_path.py and tests/test_crisis*.py passed (125 passed, 1 skipped), and the next check_all run exited 0.
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"]} -->
+
+## F-build-36 testkit/evals/tests/test_character.py:548 pins shipped now.md to the now-settled variant
+`test_the_shipped_moment_block_is_the_now_settled_variant` asserts that amika-brain/amika_brain/persona/now.md equals testkit/evals/character/variants/now-settled/now.md. Changing shipped now.md alone fails it (AssertionError: assert '[Known now, ...n[He says:]\n' == '[Known now, ...n[He says:]\n'). The flip must change both files together.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L439 tool","fc50b39d:L443 agent","fc50b39d:L449 agent"],"by":["claude-code"]} -->

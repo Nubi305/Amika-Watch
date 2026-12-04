@@ -319,12 +319,6 @@ Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn ove
 
 <!-- librarian {"since":"2026-12-03","evidence":["61181598:L1540 tool","61181598:L1663 agent","61181598:L1668 agent","61181598:L1639 tool"],"by":["claude-code"]} -->
 
-## D-063 Honesty repair also removes a denial or dodge left after its fixed line
-Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
-Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
-
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code","person"]} -->
-
 ## D-067 The full Mac window sizes only its minimum, not its content's ideal height
 Decision: the full window takes its size from its 920x640 content size, and its hosting controller sizes only the minimum, so the window does not grow past the top of a 1024x768 screen.
 Why: in the first run the window grew past the top of the 1024x768 runner screen, and UI queries timed out.
@@ -1144,3 +1138,22 @@ Why: the worker asked the lead (send_message) for OK to add testkit/evals/charac
 Rejected: flipping the shipped order before the lead's OK.
 
 <!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-189 Intel workflow: first_word input runs only the first-word job
+Decision: intel-mac.yml takes a first_word dispatch input. When it is true, the intel-mac and crisis-guard jobs are skipped and only the first-word job runs; first_word_passes sets the passes, separated by ';'.
+Why: each full Intel run takes about 100 min (run 47251226029: 1 h 41 min), and several measured runs were needed. The lead approved the job's shape (L431).
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L79 agent","fc50b39d:L431 agent","fc50b39d:L493 agent","fc50b39d:L498 agent"],"by":["claude-code"]} -->
+
+## D-190 Reading ahead of the whole block (OllamaMind.preread_whole) stays off until the character run decides
+Decision: OllamaMind.preread_whole defaults to False in amika-brain/amika_brain/ollama.py. The reading ahead keeps its shipped shape until the held-out character run and the Intel bars pick the order.
+Why: the lead had not yet answered the now.md flip. The agent wrote: 'Until you answer, shipped now.md stays as it is' (L448).
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L448 agent","fc50b39d:L463 agent","fc50b39d:L505 agent"],"by":["claude-code"]} -->
+
+## D-191 now-tail ships only on the lead's terms
+Decision: testkit/evals/character/variants/now-tail (what changes per Talk and what she remembers before the clock line) ships only if held-out character scores stay within 0.04 of the shipped score on each seed, and first_sound --tail new beats the old order on the Intel runner. Until then shipped now.md is unchanged.
+Why: the lead said yes on those terms (L531).
+Why: the character run waits until the agent's own Intel run ends, because the agent won't push before then (R-010).
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L531 agent","fc50b39d:L535 agent","fc50b39d:L448 agent","fc50b39d:L532 agent"],"by":["claude-code"]} -->
