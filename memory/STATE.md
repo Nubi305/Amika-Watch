@@ -1,18 +1,18 @@
 ---
 title: State
 type: state
-through: "2026-12-04T00:21:55.802Z"
+through: "2026-12-04T00:30:06.956Z"
 newest: 2026-12-04
 ---
 # State
 
-> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I've committed the notes, but haven't pushed yet. They're on top of a code commit and the merge with the lead's branch, and the rule is that tests pass before any push (R-003). The full check script is running on that merged code now. When it passes, I'll push everything with `[skip ci]` and start the third Intel run with 16-token pieces.
-- **Next action** (the librarian's reading at 2026-12-04 00:21): [in progress] Integrating claude/v15-readahead: the voice-wiring test, the lead's merge and the D-169 notes are committed locally (101 ahead of origin), not pushed. Waiting for the background check_all.sh run (bgap85fgr) on the merged tree. If it passes, push with [skip ci] and start the third Intel run with 16-token pieces; if it fails, fix that first. Then the final report to the lead, which includes the lost D-145 recall-repair note.
+- **Last step**: I haven't pushed the notes commit. Intel run 47236631356 is running on this branch, and a push would cancel it (R-010). The commit holds only notes. It goes up right after the run finishes, together with the results.
+- **Next action** (the librarian's reading at 2026-12-04 00:30): [in progress] Macos CI green: the third Intel Mac run (47236631356, 32-token repeat plus 16-token pass) is still running and is being waited on in background job boumzyoom. Done so far: the full local check passed on af020c3 (714, 3452, 1429, and 306 tests), that commit is pushed with [skip ci], and the notes commit is made locally but not pushed. Next: when the run completes, read its conclusion, push the notes commit, and report the Intel results to the user.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -22,7 +22,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Waiting on
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
-- [ ] T-104 [state] Lead: review the new websocket test (test_her_voice_over_the_websocket_holds_her_reading_ahead in amika-brain/tests/test_main.py); the lead has approved the voice_server change (commit 1ce9d9d).
+- [ ] T-104 Lead: review the new websocket test (test_her_voice_over_the_websocket_holds_her_reading_ahead in amika-brain/tests/test_main.py); the lead has approved the voice_server change (commit 1ce9d9d).
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-052 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
@@ -30,9 +30,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-069 [as of 2026-12-03] Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 
 ## Next
-- [ ] T-103 [in progress] Background check_all on the merged tree (`.github/scripts/check_all.sh`, task bgap85fgr started at L611, log /tmp/claude-0/-home-user-amika-watch/f81e0230-4e05-5aa7-8d79-46b1317f1917/scratchpad/check_all4.log (unverified)). Read its EXIT line (the echo, not a pipe) and the pass/fail summary. The earlier run blunyxoqj was stopped with pkill at L502.
-- [ ] T-101 Push docs/PERF.md (reading-ahead section already written) and the 16-token workflow change with [skip ci] after check_all; the finding is already saved.
+- [ ] T-103 [in progress] Third Intel run 47236631356 (gemma3:4b, on af020c3, started by workflow dispatch of intel-mac.yml at L631) is running in background (task boumzyoom, output at /tmp/claude-0/-home-user-amika-watch/f81e0230-4e05-5aa7-8d79-46b1317f1917/tasks/boumzyoom.output). It is the 16-token pieces pass (plus the 32-token repeat). When it completes, read its first-sound numbers (amika-brain/tools/first_sound.py output) and write them into docs/PERF.md and a new finding in topic mac-brain (F-mac-brain-06) with the bars checked.
 - [ ] T-102 Final report to the lead with the head sha: the websocket voice test (fails without the voiced wrapper); D-169 (reading ahead may start once her voice is synthesized, the lead's decision); the merge of origin/claude/epic-brown-wgr4lg at 665b91b; the lead's flaky test (0 == 1 at tests/test_brain_protocol.py:629) and the whole_read fix to say so about; the lost lead entry D-145 Recall…
+- [ ] T-110 after the run: commit the local notes commit (ahead 1 of origin, memory/ files) together with the results and push with [skip ci]. Do not push while run 47236631356 is in progress (R-010).
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -64,22 +64,22 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `memory/.records.jsonl` and `memory/INDEX.md`: local notes commit with D-169 and the id-collision flag (on claude/v15-readahead, not pushed).
-- `memory/decisions.md`, `memory/ARCHIVE.md`, `memory/findings/build.md`: merge of origin/claude/epic-brown-wgr4lg at 665b91b, resolved in d370cb4 keeping both sides. D-145 (my reading-ahead decision) was superseded and moved to ARCHIVE; the lead's archived D-145 Recall repair is not in this branch's ARCHIVE.md.
-- `amika-brain/tests/test_main.py`: new test test_her_voice_over_the_websocket_holds_her_reading_ahead. It asks the voice server over a Socket.IO websocket with a slow fake voice (numpy zeros, 0.1 s) and checks her brain was busy while it spoke; the test imports StubMind from test_brain_protocol. Passes 19 of 19; fails when the voiced wrapper is removed. Committed in 1ce9d9d.
-- `amika-brain/amika_brain/__main__.py`: voice wiring moved into the voice_server function, which builds the VoiceServer with brain.voiced(speaker), the guard middleware and the activity middleware. Committed in 1ce9d9d; the lead asked for a review.
-- `.github/workflows/intel-mac.yml`: second first-sound pass uses 16-token pieces (first-sound-16.json) in place of 64. Committed in 1ce9d9d; not yet dispatched. (checked 2026-12-04: `.github/workflows/intel-mac.yml` exists on disk)
-- `docs/PERF.md`: reading-ahead section committed in 1ce9d9d; the 16-token results go here after the third run.
+- `docs/PERF.md`: reading-ahead section committed in 1ce9d9d; the 16-token results go here after run 47236631356 finishes (T-103).
+- `.github/workflows/intel-mac.yml`: second first-sound pass uses 16-token pieces (first-sound-16.json) in place of 64; pushed in af020c3 and dispatched as run 47236631356.
+- `memory/.records.jsonl`, `memory/.field.jsonl`, `memory/ARCHIVE.md`, `memory/INDEX.md`: local notes commit with D-169 and the id-collision flag; committed locally on claude/v15-readahead, ahead of origin by 1, not pushed until the third Intel run finishes.
+- `amika-brain/tests/test_main.py`: new test test_her_voice_over_the_websocket_holds_her_reading_ahead (Socket.IO websocket, slow fake voice 0.1 s, checks her brain was busy while it spoke; imports StubMind from test_brain_protocol). Passes; fails when the voiced wrapper is removed. Committed in 1ce9d9d.
+- `amika-brain/amika_brain/__main__.py`: voice wiring moved into the voice_server function, which builds the VoiceServer with brain.voiced(speaker), the guard middleware and the activity middleware. Committed in 1ce9d9d; the lead approved it.
+- `memory/decisions.md`: merge of origin/claude/epic-brown-wgr4lg at 665b91b resolved in d370cb4 keeping both sides; D-145 (reading-ahead decision) superseded and moved to ARCHIVE.
 
 ## Done (recent)
+- [x] T-101 Pushed af020c3 to claude/v15-readahead with [skip ci] at L631, after check_all.sh (task bgap85fgr) exited 0 and printed ALL PASSED (amika-brain 714 passed 1 skipped; Bridge pytest 3452 passed 19 skipped; a 306-test suite passed; AmikaCore swift test 1429 tests in 231 suites passed). No ci.yml run started.
 - [x] Websocket voice test added (test_her_voice_over_the_websocket_holds_her_reading_ahead) and voice_server extracted in amika-brain/amika_brain/__main__.py, per the lead's one-line change request. Committed in 1ce9d9d.
-- [x] Lead branch origin/claude/epic-brown-wgr4lg at 665b91b merged into claude/v15-readahead in d370cb4 [skip ci]; the notes conflicts were resolved keeping both sides.
-- [x] Notes checkpoint for run 47220778751 pushed as ca40096 with [skip ci]; no macOS run was in progress then.
+- [x] Lead branch origin/claude/epic-brown-wgr4lg at 665b91b merged into claude/v15-readahead in d370cb4 [skip ci]; notes conflicts resolved keeping both sides.
 - [x] T-100 Intel run 47220778751 (0c5e087) finished. Pooled with run 47200257323 the 32-token pieces meet the bars (none 13.86 s, before 8.23 s, during 13.40 s); the 64-token pieces were worse. Saved as F-mac-brain-05 (L461, L471) (also F-mac-brain-04)
 - [x] T-093 Reading ahead in pieces pushed to claude/v15-readahead as 0c5e087 (code at 7873956) with [skip ci], after check_all.sh printed ALL PASSED (Bridge pytest 3452 passed, 19 skipped; AmikaCore swift test 1429 tests in 231 suites passed; amika-brain pieces tests passed) (also R-011, F-tools-16)
+- [x] Notes checkpoint for run 47220778751 pushed as ca40096 with [skip ci]; no macOS run was in progress then.
 - [x] Interim report sent to the lead (send_message @parent) at head 0c5e087; it says a third run with 16-token pieces follows (L477).
 - [x] docs/PERF.md reading-ahead section written (L469); not committed yet.
-- [x] T-094 [as of 2026-12-03] Intel run 47200257323 on claude/v15-readahead at 7873956 finished with success. Reading ahead in pieces: stop lands 0.07 s median; ears 2.26 s in a Talk during it (against 6.61 s in run 47172521947); first sound 6.68 s sooner than none before he spoke. Bars: two of four miss (none 15.81 s; default later-turns first word 5.5 s). Saved as F-mac-brain-04 (also R-010, T-093)
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -87,11 +87,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [as of 2026-12-03] Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not decided (T-057).
 
 ## Key context
-- Branch claude/v15-readahead: 1ce9d9d (code, PERF section, 16-token workflow), d370cb4 (merge of origin/claude/epic-brown-wgr4lg at 665b91b, [skip ci]), ca40096 (notes, pushed). The local notes commit with D-169 is not pushed; git status at L622 shows ahead 101.
-- Test command: `cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q tests/test_main.py` (19 passed after the new test).
-- The lead's flake: test_reading_ahead_waits_while_her_voice_speaks_and_stops_for_his_voice_and_his_talk failed with 0 == 1 at tests/test_brain_protocol.py:629 twice in the lead's check_all runs. The lead says the whole_read helper fixes it (not checked in this session).
-- Lead's D-145 'Recall repair: her reply to a made-up shared memory is replaced in her brain' is on origin/claude/epic-brown-wgr4lg in memory/ARCHIVE.md. A copy of its text is at `/tmp/claude-0/-home-user-amika-watch/f81e0230-4e05-5aa7-8d79-46b1317f1917/scratchpad/d145.md`.
-- Pooled 32-token pieces (16 Talks per case): none 13.86 s, finished before he spoke 8.23 s, he spoke during 13.40 s; ears 1.02 s (none) vs 2.26 s (during). The ears bar still misses by about 1.2 s.
+- Branch claude/v15-readahead: af020c3 is pushed (code, 16-token workflow, PERF section); the local notes commit (ahead 1) is not pushed. Earlier: 1ce9d9d (code), d370cb4 (merge of origin/claude/epic-brown-wgr4lg at 665b91b, [skip ci]), ca40096 (notes, pushed), 0c5e087 (code at 7873956, pushed) (also D-169)
+- Third Intel run: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/intel-mac.yml/dispatches -f ref=claude/v15-readahead -f 'inputs[models]=gemma3:4b'` gave run 47236631356 (in_progress at af020c3 at L632). Wait task: boumzyoom.
+- Full check: `.github/scripts/check_all.sh`; log at /tmp/claude-0/-home-user-amika-watch/f81e0230-4e05-5aa7-8d79-46b1317f1917/scratchpad/check_all4.log (unverified path from earlier).
+- The lead's flaky test test_reading_ahead_waits_while_her_voice_speaks_and_stops_for_his_voice_and_his_talk failed with 0 == 1 at tests/test_brain_protocol.py:629 twice in the lead's check_all runs.
+- Lead's D-145 'Recall repair: her reply to a made-up shared memory is replaced in her brain' is on origin/claude/epic-brown-wgr4lg in memory/ARCHIVE.md. A copy of its text is at /tmp/claude-0/-home-user-amika-watch/f81e0230-4e05-5aa7-8d79-46b1317f1917/scratchpad/d145.md.
 - [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
@@ -107,4 +107,3 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - 2026-12-03: "Intel run 47200257323 dispatched on claude/v15-readahead at 7873956 (gemma3:4b), in progress (also T-093, R-010)" became "Intel run 47200257323 dispatched on claude/v15-readahead at 7873956 (gemma3:4b); finished, results in F-mac-brain-04 (also T-093, R-010)" (self-check, C1: "Run 47200257323: stop 0.07 s")
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10…" was dropped (self-check, L6234: "299253d8 Merge claude/v15-trust-care: context orders withheld (event kept), honesty hedges repaired, crisis backstop misses carded, her words on a flagged turn…")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
-- 2026-12-03: "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")

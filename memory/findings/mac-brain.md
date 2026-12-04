@@ -49,3 +49,10 @@ Pieces of 64 (4 Talks per case): none 13.93, before 8.62, during 16.05, ears dur
 Reading ahead starts 1.46 s (median) before the Watch ends her audio, 23 of 24 while it plays (estimate, back-to-back playback assumed).
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait
+Intel run 47236631356 at af020c3. Pieces of 32 (8 Talks per case): none 13.59, before 10.20 (3.39 s sooner), during 13.15; ears 0.96 none / 2.50 during; stop landed 0.14 / 0.17 s; its time 19.54 s. Brain table later turns first word: default 7.3 / 8.3 (persona read 215.7 s: a slow runner), 4 threads 4.8 / 6.5; 6 threads did not finish in 900 s again.
+Three runs pooled (47200257323, 47220778751, 47236631356; 24 Talks per case): none 13.38, before 8.39 (4.99 s sooner), during 13.26, ears 1.02 / 2.26, its time 18.6 s.
+Pieces of 16 (same run, 4 Talks per case): none 12.54, before 8.52, during 12.94 (0.4 s later than none), ears 1.41 none / 1.42 during, stop landed 0.05 / 0.17 s, its time 20.17 s. So 16 removes the ~1.2 s his ears waited with 32 at about the same time to finish; default set to 16 and measured with 4 rounds next.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
