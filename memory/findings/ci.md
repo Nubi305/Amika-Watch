@@ -336,3 +336,8 @@ The repository's default branch is claude/epic-brown-wgr4lg, so ci.yml's daily s
 Why: Lost a deciding run; the rule that a dispatch is safe from cancellation held only for pushes
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-67 test_intel_mac_workflow.py pins the Intel workflow's job list
+The test asserts list(jobs) == ["intel-mac", "crisis-guard"]; adding the barge-in job fails it with AssertionError: assert ['intel-mac',...', 'barge-in'] == ['intel-mac', 'crisis-guard']. Any new job in .github/workflows/intel-mac.yml needs that test updated in .github/scripts/test_intel_mac_workflow.py.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L361 tool","53353387:L364 agent","53353387:L368 agent"],"by":["claude-code"]} -->

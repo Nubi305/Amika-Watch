@@ -572,6 +572,19 @@ class MemoryStore:
                              reply_raw[:4000]))
             self.db.execute("DELETE FROM turns WHERE id <= (SELECT MAX(id) FROM turns) - ?", (self.keep_turns,))
 
+    def cut_turn(self, turn_id: str, reply_text: str, reply_raw: str) -> None:
+        """Barge-in: he heard only part of a reply that was already kept; it is kept only up to there."""
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("UPDATE turns SET reply_text = ?, reply_raw = ? WHERE turn_id = ?",
+                            (reply_text[:4000], reply_raw[:4000], turn_id[:80]))
+
+    def drop_turn(self, turn_id: str) -> None:
+        """Barge-in: he heard none of a reply that was already kept."""
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("DELETE FROM turns WHERE turn_id = ?", (turn_id[:80],))
+
     def recent_turns(self, count: int) -> list[StoredTurn]:
         with self.lock:
             assert self.db is not None

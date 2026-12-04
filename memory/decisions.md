@@ -285,7 +285,7 @@ Why: artifact downloads were refused by the sandbox proxy (see the finding on ar
 Rejected: downloading the report artifacts (refused by the proxy).
 Why job logs: the project's CI reader already reads results from job logs, and checking showed the logs were readable from here.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"],"missed":["2026-12-04 known_failure"]} -->
 
 ## D-056 Two new character variants: shotsnow and brief
 Decision: the next measure (tune set, seeds 1 and 2) runs `shotsnow`, the example exchanges and the moment block together, and `brief`, the moment block with shorter example exchanges of at most one question; baseline is measured again for per-reply lines.
@@ -1197,3 +1197,36 @@ Branch claude/v15-mouth-everywhere. AmikaCore VoiceFeed (VoiceFeed.swift, 11 Lin
 Why: docs/briefs/mouth-everywhere.md: her mouth and nods followed her voice only on some paths (streamed iPhone turns flapped
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-197 Barge-in: amika-brain gets an interrupt event at the cut; voice barge-in on the Mac left out
+barge-in branch (claude/v15-barge-in): the Bridge emits a new brain event `interrupt` {turn_id, heard, my_partial} the moment a turn is cut (LiveOpenAmika._preempt and _note_interruption). amika-brain stops the model and reading ahead, drops a turn not yet protected, and cuts a protected one to what he heard (barge.py; on disk too: MemoryStore.cut_turn/drop_turn); the next message's context says where she was cut off. my_partial on the next message still does the same for OpenAmika, and is ignored once an interrupt came. A /talk/stop up to 10 s after the stream closed still places the cut by played_ms (state 'placed'). The Mac: onPress(.thinking) is stopHerThenListen, Talk and Stop work while she thinks, typed send cuts her, and cutHer() sends played_ms from MacPlayedClock. Voice barge-in on the Mac (part 4) was left out: AVAudioEngine voice processing cancels only audio played through the same engine, and MacPlayer plays her voice through AVAudioPlayer, so her own voice would trigger it; moving playback into the engine is a rewrite of MacPlayer and its mouth metering, and nothing here can measure echo on real speakers. Judge: intel-mac.yml job barge-in (dispatch with workflow_dispatch input barge_in set to true) running testkit/barge_check.py.
+Corrected 2026-12-04 by the self-check (L476); it said: "barge-in branch (claude/v15-barge-in): the Bridge emits a new brain event `interrupt` {turn_id, heard, my_partial} the moment a turn is cut (LiveOpenAmika._preempt and _note_int…
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L476 agent"],"by":["agent","claude-code"]} -->
+
+## D-198 Barge-in on the Mac: Talk, Stop, the hotkey and typed send cut her off while she thinks too
+Decision: MacTalk.onPress(.thinking) returns stopHerThenListen; the Talk button is no longer disabled while thinking; typed send cuts her (cutHer) when she is talking or thinking; cutHer() sends played_ms from MacPlayedClock.
+Why: the brief: "He should be able to cut her off at any moment and have her know what he heard."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L259 agent","53353387:L267 agent","53353387:L286 agent"],"by":["claude-code"]} -->
+
+## D-199 Bridge: a /talk/stop up to 10 s after the stream closed still places the cut by played_ms
+Decision: a /talk/stop that arrives up to 10 s after the streamed reply closed is still placed by played_ms (StopResponse state "placed"); the Bridge sends amika-brain the interrupt event at the cut.
+Why: the agent's reasoning, from the brief's bars (her model stops within 1 s of a cut, her history holds only what he heard): a Stop can land just after the stream closes, and the cut must still be placed. Lead informed by send_message (delivered) because openamika_live.py was outside the file list.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L180 agent","53353387:L191 agent","53353387:L195 agent"],"by":["claude-code"]} -->
+
+## D-200 Intel barge-in job runs only when dispatched with barge: only or barge: also
+Decision: the intel-mac.yml barge-in job runs only when dispatched with the workflow_dispatch input `barge_in` set (a boolean, off by default); the nightly schedule does not run it. At L476 the earlier choice input `barge` (no/also/only) was replaced by `barge_in`.
+Why: the workflow header says the Intel runner is sparing (one macOS runner, nightly and on demand only). Why the input was changed: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L302 agent","53353387:L338 agent","53353387:L368 agent","53353387:L476 agent","53353387:L480 tool"],"by":["claude-code"]} -->
+
+## D-201 barge_check: a round whose reply ends before its cut is still cut; the Intel job adds 3 cuts while she is thinking
+Decision: testkit/barge_check.py sends the Stop 1 s into her voice even when her reply already ended (the stream closed), so no round is skipped. The Intel barge-in job also runs --think-rounds 3: three cuts while she is still thinking, with her model's CPU reported.
+Why: run 47281991485 scored 7 of 8 on each bar; round 8 printed "not cut: her reply ended within 1 s of her voice".
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L542 tool","53353387:L561 agent","53353387:L585 agent","53353387:L589 agent"],"by":["claude-code"]} -->

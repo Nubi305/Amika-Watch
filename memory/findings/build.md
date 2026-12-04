@@ -166,3 +166,9 @@ Tried: adding session= to crisis.start (two-turn screening) made the stand-in sc
 tests/test_measure.py asserted onnx_voice.PINS held only the model, tokenizer.json and voices/af_heart.bin. The tone blends add af_sarah, af_nicole, af_bella, af_sky and af_aoede, so test_every_file_of_the_onnx_voice_is_pinned failed in the full check run. Fix: the test adds the blend voices taken from onnx_voice.PROSODY.
 
 <!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L375 tool","7b272c4d:L381 tool","7b272c4d:L384 agent"],"by":["claude-code"]} -->
+
+## F-build-37 amika-brain barge tests: fixture import and a flaky wait after an interrupt
+ERROR at setup: fixture 'start' not found in tests/test_barge.py, fixed by importing start from test_brain_protocol with noqa. A test that sends a second message after an interrupt failed 2 of 6 runs until client.ended.clear() was added before the second message's emit (tests/test_barge.py). After the fixes, 9/9 then 10/10 passed in repeat runs.
+Unsure (self-check): The repeat loop was five runs (L168), with two failing, so it was 2 of 5, not 2 of 6; and the 10/10 figure is a single run of the file (L233), not repeat runs, while the repeat runs that passed were 9/9 (L175). The transcript: "1 failed, 8 passed in 1.04s" (L168, L171, L175, L233).
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L158 tool","53353387:L166 tool","53353387:L171 tool","53353387:L174 agent","53353387:L175 tool","53353387:L168 agent","53353387:L233 tool"],"by":["claude-code"]} -->
