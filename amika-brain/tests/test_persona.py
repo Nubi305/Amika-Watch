@@ -81,6 +81,17 @@ def test_she_does_not_claim_to_be_human_and_is_not_an_assistant():
     assert "NOT an AI" not in character and "the true answer is yes" not in character
 
 
+def test_her_day_is_told_as_hers():
+    """Her day and scene in her own words ("I", "my"): written to her as "you", she said them to him as his ("You found
+    a little cup at the flea market", week run 47324361290)."""
+    import re
+    persona = Persona(user_name="Sam", city="Larkhaven")
+    lines = [x for v in persona.scenes["today"].values() for x in v] + list(persona.scenes["scene"].values())
+    assert len(lines) == 48
+    for line in lines:
+        assert not re.search(r"\byou(?:r|rs|'re|'ve)?\b", line, re.I), line
+        assert re.search(r"\b(?:I|my|me)\b|\bI'm\b", line) or not re.search(r"\b(?:went|walked|am|have)\b", line), line
+
 def test_every_slot_of_the_week_has_a_day_and_a_scene():
     persona = Persona(user_name="Sam", city="Larkhaven")
     seen = set()

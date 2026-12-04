@@ -32,6 +32,10 @@
   "[casual_neutral]\"Lena wants an answer about Sunday lunch.\""
  ],
  [
+  "[What you know at this moment. He did not say any of it. Use it only when it answers him]\n[Context: time 2026-11-18T08:05:00-08:00; he is on his Apple Watch; messages needing him 0]\n[End of what you know. What he says now:]\n\nAnything I should deal with?",
+  "[casual_smile]\"Nothing's waiting on you. Quiet inbox.\""
+ ],
+ [
   "What was the name of that restaurant I told you about?",
   "[casual_embarrassed]\"I don't remember you telling me. Say it again?\""
  ],
