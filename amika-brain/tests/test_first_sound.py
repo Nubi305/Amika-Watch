@@ -69,6 +69,9 @@ def test_a_run_has_every_way_in_turn_and_times_each_stage(fake_ollama, tmp_path)
         assert r["sentences"] == 3 and r["audio_total_s"] > r["audio_s"]  # "Welcome home." then "Long day?" "I made tea." voiced too
         assert (r["stop_landed_s"] is None) == (r["way"] != "during")
         assert (r["ahead_pieces"] or 0) >= (0 if r["way"] == "none" else 1)
+        assert r["tokens_to_hand"] >= 1 and r["tts_alone_s"] is not None and r["gap_s"] is not None
+        assert "decode_tps" in r and "talk_read_tokens" in r and "read_ms_per_token" in r
+    assert "Where the wait goes" in text and "| tokens/s |" in text
     json.dumps(rows)
     try:
         first_sound.one_talk(FakeEar(), FakeVoice(), mind, wav(1), [], "", way="sometimes")

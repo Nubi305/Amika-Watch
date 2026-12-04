@@ -118,6 +118,8 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
         return out
 
     stats: dict[str, Any] = {}
+    deltas_to_hand = None
+    gap_s = time.perf_counter() - started - stt_s  # after his ears, before her model is asked (the reader's join)
     t0 = time.perf_counter()
     for delta in mind.stream(history, heard or "Hello.", context, threading.Event(), stats):
         now = time.perf_counter() - t0
@@ -126,11 +128,11 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
         if handed is None:
             fresh = segments.feed(delta)
             if fresh:
-                handed, thread = now, hand(fresh[0].text, now)
+                handed, thread, deltas_to_hand = now, hand(fresh[0].text, now), len(raw)
     written_s = time.perf_counter() - t0
     if handed is None:
         fresh = segments.finish()
-        handed = written_s
+        handed, deltas_to_hand = written_s, len(raw)
         if fresh:
             thread = hand(fresh[0].text, handed)
     if thread is not None:
@@ -144,6 +146,11 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
     for sentence in rest:
         audio_total += len(voice.speak(sentence)) / 24_000
     voice_done_s = time.perf_counter() - t0
+    tts_alone = None
+    if spoken.get("text"):  # her first sentence again, with nothing else on the CPU: what sharing it with the model costs
+        began = time.perf_counter()
+        voice.speak(spoken["text"])
+        tts_alone = time.perf_counter() - began
     first_sound_s = spoken.get("sound_s")
     # her brain reads ahead once her voice and the turn are done and it has been quiet PREREAD_IDLE_S; the Watch
     # plays her sentences one after another from her first sound (no gaps assumed): negative means while it plays
@@ -158,7 +165,22 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
             "heard": heard, "stt_s": round(stt_s, 2), "first_token_s": _r(first_token), "read_s": _secs(stats.get("prompt_eval_duration")),
             "handed_s": _r(handed), "tts_s": _r(spoken.get("tts_s")), "first_sound_s": _r(spoken.get("sound_s")),
             "written_s": round(written_s, 2), "first_sentence": spoken.get("text", ""), "audio_s": _r(spoken.get("audio_s")),
-            "reply": reply, "reply_tokens": stats.get("eval_count")}
+            "reply": reply, "reply_tokens": stats.get("eval_count"), **breakdown(stats, first_token, handed, deltas_to_hand),
+            "gap_s": _r(gap_s), "tts_alone_s": _r(tts_alone)}
+
+
+def breakdown(stats: dict[str, Any], first_token: Optional[float], handed: Optional[float],
+              deltas: Optional[int]) -> dict[str, Any]:
+    """Where her first word's wait goes, from Ollama's own counts: the tokens this Talk read (what the cache did not
+    hold) and their time per token; the tokens she wrote before her first segment was handed over (one streamed
+    piece is one token) and her writing speed."""
+    tokens, read_ns = stats.get("prompt_eval_count"), stats.get("prompt_eval_duration")
+    out_tokens, eval_ns = stats.get("eval_count"), stats.get("eval_duration")
+    return {"talk_read_tokens": tokens,
+            "read_ms_per_token": round(read_ns / 1e6 / tokens, 1) if tokens and read_ns else None,
+            "tokens_to_hand": deltas,
+            "decode_tps": round(out_tokens / (eval_ns / 1e9), 2) if out_tokens and eval_ns else None,
+            "decode_to_hand_s": _r(handed - first_token) if handed is not None and first_token is not None else None}
 
 
 def _seconds(wav: bytes) -> Optional[float]:
@@ -235,6 +257,16 @@ def report(out: dict[str, Any]) -> str:
                      f"{n(_med(mine, lambda r: r['first_token_s']))} | {n(_med(mine, lambda r: r['read_s']))} | "
                      f"{n(_med(mine, lambda r: None if r['first_token_s'] is None else r['stt_s'] + r['first_token_s']))} | "
                      f"{n(_med(mine, lambda r: r['first_sound_s']))} | {n(whole[way])} | {_spread(mine)} |")
+    lines += ["", "Where the wait goes (medians): his ears; the tokens this Talk read after what the cache held, their time and "
+              "ms per token; the tokens she wrote before her first segment was handed over and that time; her writing "
+              "speed; her voice for the first sentence while the model writes on, and alone after.", "",
+              "| reading ahead | ears | tokens read | read s | ms/token | tokens to handover | first token to handover | "
+              "tokens/s | voice (during) | voice (alone) | between ears and model |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for way in WAYS:
+        mine = [r for r in rows if r["way"] == way]
+        lines.append("| " + " | ".join([way] + [n(_med(mine, lambda r, k=k: r.get(k))) for k in (
+            "stt_s", "talk_read_tokens", "read_s", "read_ms_per_token", "tokens_to_hand", "decode_to_hand_s", "decode_tps",
+            "tts_s", "tts_alone_s", "gap_s")]) + " |")
     if whole["none"] is not None and whole["before"] is not None and whole["during"] is not None:
         lines += ["", f"Ears + first sound, medians: reading ahead finished {round(whole['none'] - whole['before'], 2)} s sooner "
                   f"than none; a Talk during it {round(whole['during'] - whole['none'], 2)} s later than none (negative: sooner)."]
@@ -266,6 +298,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--piece-tokens", type=int, default=None,
                         help="the reading ahead's pieces in tokens (default: the brain's); 0: one request")
     parser.add_argument("--num-batch", type=int, default=None, help="llama-server's batch (a load option; default Ollama's)")
+    parser.add_argument("--threads", type=int, default=None, help="her model's num_thread (default: physical cores)")
+    parser.add_argument("--voice-threads", type=int, default=None,
+                        help="Kokoro ONNX's threads (AMIKA_BRAIN_VOICE_THREADS; default: onnxruntime's own)")
     parser.add_argument("--label", default="")
     parser.add_argument("--summary")
     parser.add_argument("--json")
@@ -275,6 +310,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     from amika_brain.voice import kokoro_torch_installed, load_kokoro
     from openamika_protocol.models import wav_bytes
 
+    if args.voice_threads:
+        import os
+
+        os.environ["AMIKA_BRAIN_VOICE_THREADS"] = str(args.voice_threads)
     voice, ear = load_kokoro(), Ear(args.ear)
     voice.speak("Ready.")  # the first call warms up, as her voice server's does at start
     clip_of = lambda text: wav_bytes(voice.speak(text))  # noqa: E731
@@ -282,14 +321,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     clock = [datetime(2026, 12, 2, 21, 0)]
     mind = OllamaMind(Ollama(args.ollama, timeout_s=600), args.model, Persona(user_name="Sam", city="Larkhaven"),
                       num_ctx=args.num_ctx, keep_alive="-1", clock=lambda: clock[0])
-    mind.num_thread = physical_cores()
+    mind.num_thread = args.threads or physical_cores()
     if args.piece_tokens is not None:
         mind.preread_piece_tokens = args.piece_tokens or None
     mind.num_batch = args.num_batch
     mind._warm_now(threading.Event(), lambda _line: None)
     out = {"model": args.model, "ear": args.ear, "voice": "Kokoro " + ("PyTorch" if kokoro_torch_installed() else "ONNX"),
            "warm_up": dict(mind.persona_read), "lead_s": args.lead, "label": args.label,
-           "piece_tokens": mind.preread_piece_tokens, "num_batch": mind.num_batch,
+           "piece_tokens": mind.preread_piece_tokens, "num_batch": mind.num_batch, "threads": mind.num_thread,
+           "voice_threads": args.voice_threads,
            "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead)}
     text = report(out)
     print(text)
