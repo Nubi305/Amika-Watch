@@ -80,6 +80,10 @@ final class MacModel {
     @ObservationIgnored private let recorder = MacRecorder()
     @ObservationIgnored private let player = MacPlayer()
     @ObservationIgnored private var holding = false
+    /// Her turn being made and played (the stream read in `runTurn`): cancelling it closes the stream.
+    @ObservationIgnored private var turnTask: Task<TalkResponse?, Error>?
+    /// How much of her voice he heard this turn, for the Stop's played_ms (barge-in).
+    @ObservationIgnored private var played = MacPlayedClock()
     @ObservationIgnored private var sessionId: String
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments, defaults: UserDefaults = .standard) {
@@ -294,7 +298,7 @@ final class MacModel {
         }
         switch MacTalk.onPress(phase) {
         case .ignore: return
-        case .stopHerThenListen: player.stop()
+        case .stopHerThenListen: cutHer()
         case .startListening: break
         }
         holding = true
@@ -338,32 +342,24 @@ final class MacModel {
             return
         }
         phase = .thinking
-        do {
-            // Streamed (intel-waits): her voice starts with her first sentence, and a slow Intel brain keeps the stream open.
-            if let reply = try await streamTurn(client.audioStream(AudioRequest(sessionId: sessionId, pcm: take.pcm, context: context()))) {
-                await say(reply)
-            }
-        } catch {
-            fail(error)
-        }
+        // Streamed (intel-waits): her voice starts with her first sentence, and a slow Intel brain keeps the stream open.
+        let request = AudioRequest(sessionId: sessionId, pcm: take.pcm, context: context())
+        await runTurn { client.audioStream(request) }
     }
 
     /// Typed instead of spoken.
     func send() async {
         let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, phase != .thinking, let client else { return }
+        guard !text.isEmpty, let client else { return }
         typed = ""
         // Typing instead of speaking ends the listening: the microphone closes and what it heard is dropped.
         stopListening()
-        player.stop()
+        // Typing over her (talking or still thinking) cuts her off, as the hotkey does.
+        if MacTalk.canStop(phase) { cutHer() } else { player.stop() }
         append(text, fromAmika: false)
         phase = .thinking
-        do {
-            if let reply = try await streamTurn(client.talkStream(TalkRequest(sessionId: sessionId, text: text, context: context()))) {
-                await say(reply)
-            }
-        } catch {
-            fail(error)
+        let request = TalkRequest(sessionId: sessionId, text: text, context: context())
+        if !(await runTurn { client.talkStream(request) }) {
             // The Bridge never screened these words: the phrase backstop reads them here (D-68).
             if let care = MacCare.forFailure(typed: text, settings: shared) {
                 append(notice ?? "Amika could not answer. Try again.", fromAmika: true, care: care)
@@ -381,10 +377,51 @@ final class MacModel {
         phase = .idle
     }
 
+    /// The Stop button: her turn ends, whether she is speaking or still thinking.
     func stopTalking() {
-        player.stop()
-        if phase == .talking { phase = .idle }
+        if MacTalk.canStop(phase) { cutHer() } else { player.stop() }
+        if phase == .talking || phase == .thinking { phase = .idle }
         mouth = 0
+    }
+
+    /// He cut her off (barge-in), talking or thinking: her voice stops, the stream of her turn closes, and the Bridge
+    /// is told how much of her voice he heard (POST /talk/stop played_ms), so her model stops at once and her brain
+    /// keeps only what he heard. The caller says what comes next (listening, a typed line, or nothing).
+    private func cutHer() {
+        let playedMs = played.playedMs(current: player.position)
+        player.stop()
+        mouth = 0
+        if phase == .thinking || phase == .talking { phase = .idle }
+        guard let task = turnTask else { return }  // the hour, said aloud, is not a turn of hers
+        turnTask = nil
+        task.cancel()
+        guard let client else { return }
+        let session = sessionId
+        Task { _ = try? await client.stopTalk(sessionId: session, playedMs: playedMs) }
+    }
+
+    /// One turn of hers: the stream read in a task of its own, so a cut can end it while she is still thinking.
+    /// False when it failed (the notice says why); a turn he cut off is not a failure.
+    @discardableResult
+    private func runTurn(_ events: @escaping @MainActor () -> AsyncThrowingStream<StreamEvent, Error>) async -> Bool {
+        played.reset()
+        let task = Task { @MainActor [weak self] () throws -> TalkResponse? in
+            guard let self else { return nil }
+            return try await self.streamTurn(events())
+        }
+        turnTask = task
+        do {
+            let reply = try await task.value
+            guard !task.isCancelled else { return true }
+            if turnTask == task { turnTask = nil }
+            if let reply { await say(reply) }
+            return true
+        } catch {
+            if turnTask == task { turnTask = nil }
+            guard !task.isCancelled else { return true }
+            fail(error)
+            return false
+        }
     }
 
     private func context() -> TalkContext {
@@ -398,6 +435,7 @@ final class MacModel {
     private func streamTurn(_ events: AsyncThrowingStream<StreamEvent, Error>) async throws -> TalkResponse? {
         var turn = MacStreamTurn()
         for try await event in events {
+            guard !Task.isCancelled else { return nil }  // he cut her off
             switch turn.step(event) {
             case .heard(let text):
                 heard = text
@@ -409,13 +447,15 @@ final class MacModel {
                 phase = .talking
                 await player.play(pcm: pcm) { [weak self] level in self?.mouth = level }
                 mouth = 0
-                guard phase == .talking else { return nil }
+                guard phase == .talking, !Task.isCancelled else { return nil }
+                played.finished(pcmBytes: pcm.count)
             case .finish(let reply):
                 return reply
             case .nothing:
                 break
             }
         }
+        if Task.isCancelled { return nil }
         throw BridgeError.unreachable("the stream ended before her reply did")
     }
 
@@ -562,6 +602,8 @@ final class MacModel {
     private func wipeLocal() {
         stopListening()
         player.stop()
+        turnTask?.cancel()
+        turnTask = nil
         MacArtSync.shared.deleteAll()
         chat = []
         digest = nil

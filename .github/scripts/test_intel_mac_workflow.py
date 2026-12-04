@@ -27,10 +27,13 @@ def test_nightly_off_the_hour_and_on_demand():
 
 def test_one_intel_runner_free_models_and_no_torch():
     jobs = load()["jobs"]
-    # The main job, and the crisis-guard measurement as a job of its own that runs only when asked (crisis: true).
-    assert list(jobs) == ["intel-mac", "crisis-guard"]
+    # The main job, and the crisis-guard and barge-in measurements as jobs of their own that run only when asked.
+    assert list(jobs) == ["intel-mac", "crisis-guard", "barge-in"]
     assert all(job["runs-on"] == "macos-15-intel" for job in jobs.values())
-    assert jobs["crisis-guard"]["if"] == "inputs.crisis" and "if" not in jobs["intel-mac"]
+    assert jobs["crisis-guard"]["if"] == "inputs.crisis"
+    # nightly (no inputs) the main job runs and barge-in does not; barge: only skips the main job
+    assert jobs["intel-mac"]["if"] == "inputs.barge != 'only'"
+    assert jobs["barge-in"]["if"] == "inputs.barge == 'also' || inputs.barge == 'only'"
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "openrouter" not in text.lower() and "API_KEY" not in text and "secrets." not in text  # R-001: free local models
     assert "requirements-voice-intel.txt" in text and "requirements-voice.txt" not in text
@@ -70,3 +73,13 @@ def test_the_crisis_guard_job_runs_ollama_as_setup_mac_does_and_never_fails_the_
     assert "OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve" in step["run"]
     assert "--notices" in step["run"] and "--turns 30" in step["run"] and "--wait-ms 1500" in step["run"]
     assert not any("crisis_guard_check.py" in str(s.get("run", "")) for s in load()["jobs"]["intel-mac"]["steps"])
+
+
+def test_the_barge_in_job_cuts_eight_talks_on_her_model_as_setup_mac_runs_it_and_never_fails_the_run():
+    job = load()["jobs"]["barge-in"]
+    step = [s for s in job["steps"] if "barge_check.py" in str(s.get("run", ""))][0]
+    assert step["continue-on-error"] is True and step["timeout-minutes"] < job["timeout-minutes"]
+    assert "--rounds 8" in step["run"] and "--testing" in step["run"] and "--voice kokoro" in step["run"]
+    serve = [s for s in job["steps"] if "ollama serve" in str(s.get("run", ""))][0]["run"]
+    assert "OLLAMA_NUM_PARALLEL=1" in serve and "OLLAMA_CONTEXT_LENGTH=4096" in serve and "gemma3:4b" in serve
+    assert load()["on"]["workflow_dispatch"]["inputs"]["barge"]["default"] == "no"
