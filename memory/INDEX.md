@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 170 decisions
+- `decisions.md`: 172 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -208,6 +208,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-184 Intel crisis-guard job measures only the small guard, with the whole budget
   - D-185 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
   - D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
+  - D-188 A Watch reply's decisions live in AmikaCore (WatchReplyDesk), not in PhoneModel
+  - D-189 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

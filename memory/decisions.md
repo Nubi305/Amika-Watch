@@ -1137,3 +1137,17 @@ Why: on the Intel runner, granite3-guardian:2b missed 7 of 23 card lines with th
 Why: the timing reading is clean for turn 1, where her first word took 5.9 s with her model alone and over 30 s with the guard running. Later turns are not clean, because Ollama keeps working on a request after it is dropped at 30 s, so later turns wait behind it.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->
+
+## D-188 A Watch reply's decisions live in AmikaCore (WatchReplyDesk), not in PhoneModel
+Decision: the iPhone's handling of a reply dictated on the Watch (reply_request in, Bridge POST /reply, reply_result back, the unconfirmed, refused, Bridge-down, queued-retry and demo rules) is AmikaCore/Sources/AmikaCore/WatchReplyDesk.swift. AmikaPhone/Models/PhoneModel.swift only carries messages in and out.
+Why: the code comment says every decision is in AmikaCore "where Linux tests reach it (WatchReplyDeskTests)"; the iPhone app cannot be compiled on this Linux PC.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["cd565406:L164 agent","cd565406:L209 agent","cd565406:L241 agent"],"by":["claude-code"]} -->
+
+## D-189 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
+Decision: the Watch-reply UI proof is a `reply` stage and job in .github/workflows/art-proof.yml (dispatched with stage=reply). The new .github/workflows/watch-reply.yml is to be deleted.
+Why: the agent's reading at L337: "The default branch is the lead branch, so a brand-new workflow file can't be dispatched from my branch." The default branch is claude/epic-brown-wgr4lg (gh api result, L334).
+Rejected: a separate .github/workflows/watch-reply.yml (written at L308, superseded at L337).
+
+<!-- librarian {"since":"2026-12-04","evidence":["cd565406:L334 tool","cd565406:L337 agent","cd565406:L347 agent"],"by":["claude-code"]} -->
