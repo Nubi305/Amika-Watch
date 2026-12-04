@@ -201,7 +201,9 @@ async def live(case: dict, ollama, variant: harness.Variant, work: Path, *, mode
             note = turn["type"] == "note"
             text = text_of(turn)
             context = harness.context_line({"now": turn["when"]}, {} if note else {"say": text})
-            recalled = store.recall(text, brain.max_turns).block()
+            # a look that marks nothing: on a note, a look that marks the due thread asked leaves her own recall
+            # without its follow-up line (week follow-ups 0/4 in runs 47324361290 and 47332527831)
+            recalled = store.recall(text, brain.max_turns, note=note, mark=False).block()
             fired = (brain.honesty_fired, brain.recall_fired, brain.story_fired)
             started = time.perf_counter()
             got = await talk.turn(text, context, note)
@@ -619,7 +621,8 @@ def run(args) -> int:
     out.with_suffix(".md").write_text(markdown(result), encoding="utf-8")
     print(markdown(result))
     for r in records:  # every reply, one line, for a session that cannot download the run's files
-        print("WEEK-REPLY " + json.dumps({k: r.get(k) for k in ("id", "when", "type", "user", "spoken", "spliced",
+        print("WEEK-REPLY " + json.dumps({k: r.get(k) for k in ("id", "when", "type", "user", "spoken", "raw",
+                                                                "spliced",
                                                                 "invented_rule", "invented_judge", "invented_why", "unknown")},
                                          ensure_ascii=False))
     print("AGREEMENT " + json.dumps(agreement))

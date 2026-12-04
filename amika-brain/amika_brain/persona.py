@@ -312,9 +312,24 @@ _QUOTED = re.compile(rf"[{_OPEN}]([^{_OPEN}{_CLOSE}]*)[{_CLOSE}]")
 _THOUGHT = re.compile(r"(?:我心想|I think to myself|\(thinking\))\s*[:：].*", re.S | re.I)
 
 
+_STARRED = re.compile(r"\*([^*\n]{1,200})\*")
+
+
+def _emphasis_kept(text: str) -> str:
+    """A *starred* span inside a sentence (a word before it, no sentence punctuation between) is her emphasis, not a
+    stage direction: "You have *taste*." says "You have taste." (it was said "You have ." in week run 47369928706).
+    One at the start, after sentence punctuation or alone ("*smiles* Hi.", "Okay. *laughs*") is left to `_STAGE`."""
+    def keep(m: re.Match) -> str:
+        before = text[:m.start()].rstrip()
+        return m.group(1) if (before and before[-1].isalnum()) or (before[-1:] in ",;:'’" and before[:-1].strip()) \
+            else m.group(0)
+    return _STARRED.sub(keep, text)
+
+
 def clean_spoken(text: str) -> str:
-    """Words to say aloud: no emoji, *stage directions*, (asides), 【sound cues】, markdown or speaker label."""
-    text = _SFX.sub(" ", _STAGE.sub(" ", _EMOJI.sub("", text)))
+    """Words to say aloud: no emoji, *stage directions*, (asides), 【sound cues】, markdown or speaker label. A starred
+    word inside a sentence is said without its stars (`_emphasis_kept`)."""
+    text = _SFX.sub(" ", _STAGE.sub(" ", _emphasis_kept(_EMOJI.sub("", text))))
     text = re.sub(r"[#`*_~]+", "", text)
     text = re.sub(r"^\s*(?:amika|mika|assistant)\s*[:：]\s*", "", text, flags=re.I)
     text = " ".join(text.split()).strip(" \"“”「」『』")

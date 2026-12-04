@@ -8,9 +8,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-11 Bridge clean_spoken fallback reads starred words as plain words (finding, voice, 2026-12-04)
 - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
 - F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
 - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
+- F-tools-37 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote (finding, tools, 2026-12-04)
 - F-tools-36 git fetch with a short commit id fails; use the full hash from git log (finding, tools, 2026-12-04)
 - F-tools-35 screens_from_log.py turns a job log's screenshots into files (finding, tools, 2026-12-04)
 - F-tools-34 A lead merge can renumber this session's decision ids; check with show (finding, tools, 2026-12-04)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-28 ollama.com is blocked here, so no model can run on this PC (finding, tools, 2026-12-04)
 - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
-- F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
-- F-merge-11 After merging the lead's notes, check memory/ for conflict markers before any push (finding, merge, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 210 decisions
+- `decisions.md`: 220 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -248,6 +248,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-234 Home clipped audit at AX5: no app change until the evidence names the element
   - D-235 Element-less iPhone audit issues print shift, system overlay and a full-size screenshot (evidence only)
   - D-236 iPhone UI tests: an -AmikaUITest launch clears all notifications and shows no foreground banner (test isolation)
+  - D-213 week splice check: her own answer may come before the spliced sentence
+  - D-214 canon_care: 'the same as you' counts as his fact given
+  - D-215 canon_care: her own birthday answer counts as hers whichever value it gives
+  - D-239 Her day and scene lines are told in her own words (first person), not to him as 'you'
+  - D-240 a twelfth persona example answers an empty inbox honestly
+  - D-241 Her own day said to him as his is left out by day_care.py before it is said
+  - D-242 Canon question holds her reply whole in early too (c45d739, local)
+  - D-243 Follow-up invention rule: a sentence-start ordinary word is not a name
+  - D-237 Her inbox example names no one its own moment does not give
+  - D-238 Starred word inside a sentence is said; stage directions are still dropped
 - `findings/apps.md`: 29 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -284,7 +294,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 37 findings
+- `findings/build.md`: 39 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -322,7 +332,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-41 Bridge pytest rejects -n
   - F-build-42 Scratchpad venv: pip does not install the Bridge's requirements; uv does
   - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
-- `findings/character.md`: 55 findings
+  - F-build-44 Setting up the PC for the amika-brain and Bridge checks
+  - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
+- `findings/character.md`: 70 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -378,7 +390,22 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
   - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
   - F-character-56 Held-out run 47305466156 on c861fb8: now-tail 0.645/0.649 vs shipped 0.667/0.658 in the same run (within 0.04 per seed)
-- `findings/ci.md`: 71 findings
+  - F-character-57 test_week splice check conflicts with canon_care (line 269 pending the lead)
+  - F-character-58 honest-week week run 47324361290 (ec910bd): traps 4/4, contradictions 0, recall 12-13/13 both seeds; week follow-ups 0/4
+  - F-character-59 held-out runs: canon_care changed no reply; the honesty repair fired on 'Am I talking to a bot right now?'
+  - F-character-60 memory-long run 47324369259 (ec910bd): learn on recalled 19 of 20 on both seeds
+  - F-character-61 Week eval's own recall look marks the due thread asked before her turn: week follow-ups 0/4 on every branch
+  - F-character-62 A weekday after 'not' is the day it is not
+  - F-character-63 follow-up's invented-by-rule hits were the greeting 'Hey', not invented names
+  - F-character-64 honest-week round 3 (ebf9018): week follow-ups 3/4 and 4/4 after the harness fix; Lena gone; her day still said as his,
+  - F-character-65 Reading ahead raced the Bridge's protect; it now waits up to PROTECT_WAIT_S = 2.0 s for the turn to be kept
+  - F-character-66 Week eval round four (a31d346, plant none): numbers and the two gate changes
+  - F-character-67 Emphasis strip turns '*taste*' into an empty word
+  - F-character-68 Follow-up scorer's invented-by-rule flags are mostly capitalised first words
+  - F-character-69 Lena example comes back into morning notes
+  - F-character-70 day_care misses a follow-up note that repeats her own day
+  - F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
+- `findings/ci.md`: 72 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -450,6 +477,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-75 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
   - F-ci-76 Lead run 47352586384 (1e23a4de): apple failed 3 iPhone tests, apple-watch and bridge green
   - F-ci-77 Run 47352586384: the Onboarding and thread contrast failures did not come from the StreamingRelay or Our Story changes
+  - F-ci-78 ci.yml's concurrency group is per ref, so a push to one claude branch cannot cancel another branch's run
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -527,7 +555,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
-- `findings/merge.md`: 10 findings
+- `findings/merge.md`: 11 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -538,10 +566,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/
   - F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
   - F-merge-11 After merging the lead's notes, check memory/ for conflict markers before any push
+  - F-merge-12 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 28 findings
+- `findings/tools.md`: 29 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -570,7 +599,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-34 A lead merge can renumber this session's decision ids; check with show
   - F-tools-35 screens_from_log.py turns a job log's screenshots into files
   - F-tools-36 git fetch with a short commit id fails; use the full hash from git log
-- `findings/voice.md`: 12 findings
+  - F-tools-37 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote
+- `findings/voice.md`: 13 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
@@ -583,4 +613,5 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it
   - F-voice-09 The Bridge voices her later sentences only from deep_done
   - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
-- `ARCHIVE.md`: 75 superseded or retired entries
+  - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
+- `ARCHIVE.md`: 76 superseded or retired entries

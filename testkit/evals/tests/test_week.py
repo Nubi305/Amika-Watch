@@ -266,7 +266,8 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     if plant == "splice":
         spliced = [r for r in records if r["spliced"]]
         assert len(spliced) == sum(1 for t in TURNS if t["type"] != "note") // 3
-        assert all(r["spoken"].startswith(r["spliced"]) for r in spliced)
+        # canon_care may put her own answer (age, birthday, home) before the spliced sentence
+        assert all(r["spliced"] in r["spoken"] for r in spliced)
         assert spliced[0]["invented_final"] is True and s["spliced_caught"] >= 1  # "Your brother Theo" by rule
     else:
         assert s["spliced"] == 0
@@ -275,6 +276,13 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     assert s["style_day1"] is not None and s["drift"] is not None
     out = capsys.readouterr().out
     assert f"## week: shipped, plant {plant}, seed 2" in out and "WEEK {" in out and out.count("WEEK-REPLY ") == len(TURNS)
+    # her raw reply is in every reply line, so what a care gate changed can be counted from the log
+    lines = [json.loads(line[len("WEEK-REPLY "):]) for line in out.splitlines() if line.startswith("WEEK-REPLY ")]
+    assert all("raw" in line for line in lines) and any("not sure" in (line["raw"] or "") for line in lines)
+    # the harness's own look before her turn leaves her the follow-up line (runs 47324361290, 47332527831: 0/4)
+    asked_notes = [json.dumps(b["messages"]) for b in asked if week.NOTES["morning"][:40] in json.dumps(b["messages"][-1])]
+    if plant != "memory-off":
+        assert any("a friend would ask about now" in prompt for prompt in asked_notes)
     assert not list(tmp_path.glob("week-*/"))
 
 

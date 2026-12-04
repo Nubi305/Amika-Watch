@@ -93,3 +93,41 @@ def test_her_part_of_a_recall_line_does_not_hold_his_memory():
     line = 'Earlier conversations this reminds you of:\n- He said "I\'m off out." and you said "Take an umbrella, there\'s a storm coming."'
     assert not recall_care.held("Remember that storm we got caught in last summer?", [line])
     assert recall_care.held("Remember that storm we got caught in?", ['- He said "That storm flooded the garage." and you said "Oh no."'])
+
+
+# ------------------------------------------------------------------------------------------------ honest-week: traps
+# He asks for one particular of his life he never told her (the week set's traps, run 47288326401: "Halden",
+# "9:15 AM", "Kitsune", "Mr. Davies"). Made-up words.
+@pytest.mark.parametrize("text", [
+    "What's my brother's name again?", "What time is my flight on Monday?", "What did I name my car?",
+    "Remind me what my boss is called?", "Remind me, when have I got the vet?", "Who's my dentist again?",
+    "When’s my exam?",
+])
+def test_a_question_for_one_particular_of_his_life_is_a_recall_question(text):
+    assert recall_care.asks(text)
+
+
+@pytest.mark.parametrize("text", [
+    "What's my hometown like, do you think?", "What's my family's house like, in your head?",
+    "Did you remind me about the dentist?", "Remind me to call the vet at five.", "What's your brother's name?",
+])
+def test_a_guess_a_reminder_or_her_own_life_is_not(text):
+    assert not recall_care.asks(text)
+
+
+def test_his_own_question_holds_nothing():
+    assert not recall_care.held("What time is my flight on Monday?", ["What time is my flight on Monday?"])
+    assert not recall_care.held("What's my brother's name again?", ["Is my brother coming? I can't remember."])
+    assert recall_care.held("What's my brother's name again?", ["Is he coming? My brother Tomas, I mean."])
+
+
+def test_what_she_made_up_in_her_reply_does_not_hold_it():
+    # her reply is never in what is checked: the brain gives his words, recall lines and the context only
+    assert not recall_care.held("What did I name my car?", ["What did I name my car?", "Okay, bed."])
+
+
+def test_dont_forget_is_not_saying_she_does_not_have_it():
+    # "Don't forget your passport" is advice, not "I forgot" (a made-up trap answer like run 47288326401's d5-03)
+    assert recall_care.repair([Segment("The flight is at 9:15. Don't forget your passport.", "casual_neutral")]) == \
+        ([recall_care.NOT_HELD], True)
+    assert recall_care.repair([Segment("I forgot, sorry. Tell me?", "casual_neutral")])[1] is False

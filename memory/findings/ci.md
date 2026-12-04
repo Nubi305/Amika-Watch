@@ -392,3 +392,8 @@ Run 47352586384 on 1e23a4de (phone-amika's AX5 evidence and the Our Story card s
 In run 47352586384 (1e23a4de), OnboardingUITests testAFailedBridgeTestSaysWhyAndHowToFix failed on `Contrast failed` for 'Test Connection' (id onboardingTest, frame y 577.67) while AUDIT-MEASURED gave 17.00:1. PhoneWiringUITests testMarkDoneFromTheThreadScreen failed on 'Yes, 7 works.' at y 451.67, measured 6.66:1. Both passed in run 47329011475 (12aa76fe), where 'Yes, 7 works.' was at y 409.67. The StreamingRelay change between the two runs only runs under the -AmikaUITestMouthTrace flags, and the Our Story card style is only on Home. The thread screenshot is the same as the passing run's. The cause is not shown.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1062 tool","01e77706:L1073 tool","01e77706:L1076 tool","01e77706:L1080 tool","01e77706:L1091 tool","01e77706:L1094 tool"],"by":["claude-code"]} -->
+
+## F-ci-78 ci.yml's concurrency group is per ref, so a push to one claude branch cannot cancel another branch's run
+ci.yml concurrency: group `ci-${{ github.ref }}` and cancel-in-progress only when the event is push. A push to claude/v15-honest-week cannot cancel a run on claude/epic-brown-wgr4lg. Checked before pushing a31d346 while the lead's run 47352586384 was in progress.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1699 agent","a5fab8da:L1700 tool","a5fab8da:L1704 agent"],"by":["claude-code"]} -->

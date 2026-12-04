@@ -62,3 +62,8 @@ Merge of origin/claude/epic-brown-wgr4lg at 5fa551c8 was run with memory/ modifi
 A merge of the lead's branch can leave conflict markers in memory/ (seen with memory/findings/ci.md in merge 2f8feff on claude/v15-phone-amika). Check before committing or pushing: search memory/ for lines starting with `<<<<<<<` or `>>>>>>>`. The first merge commit 1867e5d was pushed with the markers still in place and was fixed in af21b7b.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L918 tool","01e77706:L922 agent","01e77706:L923 tool","01e77706:L936 tool","01e77706:L938 agent"],"by":["claude-code"]} -->
+
+## F-merge-12 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
+Merging origin/claude/epic-brown-wgr4lg (12aa76f) into claude/v15-honest-week conflicted in memory/decisions.md (at the D-209 and D-210 entries of this branch) and in memory/STATE.md. Resolved with `git checkout --theirs memory/decisions.md memory/STATE.md`, which took the lead's side and dropped honest-week's own D-209 and D-210 entries from the working copy; check those entries after any further merge.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L782 tool","a5fab8da:L789 tool","a5fab8da:L803 agent"],"by":["claude-code"]} -->

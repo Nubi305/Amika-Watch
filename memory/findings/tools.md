@@ -154,3 +154,8 @@ python3 -I .github/scripts/screens_from_log.py <job log> <out dir> (unverified) 
 `git fetch -q origin 12aa76fe 1e23a4de` failed with `fatal: couldn't find remote ref 12aa76fe`, and `git diff --stat 12aa76fe 1e23a4de` failed with `fatal: bad revision '1e23a4de'`. What worked: `git fetch -q origin claude/epic-brown-wgr4lg`, then `git log --format=%H origin/claude/epic-brown-wgr4lg | grep ^12aa76f` to get the full hash.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1072 agent","01e77706:L1075 agent","01e77706:L1076 tool"],"by":["claude-code"]} -->
+
+## F-tools-37 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote
+git push -u origin claude/v15-honest-week (unverified) printed `remote: This repository moved. Please use the new location:` with https://github.com/Nubi305/Amika-Watch.git, and the chained command exited 128. The push had landed: `git ls-remote origin claude/v15-honest-week` showed a31d346. `git rev-parse --short HEAD origin/claude/v15-honest-week` failed with `fatal: Needed a single revision`. Use ls-remote to confirm a push.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1707 tool","a5fab8da:L1709 agent","a5fab8da:L1710 tool","a5fab8da:L1712 agent","a5fab8da:L1713 tool"],"by":["claude-code"]} -->

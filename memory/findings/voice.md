@@ -65,3 +65,8 @@ bridge/openamika_live.py: _on_brain handles deep_done (about line 728, turn.deep
 Measured on the Intel runner (i7-8700B, 4 cores; gemma3:4b; Kokoro ONNX; 24 Talks each way, old and new in turn; medians), head f142a40. Old vs new: Talks with a gap over 0.1 s 13 vs 16 of 24 (bar at most 1); worst gap 2.06 vs 2.36 s (bar at most 0.3); first sound 16.5 vs 17.0 s (+0.49, bar at most +0.2); model 3.23 vs 2.71 tokens/s. All bars failed. Why it fails, per the agent: her model writes about as fast as Kokoro speaks, and her voice competes for the CPU, so early segments arrive later. Numbers read from the job log because artifact download is refused. Not measured: his ears, the device hops, the Watch's playback.
 
 <!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1378 agent","7b272c4d:L1379 tool","7b272c4d:L1399 agent"],"by":["claude-code"]} -->
+
+## F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
+The Bridge's clean_spoken in amika-watch-bridge/bridge/emotion.py keeps the words of a starred span ('You have *taste*.' gives 'You have taste.'). The agent's reading (unverified, not tested) is that its fallback path reads '*smiles*' as 'smiles'. Not changed in round five.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2038 agent","a5fab8da:L2039 tool","a5fab8da:L2145 agent"],"by":["claude-code"]} -->
