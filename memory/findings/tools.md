@@ -164,3 +164,12 @@ git push -u origin claude/v15-honest-week (unverified) printed `remote: This rep
 Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
 
 <!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L70 tool"],"by":["claude-code"]} -->
+## F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once
+After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cli.mjs sync` printed: `Warning: memory/STATE.md had 38 of its 54 open tasks gone at once, so it was not read in: the notes kept the state as it was (no task dropped) and wrote the file again whole.` It offered `sync --allow-deletions`, which would remove 38 task lines; that was not used. What worked: a short Python script put the Done (recent) lines back under the heading, then sync imported them as hand edits and the Done lines stayed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1530 agent","01e77706:L1531 tool","01e77706:L1541 agent","01e77706:L1542 tool"],"by":["claude-code"]} -->
+
+## F-tools-39 Bash tool moves commands past 120 s to background
+A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"by":["claude-code"]} -->
