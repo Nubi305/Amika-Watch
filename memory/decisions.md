@@ -1539,3 +1539,11 @@ Why: her-day item 1: 'You're home. Dango?', 'Hello. Sunburnt?', 'You're making t
 memory.recall line(): a 'He said' fact with no event day, said before today, that calls off a plan (out of, can't, cancelled, no longer...) reads 'He told you on Wed: "..."'. No persona line (tried in round 1, removed in round 2). Rejected: a day on every life fact (pushed the ankle fact out of her recall budget in a local replay of week seed 2).
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text
+Decision: scenes.json weekday/early_morning stays at the lead's text, with no 'for tea' line. day_care.day_words adds 'tea' and 'coffee' to her day words when her day says boiling water (_BREWING), so 'You're making tea.' is still cut.
+Why: the lead's follow-up run 47445632404 got 8 of 8 on seed 1, so the T-140 condition was met. The only prompt difference from the lead was the 'for tea' line, and F-general-01 says a prompt change anywhere shifts other threads' replies.
+Rejected: keeping 'for tea' in scenes.json (round 2, run 47444111341, raised 7 and 6 of 8).
+Result: 1008 tests passed, 1 skipped; replay gave 13 cuts, all real echoes; follow-up prompts byte-identical to the lead's. Evals not yet run on afebb8b, so not measured.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L767 tool","3ac173c4:L790 agent","3ac173c4:L794 agent","3ac173c4:L795 tool","3ac173c4:L803 tool","3ac173c4:L805 tool","3ac173c4:L809 agent","3ac173c4:L811 tool","3ac173c4:L815 agent"],"by":["claude-code"]} -->
