@@ -918,12 +918,6 @@ Why: Element-less 'Contrast failed' on Settings came and went between lead runs 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":[],"by":["agent"]} -->
 
-## D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive)
-Decision: a contrast issue on an element whose isEnabled is false may be logged AUDIT-IGNORED (WCAG inactive). Nothing else is widened.
-Why: the lead's message (decision B in the cross-session notification): WCAG 1.4.3 exempts inactive controls.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
-
 ## D-169 Debug Info hides the tab bar, as Lab does
 Decision: DebugScreen in AmikaPhone/Views/SettingsWiringViews.swift has `.toolbar(.hidden, for: .tabBar)` after its navigation title (line 202). PhoneWiringUITests asserts the tab bar is gone before the Debug Info audit. No other screen reached from Settings changes; the straddle screenshot stays, and no exception is widened.
 Why: the lead's message: Debug Info is a pushed diagnostic page, so hiding the tab bar there is a fair design choice, and with no bar nothing straddles the bar's top edge (the Debug Info audit failed element-less contrast with rows across the bar's edge in run 47208824525).
@@ -1005,12 +999,6 @@ Why: held-out lines split over two turns were missed when each turn was read alo
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L284 agent","35baa18e:L300 agent","35baa18e:L317 agent","35baa18e:L323 tool"]} -->
 
-## D-181 Intel crisis guard step is opt-in and never fails the run
-Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true (default false). It has continue-on-error and a 40-minute timeout, and it never fails the run.
-Why: the workflow header calls the Intel runner sparing (one macOS runner, nightly and on demand only), and the crisis step is described as about 30 min.
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"]} -->
-
 ## D-182 Crisis guard check: a late or failed judgement no longer ends the check
 Decision: in tools/crisis_guard_check.py a judgement or first word over 30 s (JUDGE_LIMIT_S) counts as late and the check goes on; a 500 on log probabilities is retried once without them; errors keep Ollama's reason; each guard has a 720 s budget (GUARD_BUDGET_S) and reports what it measured; a timed-out judgement counts as late, not within the wait. The Intel crisis step prints the tail of Ollama's log.
 Why: run 47220818431's small guard got an HTTP 500 and llama-guard3:1b hit httpx.ReadTimeout, which lost the turns already measured.
@@ -1043,9 +1031,12 @@ Rejected: a TEMPLATE line in the Modelfile, because llama-server reads the templ
 
 <!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1268 agent","35baa18e:L1269 tool","35baa18e:L1282 tool","35baa18e:L1297 agent","35baa18e:L1307 agent","35baa18e:L1311 tool","35baa18e:L1271 agent"]} -->
 
-## D-186 Cancel an Intel crisis run only after its notice annotations are readable
-Decision: after dispatching Intel run 47195853564, the agent cancels the run only once the crisis step's notice annotations are readable on its job. If they do not appear within a few minutes, the run is left to finish.
-Why: a cancelled Intel job's log is lost (run 47178126725 returned HTTP 404 `BlobNotFound`), but a cancelled job's check-run annotations stay readable (F-ci-50).
-Rejected: pushing the librarian's committed notes (54dd2e3) now, because any push to the branch cancels Intel run 47195853564 (the workflow's concurrency setting), and brief R-010 says not to push during the agent's own Intel run; a push now would lose the guard measurement a third time. The notes are pushed once the crisis numbers appear as annotations or the run ends.
+## D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
+Decision: no guard is used on an Intel Mac. The Bridge's crisis screening stays the backstop alone there, and setup-mac.sh installs no guard.
+Why: on the Intel runner no guard answered inside the 1.5 s wait next to her model (granite 3.2 3B-a800m: 0 of 28 turns, all past 30 s; llama-guard3:1b: 0 of 8; granite3-guardian:2b: 0 of 8). The granite 3.2 guard also gave 13 harmless held-out lines the card. Not measured: the user's 6-core Mac.
+Rejected: adding a guard to setup-mac.sh, because none was usable on the Intel runner.
+Why: on the Intel runner, granite 3.2 3B-a800m missed 2 of 23 card lines with the guard running, against 0 with the backstop alone.
+Why: on the Intel runner, granite3-guardian:2b missed 7 of 23 card lines with the guard running (3 with the backstop alone), sent 0 cards by mistake out of 24, and only 26 of 47 lines were scored within the wait.
+Why: the timing reading is clean for turn 1, where her first word took 5.9 s with her model alone and over 30 s with the guard running. Later turns are not clean, because Ollama keeps working on a request after it is dropped at 30 s, so later turns wait behind it.
 
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L604 agent","35baa18e:L606 agent","35baa18e:L614 agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->

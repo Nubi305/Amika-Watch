@@ -285,11 +285,6 @@ Not measured: the main job 144780802702's status.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1221 tool","35baa18e:L1229 agent","35baa18e:L1230 tool","35baa18e:L1349 agent"],"by":["agent"]} -->
 
-## F-ci-58 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
-Lead ci.yml run 47208824525 on 252e920d (phone-ui-green's c6485528 fixes and trust-care 1; not 2197acc3, trust-care 2 or memory-life): apple-watch success, bridge success; apple 5 failed / 53 passed, counted from the job log's Test Case lines (47190752670's log: 17 failed / 41 passed). Left: DeleteAllUITests busy-delete confirmation not D-29 word for word (DeleteAllUITests.swift:41); OnboardingUITests failed-bridge-test Contrast on 'Test Connection'; PairingUITests Settings pair scanner -902 'Invalid target app' after its one retry (:84); PhoneWiringUITests debug info element-less Contrast, where AUDIT-STRADDLE showed rows straddling barTop 791 before and after a 12 pt drag but the second audit also failed top rows (Status y 84, version y 166) and rows below the bar, so straddling is not the whole cause; PhoneWiringUITests mark-done 'Text clipped' x2 at wiring-thread with nothing straddling. CrisisUITests and AliveBlinkUITests passed in this run. wc-pair (experiment, continue-on-error) printed not measured: iPhone received 0 pings, Watch 0 replies, watch_app=false.
-
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
-
 ## F-ci-59 Check-run annotations of a cancelled job are readable from the sandbox
 When a cancelled job's log is empty, `gh api repos/nubi305/amika-watch/check-runs/$J/annotations` still works from this sandbox. For job 144537859232 (run 47185957325) it returned one annotation: level failure, text 'The run was canceled by @Nubi305.' Not measured: whether a crisis step's notice annotations show up on a real run.
 

@@ -768,3 +768,63 @@ Seen in the memory-long report (L1454), not stated as a rule by the user. The ru
 **Retired 2026-12-03:** merged into D-134
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1454 agent"],"by":["claude-code"]} -->
+
+## D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive)
+Decision: a contrast issue on an element whose isEnabled is false may be logged AUDIT-IGNORED (WCAG inactive). Nothing else is widened.
+Why: the lead's message (decision B in the cross-session notification): WCAG 1.4.3 exempts inactive controls.
+
+**Retired 2026-12-04:** merged into D-167 (D-167 already states the WCAG 1.4.3 inactive-control rule for disabled controls)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
+
+## D-181 Intel crisis guard step is opt-in and never fails the run
+Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true (default false). It has continue-on-error and a 40-minute timeout, and it never fails the run.
+Why: the workflow header calls the Intel runner sparing (one macOS runner, nightly and on demand only), and the crisis step is described as about 30 min.
+
+**Retired 2026-12-04:** superseded by D-183 and D-184 (the Intel crisis guard moved to its own job, then to the small guard only)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"]} -->
+
+## D-186 Cancel an Intel crisis run only after its notice annotations are readable
+Decision: after dispatching Intel run 47195853564, the agent cancels the run only once the crisis step's notice annotations are readable on its job. If they do not appear within a few minutes, the run is left to finish.
+Why: a cancelled Intel job's log is lost (run 47178126725 returned HTTP 404 `BlobNotFound`), but a cancelled job's check-run annotations stay readable (F-ci-50).
+Rejected: pushing the librarian's committed notes (54dd2e3) now, because any push to the branch cancels Intel run 47195853564 (the workflow's concurrency setting), and brief R-010 says not to push during the agent's own Intel run; a push now would lose the guard measurement a third time. The notes are pushed once the crisis numbers appear as annotations or the run ends.
+
+**Retired 2026-12-04:** obsolete: Intel run 47195853564 has ended (see F-ci-61), and notice annotations are not readable while a job runs (see F
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L604 agent","35baa18e:L606 agent","35baa18e:L614 agent"]} -->
+
+## F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
+On memory-long at 77a6572 (run 47195383809) and 024b2b9 (run 47189803554) the recall check made no replacements (recall_repaired 0). With learn on, recalled 16 of 16 in her prompt 16 (seed 1) and recalled 18, in prompt 19 (seed 2). The agent reported that the answers to three questions (interview day, what he can't eat, his car) never reached her prompt with learning on, so the drop is on her memory side, not from the recall repair. The lead was told this for the memory-life work.
+
+**Retired 2026-12-04:** superseded by F-character-38: at ca94a2d the learn-on answers reach her prompt 20/20 on all four jobs
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["9ccb828d:L2258 tool","9ccb828d:L2263 tool","9ccb828d:L2270 agent"],"by":["claude-code"]} -->
+
+## F-character-37 Character runners: two CPU types in memory-long jobs
+The memory-long job's CPU print (character.yml, 71f7a4c) showed two CPU models on the Intel runners: Intel(R) Xeon(R) 6975P-C and INTEL(R) XEON(R) PLATINUM 8573C. Which type the 16/20 learn-on runs had is not checked yet.
+
+**Retired 2026-12-04:** superseded by F-character-38, which checks the runner CPU of the learn-on runs
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["c016366e:L1998 tool"]} -->
+
+## F-ci-58 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
+Lead ci.yml run 47208824525 on 252e920d (phone-ui-green's c6485528 fixes and trust-care 1; not 2197acc3, trust-care 2 or memory-life): apple-watch success, bridge success; apple 5 failed / 53 passed, counted from the job log's Test Case lines (47190752670's log: 17 failed / 41 passed). Left: DeleteAllUITests busy-delete confirmation not D-29 word for word (DeleteAllUITests.swift:41); OnboardingUITests failed-bridge-test Contrast on 'Test Connection'; PairingUITests Settings pair scanner -902 'Invalid target app' after its one retry (:84); PhoneWiringUITests debug info element-less Contrast, where AUDIT-STRADDLE showed rows straddling barTop 791 before and after a 12 pt drag but the second audit also failed top rows (Status y 84, version y 166) and rows below the bar, so straddling is not the whole cause; PhoneWiringUITests mark-done 'Text clipped' x2 at wiring-thread with nothing straddling. CrisisUITests and AliveBlinkUITests passed in this run. wc-pair (experiment, continue-on-error) printed not measured: iPhone received 0 pings, Watch 0 replies, watch_app=false.
+
+**Retired 2026-12-04:** obsolete: its failures were fixed or re-run in later lead runs (see F-ci-52, F-ci-53, and the decisions D-169, D-171, D-
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":[]} -->
+
+## F-memory-eval-02 memory-long learn on drops the same three answers on one seed
+Run 47195383809 (77a6572): job 144571936620 (seed 1, learn on) recalled 16/20 with 16 in her prompt; job 144571936460 (seed 2, learn on) recalled 18/20 with 19 in her prompt. Run 47189803554 (024b2b9): job 144551842548 (seed 2, learn on) recalled 16/20 with 16 in her prompt; its rows for these questions were not read. In job 144571936620 the misses were q05 ('What day did I have that job interview?' answered 'November 9th. Cedar Labs.'), q14 ('Is there anything I'm not allowed to eat?' answered 'Just vegetables. Mum's rules.') and q16 ('What kind of car do I drive?' answered 'A Honda Civic. Still.'). The source lines are 2026-10-21 'My interview at Cedar Labs is on Friday.', 2026-10-21 shellfish/shrimp and 2026-10-24 'I drive an old red Volvo.' The job logs do not show the learn call's output or what each exchange added, so the cause is not settled.
+
+**Retired 2026-12-04:** superseded by F-character-38: the same missed answers were fixed (c57646b) and reach her prompt on every job
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["c016366e:L1495 tool","c016366e:L1498 tool","c016366e:L1514 tool"],"by":["claude-code"]} -->
+
+## F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
+Memory-long run 47211860215, learn on: the seed 2 job with 8 facts after day 1 ran on an AMD EPYC 7763 and recalled 18/20. The seed 1 job on an Intel Xeon 6975P recalled 19/20. The passing jobs the agent checked ran on Intel Xeon or other AMD EPYC runners. Not settled: one runner's output does not show the CPU causes the two learn outputs. character.yml now prints the CPU (71f7a4c).
+
+**Retired 2026-12-04:** superseded by F-character-38, which gives the runner CPU for the learn-on runs across more jobs
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["c016366e:L2063 tool","c016366e:L2073 agent"],"by":["claude-code"]} -->

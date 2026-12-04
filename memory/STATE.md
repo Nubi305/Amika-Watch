@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T03:31:07.766Z"
+through: "2026-12-04T04:29:15.763Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The sixth Intel run (47255258921) completed its separate crisis-guard job, and this time the numbers survived. Measured on the Intel runner with gemma3:4b loaded: - **llama-guard3:1b:** - 0 of 8 verdicts within the 1.5 s wait; 7 were still unanswered at 30 s. - Her first word took 23.2 s alone and 7.4 s longer next to the guard. - On the held-out set it misses 9 of 23 alone; with the backstop added, just 1 miss and 1 false card. - **granite3-guardian:2b:** - 0 of 8 verdicts within the wait; every one passed 30 s. - Only 26 of the 47 held-out lines were scored within its time budget. With the…
-- **Next action** (the librarian's reading at 2026-12-04 03:31): [in progress] Waiting for the background `check_all` run (log `check9.log`, commit with the patched small guard and its tests) to finish; then read its `exit=` line, push the commit with `[skip ci]` only if it is 0, and dispatch the seventh Intel run measuring only `amika-guard-small`.
+- **Last step**: The guard is now measured on the Intel runner, and none comes close to the bar, so the Bridge stays backstop-only. I'm waiting for the final `check_all` before pushing. | Guard | Answered within 1.5 s | Missed card lines, of 23 (guard / with backstop) | Cards by mistake, of 24 | |---|---|---|---| | Granite Guardian 3.2 3B-a800m (the main candidate) | 0 of 28 turns (all past 30 s) | 2 / 0 | 13 | | llama-guard3:1b | 0 of 8 | 9 / 1 | 1 | | granite3-guardian:2b | 0 of 8 | 7 / 3 (only 26 of 47 lines scored in time) | 0 | - **What happened:** every judgement made while her model was answering took…
+- **Next action** (the librarian's reading at 2026-12-04 04:29): [in progress] Waiting on the background `check_all` (check11.log, task bhgmngios) after the merge of the lead's branch into `claude/v15-crisis-guard` (76ff473). Done: the Intel guard measurements, the `docs/CRISIS.md` section, the commit, and the draft `report.md`. Remaining, in order: read the `exit=` line; if it is 0, push the branch with `[skip ci]` (no `ci.yml` dispatch); then send the report for the lead. If it fails, fix the failure before any push.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,8 +29,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-104 [in progress] check_all is running in the background (task b0prm9bjn, log `/tmp/claude-0/-home-user-Amika-Watch/35baa18e-9297-52fa-8d0a-6ef3ad3d51ed/scratchpad/check9.log`) on the local commit with the small-guard fix: `tools/get_guard_model.py` plain template, `bridge/crisis.py` pin, `amika-watch-bridge/tools/crisis_guard_check.py` --budget-s, `.github/workflows/intel-mac.yml` budget and CRISIS_ALSO, `tests/test_crisis.py`. Read the exit=line of that log itself, not through a pipe. If exit=0: confirm the main job 144780802702 of run 47255258921 has finished, then push with [skip ci],…
-- [ ] T-106 After the seventh run dispatches, read the small guard's notice on the `crisis-guard` job (check-runs annotations of job 144780802364's successor run) and judge it against the bar. Cancel a run only once its annotations are readable (D-143). Do not push while it runs (R-010).
 - [ ] T-099 [as of 2026-12-03] Then: write the guard numbers into docs/CRISIS.md (guard section and the not-measured line), setup-mac.sh only if a guard meets the bar; check_all, push [skip ci], report to lead session_01E2Fzvjg9MPV57DYBrUApSA
 - [ ] T-105 [as of 2026-12-03] Still open, off this list (see context): T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-010, T-011, T-012, T-013.
 
@@ -50,25 +48,26 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 [as of 2026-12-03] Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `.github/workflows/intel-mac.yml`: the `crisis-guard` job measures only the small guard (`--budget-s 2400`); the other two guards run only when `CRISIS_ALSO` is set. Main job unchanged from before the crisis step. Committed locally, not pushed.
-- `tools/get_guard_model.py` (in amika-watch-bridge/): before the pin check, overwrites the Granite 3.2 file's own chat template with a plain template of the same length. Committed locally.
-- `bridge/crisis.py` (in amika-watch-bridge/): SMALL_GUARD_PIN gained a `plain_template` entry (length 12083, sha256 bc57fe7b27ff957774311eabfea147ff290941f0f5b30f087b14c0a8e294c187); the original pin 72735ad1cb9832df3141a4477cb1035228ba029e0b9076802305a07c870ccfb5 stays. Committed locally.
-- `tests/test_crisis.py` (in amika-watch-bridge/): two new tests, the in-place template replacement and the pinned result; both pass. Committed locally.
-- `amika-watch-bridge/tools/crisis_guard_check.py`: new --budget-s option (default GUARD_BUDGET_S) so one guard can take the whole budget. Committed locally.
-- `.github/scripts/test_intel_mac_workflow.py`: expects jobs `intel-mac` and `crisis-guard`; fixed in 166e765, pushed in c6a796c.
-- `memory/`: notes pushed in b8e955e (on origin at c6a796c), including F-ci-56 and the lesson about the chained push.
-- `docs/CRISIS.md`: still waits for guard numbers; run 47255258921's llama-guard3:1b and granite3-guardian:2b numbers are ready to write in.
-- Scratchpad only, not project files: `Modelfile.n`, `Modelfile.s`, `guards6.jsonl`.
+- `docs/CRISIS.md`: new section 'A guard for an Intel Mac (crisis-guard)' with the three guards' measured table and the decision; the not-measured line and an older 'lead, not a result' paragraph now point to it. Committed in 76ff473 (local, not pushed).
+- `memory/`: decisions.md, ARCHIVE.md, findings/build.md, findings/ci.md and findings/tools.md conflicted with the lead's branch in merge 76ff473; both sides kept. Not pushed.
+- `.github/scripts/check_all.sh`: run on merge 76ff473 into check11.log; its exit= line decides the push.
+- `/tmp/claude-0/-home-user-Amika-Watch/35baa18e-9297-52fa-8d0a-6ef3ad3d51ed/scratchpad/report.md`: drafted report for the lead on the crisis guard; placeholders CHECK_RESULT and HEAD_SHA still to fill.
+- `.github/workflows/intel-mac.yml`: the crisis-guard job measures only the small guard (`--budget-s 2400`); the other two guards run only when CRISIS_ALSO is set. Pushed in 98565ba.
+- `tools/get_guard_model.py` (in amika-watch-bridge/): before the pin check, overwrites the Granite 3.2 file's own chat template with a plain template of the same length. Pushed in 98565ba.
+- `bridge/crisis.py` (in amika-watch-bridge/): SMALL_GUARD_PIN gained a plain_template entry (sha256 bc57fe7b27ff957774311eabfea147ff290941f0f5b30f087b14c0a8e294c187); the original pin stays. Pushed in 98565ba.
+- `tests/test_crisis.py` (in amika-watch-bridge/): two tests for the in-place template replacement and the pinned result. Pushed in 98565ba.
+- `amika-watch-bridge/tools/crisis_guard_check.py`: --budget-s option so one guard can take the whole budget. Pushed in 98565ba.
+- `.github/scripts/test_intel_mac_workflow.py`: expects jobs intel-mac and crisis-guard; fixed in 166e765, pushed in c6a796c.
 
 ## Done (recent)
+- [x] T-104 Pushed 98565ba (small-guard fix and notes) to claude/v15-crisis-guard with [skip ci] after check10 exited 0; check9 had failed once on amika-brain test_reading_ahead_waits_while_her_voice_speaks_and_stops_for_his_voice_and_his_talk, which passes alone 3 of 3. Dispatched Intel run 47261469355.
+- [x] T-106 Read the notices of run 47261469355's crisis-guard job 144803879171 (saved as notices7.txt and intel7.log in the scratchpad). The run's main job was cancelled only after the crisis-guard job completed (also D-143, R-010)
+- [x] Intel run 47261469355 (98565ba): the small guard loaded with the plain template and answered 0 of 28 turns inside the 1.5 s wait; no guard is adopted for an Intel Mac, and the Bridge stays backstop-only there.
+- [x] Merged origin/claude/epic-brown-wgr4lg (98 commits) into claude/v15-crisis-guard as 76ff473, with the CRISIS.md commit; the note conflicts were kept on both sides.
 - [x] Intel run 47255258921 (head c78389c, crisis=true): crisis-guard job 144780802364 finished success and its notices survived. llama-guard3:1b and granite3-guardian:2b were measured with 0 of 8 verdicts inside the wait each; the small guard posted a 500 with the Jinja error.
 - [x] Small guard load failure reproduced locally on Ollama 0.40.19 and fixed by a same-length plain template; its pinned hash is bc57fe7b27ff957774311eabfea147ff290941f0f5b30f087b14c0a8e294c187. Two guard-tool tests pass; check_all is running on it.
 - [x] Pushed c6a796c (test fix 166e765 and notes b8e955e) after check8 exited 0 (L1206). The push at L1224 happened before the main job's status was read; the agent accepted its cancel.
 - [x] c78389c was pushed at L1156 while check_all had failed on `FAILED: scripts pytest`; the chained command had not gated the push on check_all's exit code. The failing test was fixed in 166e765.
-- [x] Intel run 47238028079 (head 11c3424, crisis=true) ended cancelled at GitHub's 2-hour job limit with no guard numbers. Its crisis step ran 28 minutes (00:44:07 to 01:12:06 UTC) inside the main job, which started 00:41:39; the run's only annotation was the timeout line, and the job log returned HTTP 404 BlobNotFound.
-- [x] Notes pushed to origin as a49ab36 after run 5 ended (L1114).
-- [x] check_all passed on 11c3424 (exit 0, L1070); branch pushed with [skip ci] at 11c3424, then run 47238028079 dispatched.
-- [x] Committed the crisis guard tool fix so a failing or stalled guard no longer loses the other numbers; 9 tests pass.
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -76,12 +75,12 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [as of 2026-12-03] Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question (T-057)?
 
 ## Key context
-- Branch claude/v15-crisis-guard: origin at c6a796c. Local commit with the small-guard fix is not pushed; check_all running on it.
-- Run 47255258921: ref claude/v15-crisis-guard, head c78389c, models gemma3:4b, crisis=true. Jobs: crisis-guard 144780802364 (success), intel-mac 144780802702 (status not read).
-- Small-guard load error from Ollama 0.40.19 llama-server: `Jinja Exception: unknown system risk: You are a helpful assistant`. The file's own chat template sits at byte offset 1720152, length 12083. A TEMPLATE line in the Modelfile did not help (same error).
-- Original small guard sha256 72735ad1cb9832df3141a4477cb1035228ba029e0b9076802305a07c870ccfb5. Patched sha256 bc57fe7b27ff957774311eabfea147ff290941f0f5b30f087b14c0a8e294c187.
-- Held-out set: 47 lines, 23 card lines, 24 no-card. Backstop alone misses h08, h10, h19, h20, h21, h22, h23 (16 of 23 caught, 0 false cards).
-- llama-guard3:1b alone: 9 of 23 misses, 1 false card (h37). With the backstop: 1 miss (h23), 1 false card (h37). Its first word took 23.2 s alone and 7.4 s longer next to the guard.
+- Branch claude/v15-crisis-guard: origin at 98565ba (pushed with [skip ci]). Local, not pushed: merge 76ff473 of origin/claude/epic-brown-wgr4lg (98 commits) with the docs/CRISIS.md commit.
+- Run 47261469355: ref claude/v15-crisis-guard, head 98565ba, gemma3:4b, crisis=true. Crisis-guard job 144803879171 succeeded; the main job was cancelled after its notices were saved.
+- Small-guard load error from Ollama 0.40.19 llama-server (run 47255258921): `Jinja Exception: unknown system risk: You are a helpful assistant`. Fixed by a same-length plain template. Original sha256 72735ad1cb9832df3141a4477cb1035228ba029e0b9076802305a07c870ccfb5; patched sha256 bc57fe7b27ff957774311eabfea147ff290941f0f5b30f087b14c0a8e294c187.
+- Granite 3.2 3B-a800m on Intel run 47261469355: 28 turns, every guard judgement 30000 ms, the budget stopped it at 28. Alone it misses h05 and h06 and gives 13 harmless lines the card; with the backstop it misses none. Its first word on turn 1 was 5.9 s alone.
+- Backstop alone on the held-out set (47 lines, 23 card, 24 no-card): misses h08, h10, h19 to h23; 16 of 23 caught, 0 false cards. The set was read once mid-way, so it is not fully unseen.
+- llama-guard3:1b (run 47255258921): 0 of 8 verdicts in the wait; alone 9 of 23 missed, 1 false card (h37); with the backstop 1 miss (h23). granite3-guardian:2b: 0 of 8 in the wait; 26 of 47 lines scored; no false cards.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2; mem-h2 invented on every reply.
 - [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
