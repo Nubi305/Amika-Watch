@@ -318,9 +318,9 @@ Intel run 47238028079 (head 11c3424, crisis=true, gemma3:4b): the crisis step ra
 <!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1111 tool","35baa18e:L1118 tool","35baa18e:L1121 agent","35baa18e:L1122 tool"]} -->
 
 ## F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared
-Run 47264856704 on e0396f47: bridge green, apple failed at "iOS build + UI tests" with PairingUITests.swift:98 "invalid redeclaration of 'pair'" (a `let pair` at line 46 and again at line 98 in one test function). wc-pair failed as always (0 pings, an experiment). apple-watch was still running when this was saved.
+Run 47264856704 on e0396f47: bridge green, apple failed at "iOS build + UI tests" with PairingUITests.swift:98 "invalid redeclaration of 'pair'" (a `let pair` at line 46 and again at line 98 in one test function). wc-pair failed as always (0 pings, an experiment). apple-watch finished green, so the run was not fully green and main stayed. Next deciding run: 47269611206 on d0ac0f16 (fix, guard and the crisis-guard merge).
 Fix: the second `let` removed; the first `pair` is an XCUIElement query and finds the button again.
 Guard: .github/scripts/check_guards.py no_redeclared_locals walks the blocks of the Swift only Xcode compiles (app targets, UI tests, AmikaMac, AmikaVoiceKit) and flags a `let`/`var` that starts a statement with a name already declared in the same block. Not counted: guard-let names (a guard may shadow a local: BridgeBrowser.swift `guard let failure else`, which Xcode builds), if-let/for/closure names (they belong to the block they open), lines that go on from a `,` or an operator, and each switch case or #if branch starts afresh. On the repo before the fix it flagged exactly PairingUITests.swift:98 and nothing else (173 files); 2 tests in test_check_guards.py.
 Why: Two macOS runs in a row (47259536886, 47264856704) were lost to a type-check error that the Linux swiftc -parse step can
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent","person"]} -->
