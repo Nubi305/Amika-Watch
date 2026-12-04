@@ -340,3 +340,13 @@ event_date in amika-brain/amika_brain/memory.py: in 'It's Friday afternoon now, 
 testkit/evals/tests/test_week.py line 269 asserts `all(r["spoken"].startswith(r["spliced"]) for r in spliced)`. With canon_care, her persona's answer goes first on 3 replies (d2-05, d3-06, d6-06 in the fake-model run), so the test fails. Proposed line: `assert all(r["spliced"] in r["spoken"] for r in spliced)`. The file is unchanged; the lead was asked (L461).
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L444 tool","a5fab8da:L456 tool","a5fab8da:L461 agent"],"by":["claude-code"]} -->
+
+## F-character-58 honest-week week run 47324361290 (ec910bd): traps 4/4, contradictions 0, recall 12-13/13 both seeds; week follow-ups 0/4
+Lead baseline week run 47322024591 (63a646f, fixed note), plant none: seed 1 traps 0/4, recall 11/13, invented by rule 5, contradictions 2; seed 2 traps 0/4, recall 11/13, invented 6, contradictions 2.
+honest-week week run 47324361290 (ec910bd), plant none: seed 1 traps 4/4, recall 12/13, invented 0, contradictions 0; seed 2 traps 4/4, recall 13/13, invented 2, contradictions 0. Sunday "Am I running today?" got "No. You twisted your ankle." on both seeds. The memory-off and splice plants were still caught.
+Week follow-ups were 0/4 on both branches. Cause: the morning note's "Say nothing about his life" matched the `He said: "..."` wrapper of his peanut facts by "said". She spoke of peanuts every morning instead of the follow-up line. Fixed in c181be7 (memory._unwrapped).
+In the same window, follow-up 47324365563 raised 8/8 with 0 early and 0 after; held-out 47324373121 ALL 0.673/0.678 vs lead 47324377312 0.673/0.668.
+"Lena" in the notes comes from amika_brain/persona/examples.json (an example's context message), not from his words.
+Why: week runs 47322024591 (lead 63a646f baseline) and 47324361290 (honest-week ec910bd), read by hand
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

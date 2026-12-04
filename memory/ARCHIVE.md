@@ -654,3 +654,12 @@ Rejected: pushing the librarian's committed notes (54dd2e3) now, because any pus
 **Retired 2026-12-04:** obsolete: Intel run 47195853564 has ended (see F-ci-61), and notice annotations are not readable while a job runs (see F
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L604 agent","35baa18e:L606 agent","35baa18e:L614 agent"]} -->
+
+## D-212 honest-week: her age, birthday and home come from her persona
+Decision: amika-brain/amika_brain/canon_care.py. When he asks her age, birthday or where she grew up, a reply giving another value, or her home given as his, is put right: her persona's answer comes first (e.g. 'Eighteen.', 'April 8th.', 'Kitayama, by the shrine.').
+Why: in run 47288326401 seed 1 she said 'Eighteen' on Monday and 'Nineteen. Almost twenty.' later (d5-06, as written in the module docstring).
+Rejected: not stated.
+
+**Removed 2026-12-04:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L258 agent","a5fab8da:L263 agent","a5fab8da:L264 tool","a5fab8da:L267 agent"],"by":["claude-code"]} -->

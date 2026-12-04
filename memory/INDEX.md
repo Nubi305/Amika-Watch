@@ -37,7 +37,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 195 decisions
 - `decisions.md`: 194 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
@@ -230,11 +229,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-206 Follow-up morning note: 0 messages means none; her own day is hers, not his
   - D-207 Week eval: one continuing brain for seven made-up days, rules before the judge
   - D-208 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
-  - D-209 honest-week: her knowledge of his life is only what he said
-  - D-210 honest-week: her recall holds his open threads back until they are due
-  - D-211 honest-week: a question for a particular of his life she was never given is answered 'I don't have that one'
-  - D-212 honest-week: her age, birthday and home come from her persona
-- `findings/apps.md`: 22 findings
   - D-209 phone-amika: merge the lead's bf1122c before fixing the Home failures
   - D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
   - D-211 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
@@ -304,7 +298,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-38 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
   - F-build-39 Four follow-up test files in one pytest call stop at collection; run one file per call
   - F-build-40 Setting up the PC for the amika-brain and Bridge checks
-- `findings/character.md`: 56 findings
+- `findings/character.md`: 57 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -361,9 +355,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
   - F-character-56 A weekday after 'not' is the day it is not
   - F-character-57 test_week splice check conflicts with canon_care (line 269 pending the lead)
-- `findings/ci.md`: 63 findings
+  - F-character-58 honest-week week run 47324361290 (ec910bd): traps 4/4, contradictions 0, recall 12-13/13 both seeds; week follow-ups 0/4
 - `findings/ci.md`: 65 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -544,4 +537,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 72 superseded or retired entries
+- `ARCHIVE.md`: 73 superseded or retired entries

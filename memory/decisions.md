@@ -1284,7 +1284,7 @@ Rejected: counting every judge verdict on undecided replies, as the first run di
 Decision: merged origin/claude/epic-brown-wgr4lg (bf1122c) into claude/v15-phone-amika as 2e03ab0, local and not pushed, before making the Home fixes.
 Why: the lead's message: "Merge the lead first (`git fetch origin claude/epic-brown-wgr4lg &amp;&amp; git merge FETCH_HEAD`; lead is at bf1122c9)." The first merge attempt aborted because memory/.records.jsonl was modified; the notes were committed and the merge then completed.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L517 tool","01e77706:L522 agent","01e77706:L523 tool","01e77706:L526 agent","01e77706:L527 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L247 agent","a5fab8da:L326 agent","a5fab8da:L37 tool","a5fab8da:L71 tool"],"by":["claude-code","person"]} -->
 
 ## D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
 Decision: the Home header is one padded group (no modifier on PetCycleButton or LinkBanners); her page is at least the visible scroll height so status chips start under the tab bar at rest; the composer's 'Message Amika' is its own wrapping Text under the TextField; the two look-window audits scroll to the top first. AuditRules is not changed.
@@ -1292,11 +1292,11 @@ Why: the lead's run 47296620287 failures (empty 40 x 4 element, 'Contrast failed
 Rejected: widening AuditRules for the contrast failures (not stated).
 Not measured: the next deciding run is the test.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L626 agent","01e77706:L660 agent","01e77706:L671 agent","01e77706:L675 agent","01e77706:L726 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L133 tool","a5fab8da:L241 agent","a5fab8da:L279 agent","a5fab8da:L289 agent","a5fab8da:L421 tool"],"by":["claude-code","person"]} -->
 
 ## D-211 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
 Decision: AmikaCore VoiceFeed plans the system voice's whole utterance word by word from its text and rate before it is heard (each word's syllables, start and length, with gaps after , ; : . ? !), re-anchored by each willSpeakRange callback. The clip clock follows the player's currentTime only while that clock moves in real time; otherwise the wall clock is used. The clip clock's anchor stays where the play began: re-anchoring on every agreeing read let a stalled clock, read every frame, agree with itself, so VoiceFeedTests aWholeClipPlayerIsReadByItsOwnClockWhileItKeepsTime failed (abs(later - 1.6) was 0.19999999999999996).
 Why: the lead's cross-session message: the mouth proofs must reach the face on watchOS and iOS (D2 never opened).
 Rejected: re-anchoring on every agreeing clock read.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L470 tool","2e57cfcb:L521 agent","2e57cfcb:L522 agent","2e57cfcb:L571 tool","2e57cfcb:L573 agent","2e57cfcb:L574 agent","2e57cfcb:L575 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L212 agent","a5fab8da:L217 agent","a5fab8da:L355 agent","a5fab8da:L358 tool","a5fab8da:L361 agent"],"by":["claude-code","person"]} -->
