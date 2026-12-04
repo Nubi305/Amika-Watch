@@ -428,6 +428,23 @@ def test_a_stop_just_after_the_stream_closed_places_the_cut_by_what_was_played(o
         assert http.post("/talk/stop", json={"session_id": "s1", "played_ms": 100}).json()["state"] == "none"  # once
 
 
+def test_an_openamika_brain_without_the_interrupt_event_still_gets_her_last_words_on_the_next_message(oa, log_dir):
+    oa.brain.sio.handlers["/"].pop("interrupt")  # OpenAmika on a PC has no such event: it is ignored there
+    oa.voice.serial_s = 0.3
+    client, app = live_client(oa, log_dir)
+    with client:
+        turn = Background(lambda: stream(client, "The quick brown fox jumps over. Two. Three. Four."))
+        live = app.state.ctx.openamika
+        assert wait_for(lambda: live._in_flight is not None and len(live._in_flight.stream.spoken) == 2)
+        played_ms = int((seconds_for("Hi!") + 0.75 * seconds_for("You said: The quick brown fox jumps over.")) * 1000)
+        assert client.post("/talk/stop", json={"session_id": "s1", "played_ms": played_ms}, headers=AUTH).json()["state"] == "in_flight"
+        assert turn.join()[-1][1]["error"] == "interrupted"
+        assert interrupts(oa) == []
+        answer = client.post("/talk", json=body("Wait"), headers=AUTH).json()
+        assert answer["text"] == "Hi! You said: Wait"  # the link to her brain is unharmed
+        assert [d for e, d in oa.brain.events if e == "message"][-1]["my_partial"] == "The quick brown fox"
+
+
 def test_a_scheduled_note_gives_way_to_him(oa, log_dir):
     from bridge.openamika import OpenAmikaDown
 

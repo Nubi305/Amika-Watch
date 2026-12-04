@@ -20,11 +20,10 @@ on:
         description: "Also measure the small crisis guards next to her model (the crisis-guard job, beside the main one, about 40 min)"
         type: boolean
         default: false
-      barge:
-        description: "The barge-in check (its own job, about 25 min): 'also' beside the main job, 'only' instead of it"
-        type: choice
-        options: ["no", "also", "only"]
-        default: "no"
+      barge_in:
+        description: "Run only the barge-in check (its own job, about 25 min) instead of the main job"
+        type: boolean
+        default: false
 
 concurrency:
   group: intel-mac-${{ github.ref }}
@@ -32,7 +31,7 @@ concurrency:
 
 jobs:
   intel-mac:
-    if: inputs.barge != 'only'
+    if: ${{ !inputs.barge_in }}
     runs-on: macos-15-intel
     timeout-minutes: 120
     env:
@@ -321,9 +320,9 @@ jobs:
 
   # barge-in (docs/briefs/barge-in.md): 8 Talks through the Bridge, each cut 1 s into her voice as the Mac cuts it
   # (POST /talk/stop played_ms 1000, the stream closed), then "What were you saying?". Her history (amika-brain
-  # --testing: /standin/history), her answer and her model's CPU after the cut (testkit/barge_check.py). Only when asked.
+  # --testing: /standin/history), her answer and her model's CPU after the cut (testkit/barge_check.py). Only when asked (barge_in: true).
   barge-in:
-    if: inputs.barge == 'also' || inputs.barge == 'only'
+    if: inputs.barge_in
     runs-on: macos-15-intel
     timeout-minutes: 60
     env:

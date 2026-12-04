@@ -31,9 +31,9 @@ def test_one_intel_runner_free_models_and_no_torch():
     assert list(jobs) == ["intel-mac", "crisis-guard", "barge-in"]
     assert all(job["runs-on"] == "macos-15-intel" for job in jobs.values())
     assert jobs["crisis-guard"]["if"] == "inputs.crisis"
-    # nightly (no inputs) the main job runs and barge-in does not; barge: only skips the main job
-    assert jobs["intel-mac"]["if"] == "inputs.barge != 'only'"
-    assert jobs["barge-in"]["if"] == "inputs.barge == 'also' || inputs.barge == 'only'"
+    # nightly (no inputs) the main job runs and barge-in does not; barge_in: true runs barge-in instead of it
+    assert jobs["intel-mac"]["if"] == "${{ !inputs.barge_in }}"
+    assert jobs["barge-in"]["if"] == "inputs.barge_in"
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "openrouter" not in text.lower() and "API_KEY" not in text and "secrets." not in text  # R-001: free local models
     assert "requirements-voice-intel.txt" in text and "requirements-voice.txt" not in text
@@ -82,4 +82,5 @@ def test_the_barge_in_job_cuts_eight_talks_on_her_model_as_setup_mac_runs_it_and
     assert "--rounds 8" in step["run"] and "--testing" in step["run"] and "--voice kokoro" in step["run"]
     serve = [s for s in job["steps"] if "ollama serve" in str(s.get("run", ""))][0]["run"]
     assert "OLLAMA_NUM_PARALLEL=1" in serve and "OLLAMA_CONTEXT_LENGTH=4096" in serve and "gemma3:4b" in serve
-    assert load()["on"]["workflow_dispatch"]["inputs"]["barge"]["default"] == "no"
+    barge = load()["on"]["workflow_dispatch"]["inputs"]["barge_in"]
+    assert barge["type"] == "boolean" and barge["default"] is False
