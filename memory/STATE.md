@@ -31,7 +31,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-069 [as of 2026-12-03] Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 
 ## Next
-- [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379), so it cannot approve the push.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-033 [as of 2026-12-03] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
@@ -104,6 +103,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - memory/.field.jsonl, memory/.records.jsonl, memory/INDEX.md, memory/STATE.md: show as modified in git status; not part of the fix, decide per T-116.
 
 ## Done (recent)
+- [x] T-113 First-word work finished: lead 850715c merged into claude/v15-first-word, check_all exit 0, pushed 333f371; final report sent to the lead; notes pushed c225bed.
+- [x] T-118 Thread split not shipped: confirmation run 47320800498 gave before 6.91, none 16.19, during 17.12 (F-mac-39). T-116, T-117, T-119, T-120 closed on that.
+- [x] Notes commit 208010d pushed on claude/v15-first-word with the stale tasks removed.
+- [x] Now-tail and first-sentence handover shipped at 333f371 (D-219). Bars still missed: before 8.2 s (bar 5.0), none 15.5 s (bar 11.0).
+- [x] Lead accepted the first-word work and assigned the next lever: reading ahead from when her reply is written (L1172).
+- [x] `--ways next` added to amika-brain/tools/first_sound.py with a passing test (6 of 6 in tests/test_first_sound.py), not yet committed (L1212).
+- [x] T-119 Model-thread half (physical cores minus one, in amika_brain/hardware.py and amika_brain/config.py, minimum 1 on Intel): blocked on T-117 (the Bridge file must match, or her model reloads between calls) and on T-116 (edits permitted). (closed: the thread split did not hold in run 47320800498 and was not shipped; final report sent at 333f371)
+- [x] T-120 Voice-thread half: default 1 Kokoro ONNX thread on Intel in amika_brain/onnx_voice.py when AMIKA_BRAIN_VOICE_THREADS is unset (env var still wins), with a test; keep her-tone's tests passing. Only if run 47320800498 shows it helps; blocked on T-116. (closed: the thread split did not hold in run 47320800498 and was not shipped; final report sent at 333f371)
 - [x] Fixed the three causes of lead run 47296620287's iPhone Home failures locally (not pushed): empty-element padding, chips under the bar, composer clipping (T-123, in progress for the gate).
 - [x] Added the guard `no_modifiers_on_views_that_may_be_empty` with two tests; check_guards 13 guards no problems; test_check_guards.py 63 passed.
 - [x] Ran `/opt/swift/usr/bin/swiftc -parse` OK on AmikaPhone/Views/HomeStageViews.swift, AmikaPhone/Views/PhoneViews.swift and AmikaPhoneUITests/PhoneHomeUITests.swift.
