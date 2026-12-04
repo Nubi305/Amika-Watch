@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T21:51:38.229Z"
+through: "2026-12-04T22:08:58.875Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: check_all is running on the three probes and the test-only hide switch. I'll push and report when it exits 0.
+- **Last step**: Pushed 7106be9 (code 6eb0a4c): Home AX5 evidence round (drift watch, section bisect under -AmikaHideHomeSection, issue type/detail). Sent to the lead. Next steps: - Wait for the lead's deciding run on 7106be9; read AUDIT-HOME-DRIFT, AUDIT-HOME-BISECT(-ISSUE) and AUDIT-DT-CLIPPED auditType/detail lines in the apple job; fix from that evidence; check_all; push [skip ci]; report
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,7 +20,7 @@ newest: 2026-12-04
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-144 Lead: run the next deciding run on the pushed probe head so AUDIT-HOME-BISECT and AUDIT-HOME-DRIFT lines show which Home section holds the element-less clipped text at AX5 (PhoneHome AX5 still fails in run 47417221050 on 7ac16341).
+- [ ] T-144 Lead: run the deciding run on the pushed probe head 7106be9 (code 6eb0a4c) so the AUDIT-HOME-DRIFT and AUDIT-HOME-BISECT lines show which Home section holds the element-less clipped text at AX5 (PhoneHome AX5 still failed in run 47417221050 on 7ac16341).
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
@@ -58,24 +58,24 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `AmikaCore/Sources/AmikaCore/HomeBisect.swift`: new. Test-only switch `-AmikaHideHomeSection` hides one Home section; honoured only with `-AmikaUITest`, so a real launch hides nothing.
-- `AmikaCore/Tests/AmikaCoreTests/HomeBisectTests.swift`: new. Three tests in suite 'Home bisect switch (test-only)' passed (`swift test --filter HomeBisect`).
+- `AmikaPhoneUITests/PhoneHomeUITests.swift`: adds the 10 s drift watch (AUDIT-HOME-DRIFT), the bisect test testBisectTheElementlessClippedTextAtTheLargestTextSize (prints AUDIT-HOME-BISECT), fuller AUDIT-DT-CLIPPED prints with issue.auditType and detailedDescription, and HomeCollected.elementlessCount. Pushed in 7106be9 (code 6eb0a4c); the lead's deciding run is pending.
+- `AmikaCore/Sources/AmikaCore/HomeBisect.swift`: new. Test-only switch `-AmikaHideHomeSection` hides one Home section; honoured only with `-AmikaUITest`, so a real launch hides nothing. Pushed in 7106be9.
+- `AmikaCore/Tests/AmikaCoreTests/HomeBisectTests.swift`: new. Three tests in suite 'Home bisect switch (test-only)'; passed with `swift test --filter HomeBisect`.
 - `AmikaPhone/Views/HomeBisectSwitch.swift`: new. App-side helper HomeBisect.hides(...) for the Home sections.
-- `AmikaPhone/Views/HomeStageViews.swift`: header and composer wrapped in if !HomeBisect.hides(...) (unverified). Not measured yet.
-- `AmikaPhone/Views/HelpersRow.swift`: approvals, sparks and helpers rows wrapped in if !HomeBisect.hides(...) (unverified) and re-indented. Not measured yet.
-- `AmikaPhoneUITests/PhoneHomeUITests.swift`: adds the 10 s drift watch (AUDIT-HOME-DRIFT), the one bisect test testBisectTheElementlessClippedTextAtTheLargestTextSize (prints AUDIT-HOME-BISECT), fuller AUDIT-DT-CLIPPED prints with issue.auditType and detailedDescription, and HomeCollected.elementlessCount. Not run in CI yet.
+- `AmikaPhone/Views/HomeStageViews.swift`: header and composer wrapped in if !HomeBisect.hides(...). Not measured yet.
+- `AmikaPhone/Views/HelpersRow.swift`: approvals, sparks and helpers rows wrapped in if !HomeBisect.hides(...) and re-indented. Not measured yet.
 - `docs/PHONE_HOME.md`: documents AUDIT-HOME-DRIFT, the bisect test and the -AmikaHideHomeSection flag.
-- `memory/STATE.md` and memory notes: merged lead 6b4f1d6 into claude/v15-phone-amika as 303fcd5 [skip ci] (local, not pushed). Kept our side of STATE.md in the merge, then sync; check the Done section after every memory/ merge (F-tools-14).
+- `memory/STATE.md` and memory notes: merged lead 6b4f1d6 into claude/v15-phone-amika as 303fcd5 [skip ci]. Kept our side of STATE.md in the merge; check the Done section after every memory/ merge (F-tools-14).
 
 ## Done (recent)
-- [x] Merged lead 6b4f1d6 into claude/v15-phone-amika as 303fcd5 [skip ci] (local, not pushed). The lead's cross-session message reported run 47417221050 (7ac16341): everything green except PhoneHome AX5.
-- [x] Added the lead's three probes (drift watch, section bisect, fuller prints) as the next step; check_all is running on them (bhq0c6tvk).
+- [x] Pushed 7106be9 (code 6eb0a4c): Home AX5 evidence round (drift watch, section bisect under -AmikaHideHomeSection, issue type and detail prints). Sent the head to the lead.
+- [x] Merged lead 6b4f1d6 into claude/v15-phone-amika as 303fcd5 [skip ci]; the lead's run 47417221050 (7ac16341) was green except PhoneHome AX5.
 - [x] T-123 check_all.sh on the three Home fixes: exit 0, ALL PASSED (run bup7w5075, log /tmp/claude-0/s/415220326351/scratchpad/check_all.log). Committed b99f71b and pushed d209387 (also F-tools-16).
-- [x] T-143 Merged lead 0d20f325 (honest-week) into claude/v15-phone-amika and reran check_all: exit 0, ALL PASSED (AmikaCore 1486 tests in 241 suites; Bridge 3587 passed, 19 skipped).
+- [x] T-143 Merged lead 0d20f325 (honest-week) and reran check_all: exit 0, ALL PASSED (AmikaCore 1486 tests in 241 suites; Bridge 3587 passed, 19 skipped).
+- [x] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES (done earlier).
+- [x] Added the lead's three probes (drift watch, section bisect, fuller prints) as the next step; check_all is running on them (bhq0c6tvk).
 - [x] T-126 Sent lead the fix head d209387 (code b99f71b).
 - [x] Lead merged d209387 as 7ac16341 into the lead's branch; the lead reported check_all exit 0 and dispatched deciding run 47417221050 (the lead's report, not checked by the agent).
-- [x] T-124 Ran .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? on the fixed code and gated on that exit code, not a pipe (F-tools-16).
-- [x] Read apple job 145245954377 of run 47385559777: element-less 'Text clipped' at homeInput at AX5; placeholder 125 pt in a 63 pt field; field top y 223 under the Demo Mode banner (bottom 234). Confirmed in the log.
 
 ## Open questions
 - [as of 2026-12-03] User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
@@ -85,13 +85,13 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - Lead: T-030 decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Key context
-- Branch claude/v15-phone-amika: origin head d209387 (code b99f71b). Local: 303fcd5 (merge of lead 6b4f1d6) plus uncommitted probe edits. Not pushed.
+- Branch claude/v15-phone-amika: origin head 7106be9 (code 6eb0a4c), pushed with the Home AX5 probes. Local merge 303fcd5 was the lead's 6b4f1d6.
 - Lead's run 47417221050 was on 7ac16341; PhoneHome AX5 still fails after the composer holds its placeholder (F-ci-80).
 - Gate before any push: `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` and gate on that exit code, not a pipe (F-tools-16). Run in the background if it passes 600 s (F-tools-31, F-ci-21).
-- Lead's rules in the cross-session message: 'Keep it to one test so the run stays affordable.' Push with [skip ci]; send the lead the head.
-- Do not push while a macOS run is in progress (R-010); macOS jam rules R-011: [skip ci] on intermediate pushes, dispatch ci.yml only for deciding runs.
-- Toolchain: `/opt/swift/usr/bin/swift`, toolchain 6.2.4; PATH=/opt/swift/usr/bin:$PATH used for AmikaCore tests. Full AmikaCore run passed 1239 tests in 192 suites before the lead merge (also F-ci-21)
-- Bash tool limit here is about 120 s before a command is moved to background (F-tools-34); check_all is about 600 s (F-tools-31).
+- Lead's rule in the cross-session message: 'Keep it to one test so the run stays affordable.' Push with [skip ci]; send the lead the head.
+- Do not push while a macOS run is in progress (R-010). macOS jam rules R-011: [skip ci] on intermediate pushes, dispatch ci.yml only for deciding runs.
+- Toolchain: `/opt/swift/usr/bin/swift`, toolchain 6.2.4; PATH=/opt/swift/usr/bin:$PATH used for AmikaCore tests. Full AmikaCore run passed 1239 tests in 192 suites before the lead merge (F-ci-21).
+- Bash tool limit is about 120 s before a command is moved to background (F-tools-34); check_all is about 600 s (F-tools-31).
 - Branches: claude/v15-design pushed at af0b2bb0; claude/epic-brown-wgr4lg lead at 53eb4f0d; claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain pushed at 3ababe6 (lead merged b5abfdee, pushed 06a9143d); claude/v15-art-proof includes lead motion merge d801745 (also T-036)
 - Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
