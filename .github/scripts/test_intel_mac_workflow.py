@@ -27,13 +27,15 @@ def test_nightly_off_the_hour_and_on_demand():
 
 def test_one_intel_runner_free_models_and_no_torch():
     jobs = load()["jobs"]
-    # The main job, and the crisis-guard measurement as a job of its own that runs only when asked (crisis: true);
-    # her tone alone (her_tone: true) and the barge-in check alone (barge_in: true), each of which skips the main job.
-    assert list(jobs) == ["intel-mac", "crisis-guard", "her-tone", "barge-in"]
+    # The main job; the first-word measurement (first_word: true), the crisis-guard measurement (crisis: true), her
+    # tone alone (her_tone: true) and the barge-in check alone (barge_in: true), each a job of its own that runs only
+    # when asked; first_word, her_tone and barge_in each skip the main job.
+    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "her-tone", "barge-in"]
     assert all(job["runs-on"] == "macos-15-intel" for job in jobs.values())
     assert jobs["crisis-guard"]["if"] == "inputs.crisis"
-    # nightly (no inputs) the main job runs and neither her-tone nor barge-in does
-    assert jobs["intel-mac"]["if"] == "${{ !inputs.her_tone && !inputs.barge_in }}"
+    # nightly (no inputs) the main job runs and none of first-word, her-tone or barge-in does
+    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in }}"
+    assert jobs["first-word"]["if"] == "inputs.first_word"
     assert jobs["her-tone"]["if"] == "inputs.her_tone"
     assert "ollama" not in str(jobs["her-tone"]).lower()  # Kokoro alone
     assert jobs["barge-in"]["if"] == "inputs.barge_in"
@@ -76,6 +78,14 @@ def test_the_crisis_guard_job_runs_ollama_as_setup_mac_does_and_never_fails_the_
     assert "OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve" in step["run"]
     assert "--notices" in step["run"] and "--turns 30" in step["run"] and "--wait-ms 1500" in step["run"]
     assert not any("crisis_guard_check.py" in str(s.get("run", "")) for s in load()["jobs"]["intel-mac"]["steps"])
+
+
+def test_the_first_word_job_runs_ollama_as_setup_mac_does_and_takes_its_passes_from_an_input():
+    job = load()["jobs"]["first-word"]
+    step = [s for s in job["steps"] if "first_sound.py" in str(s.get("run", ""))][0]
+    assert "OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096" in step["run"]
+    assert "--rounds 4" in step["run"] and "tools/llama_log.py" in step["run"]
+    assert job["env"]["PASSES"] == "${{ inputs.first_word_passes }}" and "${{ inputs" not in step["run"]  # no injection
 
 
 def test_the_barge_in_job_cuts_eight_talks_on_her_model_as_setup_mac_runs_it_and_never_fails_the_run():

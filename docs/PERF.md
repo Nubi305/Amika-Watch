@@ -664,3 +664,50 @@ her audio (23–24 of 24 Talks per run; 1.48 s and 24 of 24 in the final run), a
 
 **Not measured:** the user's 6-core Mac; a real Watch's playback gaps and hops; how long a stopped piece keeps the CPU
 (llama-server does not log a stopped call's read time).
+
+## Her first word (docs/briefs/first-word.md)
+
+Intel runner (macos-15-intel, 4 vCPU i7-8700B, gemma3:4b on CPU, ears base.en, Kokoro ONNX), `tools/first_sound.py`,
+8 Talks per case, medians of ears + first sound (spread). Each Talk's own read comes from llama-server's log
+(`tools/llama_log.py --first-sound`): Ollama's `prompt_eval_count` reported the whole prompt, cache included, on this
+runner (run 47284277246, too noisy to compare: F-mac-35).
+
+Shipped (D-219): the moment block's clock comes last (`persona/now.md` = the `now-tail` variant), the reading ahead
+reads the whole block (`OllamaMind.preread_whole`), and her first sentence goes to her voice as soon as the next one
+starts, before her first quote closes (`SegmentStream(split_first=True)`, not for held replies). Old and new rounds in
+turn in one pass (run 47305470034, `--tail both --rounds 8`):
+
+| order | none | finished before he spoke | he spoke 2 s into it | the Talk's own read after a finished reading ahead |
+|---|---|---|---|---|
+| before (old) | 16.36 (11.51–42.83) | 10.09 (6.69–19.7) | 15.81 (12.34–20.89) | 55 tokens, 4.36 s |
+| **shipped (new)** | 15.5 (10.41–23.92) | 8.2 (4.96–45.63) | 14.62 (12.96–28.08) | 23 tokens, 1.72 s |
+
+Where the new "finished before he spoke" goes (medians): ears 1.96 s, the Talk's read 1.72 s (23 tokens: the clock
+line, `[He says:]`, his words), first token to handover 1.94 s (8.5 tokens at 3.2 tokens/s), her voice for the first
+sentence 2.1 s while the model writes on (0.93 s alone). "None" reads her last turn again and the whole block: about
+244 tokens at about 44 ms per token, 10.3–10.8 s before her first token.
+
+Character held-out (run 47305466156, the same branch): shipped 0.667 / 0.658, now-tail 0.645 / 0.649 (seeds 1 / 2),
+within 0.04 of shipped on each seed; neither within 0.04 of the brief's reference 0.722 / 0.714 (run 47180643780).
+
+Tried, not shipped (one pass each unless said; passes run one after another, so runner drift between them is not
+controlled):
+
+| lever | run | none | finished before | he spoke into it | verdict |
+|---|---|---|---|---|---|
+| first clause instead of first sentence | 47312254431 | 12.02 | 7.6 | 10.13 | handover no sooner (her first sentences are short) |
+| model 3 threads + voice 1 thread | 47312254431 | 10.72 (10.26–19.53) | 4.68 (4.25–10.3) | 9.77 (8.88–15.82) | met all three bars once… |
+| the same, again | 47320800498 | 16.19 (12.33–39.04) | 6.91 (4.78–48.69) | 17.12 (11.51–21.24) | …and none of them on a slower runner: not shipped |
+| model 3 threads alone | 47320800498 | 18.52 | 8.13 | 16.63 | no |
+| voice 1 thread alone | 47320800498 | 17.35 | 8.32 | 16.74 | no |
+| OLLAMA_FLASH_ATTENTION=1 | 47312254431 | 16.2 | 9.02 | 14.92 | slower reads (46–99 ms per token) |
+| he speaks 6 s into the reading ahead | 47312254431 | 11.86 | 5.38 | 10.46 | the Talk read 147 tokens instead of about 200 |
+| speculative decoding (`--model-draft`) | | | | | not measured: Ollama has no draft model on CPU; it needs llama.cpp's llama-server in Ollama's place |
+
+The thread split, had it held, would have meant on Intel macOS physical cores − 1 for her model (on both sides of
+D-72: her brain and the Bridge must send the same `num_thread`, or Ollama reloads her model) and 1 for Kokoro. The
+user's 6-core Intel Mac would get 5 + 1: not measured.
+
+Against the brief's bars, shipped: finished before he spoke 8.2 s (bar 5.0, aim 4.0): **misses**; none 15.5 s (bar 11.0):
+**misses**; he spoke into it 14.62 s, not above none: **holds**. Crisis and honesty repairs: their pytest unchanged and
+passing. The user's Intel Mac and real devices: not measured.

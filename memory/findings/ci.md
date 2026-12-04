@@ -362,3 +362,8 @@ Apple job (id 144917786400) of run 47296620287 failed in AmikaPhoneUITests.Phone
 Padding and a sort priority on PetCycleButton() and LinkBanners() in AmikaPhone/Views/HomeStageViews.swift made an empty 40 x 4 pt box with no description, which the audit failed as 'Hit area is too small' (AUDIT [Amika] at y 147.7, run 47296620287, 'Element has no description' at PhoneHomeUITests.swift:223). Both views are VStacks of `if`s that render nothing most of the time. Fixed by padding one header container instead, and guarded by `no_modifiers_on_views_that_may_be_empty` in .github/scripts/check_guards.py.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L639 tool","01e77706:L642 agent","01e77706:L651 tool","01e77706:L726 agent"],"by":["claude-code"]} -->
+
+## F-ci-72 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
+The first-word job of Intel run 47284277246 (on claude/v15-first-word at 288f39e) started its runner at 07:12 UTC. Its step 'Her first sound, each pass' timed out after 105 minutes at 09:03:51Z and the job concluded failure. The pass with --tail old finished at 07:50 UTC and the pass base at 08:39 UTC. The third pass header never appeared in the job log, so the --recall-each-talk, --threads 3 and OLLAMA_FLASH_ATTENTION=1 passes were not measured. Why: the five passes together need more than the step's 105-minute limit on this runner (about 95 minutes were used by the second pass). Not measured: the numbers of the two finished passes, which are in the job log and not yet read into the notes.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L575 tool","fc50b39d:L600 agent","fc50b39d:L601 tool"]} -->

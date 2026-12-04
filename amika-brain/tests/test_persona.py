@@ -199,7 +199,7 @@ def test_what_never_changes_is_read_once_and_the_moment_block_carries_only_what_
     persona = Persona(user_name="Sam", city="Larkhaven")
     stable, block = persona.stable_prompt(), persona.now_block(MONDAY_3PM, "[Context: Time 3pm]")
     assert "[THESE MONTHS]" in stable and "Lately you are steadier" in stable and "Larkhaven" in stable
-    assert "Lately you are steadier" not in block and "Monday 15:00. Time 3pm." in block
+    assert "Lately you are steadier" not in block and "Time 3pm.\nMonday 15:00.\n[He says:]" in block
     assert stable == persona.stable_prompt()  # no clock in it
     assert "Lately you are steadier" in persona.moment(MONDAY_3PM)  # the one-message prompt still has it
 
@@ -279,3 +279,57 @@ def test_a_lean_moment_block_takes_the_bridges_time_and_her_own_clock_without_it
     assert "timezone" not in block and "2026-11-17" not in block and block.endswith("[He says:]")
     plain = persona.now_block(MONDAY_3PM, "").splitlines()
     assert plain[2] == "Monday 15:00." and len(plain) == 4
+
+
+REPLIES = ['[casual_smile]"Welcome home. Long day?" [casual_shy]"I made tea."', '[casual_happy]"Hi!"',
+           '[casual_caring]"You okay? You look pale. Sit."[casual_smile]"Tea?"[casual_shy]"Or not."[casual_happy]"Okay."',
+           '[casual_neutral]"(sighs. long) Fine. Really."', '[casual_neutral]"Mm... maybe. Ask me later."',
+           '[casual_happy]"Yes! Go on"', 'Sure, I can hear you. *waves*', '[casual_sad]"うん。そうだね"']
+
+
+@pytest.mark.parametrize("reply", REPLIES)
+@pytest.mark.parametrize("step", [1, 3, 7, 1000])
+def test_split_first_gives_the_same_speech_and_writes_her_reply_back_as_she_wrote_it(reply, step):
+    stream, got = SegmentStream(split_first=True), []
+    for i in range(0, len(reply), step):
+        got += stream.feed(reply[i:i + step])
+    got += stream.finish()
+    whole = parse_reply(reply)
+    assert "".join(s.text for s in got).replace(" ", "") == "".join(s.text for s in whole).replace(" ", "")
+    assert tagged(got) == tagged(whole) and [s.tone for s in got if not s.joined] == [s.tone for s in whole]
+
+
+def test_split_first_gives_her_first_sentence_as_soon_as_the_next_one_starts():
+    stream = SegmentStream(split_first=True)
+    assert stream.feed('[casual_caring]"You okay? You lo') == [seg("You okay?", "casual_caring")]
+    assert stream.feed('ok pale."[casual_smile]"Sit') == [seg("You look pale.", "casual_caring")]
+    assert stream.finish() == [seg("Sit", "casual_smile")]
+    # not before the next sentence has started (it may be "?!" or "..."), and not inside a stage direction
+    stream = SegmentStream(split_first=True)
+    assert stream.feed('[casual_neutral]"Wait.') == [] and stream.feed('..') == []
+    assert stream.feed(' (sighs. long') == [seg("Wait...", "casual_neutral")]
+    stream = SegmentStream(split_first=True)
+    assert stream.feed('[casual_neutral]"(sighs. long) ') == [] and stream.feed("Fine. Ok") == [seg("Fine.", "casual_neutral")]
+
+
+def test_split_first_takes_none_of_her_four_segments_and_only_the_first_quote_is_split():
+    reply = '[casual_happy]"One. Two."[casual_smile]"Three. Four."[casual_shy]"Five."[casual_sad]"Six."[casual_neutral]"Seven."'
+    stream, got = SegmentStream(split_first=True), []
+    for ch in reply:
+        got += stream.feed(ch)
+    got += stream.finish()
+    assert [s.text for s in got] == ["One.", "Two.", "Three. Four.", "Five.", "Six."]
+    assert [s.text for s in SegmentStream().feed(reply)] == ["One. Two.", "Three. Four.", "Five.", "Six."]
+
+
+def test_split_first_clause_gives_her_first_clause_and_the_same_speech():
+    stream = SegmentStream(split_first="clause")
+    assert stream.feed('[casual_happy]"Hey, you') == [seg("Hey,", "casual_happy")]
+    assert stream.feed('\'re home."') == [seg("you're home.", "casual_happy")]
+    for reply in REPLIES + ['[casual_smile]"Well, 1,000 of them: maybe. Ok."', '[casual_sad]"うん、そうだね。"']:
+        stream, got = SegmentStream(split_first="clause"), []
+        for ch in reply:
+            got += stream.feed(ch)
+        got += stream.finish()
+        assert tagged(got) == tagged(parse_reply(reply))
+    assert SegmentStream(split_first="clause").feed('[casual_smile]"Well, 1,000') == [seg("Well,", "casual_smile")]

@@ -535,7 +535,9 @@ class AmikaBrain(Brain):
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
-            async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images):
+            # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
+            early = not proactive and not asked and not crisis and not unheld and not story
+            async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \
@@ -578,7 +580,8 @@ class AmikaBrain(Brain):
             turn.complete = True
             self._archive(turn)
             await emit("end")
-            self._preread_later(context_guard.guard(context).strip())  # what the next Talk will send: guarded
+            # what the next Talk will most likely send (guarded) and what she remembered for this one: the topic in play
+            self._preread_later(full_context)
         except asyncio.CancelledError:
             turn.stop.set()
             raise
@@ -598,7 +601,7 @@ class AmikaBrain(Brain):
                 "raw": tagged(segments)}
 
     async def _segments(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
-                        sent: Optional[str] = None, images: Optional[list[str]] = None):
+                        sent: Optional[str] = None, images: Optional[list[str]] = None, split_first: bool = False):
         """Her reply as (segments, more is coming), each list as soon as it is complete. A mind that can `stream` is
         read as it writes; any other mind (the stand-in's, a test's) gives its whole reply at once."""
         extra = {**({"sent": sent} if sent else {}), **({"images": images} if images else {})}
@@ -610,7 +613,7 @@ class AmikaBrain(Brain):
         queue: asyncio.Queue = asyncio.Queue()
 
         def read() -> None:
-            reader = SegmentStream()
+            reader = SegmentStream(split_first=split_first)
             try:
                 for delta in self.mind.stream(history, text, context, stop, **extra):
                     fresh = reader.feed(delta)
