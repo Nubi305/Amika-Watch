@@ -389,3 +389,11 @@ Item 7 remained with first-person scenes: "You're boiling water", "You walked ar
 Why: runs 47349379711 week, 47349391820 follow-up, 47349406007 memory-long, 47349420984 held-out, 47349434411 lead held-out
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-65 Reading ahead raced the Bridge's protect; it now waits up to PROTECT_WAIT_S = 2.0 s for the turn to be kept
+`_read_ahead` in amika-brain/amika_brain/brain.py started at most ~0.1 s after `end` (it polls `_answering()`), but the Bridge sends `protect` only after `end` (`_protect` in amika-watch-bridge/bridge/openamika_live.py, "Her reply is complete and about to be played"), as does the test client's `say` in amika-brain/tests/conftest.py. When protect lost the race, `_history_next()` lacked the turn just said: the read-ahead read a history the next Talk does not send (wasted in real use) and `test_reading_ahead_the_whole_block_leaves_the_next_talk_only_his_words` flaked (full amika-brain suite on the lead's 1e23a4d: 1 of 2 runs failed; check_all failed it twice).
+
+Fix (lead approved; honest-week owns it since first-word finished): the wait loop also waits while `self.history[-1]` is complete and not protected, bounded by module constant `PROTECT_WAIT_S = 2.0`; after it, read anyway (an unprotected turn is dropped by the next message, so reading without it is then right). The wait never holds his next Talk: a Talk stops the reading ahead as before. Tests: `test_reading_ahead_waits_for_the_bridge_to_keep_the_turn_just_said` (protect 0.4 s after end; fails without the fix) and `test_waiting_for_the_bridge_to_keep_a_turn_never_holds_his_next_talk` (next Talk ends in < PROTECT_WAIT_S/2). Interacts with first-word's `next` way (read ahead as soon as her reply is written): that start would also wait for protect.
+Why: A race in the read-ahead found getting check_all to exit 0; the lead asked for it recorded with the 2.0 s bound.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

@@ -37,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 207 decisions
-- `decisions.md`: 206 decisions
+- `decisions.md`: 212 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -243,12 +242,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-223 Reading ahead of the whole moment block is on by default (preread_whole)
   - D-224 Intel first-word job and step limits raised to 180 and 165 minutes
   - D-225 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
-  - D-231 Her day and scene lines are told in her own words (first person), not to him as 'you'
-  - D-232 a twelfth persona example answers an empty inbox honestly
-  - D-233 Her own day said to him as his is left out by day_care.py before it is said
   - D-226 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
   - D-227 First word: test reading ahead from when her reply is written (`next` way)
   - D-228 Intel first word: thread split not shipped
+  - D-231 Her day and scene lines are told in her own words (first person), not to him as 'you'
+  - D-232 a twelfth persona example answers an empty inbox honestly
+  - D-233 Her own day said to him as his is left out by day_care.py before it is said
   - D-229 Our Story button uses the card style, not the system bordered style (guess, not measured)
   - D-230 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
 - `findings/apps.md`: 26 findings
@@ -321,7 +320,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-40 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
   - F-build-41 Setting up the PC for the amika-brain and Bridge checks
   - F-build-42 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
-- `findings/character.md`: 63 findings
+- `findings/character.md`: 64 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -385,9 +384,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-62 A weekday after 'not' is the day it is not
   - F-character-63 follow-up's invented-by-rule hits were the greeting 'Hey', not invented names
   - F-character-64 honest-week round 3 (ebf9018): week follow-ups 3/4 and 4/4 after the harness fix; Lena gone; her day still said as his,
-- `findings/ci.md`: 67 findings
+  - F-character-65 Reading ahead raced the Bridge's protect; it now waits up to PROTECT_WAIT_S = 2.0 s for the turn to be kept
 - `findings/ci.md`: 68 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files

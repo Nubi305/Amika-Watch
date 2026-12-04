@@ -85,6 +85,9 @@ def history_window(kept: list, first, max_turns: int) -> list:
     return kept
 
 
+PROTECT_WAIT_S = 2.0  # how long her reading ahead waits for the Bridge to keep the turn just said
+
+
 class AmikaBrain(Brain):
     on_forget: Optional[Callable[[], None]] = None  # Delete All also runs this (his name and city in config.json)
 
@@ -364,10 +367,16 @@ class AmikaBrain(Brain):
         voice or a wipe ends it. Never raises."""
         loop = asyncio.get_running_loop()
         deadline = loop.time() + self.preread_wait_s
+        # the Bridge keeps her reply (`protect`) once it has it whole, after `end`: until then the turn just said is not
+        # in the history the next Talk gets, so reading ahead now reads a history without it (wasted when it is kept).
+        # A turn not kept within `PROTECT_WAIT_S` is dropped by the next message, so then reading without it is right.
+        kept_by = loop.time() + PROTECT_WAIT_S
         try:
             for _ in range(3):
                 while self.busy or self._answering() or time.monotonic() - self.quiet_since < self.preread_idle_s \
-                        or getattr(self.mind, "state", "ready") != "ready":
+                        or getattr(self.mind, "state", "ready") != "ready" \
+                        or (loop.time() < kept_by and self.history and self.history[-1].complete
+                            and not self.history[-1].protected):
                     if loop.time() >= deadline or epoch != self.epoch:
                         return
                     await asyncio.sleep(0.1)

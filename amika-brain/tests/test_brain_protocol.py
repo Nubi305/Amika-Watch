@@ -986,3 +986,31 @@ def test_her_story_said_as_hers_or_on_his_topic_stays_hers(start, clients, asked
     spoken = clients(url).say(asked, "t1", "[Context: time 21:00]")
     assert story_care.NOT_HIS.text not in spoken_words(spoken) and brain.story_fired == 0
 
+
+def test_reading_ahead_waits_for_the_bridge_to_keep_the_turn_just_said(start, clients, fake_ollama):
+    """The Bridge sends `protect` once it has her reply whole, after `end` (openamika_live._protect). Read ahead before
+    it arrives and the history read has no turn just said, so the next Talk's prompt differs (check_all flaked on it)."""
+    mind = ollama_mind(fake_ollama)
+    brain, url, _store = start(mind, preread_idle_s=0.05)
+    client = clients(url)
+    client.say("Hello", "t1", BRIDGE, keep=False)
+    time.sleep(0.4)  # a slow Bridge: her reply is kept well after `end`
+    assert client.sio.call("protect", {}, timeout=5) == {"ok": True}
+    client.sio.call("speech_done", {"turn_id": "t1"}, timeout=5)
+    said = whole_read(fake_ollama, brain)
+    assert conversation(said)[1:3] == [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": '[casual_happy]"Hi there."'}]
+
+
+def test_waiting_for_the_bridge_to_keep_a_turn_never_holds_his_next_talk(start, clients, fake_ollama):
+    """His next Talk while her reading ahead waits for `protect` goes ahead at once: the wait is the reading ahead's."""
+    from amika_brain.brain import PROTECT_WAIT_S
+    mind = ollama_mind(fake_ollama)
+    brain, url, _store = start(mind, preread_idle_s=0.05)
+    client = clients(url)
+    client.say("Hello", "t1", BRIDGE, keep=False)  # never kept: her reading ahead waits for it
+    time.sleep(0.2)
+    began = time.monotonic()
+    events = client.say("What's for dinner?", "t2", BRIDGE)
+    assert time.monotonic() - began < PROTECT_WAIT_S / 2 and events[-1][0] == "end"
+    said = whole_read(fake_ollama, brain)
+    assert {"role": "user", "content": "Hello"} not in conversation(said)  # dropped by his next message, as before
