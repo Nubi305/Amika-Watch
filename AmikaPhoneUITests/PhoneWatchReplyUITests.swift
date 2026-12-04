@@ -76,7 +76,9 @@ final class PhoneWatchReplyUITests: XCTestCase {
         for message in got {
             XCTAssertEqual(message["type"] as? String, "reply_result", file: file, line: line)
             XCTAssertEqual(message["success"] as? Bool, success, "\(id): \(message)", file: file, line: line)
-            XCTAssertTrue((message["error"] as? String ?? "").contains(words), "\(id) says \(message["error"] ?? "nothing")", file: file, line: line)
+            let error = message["error"] as? String ?? ""
+            // Swift's "".contains("") is false: a sent reply's error must be empty, a refusal's must hold the words.
+            XCTAssertTrue(words.isEmpty ? error.isEmpty : error.contains(words), "\(id) says \(error)", file: file, line: line)
         }
     }
 
