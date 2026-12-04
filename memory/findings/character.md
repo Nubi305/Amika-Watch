@@ -226,3 +226,8 @@ Backstory-2 (22 made-up cases) on 6332f62, story care on: his-life leaks 0 of 12
 On a food question, the recall block carried each diet fact twice: once as its own diet fact ('He said: "I hate cilantro."') and once as his whole message (the fact key starts with `life:`, stored as the full message 'I hate cilantro. It tastes like soap to me.'). Reproduced with a seeded store: four lines for two things said. memory-long q14 ('Cilantro') had 'I hate cilantro' and 'I'm allergic to shellfish' twice each. Found in amika-brain/amika_brain/memory.py (recall, the `life:` text rule at line 800).
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L3031 tool","9ccb828d:L3034 agent","9ccb828d:L3038 tool","9ccb828d:L3041 tool"],"by":["claude-code"]} -->
+
+## F-character-45 Name 'Marco' is already in the memory-long case; the week test's invented-name check uses 'Dario'
+testkit/evals/character/cases/memory-long.json uses the name 'Marco'. A week-eval test that expected the name Marco to be flagged as invented failed: assert (True, []) == (True, ['Marco']). The test now uses 'Dario'. Sentence-start everyday words ('Hope', 'Miss') are not names: week.py's _EVERYDAY set stops them being flagged as capitalised names.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L201 agent","86b3bfb3:L204 tool","86b3bfb3:L207 agent","86b3bfb3:L208 tool","86b3bfb3:L211 agent","86b3bfb3:L212 tool"],"by":["claude-code"]} -->

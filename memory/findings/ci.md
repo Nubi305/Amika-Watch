@@ -324,3 +324,8 @@ Guard: .github/scripts/check_guards.py no_redeclared_locals walks the blocks of 
 Why: Two macOS runs in a row (47259536886, 47264856704) were lost to a type-check error that the Linux swiftc -parse step can
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent","person"]} -->
+
+## F-ci-65 test_character_workflow.py asserts the plan and report `if` strings word for word
+Adding a set option to .github/workflows/character.yml (here `week`) means the plan and report job `if` strings change, and .github/scripts/test_character_workflow.py asserts them exactly (for example `inputs.set != 'memory-long'`). Edit those assertions when a set is added; the file is outside the week-eval brief's list, so the lead was asked (L126).
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L126 agent","86b3bfb3:L190 agent","86b3bfb3:L193 tool"],"by":["claude-code"]} -->
