@@ -97,7 +97,7 @@ def test_an_offer_earlier_in_her_reply_makes_a_short_question_an_offer():
 
 
 def test_three_letter_words_of_her_day_count_but_not_a_stem_of_a_longer_word():
-    assert {"bed"} <= day_care.day_words(SCENES, SATURDAY_EARLY) and "tea" in day_care.day_words(SCENES, FRIDAY_EARLY)
+    assert {"bed"} <= day_care.day_words(SCENES, SATURDAY_EARLY) and {"tea", "coffee"} <= day_care.day_words(SCENES, FRIDAY_EARLY)  # boiling water
     assert "ear" not in day_care.day_words(SCENES, FRIDAY_EARLY)  # "early"
     assert day_care.asks_her("What do you do at night?") and not day_care.asks_her("Hey.")
 

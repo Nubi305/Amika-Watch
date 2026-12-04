@@ -47,6 +47,9 @@ yours from have will would could should about after again before into over very 
 morn even night week weekend day""".split())
 
 
+_BREWING = re.compile(r"\b(?:kettle|boil(?:s|ed|ing)? (?:the )?water)\b", _I)
+
+
 def day_words(scenes: dict, now: datetime) -> frozenset[str]:
     """The words of her day and her scene for `now` (every option of the slot, so either one she was given counts)."""
     period = next((name for name, (start, end) in scenes["periods"].items()
@@ -63,7 +66,10 @@ def day_words(scenes: dict, now: datetime) -> frozenset[str]:
             root = root[:-1]  # "runn" of "running"
         if len(root) == 3:
             short.add(root)
-    return frozenset(s for s in stems(text) if (len(s) >= 4 or s in short) and s not in _COMMON)
+    if _BREWING.search(text):
+        short |= {"tea", "coffee"}  # what a kettle is for: "You're making tea." while she boils water
+    return frozenset({s for s in stems(text) if (len(s) >= 4 or s in short) and s not in _COMMON}
+                     | (short & {"tea", "coffee"}))
 
 
 def _short(sentence: str) -> bool:
