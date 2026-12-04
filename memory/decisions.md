@@ -1327,11 +1327,11 @@ Why: not stated in the transcript beyond the final report. Bars still missed: be
 <!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
 
 ## D-225 First word: test reading ahead from when her reply is written (`next` way)
-Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, --start (unverified)). Run it one Intel run at a time, with old and new in turn in one pass. Condition: if her voice gets choppy, the change fails whatever the first-word numbers say.
+Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, `--start voice|written|both`). Result (run 47334186157, F-mac-41): not shipped. Her voice had a gap over 0.1 s in 18 of 24 Talks against 6 of 24 with the start after her voice; first word 17.77 s vs 17.14 s. brain.py's reading-ahead start is unchanged; the lead accepted.
 Why: the lead's message: 'start the reading ahead as soon as her reply is written, not after her voice ends, so "none" and "he spoke into it" read less.' and 'If her voice gets choppy, that's a fail, whatever the first-word numbers say.'
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent","fc50b39d:L1258 agent","fc50b39d:L1267 agent","fc50b39d:L1274 agent"],"by":["claude-code"]} -->
 
 ## D-218 Intel first word: thread split not shipped
 Decision: the model-thread and voice-thread split (planned in amika_brain/config.py, hardware.py, onnx_voice.py and ollama_options.py) is not shipped.

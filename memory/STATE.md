@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T12:10:19.285Z"
+through: "2026-12-04T13:47:27.971Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: check_all is running in the background on the three fixes. I'll commit and push with `[skip ci]` only if it exits 0, then send you the commit. What I've changed so far: - **Cause 1, the empty 40×4 element:** On Home, `PetCycleButton()` and `LinkBanners()` now sit inside one header container with the greeting. The padding and the sort priority are on that container, never on those two views. A new guard, `no_modifiers_on_views_that_may_be_empty` in `check_guards.py`, flags a padding, frame, background or accessibility modifier on a view whose body is only `if` blocks. It found exactly those…
+- **Last step**: The first-word brief is finished. The latency bars were not met, and I sent the lead the final report. **Shipped (since 8771166):** the clock now comes last in the moment block, so the reading ahead covers the whole block. Her first sentence also goes to her voice before her first quote closes. On the Intel runner (run 47305470034, medians): | Case | Before | Now | Bar | |---|---|---|---| | Reading ahead finished before he spoke | 10.09 s | 8.2 s | 5.0 s, missed | | No reading ahead | 16.36 s | 15.5 s | 11.0 s, missed | | He spoke while it was reading ahead | 15.81 s | 14.62 s | not above…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -94,31 +94,22 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `AmikaPhone/Views/HomeStageViews.swift`: the Home header (greeting, PetCycleButton, LinkBanners) is one padded container with the sort priority on it, so no modifier sits on a view that may render nothing; the composer's placeholder is its own wrapping Text under the TextField, tap anywhere focuses it; this fixes the 40 x 4 pt empty element and the composer 'Text clipped' from run 47296620287.…
-- `AmikaPhone/Views/PhoneViews.swift`: HomeStage gets minHeight = geo.size.height - AmikaSpacing.s, so her page fills the visible height and the status chips start under the tab bar at rest (fixes the 'Contrast failed' on home-look-window).
-- `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to the top (`top(app)`) before the two look-window audits; a new check that a status chip starts at or below the tab bar's top (HOME-CHIP); the chip is found with a label predicate.
-- `.github/scripts/check_guards.py`: new guard `no_modifiers_on_views_that_may_be_empty`, added to the run list; it caught LinkBanners() and PetCycleButton() padding at HomeStageViews.swift:56 and :59 before the fix; check_guards now reports 13 guards, no problems.
-- `.github/scripts/test_check_guards.py`: two tests for the new guard; the whole file passes (63 passed).
-- `docs/PHONE_HOME.md`: describes the header grouping, the chips below her page, the composer and the new HOME-CHIP check; Not measured section unchanged.
-- memory/.field.jsonl, memory/.records.jsonl, memory/INDEX.md, memory/STATE.md: show as modified in git status; not part of the fix, decide per T-116.
+- `memory/STATE.md`: replaced with the lead's copy at 2f8feff and re-synced, because keeping both sides of the merge had duplicated six of the lead's tasks as T-134 to T-139. Committed in 55a2db4 with [skip ci].
+- `memory/findings/mac.md`: F-mac-41 saved for Intel run 47334186157 (reading ahead from reply-written: choppy voice, no sooner first word).
+- `amika-brain/tools/first_sound.py`: new way `--ways next` with `--start voice|written|both`, so the first-word run replays her later sentences in her voice while he answers as her audio ends. Its test is in amika-brain/tests. Pushed on claude/v15-first-word.
+- `memory/.records.jsonl`: rendered by the notes sync after the merge (55a2db4).
+- `AmikaPhone/Views/HomeStageViews.swift`: Home header is one padded container with the sort priority on it; composer placeholder is its own wrapping Text under the TextField. Fixes the 40 x 4 pt empty element and composer clipping from run 47296620287. Not yet pushed (T-113, T-125). (checked 2026-12-04: `AmikaPhone/Views/HomeStageViews.swift` exists on disk)
+- `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight = geo.size.height - AmikaSpacing.s so the status chips start under the tab bar (fixes 'Contrast failed' on home-look-window). Not yet pushed. (checked 2026-12-04: `AmikaPhone/Views/PhoneViews.swift` exists on disk)
 
 ## Done (recent)
+- [x] First-word brief closed: claude/v15-first-word at 55a2db4, pushed with `[skip ci]`. Lead's 2f8feff merged in; check_all exit 0 (ALL PASSED, rc=0) on the merge; check_guards 13 guards, no problems.
+- [x] Intel run 47334186157 (f7b1651): reading ahead from reply-written was not shipped. Her voice waited over 0.1 s in 18 of 24 Talks (6 of 24 today's start); first word 17.77 s vs 17.14 s. Lead accepted: brain.py start unchanged.
+- [x] Intel run 47305470034 (shipped tail, 8 Talks each way): reading ahead finished before he spoke 8.2 s (bar 5.0 s, missed); none 15.5 s (bar 11.0 s, missed); during 14.62 s.
+- [x] Notes merge with the lead: keep-both merge of memory/STATE.md duplicated six tasks; replaced with the lead's copy. Dropped T-121, T-128 and T-130 to T-133 and eight done lines of mine (older version in git).
 - [x] T-113 First-word work finished: lead 850715c merged into claude/v15-first-word, check_all exit 0, pushed 333f371; final report sent to the lead; notes pushed c225bed.
 - [x] T-118 Thread split not shipped: confirmation run 47320800498 gave before 6.91, none 16.19, during 17.12 (F-mac-39). T-116, T-117, T-119, T-120 closed on that.
 - [x] Notes commit 208010d pushed on claude/v15-first-word with the stale tasks removed.
 - [x] Now-tail and first-sentence handover shipped at 333f371 (D-219). Bars still missed: before 8.2 s (bar 5.0), none 15.5 s (bar 11.0).
-- [x] Lead accepted the first-word work and assigned the next lever: reading ahead from when her reply is written (L1172).
-- [x] `--ways next` added to amika-brain/tools/first_sound.py with a passing test (6 of 6 in tests/test_first_sound.py), not yet committed (L1212).
-- [x] T-119 Model-thread half (physical cores minus one, in amika_brain/hardware.py and amika_brain/config.py, minimum 1 on Intel): blocked on T-117 (the Bridge file must match, or her model reloads between calls) and on T-116 (edits permitted). (closed: the thread split did not hold in run 47320800498 and was not shipped; final report sent at 333f371)
-- [x] T-120 Voice-thread half: default 1 Kokoro ONNX thread on Intel in amika_brain/onnx_voice.py when AMIKA_BRAIN_VOICE_THREADS is unset (env var still wins), with a test; keep her-tone's tests passing. Only if run 47320800498 shows it helps; blocked on T-116. (closed: the thread split did not hold in run 47320800498 and was not shipped; final report sent at 333f371)
-- [x] Fixed the three causes of lead run 47296620287's iPhone Home failures locally (not pushed): empty-element padding, chips under the bar, composer clipping (T-123, in progress for the gate).
-- [x] Added the guard `no_modifiers_on_views_that_may_be_empty` with two tests; check_guards 13 guards no problems; test_check_guards.py 63 passed.
-- [x] Ran `/opt/swift/usr/bin/swiftc -parse` OK on AmikaPhone/Views/HomeStageViews.swift, AmikaPhone/Views/PhoneViews.swift and AmikaPhoneUITests/PhoneHomeUITests.swift.
-- [x] Earlier: pushed claude/v15-phone-amika head a4ee68a and notes 0f65adc; check_all exit 0 on 54c9124 and on the merged head (run bky38ganj, ALL PASSED); lead's bf1122c merged locally as 2e03ab0 (not pushed).
-- [x] T-114 done: check_all.sh exit 0 on 54c9124 (run bjdy0us45: AmikaCore 1444 tests in 235 suites, Bridge 3561 passed) and again on the merged head (run bky38ganj, ALL PASSED). The standalone `/opt/swift/usr/bin/swift test` run was not in this session (also F-ci-23, R-003)
-- [x] T-115 done: lead run 47296620287 compiled the iPhone Home code and ran its UI tests; they failed (see next, first item) (also D-098)
-- [x] Pushed claude/v15-phone-amika head a4ee68a (Home code, merged epic-brown at 2ed4045) and notes 0f65adc; reported to the lead, no ci.yml dispatched.
-- [x] phone-amika (claude/v15-phone-amika, from origin/claude/epic-brown-wgr4lg 6843e63): iPhone Home rebuilt with Amika as the screen. AmikaCore PhoneHome.swift and tests written; AmikaPhone/Views/HomeStageViews.swift and HomeView in PhoneViews.swift rebuilt; swiftc -parse OK on the changed app files; check_guards, lint_isolation, lint_unwrapped_self and lint_core_access pass (L257).
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -127,11 +118,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [as of 2026-12-03] Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it.
 
 ## Key context
-- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
-- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
-- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
+- First-word, Intel run 47334186157 on f7b1651 (macos-15-intel): voice ears + first sound median 17.14 s, written 17.77 s; her voice gap over 0.1 s: 6 of 24 (voice) vs 18 of 24 (written); worst gap 1.17 s vs 3.11 s.
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - [as of 2026-12-03] Gate before any push: run `.github/scripts/check_all.sh` to a log file and take its own exit code, not a pipe (F-tools-16). Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own, because check_all's Swift step may pass a failing test (F-ci-21, the lead's fix a95a8e59 is not on origin yet).
+- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
