@@ -101,4 +101,4 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code"]} -->

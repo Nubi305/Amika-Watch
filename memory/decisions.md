@@ -1157,3 +1157,10 @@ Why: the lead said yes on those terms (L531).
 Why: the character run waits until the agent's own Intel run ends, because the agent won't push before then (R-010).
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L531 agent","fc50b39d:L535 agent","fc50b39d:L448 agent","fc50b39d:L532 agent"],"by":["claude-code"]} -->
+
+## D-192 Intel first-word runs alternate old and new tails in one pass (--tail both)
+Decision: the first-word job runs `--tail both --rounds 8` in one pass: each round takes the old and the new tail in turn, with 8 Talks per tail and way. The per-Talk reads come from llama-server's log (tools/llama_log.py --first-sound).
+Why: run 47284277246 (F-mac-35) ran two passes one after the other; the runner slowed between them, so old vs new was not comparable.
+Rejected: two passes one after the other (run 47284277246 timed out at 105 min after 2 of 5 passes).
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L688 agent","fc50b39d:L741 agent","fc50b39d:L769 agent","fc50b39d:L773 agent"],"by":["claude-code"]} -->

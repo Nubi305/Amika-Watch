@@ -27,7 +27,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 9 rules
+- `rules.md`: 10 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -37,7 +37,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 173 decisions
+  - R-012 Do not push while the macOS run is in progress
+- `decisions.md`: 174 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -211,6 +212,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-189 Intel workflow: first_word input runs only the first-word job
   - D-190 Reading ahead of the whole block (OllamaMind.preread_whole) stays off until the character run decides
   - D-191 now-tail ships only on the lead's terms
+  - D-192 Intel first-word runs alternate old and new tails in one pass (--tail both)
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -270,7 +272,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
   - F-build-36 testkit/evals/tests/test_character.py:548 pins shipped now.md to the now-settled variant
-- `findings/character.md`: 44 findings
+- `findings/character.md`: 45 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -315,6 +317,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
+  - F-character-45 Held-out run 47305466156 on c861fb8: now-tail 0.645/0.649 vs shipped 0.667/0.658 in the same run (within 0.04 per seed)
 - `findings/ci.md`: 59 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
