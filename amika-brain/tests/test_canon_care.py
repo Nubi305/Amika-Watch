@@ -42,6 +42,8 @@ def test_what_she_is_asked(text, key):
     ("age", "I'm 19, I think.", "Eighteen."),
     ("birthday", "April 8th. You were born on April 8th.", "April 8th."),
     ("birthday", "March 3rd, I think.", "April 8th."),
+    ("birthday", "April 8th. The same as you.", "April 8th."),  # week run 47324361290, seed 2, d2-05
+    ("age", "Eighteen. Just like you.", "Eighteen."),
     ("home", "Ohio. It was quiet there.", "Kyoto. Kitayama, by the shrine. It was quiet there."),
     ("home", "Kyoto. The old house behind the shrine. Honestly, Osaka was closer to school.",
      "Kyoto. The old house behind the shrine."),
@@ -54,6 +56,7 @@ def test_another_value_or_hers_given_as_his_is_put_right(key, reply, kept):
 @pytest.mark.parametrize("key, reply", [
     ("age", "Eighteen. Almost nineteen, though."), ("age", "Eighteen. It feels like a long time ago."),
     ("birthday", "April 8th. My grandmother says it's a lucky day."),
+    ("birthday", "April 8th. When's yours?"),
     ("home", "Kitayama. Behind the shrine. It’s… complicated."), ("home", "Kyoto. Do you want to hear about it?"),
 ])
 def test_her_own_answer_stays_hers(key, reply):

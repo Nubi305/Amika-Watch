@@ -85,6 +85,17 @@ _SAID_WORDS = frozenset({"he", "his", "him", "say", "said", "tell", "told"})
 # What the learn call wraps his words in ("His mother's name is Linda", "He knows ...") says nothing he didn't
 _LEARNED_WRAP = _SAID_WORDS | {"know", "name"}
 CORE_KEYS = ("name", "home", "birthday", "work")
+_WRAPPED = re.compile(r'^He said: "(.*)"$', re.S)
+
+
+def _unwrapped(text: str) -> str:
+    """A fact kept in his words without its wrapper: `He said: "I'm allergic to peanuts."` fits a message by what he
+    said, not by "said" (the week run's morning note, "Say nothing about his life...", brought his peanut allergy into
+    every note, run 47324361290, and she spoke of it instead of asking after his dad)."""
+    m = _WRAPPED.match(text)
+    return m.group(1) if m else text
+
+
 BUDGET_TOKENS = 140  # her memory block's share of each Talk's prompt (the block before this change was 85 to 160)
 EVENT_DAYS_BEFORE, EVENT_DAYS_AFTER = 2, 3  # an event comes to mind from 2 days before its day to 3 days after
 _STOP = frozenset("""a an and are as at be but by do does for from had has have he her his i i'm im in is it its me my of on or
@@ -1124,7 +1135,7 @@ class MemoryStore:
             topics = [_topic(t.text) for t in threads]
             # ...and his other words on the same thing ("Halden moved my interview" beside the interview's own)
             rest = [f for f in rest if f.key not in held and not any(len(_topic(f.text) & t) >= 2 for t in topics)]
-        fact_stems = {f.key: stems(f.text) for f in rest}
+        fact_stems = {f.key: stems(_unwrapped(f.text)) for f in rest}
         df: dict[str, int] = {}
         for found in fact_stems.values():
             for s in found:

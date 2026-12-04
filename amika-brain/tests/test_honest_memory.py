@@ -121,6 +121,18 @@ def test_on_her_own_note_his_threads_wait_for_their_time(store):
     assert "Rosa" in recall(store, "2026-03-05", "Who's coming to stay?").block()
 
 
+
+def test_say_in_a_note_does_not_bring_up_what_he_said(store):
+    # his words are kept as He said: "..."; a note's "Say nothing about his life" fits none of them by "said"
+    tell(store, MON, "I'm allergic to shellfish, by the way.")
+    tell(store, MON, "My uncle Petr is in hospital, he had a fall.", "20:00")
+    note = ("Greet him warmly. Do not say the clock time. Say nothing about his life that your memory does not give "
+            "you. Only when your memory gives you something to ask him about, ask him about it, once.")
+    block = recall(store, "2026-03-03", note, "07:10", note=True).block()
+    assert "shellfish" not in block and "Petr" in block and block.startswith("Something he told you")
+    assert "shellfish" in recall(store, "2026-03-04", "What did I say I'm allergic to?").block()
+    assert "shellfish" in recall(store, "2026-03-04", "Anything I can't eat at the seafood place?").block()
+
 # ------------------------------------------------------------------------------------------------ her words are not his
 def test_an_earlier_exchange_comes_back_only_by_what_he_stated(store):
     for day in range(2, 20):  # enough turns that the first ones are older than her history
