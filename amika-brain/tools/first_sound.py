@@ -50,11 +50,30 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from amika_brain.ollama import MindError, Ollama, OllamaMind  # noqa: E402
 from amika_brain.persona import Persona, SegmentStream, parse_reply, tagged  # noqa: E402
-from slot_check import HISTORY_TALKS, NOW_CONTEXT  # noqa: E402
+from slot_check import HISTORY_TALKS, NOW_CONTEXT, NOW_RECALL  # noqa: E402
 
 WAYS = ("none", "before", "during")
 LEAD_S = 2.0
 PREREAD_IDLE_S = 1.0  # AmikaBrain's default: quiet this long after her voice before it reads ahead
+# persona/now.md as shipped (--tail old): what changes and what she remembers after her clock, the reading ahead only
+# up to the clock line (OllamaMind.preread_whole False), her first segment at its closing quote
+OLD_NOW = """[Known now, not said by him; use it only if it answers him]
+(Your own day, only if he asks: {today} {scene})
+{context_settled}
+{clock_short} {context_fresh}
+[He says:]"""
+# --tail new (the first-word brief): what changes and what she remembers before her clock, on lines of their own, so
+# the reading ahead reads the whole block up to "[He says:]" (OllamaMind.preread_whole), her first sentence handed over
+# as soon as the next one starts (SegmentStream split_first)
+NEW_NOW = """[Known now, not said by him; use it only if it answers him]
+(Your own day, only if he asks: {today} {scene})
+{context_settled}
+{context_fresh}
+{clock_short}
+[He says:]"""
+# --recall-each-talk: what she remembers differs from one Talk to the next (the reading ahead's guess, the last Talk's,
+# is wrong every time): the worst case for reading it ahead
+OTHER_RECALL = "What you remember about him:\n- His sister Noor lives in Dunmore.\n- He plays five-a-side on Thursdays."
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+|(?<=[。！？])")  # bridge/emotion.py _SENTENCE_END_RE
 
 
@@ -68,9 +87,11 @@ def _secs(ns: Any) -> Optional[float]:
 
 
 def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[tuple[str, str]], context: str,
-             way: str = "none", last_context: str = "", lead_s: float = LEAD_S) -> dict[str, Any]:
+             way: str = "none", last_context: str = "", lead_s: float = LEAD_S, clock: Optional[list] = None,
+             ahead_at: Optional[datetime] = None, split_first: bool = True) -> dict[str, Any]:
     """Reading ahead (`way`), then his clip heard, her reply written, her first sentence spoken; seconds from the
-    start of each stage."""
+    start of each stage. `ahead_at`: her clock while she reads ahead (the last Talk's minute: the reading ahead
+    follows her last reply, so its clock line is the next Talk's only when he speaks within that minute)."""
     if way not in WAYS:
         raise ValueError(way)
     ahead: dict[str, Any] = {}
@@ -79,10 +100,16 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
 
     def read_ahead() -> None:
         began = time.perf_counter()
+        talk_at = clock[0] if clock is not None else None
+        if clock is not None and ahead_at is not None:
+            clock[0] = ahead_at
         try:
             mind.preread(history, last_context or context, ahead_stop, ahead)
         except MindError:
             ahead["failed"] = True
+        finally:
+            if clock is not None and talk_at is not None:
+                clock[0] = talk_at
         ahead["took_s"] = round(time.perf_counter() - began, 2)
         ahead["ended"] = time.perf_counter()
 
@@ -101,7 +128,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
     if reader is not None:
         reader.join()
         reader_stopped_s = round(time.perf_counter() - started, 2)
-    segments, spoken = SegmentStream(), {}
+    segments, spoken = SegmentStream(split_first=split_first), {}
     first_token = handed = None
     thread: Optional[threading.Thread] = None
     raw: list[str] = []
@@ -199,9 +226,11 @@ def _r(v: Optional[float]) -> Optional[float]:
 
 
 def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
-        clip_of: Callable[[str], bytes] = lambda text: b"", lead_s: float = LEAD_S) -> list[dict[str, Any]]:
+        clip_of: Callable[[str], bytes] = lambda text: b"", lead_s: float = LEAD_S, split_first: bool = True,
+        recall_each_talk: bool = False) -> list[dict[str, Any]]:
     """`rounds` rounds of HISTORY_TALKS; within a round each Talk has one way (`WAYS`) in turn, and the next round
-    starts one way on, so every way meets every place in the conversation once in three rounds."""
+    starts one way on, so every way meets every place in the conversation once in three rounds. The reading ahead
+    before a Talk is at the last Talk's minute (the Talks are a minute apart)."""
     rows = []
     clips = {text: clip_of(text) for text in HISTORY_TALKS}
     for r in range(rounds):
@@ -211,8 +240,11 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
         for i, text in enumerate(HISTORY_TALKS):
             clock[0] = base + timedelta(minutes=i)
             context = NOW_CONTEXT.replace("2026-12-02T21:00", clock[0].strftime("%Y-%m-%dT%H:%M"))
+            if recall_each_talk and i % 2:
+                context = context.replace(NOW_RECALL, OTHER_RECALL)
             way = WAYS[(i + r) % len(WAYS)]
-            row = one_talk(ear, voice, mind, clips[text], history, context, way, last, lead_s)
+            row = one_talk(ear, voice, mind, clips[text], history, context, way, last, lead_s, clock,
+                           clock[0] - timedelta(minutes=1), split_first)
             history.append((row["heard"] or text, row["reply"]))
             last = context
             rows.append({"round": r + 1, "talk": i + 1, "said": text, "clip_s": _seconds(clips[text]), **row})
@@ -230,7 +262,9 @@ def report(out: dict[str, Any]) -> str:
 
     rows = out["rows"]
     lines = [f"## Her first sound, with and without reading ahead{(' — ' + out['label']) if out.get('label') else ''}", "",
-             f"{out['model']}, ears {out['ear']}, voice {out['voice']}; reading ahead in pieces of "
+             f"{out['model']}, ears {out['ear']}, voice {out['voice']}; threads {out.get('threads') or 'Ollama default'}, "
+             f"voice threads {out.get('voice_threads') or 'default'}; tail {out.get('tail') or 'old'}"
+             f"{', what she remembers changes every Talk' if out.get('recall_each_talk') else ''}; reading ahead in pieces of "
              f"{out.get('piece_tokens') or 'one request (no pieces)'}{' tokens' if out.get('piece_tokens') else ''}, "
              f"num_batch {out.get('num_batch') or 'Ollama default'}; her persona read {n((out.get('warm_up') or {}).get('read_s'))} s "
              f"for {n((out.get('warm_up') or {}).get('tokens'))} tokens. Her first segment handed to her voice at its closing "
@@ -301,6 +335,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--threads", type=int, default=None, help="her model's num_thread (default: physical cores)")
     parser.add_argument("--voice-threads", type=int, default=None,
                         help="Kokoro ONNX's threads (AMIKA_BRAIN_VOICE_THREADS; default: onnxruntime's own)")
+    parser.add_argument("--tail", choices=("new", "old"), default="new",
+                        help="new: NEW_NOW, the whole block read ahead, her first sentence handed over when whole; "
+                             "old: as shipped before the first-word brief (OLD_NOW)")
+    parser.add_argument("--recall-each-talk", action="store_true",
+                        help="what she remembers changes every Talk (the reading ahead's guess is always wrong)")
     parser.add_argument("--label", default="")
     parser.add_argument("--summary")
     parser.add_argument("--json")
@@ -322,6 +361,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     mind = OllamaMind(Ollama(args.ollama, timeout_s=600), args.model, Persona(user_name="Sam", city="Larkhaven"),
                       num_ctx=args.num_ctx, keep_alive="-1", clock=lambda: clock[0])
     mind.num_thread = args.threads or physical_cores()
+    mind.persona.now_template, mind.preread_whole = (NEW_NOW, True) if args.tail == "new" else (OLD_NOW, False)
     if args.piece_tokens is not None:
         mind.preread_piece_tokens = args.piece_tokens or None
     mind.num_batch = args.num_batch
@@ -330,7 +370,8 @@ def main(argv: Optional[list[str]] = None) -> int:
            "warm_up": dict(mind.persona_read), "lead_s": args.lead, "label": args.label,
            "piece_tokens": mind.preread_piece_tokens, "num_batch": mind.num_batch, "threads": mind.num_thread,
            "voice_threads": args.voice_threads,
-           "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead)}
+           "tail": args.tail, "recall_each_talk": args.recall_each_talk,
+           "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead, args.tail == "new", args.recall_each_talk)}
     text = report(out)
     print(text)
     if args.summary:

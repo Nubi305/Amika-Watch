@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import sys
 import wave
 from pathlib import Path
@@ -49,6 +50,7 @@ def test_a_run_has_every_way_in_turn_and_times_each_stage(fake_ollama, tmp_path)
     fake_ollama.script = lambda body: REPLY
     clock = [datetime(2026, 12, 2, 21, 0)]
     mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1", clock=lambda: clock[0])
+    mind.persona.now_template, mind.preread_whole = first_sound.NEW_NOW, True  # --tail new
     rows = first_sound.run(FakeEar(), FakeVoice(), mind, clock, rounds=2, clip_of=lambda text: wav(1.5), lead_s=0.05)
     assert len(rows) == 12 and [r["way"] for r in rows[:4]] == ["none", "before", "during", "none"]
     assert rows[6]["way"] == "before"  # the next round starts one way on
@@ -57,11 +59,19 @@ def test_a_run_has_every_way_in_turn_and_times_each_stage(fake_ollama, tmp_path)
         assert r["first_token_s"] <= r["handed_s"] <= r["first_sound_s"] and r["handed_s"] <= r["written_s"]
         assert r["tts_s"] is not None and r["audio_s"] > 0 and not r["ahead_failed"]
         assert (r["ahead_s"] is None) == (r["way"] == "none")
-    # reading ahead is one token on the same prompt as the next Talk's, up to its clock line: the settled context in,
-    # the clock and his words not
+    # reading ahead is one token on the same prompt as the next Talk's, up to "[He says:]": the settled context, what
+    # she remembered last and the clock at the last Talk's minute in, his words not
     ahead = [c for c in fake_ollama.warms if c["messages"][-1]["content"] != "..."]  # its pieces (the fake keeps one-token calls as warm-ups)
-    assert ahead and any("On his Watch; calendar" in c["messages"][-1]["content"] for c in ahead)  # the last piece of each
-    assert not any("21:0" in c["messages"][-1]["content"] or "[He says:]" in c["messages"][-1]["content"] for c in ahead)
+    whole = [c["messages"][-1]["content"] for c in ahead if c["messages"][-1]["content"].endswith("[He says:]\n\n")]
+    assert whole and all("On his Watch; calendar" in w and "dog called Miso" in w for w in whole)
+    talks = [c["messages"] for c in fake_ollama.chats]
+    for c in ahead:  # at the last Talk's minute: the next Talk (the same history) reads from its clock line on
+        w = c["messages"][-1]["content"]
+        if not w.endswith("[He says:]\n\n"):
+            continue
+        clock = re.search(r"\n(\w+day \d\d:\d\d)\.\n\[He says:\]", w).group(1)
+        nxt = [t for t in talks if t[:-1] == c["messages"][:-1]][0][-1]["content"]
+        assert nxt.startswith(w.split(clock)[0]) and not nxt.startswith(w)
     text = first_sound.report({"model": "gemma3:4b", "ear": "base.en", "voice": "fake", "lead_s": 0.05, "rows": rows})
     assert "| none | 4 |" in text and "| during | 4 |" in text and "s sooner than none" in text
     assert "Stop landed" in text and "after the end of her audio" in text
@@ -79,3 +89,39 @@ def test_a_run_has_every_way_in_turn_and_times_each_stage(fake_ollama, tmp_path)
         pass
     else:
         raise AssertionError("an unknown way is refused")
+
+
+def test_the_old_tail_and_a_recall_that_changes_every_talk(fake_ollama):
+    from datetime import datetime
+
+    from amika_brain.ollama import Ollama, OllamaMind
+    from amika_brain.persona import Persona
+
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.script = lambda body: REPLY
+    clock = [datetime(2026, 12, 2, 21, 0)]
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1", clock=lambda: clock[0])
+    assert mind.persona.now_template == first_sound.OLD_NOW.strip() and not mind.preread_whole  # as shipped: --tail old
+    rows = first_sound.run(FakeEar(), FakeVoice(), mind, clock, rounds=1, clip_of=lambda text: wav(1.0), lead_s=0.05,
+                           split_first=False, recall_each_talk=True)
+    ahead = [c["messages"][-1]["content"] for c in fake_ollama.warms if c["messages"][-1]["content"] != "..."]
+    assert ahead and not any("[He says:]" in a or "21:0" in a for a in ahead)  # up to the clock line only, as before
+    talks = [c["messages"][-1]["content"] for c in fake_ollama.chats]
+    assert sum("His sister Noor" in t for t in talks) == 3 and "Wednesday 21:01. What you remember" in talks[1]
+    assert all(r["first_sentence"] == "Welcome home." for r in rows)
+
+
+def test_her_first_sentence_is_handed_over_before_her_first_quote_closes(fake_ollama):
+    from datetime import datetime
+
+    from amika_brain.ollama import Ollama, OllamaMind
+    from amika_brain.persona import Persona
+
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.script = lambda body: REPLY
+    clock = [datetime(2026, 12, 2, 21, 0)]
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1", clock=lambda: clock[0])
+    new = first_sound.one_talk(FakeEar(), FakeVoice(), mind, wav(1), [], "", split_first=True)
+    old = first_sound.one_talk(FakeEar(), FakeVoice(), mind, wav(1), [], "", split_first=False)
+    assert new["first_sentence"] == old["first_sentence"] == "Welcome home." and new["sentences"] == old["sentences"] == 3
+    assert new["tokens_to_hand"] < old["tokens_to_hand"]  # at "Long", not at the closing quote after "day?"

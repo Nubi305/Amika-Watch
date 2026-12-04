@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -31,13 +31,23 @@ NOTE_LEAD = "(A note for you, not something he said. Tell him this now, in your 
 class Segment:
     text: str
     tone: str  # one of the 69 emotion keys
+    # the rest of the quote her first sentence was taken from (SegmentStream `split_first`): written back as one quote
+    joined: bool = field(default=False, compare=False)
 
     def tagged(self) -> str:
         return f'[{self.tone}]"{self.text}"'
 
 
 def tagged(segments: list[Segment]) -> str:
-    return "".join(segment.tagged() for segment in segments)
+    """Her reply in her format, as she wrote it: a quote split for her first sentence is one quote again."""
+    out: list[str] = []
+    for segment in segments:
+        if segment.joined and out and out[-1].endswith('"'):
+            gap = "" if out[-1][-2:-1] in "。！？" else " "
+            out[-1] = out[-1][:-1] + gap + segment.text + '"'
+        else:
+            out.append(segment.tagged())
+    return "".join(out)
 
 
 NO_NAME = "the person you talk to"  # his name when none is set: no pronoun assumed
@@ -102,11 +112,13 @@ class Persona:
         from turn to turn would make it read everything after that point again."""
         return self._fill(self.character + "\n\n[THESE MONTHS]\n" + self.scenes["mood"] + "\n\n" + self.format, user_name)
 
-    def now_block(self, now: datetime, context: str = "", user_name: Optional[str] = None, upto_clock: bool = False) -> str:
+    def now_block(self, now: datetime, context: str = "", user_name: Optional[str] = None, upto_clock: bool = False,
+                  clock_now: bool = False) -> str:
         """What changes from turn to turn: the time, where she is, the Bridge's context line, what she remembers.
         It goes in front of his newest message, after everything the model has already read. `upto_clock`: only its
         lines before the clock's (none without a clock line): what the model can read ahead, in the quiet after her
-        reply, while the next Talk's block is not known yet (OllamaMind.preread)."""
+        reply, while the next Talk's block is not known yet. `clock_now`: the clock is `now` even when the Bridge's line
+        gives a time (the reading ahead guesses the next Talk's block from the last one's line, at this minute)."""
         if self.now_template:
             key = f"{'weekend' if now.weekday() >= 5 else 'weekday'}/{self.period(now)}"
             options = self.scenes["today"][key]
@@ -119,7 +131,7 @@ class Persona:
             said_time, lean = lean_context(context) if "{context_lean}" in filled else (None, "")
             split_time, settled, fresh = split_context(context) if "{context_settled}" in filled or "{context_fresh}" in filled \
                 else (None, "", "")
-            at = said_time or split_time or now
+            at = now if clock_now else (said_time or split_time or now)
             for name, value in (("{clock}", f"It is {now.strftime('%A')}, {now.strftime('%H:%M')}."),
                                 ("{clock_short}", f"{at.strftime('%A')} {at.strftime('%H:%M')}."),
                                 ("{today}", self._fill(options[now.toordinal() % len(options)], user_name)),
@@ -356,22 +368,40 @@ class SegmentStream:
     returns the rest. A quoted sentence after a tag is complete at its closing quote (her voice can start on it while
     the model writes on: Intel run 47118876145, first sound 2.7 s sooner than waiting for the next tag); words after a
     tag without quotes, and text before the first tag, are complete once the next tag starts. Gives what `parse_reply`
-    gives for the whole reply, except that each quote after one tag is a segment of its own."""
+    gives for the whole reply, except that each quote after one tag is a segment of its own.
 
-    def __init__(self) -> None:
+    `split_first`: her first sentence is complete as soon as the next one starts inside her first quote (the Bridge
+    speaks a sentence at a time): it is given out then, and the rest of that quote later as a segment of its own,
+    marked `joined` (`tagged` writes them back as one quote). Her first sound comes that many tokens sooner when her
+    first quote holds more than one sentence."""
+
+    def __init__(self, split_first: bool = False) -> None:
         self.raw = ""
         self.done = 0  # how much of `raw` has been given out (or skipped: words outside quotes after a quote)
         self.tag: Optional[str] = None  # the tag the next quote belongs to
         self.count = 0
+        self.split_first = split_first
+        self.split = False  # her first sentence was given out before its quote closed
+        self.inside = False  # the rest of that quote is still to come
+
+    def _cap(self) -> int:
+        return MAX_SEGMENTS + (1 if self.split else 0)  # the split costs her reply none of its segments
 
     def feed(self, delta: str) -> list[Segment]:
         self.raw += delta
         view = _THOUGHT.sub("", self.raw)
         out: list[Segment] = []
-        while self.count + len(out) < MAX_SEGMENTS:
+        while self.count + len(out) < self._cap():
             rest = view[self.done:]
             lead = len(rest) - len(rest.lstrip())
             body = rest[lead:]
+            if self.inside:  # the rest of the quote her first sentence was taken from
+                close = next((i for i, ch in enumerate(body) if ch in _CLOSE), None)
+                if close is None:
+                    break
+                out += [replace(seg, joined=True) for seg in _segments_between(self.tag, '"' + body[:close] + '"')]
+                self.inside, self.done = False, self.done + lead + close + 1
+                continue
             tag = _TAG.match(body)
             if tag is not None:
                 after = body[tag.end():]
@@ -380,7 +410,17 @@ class SegmentStream:
                 if after[:1] and after[0] in _OPEN:
                     close = next((i for i, ch in enumerate(after[1:], 1) if ch in _CLOSE), None)
                     if close is None:
-                        break
+                        cut = self._first_sentence(after[1:]) if self.split_first and not self.split \
+                            and self.count + len(out) == 0 else None
+                        if cut is None:
+                            break
+                        first = _segments_between(tag.group(1), '"' + after[1:1 + cut] + '"')
+                        if not first:
+                            break
+                        out += first
+                        self.split = self.inside = True
+                        self.tag, self.done = tag.group(1), self.done + lead + tag.end() + pad + 1 + cut
+                        continue
                     out += _segments_between(tag.group(1), after[:close + 1])
                     self.tag, self.done = tag.group(1), self.done + lead + tag.end() + pad + close + 1
                     continue
@@ -415,8 +455,27 @@ class SegmentStream:
             self.done += lead + min(stops)
         return self._give(out)
 
+    @staticmethod
+    def _first_sentence(inner: str) -> Optional[int]:
+        """Where her first sentence ends in an open quote, once the next one has started (as the Bridge splits
+        sentences: bridge/emotion.split_sentences); None while it may still go on, or when a stage direction is open."""
+        for m in re.finditer(r"[.!?…]+(?=\s+\S)|[。！？]+(?=\S)", inner):
+            head = inner[:m.end()]
+            if head.count("(") != head.count(")") or head.count("*") % 2 or head.count("（") != head.count("）"):
+                continue
+            if _has_words(clean_spoken(head)):
+                return m.end()
+        return None
+
     def finish(self) -> list[Segment]:
         out = self.feed("")
+        if self.inside:  # her first quote never closed: the rest of it, up to her next tag, is still hers
+            view = _THOUGHT.sub("", self.raw)
+            rest = view[self.done:]
+            nxt = _TAG.search(rest)
+            head = rest[:nxt.start()] if nxt else rest
+            out += [replace(seg, joined=True) for seg in _segments_between(self.tag, '"' + _unquote_all(head) + '"')]
+            self.inside, self.done = False, self.done + len(head)
         rest = _THOUGHT.sub("", self.raw)[self.done:]
         if self.tag is not None and not _TAG.match(rest.lstrip()):
             first = _TAG.search(rest)
@@ -428,6 +487,6 @@ class SegmentStream:
         return self._give(out)
 
     def _give(self, segments: list[Segment]) -> list[Segment]:
-        fresh = segments[:max(0, MAX_SEGMENTS - self.count)]
+        fresh = segments[:max(0, self._cap() - self.count)]
         self.count += len(fresh)
         return fresh

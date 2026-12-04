@@ -302,9 +302,15 @@ jobs:
           i=0
           IFS=';' read -ra passes <<< "$PASSES"
           for pass in "${passes[@]}"; do
-            i=$((i+1)); pass="$(echo "$pass" | xargs)"; args=""; [ "$pass" != "base" ] && args="$pass"
+            i=$((i+1)); pass="$(echo "$pass" | xargs)"; args=""; envs=""
+            # a word like OLLAMA_FLASH_ATTENTION=1 sets Ollama's server for this pass; the rest are first_sound.py's
+            for word in $pass; do
+              if [[ "$word" =~ ^OLLAMA_[A-Z_]+=[A-Za-z0-9_.:-]+$ ]]; then envs="$envs $word"
+              elif [ "$word" != "base" ]; then args="$args $word"; fi
+            done
             for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
-            (OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1 \
+            # shellcheck disable=SC2086
+            (env $envs OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1 \
               ollama serve > "$RUNNER_TEMP/ollama-fw$i.log" 2>&1 &)
             for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
             # shellcheck disable=SC2086  # a pass is a list of first_sound.py's own arguments
