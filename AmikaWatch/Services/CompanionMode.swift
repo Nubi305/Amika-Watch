@@ -22,7 +22,9 @@ final class HourVoice: NSObject {
     /// Which hours are already accounted for, and since when Companion Mode runs (review B2). Times only.
     private(set) var ledger = VoiceHourLedger()
     private var player: AVAudioPlayer?
-    private let speech = AVSpeechSynthesizer()
+    /// The system voice with her mouth on it (Shared/MouthSpeech.swift): Companion Mode and the smart alarm's hour
+    /// move her mouth and nod as the clip or the line plays (mouth-everywhere).
+    private let speech = MouthSpeech()
     private var pendingSpeech: (hour: Date, route: VoiceRoute)?
     /// True while this class holds the audio session it activated itself (not Always Listening's).
     private var ownsSession = false
@@ -111,10 +113,13 @@ final class HourVoice: NSObject {
             ownsSession = true
         }
         let now = Date().timeIntervalSince1970
-        if let clip = HourlyRuntime.clip(for: hour, in: HourlyVoiceClips.shared.clips),
-           let player = try? AVAudioPlayer(contentsOf: HourlyVoiceClips.directory.appendingPathComponent(clip.fileName)) {
+        let clipURL = HourlyRuntime.clip(for: hour, in: HourlyVoiceClips.shared.clips)
+            .map { HourlyVoiceClips.directory.appendingPathComponent($0.fileName) }
+        if let clip = HourlyRuntime.clip(for: hour, in: HourlyVoiceClips.shared.clips), let clipURL,
+           let player = try? AVAudioPlayer(contentsOf: clipURL) {
             player.delegate = self
             self.player = player
+            VoiceMouth.shared.follow(file: clipURL, player: player)
             // Before the first sample leaves the speaker: the open wake mic stops hearing (review B1).
             playing = true
             onOwnVoice?(now + player.duration)
@@ -124,6 +129,7 @@ final class HourVoice: NSObject {
                                          voice: HourlyVoiceLabel(clipVoice: clip.voice)))
                 return true
             }
+            VoiceMouth.shared.stop(owner: ObjectIdentifier(player))
             self.player = nil
         }
         guard !text.isEmpty else {
@@ -210,6 +216,7 @@ final class HourVoice: NSObject {
     }
 
     func stopAfterRoute() {
+        if let player { VoiceMouth.shared.stop(owner: ObjectIdentifier(player)) }
         player?.stop()
         player = nil
         if speech.isSpeaking || speech.isPaused { speech.stopSpeaking(at: .immediate) }
@@ -252,7 +259,9 @@ final class HourVoice: NSObject {
 
 extension HourVoice: AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let finishedClip = ObjectIdentifier(player)
         Task { @MainActor in
+            VoiceMouth.shared.ended(owner: finishedClip)
             self.player = nil
             self.finished()
         }

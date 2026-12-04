@@ -103,6 +103,50 @@ final class ArtProofUITests: XCTestCase {
         XCTAssertGreaterThan(closed, 0, "her mouth never closed while she talked")
     }
 
+    /// The hourly's own path (HourlyVoiceClips.play) with a made-up clip (DEBUG -AmikaUITestMouthHourlyClip: a buzz in
+    /// syllables, about 21 s): before this branch her mouth stayed still for the hourly.
+    func testE1_HerMouthFollowsAMadeUpHourlyClip() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        let (app, home) = try launchWithPack(["-AmikaPetState", "idle", "-AmikaUITestMouthHourlyClip", "10"],
+                                             name: "mouth-proof-watch-clip-start")
+        try mouthFollowsAudio(app, home, name: "mouth-proof-watch-clip", seconds: 21.5)
+    }
+
+    /// The hourly's system voice (no clip) reading a made-up line (DEBUG -AmikaUITestMouthSystemVoice): her mouth from
+    /// the synthesizer's word callbacks. The line's length at the simulator's voice is not known ahead: 30 s is allowed.
+    func testE2_HerMouthFollowsTheSystemVoice() throws {
+        _ = try ArtProofCheck.skipUnlessProof("pack")
+        let (app, home) = try launchWithPack(["-AmikaPetState", "idle", "-AmikaUITestMouthSystemVoice", "10"],
+                                             name: "mouth-proof-watch-words-start")
+        try mouthFollowsAudio(app, home, name: "mouth-proof-watch-words", seconds: 30)
+    }
+
+    // MARK: - her mouth follows real audio (docs/briefs/mouth-everywhere.md)
+
+    /// No -AmikaPetState talking: the face is pinned idle and only the audio can make her talk. Waits for the first
+    /// open mouth (the DEBUG switch starts the audio a few seconds after launch), then takes 10 looks while it plays
+    /// (open in at least 3), then waits past its end (`seconds` after the first open, plus a margin) and takes 5 looks
+    /// (none open). "Open" is a vowel layer (a i u e o); idle's own mouth is the smile.
+    private func mouthFollowsAudio(_ app: XCUIApplication, _ face: XCUIElement, name: String, seconds: TimeInterval) throws {
+        let vowels: Set<String> = ["a", "i", "u", "e", "o"]
+        let isOpen: (ArtProofCheck.Seen) -> Bool = { $0.mouthState.map { vowels.contains($0) } ?? false }
+        let first = try ArtProofCheck.wait(app: app, face: face, name: "\(name)-first-open", test: self, timeout: 45, until: isOpen)
+        let firstAt = Date()
+        XCTAssertTrue(isOpen(first), "her mouth never opened while the audio was to play: \(first)")
+        let playing = try ArtProofCheck.watch(app: app, face: face, name: "\(name)-playing", test: self, looks: 10, gap: 0.3)
+        let open = playing.filter(isOpen).count
+        print("MOUTH-PROOF \(name): open in \(open) of \(playing.count) looks while the audio played, "
+              + "\(String(format: "%.1f", Date().timeIntervalSince(firstAt))) s of looks")
+        XCTAssertTrue(playing.allSatisfy(\.showsPack), "the pack's art left the screen while she spoke")
+        XCTAssertGreaterThanOrEqual(open, 3, "her mouth was open in only \(open) of 10 looks while the audio played")
+        let end = firstAt.addingTimeInterval(seconds + 3)
+        if end > Date() { RunLoop.current.run(until: end) }
+        let after = try ArtProofCheck.watch(app: app, face: face, name: "\(name)-after", test: self, looks: 5, gap: 0.3)
+        let stillOpen = after.filter(isOpen).count
+        print("MOUTH-PROOF \(name): open in \(stillOpen) of \(after.count) looks after the audio ended")
+        XCTAssertEqual(stillOpen, 0, "her mouth stayed open after the audio ended: \(after.map { $0.mouthState ?? "closed" })")
+    }
+
     /// `-AmikaUITestArtPackDelete` calls ArtPackReceiver.deleteAll, which is what the iPhone's art_pack_delete and the
     /// Watch's own Delete All call: the drawn face is back, and stays after a relaunch.
     func testF_DeletingTheArtBringsTheDrawnFaceBack() throws {

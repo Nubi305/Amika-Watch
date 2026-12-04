@@ -188,13 +188,17 @@ struct AliveDirectorTests {
         #expect(Set(sleeping.map { "\($0)" }).count == 1)
     }
 
-    @Test func lowPowerStillLipSyncsButReduceMotionDoesNot() {
+    /// docs/briefs/mouth-everywhere.md: Reduce Motion keeps the mouth with her voice (as Low Power does); Always On
+    /// stays a still.
+    @Test func lowPowerAndReduceMotionStillLipSyncAlwaysOnDoesNot() {
         var director = AliveDirector(seed: 4, start: 0)
         let speech = MouthShape(mouth: .o, open: 0.7)
         let low = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(lowPower: true))
         #expect(low.mouth == .o && low.mouthOpen == 0.7 && low.scale == 1)
         let reduce = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(reduceMotion: true))
-        #expect(reduce.mouth == .a && reduce.mouthOpen == 0.4 && reduce.still)
+        #expect(reduce.mouth == .o && reduce.mouthOpen == 0.7 && reduce.scale == 1 && reduce.swayDegrees == 0)
+        let dim = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(luminanceReduced: true))
+        #expect(dim.mouth == .a && dim.mouthOpen == 0.4 && dim.still)
     }
 
     @Test func talkingFollowsHerVoiceElseAGentleFlap() {
@@ -211,6 +215,8 @@ struct AliveDirectorTests {
         #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions()) == 1.0 / 20)
         #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions()) == 1.0 / 30)
         #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(reduceMotion: true)) == nil)
+        #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions(reduceMotion: true)) == 1.0 / 15)
+        #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions(luminanceReduced: true)) == nil)
         #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(luminanceReduced: true)) == nil)
         #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(lowPower: true)) == nil)
         #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions(lowPower: true)) == 1.0 / 15)

@@ -103,6 +103,8 @@ public enum DeleteAll {
         "AmikaPhone/Services/HourlyClipRenderer.swift .write(to:": .phoneSounds,
         "AmikaPhone/Services/HourlyClipRenderer.swift center.add(": .notifications,
         "AmikaWatch/Services/HourlyVoiceClips.swift FileManager.default.urls(for:": .watchClips,
+        // DEBUG only (mouth-everywhere's UI test): a made-up clip saved in the same folder, which Delete All removes.
+        "AmikaWatch/Services/HourlyVoiceClips.swift .write(to:": .watchClips,
         "AmikaWatch/Services/HourlyScheduler.swift center.add(": .notifications,
         "AmikaWatch/Services/MomentsWatch.swift .add(UNNotificationRequest": .notifications,
         "Shared/ReminderBooking.swift .add(UNNotificationRequest": .notifications,  // wrist parts 4-5: ReminderBooking.wipe
