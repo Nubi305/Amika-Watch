@@ -21,7 +21,7 @@ Streaming and crisis care each passed their own tests. Merged (2026-12-02), the 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent","984b05f9:L3687 tool","984b05f9:L3689 agent","984b05f9:L3702 tool","984b05f9:L3705 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"missed":["2026-12-04 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
 The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-039, D-040, D-042 and D-048 to D-051. They remain in memory/.field.jsonl and memory/.librarian/librarian.db. The ids collide with the lead's D-043, D-046 and D-047, and each re-render keeps one side. Not re-added by hand; flagged with `node .context-librarian/cli.mjs flag`.
@@ -52,3 +52,8 @@ After merging origin/claude/epic-brown-wgr4lg (b49bd71) into claude/v15-trust-ca
 Tried: `git merge -q --no-edit FETCH_HEAD` printed `Merge with strategy ort failed.` and aborted. After `git fetch origin claude/epic-brown-wgr4lg`, `git merge --no-edit origin/claude/epic-brown-wgr4lg` conflicted only in memory/STATE.md. Worked: `git checkout --theirs memory/STATE.md && git add memory/STATE.md && git commit -q --no-edit` gave merge d91cb8a.
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L472 tool","2e57cfcb:L494 tool","2e57cfcb:L496 agent","2e57cfcb:L497 tool"],"by":["claude-code"]} -->
+
+## F-merge-10 After merging the lead's notes, check memory/ for conflict markers before any push
+A merge of the lead's branch can leave conflict markers in memory/ (seen with memory/findings/ci.md in merge 2f8feff on claude/v15-phone-amika). Check before committing or pushing: search memory/ for lines starting with `<<<<<<<` or `>>>>>>>`. The first merge commit 1867e5d was pushed with the markers still in place and was fixed in af21b7b.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L918 tool","01e77706:L922 agent","01e77706:L923 tool","01e77706:L936 tool","01e77706:L938 agent"],"by":["claude-code"]} -->
