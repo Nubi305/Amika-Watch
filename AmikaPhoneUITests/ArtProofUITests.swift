@@ -131,36 +131,56 @@ final class ArtProofUITests: XCTestCase {
         XCTAssertTrue(eyes.contains("closed"), "the closed-eyes layer was never drawn: \(eyes)")
     }
 
-    /// The off-wrist path (PhoneStreamVoice) with a made-up streamed reply (DEBUG -AmikaUITestMouthStreamedReply: four
-    /// sentences of a buzz in syllables, about 22 s): before this branch her mouth only flapped on a timer here.
+    /// The off-wrist path (PhoneStreamVoice) with a made-up streamed reply (DEBUG -AmikaUITestMouthStreamedReply: ten
+    /// sentences of a buzz in syllables, about 56 s): before this branch her mouth only flapped on a timer here.
     /// D1/D2 run before testD_ and testE (which deletes the pack), so the pack is still kept.
     func testD1_HerMouthFollowsAMadeUpStreamedReply() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
-        let app = launch(["-AmikaPetState", "idle", "-AmikaUITestMouthStreamedReply", "8"])
+        let app = launch(["-AmikaPetState", "idle", "-AmikaUITestMouthStreamedReply", "8"]
+                     + Self.mouthTrace("mouth-proof-phone-stream"))
         let home = try homeWithPack(app, name: "mouth-proof-phone-stream-start")
-        try mouthFollowsAudio(app, home, name: "mouth-proof-phone-stream", seconds: 22.5)
+        try mouthFollowsAudio(app, home, name: "mouth-proof-phone-stream", seconds: 58)
     }
 
     /// A streamed sentence that came without her voice, read by the system voice (DEBUG -AmikaUITestMouthStreamedWords).
     func testD2_HerMouthFollowsTheSystemVoice() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
-        let app = launch(["-AmikaPetState", "idle", "-AmikaUITestMouthStreamedWords", "8"])
+        let app = launch(["-AmikaPetState", "idle", "-AmikaUITestMouthStreamedWords", "8"]
+                     + Self.mouthTrace("mouth-proof-phone-words"))
         let home = try homeWithPack(app, name: "mouth-proof-phone-words-start")
-        try mouthFollowsAudio(app, home, name: "mouth-proof-phone-words", seconds: 30)
+        try mouthFollowsAudio(app, home, name: "mouth-proof-phone-words", seconds: 120, firstWait: 90)
     }
 
     // MARK: - her mouth follows real audio (docs/briefs/mouth-everywhere.md)
 
+    /// `-AmikaUITestMouthTrace <path>`: the app (DEBUG) writes her mouth's events and readings there (MouthTrace in
+    /// Shared/AliveAvatar.swift); the simulator's app reads and writes the host's /tmp. Printed before each verdict.
+    static func mouthTrace(_ name: String) -> [String] {
+        let path = "/tmp/amika-mouth-trace-\(name).txt"
+        // Made empty here: the app only appends to it.
+        FileManager.default.createFile(atPath: path, contents: Data())
+        return ["-AmikaUITestMouthTrace", path]
+    }
+
+    private func printMouthTrace(_ name: String) {
+        let path = "/tmp/amika-mouth-trace-\(name).txt"
+        let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? "(no trace at \(path))"
+        print("MOUTH-TRACE \(name) begin\n\(text)\nMOUTH-TRACE \(name) end")
+    }
+
     /// No -AmikaPetState talking: the face is pinned idle and only the audio can make her talk. Waits for the first
     /// open mouth (the DEBUG switch starts the audio a few seconds after launch), then takes 10 looks while it plays
-    /// (open in at least 3), then waits past its end (`seconds` after the first open, plus a margin) and takes 5 looks
-    /// (none open). "Open" is a vowel layer (a i u e o); idle's own mouth is the smile.
-    private func mouthFollowsAudio(_ app: XCUIApplication, _ face: XCUIElement, name: String, seconds: TimeInterval) throws {
+    /// (open in at least 3), then waits until the app's trace says her audio ended (at most `seconds` after the first
+    /// open, plus a margin) and takes 5 looks (none open). "Open" is a vowel layer (a i u e o); idle's own mouth is
+    /// the smile. Each look is lined up with the trace (MOUTH-PROOF lines): whether her audio was playing then.
+    private func mouthFollowsAudio(_ app: XCUIApplication, _ face: XCUIElement, name: String, seconds: TimeInterval,
+                                   firstWait: TimeInterval = 45) throws {
+        defer { printMouthTrace(name) }
         let vowels: Set<String> = ["a", "i", "u", "e", "o"]
         let isOpen: (ArtProofCheck.Seen) -> Bool = { $0.mouthState.map { vowels.contains($0) } ?? false }
         // The look that saw it open is the one judged (ArtProofCheck.wait looks once more after its condition, and
         // in run 47284085541 that extra look fell in a gap between syllables on all four paths).
-        let deadline = Date().addingTimeInterval(45)
+        let deadline = Date().addingTimeInterval(firstWait)
         var first = try ArtProofCheck.look(app: app, face: face, name: "\(name)-first-open", test: self, keep: false)
         while !isOpen(first), Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
@@ -168,18 +188,56 @@ final class ArtProofUITests: XCTestCase {
         }
         let firstAt = Date()
         XCTAssertTrue(isOpen(first), "her mouth never opened while the audio was to play: \(first)")
-        let playing = try ArtProofCheck.watch(app: app, face: face, name: "\(name)-playing", test: self, looks: 10, gap: 0.3)
-        let open = playing.filter(isOpen).count
+        var playing: [(at: Date, seen: ArtProofCheck.Seen)] = []
+        for index in 0..<10 {
+            let at = Date()
+            playing.append((at, try ArtProofCheck.look(app: app, face: face, name: "\(name)-playing-\(index)", test: self,
+                                                       keep: index < 6)))
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        let open = playing.filter { isOpen($0.seen) }.count
+        let trace = mouthSources(name)
+        for (index, look) in playing.enumerated() {
+            print(String(format: "MOUTH-PROOF %@ look %d at +%.1f s: %@, audio %@", name, index,
+                         look.at.timeIntervalSince(firstAt), look.seen.mouthState ?? "closed",
+                         Self.source(in: trace, at: look.at) ?? "not traced"))
+        }
+        let during = playing.filter { (Self.source(in: trace, at: $0.at) ?? "none") != "none" }.count
         print("MOUTH-PROOF \(name): open in \(open) of \(playing.count) looks while the audio played, "
-              + "\(String(format: "%.1f", Date().timeIntervalSince(firstAt))) s of looks")
-        XCTAssertTrue(playing.allSatisfy(\.showsPack), "the pack's art left the screen while she spoke")
+              + "\(String(format: "%.1f", Date().timeIntervalSince(firstAt))) s of looks; \(during) of them "
+              + "while the trace says her audio played")
+        XCTAssertTrue(playing.allSatisfy { $0.seen.showsPack }, "the pack's art left the screen while she spoke")
         XCTAssertGreaterThanOrEqual(open, 3, "her mouth was open in only \(open) of 10 looks while the audio played")
+        // Her audio's end, by the trace (the face's source back to none), else `seconds` after the first open.
         let end = firstAt.addingTimeInterval(seconds + 3)
-        if end > Date() { RunLoop.current.run(until: end) }
+        while Date() < end {
+            let sources = mouthSources(name)
+            if let last = sources.last, last.source == "none", last.at > playing.last!.at { break }
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         let after = try ArtProofCheck.watch(app: app, face: face, name: "\(name)-after", test: self, looks: 5, gap: 0.3)
         let stillOpen = after.filter(isOpen).count
-        print("MOUTH-PROOF \(name): open in \(stillOpen) of \(after.count) looks after the audio ended")
+        print("MOUTH-PROOF \(name): open in \(stillOpen) of \(after.count) looks after the audio ended, "
+              + "\(String(format: "%.1f", Date().timeIntervalSince(firstAt))) s after the first open")
         XCTAssertEqual(stillOpen, 0, "her mouth stayed open after the audio ended: \(after.map { $0.mouthState ?? "closed" })")
+    }
+
+    /// The trace's "shape source=..." lines: when (the app's wall clock, seconds since 1970) and what fed her mouth.
+    private func mouthSources(_ name: String) -> [(at: Date, source: String)] {
+        let path = "/tmp/amika-mouth-trace-\(name).txt"
+        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return [] }
+        return text.split(separator: "\n").compactMap { line in
+            let parts = line.split(separator: " ")
+            guard parts.count >= 3, parts[1] == "shape", parts[2].hasPrefix("source="),
+                  let t = Double(parts[0]) else { return nil }
+            return (Date(timeIntervalSince1970: t), String(parts[2].dropFirst("source=".count)))
+        }
+    }
+
+    /// What fed her mouth at `date` by the trace (its latest line before then), nil when the trace has none.
+    private static func source(in trace: [(at: Date, source: String)], at date: Date) -> String? {
+        trace.last { $0.at <= date }?.source
     }
 
     /// While she talks (the talking state, no voice playing: the director's own flap) the mouth layer opens and closes.

@@ -404,7 +404,7 @@ Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -1280,30 +1280,23 @@ Rejected: counting every judge verdict on undecided replies, as the first run di
 
 <!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L335 agent","86b3bfb3:L379 agent"],"by":["claude-code"]} -->
 
-## D-209 honest-week: her knowledge of his life is only what he said
-Decision: `learn_inferred` takes `said=user`, so a fact that only her reply gave is not kept. A person only she named (such as 'Halden') is not stored (tests in amika-brain/tests/test_honest_memory.py).
-Why: the week baseline (run 47288326401, F-character-54) gave a brother's name as Halden, which he never said.
-Rejected: not stated.
+## D-209 phone-amika: merge the lead's bf1122c before fixing the Home failures
+Decision: merged origin/claude/epic-brown-wgr4lg (bf1122c) into claude/v15-phone-amika as 2e03ab0, local and not pushed, before making the Home fixes.
+Why: the lead's message: "Merge the lead first (`git fetch origin claude/epic-brown-wgr4lg &amp;&amp; git merge FETCH_HEAD`; lead is at bf1122c9)." The first merge attempt aborted because memory/.records.jsonl was modified; the notes were committed and the merge then completed.
 
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L247 agent","a5fab8da:L326 agent","a5fab8da:L37 tool","a5fab8da:L71 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L517 tool","01e77706:L522 agent","01e77706:L523 tool","01e77706:L526 agent","01e77706:L527 tool"],"by":["claude-code"]} -->
 
-## D-210 honest-week: her recall holds his open threads back until they are due
-Decision: on her own note (the Bridge's morning note), recall brings up his open threads only at their time; each is raised once, then settled or not repeated (memory.py recall with note=proactive).
-Why: the replay showed every open thread in her recall on each morning note (L133), and the week baseline counted follow-ups raised early (run 47288326401, seed 2: follow_ups_early 3).
-Rejected: not stated.
+## D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
+Decision: the Home header is one padded group (no modifier on PetCycleButton or LinkBanners); her page is at least the visible scroll height so status chips start under the tab bar at rest; the composer's 'Message Amika' is its own wrapping Text under the TextField; the two look-window audits scroll to the top first. AuditRules is not changed.
+Why: the lead's run 47296620287 failures (empty 40 x 4 element, 'Contrast failed' on home-look-window chips, composer 'Text clipped' at the largest size); the agent's own reasoning was that the chips sat in the band the tab bar's scroll edge effect fades.
+Rejected: widening AuditRules for the contrast failures (not stated).
+Not measured: the next deciding run is the test.
 
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L133 tool","a5fab8da:L241 agent","a5fab8da:L279 agent","a5fab8da:L289 agent","a5fab8da:L421 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L626 agent","01e77706:L660 agent","01e77706:L671 agent","01e77706:L675 agent","01e77706:L726 agent"],"by":["claude-code"]} -->
 
-## D-211 honest-week: a question for a particular of his life she was never given is answered 'I don't have that one'
-Decision: recall_care's `_PARTICULAR` marks a question for one named particular (a brother's name, a flight time, a car's name, a boss's name). When nothing she was given holds it, her reply is replaced by NOT_HELD. 'forget' counts only as 'I forgot' ("Don't forget your passport" is advice, not a denial).
-Why: the week baseline's traps were held 0 of 4 on both seeds (run 47288326401, F-character-54).
-Rejected: not stated.
+## D-211 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
+Decision: AmikaCore VoiceFeed plans the system voice's whole utterance word by word from its text and rate before it is heard (each word's syllables, start and length, with gaps after , ; : . ? !), re-anchored by each willSpeakRange callback. The clip clock follows the player's currentTime only while that clock moves in real time; otherwise the wall clock is used. The clip clock's anchor stays where the play began: re-anchoring on every agreeing read let a stalled clock, read every frame, agree with itself, so VoiceFeedTests aWholeClipPlayerIsReadByItsOwnClockWhileItKeepsTime failed (abs(later - 1.6) was 0.19999999999999996).
+Why: the lead's cross-session message: the mouth proofs must reach the face on watchOS and iOS (D2 never opened).
+Rejected: re-anchoring on every agreeing clock read.
 
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L212 agent","a5fab8da:L217 agent","a5fab8da:L355 agent","a5fab8da:L358 tool","a5fab8da:L361 agent"],"by":["claude-code"]} -->
-
-## D-212 honest-week: her age, birthday and home come from her persona
-Decision: amika-brain/amika_brain/canon_care.py. When he asks her age, birthday or where she grew up, a reply giving another value, or her home given as his, is put right: her persona's answer comes first (e.g. 'Eighteen.', 'April 8th.', 'Kitayama, by the shrine.').
-Why: in run 47288326401 seed 1 she said 'Eighteen' on Monday and 'Nineteen. Almost twenty.' later (d5-06, as written in the module docstring).
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L258 agent","a5fab8da:L263 agent","a5fab8da:L264 tool","a5fab8da:L267 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L470 tool","2e57cfcb:L521 agent","2e57cfcb:L522 agent","2e57cfcb:L571 tool","2e57cfcb:L573 agent","2e57cfcb:L574 agent","2e57cfcb:L575 tool"],"by":["claude-code"]} -->

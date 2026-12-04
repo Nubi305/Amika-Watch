@@ -28,7 +28,20 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
     var isSpeaking: Bool { synthesizer.isSpeaking }
     var isPaused: Bool { synthesizer.isPaused }
 
-    func speak(_ utterance: AVSpeechUtterance) { synthesizer.speak(utterance) }
+    /// Speaks `utterance`; when nothing else is being said her mouth starts on its plan now (the synthesizer's own
+    /// didStart re-anchors it), so it moves even when that callback is late.
+    func speak(_ utterance: AVSpeechUtterance) {
+        if !synthesizer.isSpeaking {
+            let owner = ObjectIdentifier(self)
+            let text = utterance.speechString
+            let rate = Double(utterance.rate)
+            Task { @MainActor in
+                VoiceMouth.shared.wordsBegan(text: text, rate: rate, owner: owner)
+                MouthTrace.note("speak: \(text.utf16.count) chars, rate \(rate)")
+            }
+        }
+        synthesizer.speak(utterance)
+    }
 
     @discardableResult
     func stopSpeaking(at boundary: AVSpeechBoundary) -> Bool { synthesizer.stopSpeaking(at: boundary) }
@@ -58,7 +71,12 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         let owner = ObjectIdentifier(self)
-        Task { @MainActor in VoiceMouth.shared.wordsBegan(owner: owner) }
+        let text = utterance.speechString
+        let rate = Double(utterance.rate)
+        Task { @MainActor in
+            VoiceMouth.shared.wordsStarted(text: text, rate: rate, owner: owner)
+            MouthTrace.note("words started: \(text.utf16.count) chars")
+        }
         delegate?.speechSynthesizer?(synthesizer, didStart: utterance)
     }
 
@@ -67,31 +85,46 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
         let found = Self.word(in: utterance.speechString, range: characterRange)
         let rate = Double(utterance.rate)
         let owner = ObjectIdentifier(self)
+        let location = characterRange.location
         if !found.word.isEmpty {
-            Task { @MainActor in VoiceMouth.shared.word(found.word, rate: rate, endsSentence: found.endsSentence, owner: owner) }
+            Task { @MainActor in
+                VoiceMouth.shared.word(found.word, rate: rate, endsSentence: found.endsSentence, location: location, owner: owner)
+                MouthTrace.note("word \(location) \(found.word)")
+            }
         }
         delegate?.speechSynthesizer?(synthesizer, willSpeakRangeOfSpeechString: characterRange, utterance: utterance)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         let owner = ObjectIdentifier(self)
-        Task { @MainActor in VoiceMouth.shared.ended(owner: owner) }
+        Task { @MainActor in
+            VoiceMouth.shared.ended(owner: owner)
+            MouthTrace.note("words finished")
+        }
         delegate?.speechSynthesizer?(synthesizer, didFinish: utterance)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         let owner = ObjectIdentifier(self)
-        Task { @MainActor in VoiceMouth.shared.stop(owner: owner) }
+        Task { @MainActor in
+            VoiceMouth.shared.stop(owner: owner)
+            MouthTrace.note("words cancelled")
+        }
         delegate?.speechSynthesizer?(synthesizer, didCancel: utterance)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
         let owner = ObjectIdentifier(self)
-        Task { @MainActor in VoiceMouth.shared.wordsPaused(owner: owner) }
+        Task { @MainActor in
+            VoiceMouth.shared.wordsPaused(owner: owner)
+            MouthTrace.note("words paused")
+        }
         delegate?.speechSynthesizer?(synthesizer, didPause: utterance)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didContinue utterance: AVSpeechUtterance) {
+        let owner = ObjectIdentifier(self)
+        Task { @MainActor in VoiceMouth.shared.wordsContinued(owner: owner) }
         delegate?.speechSynthesizer?(synthesizer, didContinue: utterance)
     }
 }
@@ -123,14 +156,23 @@ extension VoiceMouth {
         read(player)
     }
 
-    /// Her mouth reads `player`'s clock (VoiceFeed.clipPosition: the wall clock if the player's stands still).
+    /// Her mouth reads `player`'s clock while it keeps time with the wall clock, else the wall clock (AmikaCore
+    /// ClipClock: on the CI simulators the clip's clock stalled and her mouth sat shut, art-proof run 47296636810).
     private func read(_ player: AVAudioPlayer) {
-        let started = Date().timeIntervalSinceReferenceDate
-        let duration = player.duration
+        let clock = ClipClockBox(ClipClock(duration: player.duration))
+        MouthTrace.note("clip follow: \(String(format: "%.2f", player.duration)) s")
         position = { [weak player] in
             guard let player else { return nil }
-            return VoiceFeed.clipPosition(isPlaying: player.isPlaying, currentTime: player.currentTime, started: started,
-                                          now: Date().timeIntervalSinceReferenceDate, duration: duration)
+            let now = Date().timeIntervalSinceReferenceDate
+            let at = clock.value.position(isPlaying: player.isPlaying, currentTime: player.currentTime, now: now)
+            MouthTrace.clip(isPlaying: player.isPlaying, currentTime: player.currentTime, position: at, now: now)
+            return at
         }
     }
+}
+
+/// The ClipClock a `position` closure owns (the closure runs on the main actor only).
+private final class ClipClockBox {
+    var value: ClipClock
+    init(_ value: ClipClock) { self.value = value }
 }

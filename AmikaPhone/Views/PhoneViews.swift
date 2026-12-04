@@ -63,7 +63,8 @@ struct HomeView: View {
                                               accessibilityText: typeSize.isAccessibilitySize)
             ScrollView {
                 VStack(alignment: .leading, spacing: AmikaSpacing.l) {
-                    HomeStage(model: model, stage: stage, width: geo.size.width, look: $look, camera: camera,
+                    HomeStage(model: model, stage: stage, width: geo.size.width,
+                              minHeight: max(0, geo.size.height - AmikaSpacing.s), look: $look, camera: camera,
                               lookLine: lookLine, onLook: lookFromWindow)
                     more.padding(.horizontal, AmikaSpacing.phonePadding)
                 }

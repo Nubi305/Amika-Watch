@@ -47,3 +47,8 @@ On claude/v15-mac-brain at 343c0f03, her first segment is released at its closin
 After merging origin/claude/epic-brown-wgr4lg (b49bd71) into claude/v15-trust-care, both branches' librarians had numbered new notes independently. The union merge leaves D-097 to D-101, F-build-25 and F-character-16 to F-character-19 each naming two different notes. The merge kept both sides (88e345f); the ids need renumbering. Flagged with cli.mjs flag.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1939 tool","9ccb828d:L1943 agent","9ccb828d:L1944 tool"],"by":["claude-code"]} -->
+
+## F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/
+Tried: `git merge -q --no-edit FETCH_HEAD` printed `Merge with strategy ort failed.` and aborted. After `git fetch origin claude/epic-brown-wgr4lg`, `git merge --no-edit origin/claude/epic-brown-wgr4lg` conflicted only in memory/STATE.md. Worked: `git checkout --theirs memory/STATE.md && git add memory/STATE.md && git commit -q --no-edit` gave merge d91cb8a.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L472 tool","2e57cfcb:L494 tool","2e57cfcb:L496 agent","2e57cfcb:L497 tool"],"by":["claude-code"]} -->

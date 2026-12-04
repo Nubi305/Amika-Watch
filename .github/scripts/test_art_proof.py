@@ -171,3 +171,24 @@ def test_ui_tests_use_no_key_paths_to_element_properties():
         for path in (ROOT / folder).glob("*.swift"):
             found = re.findall(r"\(\\\.(?:label|identifier|value|frame|exists|isHittable)\)", path.read_text())
             assert not found, f"{path.name}: {found}; use a closure such as map {{ $0.label }}"
+
+
+def test_the_mouth_tests_verdicts_and_traces_reach_the_log():
+    # Run 47307288930: the test steps' grep | head -400 dropped every MOUTH-PROOF and MOUTH-TRACE line.
+    steps = load()["jobs"]["art-proof"]["steps"]
+    names = [step.get("name", "") for step in steps]
+    step = next(step for step in steps if step.get("name") == "Her mouth's trace and verdicts into the log")
+    assert step["if"] == "always()"
+    for log in ("build/watch-pack.log", "build/ios-pack.log"):
+        assert log in step["run"]
+    assert 'grep -E "MOUTH-PROOF"' in step["run"]
+    assert "sed -n '/MOUTH-TRACE .* begin/,/MOUTH-TRACE .* end/p'" in step["run"]
+    # After both test steps, which write those logs.
+    watch = next(i for i, n in enumerate(names) if n.startswith("Watch: the pack handed over"))
+    phone = next(i for i, n in enumerate(names) if n.startswith("iPhone: Home shows the pack"))
+    assert names.index(step["name"]) > max(watch, phone)
+    # The UI tests print exactly the markers the step looks for.
+    for folder in ("AmikaPhoneUITests", "AmikaWatchUITests"):
+        source = (ROOT / folder / "ArtProofUITests.swift").read_text()
+        assert 'print("MOUTH-TRACE \\(name) begin' in source and 'MOUTH-TRACE \\(name) end")' in source
+        assert '"MOUTH-PROOF' in source
