@@ -182,7 +182,8 @@ def test_the_mouth_tests_verdicts_and_traces_reach_the_log():
     for log in ("build/watch-pack.log", "build/ios-pack.log"):
         assert log in step["run"]
     assert 'grep -E "MOUTH-PROOF"' in step["run"]
-    assert "sed -n '/MOUTH-TRACE .* begin/,/MOUTH-TRACE .* end/p'" in step["run"]
+    # A line each (run 47317195892 printed no iPhone trace when each was one block).
+    assert 'grep -E "MOUTH-TRACE"' in step["run"]
     # After both test steps, which write those logs.
     watch = next(i for i, n in enumerate(names) if n.startswith("Watch: the pack handed over"))
     phone = next(i for i, n in enumerate(names) if n.startswith("iPhone: Home shows the pack"))
@@ -190,5 +191,6 @@ def test_the_mouth_tests_verdicts_and_traces_reach_the_log():
     # The UI tests print exactly the markers the step looks for.
     for folder in ("AmikaPhoneUITests", "AmikaWatchUITests"):
         source = (ROOT / folder / "ArtProofUITests.swift").read_text()
-        assert 'print("MOUTH-TRACE \\(name) begin' in source and 'MOUTH-TRACE \\(name) end")' in source
+        assert 'print("MOUTH-TRACE \\(name) | \\(line)")' in source
+        assert 'begin\\n' not in source   # no trace printed as one block
         assert '"MOUTH-PROOF' in source

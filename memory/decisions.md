@@ -404,7 +404,7 @@ Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -1143,7 +1143,7 @@ Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each di
 Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
 Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
 
-<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
 
 ## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
 Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
@@ -1202,21 +1202,21 @@ Why: docs/briefs/mouth-everywhere.md: her mouth and nods followed her voice only
 barge-in branch (claude/v15-barge-in): the Bridge emits a new brain event `interrupt` {turn_id, heard, my_partial} the moment a turn is cut (LiveOpenAmika._preempt and _note_interruption). amika-brain stops the model and reading ahead, drops a turn not yet protected, and cuts a protected one to what he heard (barge.py; on disk too: MemoryStore.cut_turn/drop_turn); the next message's context says where she was cut off. my_partial on the next message still does the same for OpenAmika, and is ignored once an interrupt came. A /talk/stop up to 10 s after the stream closed still places the cut by played_ms (state 'placed'). The Mac: onPress(.thinking) is stopHerThenListen, Talk and Stop work while she thinks, typed send cuts her, and cutHer() sends played_ms from MacPlayedClock. Voice barge-in on the Mac (part 4) was left out: AVAudioEngine voice processing cancels only audio played through the same engine, and MacPlayer plays her voice through AVAudioPlayer, so her own voice would trigger it; moving playback into the engine is a rewrite of MacPlayer and its mouth metering, and nothing here can measure echo on real speakers. Judge: intel-mac.yml job barge-in (dispatch with workflow_dispatch input barge_in set to true) running testkit/barge_check.py.
 Corrected 2026-12-04 by the self-check (L476); it said: "barge-in branch (claude/v15-barge-in): the Bridge emits a new brain event `interrupt` {turn_id, heard, my_partial} the moment a turn is cut (LiveOpenAmika._preempt and _note_int…
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L476 agent"],"by":["agent","claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L470 tool","2e57cfcb:L521 agent","2e57cfcb:L522 agent","2e57cfcb:L571 tool","2e57cfcb:L573 agent","2e57cfcb:L574 agent","2e57cfcb:L575 tool"],"by":["agent","claude-code"]} -->
 
 ## D-198 Barge-in on the Mac: Talk, Stop, the hotkey and typed send cut her off while she thinks too
 Decision: MacTalk.onPress(.thinking) returns stopHerThenListen; the Talk button is no longer disabled while thinking; typed send cuts her (cutHer) when she is talking or thinking; cutHer() sends played_ms from MacPlayedClock.
 Why: the brief: "He should be able to cut her off at any moment and have her know what he heard."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["53353387:L259 agent","53353387:L267 agent","53353387:L286 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L841 agent","2e57cfcb:L845 agent","2e57cfcb:L849 agent","2e57cfcb:L858 tool","2e57cfcb:L879 agent","2e57cfcb:L882 agent"],"by":["claude-code","person"]} -->
 
 ## D-199 Bridge: a /talk/stop up to 10 s after the stream closed still places the cut by played_ms
 Decision: a /talk/stop that arrives up to 10 s after the streamed reply closed is still placed by played_ms (StopResponse state "placed"); the Bridge sends amika-brain the interrupt event at the cut.
 Why: the agent's reasoning, from the brief's bars (her model stops within 1 s of a cut, her history holds only what he heard): a Stop can land just after the stream closes, and the cut must still be placed. Lead informed by send_message (delivered) because openamika_live.py was outside the file list.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["53353387:L180 agent","53353387:L191 agent","53353387:L195 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L826 agent","2e57cfcb:L836 agent","2e57cfcb:L879 agent"],"by":["claude-code","person"]} -->
 
 ## D-200 Intel barge-in job runs only when dispatched with barge: only or barge: also
 Decision: the intel-mac.yml barge-in job runs only when dispatched with the workflow_dispatch input `barge_in` set (a boolean, off by default); the nightly schedule does not run it. At L476 the earlier choice input `barge` (no/also/only) was replaced by `barge_in`.
@@ -1293,3 +1293,21 @@ Rejected: widening AuditRules for the contrast failures (not stated).
 Not measured: the next deciding run is the test.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L626 agent","01e77706:L660 agent","01e77706:L671 agent","01e77706:L675 agent","01e77706:L726 agent"],"by":["claude-code"]} -->
+
+## D-211 Merge the lead's latest pushed head when the expected one is not on origin
+Decision: merge origin/claude/epic-brown-wgr4lg at its latest head (850715c8) into claude/v15-mouth-everywhere now, and merge again when 12aa76fe arrives.
+Why: `git cat-file -t 12aa76fe` returned `fatal: Not a valid object name 12aa76fe` after a second fetch; origin's head was 850715c8.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L936 tool","2e57cfcb:L944 agent","2e57cfcb:L945 tool","2e57cfcb:L948 agent"],"by":["claude-code"]} -->
+
+## D-212 iPhone art-proof look reads a grid of face pixels, not every pixel
+Decision: ArtProofCheck (AmikaPhoneUITests and AmikaWatchUITests, kept identical) reads every k-th pixel of every k-th row of the face box, and the face box is worked out once per helper call.
+Why: the code comment says the iPhone face box is about 1.4 million pixels and reading each one in the Debug test runner made its looks too slow.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L978 agent","2e57cfcb:L983 agent"],"by":["claude-code"]} -->
+
+## D-213 Mouth trace printed one line at a time with a prefix
+Decision: the MOUTH-TRACE output is printed one line at a time with a prefix, not as one block.
+Why: the lead's order to fix (4) first so the next art-proof run explains the iPhone stop: the `MOUTH-TRACE … begin/end` lines were not in build/ios-pack.log as the sed expects.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L916 tool","2e57cfcb:L982 agent","2e57cfcb:L983 agent"],"by":["claude-code"]} -->

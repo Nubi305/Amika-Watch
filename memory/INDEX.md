@@ -8,11 +8,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
-- F-tools-28 Monitor tool needs description and timeout_ms; load its schema first (finding, tools, 2026-12-04)
-- F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
-- F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
-- F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
-- F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/ (finding, merge, 2026-12-04)
 - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-04)
 - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines (finding, tools, 2026-12-04)
 - F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work (finding, tools, 2026-12-04)
@@ -20,6 +15,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
+- F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/ (finding, merge, 2026-12-04)
 - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
 - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking (finding, mac-brain, 2026-12-04)
 - F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar (finding, mac-brain, 2026-12-04)
@@ -27,13 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
 - F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait (finding, mac-brain, 2026-12-04)
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
-- F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait (finding, features, 2026-12-04)
-- F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
-- F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says (finding, device, 2026-12-04)
-- F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0) (finding, device, 2026-12-04)
-- F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27 (finding, device, 2026-12-04)
-- F-ci-66 The daily ci.yml schedule runs on the lead (the default branch) and cancelled dispatched deciding run 47281281439 (finding, ci, 2026-12-04)
-- F-ci-65 Lead run 47269611206 (d0ac0f16): apple-watch and bridge green; apple compiled, one failure left: Debug Info's bottom row (finding, ci, 2026-12-04)
 
 ## Every entry
 
@@ -48,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 182 decisions
-- `decisions.md`: 193 decisions
+- `decisions.md`: 196 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -229,10 +217,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-194 A Watch reply's decisions live in AmikaCore (WatchReplyDesk), not in PhoneModel
   - D-195 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
   - D-196 mouth-everywhere: one feed (AmikaCore VoiceFeed) for her mouth on every audio path; Reduce Motion keeps the mouth, drops
-  - D-197 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
-  - D-198 iPhone mouth proof audio: ten-sentence streamed reply (about 56 s) and a 12-time system-voice line (about 60 s)
-  - D-199 Mouth proof looks: per-look verdict and closed-after wait tied to the app's trace
-- `findings/apps.md`: 25 findings
   - D-197 Barge-in: amika-brain gets an interrupt event at the cut; voice barge-in on the Mac left out
   - D-198 Barge-in on the Mac: Talk, Stop, the hotkey and typed send cut her off while she thinks too
   - D-199 Bridge: a /talk/stop up to 10 s after the stream closed still places the cut by played_ms
@@ -247,7 +231,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-208 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
   - D-209 phone-amika: merge the lead's bf1122c before fixing the Home failures
   - D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
-- `findings/apps.md`: 22 findings
+  - D-211 Merge the lead's latest pushed head when the expected one is not on origin
+  - D-212 iPhone art-proof look reads a grid of face pixels, not every pixel
+  - D-213 Mouth trace printed one line at a time with a prefix
+- `findings/apps.md`: 26 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -273,13 +260,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-22 Art-proof mouth tests judged an extra screenshot taken after the open mouth was seen
   - F-apps-23 DEBUG mouth trace file: the app only appends; the UI test creates the file, so the app adds no new store
   - F-apps-24 Art-proof test steps' grep | head -400 dropped the mouth trace lines
+  - F-apps-25 Blocks passed to addObserver from @MainActor code must be @Sendable (lint_isolation)
 - `findings/art.md`: 5 findings
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 30 findings
 - `findings/build.md`: 33 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
@@ -359,7 +346,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
-- `findings/ci.md`: 60 findings
   - F-character-45 Follow-up eval run 47281690520 (shipped, gemma3:4b, seeds 1 and 2): she raises a due thread too rarely
   - F-character-46 follow-up run 47285077225 (e7637a9): raised 7/8 on both seeds; inventions from her own day and the Lena example
   - F-character-47 follow-up run 47287614215 (976f47f): raised 8/8 on both seeds, 0 before, 0 after; left: her own day said as his
@@ -371,7 +357,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
   - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
 - `findings/ci.md`: 65 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -517,7 +502,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 20 findings
 - `findings/tools.md`: 23 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -538,9 +522,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
   - F-tools-26 Sleep chained with a tail command is blocked in the foreground
   - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
-  - F-tools-28 Monitor tool needs description and timeout_ms; load its schema first
-  - F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work
   - F-tools-28 ollama.com is blocked here, so no model can run on this PC
+  - F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work
   - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines
   - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
 - `findings/voice.md`: 9 findings

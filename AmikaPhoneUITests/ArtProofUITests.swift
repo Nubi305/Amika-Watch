@@ -162,10 +162,19 @@ final class ArtProofUITests: XCTestCase {
         return ["-AmikaUITestMouthTrace", path]
     }
 
+    /// One print per line, each starting "MOUTH-TRACE <name> |": run 47317195892 printed the Watch's trace as one
+    /// block but none of the iPhone's (each test's whole trace in a single print), and a line of its own survives
+    /// whatever cut or prefixed the block. At most the last 1500 lines.
     private func printMouthTrace(_ name: String) {
         let path = "/tmp/amika-mouth-trace-\(name).txt"
-        let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? "(no trace at \(path))"
-        print("MOUTH-TRACE \(name) begin\n\(text)\nMOUTH-TRACE \(name) end")
+        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
+            print("MOUTH-TRACE \(name) | (no trace at \(path))")
+            return
+        }
+        let lines = text.split(separator: "\n")
+        print("MOUTH-TRACE \(name) | begin: \(lines.count) lines")
+        for line in lines.suffix(1500) { print("MOUTH-TRACE \(name) | \(line)") }
+        print("MOUTH-TRACE \(name) | end")
     }
 
     /// No -AmikaPetState talking: the face is pinned idle and only the audio can make her talk. Waits for the first
@@ -180,11 +189,14 @@ final class ArtProofUITests: XCTestCase {
         let isOpen: (ArtProofCheck.Seen) -> Bool = { $0.mouthState.map { vowels.contains($0) } ?? false }
         // The look that saw it open is the one judged (ArtProofCheck.wait looks once more after its condition, and
         // in run 47284085541 that extra look fell in a gap between syllables on all four paths).
+        // The face's square once: it does not move while she talks, and asking for its frame each look waited on the
+        // busy app (run 47317195892: the iPhone's looks were 3 to 16 s apart).
+        let box = try ArtProofCheck.faceBox(app: app, face: face)
         let deadline = Date().addingTimeInterval(firstWait)
-        var first = try ArtProofCheck.look(app: app, face: face, name: "\(name)-first-open", test: self, keep: false)
+        var first = try ArtProofCheck.look(app: app, face: face, name: "\(name)-first-open", test: self, keep: false, box: box)
         while !isOpen(first), Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-            first = try ArtProofCheck.look(app: app, face: face, name: "\(name)-first-open", test: self, keep: false)
+            first = try ArtProofCheck.look(app: app, face: face, name: "\(name)-first-open", test: self, keep: false, box: box)
         }
         let firstAt = Date()
         XCTAssertTrue(isOpen(first), "her mouth never opened while the audio was to play: \(first)")
@@ -192,7 +204,7 @@ final class ArtProofUITests: XCTestCase {
         for index in 0..<10 {
             let at = Date()
             playing.append((at, try ArtProofCheck.look(app: app, face: face, name: "\(name)-playing-\(index)", test: self,
-                                                       keep: index < 6)))
+                                                       keep: index < 6, box: box)))
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         }
         let open = playing.filter { isOpen($0.seen) }.count
@@ -216,7 +228,7 @@ final class ArtProofUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(1))
         }
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
-        let after = try ArtProofCheck.watch(app: app, face: face, name: "\(name)-after", test: self, looks: 5, gap: 0.3)
+        let after = try ArtProofCheck.watch(app: app, face: face, name: "\(name)-after", test: self, looks: 5, gap: 0.3, box: box)
         let stillOpen = after.filter(isOpen).count
         print("MOUTH-PROOF \(name): open in \(stillOpen) of \(after.count) looks after the audio ended, "
               + "\(String(format: "%.1f", Date().timeIntervalSince(firstAt))) s after the first open")

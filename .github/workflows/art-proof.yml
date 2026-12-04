@@ -158,7 +158,7 @@ jobs:
             echo "== her mouth in $log"
             [ -f "$log" ] || { echo "(no $log)"; continue; }
             grep -E "MOUTH-PROOF" "$log" | head -120 || true
-            sed -n '/MOUTH-TRACE .* begin/,/MOUTH-TRACE .* end/p' "$log" | head -3000 || true
+            grep -E "MOUTH-TRACE" "$log" | head -6000 || true
           done
       - name: What the Bridge saw
         if: always()

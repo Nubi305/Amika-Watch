@@ -32,6 +32,14 @@ enum ArtProofCheck {
     static let headShare = 0.25
     /// The smallest shape (the mouth "u") is 0.9% of the canvas; an eye state is 1.4% or more.
     static let stateShare = 0.004
+    /// At most about this many pixels of the face are read per look, on a regular grid (every k-th pixel of every
+    /// k-th row): the iPhone's face box is about 1.4 million pixels, and reading each one in the Debug test runner
+    /// made its looks 3 to 16 s apart (art-proof run 47317195892). The smallest state, 0.4% of the box, still covers
+    /// hundreds of grid points; a Watch's face is under this, so it is read whole as before.
+    static let maxSamples = 250_000
+    /// The same colours as arrays (a dictionary's `first(where:)` per pixel was part of the cost).
+    static let eyeList = eyeColours.sorted { $0.key < $1.key }
+    static let mouthList = mouthColours.sorted { $0.key < $1.key }
     /// Where the workflow says the proof is on, when the test runner's environment does not carry it.
     static let modeFile = "/tmp/amika-art-proof/mode"
 
@@ -106,6 +114,12 @@ enum ArtProofCheck {
         }
     }
 
+    /// The face's square in screenshot pixels, from one screenshot now (for `look(box:)`).
+    static func faceBox(app: XCUIApplication, face: XCUIElement) throws -> CGRect {
+        let pixels = try XCTUnwrap(Pixels(app.screenshot().pngRepresentation), "screenshot did not decode")
+        return faceBox(app: app, face: face, pixels: pixels)
+    }
+
     /// The face's square in screenshot pixels, the part of it on screen (as AliveBlinkCheck works it out).
     static func faceBox(app: XCUIApplication, face: XCUIElement, pixels: Pixels) -> CGRect {
         let window = app.windows.firstMatch.frame
@@ -125,20 +139,25 @@ enum ArtProofCheck {
         var headCount = 0
         var eyeCounts: [String: Int] = [:]
         var mouthCounts: [String: Int] = [:]
-        for y in Int(box.minY)..<Int(box.maxY) {
-            for x in Int(box.minX)..<Int(box.maxX) {
+        let area = Double(Int(box.width) * Int(box.height))
+        let step = max(1, Int((area / Double(maxSamples)).squareRoot().rounded(.up)))
+        var sampled = 0
+        for y in stride(from: Int(box.minY), to: Int(box.maxY), by: step) {
+            for x in stride(from: Int(box.minX), to: Int(box.maxX), by: step) {
+                sampled += 1
                 if pixels.isColour(head, x: x, y: y) {
                     headCount += 1
                     continue
                 }
-                if let eye = eyeColours.first(where: { pixels.isColour($0.value, x: x, y: y) }) {
+                if let eye = eyeList.first(where: { pixels.isColour($0.value, x: x, y: y) }) {
                     eyeCounts[eye.key, default: 0] += 1
-                } else if let mouth = mouthColours.first(where: { pixels.isColour($0.value, x: x, y: y) }) {
+                } else if let mouth = mouthList.first(where: { pixels.isColour($0.value, x: x, y: y) }) {
                     mouthCounts[mouth.key, default: 0] += 1
                 }
             }
         }
-        let total = Double(Int(box.width) * Int(box.height))
+        // Shares of the pixels read (all of them, or the grid's).
+        let total = Double(sampled)
         seen.pixels = Int(total)
         seen.head = Double(headCount) / max(1, total)
         seen.eyes = eyeCounts.mapValues { Double($0) / max(1, total) }
@@ -148,7 +167,10 @@ enum ArtProofCheck {
 
     /// One look at the face now. `keep`: attach the screenshot under `name` (it ends up in the job log).
     @discardableResult
-    static func look(app: XCUIApplication, face: XCUIElement, name: String, test: XCTestCase, keep: Bool = true) throws -> Seen {
+    /// `box`: the face's square from `faceBox(app:face:)`, worked out once by a test that looks many times (the
+    /// face's frame is an accessibility query, which waits while the app is busy); nil: worked out for this look.
+    static func look(app: XCUIApplication, face: XCUIElement, name: String, test: XCTestCase, keep: Bool = true,
+                     box: CGRect? = nil) throws -> Seen {
         let screenshot = app.screenshot()
         if keep {
             let attachment = XCTAttachment(screenshot: screenshot)
@@ -157,7 +179,7 @@ enum ArtProofCheck {
             test.add(attachment)
         }
         let pixels = try XCTUnwrap(Pixels(screenshot.pngRepresentation), "screenshot did not decode")
-        let seen = read(pixels, box: faceBox(app: app, face: face, pixels: pixels))
+        let seen = read(pixels, box: box ?? faceBox(app: app, face: face, pixels: pixels))
         print("ART-PROOF [\(name)] \(seen)")
         return seen
     }
@@ -174,10 +196,11 @@ enum ArtProofCheck {
     }
 
     /// Several looks over time: the eye and mouth states seen, in order. `gap` between looks.
-    static func watch(app: XCUIApplication, face: XCUIElement, name: String, test: XCTestCase, looks: Int, gap: TimeInterval) throws -> [Seen] {
+    static func watch(app: XCUIApplication, face: XCUIElement, name: String, test: XCTestCase, looks: Int, gap: TimeInterval,
+                      box: CGRect? = nil) throws -> [Seen] {
         var all: [Seen] = []
         for index in 0..<looks {
-            all.append(try look(app: app, face: face, name: "\(name)-\(index)", test: test, keep: index < 6))
+            all.append(try look(app: app, face: face, name: "\(name)-\(index)", test: test, keep: index < 6, box: box))
             RunLoop.current.run(until: Date().addingTimeInterval(gap))
         }
         return all
