@@ -1487,3 +1487,15 @@ Why: the lead's emphasis item; week run 47369928706 spoke 'You have *taste*.' as
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2020 tool","a5fab8da:L2026 agent","a5fab8da:L2027 agent","a5fab8da:L2030 tool","a5fab8da:L2034 agent","a5fab8da:L2044 agent","a5fab8da:L2047 tool"],"by":["claude-code"]} -->
+
+## D-244 iPhone Home composer: the field reserves the placeholder's wrapped height at AX5
+Decision: the composer's TextField in AmikaPhone/Views/HomeStageViews.swift reserves as many lines as its own placeholder Text wraps to (measured height of the placeholder, one line's height), with the field's prompt left empty and the field over the wrapped Text. The AX5 UI test asserts the field is at least as tall as the placeholder and starts below the Demo Mode banner.
+Why: lead run 47385559777 (apple job, AUDIT-HOME-BEFORE): staticText 'Message Amika' (32,223,217,125) inside homeInput (32,223,338,63); the placeholder was taller than its field, so the element-less 'Text clipped' failed at homeInput. Banner bottom at y 234 overlapped the field top at 223.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1433 tool","01e77706:L1455 agent","01e77706:L1478 agent","01e77706:L1483 agent"],"by":["claude-code"]} -->
+
+## D-245 Home UI test reach() reveals the target fully between the banner and the tab bar
+Decision: reach() in AmikaPhoneUITests/PhoneHomeUITests.swift, after its swipes, also reveals the target so it is fully visible between the Demo Mode banner and the tab bar, instead of only hittable. Guess, not measured: that this stops a field from sitting under the banner in the audit.
+Why: run 47385559777 showed the field top (223) under the Demo Mode banner (bottom 234) when the audit ran; the agent's reach() only checked exists and isHittable.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1446 tool","01e77706:L1457 tool","01e77706:L1493 tool"],"by":["claude-code"]} -->

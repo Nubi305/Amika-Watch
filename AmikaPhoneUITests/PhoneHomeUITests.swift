@@ -45,7 +45,39 @@ final class PhoneHomeUITests: XCTestCase {
     private func reach(_ app: XCUIApplication, _ target: XCUIElement, swipes: Int = 8) -> Bool {
         for _ in 0..<swipes where !(target.exists && target.isHittable) { app.swipeUp() }
         for _ in 0..<swipes where !(target.exists && target.isHittable) { app.swipeDown() }
+        guard target.exists && target.isHittable else { return false }
+        reveal(app, target)
         return target.exists && target.isHittable
+    }
+
+    /// The band Home's page scrolls in: below the Demo Mode banner (a VStack above the page) and above the
+    /// tab bar.
+    private func visibleBand(_ app: XCUIApplication) -> (top: CGFloat, bottom: CGFloat) {
+        let banner = element(app, "demoModeBanner")
+        let bar = app.tabBars.firstMatch
+        let window = app.windows.firstMatch.frame
+        return (banner.exists ? banner.frame.maxY : window.minY, bar.exists ? bar.frame.minY : window.maxY)
+    }
+
+    /// Hittable is not whole: CI run 47385559777 left homeInput's top at y 223 under a banner ending at 234. Drags the
+    /// page slowly (no fling) until the element lies wholly in the visible band, when it fits there.
+    private func reveal(_ app: XCUIApplication, _ target: XCUIElement) {
+        let window = app.windows.firstMatch
+        for _ in 0..<4 {
+            let band = visibleBand(app)
+            let f = target.frame
+            guard f.height <= band.bottom - band.top - 16 else { return }
+            let margin: CGFloat = 12
+            let shift: CGFloat
+            if f.minY < band.top + 1 { shift = band.top + margin - f.minY }
+            else if f.maxY > band.bottom - 1 { shift = band.bottom - margin - f.maxY }
+            else { return }
+            let x = window.frame.width / 2
+            let start = band.top + (band.bottom - band.top) / 2 - shift / 2
+            let from = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: start))
+            let to = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: start + shift))
+            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
     }
 
     /// Scrolls Home back to its top.
@@ -198,6 +230,7 @@ final class PhoneHomeUITests: XCTestCase {
             let reached = reach(app, item)
             print("AUDIT-HOME-AX5 \(id) reached=\(reached) frame=\(item.frame)")
             XCTAssertTrue(reached, "\(id) not reachable at accessibilityXXXL")
+            if id == "homeInput", reached { checkComposerHoldsPlaceholder(app, item) }
             if reached { auditClipped(app, at: id, anchor: item) }
         }
         let open = element(app, "lookWithMeButton")
@@ -210,6 +243,23 @@ final class PhoneHomeUITests: XCTestCase {
             auditClipped(app, at: "look window")
         }
         shot(app, "ax5")
+    }
+
+    /// CI run 47385559777: at accessibilityXXXL the 'Message Amika' placeholder text was 125 pt tall in a 63 pt field
+    /// whose top lay under the Demo Mode banner. The field holds its placeholder, and reach() leaves it below the banner.
+    private func checkComposerHoldsPlaceholder(_ app: XCUIApplication, _ field: XCUIElement) {
+        let band = visibleBand(app)
+        let f = field.frame
+        print("AUDIT-HOME-COMPOSER field=\(f) band=\(band)")
+        XCTAssertGreaterThanOrEqual(f.minY, band.top - 1, "homeInput's top is under the Demo Mode banner")
+        XCTAssertLessThanOrEqual(f.maxY, band.bottom + 1, "homeInput's bottom is under the tab bar")
+        let texts = app.staticTexts.matching(NSPredicate(format: "label == %@", "Message Amika")).allElementsBoundByIndex
+        for text in texts where text.exists {
+            let t = text.frame
+            guard t.intersects(f) else { continue }
+            print("AUDIT-HOME-COMPOSER placeholder=\(t)")
+            XCTAssertLessThanOrEqual(t.height, f.height + 1, "the placeholder (\(t.height) pt) is taller than its field (\(f.height) pt)")
+        }
     }
 
     // MARK: - Helpers

@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 220 decisions
+- `decisions.md`: 222 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -258,6 +258,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-243 Follow-up invention rule: a sentence-start ordinary word is not a name
   - D-237 Her inbox example names no one its own moment does not give
   - D-238 Starred word inside a sentence is said; stage directions are still dropped
+  - D-244 iPhone Home composer: the field reserves the placeholder's wrapped height at AX5
+  - D-245 Home UI test reach() reveals the target fully between the banner and the tab bar
 - `findings/apps.md`: 29 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
