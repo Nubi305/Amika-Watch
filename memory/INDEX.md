@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Do not push while the macOS run is in progress
-- `decisions.md`: 198 decisions
+- `decisions.md`: 200 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -237,6 +237,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-215 Reading ahead of the whole moment block is on by default (preread_whole)
   - D-216 Intel first-word job and step limits raised to 180 and 165 minutes
   - D-217 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
+  - D-218 Intel first word: thread split not shipped
+  - D-219 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
 - `findings/apps.md`: 22 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
