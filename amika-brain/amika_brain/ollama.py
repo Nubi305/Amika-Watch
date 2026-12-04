@@ -26,7 +26,7 @@ KEEP_ALIVE = "30m"
 ANSWER_TOKENS = 220       # one to three short spoken segments
 LEARN_TOKENS = 200        # the learn call: up to five short sentences about him (memory.py)
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
-PREREAD_PIECE_TOKENS = 32  # the reading ahead's pieces (OllamaMind.preread): a stop lands at the end of the one under way
+PREREAD_PIECE_TOKENS = 16  # the reading ahead's pieces (OllamaMind.preread): a stop lands at the end of the one under way
 CHARS_PER_TOKEN = 4       # a piece is cut by characters: about this many per token of her model, in English
 
 
