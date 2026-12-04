@@ -159,3 +159,8 @@ python3 -I .github/scripts/screens_from_log.py <job log> <out dir> (unverified) 
 git push -u origin claude/v15-honest-week (unverified) printed `remote: This repository moved. Please use the new location:` with https://github.com/Nubi305/Amika-Watch.git, and the chained command exited 128. The push had landed: `git ls-remote origin claude/v15-honest-week` showed a31d346. `git rev-parse --short HEAD origin/claude/v15-honest-week` failed with `fatal: Needed a single revision`. Use ls-remote to confirm a push.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1707 tool","a5fab8da:L1709 agent","a5fab8da:L1710 tool","a5fab8da:L1712 agent","a5fab8da:L1713 tool"],"by":["claude-code"]} -->
+
+## F-tools-38 A chained sleep longer than the Bash limit is blocked
+sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"by":["claude-code"]} -->

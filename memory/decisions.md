@@ -1499,3 +1499,17 @@ Decision: reach() in AmikaPhoneUITests/PhoneHomeUITests.swift, after its swipes,
 Why: run 47385559777 showed the field top (223) under the Demo Mode banner (bottom 234) when the audit ran; the agent's reach() only checked exists and isHittable.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1446 tool","01e77706:L1457 tool","01e77706:L1493 tool"],"by":["claude-code"]} -->
+
+## D-246 fast-mind bake-off: voice_gaps runs only the shipped way (`--ways old`)
+Decision: amika-brain/tools/voice_gaps.py (unverified) takes --ways old|both (unverified); the bake-off uses `old` only, so it does not spend half its Talks on the unshipped 'new' way.
+Why: the agent's own reason, before the change: so the bake-off doesn't spend half its Talks on the unshipped way.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"],"by":["claude-code"]} -->
+
+## D-247 fast-mind bake-off: screen candidates before spending Intel runner time
+Decision: the bake-off drops a candidate early when it fails format or writing speed (`mind_bakeoff.screen`), and pairs each candidate with the baseline gemma3:4b on the same runner. The agent planned to spend scarce Intel time only on survivors.
+Why: the brief says to drop a candidate early when it clearly fails speed or format and say why; Intel runner time is scarce (the macOS runner jam, R-011).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"],"by":["claude-code"]} -->
