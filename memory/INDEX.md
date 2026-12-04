@@ -9,6 +9,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on (finding, ci, 2026-12-04)
+- D-169 Debug Info hides the tab bar, as Lab does (decision, 2026-12-04)
+- D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive) (decision, 2026-12-04)
 - D-167 iPhone audits: element-less contrast is measured per text with ContrastMeter, and disabled controls follow WCAG 1.4.3 (decision, 2026-12-04)
 - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-03)
 - F-tools-24 gh api workflow dispatch: one -f field per input (finding, tools, 2026-12-03)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup (finding, tools, 2026-12-03)
 - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
 - F-tools-14 save re-renders memory/STATE.md and can drop sections written by others (finding, tools, 2026-12-03)
-- F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable (finding, tools, 2026-12-03)
-- F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 151 decisions
+- `decisions.md`: 153 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -189,6 +189,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-165 Backstory leak: a brain-side story care, measured on a new judge set before any ship
   - D-166 Recall: one line per thing said; on a food question allergies and can't-eat come before dislikes
   - D-167 iPhone audits: element-less contrast is measured per text with ContrastMeter, and disabled controls follow WCAG 1.4.3
+  - D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive)
+  - D-169 Debug Info hides the tab bar, as Lab does
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

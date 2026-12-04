@@ -33,9 +33,26 @@ final class DeleteAllUITests: XCTestCase {
     }
 
     private func ask(_ app: XCUIApplication, typing word: String) {
-        app.buttons["deleteAllButton"].tap()
+        // CI run 47230154742: in the first test of this class the alert was not there within 5 s of the tap. The
+        // list may still have been coasting from the swipes that reached the button, so the tap is made once it has
+        // stopped, the alert is waited for longer, and if it is still missing the screen is printed and the tap is
+        // made once more (a tap that missed a moving button, not a missing alert, would show as the button still
+        // there and no alert).
+        let button = app.buttons["deleteAllButton"]
+        Thread.sleep(forTimeInterval: 1)
+        button.tap()
         let alert = app.alerts["Delete All My Amika Data?"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        if !alert.waitForExistence(timeout: 15) {
+            let alerts = app.alerts.allElementsBoundByIndex.map { "'\($0.label)'" }
+            let texts = app.staticTexts.allElementsBoundByIndex.prefix(30).map { "'\($0.label.prefix(40))'" }
+            print("AUDIT-DELETEALL no alert 15 s after the tap: alerts=\(alerts) button exists=\(button.exists) hittable=\(button.isHittable) frame=\(button.frame) state=\(app.state.rawValue) texts=\(texts)")
+            let missed = XCTAttachment(screenshot: app.screenshot())
+            missed.name = "deleteall-no-alert"
+            missed.lifetime = .keepAlways
+            add(missed)
+            if button.exists && button.isHittable { button.tap() }
+        }
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "no 'Delete All My Amika Data?' alert after tapping Delete All")
         // Waited for, not just checked: on the first launch after install the alert's message came after its title
         // (CI run 47009983251; the second test, same alert, passed).
         // Anywhere in the app, longer: in CI run 47208824525 the first test of this class (first alert after launch)

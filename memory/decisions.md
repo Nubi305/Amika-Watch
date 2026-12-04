@@ -1000,3 +1000,16 @@ For an audit issue 'Contrast failed' with no element, AmikaPhoneUITests/AuditRul
 Why: Element-less 'Contrast failed' on Settings came and went between lead runs 47208824525 and 47230154742 with no change to
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive)
+Decision: a contrast issue on an element whose isEnabled is false may be logged AUDIT-IGNORED (WCAG inactive). Nothing else is widened.
+Why: the lead's message (decision B in the cross-session notification): WCAG 1.4.3 exempts inactive controls.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3168 tool"],"by":["claude-code"]} -->
+
+## D-169 Debug Info hides the tab bar, as Lab does
+Decision: DebugScreen in AmikaPhone/Views/SettingsWiringViews.swift has `.toolbar(.hidden, for: .tabBar)` after its navigation title (line 202). PhoneWiringUITests asserts the tab bar is gone before the Debug Info audit. No other screen reached from Settings changes; the straddle screenshot stays, and no exception is widened.
+Why: the lead's message: Debug Info is a pushed diagnostic page, so hiding the tab bar there is a fair design choice, and with no bar nothing straddles the bar's top edge (the Debug Info audit failed element-less contrast with rows across the bar's edge in run 47208824525).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3109 agent","351b4f2f:L3120 agent","351b4f2f:L3136 agent"],"by":["claude-code"]} -->

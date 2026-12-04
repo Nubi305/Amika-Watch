@@ -1,5 +1,7 @@
 // Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
 import XCTest
+import UIKit
+import AmikaCore
 
 /// One rule set for every iPhone accessibility audit (LookUITests light, DesignUITests dark, LabUITests).
 /// Every issue is printed with its element so the CI log says what to fix. Only two kinds are skipped, each logged
@@ -19,14 +21,15 @@ enum AuditRules {
         // step or tab that just changed is still moving in. 0.5 s measured onboarding's "Test Connection" button as
         // "Contrast failed" in lead run 47019368397, on code that had passed in run 47009983251.
         Thread.sleep(forTimeInterval: 1.2)
+        flag.screen = nil  // a new screen to audit: measure it afresh
     }
 
     /// A screenshot of what the audit is about to measure, kept and printed into the CI log (ci.yml prints "audit-"
     /// shots first): element-less "Contrast failed" lines (Settings, Debug, Mail Accounts) and Chat's empty state
     /// failing in run 47061838427 left no picture of the screen to read the cause from.
     static func evidence(_ app: XCUIApplication, _ name: String) -> XCTAttachment {
-        flag.described = false
         flag.elementless = false  // an audit of another test (Crisis, Journal) may have left it set
+        flag.screen = nil
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "audit-\(name)"
         shot.lifetime = .keepAlways
@@ -38,7 +41,7 @@ enum AuditRules {
     /// nothing there, so `describeElementless` prints what was on screen to measure each text against.
     private final class Flag: @unchecked Sendable {  // only touched on the test's thread and the audit handler
         var elementless = false
-        var described = false  // describeElementless ran for the last audit: straddleRecheck may follow
+        var screen: Measured?  // the element-less contrast measure of the screen the current audit looks at (D-167)
     }
     private static let flag = Flag()
 
@@ -47,7 +50,6 @@ enum AuditRules {
     static func describeElementless(_ app: XCUIApplication, prefix: String, screen: String) -> XCTAttachment? {
         guard flag.elementless else { return nil }
         flag.elementless = false
-        flag.described = true
         let items = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
             + app.textFields.allElementsBoundByIndex + app.secureTextFields.allElementsBoundByIndex
         for item in items where item.exists {
@@ -60,72 +62,71 @@ enum AuditRules {
         return shot
     }
 
-    /// The lead's measurement for element-less "Contrast failed" (CI run 47172303568: Settings, Debug; each time a
-    /// row crossed the floating tab bar's top edge). After describeElementless: (1) print every text, button and
-    /// cell whose frame crosses the bar's top edge, (2) drag the list by about half of the shortest such row so
-    /// none straddles the edge, print them again, and (3) audit the screen once more. Both results are logged as
-    /// AUDIT-STRADDLE lines. Evidence only: the first audit's issue has already failed the test, and the second
-    /// audit's issues are printed, not failed. XCUIElement exposes no colours, so no colour names are printed.
-    /// Returns a full-resolution shot of the screen the second audit measured (after the drag): in CI run
-    /// 47208824525 that audit failed rows far from the bar (Debug's 'Status' at y 84, 'iPhone and Watch app' at
-    /// y 143) and no picture showed where they sat.
-    @discardableResult
-    static func straddleRecheck(_ app: XCUIApplication, prefix: String, screen: String, tabBar: CGRect) -> XCTAttachment? {
-        guard flag.described else { return nil }
-        flag.described = false
-        let tag = "AUDIT-STRADDLE \(prefix) [\(screen)]"
-        guard !tabBar.isEmpty else {
-            print("\(tag) no tab bar on this screen: nothing can straddle it")
-            return nil
-        }
-        func straddlers() -> [XCUIElement] {
-            let items = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
-                + app.cells.allElementsBoundByIndex
-            return items.filter { item in
-                guard item.exists else { return false }
-                let f = item.frame
-                return f.minY < tabBar.minY && f.maxY > tabBar.minY && f.midX >= tabBar.minX && f.midX <= tabBar.maxX
-            }
-        }
-        func log(_ when: String, _ rows: [XCUIElement]) {
-            if rows.isEmpty { print("\(tag) \(when): nothing crosses the tab bar's top edge y=\(Int(tabBar.minY))") }
-            for row in rows {
-                let f = row.frame
-                print("\(tag) \(when): type=\(row.elementType.rawValue) label='\(row.label.prefix(60))' id='\(row.identifier)' frame=(\(Int(f.minX)), \(Int(f.minY)), \(Int(f.width)), \(Int(f.height))) barTop=\(Int(tabBar.minY))")
-            }
-        }
-        let before = straddlers()
-        log("before", before)
-        print("\(tag) colours: not available (XCUIElement exposes no foreground or background colour)")
-        guard let shortest = before.map({ $0.frame.height }).filter({ $0 > 0 }).min() else { return nil }
-        // Up by half a row: the straddling rows move half their height up, off the edge, or the next row's top
-        // half moves under it; slow, held, so the list does not coast on.
-        let distance = max(12, shortest / 2)
-        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: tabBar.minY - 80))
-        let end = start.withOffset(CGVector(dx: 0, dy: -distance))
-        start.press(forDuration: 0.2, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
-        settle(app, timeout: 5)
-        log("after a \(Int(distance)) pt drag", straddlers())
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "fullres-straddle-\(prefix.lowercased())-\(screen.lowercased())"
-        shot.lifetime = .keepAlways
-        let issues = Count()
-        do {
-            try app.performAccessibilityAudit { issue in
-                let element = issue.element
-                issues.value += 1
-                print("\(tag) second audit: \(issue.compactDescription) | label='\(element?.label ?? "")' frame=\(element?.frame ?? .zero)")
-                return true  // evidence only (the lead): the first audit already failed the test
-            }
-            print("\(tag) second audit: \(issues.value) issue(s), D-46 included")
-        } catch {
-            print("\(tag) second audit could not run: \(error)")
-        }
-        return shot
+    /// D-167 (the lead's decision A, replacing D-142's evidence-only straddle step): an element-less "Contrast failed"
+    /// names nothing, so every static text on screen is measured from its own screenshot with AmikaCore's
+    /// ContrastMeter (as MacAuditRules.measure does on the Mac, D-069) and each ratio is printed (AUDIT-MEASURED).
+    /// Texts wholly outside the tab and navigation bars are judged; texts crossing a bar's edge (straddlers) are
+    /// listed, not judged (D-25, D-75: the audit samples them against the bar's glass); texts inside a bar are the
+    /// bar's own. Measured once per audit, however many element-less issues it reports.
+    struct Measured {
+        var low: [(label: String, ratio: Double)] = []  // judged texts under 4.5:1: each fails the test by name
+        var lowest: (label: String, ratio: Double)?  // the lowest judged ratio
+        var straddlers: [String] = []
+        var unmeasured: [String] = []  // judged texts whose screenshot could not be measured
+        var judged = 0
     }
 
-    private final class Count: @unchecked Sendable {  // only touched on the test's thread and the audit handler
-        var value = 0
+    static func measureScreen(_ app: XCUIApplication, prefix: String, screen: String, tabBar: CGRect) -> Measured {
+        if let done = flag.screen { return done }
+        var result = Measured()
+        let window = app.windows.firstMatch.exists ? app.windows.firstMatch.frame : app.frame
+        let bars = ([tabBar] + app.navigationBars.allElementsBoundByIndex.filter { $0.exists }.map { $0.frame }
+            + app.toolbars.allElementsBoundByIndex.filter { $0.exists }.map { $0.frame }).filter { !$0.isEmpty }
+        for text in app.staticTexts.allElementsBoundByIndex where text.exists {
+            let f = text.frame
+            let label = String(text.label.prefix(60))
+            guard !f.isEmpty, window.contains(f) else { continue }  // off screen: nothing to measure
+            if bars.contains(where: { $0.contains(f) }) { continue }  // the bar's own text (title, tab name)
+            let where_ = "frame=(\(Int(f.minX)), \(Int(f.minY)), \(Int(f.width)), \(Int(f.height)))"
+            if bars.contains(where: { $0.intersects(f) }) {
+                result.straddlers.append("'\(label)' \(where_)")
+                print("AUDIT-MEASURED \(prefix) [\(screen)] straddles a bar, not judged: '\(label)' \(where_)")
+                continue
+            }
+            result.judged += 1
+            guard let m = measure(text) else {
+                result.unmeasured.append("'\(label)'")
+                print("AUDIT-MEASURED \(prefix) [\(screen)] could not be measured: '\(label)' \(where_)")
+                continue
+            }
+            print("AUDIT-MEASURED \(prefix) [\(screen)] " + String(format: "%.2f:1 over %d line(s), text L=%.3f on L=%.3f", m.ratio, m.lines, m.text, m.background) + ": '\(label)' id='\(text.identifier)' \(where_)")
+            if result.lowest == nil || m.ratio < result.lowest!.ratio { result.lowest = (label, m.ratio) }
+            if m.ratio < ContrastMeter.required { result.low.append((label, m.ratio)) }
+        }
+        flag.screen = result
+        return result
+    }
+
+    /// The element's own screenshot measured with ContrastMeter (WCAG ratio; background = the most common colour).
+    static func measure(_ element: XCUIElement) -> ContrastMeter.Measurement? {
+        guard element.exists, !element.frame.isEmpty, let cg = element.screenshot().image.cgImage,
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let width = cg.width, height = cg.height
+        var rgba = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = rgba.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        var rgb = [UInt8]()
+        rgb.reserveCapacity(width * height * 3)
+        for i in 0..<(width * height) {
+            rgb.append(rgba[4 * i]); rgb.append(rgba[4 * i + 1]); rgb.append(rgba[4 * i + 2])
+        }
+        return ContrastMeter.measure(width: width, height: height, rgb: rgb)
     }
 
     /// The tab bar's frame, or .zero when the screen hides it (Lab hides it; asking a missing bar for its frame
@@ -158,6 +159,33 @@ enum AuditRules {
            frame.midX >= tabBar.minX, frame.midX <= tabBar.maxX {
             print("AUDIT-IGNORED (under the tab bar or below the screen, D-25, D-74, D-75) \(prefix) " + line)
             return true
+        }
+        // D-168 (the lead's decision B): WCAG 1.4.3 exempts inactive controls; nothing else is widened.
+        if issue.auditType == .contrast, let element, element.exists, !element.isEnabled {
+            print("AUDIT-IGNORED (inactive control, WCAG 1.4.3, D-168) \(prefix) " + line)
+            return true
+        }
+        // Evidence only (D-069's measure, not its skip): an element's own contrast failure still fails, with its
+        // measured ratio printed so the log says whether the colour or the sampling is at fault.
+        if issue.auditType == .contrast, let element, element.exists, let m = measure(element) {
+            print("AUDIT-MEASURED \(prefix) [\(screen)] " + String(format: "%.2f:1 over %d line(s), text L=%.3f on L=%.3f", m.ratio, m.lines, m.text, m.background) + ": '\(element.label.prefix(60))' (the element the audit named; still a failure)")
+        }
+        // D-167: an element-less contrast issue is judged by measuring every text on screen.
+        if issue.auditType == .contrast, element == nil {
+            let m = measureScreen(XCUIApplication(), prefix: prefix, screen: screen, tabBar: tabBar)
+            let lowest = m.lowest.map { String(format: "'%@' at %.2f:1", $0.label, $0.ratio) } ?? "nothing measured"
+            let straddlers = m.straddlers.isEmpty ? "none" : m.straddlers.joined(separator: "; ")
+            if !m.low.isEmpty {
+                let names = m.low.map { String(format: "'%@' %.2f:1", $0.label, $0.ratio) }.joined(separator: "; ")
+                print("\(prefix) (contrast measured under 4.5:1: \(names)) " + line)
+                XCTFail("[\(screen)] text under 4.5:1 (fix its colour in the app): \(names)")
+                return false
+            }
+            if m.judged > 0, m.unmeasured.isEmpty {
+                print("AUDIT-IGNORED (element-less contrast; every text measured 4.5:1 or more, lowest \(lowest); straddlers: \(straddlers); D-167) \(prefix) " + line)
+                return true
+            }
+            print("\(prefix) (element-less contrast not settled: \(m.judged) text(s) judged, unmeasured: \(m.unmeasured.joined(separator: ", ")); lowest \(lowest); straddlers: \(straddlers)) " + line)
         }
         if element == nil { flag.elementless = true }
         print("\(prefix) " + line)
