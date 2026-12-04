@@ -1434,13 +1434,14 @@ Rejected: not stated.
 Decision: amika-brain/amika_brain/day_care.py checks each segment of her reply before it is said and leaves out a sentence that says her own day to him (for example 'You're boiling water, want me to help?'). brain.py counts these in self.day_fired. Her day words come from persona/scenes.json.
 Why: week run 47349379711, read after the first-person scenes.json change (D-231), still had 'You're boiling water', 'You walked around the block, didn't you?' and 'The flea market found you something interesting?' said to him as his (F-character-64).
 Rejected: not stated.
-Result so far: tests only (amika-brain/tests/test_day_care.py 10 passed; 4 own-day tests in amika-brain/tests/test_brain_protocol.py passed; brain pytest 914 passed). Not measured on a run yet.
+Result so far: tests only (amika-brain/tests/test_day_care.py 10 passed; 4 own-day tests in amika-brain/tests/test_brain_protocol.py passed; brain pytest 914 passed). Committed in a31d346. Evals dispatched on a31d346 (week 47369928706, follow-up 47369943669, memory-long 47369959654, held-out mine 47369972062); not read yet, so not measured.
 
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1258 tool","a5fab8da:L1264 tool","a5fab8da:L1293 agent","a5fab8da:L1340 tool","a5fab8da:L1346 tool","a5fab8da:L1351 tool"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L1258 tool","a5fab8da:L1264 tool","a5fab8da:L1293 agent","a5fab8da:L1340 tool","a5fab8da:L1346 tool","a5fab8da:L1351 tool","mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## D-235 Canon question holds her reply whole in early too (c45d739, local)
 Decision: amika-brain/amika_brain/brain.py line 574: `early` is also false when `canon` is set, so a canon question's reply is held whole, as it already was in surfacing.
 Why: the lead's pending her-tone merge (b23d9384) has test_early_segments, which checks that every gate flag is in `early`; the canon flag was missing (lead message L1656; the test fix passed 945 at L1745).
 Rejected: not stated.
+Pushed as c45d739 on claude/v15-honest-week (per C1).
 
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1722 agent","a5fab8da:L1737 tool","a5fab8da:L1742 agent","a5fab8da:L1745 tool","a5fab8da:L1749 agent","a5fab8da:L1656 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L1722 agent","a5fab8da:L1737 tool","a5fab8da:L1742 agent","a5fab8da:L1745 tool","a5fab8da:L1749 agent","a5fab8da:L1656 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
