@@ -136,3 +136,8 @@ In art-proof run 47307288930 (58966305) the test steps piped xcodebuild through 
 The `.github/scripts/test_lint_isolation.py::test_the_repository_passes` check failed with `AmikaPhone/Services/StreamingRelay.swift:262: closure passed to addObserver from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`)`. Fixed by writing `{ @Sendable note in`. Run this test after adding any NotificationCenter observer in app code.
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L1012 tool","2e57cfcb:L1019 tool","2e57cfcb:L1021 agent"],"by":["claude-code"]} -->
+
+## F-apps-26 Run 47352586384: the Home page moved during the AX5 audit
+In run 47352586384 (apple job 145108948920) the Home test reached homeInput at frame y 303.67; the dump after the audit put the page at about y 1625. The Demo Mode banner frame is 0,0,402,234. The only scroll-position code on the Home path is `.defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)` at AmikaPhone/Views/PhoneViews.swift:186, which is on the chat; no code scrolls Home. Cause not shown.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1031 tool","01e77706:L1053 agent","01e77706:L1054 tool"],"by":["claude-code"]} -->

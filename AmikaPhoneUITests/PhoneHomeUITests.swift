@@ -198,7 +198,7 @@ final class PhoneHomeUITests: XCTestCase {
             let reached = reach(app, item)
             print("AUDIT-HOME-AX5 \(id) reached=\(reached) frame=\(item.frame)")
             XCTAssertTrue(reached, "\(id) not reachable at accessibilityXXXL")
-            if reached { auditClipped(app, at: id) }
+            if reached { auditClipped(app, at: id, anchor: item) }
         }
         let open = element(app, "lookWithMeButton")
         if reach(app, open) {
@@ -218,8 +218,14 @@ final class PhoneHomeUITests: XCTestCase {
     /// element (run 47329011475: label '', frame zero, at homeInput) names nothing, so every text, field and button on
     /// screen is printed with its frame (AUDIT- lines: ci.yml's log grep keeps them) with a full-resolution screenshot
     /// ("fullres-", printed by ci.yml) to find the clipped text in.
-    private func auditClipped(_ app: XCUIApplication, at place: String) {
+    private func auditClipped(_ app: XCUIApplication, at place: String, anchor: XCUIElement? = nil) {
         AuditRules.settle(app, timeout: 5)
+        // What the audit is about to see. Run 47352586384 showed the page had moved 1320 pt between reach() and the
+        // on-screen dump taken after the audit, so the dump alone does not say what the audit saw: keep a screenshot
+        // and the anchor's frame from just before, and print them when an issue names no element.
+        let before = app.screenshot()
+        let anchorBefore = anchor.map { $0.exists ? $0.frame : .zero } ?? .zero
+        let screenBefore = onScreen(app)
         let clipped = HomeCollected()
         do {
             try app.performAccessibilityAudit(for: .textClipped) { issue in
@@ -232,8 +238,30 @@ final class PhoneHomeUITests: XCTestCase {
         } catch {
             XCTFail("Home: text-clipped audit could not run at accessibilityXXXL: \(error)")
         }
-        if clipped.elementless { describeScreen(app, at: place) }
+        if clipped.elementless {
+            let anchorAfter = anchor.map { $0.exists ? $0.frame : .zero } ?? .zero
+            print("AUDIT-HOME-MOVED (\(place)) anchor before the audit=\(anchorBefore) after=\(anchorAfter)")
+            for line in screenBefore { print("AUDIT-HOME-BEFORE (\(place)) \(line)") }
+            let shot = XCTAttachment(screenshot: before)
+            shot.name = "fullres-home-ax5-\(place.replacingOccurrences(of: " ", with: "-").lowercased())-before"
+            shot.lifetime = .keepAlways
+            add(shot)
+            describeScreen(app, at: place)
+        }
         for text in clipped.items { XCTFail("Home: text clipped at accessibilityXXXL (\(place)): '\(text)'") }
+    }
+
+    /// Every text, field and button on screen with its frame, as lines.
+    private func onScreen(_ app: XCUIApplication) -> [String] {
+        let bar = app.tabBars.firstMatch
+        var lines = ["tabBar exists=\(bar.exists) frame=\(bar.exists ? bar.frame : .zero)"]
+        let items = app.staticTexts.allElementsBoundByIndex + app.textFields.allElementsBoundByIndex
+            + app.textViews.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+        for item in items where item.exists {
+            let f = item.frame
+            lines.append("type=\(item.elementType.rawValue) label='\(item.label.prefix(60))' id='\(item.identifier)' frame=(\(Int(f.minX)), \(Int(f.minY)), \(Int(f.width)), \(Int(f.height)))")
+        }
+        return lines
     }
 
     /// Every text, field and button on screen with its frame, the tab bar's, and a full-resolution screenshot.

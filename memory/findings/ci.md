@@ -376,7 +376,7 @@ Deciding run 47329011475 on 12aa76fe (phone-amika's three Home fixes and mouth-e
 ## F-ci-74 ci.yml's log grep drops Home test prints that do not start with AUDIT-
 ci.yml pipes each iOS test step through `grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE"` then `awk 'NR<=2500'` (ci.yml line 136). A print such as HOME-AX5 ... (unverified) is dropped, so the CI log shows no frames for it. Any Home evidence print must start with `AUDIT-` to reach the log.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L832 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool"],"by":["claude-code"]} -->
 
 ## F-ci-75 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
 Dispatching intel-mac.yml with `inputs[her_tone]=true` skips the main job and crisis-guard, and the her-tone job alone (job 144873308659) finished success in about 15 minutes on the Intel runner (run 47283129574, head c156949). Use it for a Kokoro-only Intel measurement instead of the roughly 100-minute full run.
@@ -387,3 +387,8 @@ Dispatching intel-mac.yml with `inputs[her_tone]=true` skips the main job and cr
 Run 47352586384 on 1e23a4de (phone-amika's AX5 evidence and the Our Story card style; first-word final; mouth-everywhere 5fa551c8). apple-watch, bridge, installers, latency and silero-vad passed. wc-pair failed as an experiment: not measured, 0 of 20 pings, pair 'active, disconnected'. apple failed 3 tests on both iterations: (1) PhoneHomeUITests AX5, the same element-less 'Text clipped' at homeInput; the AUDIT-HOME-ONSCREEN dump printed, but its frames disagree with the AX5 line (homeInput y=1625 against 305), and the 234 pt Demo Mode banner covers the greeting (y=-90) and the date (y=37); (2) OnboardingUITests.testAFailedBridgeTestSaysWhyAndHowToFix, Apple's contrast audit failed 'Test Connection' though our measure gives 17.00:1; (3) PhoneWiringUITests.testMarkDoneFromTheThreadScreen, contrast failed on 'Yes, 7 works.', measured 6.66:1. (2) and (3) passed in 47329011475 (12aa76fe) on the same runner image, macos-15-arm64 20261130.0572.1. main not moved; phone-amika has the three.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-77 Run 47352586384: the Onboarding and thread contrast failures did not come from the StreamingRelay or Our Story changes
+In run 47352586384 (1e23a4de), OnboardingUITests testAFailedBridgeTestSaysWhyAndHowToFix failed on `Contrast failed` for 'Test Connection' (id onboardingTest, frame y 577.67) while AUDIT-MEASURED gave 17.00:1. PhoneWiringUITests testMarkDoneFromTheThreadScreen failed on 'Yes, 7 works.' at y 451.67, measured 6.66:1. Both passed in run 47329011475 (12aa76fe), where 'Yes, 7 works.' was at y 409.67. The StreamingRelay change between the two runs only runs under the -AmikaUITestMouthTrace flags, and the Our Story card style is only on Home. The thread screenshot is the same as the passing run's. The cause is not shown.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1062 tool","01e77706:L1073 tool","01e77706:L1076 tool","01e77706:L1080 tool","01e77706:L1091 tool","01e77706:L1094 tool"],"by":["claude-code"]} -->

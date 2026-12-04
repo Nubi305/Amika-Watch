@@ -51,7 +51,7 @@ On 2026-12-03 (character-c) a push chained after `check_all.sh 2>&1 | tail -1` w
 ## F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
 Note IDs saved on a branch collide with the lead's IDs on merge, and saved notes vanish from lookup. `node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023, which the setup-mac decision already uses (on the mac-setup branch), so the lead must renumber. On claude/v15-character-c, F-tools-10, F-tools-11 and D-050 were saved before merging the lead (c2ea4c0), and the lead had used the same IDs. After taking the lead's memory/ copies and running `node .context-librarian/cli.mjs sync`, the lead's notes answered to those IDs. The notes were re-saved as F-tools-12, F-tools-13 and D-053, and a missing_note problem was flagged. Check IDs with `node .context-librarian/cli.mjs show` after each merge. Again on 2026-12-03 (branch claude/v15-phone-amika): a session filed F-ci-73 for run 47329011475 while the lead had filed its own F-ci-73 for the same run; the merge of the lead's 2f8feff conflicted in memory/findings/ci.md. Resolved by keeping the lead's F-ci-73 and renumbering the session's log-grep finding to F-ci-74 (af21b7b).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool","01e77706:L933 tool","01e77706:L935 agent","01e77706:L939 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["person","claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool","01e77706:L933 tool","01e77706:L935 agent","01e77706:L939 tool"],"missed":["2026-12-04 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["person","claude-code"]} -->
 
 ## F-tools-18 Two similar IDs: --replaces D-041 superseded the wrong note
 Tried: saving the lead's Talk-timers decision with --replaces D-041. D-041 in the notes is the Watch Home decision, so that note was superseded and moved to ARCHIVE. The Talk-timers decision is the D-41 row in docs/DECISIONS.md, which has no note of its own. Worked: moved the D-041 block back by hand into memory/decisions.md and ran sync (it printed Imported hand edits: D-041, D-107); show D-041 then lists it active. Check an ID with show before using --replaces.
@@ -144,3 +144,13 @@ Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_bra
 The lead merged af21b7b (1e23a4de) and filed this session's D-226 (Our Story card style) and D-227 (Home clipped-text audit prints) as D-229 and D-230. F-ci-74 kept its id. After a lead merge, check each id with `node .context-librarian/cli.mjs show` before citing it.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L973 tool"],"by":["claude-code"]} -->
+
+## F-tools-35 screens_from_log.py turns a job log's screenshots into files
+python3 -I .github/scripts/screens_from_log.py <job log> <out dir> (unverified) writes one .jpg per SCREENSHOT-BEGIN/SCREENSHOT-END block and prints the count: 66 screenshots from run 47352586384 and 70 from run 47329011475. Files are named screens-ios_<name>_0_<uuid>.jpg; the full-resolution Home screenshot is screens-ios_fullres-home-ax5-homeinput_0_<uuid>.jpg.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1034 agent","01e77706:L1038 tool","01e77706:L1079 agent"],"by":["claude-code"]} -->
+
+## F-tools-36 git fetch with a short commit id fails; use the full hash from git log
+`git fetch -q origin 12aa76fe 1e23a4de` failed with `fatal: couldn't find remote ref 12aa76fe`, and `git diff --stat 12aa76fe 1e23a4de` failed with `fatal: bad revision '1e23a4de'`. What worked: `git fetch -q origin claude/epic-brown-wgr4lg`, then `git log --format=%H origin/claude/epic-brown-wgr4lg | grep ^12aa76f` to get the full hash.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1072 agent","01e77706:L1075 agent","01e77706:L1076 tool"],"by":["claude-code"]} -->

@@ -56,7 +56,7 @@ Tried: `git merge -q --no-edit FETCH_HEAD` printed `Merge with strategy ort fail
 ## F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
 Merge of origin/claude/epic-brown-wgr4lg at 5fa551c8 was run with memory/ modified: `Please commit your changes or stash them before you merge.` / `Aborting` / `Merge with strategy ort failed.` After `git add memory && git commit`, the merge conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md, memory/findings/build.md and memory/findings/ci.md, and in brain.py and testkit/evals/tests/test_character.py. What worked for the notes: `git merge-file --union` on each file, keeping both sides, then check for duplicate lines. Code conflicts were resolved by hand.
 
-<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1166 agent","7b272c4d:L1169 tool","7b272c4d:L1178 agent","7b272c4d:L1179 tool","7b272c4d:L1200 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L918 tool","01e77706:L922 agent","01e77706:L923 tool","01e77706:L936 tool","01e77706:L938 agent"],"by":["claude-code","person"]} -->
 
 ## F-merge-11 After merging the lead's notes, check memory/ for conflict markers before any push
 A merge of the lead's branch can leave conflict markers in memory/ (seen with memory/findings/ci.md in merge 2f8feff on claude/v15-phone-amika). Check before committing or pushing: search memory/ for lines starting with `<<<<<<<` or `>>>>>>>`. The first merge commit 1867e5d was pushed with the markers still in place and was fixed in af21b7b.
