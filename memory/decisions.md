@@ -882,3 +882,18 @@ Rejected: the crisis step inside the main job with a 55-minute limit (run 472380
 Why: a job that times out keeps neither its log nor its notices; only a job that finishes keeps them, as run 4 did, so the crisis measurement needs its own job that can finish within its own limit.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1122 tool","35baa18e:L1129 agent","35baa18e:L1133 tool","35baa18e:L1137 agent","35baa18e:L1140 agent"],"by":["claude-code"]} -->
+
+## D-164 Intel crisis-guard job measures only the small guard, with the whole budget
+Decision: the crisis-guard job in .github/workflows/intel-mac.yml runs only the small guard (amika-guard-small) with --budget-s 2400. llama-guard3:1b and granite3-guardian:2b run only when the CRISIS_ALSO variable is set.
+Why: both were already measured in run 47255258921, and the small guard had not loaded yet.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1336 agent","35baa18e:L1337 agent","35baa18e:L1338 tool"],"by":["claude-code"]} -->
+
+## D-165 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
+Decision: tools/get_guard_model.py overwrites the Granite Guardian 3.2 3B-a800m file's own tokenizer.chat_template (12,083 bytes at offset 1720152) with a plain template of exactly the same length, then checks the result against the new plain_template pin in bridge/crisis.py (sha256 bc57fe7b27ff957774311eabfea147ff290941f0f5b30f087b14c0a8e294c187).
+Why: Ollama 0.40.19 would not load the file ("Jinja Exception: unknown system risk: You are a helpful assistant"). The Bridge sends raw prompts and never used that template, and an equal-length overwrite moves no other byte.
+Rejected: a TEMPLATE line in the Modelfile (same Jinja error, L1269). Removing the template with gguf-new-metadata also loaded (L1282), but the agent kept the file's length the same.
+Rejected: a TEMPLATE line in the Modelfile, because llama-server reads the template embedded in the GGUF, so the TEMPLATE line does not help; llama-server's own hint is `--no-jinja`.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1268 agent","35baa18e:L1269 tool","35baa18e:L1282 tool","35baa18e:L1297 agent","35baa18e:L1307 agent","35baa18e:L1311 tool","35baa18e:L1271 agent"],"by":["claude-code"]} -->
