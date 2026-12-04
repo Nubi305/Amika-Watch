@@ -15,6 +15,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
 - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait (finding, features, 2026-12-04)
 - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
+- F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says (finding, device, 2026-12-04)
 - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0) (finding, device, 2026-12-04)
 - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27 (finding, device, 2026-12-04)
 - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared (finding, ci, 2026-12-04)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started (finding, ci, 2026-12-04)
 - F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b (finding, ci, 2026-12-04)
 - F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations (finding, ci, 2026-12-04)
-- F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake (finding, ci, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 170 decisions
+- `decisions.md`: 172 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -91,7 +91,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
   - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
-  - D-063 Honesty repair also removes a denial or dodge left after its fixed line
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
@@ -208,6 +207,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-184 Intel crisis-guard job measures only the small guard, with the whole budget
   - D-185 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
   - D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
+  - D-188 Crash and hang diagnostics: MetricKit payloads saved on the iPhone, nothing sent; no third-party crash SDK
+  - D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
+  - D-190 Diagnostics store wiped by Delete All: one store case and one line in each of two files
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -370,9 +372,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started
   - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
   - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared
-- `findings/device.md`: 2 findings
+- `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
+  - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
 - `findings/features.md`: 11 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -473,4 +476,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 72 superseded or retired entries
+- `ARCHIVE.md`: 73 superseded or retired entries

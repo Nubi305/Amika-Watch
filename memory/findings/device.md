@@ -15,3 +15,8 @@ https://github.com/tiny-earth-moon/outskirts (checked 2026-12-04 by cloning it):
 Why: Checked for task device-truth before running it on a runner; the lead asked for it as a finding
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
+pymobiledevice3 11.69.1 (pip in a scratch venv) has: `crash flush`; crash pull {out} [remote_file] (unverified) with a regex match and an erase option; `syslog live` with a label filter. With no iPhone attached, each command fails with: Failed to connect to usbmuxd socket. Make sure it's running. The flags were checked only against this CLI's help output, not against a device.
+
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L217 agent","57109e68:L219 agent","57109e68:L260 tool"],"by":["claude-code"]} -->
