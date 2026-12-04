@@ -314,7 +314,9 @@ extension HourlyClipRenderer: UNUserNotificationCenterDelegate {
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         // Other categories keep the system's default for an open app (not shown), as before this delegate existed.
         let hourly = notification.request.content.categoryIdentifier == HourlyNotification.categoryIdentifier
-        completionHandler(hourly ? [.banner, .list, .sound] : [])
+        // Under a UI test: no banner over the app (UITestIsolation, AmikaCore).
+        let shown = UITestIsolation.presentsInForeground(hourly, arguments: ProcessInfo.processInfo.arguments)
+        completionHandler(shown ? [.banner, .list, .sound] : [])
     }
 }
 
