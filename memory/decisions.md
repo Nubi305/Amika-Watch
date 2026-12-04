@@ -404,7 +404,7 @@ Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -1143,7 +1143,7 @@ Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each di
 Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
 Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
 
-<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
 
 ## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
 Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
@@ -1197,3 +1197,10 @@ Branch claude/v15-mouth-everywhere. AmikaCore VoiceFeed (VoiceFeed.swift, 11 Lin
 Why: docs/briefs/mouth-everywhere.md: her mouth and nods followed her voice only on some paths (streamed iPhone turns flapped
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-197 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
+Decision: AmikaCore VoiceFeed plans the system voice's whole utterance word by word from its text and rate before it is heard (each word's syllables, start and length, with gaps after , ; : . ? !), re-anchored by each willSpeakRange callback. The clip clock follows the player's currentTime only while that clock moves in real time; otherwise the wall clock is used. The clip clock's anchor stays where the play began: re-anchoring on every agreeing read let a stalled clock, read every frame, agree with itself, so VoiceFeedTests aWholeClipPlayerIsReadByItsOwnClockWhileItKeepsTime failed (abs(later - 1.6) was 0.19999999999999996).
+Why: the lead's cross-session message: the mouth proofs must reach the face on watchOS and iOS (D2 never opened).
+Rejected: re-anchoring on every agreeing clock read.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L470 tool","2e57cfcb:L521 agent","2e57cfcb:L522 agent","2e57cfcb:L571 tool","2e57cfcb:L573 agent","2e57cfcb:L574 agent","2e57cfcb:L575 tool"],"by":["claude-code"]} -->

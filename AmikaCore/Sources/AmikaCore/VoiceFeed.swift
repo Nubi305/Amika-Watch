@@ -77,6 +77,95 @@ public enum WordMouth {
     }
 }
 
+/// The system voice's whole utterance, planned word by word from its text and rate before it is heard: each word's
+/// syllables, start and length (WordMouth), with a short gap between words and a longer one after , ; : and . ? !
+/// The synthesizer's word callbacks re-anchor the plan to when each word is really heard; between callbacks (or if
+/// they stop coming, as on the CI simulators: art-proof run 47296636810, the Watch's mouth opened once and stayed
+/// shut while the synthesizer still said it was speaking) the mouth goes on along the plan, and closes at its end.
+public struct WordPlan: Sendable, Equatable {
+    public struct Entry: Sendable, Equatable {
+        /// UTF-16 offset of the word in the utterance (what AVSpeechSynthesizer's character range gives).
+        public var location: Int
+        public var text: String
+        public var syllables: [AliveMouth]
+        /// Seconds from the utterance's start.
+        public var start: TimeInterval
+        public var duration: TimeInterval
+        public var endsSentence: Bool
+    }
+
+    public static let wordGap: TimeInterval = 0.05
+    public static let clauseGap: TimeInterval = 0.2
+    public static let sentenceGap: TimeInterval = 0.4
+
+    public private(set) var entries: [Entry] = []
+
+    public init(_ text: String, rate: Double = WordMouth.defaultRate) {
+        let speed = min(2.5, max(0.4, rate / WordMouth.defaultRate))
+        let units = Array(text.utf16)
+        func isSpace(_ c: UInt16) -> Bool { c == 0x20 || c == 0x0A || c == 0x09 || c == 0x0D || c == 0xA0 }
+        var k = 0
+        var t: TimeInterval = 0
+        while k < units.count {
+            while k < units.count, isSpace(units[k]) { k += 1 }
+            guard k < units.count else { break }
+            let from = k
+            while k < units.count, !isSpace(units[k]) { k += 1 }
+            let raw = String(decoding: units[from..<k], as: UTF16.self)
+            let last = raw.last
+            let sentence = last == "." || last == "?" || last == "!" || last == "…"
+            let clause = last == "," || last == ";" || last == ":"
+            let word = raw.trimmingCharacters(in: .punctuationCharacters)
+            let syllables = WordMouth.syllables(of: word)
+            let duration = WordMouth.duration(of: word, rate: rate)
+            entries.append(Entry(location: from, text: word, syllables: syllables, start: t, duration: duration,
+                                 endsSentence: sentence))
+            t += duration + (sentence ? Self.sentenceGap : clause ? Self.clauseGap : Self.wordGap) / speed
+        }
+    }
+
+    /// Seconds the whole utterance takes by the plan.
+    public var duration: TimeInterval { entries.last.map { $0.start + $0.duration } ?? 0 }
+
+    public func index(ofLocation location: Int) -> Int? { entries.firstIndex { $0.location == location } }
+
+    /// The mouth `elapsed` seconds into the plan.
+    public func shape(at elapsed: TimeInterval) -> MouthShape {
+        guard let e = entries.last(where: { $0.start <= elapsed }) else { return .closed }
+        return WordMouth.shape(e.syllables, duration: e.duration, elapsed: elapsed - e.start)
+    }
+}
+
+/// Where a whole-clip player (AVAudioPlayer) is, for her mouth. Its own clock while that moves in step with real time
+/// (within `trust`, as on a device); else the time since its last good reading (a clock that stalls or races: on the
+/// CI simulators, art-proof run 47296636810, the hourly clip's mouth sat closed for most of the clip). nil while it
+/// is not playing, and once the clip is over by the wall clock.
+public struct ClipClock: Sendable, Equatable {
+    public static let trust: TimeInterval = 0.3
+    public let duration: TimeInterval
+    private var anchorWall: TimeInterval?
+    private var anchorPosition: TimeInterval = 0
+
+    public init(duration: TimeInterval) { self.duration = duration }
+
+    public mutating func position(isPlaying: Bool, currentTime: TimeInterval, now: TimeInterval) -> TimeInterval? {
+        guard isPlaying else {
+            anchorWall = nil   // paused or over: a resume starts again from the player's own position
+            return nil
+        }
+        guard let wall = anchorWall else {
+            anchorWall = now
+            anchorPosition = currentTime
+            return currentTime
+        }
+        // The anchor stays where the play began: re-anchoring on each agreeing read would let a stalled clock, read
+        // every frame, always agree with itself.
+        let predicted = anchorPosition + (now - wall)
+        if abs(currentTime - predicted) < Self.trust { return currentTime }
+        return predicted > duration + Self.trust ? nil : predicted
+    }
+}
+
 /// What feeds her mouth right now.
 public enum VoiceSource: String, Sendable, Equatable {
     case none, pcm, words
@@ -99,6 +188,13 @@ public struct VoiceFeed: Sendable, Equatable {
     private var wordDuration: TimeInterval = 0
     private var sentenceEnded = false
     private var nods: [TimeInterval] = []
+    // The system voice's whole utterance (WordPlan) and when its start is heard; nil plan: callbacks only.
+    private var plan: WordPlan?
+    private var planText: String?
+    /// The synthesizer said the planned utterance started (didStart): a second start is a new utterance.
+    private var planHeard = false
+    private var planStart: TimeInterval = 0
+    private var wordsPaused = false
 
     public init(profile: LipSyncProfile = .default) {
         self.profile = profile
@@ -149,28 +245,62 @@ public struct VoiceFeed: Sendable, Equatable {
 
     // MARK: system voice
 
-    /// The system voice starts an utterance (a spoken note: she nods).
-    public mutating func beginWords(at t: TimeInterval) {
+    /// The system voice starts an utterance (a spoken note: she nods). With its `text` the whole utterance is planned
+    /// (WordPlan) and the mouth follows the plan from `t`; each word callback re-anchors it.
+    public mutating func beginWords(at t: TimeInterval, text: String? = nil, rate: Double = WordMouth.defaultRate) {
         if source == .pcm { track = MouthTrack(profile: profile); appended = 0; startedAt = nil }
         source = .words
         word = []
         sentenceEnded = false
+        wordsPaused = false
+        plan = text.map { WordPlan($0, rate: rate) }
+        planText = text
+        planHeard = false
+        planStart = t
         nods.append(t)
     }
 
+    /// The synthesizer says it started `text` at `t` (didStart). The utterance planned at `speak` and not yet heard:
+    /// its plan starts now, no second nod. Anything else: a new utterance (beginWords).
+    public mutating func startWords(at t: TimeInterval, text: String, rate: Double = WordMouth.defaultRate) {
+        if source == .words, !planHeard, planText == text, plan != nil {
+            planHeard = true
+            planStart = t
+            return
+        }
+        beginWords(at: t, text: text, rate: rate)
+        planHeard = true
+    }
+
     /// The synthesizer starts `text` at `t`. `endsSentence`: the word is followed by . ? or ! in the utterance.
+    /// `location`: its UTF-16 offset in the utterance; a planned word there re-anchors the plan to `t`.
     /// A word that starts after a sentence ended: she nods as the new sentence starts.
-    public mutating func word(_ text: String, at t: TimeInterval, rate: Double = WordMouth.defaultRate, endsSentence: Bool = false) {
+    public mutating func word(_ text: String, at t: TimeInterval, rate: Double = WordMouth.defaultRate, endsSentence: Bool = false,
+                              location: Int? = nil) {
         if source != .words { beginWords(at: t) }
         if sentenceEnded { nods.append(t) }
+        wordsPaused = false
         word = WordMouth.syllables(of: text)
         wordStart = t
         wordDuration = WordMouth.duration(of: text, rate: rate)
         sentenceEnded = endsSentence
+        if let plan, let location, let k = plan.index(ofLocation: location) {
+            planStart = t - plan.entries[k].start
+        }
     }
 
-    /// The synthesizer paused: the mouth closes, she is still talking.
-    public mutating func pauseWords() { word = [] }
+    /// The synthesizer paused: the mouth closes, she is still talking, until the next word or `continueWords`.
+    public mutating func pauseWords() {
+        word = []
+        wordsPaused = true
+    }
+
+    /// The synthesizer continues after a pause at `t`: the plan goes on from where it was paused.
+    public mutating func continueWords(at t: TimeInterval, pausedAt: TimeInterval) {
+        guard wordsPaused else { return }
+        wordsPaused = false
+        planStart += max(0, t - pausedAt)
+    }
 
     // MARK: end
 
@@ -192,6 +322,10 @@ public struct VoiceFeed: Sendable, Equatable {
         startedAt = nil
         word = []
         sentenceEnded = false
+        plan = nil
+        planText = nil
+        planHeard = false
+        wordsPaused = false
     }
 
     // MARK: reading
@@ -218,7 +352,11 @@ public struct VoiceFeed: Sendable, Equatable {
         case .none:
             return nil
         case .words:
-            return WordMouth.shape(word, duration: wordDuration, elapsed: t - wordStart)
+            if wordsPaused { return .closed }
+            // The word being said, by its callback; between words and after the callbacks stop, the plan.
+            let current = WordMouth.shape(word, duration: wordDuration, elapsed: t - wordStart)
+            if current != .closed { return current }
+            return plan?.shape(at: t - planStart) ?? .closed
         case .pcm:
             guard let position = played ?? startedAt.map({ t - $0 }), !track.keyframes.isEmpty else { return nil }
             return track.shape(at: position - latency)
@@ -248,16 +386,6 @@ public struct VoiceFeed: Sendable, Equatable {
         return out
     }
 
-    /// The position to read a whole-clip player at: its own position while it moves; the time since it started when
-    /// its clock stands still (a simulator with no audio device: not measured on one); nil once the clip is over
-    /// (`duration` plus a second of grace) or it is not playing.
-    public static func clipPosition(isPlaying: Bool, currentTime: TimeInterval, started: TimeInterval, now: TimeInterval,
-                                    duration: TimeInterval) -> TimeInterval? {
-        guard isPlaying else { return nil }
-        let wall = now - started
-        if wall > duration + 1 { return nil }
-        return currentTime > 0 ? currentTime : wall
-    }
 }
 
 /// Made-up speech for tests and the DEBUG launch switches (never her voice, D-009): a 150 Hz buzz with a few

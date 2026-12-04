@@ -75,6 +75,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
 
     func pause() {
         guard isSpeaking else { return }
+        MouthTrace.note("stream pause")
         paused = true
         player?.pause()
         if reading { speech.pauseSpeaking(at: .immediate) }
@@ -93,6 +94,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     func stop() {
+        MouthTrace.note("stream stop")
         readTurn += 1
         waiting.removeAll()
         if let player { VoiceMouth.shared.stop(owner: ObjectIdentifier(player)) }
@@ -122,7 +124,9 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                 // Her mouth follows each sentence (it was a flap on a timer here; mouth-everywhere).
                 VoiceMouth.shared.follow(pcm: pcm, player: next, nod: !noddedThisTurn)
                 noddedThisTurn = true
-                if next.play() {
+                let played = next.play()
+                MouthTrace.note("stream sentence: \(pcm.count) bytes, play() \(played), \(waiting.count) waiting")
+                if played {
                     player = next
                     return
                 }
@@ -147,6 +151,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     private func sentenceEnded() {
+        MouthTrace.note("stream sentence ended: \(waiting.count) waiting, reading \(reading)")
         if let player { VoiceMouth.shared.ended(owner: ObjectIdentifier(player)) }
         finishedSeconds += player?.duration ?? 0
         player = nil
@@ -162,7 +167,10 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.sentenceEnded() }
+        Task { @MainActor in
+            MouthTrace.note("stream player finished, successfully \(flag)")
+            self.sentenceEnded()
+        }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {

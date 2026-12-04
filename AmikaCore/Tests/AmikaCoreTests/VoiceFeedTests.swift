@@ -207,11 +207,86 @@ struct VoiceFeedTests {
         #expect(VoiceFeed.resample([], from: 16_000).isEmpty)
     }
 
-    @Test func aWholeClipPlayerIsReadByItsOwnClockElseTheWallClock() {
-        #expect(VoiceFeed.clipPosition(isPlaying: true, currentTime: 1.2, started: 0, now: 5, duration: 3) == nil)
-        #expect(VoiceFeed.clipPosition(isPlaying: true, currentTime: 1.2, started: 0, now: 1.3, duration: 3) == 1.2)
-        #expect(VoiceFeed.clipPosition(isPlaying: true, currentTime: 0, started: 10, now: 10.4, duration: 3) .map { abs($0 - 0.4) < 1e-9 } == true)
-        #expect(VoiceFeed.clipPosition(isPlaying: false, currentTime: 1, started: 0, now: 1, duration: 3) == nil)
+    @Test func aWholeClipPlayerIsReadByItsOwnClockWhileItKeepsTime() {
+        // A device: the player's clock moves with real time and is followed exactly.
+        var device = ClipClock(duration: 3)
+        #expect(device.position(isPlaying: true, currentTime: 0, now: 100) == 0)
+        #expect(device.position(isPlaying: true, currentTime: 0.52, now: 100.5) == 0.52)
+        #expect(device.position(isPlaying: true, currentTime: 1.49, now: 101.5) == 1.49)
+        // Paused: nil; resumed: from the player's own position again.
+        #expect(device.position(isPlaying: false, currentTime: 1.6, now: 103) == nil)
+        #expect(device.position(isPlaying: true, currentTime: 1.6, now: 110) == 1.6)
+        #expect(device.position(isPlaying: true, currentTime: 1.9, now: 110.3) == 1.9)
+
+        // A clock that stalls (run 47296636810's closed mouth): the wall clock carries on, to the clip's end.
+        var stalled = ClipClock(duration: 3)
+        _ = stalled.position(isPlaying: true, currentTime: 0.1, now: 0)
+        #expect(stalled.position(isPlaying: true, currentTime: 0.1, now: 0.2) == 0.1)
+        // Read every frame while it stands still: it must not drag the anchor along with it.
+        for k in 1...40 { _ = stalled.position(isPlaying: true, currentTime: 0.1, now: 0.2 + Double(k) / 30) }
+        let later = stalled.position(isPlaying: true, currentTime: 0.1, now: 1.5)!
+        #expect(abs(later - 1.6) < 1e-9)
+        #expect(stalled.position(isPlaying: true, currentTime: 0.1, now: 3.5) == nil)   // past the clip
+
+        // A clock that races ahead: the wall clock again.
+        var racing = ClipClock(duration: 3)
+        _ = racing.position(isPlaying: true, currentTime: 0, now: 0)
+        let r = racing.position(isPlaying: true, currentTime: 2.5, now: 0.5)!
+        #expect(abs(r - 0.5) < 1e-9)
+    }
+
+    @Test func aPlannedUtteranceMovesTheMouthBetweenAndAfterItsCallbacks() {
+        let line = "It's four o'clock. Mama made pie, at nine."
+        let plan = WordPlan(line)
+        #expect(plan.entries.map(\.text) == ["It's", "four", "o'clock", "Mama", "made", "pie", "at", "nine"])
+        #expect(plan.entries.map(\.location) == [0, 5, 10, 19, 24, 29, 34, 37])
+        #expect(plan.entries[2].endsSentence && !plan.entries[1].endsSentence && plan.entries[7].endsSentence)
+        // A sentence end leaves a longer gap than a comma, a comma longer than a space.
+        let gap = { (k: Int) in plan.entries[k + 1].start - plan.entries[k].start - plan.entries[k].duration }
+        #expect(gap(2) > gap(5) && gap(5) > gap(0))
+        #expect(plan.duration > 2 && plan.duration < 4)
+
+        // Only the start is heard (no word callback ever comes): the mouth still opens on most planned syllables.
+        var feed = VoiceFeed()
+        feed.beginWords(at: 50, text: line)
+        let looks = stride(from: 50.0, to: 50 + plan.duration, by: 0.05).map { feed.shape(at: $0, played: nil)! }
+        let open = looks.filter { $0 != .closed }.count
+        #expect(Double(open) / Double(looks.count) > 0.4, "open in \(open) of \(looks.count)")
+        #expect(feed.shape(at: 50 + plan.duration + 0.5, played: nil) == .closed)
+        #expect(feed.speaking(played: nil))
+
+        // A callback for "Mama" heard 1 s late re-anchors the plan: "made" follows it, not the original schedule.
+        let mama = plan.entries[3]
+        feed.word("Mama", at: 50 + mama.start + 1, location: mama.location)
+        let made = plan.entries[4]
+        let inMade = 50 + made.start + 1 + made.duration / 2
+        #expect(feed.shape(at: inMade, played: nil).map(\.mouth) == .a)
+        // A pause shuts it until the next word.
+        feed.pauseWords()
+        #expect(feed.shape(at: inMade, played: nil) == .closed)
+        // Continued 2 s later: the plan goes on from where it paused.
+        feed.continueWords(at: inMade + 2, pausedAt: inMade)
+        #expect(feed.shape(at: inMade + 2, played: nil).map(\.mouth) == .a)
+    }
+
+    @Test func theSynthesizersStartReanchorsThePlanBegunAtSpeakWithoutASecondNod() {
+        let line = "Mama made a banana pie."
+        var feed = VoiceFeed()
+        feed.beginWords(at: 10, text: line)      // speak()
+        _ = feed.takeNods()
+        feed.startWords(at: 13, text: line)      // didStart, 3 s later (a slow voice lookup)
+        #expect(feed.takeNods().isEmpty)
+        let plan = WordPlan(line)
+        let mama = plan.entries[0]
+        #expect(feed.shape(at: 13 + mama.duration / 4, played: nil) != .closed)
+        #expect(feed.shape(at: 13 + plan.duration + 0.3, played: nil) == .closed)
+        // The same line said again is a new utterance: she nods.
+        feed.startWords(at: 20, text: line)
+        #expect(feed.takeNods() == [20])
+        // A line that was never planned (didStart only) still gets its plan.
+        var bare = VoiceFeed()
+        bare.startWords(at: 0, text: line)
+        #expect(bare.takeNods() == [0] && bare.shape(at: mama.duration / 4, played: nil) != .closed)
     }
 }
 

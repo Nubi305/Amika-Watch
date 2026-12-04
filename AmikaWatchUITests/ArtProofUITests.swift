@@ -107,7 +107,8 @@ final class ArtProofUITests: XCTestCase {
     /// syllables, about 21 s): before this branch her mouth stayed still for the hourly.
     func testE1_HerMouthFollowsAMadeUpHourlyClip() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
-        let (app, home) = try launchWithPack(["-AmikaPetState", "idle", "-AmikaUITestMouthHourlyClip", "10"],
+        let (app, home) = try launchWithPack(["-AmikaPetState", "idle", "-AmikaUITestMouthHourlyClip", "10"]
+                                             + Self.mouthTrace("mouth-proof-watch-clip"),
                                              name: "mouth-proof-watch-clip-start")
         try mouthFollowsAudio(app, home, name: "mouth-proof-watch-clip", seconds: 21.5)
     }
@@ -116,9 +117,10 @@ final class ArtProofUITests: XCTestCase {
     /// the synthesizer's word callbacks. The line's length at the simulator's voice is not known ahead: 30 s is allowed.
     func testE2_HerMouthFollowsTheSystemVoice() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
-        let (app, home) = try launchWithPack(["-AmikaPetState", "idle", "-AmikaUITestMouthSystemVoice", "10"],
+        let (app, home) = try launchWithPack(["-AmikaPetState", "idle", "-AmikaUITestMouthSystemVoice", "10"]
+                                             + Self.mouthTrace("mouth-proof-watch-words"),
                                              name: "mouth-proof-watch-words-start")
-        try mouthFollowsAudio(app, home, name: "mouth-proof-watch-words", seconds: 30)
+        try mouthFollowsAudio(app, home, name: "mouth-proof-watch-words", seconds: 30, firstWait: 90)
     }
 
     // MARK: - her mouth follows real audio (docs/briefs/mouth-everywhere.md)
@@ -127,12 +129,31 @@ final class ArtProofUITests: XCTestCase {
     /// open mouth (the DEBUG switch starts the audio a few seconds after launch), then takes 10 looks while it plays
     /// (open in at least 3), then waits past its end (`seconds` after the first open, plus a margin) and takes 5 looks
     /// (none open). "Open" is a vowel layer (a i u e o); idle's own mouth is the smile.
-    private func mouthFollowsAudio(_ app: XCUIApplication, _ face: XCUIElement, name: String, seconds: TimeInterval) throws {
+    /// `-AmikaUITestMouthTrace <path>`: the app (DEBUG) writes her mouth's events and readings there (MouthTrace in
+    /// Shared/AliveAvatar.swift); the simulator's app reads and writes the host's /tmp. Printed before each verdict.
+    static func mouthTrace(_ name: String) -> [String] {
+        let path = "/tmp/amika-mouth-trace-\(name).txt"
+        // Made empty here: the app only appends to it.
+        FileManager.default.createFile(atPath: path, contents: Data())
+        return ["-AmikaUITestMouthTrace", path]
+    }
+
+    private func printMouthTrace(_ name: String) {
+        let path = "/tmp/amika-mouth-trace-\(name).txt"
+        let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? "(no trace at \(path))"
+        print("MOUTH-TRACE \(name) begin\n\(text)\nMOUTH-TRACE \(name) end")
+    }
+
+    /// `firstWait`: how long the first open mouth may take after the face is up (the system voice's lookup can be
+    /// slow on CI; SystemVoice.lookupWait bounds how long a sentence waits for it).
+    private func mouthFollowsAudio(_ app: XCUIApplication, _ face: XCUIElement, name: String, seconds: TimeInterval,
+                                   firstWait: TimeInterval = 45) throws {
+        defer { printMouthTrace(name) }
         let vowels: Set<String> = ["a", "i", "u", "e", "o"]
         let isOpen: (ArtProofCheck.Seen) -> Bool = { $0.mouthState.map { vowels.contains($0) } ?? false }
         // The look that saw it open is the one judged (ArtProofCheck.wait looks once more after its condition, and
         // in run 47284085541 that extra look fell in a gap between syllables on all four paths).
-        let deadline = Date().addingTimeInterval(45)
+        let deadline = Date().addingTimeInterval(firstWait)
         var first = try ArtProofCheck.look(app: app, face: face, name: "\(name)-first-open", test: self, keep: false)
         while !isOpen(first), Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))

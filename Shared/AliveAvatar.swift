@@ -87,22 +87,39 @@ final class VoiceMouth {
     }
 
     // The system voice (MouthSpeech.swift).
-    func wordsBegan(owner who: ObjectIdentifier? = nil) {
+    /// The synthesizer starts an utterance: with its `text` and `rate` the whole utterance is planned word by word
+    /// (AmikaCore WordPlan), so her mouth keeps moving between word callbacks and if they stop coming.
+    func wordsBegan(text: String? = nil, rate: Double = WordMouth.defaultRate, owner who: ObjectIdentifier? = nil) {
         position = nil
         owner = who
-        feed.beginWords(at: Self.now)
+        feed.beginWords(at: Self.now, text: text, rate: rate)
         cueNods()
     }
 
-    func word(_ text: String, rate: Double, endsSentence: Bool, owner who: ObjectIdentifier? = nil) {
-        if who != nil, who != owner || feed.source != .words { wordsBegan(owner: who) }
-        feed.word(text, at: Self.now, rate: rate, endsSentence: endsSentence)
+    /// The synthesizer started `text` (didStart): re-anchors the plan begun at `speak`, or begins a new one.
+    func wordsStarted(text: String, rate: Double, owner who: ObjectIdentifier? = nil) {
+        if who != owner { position = nil; owner = who }
+        feed.startWords(at: Self.now, text: text, rate: rate)
         cueNods()
     }
+
+    func word(_ text: String, rate: Double, endsSentence: Bool, location: Int? = nil, owner who: ObjectIdentifier? = nil) {
+        if who != nil, who != owner || feed.source != .words { wordsBegan(owner: who) }
+        feed.word(text, at: Self.now, rate: rate, endsSentence: endsSentence, location: location)
+        cueNods()
+    }
+
+    @ObservationIgnored private var pausedAt: TimeInterval = 0
 
     func wordsPaused(owner who: ObjectIdentifier? = nil) {
         guard isCurrent(who) else { return }
+        pausedAt = Self.now
         feed.pauseWords()
+    }
+
+    func wordsContinued(owner who: ObjectIdentifier? = nil) {
+        guard isCurrent(who) else { return }
+        feed.continueWords(at: Self.now, pausedAt: pausedAt)
     }
 
     /// What feeds her mouth now (DEBUG probes and the stall watch).
@@ -112,8 +129,10 @@ final class VoiceMouth {
 
     /// The mouth now; nil when nothing she plays can say (the face then flaps gently while she talks).
     func shape(at date: Date) -> MouthShape? {
-        feed.shape(at: date.timeIntervalSinceReferenceDate, played: feed.source == .pcm ? position?() : nil,
-                   latency: outputLatency)
+        let shape = feed.shape(at: date.timeIntervalSinceReferenceDate, played: feed.source == .pcm ? position?() : nil,
+                               latency: outputLatency)
+        MouthTrace.shape(shape, source: feed.source, now: date.timeIntervalSinceReferenceDate)
+        return shape
     }
 
     private func cueNods() {
@@ -318,4 +337,53 @@ enum AliveDebug {
         f.eyes = closed ? .closed : f.eyes
         return f
     }
+}
+
+/// DEBUG: with `-AmikaUITestMouthTrace <path under /tmp>` her mouth's events and clip-clock readings are appended
+/// to that file, so an art-proof run shows why a mouth test failed (the UI test prints the file). Release: nothing.
+@MainActor
+enum MouthTrace {
+    #if DEBUG
+    private static let path: String? = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let k = args.firstIndex(of: "-AmikaUITestMouthTrace"), k + 1 < args.count,
+              args[k + 1].hasPrefix("/tmp/") else { return nil }
+        return args[k + 1]
+    }()
+    private static let start = Date().timeIntervalSinceReferenceDate
+    private static var lastClip: TimeInterval = 0
+
+    static func note(_ line: String) {
+        guard let path else { return }
+        let t = Date().timeIntervalSinceReferenceDate - start
+        let text = String(format: "%8.3f ", t) + line + "\n"
+        guard let data = text.data(using: .utf8) else { return }
+        // Appends only: the UI test makes the empty file; the app never creates one (no store of its own, DeleteAll).
+        guard let handle = FileHandle(forWritingAtPath: path) else { return }
+        handle.seekToEndOfFile()
+        handle.write(data)
+        try? handle.close()
+    }
+
+    private static var lastShape: TimeInterval = 0
+
+    /// A clip-clock reading, at most four a second.
+    static func clip(isPlaying: Bool, currentTime: TimeInterval, position: TimeInterval?, now: TimeInterval) {
+        guard path != nil, now - lastClip >= 0.25 else { return }
+        lastClip = now
+        note(String(format: "clip playing=%@ currentTime=%.3f position=%@", isPlaying ? "yes" : "no", currentTime,
+                    position.map { String(format: "%.3f", $0) } ?? "nil"))
+    }
+
+    /// The mouth the face draws, at most four a second.
+    static func shape(_ shape: MouthShape?, source: VoiceSource, now: TimeInterval) {
+        guard path != nil, now - lastShape >= 0.25 else { return }
+        lastShape = now
+        note("shape source=\(source) mouth=\(shape.map { "\($0.mouth)" } ?? "nil")")
+    }
+    #else
+    static func shape(_ shape: MouthShape?, source: VoiceSource, now: TimeInterval) {}
+    static func note(_ line: String) {}
+    static func clip(isPlaying: Bool, currentTime: TimeInterval, position: TimeInterval?, now: TimeInterval) {}
+    #endif
 }
