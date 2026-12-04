@@ -263,3 +263,13 @@ Lead ci.yml run 47230154742 on 75100890 (phone-ui-green's Pair link, thread chip
 Lead ci.yml run 47246593839 on 206ee959: apple-watch, bridge, install-macos/windows success; apple 8 failed / 50 passed (job log Test Case lines; apple job 73 min). D-167 worked on Settings: every text measured 13.9:1 or more (the hint rows 17.0:1, so F-ci-47's 1.5:1 readings were not borne out) and the element-less issue was logged AUDIT-IGNORED. Failures and their evidence: AliveBlink x2 failed at launch ('Failed to launch', 'Failed to get background assertion'), simulator infrastructure; DeleteAll: no alert 15 s after the tap, the Delete All button not hittable, and the screen's texts held the keyboard's 'Speed up your typing by sliding your finger' tip with 'Continue', which covered it; Pairing :95 and DynamicType :163: pairBridgeButton not found on Settings, which is longer while the five connection hints show; Onboarding at the largest text size: the new wait for Test Connection to be hittable and still timed out; Debug Info: element-less contrast not settled because 'Health Context' and 'Off' (the bottom rows, y 831 and 853, with the tab bar hidden) could not be measured, while the other 27 texts measured 13.87:1 or more; the thread chip still Text clipped. wc-pair failed again.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["351b4f2f:L3319 tool","351b4f2f:L3316 tool","351b4f2f:L3333 tool","351b4f2f:L3336 tool","351b4f2f:L3222 tool"],"by":["agent"]} -->
+
+## F-ci-54 `| head -600` in a test log filter kills xcodebuild
+A test step's log filter ending in `| head -600` exits once it has its count; with pipefail, the next write kills grep, tee and xcodebuild (exit 141, the producer cut at about 1000 of 200,000 lines). Fix: end tee'd test pipelines in `awk 'NR<=N'` (iOS 2500), which prints all lines and exits 0. iOS step timeout 115 min, job 140 min. Found by the lead, F-ci-54 as the lead numbered it.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3654 tool","351b4f2f:L3656 agent"],"by":["claude-code"]} -->
+
+## F-ci-55 A .snapshot() call in UI test code must be on the main actor; check_all can't catch it
+Changing DynamicTypeUITests.swift:165 to read `element.snapshot().frame` from a non-main-actor helper made lead run 47259536886 fail to compile the iPhone UI tests on macOS. check_all passed (Linux swiftc -parse does not check actor isolation). Fix by the lead in 3f61c9b9: the line is back to exists-then-read-position; the lead added check_guards rule ui_snapshot_on_main_actor, which flags .snapshot() in UI test code outside a @MainActor function.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3673 agent","351b4f2f:L3654 tool"],"by":["claude-code"]} -->

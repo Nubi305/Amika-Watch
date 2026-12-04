@@ -9,6 +9,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself' (finding, features, 2026-12-04)
+- F-ci-55 A .snapshot() call in UI test code must be on the main actor; check_all can't catch it (finding, ci, 2026-12-04)
+- F-ci-54 `| head -600` in a test log filter kills xcodebuild (finding, ci, 2026-12-04)
 - F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set (finding, ci, 2026-12-04)
 - F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on (finding, ci, 2026-12-04)
 - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0) (finding, character, 2026-12-04)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-170 iPhone UI tests retry a failed test once, and every retry is reported (decision, 2026-12-04)
 - D-169 Debug Info hides the tab bar, as Lab does (decision, 2026-12-04)
 - D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive) (decision, 2026-12-04)
-- D-167 iPhone audits: element-less contrast is measured per text with ContrastMeter, and disabled controls follow WCAG 1.4.3 (decision, 2026-12-04)
-- D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE) (decision, 2026-12-04)
 
 ## Every entry
 
@@ -297,7 +297,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
-- `findings/ci.md`: 48 findings
+- `findings/ci.md`: 50 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -346,6 +346,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-51 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
   - F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on
   - F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set
+  - F-ci-54 `| head -600` in a test log filter kills xcodebuild
+  - F-ci-55 A .snapshot() call in UI test code must be on the main actor; check_all can't catch it
 - `findings/features.md`: 9 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts

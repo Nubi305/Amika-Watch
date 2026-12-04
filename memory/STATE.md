@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T03:10:33.880Z"
+through: "2026-12-04T04:04:58.202Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,8 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The changes stay uncommitted until check_all finishes: the project rule is that tests pass before a push. I'll commit and push once it reports.
-- **Next action** (the librarian's reading at 2026-12-04 03:10): [in progress] Waiting on the check_all run: the lint steps lint_plists, lint_isolation, lint_unwrapped_self, lint_core_access and check_guards have already printed in check11.log, and the Monitor (bgko35xeh) is watching task output for the rc= line. Once it reports, check the result for FAILED lines; if it passes, commit the uncommitted changes and push, since the project rule is that tests pass before a push.
+- **Last step**: I committed and pushed the notes tool's latest update (only `memory/.records.jsonl` had changed), and the branch now matches the remote. No code changed. I'm waiting for the lead's next run of the tests on the macOS runner.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,8 +20,8 @@ newest: 2026-12-04
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-110 Lead: dispatch the deciding ci.yml on the agent's next claude/v15-phone-ui-green head (after check_all passes and it is pushed with [skip ci]). The Debug Info tab-bar fix (019cf75a), the keyboard-tip, Delete All, Pair Bridge, Onboarding and thread fixes, and the D-170 retry change wait on that run. Lead's run 47246593839 on 206ee959 had 8 failed / 50 passed.
-- [ ] T-077 [as of 2026-12-03] State: Lead: review claude/v15-phone-ui-green (pushed through 1074db7f) against the lead's next ci.yml run once its apple job reports; run 47162100197 was cancelled while queued and never got a macOS runner. The crisis-row conditions (filled rounded shape, 44 pt minimum, .isButton trait) were met on run 47091853132's screenshot and the 44 pt test (also T-076).
+- [ ] T-110 Lead: dispatch ci.yml as the deciding run on claude/v15-phone-ui-green head 3f61c9b9 (the lead's merge of agent head 595d836e, with the DynamicTypeUITests.swift:165 snapshot() fix). The Debug Info tab-bar fix (019cf75a), the keyboard tip, Delete All, Pair Bridge, Onboarding, thread and D-170 retry changes wait on that run. Lead's run 47259536886 never reached the iPhone UI tests (compile…
+- [ ] T-077 State, waiting on: Lead: review claude/v15-phone-ui-green (now at 3f61c9b9, the lead's merge of head 595d836e) against the lead's next ci.yml run once its apple job reports; run 47162100197 was cancelled while queued and never got a macOS runner. The crisis-row conditions (filled rounded shape, 44 pt minimum, .isButton trait) were met on run 47091853132's screenshot and the 44 pt test (also T-076).
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-076 [as of 2026-12-03] Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
@@ -31,8 +30,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-112 [in progress] Wait for background check_all (`PATH=/opt/swift/usr/bin:$PATH bash .github/scripts/check_all.sh`, task bf30glkuc, output /tmp/claude-0/-home-user-Amika-Watch/351b4f2f-640e-51d2-bd6a-f864ef84ac7d/tasks/bf30glkuc.output, log scratchpad check11.log). A Monitor (bgko35xeh) waits for the `rc=` line. Do not start a second copy. When it prints ALL PASSED and exits 0, commit the uncommitted edits listed in files on claude/v15-phone-ui-green, push with [skip ci], and send the lead the head. Check the swiftc -parse result of each changed Swift file first.
-- [ ] T-111 [blocked] Lead's deciding run on claude/v15-phone-ui-green: the lead runs it from its own 206ee959 once check_all passes on the agent's head (879810a5, pushed with [skip ci]); when the lead dispatches ci.yml and the apple job reports, read the AUDIT-MEASURED lines for the element-less Settings contrast (light and dark), the Onboarding 'Test Connection' ratio (onboardingTest), and the…
+- [ ] T-111 [blocked] Lead's deciding run on claude/v15-phone-ui-green at 3f61c9b9 (lead's push and dispatch). When the apple job reports, read the AUDIT-MEASURED lines for the element-less Settings contrast (light and dark), the Onboarding 'Test Connection' ratio, the Debug Info fullres-audit-wiring-debug screenshot, and the thread 'Text clipped' evidence; also check the ci_summary 'passed on retry' list and whether the Dynamic Type test fits the step limit.
+- [ ] T-113 [in progress] When merging the lead's ci.yml next time, take the lead's side (F-ci-54: `awk 'NR<=N'` filters, iOS step 115 min, job 140 min) and keep the lead's ui_snapshot_on_main_actor guard. Do not merge the agent's own ci.yml D-170 edit over it.
 - [ ] T-086 [as of 2026-12-03] [blocked] Once a macOS run gets a runner, read: the DynamicType duration against the lead's 400 s line; testDemoModeBannerLeavesEveryTitleVisible; Pair Bridge 'Text clipped' ('No camera on this device', frame y 486) in the 'fullres-audit-pair-bridge' screenshot at default size; Settings contrast with no element named (light and dark) and the Debug Info and thread evidence; whether the four…
 - [ ] T-109 [blocked] Debug Info contrast (PhoneWiringUITests, wiring-debug): the tab-bar fix (019cf75a) is in the branch. In lead run 47246593839 the element-less issues were label='' type=0 at frame (0.0, 0.0, 0.0, 0.0). Read the fullres-audit-wiring-debug screenshot from the deciding run to confirm (also D-122, D-169).
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
@@ -79,26 +78,23 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 [as of 2026-12-03] Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `AmikaPhoneUITests/KeyboardTip.swift`: new shared helper (uncommitted) that dismisses the keyboard's first-use 'Speed up your typing' tip with its Continue button and prints AUDIT-KEYBOARD-TIP.
-- `AmikaPhoneUITests/DeleteAllUITests.swift`: calls KeyboardTip.dismiss before and inside the Settings scroll (uncommitted).
-- `AmikaPhoneUITests/PairingUITests.swift`: after manual entry, waits for pairBridgeButton with a scroll allowance (uncommitted; line 95).
-- `AmikaPhoneUITests/DynamicTypeUITests.swift`: pairBridgeButton reach is judged from the element's snapshot frame (uncommitted; not compiled here).
-- `AmikaPhoneUITests/OnboardingUITests.swift`: the Test Connection wait is enabled-only; its frame is watched only while on screen (uncommitted).
-- `AmikaPhone/Views/DigestWiringViews.swift`: the thread's Reply TextField gets lineLimit(1...6) (uncommitted; a likely cause of the thread's element-less 'Text clipped', not measured).
-- `AmikaPhoneUITests/AuditRules.swift`: texts with no visible ink in the bottom edge band are reported as covered (uncommitted).
-- `.github/workflows/ci.yml`: iOS build + UI tests step runs with -retry-tests-on-failure -test-iterations 2 (D-170; uncommitted).
-- `.github/scripts/ci_summary.py` and `.github/scripts/test_ci_summary.py`: report 'passed on retry' tests with their first failure message; 6 passing tests (uncommitted).
-- `memory/`: merged the lead's notes; notes commit a083bb92 pushed with [skip ci].
+- `AmikaPhoneUITests/DynamicTypeUITests.swift`: committed in 595d836e (pairBridgeButton reach judged by element snapshot); the lead's 3f61c9b9 moved the snapshot() call to a @MainActor path after the lead's run 47259536886 failed to compile it at line 165.
+- `.github/workflows/ci.yml`: committed in 595d836e with the D-170 retry (-retry-tests-on-failure -test-iterations 2). Lead's side (F-ci-54 awk filters, longer timeouts, Watch retries) wins on next merge.
+- `.github/scripts/ci_summary.py` and `.github/scripts/test_ci_summary.py`: committed in 595d836e; 'passed on retry' counts only retries within one step (lead's change); 6 tests.
+- `AmikaPhone/Views/DigestWiringViews.swift`: committed in 595d836e; reply TextField has lineLimit(1...6) (lines 108-114).
+- `AmikaPhoneUITests/KeyboardTip.swift`: committed in 595d836e; shared helper that dismisses the keyboard's 'Speed up your typing' tip via its Continue button.
+- `AmikaPhoneUITests/DeleteAllUITests.swift`, `AmikaPhoneUITests/PairingUITests.swift`, `AmikaPhoneUITests/OnboardingUITests.swift`, `AmikaPhoneUITests/AuditRules.swift`: committed in 595d836e (Delete All tip dismissal, Pair Bridge scroll wait, Onboarding enabled-only wait, bottom-edge-band covered rule).
+- `memory/`: notes commits pushed with [skip ci] (latest pushed after L3679, only memory/.records.jsonl).
 
 ## Done (recent)
+- [x] T-112 Check_all passed (L3627: rc=0, 210 scripts passed, AmikaCore 1429 tests) and the uncommitted edits were committed and pushed as 595d836e with [skip ci]; head sent to the lead.
+- [x] Lead merged 595d836e as 3f61c9b9 (D-171 to D-174 kept their ids) and sent F-ci-54 (head -600 pipe kill fix in ci.yml).
+- [x] Lead's run 47259536886 failed to compile at DynamicTypeUITests.swift:165 (snapshot() off the main actor); lead fixed it in 3f61c9b9 and added the ui_snapshot_on_main_actor guard.
 - [x] Pushed 3b53d2d2 to claude/v15-phone-ui-green with [skip ci]: merged the lead's d2e55bc3 (D-167, F-ci-52), and AuditRules now cites D-167 for both rules. Only comments changed; the lead kept D-168 with its id, so the code cites D-168 again on the lead's side.
 - [x] Pushed a083bb92 (notes) with [skip ci].
 - [x] Read lead run 47246593839 apple job (206ee959): 8 failed / 50 passed; causes include the keyboard tip covering Delete All and Onboarding timeout at the largest size.
 - [x] Pushed 8b8f78e8 to claude/v15-phone-ui-green with [skip ci] (87768b75..8b8f78e8): decisions A (D-167) and B (D-168) in AuditRules.swift, the pairing notice and reply chip changes, and the Delete All, Debug Info and Onboarding waits. check_all rc=0 (scripts 208 passed, amika-brain 709, evals 306, Bridge 3452, AmikaCore 1429). Head sent to the lead; ci.yml not dispatched.
 - [x] Debug Info hides the tab bar (lead's suggestion for the element-less contrast failures on Debug Info): pushed 019cf75a with [skip ci]; check_all ALL PASSED (AmikaCore 1429 tests); sent the lead the head. The lead merged it locally (D-160, D-161, F-apps-20 kept their ids) and holds its push until run 47230154742 ends.
-- [x] Read the lead's run 47230154742 apple job log (fetched on the third try; the first two failed with gh 502 and a wrong argument count): failures in LookUITests:40, OnboardingUITests:34, PairingUITests:82, PhoneWiringUITests:239 and :56 (x2).
-- [x] [as of 2026-12-03] Pushed 1074db7f to claude/v15-phone-ui-green with [skip ci]: merged the lead's 5f1d8a97; fixes for the Pair Bridge, DeleteAll, Onboarding and thread chip failures; check_all ALL PASSED (AmikaCore 1429 tests). Head sent to the lead; ci.yml not dispatched.
-- [x] T-102 Read the lead's run 47208824525 apple job: 5 failed (DeleteAll confirmation, Onboarding Test Connection contrast, Pair Bridge -902, PhoneWiring debug contrast, PhoneWiring thread 'Text clipped' x2). Corrected to 53 passed / 5 failed per the lead's message.
 
 ## Open questions
 - [as of 2026-12-03] Should Amika, asked sincerely whether she is an AI, admit it? D-065 has her never deny it; the user confirms or changes that.
@@ -106,20 +102,21 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [as of 2026-12-03] Is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Not yet decided (T-057).
 
 ## Key context
+- check_all: `PATH=/opt/swift/usr/bin:$PATH bash .github/scripts/check_all.sh` in the background to a scratchpad log; read with grep -a for ALL PASSED. Gate on its exit code, not a pipe (F-tools-16).
+- Swift on this Linux PC: swiftc -parse only; iPhone and Watch code is not compiled here. A .snapshot() call in UI test code compiles only from main-actor code: Linux checks pass, xcodebuild on macOS fails (F-ci-55).
+- Rule R-010: do not push during a macOS run. Rule R-011: intermediate pushes carry [skip ci]; dispatch ci.yml only for a deciding run.
+- Lead's ci.yml (F-ci-54): every test pipeline ends in `awk 'NR<=N'` (iOS 2500 lines); iOS step timeout 115, job 140. Earlier `| head -600` killed xcodebuild with exit 141 when the output crossed 600 lines.
+- Element-less contrast (D-167, D-168, D-174): Settings dark 'Bridge offline - Check Mac is on' at 1.52:1 (run 47091853132). Onboarding 'Test Connection' (onboardingTest) failed Contrast in run 47230154742; D-168 does not cover it.
+- Mac audit rules: AmikaMacUITests/MacAuditRules.swift; contrast measure AmikaCore/Sources/AmikaCore/ContrastMeter.swift.
+- [as of 2026-12-03] Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
 - Branch claude/v15-phone-ui-green: origin head a083bb92 ([skip ci]). Local, not yet pushed: merge commit 879810a5 (lead 206ee959) and the uncommitted edits listed in files.
 - Lead's deciding run 47246593839 is on 206ee959; logs in scratchpad lead5.log and shots5.
-- Run check_all with `PATH=/opt/swift/usr/bin:$PATH bash .github/scripts/check_all.sh` in the background to a scratchpad log; read it with grep -a for ALL PASSED. Gate the push on check_all's own exit code, not a pipe (F-tools-16).
-- Rule R-010: do not push during a macOS run. Rule R-011: intermediate pushes carry [skip ci]; dispatch ci.yml only for a deciding run.
-- Element-less contrast (D-167): Settings dark had 'Bridge offline - Check Mac is on' at 1.52:1 and 'Wrong IP?...' at 1.51:1 (run 47091853132). Decision B (D-168) logs contrast on disabled controls as AUDIT-IGNORED.
 - Onboarding 'Test Connection' (onboardingTest, frame y 577.7) failed Contrast in run 47230154742; decision B does not cover it.
-- Mac audit rules: AmikaMacUITests/MacAuditRules.swift; contrast measure in AmikaCore/Sources/AmikaCore/ContrastMeter.swift.
 - Swift on this Linux PC: run as `PATH=/opt/swift/usr/bin:$PATH` in front of the command, in the background; a foreground run is killed at 115 s. iPhone and Watch code is not compiled here; only swiftc -parse runs.
-- [as of 2026-12-03] Intel runner (GitHub macos-15-intel), not the user's Mac: run 46958678644 gave gemma3:4b load 16.6 s, first turn 112.4 s, later turns 7.7 to 11.6 s; all models on CPU.
-- Lead run 47208824525 apple job log: scratchpad lead3.log; run 47230154742 jobs fetch hit gh HTTP 502 earlier; its screenshots folder shots4 is empty.
-- Branch claude/v15-mac-setup-c was created at L40 from the current HEAD (2d4e4dff), not from origin/claude/v15-mac-setup (c55e95f).
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 
 ## Changed by the checks
+- 2026-12-04: "State: Lead: review claude/v15-phone-ui-green (pushed through 1074db7f) against the lead's next ci.yml run once its apple job reports; run 47162100197 was cancelled while queued and never got a macOS runner. The crisis-row conditions (fill…" became "State, waiting on: Lead: review claude/v15-phone-ui-green (now at 3f61c9b9, the lead's merge of head 595d836e) against the lead's next ci.yml run once its apple job reports; run 47162100197 was cancelled while queued and never got a macOS …" (self-check, L3634, L3639, L3656: "I've pushed this round of fixes to `claude/v15-phone-ui-green` (head `595d836e`, tagged `[skip ci]`) and sent the head to the lead.")
 - 2026-12-04: "[blocked] Lead's run on claude/v15-phone-ui-green at 8b8f78e8 (pushed with [skip ci]): when the lead dispatches ci.yml and the apple job reports, read the AUDIT-MEASURED lines for the element-less Settings contrast (light and dark), the On…" became "[blocked] Lead's deciding run on claude/v15-phone-ui-green: the lead runs it from its own 206ee959 once check_all passes on the agent's head (879810a5, pushed with [skip ci]); when the lead dispatches ci.yml and the apple job reports, read…" (self-check, L3407, L3417: "phone-ui-green: new head 3b53d2d2, which replaces 8b8f78e8 for your deciding run.")
 - 2026-12-04: "Lead: run the deciding run on the agent's next head (after the lead's contrast decisions A and B are in it); the Debug Info tab-bar fix (019cf75a) and the phone-ui-green fixes wait on it. Lead's run 47230154742 on 75100890 is still running." became "Lead: run the deciding run on the agent's next head (after the lead's contrast decisions A and B are in it); the Debug Info tab-bar fix (019cf75a) and the phone-ui-green fixes wait on it. Lead's run 47230154742 on 75100890 has ended: its a…" (self-check, L3173: "The lead's run 47230154742 shows 7 failures plus two decisions (A and B) to apply.")
 - 2026-12-04: "[blocked] Debug Info contrast (PhoneWiringUITests, wiring-debug): the Debug Info tab-bar fix (019cf75a) is not in run 47230154742; the lead holds its push until that run ends (R-010). Then the lead dispatches ci.yml on the next head; read …" became "[blocked] Debug Info contrast (PhoneWiringUITests, wiring-debug): the Debug Info tab-bar fix (019cf75a) is not in run 47230154742, which has ended; the lead folds it into its next deciding ci.yml run. Then read the fullres-straddle-AUDIT-w…" (self-check, L3145, L3167: "I hold the push until that run ends (R-010), then your Debug Info fix goes into the next deciding run with the workers that report by then.")
