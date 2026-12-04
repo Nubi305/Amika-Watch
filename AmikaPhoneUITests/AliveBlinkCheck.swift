@@ -67,9 +67,14 @@ enum AliveBlinkCheck {
         // pixels compared are only those on screen.
         // The face is drawn square. If the reported frame is not (XCUITest clipped it at the screen's edge: CI once
         // logged 190 x 158 on the 40 mm Watch), the longer side is the real one, from the frame's top-left corner.
+        // iPhone Home (phone-amika): she may be wider than the screen, centred and cut at both sides. A frame
+        // clipped there spans the whole window's width and is taller than wide: the real square shares its centre.
         let side = max(frame.width, frame.height)
-        let faceBox = CGRect(x: (frame.minX - window.minX) * k, y: (frame.minY - window.minY) * k,
+        let cutBothSides = frame.width < frame.height - 1 && frame.minX <= window.minX + 1 && frame.maxX >= window.maxX - 1
+        let x = cutBothSides ? frame.midX - side / 2 : frame.minX
+        let faceBox = CGRect(x: (x - window.minX) * k, y: (frame.minY - window.minY) * k,
                              width: side * k, height: side * k)
+        print("ALIVE-FACE-FRAME [\(name)] frame=\(frame) window=\(window) cutBothSides=\(cutBothSides)")
         let box = faceBox.integral.intersection(CGRect(x: 0, y: 0, width: first.width, height: first.height))
         XCTAssertFalse(box.isEmpty, "face is off screen: \(frame)")
         return (images, faceBox, box)

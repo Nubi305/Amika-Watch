@@ -12,7 +12,7 @@ Complications and widgets always use the drawing.
 | The drawing | `Shared/AmikaFace.swift` | SwiftUI shapes in a 100 x 100 space. Compiled into all four Apple targets. |
 | Watch home + Talk | `AmikaWatch/Views/WatchViews.swift`, `AmikaWatch/Pet/WatchPet.swift` | Writes the complication snapshot. |
 | Complication + Smart Stack | `AmikaComplication/` | accessoryCircular, Rectangular (the Smart Stack card), Corner, Inline. |
-| iPhone Home stage | `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhone/Pet/PhonePet.swift` | Until Live2D (M4). |
+| iPhone Home (she is the screen) | `AmikaPhone/Views/HomeStageViews.swift`, `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhone/Pet/PhonePet.swift` | At least 0.6 of the window's height (docs/PHONE_HOME.md). |
 | iPhone widgets | `AmikaWidgets/AmikaWidgets.swift` | Home small (also StandBy) and medium; Lock Screen circular, rectangular, inline. |
 | Live Activity | `AmikaWidgets/AmikaLiveActivity.swift`, `Shared/AmikaPetActivity.swift` | Lock Screen / StandBy and Dynamic Island compact, minimal, expanded. |
 
