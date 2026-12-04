@@ -100,3 +100,11 @@ def test_three_letter_words_of_her_day_count_but_not_a_stem_of_a_longer_word():
     assert {"bed"} <= day_care.day_words(SCENES, SATURDAY_EARLY) and "tea" in day_care.day_words(SCENES, FRIDAY_EARLY)
     assert "ear" not in day_care.day_words(SCENES, FRIDAY_EARLY)  # "early"
     assert day_care.asks_her("What do you do at night?") and not day_care.asks_her("Hey.")
+
+
+def test_an_inflected_three_letter_word_of_her_day_counts():
+    """Follow-up run 47436139023, seed 2: "You were running?" on a weekday evening (her run by the river)."""
+    thursday_evening = datetime(2026, 11, 19, 18, 0)
+    assert "run" in day_care.day_words(SCENES, thursday_evening)
+    assert reply("Hey. You were running? That sounds intense.", thursday_evening, "Hey Amika.") == \
+        ("Hey. That sounds intense.", True)

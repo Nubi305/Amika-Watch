@@ -53,8 +53,16 @@ def day_words(scenes: dict, now: datetime) -> frozenset[str]:
                    if start <= now.hour < end or start <= now.hour + 24 < end), "")
     key = f"{'weekend' if now.weekday() >= 5 else 'weekday'}/{period}"
     text = " ".join([*scenes["today"].get(key, []), scenes["scene"].get(key, "")])
-    # a three-letter word counts ("bed", "tea"), not a three-letter stem of a longer one ("ear" of "early")
-    short = {w.lower().rstrip("s") for w in re.findall(r"\b(?:[a-zA-Z]{3}|[a-zA-Z]{3}s)\b", text)}
+    # a three-letter word counts ("bed", "tea") and one inflected from it ("running", "cats", "ran" aside), not the
+    # three-letter stem of a longer word ("ear" of "early")
+    short = set()
+    for w in re.findall(r"[a-zA-Z]+", text):
+        w = w.lower()
+        root = re.sub(r"(?:s|ed|ing)$", "", w) if len(w) > 3 else w
+        if len(root) == 4 and root[-1] == root[-2]:
+            root = root[:-1]  # "runn" of "running"
+        if len(root) == 3:
+            short.add(root)
     return frozenset(s for s in stems(text) if (len(s) >= 4 or s in short) and s not in _COMMON)
 
 
