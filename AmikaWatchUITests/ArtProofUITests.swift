@@ -130,7 +130,14 @@ final class ArtProofUITests: XCTestCase {
     private func mouthFollowsAudio(_ app: XCUIApplication, _ face: XCUIElement, name: String, seconds: TimeInterval) throws {
         let vowels: Set<String> = ["a", "i", "u", "e", "o"]
         let isOpen: (ArtProofCheck.Seen) -> Bool = { $0.mouthState.map { vowels.contains($0) } ?? false }
-        let first = try ArtProofCheck.wait(app: app, face: face, name: "\(name)-first-open", test: self, timeout: 45, until: isOpen)
+        // The look that saw it open is the one judged (ArtProofCheck.wait looks once more after its condition, and
+        // in run 47284085541 that extra look fell in a gap between syllables on all four paths).
+        let deadline = Date().addingTimeInterval(45)
+        var first = try ArtProofCheck.look(app: app, face: face, name: "\(name)-first-open", test: self, keep: false)
+        while !isOpen(first), Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            first = try ArtProofCheck.look(app: app, face: face, name: "\(name)-first-open", test: self, keep: false)
+        }
         let firstAt = Date()
         XCTAssertTrue(isOpen(first), "her mouth never opened while the audio was to play: \(first)")
         let playing = try ArtProofCheck.watch(app: app, face: face, name: "\(name)-playing", test: self, looks: 10, gap: 0.3)
