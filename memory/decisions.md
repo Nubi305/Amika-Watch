@@ -1321,7 +1321,8 @@ Why: week run 47332527831, seed 2, d6-06 ('When's your birthday again?') got 'Ap
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L930 agent","a5fab8da:L934 agent","a5fab8da:L935 tool"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L470 tool","2e57cfcb:L521 agent","2e57cfcb:L522 agent","2e57cfcb:L571 tool","2e57cfcb:L573 agent","2e57cfcb:L574 agent","2e57cfcb:L575 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L930 agent","a5fab8da:L934 agent","a5fab8da:L935 tool"],"by":["claude-code","person"]} -->
 
 ## D-219 First-word now-tail order shipped on the lead's terms (D-188 superseded by D-191)
 Decision: superseded by D-191. The now-tail variant (testkit/evals/character/variants/now-tail) shipped at 8771166 once the lead's terms held: held-out character scores within 0.04 of shipped on each seed, and first_sound --tail new before 8.2 s vs old before 10.09 s on the Intel runner. The lead's answer came in L531. Whether the first-word clause split (SegmentStream split_first="clause") and OllamaMind.preread_whole default are in shipped code is not stated in this transcript.

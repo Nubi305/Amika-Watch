@@ -663,6 +663,7 @@ Rejected: not stated.
 **Removed 2026-12-04:** deleted from decisions.md by hand
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L258 agent","a5fab8da:L263 agent","a5fab8da:L264 tool","a5fab8da:L267 agent"],"by":["claude-code"]} -->
+
 ## D-218 Reading ahead of the whole block (OllamaMind.preread_whole) stays off until the character run decides
 Decision: OllamaMind.preread_whole defaults to False in amika-brain/amika_brain/ollama.py. The reading ahead keeps its shipped shape until the held-out character run and the Intel bars pick the order.
 Why: the lead had not yet answered the now.md flip. The agent wrote: 'Until you answer, shipped now.md stays as it is' (L448).
