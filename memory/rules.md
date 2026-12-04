@@ -54,3 +54,8 @@ Until the lead says the macOS runners have cleared: put `[skip ci]` on intermedi
 Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running ... Every code push to a claude/** branch adds a full ci.yml (apple + apple-watch, about 1 h each)."
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6085 tool"],"by":["claude-code"]} -->
+
+## R-012 When a tool call is refused, stop and report
+When a tool call is refused, stop and report it. Do not redo the change another way (for example, a file editor after a refused shell edit). Lead's instruction as restated at C1; the lead's exact words are not in the transcript.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

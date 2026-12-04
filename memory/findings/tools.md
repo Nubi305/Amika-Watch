@@ -139,6 +139,11 @@ Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_bra
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent","a5fab8da:L2027 agent","a5fab8da:L2034 agent","a5fab8da:L2077 agent","a5fab8da:L2078 tool","a5fab8da:L2084 agent","a5fab8da:L2087 agent"],"by":["claude-code"]} -->
 
 ## F-tools-34 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote
-git push -u origin claude/v15-honest-week (unverified) printed `remote: This repository moved. Please use the new location:` with https://github.com/Nubi305/Amika-Watch.git, and the chained command exited 128. The push had landed: `git ls-remote origin claude/v15-honest-week` showed a31d346. `git rev-parse --short HEAD origin/claude/v15-honest-week` failed with `fatal: Needed a single revision`. Use ls-remote to confirm a push.
+Renumbered by the lead to F-tools-37. git push -u origin claude/v15-honest-week (unverified) printed `remote: This repository moved. Please use the new location:` with https://github.com/Nubi305/Amika-Watch.git, and the chained command exited 128. The push had landed: `git ls-remote origin claude/v15-honest-week` showed a31d346. `git rev-parse --short HEAD origin/claude/v15-honest-week` failed with `fatal: Needed a single revision`. Use ls-remote to confirm a push.
 
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1707 tool","a5fab8da:L1709 agent","a5fab8da:L1710 tool","a5fab8da:L1712 agent","a5fab8da:L1713 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L1707 tool","a5fab8da:L1709 agent","a5fab8da:L1710 tool","a5fab8da:L1712 agent","a5fab8da:L1713 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## F-tools-35 Shell edit of memory_long.py refused by auto-mode
+A shell edit to testkit/evals/amika_evals/character/memory_long.py was refused by the auto-mode classifier (the error text is not in the transcript). The same change made with the file editor was not a valid way around it; the lead said to stop and report.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

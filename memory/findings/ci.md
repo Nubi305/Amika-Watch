@@ -389,6 +389,6 @@ Run 47352586384 on 1e23a4de (phone-amika's AX5 evidence and the Our Story card s
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
 
 ## F-ci-77 ci.yml's concurrency group is per ref, so a push to one claude branch cannot cancel another branch's run
-ci.yml concurrency: group `ci-${{ github.ref }}` and cancel-in-progress only when the event is push. A push to claude/v15-honest-week cannot cancel a run on claude/epic-brown-wgr4lg. Checked before pushing a31d346 while the lead's run 47352586384 was in progress.
+Renumbered by the lead to F-ci-78. ci.yml concurrency: group `ci-${{ github.ref }}` and cancel-in-progress only when the event is push. A push to claude/v15-honest-week cannot cancel a run on claude/epic-brown-wgr4lg. Checked before pushing a31d346 while the lead's run 47352586384 was in progress.
 
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1699 agent","a5fab8da:L1700 tool","a5fab8da:L1704 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L1699 agent","a5fab8da:L1700 tool","a5fab8da:L1704 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
