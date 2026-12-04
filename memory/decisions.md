@@ -399,13 +399,6 @@ Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her stream
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-## D-078 Shorter now block ships only if measured faster and character stays in noise
-Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and the shipped block is unchanged until Intel run 47083959856 and character run 47083964583 are read. The shipped block changes only if first word drops and the character score stays within 0.04 noise; otherwise only the measurement ships.
-Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
-Rejected: shipping the shorter block before it is measured.
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code"]} -->
-
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
 Why: every token in the moment block is read on every Talk, so every token costs time on each Talk (agent's reasoning; no measurement yet).

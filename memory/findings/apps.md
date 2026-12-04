@@ -81,10 +81,10 @@ The sampler's log show search for WATCH-STALL matched the log command line, whic
 
 <!-- librarian {"since":"2026-12-03","evidence":["e3d8b360:L1440 tool","e3d8b360:L1469 agent"],"by":["claude-code"]} -->
 
-## F-apps-15 A new notification store must be listed in DeleteAll.knownStoringCalls
-The AmikaCore test everyStoringCallInTheAppsIsAListedStore (DeleteAllTests.swift:37) failed when Shared/ReminderBooking.swift added a .add(UNNotificationRequest call that was not listed. Fixed by listing "Shared/ReminderBooking.swift .add(UNNotificationRequest" as .notifications in DeleteAll.knownStoringCalls (AmikaCore/Sources/AmikaCore/DeleteAll.swift). Every new storing call in the apps needs an entry.
+## F-apps-15 A new notification store or file write in the apps must be listed in DeleteAll.knownStoringCalls
+The AmikaCore test everyStoringCallInTheAppsIsAListedStore (DeleteAllTests.swift:37) failed when Shared/ReminderBooking.swift added a .add(UNNotificationRequest call that was not listed. Fixed by listing "Shared/ReminderBooking.swift .add(UNNotificationRequest" as .notifications in DeleteAll.knownStoringCalls (AmikaCore/Sources/AmikaCore/DeleteAll.swift). Seen again on claude/v15-mouth-everywhere: a DEBUG clip write in AmikaWatch/Services/HourlyVoiceClips.swift (FileManager.default.urls(for:) failed the same test until it was listed. Every new storing call in the apps needs an entry, checked before the push, not after.
 
-<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L953 tool","d20d5b29:L956 agent","d20d5b29:L960 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["d20d5b29:L953 tool","d20d5b29:L956 agent","d20d5b29:L960 agent","2e57cfcb:L332 tool","2e57cfcb:L338 tool","2e57cfcb:L350 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code"]} -->
 
 ## F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen)
 AmikaCore's CrisisContrastTests (in 5f1f61f, local) measures the crisis screen's text/ground pairs with Contrast.ratio in all 7 palettes, light and dark, including the card's rows. Lowest: textSecondary on the accent wash over the surface, 5.31:1 (card detail line, light palette); her reply 13.76 to 17.57; the user's bubble 17.01 to 17.62; card button labels 11.75 to 15.21; the card's country note 7.07 to 7.97. The test-only version (80dcc94, before the row change) had lowest 5.72:1. These are design-colour numbers; the screen itself was not measured.
@@ -111,3 +111,8 @@ At the largest text size, scrolling Settings back up from the Lab link did not r
 The pairing instructions in AmikaPhone/Views/PairingView.swift had 'http://localhost:8000/pair' in a string-key Text, so SwiftUI made it a link. The Pair Bridge test's tap on the screen centre hit it and opened Safari at the iPhone's own localhost. The audit then ran with Safari in front: 'Invalid target app' (-902). Seen in CI run 47208824525 and the two runs before it. Fixed in 1074db7f (see the decision on verbatim text).
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L3044 agent","351b4f2f:L3045 tool","351b4f2f:L3048 agent","351b4f2f:L3043 agent"],"by":["claude-code"]} -->
+
+## F-apps-21 App code may not use print(; AmikaCore's noPrintInTheApps fails on it
+AmikaCore's noPrintInTheApps (ResilienceAuditTests.swift:45) failed on print( in app files: StreamingRelay.swift:246 and :255, HourlyScheduler.swift:377, HourlyVoiceClips.swift:123 and :130 (DEBUG MOUTH-PROOF lines). Fixed by using os Logger calls (AmikaLog) instead. The source-scan test theIPhonesVoiceStillFeedsHerMouth (VoiceRouteTests.swift:433) checks PhoneVoice in AmikaPhone/Services/PhoneAlwaysListening.swift for startMouth(_ pcm: Data, player: AVAudioPlayer) and mouth.append(pcm); it failed after PhoneVoice was moved onto MouthSpeech.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L338 tool","2e57cfcb:L350 agent","2e57cfcb:L356 agent"],"by":["claude-code"]} -->
