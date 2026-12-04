@@ -254,9 +254,11 @@ range by librosa's pyin, energy; Cohen's d between tones; synthesis time and RTF
 | where | happy vs sad, d (rate, F0 median, F0 range, energy) | calm vs excited, d | extra synthesis vs stock, worst tone | RTF vs stock, worst |
 |---|---|---|---|---|
 | this container (Linux x86_64, not the judge), 2026-12-04 | 2.75, 5.79, 2.68, 7.97 | -1.93, -3.07, -2.60, -5.01 | +0.04 s (happy, noise level) | +7.6% (happy) |
-| Intel runner (macos-15-intel), the judge | not measured yet | | | |
+| Intel runner (macos-15-intel, i7-8700B, 4 cores), the judge: run 47283129574, 2026-12-04 | 2.75, 5.64, 2.64, 7.69 | -1.93, -3.02, -2.58, -5.03 | +0.15 s (tender); the others -0.12 to +0.06 s around a stock 1.75 s | +3.6% (excited); sad -12.4% |
 
-The bars: |d| >= 0.8 on at least two features for both pairs; extra synthesis within 0.2 s; RTF within 10%. Not
+The bars: |d| >= 0.8 on at least two features for both pairs; extra synthesis within 0.2 s; RTF within 10%. All met
+on the Intel runner (run 47283129574, pitch by librosa pyin 1.0.1, 3 timings per clip). The per-tone extra time there
+is runner noise around zero (calm -0.12 s, tender +0.15 s; the model makes no more audio for any tone); one run. Not
 measured: Genie with her real clips (on his Mac only), the PyTorch Kokoro's tones (Apple Silicon), whether the user
 hears the tones as her feelings. To hear one pair: `docs/samples/her-tone/` (the same sentence, happy and sad).
 Run the Intel judge: dispatch `intel-mac.yml` with `her_tone: true` (the her-tone job alone, no Ollama).
