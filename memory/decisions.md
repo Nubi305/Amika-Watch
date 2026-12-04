@@ -1300,3 +1300,17 @@ Why: the lead's cross-session message: the mouth proofs must reach the face on w
 Rejected: re-anchoring on every agreeing clock read.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L212 agent","a5fab8da:L217 agent","a5fab8da:L355 agent","a5fab8da:L358 tool","a5fab8da:L361 agent"],"by":["claude-code","person"]} -->
+
+## D-213 week splice check: her own answer may come before the spliced sentence
+Decision: in testkit/evals/tests/test_week.py (line 269) the splice check asserts the spliced sentence is somewhere in her reply (`r["spliced"] in r["spoken"]`), not that the reply starts with it.
+Why: canon_care may put her own answer (age, birthday, home) before the spliced sentence; the lead approved the one-line change ("the plant must still be caught by the week-report"). Committed ec910bd.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L511 agent","a5fab8da:L522 agent","a5fab8da:L509 tool"],"by":["claude-code"]} -->
+
+## D-214 canon_care: 'the same as you' counts as his fact given
+Decision: canon_care's given-check also accepts a sentence like 'The same as you' or 'just like you' as her answer given as his (`_SAME` in amika-brain/amika_brain/canon_care.py), so the repair puts her own value right.
+Why: week run 47324361290 seed 2, d2-05, read 'April 8th. The same as you.', which gave her birthday to him.
+Rejected: matching 'you too' as well; it changed 'Eighteen. You too, right?', which must stay hers, so the pattern was dropped and its test case removed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L747 agent","a5fab8da:L750 tool","a5fab8da:L755 agent","a5fab8da:L761 agent","a5fab8da:L766 agent"],"by":["claude-code"]} -->

@@ -52,3 +52,8 @@ After merging origin/claude/epic-brown-wgr4lg (b49bd71) into claude/v15-trust-ca
 Tried: `git merge -q --no-edit FETCH_HEAD` printed `Merge with strategy ort failed.` and aborted. After `git fetch origin claude/epic-brown-wgr4lg`, `git merge --no-edit origin/claude/epic-brown-wgr4lg` conflicted only in memory/STATE.md. Worked: `git checkout --theirs memory/STATE.md && git add memory/STATE.md && git commit -q --no-edit` gave merge d91cb8a.
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L472 tool","2e57cfcb:L494 tool","2e57cfcb:L496 agent","2e57cfcb:L497 tool"],"by":["claude-code"]} -->
+
+## F-merge-10 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
+Merging origin/claude/epic-brown-wgr4lg (12aa76f) into claude/v15-honest-week conflicted in memory/decisions.md (at the D-209 and D-210 entries of this branch) and in memory/STATE.md. Resolved with `git checkout --theirs memory/decisions.md memory/STATE.md`, which took the lead's side and dropped honest-week's own D-209 and D-210 entries from the working copy; check those entries after any further merge.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L782 tool","a5fab8da:L789 tool","a5fab8da:L803 agent"],"by":["claude-code"]} -->

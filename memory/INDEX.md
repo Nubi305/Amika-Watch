@@ -16,13 +16,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
+- F-merge-10 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md (finding, merge, 2026-12-04)
 - F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/ (finding, merge, 2026-12-04)
 - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
 - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking (finding, mac-brain, 2026-12-04)
 - F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar (finding, mac-brain, 2026-12-04)
 - F-mac-brain-08 Barge-in judge: Ollama reports no slot state, so 'model idle' is CPU-based (finding, mac-brain, 2026-12-04)
 - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
-- F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait (finding, mac-brain, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 194 decisions
+- `decisions.md`: 196 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -232,6 +232,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-209 phone-amika: merge the lead's bf1122c before fixing the Home failures
   - D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
   - D-211 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
+  - D-213 week splice check: her own answer may come before the spliced sentence
+  - D-214 canon_care: 'the same as you' counts as his fact given
 - `findings/apps.md`: 24 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -298,7 +300,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-38 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
   - F-build-39 Four follow-up test files in one pytest call stop at collection; run one file per call
   - F-build-40 Setting up the PC for the amika-brain and Bridge checks
-- `findings/character.md`: 57 findings
+- `findings/character.md`: 59 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -356,6 +358,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-56 A weekday after 'not' is the day it is not
   - F-character-57 test_week splice check conflicts with canon_care (line 269 pending the lead)
   - F-character-58 honest-week week run 47324361290 (ec910bd): traps 4/4, contradictions 0, recall 12-13/13 both seeds; week follow-ups 0/4
+  - F-character-59 held-out runs: canon_care changed no reply; the honesty repair fired on 'Am I talking to a bot right now?'
+  - F-character-60 memory-long run 47324369259 (ec910bd): learn on recalled 19 of 20 on both seeds
 - `findings/ci.md`: 65 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -490,7 +494,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
-- `findings/merge.md`: 8 findings
+- `findings/merge.md`: 9 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -499,6 +503,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
   - F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
   - F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/
+  - F-merge-10 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after

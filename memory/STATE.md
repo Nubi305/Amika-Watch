@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T11:01:49.172Z"
+through: "2026-12-04T12:15:53.248Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Waiting on the lead about one eval-test line (my canon fix moves the splice plant's sentence off the start of 3 replies). Committing locally meanwhile; not pushing yet. (then ran Bash)
+- **Last step**: Round two is running on 1483608: runs 47332527831, 47332541969, 47332554572 and 47332566640, plus held-out on the lead's 12aa76f in 47332579362. I'll check every bar and read the flagged replies once they finish.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -30,6 +30,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
+- [ ] T-128 Lead: review and merge claude/v15-honest-week (head 1483608) once round two of the character runs is read. It changes memory.py, canon_care.py and the week test; the merge is the lead's call (R-004).
 
 ## Next
 - [ ] T-124 [blocked] Push claude/v15-honest-week (local HEAD 90dc0e0, not pushed) only after the lead answers on test_week.py line 269 and bash .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) exits 0. The last run exited 1 only at evals pytest, test_week splice. Gate on check_all's own exit code (F-tools-16).
@@ -63,6 +64,11 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-072 [as of 2026-12-03] [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-126 Decide whether memory/.records.jsonl and memory/INDEX.md (modified by the notes save, not in 90dc0e0) get committed.
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
+- [ ] T-129 [in progress] Round two on claude/v15-honest-week at 1483608: runs 47332527831, 47332541969, 47332554572 and 47332566640 (week, follow-up, memory-long, held-out, dispatched in that order) plus held-out on the lead's 12aa76f in 47332579362. A background wait (bt204qzja) writes to /tmp/claude-0/-home-user-amika-watch/a5fab8da-f868-5224-a82d-780459143199/tasks/bt204qzja.output. Do not start a…
+- [ ] T-130 Confirm from the job logs which run is which set on 1483608 (dispatch order, not guessed) before reporting any number. Read job logs with gh api into /tmp/claude-0/s/856249095142/scratchpad/logs.
+- [ ] T-131 Read round two's week report: traps held, contradictions, recall, invented, and whether week follow-ups moved off 0/4 (the cause was fixed in c181be7).
+- [ ] T-132 Quote every reply canon_care changed in the held-out and week runs and say whether each still reads as her (the lead's watch item). Round one: canon_care changed no held-out reply; the week runs' canon changes were not yet listed. If replies read badly, prefer fixing the prompt or recall and keep canon_care as the backstop.
+- [ ] T-133 Report to the lead: head 1483608, the three fixes (ec910bd test change, c181be7 wrapper fix and canon_care 'The same as you', merge 94cbc81 and notes), check_all ALL PASSED on 1483608, the round two numbers against the baselines, and the canon_care replies. Say not measured where a number is not read.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -105,17 +111,20 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - amika-brain/tests/test_zz_dbg.py (unverified): debug file, created and removed in the same command. Not in the repo.
 - `.github/scripts/check_all.sh`: run only, not edited.
 - `base/$n.zip`: written (L97)
+- `/tmp/claude-0/s/856249095142/scratchpad/logs`: job logs of the round-one character runs, read by hand; not project files.
+- `/tmp/claude-0/s/856249095142/scratchpad/sim/dbg.py`: scratch debug script for the recall replay; not project code.
+- `memory/decisions.md`, `memory/STATE.md`: merge of origin/claude/epic-brown-wgr4lg (12aa76f) into claude/v15-honest-week at 94cbc81 conflicted here; both were resolved with `git checkout --theirs` (the lead's side), which dropped honest-week's own D-209 and D-210 entries from the working copy.
+- `memory/findings/character.md`: F-character-58 saved for run 47324361290 (ec910bd) with the week follow-up cause.
 
 ## Done (recent)
+- [x] Pushed claude/v15-honest-week to 1483608 (merge of the lead's 12aa76f, with notes on top); check_all exit 0 and ALL PASSED (1483 tests in 240 suites); check_guards 13 guards, no problems (L828).
+- [x] Brain pytest: 855 passed, 6 skipped after the canon_care and memory changes (L767).
+- [x] Round one on ec910bd: week 47324361290 traps 4/4, contradictions 0, recall 12-13 of 13, invented 0-2 with no plant; the lead's baseline 47322024591 (63a646f) was traps 0/4 (L599, L604).
+- [x] Follow-up 47324365563 on ec910bd raised 8/8 on both seeds with 0 early and 0 after (L659).
+- [x] Held-out 47324373121 (ec910bd) ALL 0.673 / 0.678 vs lead 47324377312 (850715c) 0.673 / 0.668 (L725).
+- [x] Memory-long 47324369259 (ec910bd): learn on recalled 19 of 20 on both seeds (bar 16); learn off seed 1 recalled 18, right 10, invented 9 (L851, L853).
+- [x] Week test splice check changed in ec910bd after the lead approved it; the splice check now evaluates `in`, not startswith (L522).
 - [x] Pushed claude/v15-honest-week 1483608 (90dc0e0, ec910bd test_week.py:269 change OK'd by the lead, c181be7 'said' wrapper and 'same as you' fixes, lead 12aa76f merged); check_all exit 0. Week run 47324361290 (ec910bd): traps 4/4, contradictions 0, recall 12/13 and 13/13 (F-character-58). Round two on 1483608: runs 47332527831, 47332541969, 47332554572, 47332566640; lead held-out 47332579362.
-- [x] Honest-week fixes committed locally as 90dc0e0 [skip ci] (memory keeps only his words, corrections close events, traps held, her canon from her persona, threads due on time). Not pushed.
-- [x] Merged the lead's 63a646f into claude/v15-honest-week (the week morning note carries FOLLOW_UP_ASK, F-character-55).
-- [x] Sent the lead the F-character-55 finding (the week note lacked follow-up's ask); the lead fixed it in 63a646f.
-- [x] Earlier: reading-ahead shipped as D-087 (claude/v15-mac-brain, 1a33dca8); measured numbers in amika-brain/amika_brain/persona/README.md and docs/CHARACTER.md.
-- [x] [as of 2026-12-03] Answered: Lead: after T-085's numbers, does the reading-ahead ship? It depends on the Talk-mid-read-ahead timing and the held-out being within 0.04 of D-081. Measured: it ships (D-087 mac-brain, reported to the lead). The reading-ahead question is answered: the now-settled order and idle reading ahead were measured (Intel run 47140042458, character run 47140047956, held-out 0.667/0.663 within 0.04 of D-081) and shipped as D-087 in memory/decisions.md, committed in 1a33dca8. (L6175)
-- [x] [as of 2026-12-03] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain as a658cf78 (local); the reading ahead now reads the guarded context line.
-- [x] [as of 2026-12-03] Intel run 47140042458 finished, so the R-010 block on pushing is lifted once check_all passes.
-- [x] T-085 [as of 2026-12-03] Read the reading-ahead measurement (Intel 47140042458, character 47140047956): first sound 6.2 s sooner, a Talk during it not slower (median), held-out 0.667/0.663 within 0.04 of D-081; docs filled; finding F-mac-brain-01.
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
