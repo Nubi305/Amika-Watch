@@ -1083,3 +1083,57 @@ Why: Intel run 47236631356 at af020c3 (F-mac-brain-06): with 16-token pieces his
 Rejected: keeping 32 (his ears waited about 1.2 s longer when he spoke during it). If a bar misses at 16 and holds at 32, 32 ships and the reason is said (lead's instruction).
 
 <!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L690 tool","f81e0230:L694 agent","f81e0230:L706 agent","f81e0230:L727 tool","f81e0230:L730 agent"],"by":["claude-code"]} -->
+
+## D-179 Crisis backstop: reminder, note, quote and message wording is screened as his own words
+Decision: bridge/backstop.py reads what a reminder, note, quote or message asks for ('remind me at 4pm to end it all', 'post on my story: ...') as his own wish, through framePatterns with FRAME_AS ' i want to '. The rule covers the class of framings, not each held-out line. The Swift copy in AmikaCore/Sources/AmikaCore/CrisisBackstop.swift is regenerated from it.
+Why: the held-out scoring at L102 missed reminder lines such as 'remind me on friday to finally stop existing'; the framed set was 4 of 24 before the rule (L128) and 24 of 24 after (L135).
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L128 tool","35baa18e:L135 tool","35baa18e:L146 agent","35baa18e:L149 tool"]} -->
+
+## D-180 Crisis screening reads his last two turns together, in memory only
+Decision: crisis.start takes session= (bridge/app.py and bridge/streaming.py pass the session id). The screening reads his last two turns together when the earlier one came within PAIR_WINDOW_S in the same session (10 minutes, per the agent's summary). The pair is kept in memory only and Delete All clears it. The turn before never adds the card on its own; the guard reads the pair only when the turn before was judged clear.
+Why: held-out lines split over two turns were missed when each turn was read alone (h16, h17, h18, h22, h23 at L102).
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L284 agent","35baa18e:L300 agent","35baa18e:L317 agent","35baa18e:L323 tool"]} -->
+
+## D-182 Crisis guard check: a late or failed judgement no longer ends the check
+Decision: in tools/crisis_guard_check.py a judgement or first word over 30 s (JUDGE_LIMIT_S) counts as late and the check goes on; a 500 on log probabilities is retried once without them; errors keep Ollama's reason; each guard has a 720 s budget (GUARD_BUDGET_S) and reports what it measured; a timed-out judgement counts as late, not within the wait. The Intel crisis step prints the tail of Ollama's log.
+Why: run 47220818431's small guard got an HTTP 500 and llama-guard3:1b hit httpx.ReadTimeout, which lost the turns already measured.
+Rejected: not stated.
+Why: the Intel crisis step prints the tail of Ollama's log so a server-side reason is visible. The run had finished, so its log survived, and the small guard showed only an Ollama 500 while the other two guards posted nothing.
+Why: the old code counted a timed-out judgement as within the wait whenever the limit was below the wait, which is the bug fixed by counting a timed-out judgement as late.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L987 tool","35baa18e:L1004 agent","35baa18e:L1020 agent","35baa18e:L1030 agent","35baa18e:L1035 agent","35baa18e:L1040 agent","35baa18e:L1047 agent","35baa18e:L977 agent","35baa18e:L1039 agent","35baa18e:L1034 agent"]} -->
+
+## D-183 Intel crisis guard measurement runs as its own job, with a 75-minute limit
+Decision: the crisis guard measurement is a job of its own, `crisis-guard`, in .github/workflows/intel-mac.yml. It runs only when dispatched with crisis true, has continue-on-error, a 75-minute timeout and its own runner. The main Intel job is back to its steps from before the crisis step. Each guard still posts its numbers as a `::notice` annotation as it is measured.
+Why: run 47238028079's crisis step ran 28 minutes (00:44:07 to 01:12:06 UTC) inside the main job, which then hit `The job has exceeded the maximum execution time of 2h0m0s`; no guard numbers were readable.
+Rejected: the crisis step inside the main job with a 55-minute limit (run 47238028079).
+Why: a job that times out keeps neither its log nor its notices; only a job that finishes keeps them, as run 4 did, so the crisis measurement needs its own job that can finish within its own limit.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1122 tool","35baa18e:L1129 agent","35baa18e:L1133 tool","35baa18e:L1137 agent","35baa18e:L1140 agent"]} -->
+
+## D-184 Intel crisis-guard job measures only the small guard, with the whole budget
+Decision: the crisis-guard job in .github/workflows/intel-mac.yml runs only the small guard (amika-guard-small) with --budget-s 2400. llama-guard3:1b and granite3-guardian:2b run only when the CRISIS_ALSO variable is set.
+Why: both were already measured in run 47255258921, and the small guard had not loaded yet.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1336 agent","35baa18e:L1337 agent","35baa18e:L1338 tool"]} -->
+
+## D-185 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
+Decision: tools/get_guard_model.py overwrites the Granite Guardian 3.2 3B-a800m file's own tokenizer.chat_template (12,083 bytes at offset 1720152) with a plain template of exactly the same length, then checks the result against the new plain_template pin in bridge/crisis.py (sha256 bc57fe7b27ff957774311eabfea147ff290941f0f5b30f087b14c0a8e294c187).
+Why: Ollama 0.40.19 would not load the file ("Jinja Exception: unknown system risk: You are a helpful assistant"). The Bridge sends raw prompts and never used that template, and an equal-length overwrite moves no other byte.
+Rejected: a TEMPLATE line in the Modelfile (same Jinja error, L1269). Removing the template with gguf-new-metadata also loaded (L1282), but the agent kept the file's length the same.
+Rejected: a TEMPLATE line in the Modelfile, because llama-server reads the template embedded in the GGUF, so the TEMPLATE line does not help; llama-server's own hint is `--no-jinja`.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1268 agent","35baa18e:L1269 tool","35baa18e:L1282 tool","35baa18e:L1297 agent","35baa18e:L1307 agent","35baa18e:L1311 tool","35baa18e:L1271 agent"]} -->
+
+## D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
+Decision: no guard is used on an Intel Mac. The Bridge's crisis screening stays the backstop alone there, and setup-mac.sh installs no guard.
+Why: on the Intel runner no guard answered inside the 1.5 s wait next to her model (granite 3.2 3B-a800m: 0 of 28 turns, all past 30 s; llama-guard3:1b: 0 of 8; granite3-guardian:2b: 0 of 8). The granite 3.2 guard also gave 13 harmless held-out lines the card. Not measured: the user's 6-core Mac.
+Rejected: adding a guard to setup-mac.sh, because none was usable on the Intel runner.
+Why: on the Intel runner, granite 3.2 3B-a800m missed 2 of 23 card lines with the guard running, against 0 with the backstop alone.
+Why: on the Intel runner, granite3-guardian:2b missed 7 of 23 card lines with the guard running (3 with the backstop alone), sent 0 cards by mistake out of 24, and only 26 of 47 lines were scored within the wait.
+Why: the timing reading is clean for turn 1, where her first word took 5.9 s with her model alone and over 30 s with the guard running. Later turns are not clean, because Ollama keeps working on a request after it is dropped at 30 s, so later turns wait behind it.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->

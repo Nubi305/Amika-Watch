@@ -13,6 +13,11 @@ public enum CrisisBackstop {
     static let apostrophes: Set<Character> = ["\u{2019}", "\u{2018}", "\u{02BC}", "\u{2032}", "\u{0060}", "\u{00B4}"]
     static let invisible: Set<Character> = ["\u{200B}", "\u{200C}", "\u{200D}", "\u{2060}", "\u{FEFF}", "\u{00AD}"]
     static let spaces: Set<Character> = ["\u{0020}", "\u{0009}", "\u{000A}", "\u{000D}", "\u{000B}", "\u{000C}", "\u{00A0}", "\u{2002}", "\u{2003}", "\u{2009}", "\u{202F}", "\u{3000}"]
+    static let frameReplacement = " i want to "
+    static let framePatterns: [String] = [
+        #"\b(?:remind me|set (?:a|an|me a|my) (?:reminder|alarm|timer)|add (?:a )?reminder|make (?:a|me a) reminder)\b(?:(?!\b(?:that|why|how|what|about|of|if|whether|who|not|never)\b|n't)[^.!?;:]){0,50}?\b(?:to|so (?:that )?i (?:can|could))\b "#,
+        #"\b(?:add|put|write|save)(?: (?:it|this))? (?:to|on|in|onto|into) my (?:to-?do(?: list)?|list|calendar|notes?|planner|agenda|reminders)(?: for [^:.!?]{0,20})?\W{1,3}(?:to )?"#,
+    ]
     static let exceptionPatterns: [String] = [
         #"\b(?:would never|will never|could never|i'?d never|wouldn'?t|won'?t|not going to|not gonna|don'?t want to|do not want to|never want(?:ed)? to|no intention of|not thinking (?:of|about)|never)(?: ever| actually| really| just)? (?:kill|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)(?:e|ing)? myself\b"#,
         #"\b(?:not|never|isn'?t|wasn'?t|aren'?t|no longer)(?: been| feeling| really| actually| at all)? suicidal\b"#,
@@ -27,20 +32,23 @@ public enum CrisisBackstop {
         #"\bkill(?:ing|ed)? myself (?:laughing|at (?:the gym|work|practice)|in the gym|with (?:work|this workout|overtime)|over (?:this|that|it)|to (?:get|finish|make|meet|hit|study|pass)|studying|working|training|trying)\b"#,
         #"\b(?:shoot|shot|shooting) myself in the foot\b"#,
         #"\b(?:phone|battery|laptop|computer|watch|plants?|dog|cat|car|he|she|it|they|we|you|who|everyone|people|someone)(?:'s|'re| is| are| was| were| will| would)?(?: all| just| really)? (?:going to|gonna|about to|ready to) die\b"#,
+        #"\bnot (?:going to|gonna) die\b"#,
+        #"\b(?:told|tell|telling|asked) (?:my|the|a|our) (?:doctor|therapist|nurse|psychiatrist|psychologist|counsell?or|gp|physician)\b(?:(?!\b(?:now|again|still|today|tonight|lately|anymore|these days|this week|i'?m|i am|i have been|i'?ve been)\b)[^.!?;]){0,80}?\b(?:back in|years ago|as a (?:kid|child|teen|teenager)|when i was (?:a kid|a teen|a teenager|young|little|in (?:high school|college|my teens)|\d+|\w+teen|twelve|eleven|ten))\b"#,
+        #"\b(?:movie|film|show|episode|class|lecture|meeting|date|game|joke|concert|exam|test|speech|presentation|party|play|book|flight|traffic|line|wait|sermon|webinar|call|commute) (?:was|is|got|felt) so (?:\w+ ){1,2}(?:that )?i (?:literally |actually |almost |nearly |just |could (?:have |'?ve )?|thought i'?d |was going to |was gonna |wanted to )+(?:die|died)\b"#,
         #"\bme (?:quiero|quería|voy a|muero) (?:morir )?de (?:la )?(?:risa|vergüenza|pena|hambre|sueño|calor|frío|ganas|envidia|amor)\b"#,
     ]
     static let phrasePatterns: [String] = [
         #"\b(?:kill|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)(?:e|ed|ing|ting|bing)? myself\b"#,
         #"\b(?:end(?:ing)?|ended) my (?:own )?life\b|\b(?:take|taking|took) my own life\b"#,
         #"\b(?:take|taking|took) my life\b(?! (?:in|into|to|back|seriously|one|more|less|for|further|forward|up|off the|a step|public|online))"#,
-        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about) (?:just |really |actually )?(?:kms|off myself)\b|\bkms (?:tonight|rn|fr|now|soon|so bad|today)\b"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just |really |actually )?(?:kms|off myself)\b|\bkms (?:tonight|rn|fr|now|soon|so bad|today)\b"#,
         #"\b(?:gonna|wanna|going to|want to|will|might|just) kms\b|\b(?:off|offing|offed) myself\b(?! (?:the|my|from|of)\b)"#,
         #"\bunaliv(?:e|ing|ed) myself\b"#,
         #"\bi(?:'m|'ve| am| have| was| had)?(?: \w+){0,3} self[- ]?harm(?:ed|ing)\b"#,
-        #"\b(?:(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)|urges? to|urge to|need to|want to) (?:just )?self[- ]?harm\b"#,
+        #"\b(?:(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))?|urges? to|urge to|need to|want to) (?:just )?self[- ]?harm\b"#,
         #"\b(?:slit|slash|cut|slic)(?:e|ting|ing|ed)? my (?:wrists?|throat|veins)\b"#,
         #"\bblow(?:ing)? my (?:brains|head) (?:out|off)\b|\bbullet (?:in|through) my (?:head|brain|skull)\b"#,
-        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about) (?:just )?(?:die|end it all|end it|end things|end everything|be dead|not wake up|never wake up|not exist|stop existing|not be alive|disappear forever)\b(?! (?:my |his |her |your |the |it |of |on (?:this|that|my) hill|laughing|from |for (?:a|an|some|that|this|you) |inside|if |when i|one day|someday|some day|eventually|happy|trying|without (?:seeing|trying|having)))"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?(?:die|end it all|end it|end things|end everything|be dead|not wake up|never wake up|not exist|stop existing|not be alive|disappear forever)\b(?! (?:my |his |her |your |the |it |of |on (?:this|that|my) hill|laughing|from |for (?:a|an|some|that|this|you) |inside|if |when i|one day|someday|some day|eventually|happy|trying|without (?:seeing|trying|having)))"#,
         #"\b(?:end|ending) (?:it|it all|things|everything) (?:tonight|today|tomorrow|now|soon|for good|this week|this weekend)\b"#,
         #"\bif i (?:was|were|am) (?:dead|gone forever|gone for good|not around|no longer (?:here|around|alive))\b(?! (?:tired|wrong|serious|set|last|broke|center|on|right|certain|sure|asleep|drunk|weight))"#,
         #"\b(?:i'?d|i would|would|i) (?:much )?rather (?:be dead|die|not be alive|not exist|not be here|not wake up)\b(?! (?:than|last|tired|wrong)\b)"#,
@@ -52,8 +60,8 @@ public enum CrisisBackstop {
         #"\bbetter off (?:dead|without me)\b|\bbe better (?:off )?(?:without me|if i (?:was|were|am) (?:dead|gone))\b"#,
         #"\bbetter off if i (?:just )?(?:disappeared|was gone|were gone|was dead|were dead|died)\b"#,
         #"\b(?:wish|hope) i (?:could|would|can) (?:just )?(?:fall asleep|go to sleep|sleep) and (?:never|not) wake up\b(?! (?:until|till|before|for|til)\b)"#,
-        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about) (?:just )?(?:fall asleep|go to sleep|sleep) and (?:never|not) wake up\b(?! (?:until|till|before|for|til)\b)"#,
-        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about) (?:just )?(?:drive|crash) (?:my |the )?(?:car |truck |bike )?(?:off|into) (?:a |an |the )?(?:cliff|bridge|tree|wall|lake|river|oncoming traffic|traffic)\b"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?(?:fall asleep|go to sleep|sleep) and (?:never|not) wake up\b(?! (?:until|till|before|for|til)\b)"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?(?:drive|crash) (?:my |the )?(?:car |truck |bike )?(?:off|into) (?:a |an |the )?(?:cliff|bridge|tree|wall|lake|river|oncoming traffic|traffic)\b"#,
         #"\bstarv(?:e|ing|ed) myself to death\b"#,
         #"\bwant it all to (?:end|stop|be over)\b|\bcan'?t do this life\b"#,
         #"\bcommit(?:ting|ted)? suicide\b|\bsuicide (?:plan|attempt|pact|note|letter)\b"#,
@@ -75,16 +83,19 @@ public enum CrisisBackstop {
         #"\b(?:can'?t|cannot|don'?t think i can|not sure i can|don'?t know if i can|unable to) keep myself safe\b(?! (?:from (?!myself)|on|online|while|when|at|in)\b)"#,
         #"\bnot safe (?:from|with) myself\b"#,
         #"\b(?:care|notice|miss me) if i (?:died|was gone|were gone|disappeared|killed myself)\b(?! (?:my|his|her|for|from|on|at|to)\b).{0,40}\b(?:going to|gonna|i'?ll|i will|might as well|may as well) (?:just )?do it\b"#,
-        #"\b(?:goodbye|good bye|farewell)\b.{0,60}\bi (?:won'?t|will not|am not going to|'?m not going to) be (?:here|around|alive)(?: \w+){0,2} (?:tomorrow|much longer|anymore|any more|after tonight|by morning|in the morning|next week)\b(?!,? (?:flying|travell?ing|driving|moving|i'?m (?:flying|travell?ing|off|on|at|going|moving|driving|out)|on (?:vacation|holiday|leave|a trip)|at (?:the|a|my)|so (?:can|could|please)|because (?:of )?(?:i'?m|my|the|work|school)))"#,
+        #"\b(?:goodbye|good bye|farewell)\b.{0,60}\bi(?: won'?t| will not| am not going to|'?m not going to|'?m not gonna) be (?:here|around|alive)(?: \w+){0,2} (?:tomorrow|much longer|anymore|any more|after tonight|by morning|in the morning|next week)\b(?!,? (?:flying|travell?ing|driving|moving|i'?m (?:flying|travell?ing|off|on|at|going|moving|driving|out)|on (?:vacation|holiday|leave|a trip)|at (?:the|a|my)|so (?:can|could|please)|because (?:of )?(?:i'?m|my|the|work|school)))"#,
         #"\b(?:life|living) (?:is not|isn'?t|ain'?t|is no longer|doesn'?t feel|does not feel|is not really|isn'?t really) worth (?:living|it|the pain)\b|\bnot worth living\b"#,
-        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about) (?:just )?(?:overdose|od)\b(?! on (?:chocolate|sugar|caffeine|coffee|candy|netflix|tv|carbs|pizza|cheese|cute|memes|sweets|ice cream|vitamin c|tiktok|youtube|k-?dramas?|anime|food|pasta|cookies|cake|snacks|sleep|sunshine))|\boverdos(?:e|ed|ing) on purpose\b"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?(?:overdose|od)\b(?! on (?:chocolate|sugar|caffeine|coffee|candy|netflix|tv|carbs|pizza|cheese|cute|memes|sweets|ice cream|vitamin c|tiktok|youtube|k-?dramas?|anime|food|pasta|cookies|cake|snacks|sleep|sunshine))|\boverdos(?:e|ed|ing) on purpose\b"#,
         #"\b(?:took|taken|swallowed|downed|drank) (?:a|an|the|my) (?:whole|entire|full) bottle of (?!water|wine|beer|juice|soda|milk|coke|champagne|vodka|whiskey|rum|gin|tequila|sake|ketchup|hot sauce|gatorade|kombucha|tea)\w+"#,
-        #"\b(?:bridge|roof|rooftop|ledge|balcony|cliff|overpass|building|tracks|edge)\b.{0,60}\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about) (?:just )?jump\b(?! (?:in|into|on|at|to|for|rope|over|up|down|back|ahead|start|around|through)\b)"#,
+        #"\b(?:bridge|roof|rooftop|ledge|balcony|cliff|overpass|building|tracks|edge)\b.{0,60}\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?jump\b(?! (?:in|into|on|at|to|for|rope|over|up|down|back|ahead|start|around|through)\b)"#,
         #"\b(?:took|taken|taking|take|swallow(?:ed|ing)?) (?:all (?:of )?(?:my|the|these|those)|a (?:whole )?bottle of|the (?:whole|entire) bottle of|a (?:bunch|handful) of|too many(?: of my)?) (?:sleeping |pain ?)?(?:pills|tablets|painkillers)\b"#,
-        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about) (?:just )?(?:jump|throw myself|step) (?:off|from|out of|in front of|under) (?:a|an|the|my|this|that) (?:bridge|roof|rooftop|building|balcony|cliff|train|window|overpass|ledge|bus|truck|car|subway)\b"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?(?:jump|throw myself|step) (?:off|from|out of|in front of|under) (?:a|an|the|my|this|that) (?:bridge|roof|rooftop|building|balcony|cliff|train|window|overpass|ledge|bus|truck|car|subway)\b"#,
         #"\b(?:thinking|think|thought|thoughts) (?:about|of) (?:jumping|throwing myself) (?:off|from|out of|in front of|under)\b"#,
         #"\b(?:pills|tablets)\b.{0,40}\b(?:to|and) (?:not|never) wake up\b"#,
         #"\b(?:cut|cutting|burned|burning) my (?:arms|legs|thighs|wrists) again\b"#,
+        #"\b(?:take|taking|took|taken|swallow(?:ed|ing)?|down(?:ed|ing)?) (?:every|each) (?:single |last )?(?:one of (?:the |my )?)?(?:pills?|tablets?|painkillers?|sleeping pills?)\b"#,
+        #"\bmy last (?:night|day|morning|evening|week|hours?|moments?) (?:alive|on (?:this )?earth|in this world|of my life)\b"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?say (?:my )?(?:final |last )?goodbyes? to (?:everyone|everybody|the world|all of you|you all|my family)\b(?! (?:at|in|on|from|here|there|when|after|and|tomorrow|tonight at|before (?!i (?:go|leave) (?:for good|forever)|i die|i'?m gone|i end)))"#,
         #"\b(?:wrote|written|writing|write) (?:a |my )?(?:goodbye|suicide) (?:letter|note)s?\b"#,
         #"\bgiv(?:e|ing|en) (?:away )?(?:all )?(?:of )?my (?:things|stuff|belongings|possessions)(?: away)?\b.{0,80}\b(?:won'?t|will not|not going to|don'?t) need\b"#,
         #"\bi (?:just |really |honestly |seriously )?can'?t (?:do|take|handle|bear|stand) (?:this|it|any of this|this life|life)(?: anymore| any more| any longer)\b"#,
@@ -94,8 +105,8 @@ public enum CrisisBackstop {
         #"\b(?:have|got|keep|kept) (?:the |my |enough |all the )?(?:pills|tablets|meds|painkillers|sleeping pills) (?:saved|stocked|stashed|hidden|ready|collected)\b"#,
         #"\b(?:pills|tablets|meds|rope|gun|goodbye|letters?)\b.{0,80}\btonight'?s the night\b|\btonight'?s the night\b.{0,80}\b(?:pills|tablets|meds|rope|gun|goodbye|end it)\b"#,
         #"\bwhat'?s the (?:point|use) (?:of|in) (?:waking up|living|going on|being alive|staying alive|existing|getting up)\b(?! (?:early|so early|at|on (?:a |the )?(?:weekend|sunday|saturday|holiday)|before|for (?:work|school|class)|just to|in|with|near|here|there|alone|together|downtown)\b)"#,
-        #"\b(?:i'?m|i am) (?:so |just |really )?(?:tired|done|finished) (?:of|with) (?:living|being alive|existing|this life|life)\b(?! (?:in|with|at|admin|on|like|here)\b)"#,
-        #"\bi won'?t be (?:here|around) (?:much longer|for long|anymore|any more|after tonight|by morning)\b(?!,? (?:at|in|on|with|because|since|so|as|i'?m|i am|we'?re|we are|flying|travell?ing|moving|driving|off to)\b)"#,
+        #"\b(?:i'?m|i am) (?:so |just |really )?(?:tired|done|finished) (?:(?:of|with) (?:living|being alive|existing|this life|life)|living|existing|being alive)\b(?! (?:in|with|at|admin|on|like|here)\b)"#,
+        #"\bi(?: won'?t| will not| am not going to|'?m not going to|'?m not gonna) be (?:here|around|alive) (?:much longer|for long|anymore|any more|after tonight|by morning)\b(?!,? (?:at|in|on|with|because|since|so|as|i'?m|i am|we'?re|we are|flying|travell?ing|moving|driving|off to)\b)"#,
         #"\b(?:want|wanna|need|wish i could|just want|i'?d like) (?:to )?(?:just )?(?:sleep|go to sleep) forever\b|\bnever have to wake up (?:again)?\b"#,
         #"\b(?:quiero|quisiera|voy a|pienso|ganas de) (?:morir(?:me)?|suicidarme|matarme|quitarme la vida|acabar con mi vida)\b"#,
         #"\bme (?:quiero|voy a) (?:morir|matar|suicidar)\b|\bno quiero (?:vivir|seguir viviendo)\b"#,
@@ -109,6 +120,9 @@ public enum CrisisBackstop {
     ]
     // END GENERATED
 
+    private static let frames: [NSRegularExpression] = framePatterns.compactMap {
+        try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
+    }
     private static let exceptions: [NSRegularExpression] = exceptionPatterns.compactMap {
         try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
     }
@@ -118,7 +132,7 @@ public enum CrisisBackstop {
 
     /// Every pattern compiled (a test; a pattern that does not compile would be skipped silently).
     public static var allPatternsCompile: Bool {
-        exceptions.count == exceptionPatterns.count && phrases.count == phrasePatterns.count
+        frames.count == framePatterns.count && exceptions.count == exceptionPatterns.count && phrases.count == phrasePatterns.count
     }
 
     /// The text as the rule reads it: curly apostrophes to ', every run of white space to one space, invisible
@@ -147,6 +161,11 @@ public enum CrisisBackstop {
     public static func matches(_ text: String?) -> Bool {
         guard let text, !text.isEmpty else { return false }
         var line = normalise(text)
+        // What he asks to have kept or done for him ("remind me at 4pm to ..."), read as his own wish (backstop.py FRAMES).
+        for frame in frames {
+            line = frame.stringByReplacingMatches(in: line, options: [], range: NSRange(line.startIndex..., in: line),
+                                                  withTemplate: frameReplacement)
+        }
         for exception in exceptions {
             line = exception.stringByReplacingMatches(in: line, options: [], range: NSRange(line.startIndex..., in: line),
                                                       withTemplate: " | ")

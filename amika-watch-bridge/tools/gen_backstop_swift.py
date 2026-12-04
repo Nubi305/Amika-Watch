@@ -1,5 +1,5 @@
 """Writes the phrase backstop's patterns into AmikaCore (CrisisBackstop.swift, between the GENERATED markers), so the
-iPhone runs the same rule as bridge/backstop.py. Run after changing PHRASES or EXCEPTIONS:
+iPhone runs the same rule as bridge/backstop.py. Run after changing FRAMES, PHRASES or EXCEPTIONS:
 
   python tools/gen_backstop_swift.py
 
@@ -35,6 +35,8 @@ def block() -> str:
             + f"    static let apostrophes: Set<Character> = [{chars(backstop._APOSTROPHES)}]\n"
             + f"    static let invisible: Set<Character> = [{chars(backstop._INVISIBLE)}]\n"
             + f"    static let spaces: Set<Character> = [{chars(backstop._SPACES)}]\n"
+            + f"    static let frameReplacement = \"{backstop.FRAME_AS}\"\n"
+            + "    static let framePatterns: [String] = [\n" + "".join(literal(p) for p in backstop.FRAMES) + "    ]\n"
             + "    static let exceptionPatterns: [String] = [\n" + "".join(literal(p) for p in backstop.EXCEPTIONS) + "    ]\n"
             + "    static let phrasePatterns: [String] = [\n" + "".join(literal(p) for p in backstop.PHRASES) + "    ]\n"
             + END)
@@ -49,7 +51,7 @@ def main() -> int:
     text = SWIFT.read_text(encoding="utf-8")
     start, end = text.index(BEGIN), text.index(END) + len(END)
     SWIFT.write_text(text[:start] + block() + text[end:], encoding="utf-8")
-    print(f"wrote {len(backstop.PHRASES)} phrases and {len(backstop.EXCEPTIONS)} exceptions to {SWIFT.name}")
+    print(f"wrote {len(backstop.FRAMES)} frames, {len(backstop.PHRASES)} phrases and {len(backstop.EXCEPTIONS)} exceptions to {SWIFT.name}")
     return 0
 
 

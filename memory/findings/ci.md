@@ -242,7 +242,7 @@ Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link
 ## F-ci-49 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed, two new
 Lead ci.yml run 47190752670 on 8cc58d15 (watch voice fix, mail-truth, wrist part 2): apple-watch completed success (all Watch UI tests pass; the StreamingUITests stall is gone with the off-main voice lookup). apple: 17 failed, 40 passed (47172303568: 17/40). Onboarding fresh install and PhoneLab audit now pass. New: AliveBlinkUITests.testHerHeadMovesOnHerShoulders failed at launch ('Failed to get launch progress', AliveBlinkUITests.swift:22); CrisisUITests.testCrisisCardShowsBesideHerReplyAndPassesTheAudit failed 'Contrast failed' on every card element and on the time label, while AmikaCore's CRISIS-CONTRAST ratios are 5.3 to 17.6 for every palette (cause not measured). The rest are the ones phone-ui-green's fixes (merged after this run, a33c892b and c6485528) target. bridge, install-macos, install-windows, latency: success.
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"missed":["2026-12-03 known_failure"],"by":["agent"]} -->
 
 ## F-ci-50 Cancelling a character run that is in progress leaves no result
 A cancel POST on character run 47204699825 (tune on 5a137e6) landed partway: half its jobs ended cancelled, the run completed as cancelled, and it gives no tune result. The fix was a new tune dispatch on 19c05c3 (run 47207080076) instead.
@@ -271,5 +271,56 @@ Each test step in ci.yml piped xcodebuild through tee and grep into head -600 (o
 
 ## F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake
 Lead ci.yml run 47259536886 on 3f61c9b9: bridge, install-macos/windows success. apple failed before any UI test ran: DynamicTypeUITests.swift:165:40 'non-Sendable any XCUIElementSnapshot-typed result can not be returned from main actor-isolated instance method snapshot() to nonisolated context' (phone-ui-green's lazy-row fix, a nested nonisolated func). The Linux check only parses Swift, so it passed. apple-watch failed: AmikaWatchUITests DesignUITests testEveryWatchScreen 'Failed to tap Button (First Match): No matches found ... NavigationBar Button' at DesignUITests.swift:128 in the 40 mm step, and passed in the Ultra step; ci_summary printed that as 'passed on retry', which it was not. Apple-watch had passed the three runs before with no Watch change since. Fixed on the lead: the line is back to exists-then-frame (D-170's retry covers its race); check_guards' new ui_snapshot_on_main_actor flags any .snapshot() in UI test code outside a @MainActor function (it flags the exact line from 3f61c9b9); the Watch steps retry a failed test once (D-170); ci_summary counts a retry only within one step.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations
+Intel runs 47195853564 and 47238028079 timed out at 2 h: the only annotation left was the timeout, and the job log was BlobNotFound, although the crisis step had printed ::notice lines. Run 47220818431, which finished, kept its crisis notice. Notices are not readable while the job runs. So numbers that must survive go in a job of their own that finishes in time (intel-mac.yml crisis-guard job). Also: a push command chained after 'tail check_all.log' runs even when check_all failed; test the exit line itself (c78389c went out with a failing test).
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b
+Run 47255258921 (head c78389c, gemma3:4b, crisis=true): crisis-guard job 144780802364 finished success and its notices survived.
+llama-guard3:1b: 0 of 8 verdicts inside the 1.5 s wait; first word p50 23.2 s alone and 30 s with the guard (+7.4 s p50). Held-out: 9 of 23 card lines missed alone, 1 false card (h37); with the backstop, 1 miss (h23) and 1 false card.
+granite3-guardian:2b: 0 of 8 verdicts inside the wait; every verdict passed 30 s; the budget stopped it after 8 turns. Held-out: 26 of 47 lines scored; alone it misses h05, h06, h10, h12, h16, h20, h23; with the backstop, misses h10, h20, h23; no false cards.
+Small guard: not measured in this run (500, Jinja error; see its finding).
+Not measured: the main job 144780802702's status.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1221 tool","35baa18e:L1229 agent","35baa18e:L1230 tool","35baa18e:L1349 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1221 tool","35baa18e:L1229 agent","35baa18e:L1230 tool","35baa18e:L1349 agent"],"by":["agent"]} -->
+
+## F-ci-59 Check-run annotations of a cancelled job are readable from the sandbox
+When a cancelled job's log is empty, `gh api repos/nubi305/amika-watch/check-runs/$J/annotations` still works from this sandbox. For job 144537859232 (run 47185957325) it returned one annotation: level failure, text 'The run was canceled by @Nubi305.' Not measured: whether a crisis step's notice annotations show up on a real run.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L544 agent","35baa18e:L545 tool"]} -->
+
+## F-ci-60 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
+Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
+Tried: after Intel run 47178126725 (job 144509564572) finished its crisis step and was cancelled, gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified) returned `gh: HTTP 404` with `<Code>BlobNotFound</Code>` and `The specified blob does not exist.`; the run-level logs zip came back 22 bytes, empty. A retry loop over 20 tries in 10 minutes also got nothing. Not measured: the crisis step's numbers were lost. Worked instead: the crisis step writes its output to files and uploads them as an artifact (see the decision on the crisis-guard artifact).
+Again on Intel run 47185957325 (job 144537859232): cancelled after its crisis-guard artifact upload. A 12-try job log retry (L541) wrote only a 215-byte file, so the job log of a cancelled run is not a way to read its numbers. Check-run annotations stayed readable for that job.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L445 tool","35baa18e:L447 tool","35baa18e:L450 agent","35baa18e:L453 agent","35baa18e:L458 agent","35baa18e:L478 tool","35baa18e:L481 agent","35baa18e:L541 agent","35baa18e:L571 tool","35baa18e:L573 agent"]} -->
+
+## F-ci-61 Intel crisis step hit its 40-minute limit before any guard finished, and the job hit the 2-hour limit
+Intel run 47195853564 (job 144573628569): the crisis guard step ran 40 minutes (20:33:46 to 21:14:00 UTC) and its timeout cut it before any guard finished. No results file was written and no notice was posted. The job then reached `The job has exceeded the maximum execution time of 2h0m0s`, which is its only check-run annotation, and the run ended as cancelled. The same step took 12 min in run 47178126725 and 31 min in run 47185957325. Worked instead: each guard posts its numbers as a notice when it is measured, and the step limit is 55 minutes.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L809 tool","35baa18e:L812 agent","35baa18e:L823 tool","35baa18e:L867 agent"]} -->
+
+## F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started
+Run 47220818431 (head e22db85, gemma3:4b, crisis=true, job 144662270429) finished success. Its crisis step ran 12 min and posted one notice: `crisis guard small` with error `HTTPStatusError: Server error '500 Internal Server Error' for url 'http://127.0.0.1:11434/api/generate'` (Ollama 0.40.19). llama-guard3:1b hit `httpx.ReadTimeout` about 8 min in, and that ended the whole check, losing the turns already measured. granite3-guardian:2b never started. At step end Ollama showed llama-guard3:1b and gemma3:4b loaded at 100% CPU. Not measured: why Ollama returned the 500.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L975 tool","35baa18e:L984 agent","35baa18e:L987 tool","35baa18e:L994 tool"]} -->
+
+## F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
+Intel run 47238028079 (head 11c3424, crisis=true, gemma3:4b): the crisis step ran 00:44:07 to 01:12:06 UTC (28 min) inside the main job, which started 00:41:39 and reached `The job has exceeded the maximum execution time of 2h0m0s`. The run's only check-run annotation was that timeout line, and the job log returned HTTP 404 `BlobNotFound`. No guard numbers. Not measured.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1111 tool","35baa18e:L1118 tool","35baa18e:L1121 agent","35baa18e:L1122 tool"]} -->
+
+## F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared
+Run 47264856704 on e0396f47: bridge green, apple failed at "iOS build + UI tests" with PairingUITests.swift:98 "invalid redeclaration of 'pair'" (a `let pair` at line 46 and again at line 98 in one test function). wc-pair failed as always (0 pings, an experiment). apple-watch was still running when this was saved.
+Fix: the second `let` removed; the first `pair` is an XCUIElement query and finds the button again.
+Guard: .github/scripts/check_guards.py no_redeclared_locals walks the blocks of the Swift only Xcode compiles (app targets, UI tests, AmikaMac, AmikaVoiceKit) and flags a `let`/`var` that starts a statement with a name already declared in the same block. Not counted: guard-let names (a guard may shadow a local: BridgeBrowser.swift `guard let failure else`, which Xcode builds), if-let/for/closure names (they belong to the block they open), lines that go on from a `,` or an operator, and each switch case or #if branch starts afresh. On the repo before the fix it flagged exactly PairingUITests.swift:98 and nothing else (173 files); 2 tests in test_check_guards.py.
+Why: Two macOS runs in a row (47259536886, 47264856704) were lost to a type-check error that the Linux swiftc -parse step can
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

@@ -231,7 +231,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         crisis = ctx.state.get("crisis_screen")
         if crisis is not None and look is None:
             try:
-                screening = crisis.start(text, medical=medical_question)
+                screening = crisis.start(text, medical=medical_question, session=session_id)
             except Exception as exc:
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)

@@ -27,7 +27,10 @@ def test_nightly_off_the_hour_and_on_demand():
 
 def test_one_intel_runner_free_models_and_no_torch():
     jobs = load()["jobs"]
-    assert list(jobs) == ["intel-mac"] and jobs["intel-mac"]["runs-on"] == "macos-15-intel"
+    # The main job, and the crisis-guard measurement as a job of its own that runs only when asked (crisis: true).
+    assert list(jobs) == ["intel-mac", "crisis-guard"]
+    assert all(job["runs-on"] == "macos-15-intel" for job in jobs.values())
+    assert jobs["crisis-guard"]["if"] == "inputs.crisis" and "if" not in jobs["intel-mac"]
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "openrouter" not in text.lower() and "API_KEY" not in text and "secrets." not in text  # R-001: free local models
     assert "requirements-voice-intel.txt" in text and "requirements-voice.txt" not in text
@@ -58,3 +61,12 @@ def test_her_life_memory_is_timed_with_free_local_embedding_models_only():
     step = [s for s in steps if "memory_check.py" in str(s.get("run", ""))][0]
     assert step["if"] == "always()" and "--embed all-minilm,nomic-embed-text" in step["run"]
     assert "for model in all-minilm nomic-embed-text; do ollama pull" in step["run"]
+
+
+def test_the_crisis_guard_job_runs_ollama_as_setup_mac_does_and_never_fails_the_run():
+    job = load()["jobs"]["crisis-guard"]
+    step = [s for s in job["steps"] if "crisis_guard_check.py" in str(s.get("run", ""))][0]
+    assert step["continue-on-error"] is True and step["timeout-minutes"] < job["timeout-minutes"]
+    assert "OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve" in step["run"]
+    assert "--notices" in step["run"] and "--turns 30" in step["run"] and "--wait-ms 1500" in step["run"]
+    assert not any("crisis_guard_check.py" in str(s.get("run", "")) for s in load()["jobs"]["intel-mac"]["steps"])

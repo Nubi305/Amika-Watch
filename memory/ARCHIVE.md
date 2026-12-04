@@ -637,3 +637,20 @@ Seen in the memory-long report (L1454), not stated as a rule by the user. The ru
 **Retired 2026-12-03:** merged into D-134
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1454 agent"],"by":["claude-code"]} -->
+
+## D-181 Intel crisis guard step is opt-in and never fails the run
+Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true (default false). It has continue-on-error and a 40-minute timeout, and it never fails the run.
+Why: the workflow header calls the Intel runner sparing (one macOS runner, nightly and on demand only), and the crisis step is described as about 30 min.
+
+**Retired 2026-12-04:** superseded by D-183 and D-184 (the Intel crisis guard moved to its own job, then to the small guard only)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"]} -->
+
+## D-186 Cancel an Intel crisis run only after its notice annotations are readable
+Decision: after dispatching Intel run 47195853564, the agent cancels the run only once the crisis step's notice annotations are readable on its job. If they do not appear within a few minutes, the run is left to finish.
+Why: a cancelled Intel job's log is lost (run 47178126725 returned HTTP 404 `BlobNotFound`), but a cancelled job's check-run annotations stay readable (F-ci-50).
+Rejected: pushing the librarian's committed notes (54dd2e3) now, because any push to the branch cancels Intel run 47195853564 (the workflow's concurrency setting), and brief R-010 says not to push during the agent's own Intel run; a push now would lose the guard measurement a third time. The notes are pushed once the crisis numbers appear as annotations or the run ends.
+
+**Retired 2026-12-04:** obsolete: Intel run 47195853564 has ended (see F-ci-61), and notice annotations are not readable while a job runs (see F
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L604 agent","35baa18e:L606 agent","35baa18e:L614 agent"]} -->

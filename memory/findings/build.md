@@ -156,3 +156,8 @@ The test test_asked_to_remember_what_nothing_holds_she_never_makes_it_up failed 
 The helper read_aheads filtered out calls with only two messages, which hid the first reading-ahead piece (assert 'assistant' == 'user' in test_the_reading_ahead_goes_in_pieces_and_a_stop_lands_between_them). The filter now excludes only the warm-up by its "..." line. The stop test's timing check failed at 3.01 s (assert (486.949887635 - 483.939151704) < 2.0), so the test was rewritten: it hears his voice, sleeps 1.0 s, and counts the calls (tests/test_brain_protocol.py, tests pass 7 of 7).
 
 <!-- librarian {"since":"2026-12-03","evidence":["f81e0230:L163 tool","f81e0230:L166 agent","f81e0230:L167 agent","f81e0230:L170 tool","f81e0230:L172 agent","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L178 tool"]} -->
+
+## F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
+Tried: adding session= to crisis.start (two-turn screening) made the stand-in screen in `tests/care_fakes.py` fail its call. The first full check_all run failed on `FAILED tests/test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen`: the error handler dropped the card, so the card check on `done[1]` got None instead of the expected card. Worked: `def start(self, user_text: str, medical: bool = False, session=None):` in tests/care_fakes.py; then tests/test_streaming.py, tests/test_care_on_every_path.py and tests/test_crisis*.py passed (125 passed, 1 skipped), and the next check_all run exited 0.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"]} -->

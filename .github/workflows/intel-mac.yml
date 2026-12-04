@@ -16,6 +16,10 @@ on:
       threads:
         description: "Also time the first model with these numbers of threads, comma separated"
         default: "6,4"
+      crisis:
+        description: "Also measure the small crisis guards next to her model (the crisis-guard job, beside the main one, about 40 min)"
+        type: boolean
+        default: false
 
 concurrency:
   group: intel-mac-${{ github.ref }}
@@ -234,3 +238,77 @@ jobs:
           grep -i -E "cpu|avx|metal|gpu|offload|threads|inference compute|library" "$RUNNER_TEMP/ollama.log" | head -60 || true
           echo "--- amika-brain log ---"
           tail -30 "$RUNNER_TEMP/brain.log" 2>/dev/null || true
+
+  # crisis-guard: a job of its own, so its numbers outlive the main job. Inside it, the crisis step took 28 min on
+  # run 47238028079 and pushed the job past its 2 h limit, and a job that times out keeps neither its log nor its
+  # notices. This one runs beside it on another Intel runner, only when asked (crisis: true).
+  crisis-guard:
+    if: inputs.crisis
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Ollama (the official macOS build; Homebrew's if that cannot be fetched)
+        run: |
+          mkdir -p "$HOME/ollama" && cd "$HOME/ollama"
+          if curl -fsSL --retry 3 -o ollama.tgz https://github.com/ollama/ollama/releases/latest/download/ollama-darwin.tgz \
+             && tar -xzf ollama.tgz && [ -x ./ollama ]; then
+            echo "$HOME/ollama" >> "$GITHUB_PATH"; export PATH="$HOME/ollama:$PATH"
+          else
+            echo "::warning::the official build could not be fetched: Homebrew's"
+            brew install ollama
+          fi
+          ollama --version || true
+      - name: Crisis guard next to her model (crisis-guard; never fails the run)
+        continue-on-error: true
+        timeout-minutes: 55   # run 47195853564 hit 40 min before any guard was done
+        run: |
+          # docs/CRISIS.md "A guard for an Intel Mac": with her model (gemma3:4b) loaded, each free small guard judges
+          # 30 turns while she answers (its latency, the share inside CRISIS_WAIT_MS, her first word with and without
+          # it), then the held-out and labelled sets. Ollama as setup-mac.sh sets it. Separate from Look and the probe.
+          pkill -x ollama || true
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
+          (OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama-crisis.log" 2>&1 &)
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
+          python -m venv "$RUNNER_TEMP/crisis-venv"
+          "$RUNNER_TEMP/crisis-venv/bin/python" -m pip install -q -r amika-watch-bridge/requirements.txt
+          cd amika-watch-bridge
+          ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 || echo "::warning::could not pull gemma3:4b"
+          guards=""
+          if "$RUNNER_TEMP/crisis-venv/bin/python" tools/get_guard_model.py --small --dir "$RUNNER_TEMP/guard" \
+             && ollama create amika-guard-small -f "$RUNNER_TEMP/guard/Modelfile.amika-guard-small"; then
+            guards="small=amika-guard-small"
+          else echo "::warning::the pinned small guard was not set up"; fi
+          # llama-guard3:1b and granite3-guardian:2b were measured in run 47255258921 (docs/CRISIS.md); the small guard
+          # gets the whole budget. Set CRISIS_ALSO="llamaguard=llama-guard3:1b granite30=granite3-guardian:2b" to add them.
+          for spec in ${CRISIS_ALSO:-}; do
+            if ollama pull "${spec#*=}" > "$RUNNER_TEMP/pull.log" 2>&1; then guards="$guards${guards:+,}$spec"
+            else echo "::warning::could not pull ${spec#*=}"; tail -c 300 "$RUNNER_TEMP/pull.log"; fi
+          done
+          ollama list
+          "$RUNNER_TEMP/crisis-venv/bin/python" tools/crisis_guard_check.py --her gemma3:4b --guards "$guards" --turns 30 \
+            --wait-ms 1500 --budget-s 2400 --notices --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-guard.json" 2>&1 | tee "$RUNNER_TEMP/crisis-guard.log" \
+            || echo "not measured: crisis_guard_check.py failed"
+          cat "$RUNNER_TEMP/crisis-guard.json" 2>/dev/null || true
+          # Each guard's numbers are printed as notice annotations by the tool itself (--notices) as soon as that
+          # guard is measured: a job that times out or is cancelled keeps no log, and annotations can be read anywhere.
+          echo "--- the last of Ollama's own log (a 500's reason is here)"; tail -n 40 "$RUNNER_TEMP/ollama-crisis.log" || true
+          ollama ps || true
+          ps -axo rss,command | grep -i -E "[o]llama runner|[l]lama-server" | awk '{printf "%.0f MB  %s %s\n", $1/1024, $2, $3}'
+      - name: Keep the crisis guard numbers (an artifact, so they outlive a cancelled run)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crisis-guard
+          path: |
+            ${{ runner.temp }}/crisis-guard.json
+            ${{ runner.temp }}/crisis-guard.log
+          if-no-files-found: warn

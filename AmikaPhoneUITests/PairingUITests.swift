@@ -95,7 +95,8 @@ final class PairingUITests: XCTestCase {
         // Settings is longer while the connection hints show (CI run 47246593839), and List rows off screen may
         // not exist: back on Settings, scroll to Pair Bridge rather than wait for it.
         XCTAssertTrue(app.navigationBars["Pair Bridge"].waitForNonExistence(timeout: 5), "manual entry did not leave Pair Bridge")
-        let pair = app.buttons["pairBridgeButton"]
+        // `pair` (above) is a query: it finds the button again here. A second `let pair` in this function does not
+        // compile (CI run 47264856704; check_guards no_redeclared_locals).
         var swipes = 0
         while !pair.waitForExistence(timeout: 1) && swipes < 16 {
             if swipes < 8 { app.swipeDown() } else { app.swipeUp() }  // near the top of Settings: look above first

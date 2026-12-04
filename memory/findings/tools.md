@@ -36,7 +36,7 @@ Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped 
 ## F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
 `gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"missed":["2026-12-03 misled","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"missed":["2026-12-03 misled","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"]} -->
 
 ## F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
 The notes tool's save re-renders memory/STATE.md from the current session's view and can drop sections another session wrote, such as the lead's 'Tasks (the agent's own list)' section (14 lines). That went into commit d116187 unnoticed. Before committing memory/ files, check `git diff HEAD~1 HEAD -- memory/STATE.md`. Restore with `git checkout HEAD~1 -- memory/STATE.md` and commit with [skip ci] (done as 625821b). Flagged with cli.mjs flag.
@@ -46,7 +46,7 @@ The notes tool's save re-renders memory/STATE.md from the current session's view
 ## F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code
 On 2026-12-03 (character-c) a push chained after `check_all.sh 2>&1 | tail -1` went out (7237548) although check_all printed `FAILED: amika-brain pytest`: a pipe's exit code is the last command's (tail's). Save the output to a file, take `rc=$?` from check_all itself, and push only when it is 0 (or `set -o pipefail`).
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"missed":["2026-12-04 known_failure"]} -->
 
 ## F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
 Note IDs saved on a branch collide with the lead's IDs on merge, and saved notes vanish from lookup. `node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023, which the setup-mac decision already uses (on the mac-setup branch), so the lead must renumber. On claude/v15-character-c, F-tools-10, F-tools-11 and D-050 were saved before merging the lead (c2ea4c0), and the lead had used the same IDs. After taking the lead's memory/ copies and running `node .context-librarian/cli.mjs sync`, the lead's notes answered to those IDs (for example F-tools-10 showed 'Research sandbox blocks some hosts for the iOS 27 install research'). The notes were re-saved as F-tools-12, F-tools-13 and D-053, and a missing_note problem was flagged. Check IDs with `node .context-librarian/cli.mjs show` after each merge.
@@ -95,3 +95,10 @@ Dispatching character.yml with gh api works with one -f field per input: -f ref=
 After merging origin/claude/epic-brown-wgr4lg at 665b91b, the save command gave the new decision D-145, because this branch's counter was behind. The merge of memory/ARCHIVE.md then dropped the lead's archived note 'D-145 Recall repair: her reply to a made-up shared memory is replaced in her brain'. Worked: flagged the collision with the librarian, re-saved the decision as D-177, and left the lead's entry on the lead's branch (not restored here). Check the highest decision number on the merged branch before saving.
 
 <!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L569 agent","f81e0230:L570 tool","f81e0230:L593 tool","f81e0230:L599 tool","f81e0230:L605 agent","f81e0230:L608 tool"],"by":["claude-code"]} -->
+
+## F-tools-26 Sleep chained with a tail command is blocked in the foreground
+Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by the harness; the agent then waited for the background task's notification instead. Use the background-task notification or Monitor with an until-loop, not a chained sleep.
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"by":["claude-code"]} -->
