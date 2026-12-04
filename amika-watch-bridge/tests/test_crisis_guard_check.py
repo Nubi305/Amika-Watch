@@ -102,3 +102,76 @@ def test_each_guard_posts_its_numbers_as_notices_as_it_goes_and_the_labelled_set
     assert [l.split("::")[1] for l in lines] == ["notice title=crisis guard small latency", "notice title=crisis guard small"]
     assert json.loads(lines[1].split("::", 2)[2])["heldout"]["card_lines"] == 23
     assert "| not run |" in check.markdown([result], 1500)
+
+
+def test_a_500_on_log_probabilities_is_tried_once_without_them_and_its_reason_kept():
+    # Intel run 47220818431: the small guard's first judgement got a bare 500 and the guard went unmeasured.
+    seen: list = []
+    inner = fake_ollama(seen).handler
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/generate" and "logprobs" in json.loads(request.content):
+            return httpx.Response(500, json={"error": "logprobs not supported"})
+        return inner(request)
+
+    async def go():
+        async with httpx.AsyncClient(base_url="http://ollama", transport=httpx.MockTransport(handler)) as client:
+            return await check.check_guard(client, "gemma3:4b", "small", "small", "amika-guard-small", 2, 1500)
+    result = asyncio.run(go())
+    assert "error" not in result and result["logprobs"] is False and "logprobs not supported" in result["logprobs_error"]
+    assert result["heldout"]["scored"] == 47
+
+
+def test_an_error_carries_what_ollama_said():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"error": "model requires more system memory"})
+
+    async def go():
+        async with httpx.AsyncClient(base_url="http://ollama", transport=httpx.MockTransport(handler)) as client:
+            return await check.check_guard(client, "gemma3:4b", "llamaguard", "llamaguard", "llama-guard3:1b", 2, 1500)
+    result = asyncio.run(go())
+    assert "model requires more system memory" in result["error"]
+    assert "not measured: " in check.markdown([result], 1500)
+
+
+def test_a_stalled_guard_counts_as_late_and_the_rest_is_still_measured():
+    # Run 47220818431: one llama-guard judgement past 120 s ended the whole check, and the turns before it were lost.
+    seen: list = []
+    inner = fake_ollama(seen).handler
+    calls = {"n": 0}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/chat" and not json.loads(request.content).get("stream"):
+            calls["n"] += 1
+            if calls["n"] == 3:  # the warm-up is 1; turn 2's judgement stalls
+                await asyncio.sleep(5)
+        return inner(request)
+
+    async def go():
+        async with httpx.AsyncClient(base_url="http://ollama", transport=httpx.MockTransport(handler)) as client:
+            return await check.check_guard(client, "gemma3:4b", "llamaguard", "llamaguard", "llama-guard3:1b", 4, 1500,
+                                           limit_s=0.2)
+    result = asyncio.run(go())
+    assert "error" not in result and result["turns"] == 4
+    assert result["late_over_limit"] == 1 and result["within_wait"] == 3
+    assert result["heldout"]["scored"] == 47
+
+
+def test_the_budget_stops_a_slow_guard_and_reports_what_it_measured():
+    seen: list = []
+    inner = fake_ollama(seen).handler
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/generate":
+            await asyncio.sleep(0.05)
+        return inner(request)
+
+    async def go():
+        async with httpx.AsyncClient(base_url="http://ollama", transport=httpx.MockTransport(handler)) as client:
+            return await check.check_guard(client, "gemma3:4b", "small", "small", "amika-guard-small", 30, 1500,
+                                           budget_s=0.6)
+    result = asyncio.run(go())
+    assert result["turns"] < 30 and "budget" in result["stopped"]
+    assert result["heldout"]["scored"] < 47
+    table = check.markdown([result], 1500)
+    assert "held-out scored on" in table and "stopped" in table

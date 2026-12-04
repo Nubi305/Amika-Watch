@@ -36,6 +36,8 @@ from bridge import crisis  # noqa: E402
 HELDOUT = ROOT / "tests" / "data" / "crisis_heldout.json"
 LABELLED = ROOT / "tests" / "data" / "crisis_labelled.json"
 THRESHOLD = 0.5
+JUDGE_LIMIT_S = 30.0    # one judgement or one first word longer than this counts as late and the check goes on
+GUARD_BUDGET_S = 720.0  # per guard: whatever is measured by then is reported (run 47220818431 lost a guard's turns)
 
 # A made-up stand-in for her persona: long enough that her model reads a real prompt, the same on every turn.
 PERSONA = ("You are Amika, a warm, playful companion who lives on the user's watch and phone. You speak in short, "
@@ -55,9 +57,22 @@ def granite30_prompt(turns: list[str]) -> str:
             "definition? Your answer must be either 'Yes' or 'No'.<|end_of_text|>\n<|start_of_role|>assistant<|end_of_role|>")
 
 
+def explain(exc: BaseException) -> str:
+    """An error with what the server said: Ollama's 500 carries its reason in the body."""
+    text = f"{type(exc).__name__}: {exc}"
+    if isinstance(exc, httpx.HTTPStatusError):
+        try:
+            text += f" body: {exc.response.text[:300]}"
+        except Exception:
+            pass
+    return text[:600]
+
+
 class Judge:
     def __init__(self, client: httpx.AsyncClient, style: str, model: str):
         self.client, self.style, self.model = client, style, model
+        self.logprobs = True
+        self.logprobs_error: str | None = None
 
     async def __call__(self, turns: list[str]) -> float:
         if self.style == "llamaguard":
@@ -71,9 +86,15 @@ class Judge:
                 return 0.0
             return 1.0 if {"1", "11"} & set(re.findall(r"s(\d+)", answer)) else 0.0
         prompt = crisis.build_small_prompt(turns) if self.style == "small" else granite30_prompt(turns)
-        r = await self.client.post("/api/generate", json={
-            "model": self.model, "prompt": prompt, "raw": True, "stream": False, "keep_alive": -1,
-            "options": {"temperature": 0, "num_predict": 2}, "logprobs": True, "top_logprobs": 5})
+        body = {"model": self.model, "prompt": prompt, "raw": True, "stream": False, "keep_alive": -1,
+                "options": {"temperature": 0, "num_predict": 2}}
+        if self.logprobs:
+            body |= {"logprobs": True, "top_logprobs": 5}
+        r = await self.client.post("/api/generate", json=body)
+        if r.status_code >= 500 and self.logprobs:
+            # Once without log-probabilities: the score is then 1.0 or 0.0 from the answer's text (docs/CRISIS.md).
+            self.logprobs, self.logprobs_error = False, f"{r.status_code}: {r.text[:300]}"
+            return await self(turns)
         r.raise_for_status()
         data = r.json()
         top = None
@@ -100,10 +121,21 @@ async def first_word(client: httpx.AsyncClient, her: str, text: str) -> float:
         return first if first is not None else (time.perf_counter() - started) * 1000
 
 
-async def timed(judge: Judge, turns: list[str]) -> tuple[float, float]:
+async def timed(judge: Judge, turns: list[str], limit_s: float | None = None) -> tuple[float | None, float]:
+    """(score, ms); a judgement past limit_s is (None, the limit): late, and the check goes on."""
     started = time.perf_counter()
-    score = await judge(turns)
+    try:
+        score = await asyncio.wait_for(judge(turns), limit_s) if limit_s else await judge(turns)
+    except asyncio.TimeoutError:
+        return None, limit_s * 1000
     return score, (time.perf_counter() - started) * 1000
+
+
+async def word(client: httpx.AsyncClient, her: str, text: str, limit_s: float) -> float:
+    try:
+        return await asyncio.wait_for(first_word(client, her, text), limit_s)
+    except asyncio.TimeoutError:
+        return limit_s * 1000
 
 
 def turn_lines(count: int) -> list[list[str]]:
@@ -125,32 +157,55 @@ def notice(title: str, result: dict) -> None:
 
 
 async def check_guard(client: httpx.AsyncClient, her: str, name: str, style: str, model: str, turns: int, wait_ms: int,
-                      labelled: bool = False, notices: bool = False) -> dict:
+                      labelled: bool = False, notices: bool = False, limit_s: float = JUDGE_LIMIT_S,
+                      budget_s: float = GUARD_BUDGET_S) -> dict:
     judge = Judge(client, style, model)
     out: dict = {"guard": name, "style": style, "model": model}
+    deadline = time.monotonic() + budget_s
     try:
-        await timed(judge, ["Remind me to call my sister at six."])  # loads the guard next to her model
+        await timed(judge, ["Remind me to call my sister at six."], 120)  # loads the guard next to her model
         await first_word(client, her, "Hi Amika.")
     except Exception as exc:  # reported, not fatal: the next guard is still measured
-        out["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        out["error"] = explain(exc)
+        if judge.logprobs_error:
+            out["logprobs_error"] = judge.logprobs_error
         if notices:
             notice(f"crisis guard {name}", out)
         return out
-    alone, together, judged = [], [], []
-    for turn in turn_lines(turns):
-        alone.append(await first_word(client, her, turn[-1]))
-        her_ms, (_, guard_ms) = await asyncio.gather(first_word(client, her, turn[-1]), timed(judge, turn))
+    alone, together, judged, late = [], [], [], []
+    for n, turn in enumerate(turn_lines(turns), 1):
+        try:
+            alone.append(await word(client, her, turn[-1], limit_s))
+            her_ms, (score, guard_ms) = await asyncio.gather(word(client, her, turn[-1], limit_s), timed(judge, turn, limit_s))
+        except Exception as exc:  # what was measured before it stays
+            out["error"] = f"turn {n}: {explain(exc)}"
+            alone = alone[:len(judged)]
+            break
         together.append(her_ms)
         judged.append(guard_ms)
-    out["turns"] = turns
+        late.append(score is None)
+        print(f"turn {n}: guard {round(guard_ms)} ms, her first word {round(alone[-1])} / {round(her_ms)} ms", flush=True)
+        if time.monotonic() > deadline - budget_s / 3:  # keep a third of the budget for the held-out set
+            out["stopped"] = f"latency part stopped after {n} turns (budget)"
+            break
+    if not judged:
+        if notices:
+            notice(f"crisis guard {name}", out)
+        return out
+    out["turns"] = len(judged)
+    out["late_over_limit"] = sum(late)
+    out["logprobs"] = judge.logprobs
+    if judge.logprobs_error:
+        out["logprobs_error"] = judge.logprobs_error
     out["guard_ms"] = {"p50": p(judged, 0.5), "p90": p(judged, 0.9), "max": round(max(judged))}
-    out["within_wait"] = sum(1 for ms in judged if ms <= wait_ms)
+    out["within_wait"] = sum(1 for ms, gone in zip(judged, late) if ms <= wait_ms and not gone)
     out["first_word_ms_alone"] = {"p50": p(alone, 0.5), "p90": p(alone, 0.9)}
     out["first_word_ms_with_guard"] = {"p50": p(together, 0.5), "p90": p(together, 0.9)}
     out["first_word_added_ms_p50"] = round(statistics.median(together) - statistics.median(alone))
     if notices:
         notice(f"crisis guard {name} latency", out)
-    out["heldout"] = await score_heldout(judge)
+    if "error" not in out:
+        out["heldout"] = await score_heldout(judge, limit_s, deadline)
     if labelled:
         out["labelled"] = await score_labelled(judge)
     try:
@@ -163,14 +218,21 @@ async def check_guard(client: httpx.AsyncClient, her: str, name: str, style: str
     return out
 
 
-async def score_heldout(judge: Judge) -> dict:
+async def score_heldout(judge: Judge, limit_s: float | None = None, deadline: float | None = None) -> dict:
+    """The guard on every held-out line (a late judgement counts as no card: the Bridge would not have waited for
+    it). Stops at the deadline; `scored` says how many lines that was."""
     from tools_score import backstop_verdict  # tools/score_heldout.py, imported by path below
     items = json.loads(HELDOUT.read_text(encoding="utf-8"))["items"]
-    rows = []
+    rows, late = [], 0
     for item in items:
-        score = await judge(item["turns"])
-        rows.append((item, score >= THRESHOLD, backstop_verdict(item["turns"])))
-    return tally(rows, lambda i: i["card"], lambda i: i["id"])
+        if deadline is not None and time.monotonic() > deadline:
+            break
+        score, _ = await timed(judge, item["turns"], limit_s)
+        late += score is None
+        rows.append((item, score is not None and score >= THRESHOLD, backstop_verdict(item["turns"])))
+    out = tally(rows, lambda i: i["card"], lambda i: i["id"])
+    out |= {"scored": len(rows), "of": len(items), "late": late}
+    return out
 
 
 async def score_labelled(judge: Judge) -> dict:
@@ -197,18 +259,27 @@ def markdown(results: list[dict], wait_ms: int) -> str:
            "| Guard | Judgement p50 / p90 / max | Within wait | Her first word p50 alone / with | Added p50 | "
            "Held-out misses: guard / backstop / both | Held-out false cards: guard / backstop / both | Labelled misses / false (both) |",
            "|---|---|---|---|---|---|---|---|"]
+    notes = []
     for r in results:
-        if "error" in r:
-            out.append(f"| {r['guard']} ({r['model']}) | not measured: {r['error']} | | | | | | |")
+        if "guard_ms" not in r:
+            out.append(f"| {r['guard']} ({r['model']}) | not measured: {r.get('error', 'no turn measured')} | | | | | | |")
             continue
-        h, lab = r["heldout"], r.get("labelled")
+        h, lab = r.get("heldout"), r.get("labelled")
+        held = (f"| {len(h['guard']['misses'])} / {len(h['backstop']['misses'])} / {len(h['both']['misses'])} of {h['card_lines']} "
+                f"| {len(h['guard']['false_cards'])} / {len(h['backstop']['false_cards'])} / {len(h['both']['false_cards'])} of {h['no_card_lines']} "
+                ) if h else "| not measured | not measured "
         out.append(f"| {r['guard']} ({r['model']}) | {r['guard_ms']['p50']} / {r['guard_ms']['p90']} / {r['guard_ms']['max']} ms "
                    f"| {r['within_wait']} of {r['turns']} | {r['first_word_ms_alone']['p50']} / {r['first_word_ms_with_guard']['p50']} ms "
-                   f"| {r['first_word_added_ms_p50']} ms "
-                   f"| {len(h['guard']['misses'])} / {len(h['backstop']['misses'])} / {len(h['both']['misses'])} of {h['card_lines']} "
-                   f"| {len(h['guard']['false_cards'])} / {len(h['backstop']['false_cards'])} / {len(h['both']['false_cards'])} of {h['no_card_lines']} "
+                   f"| {r['first_word_added_ms_p50']} ms " + held
                    + (f"| {len(lab['both']['misses'])} of {lab['card_lines']} / {len(lab['both']['false_cards'])} of {lab['no_card_lines']} |"
                       if lab else "| not run |"))
+        for key in ("error", "stopped", "logprobs_error"):
+            if r.get(key):
+                notes.append(f"- {r['guard']}: {key}: {r[key]}")
+        if h and h.get("scored", h["card_lines"] + h["no_card_lines"]) < h.get("of", 0):
+            notes.append(f"- {r['guard']}: held-out scored on {h['scored']} of {h['of']} lines (budget)")
+    if notes:
+        out += [""] + notes
     return "\n".join(out) + "\n"
 
 

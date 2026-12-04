@@ -115,6 +115,7 @@ jobs:
           cat "$RUNNER_TEMP/crisis-guard.json" 2>/dev/null || true
           # Each guard's numbers are printed as notice annotations by the tool itself (--notices) as soon as that
           # guard is measured: a job that times out or is cancelled keeps no log, and annotations can be read anywhere.
+          echo "--- the last of Ollama's own log (a 500's reason is here)"; tail -n 40 "$RUNNER_TEMP/ollama-crisis.log" || true
           ollama ps || true
           ps -axo rss,command | grep -i -E "[o]llama runner|[l]lama-server" | awk '{printf "%.0f MB  %s %s\n", $1/1024, $2, $3}'
           pkill -x ollama || true
