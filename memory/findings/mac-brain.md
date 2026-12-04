@@ -78,3 +78,8 @@ Intel run 47281991485 on claude/v15-barge-in at 8a4a831 (barge: only, before the
 On the fake model dry run (2 voice rounds and 1 think round, L580), the think round printed "not cut: she spoke before her model was seen working". The cut while thinking needs Ollama's model process to show work first; a reply that starts before that is not cut. Fake-model output is not a measurement.
 
 <!-- librarian {"since":"2026-12-04","evidence":["53353387:L580 tool"],"by":["claude-code"]} -->
+
+## F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3
+Intel run 47284581160 on claude/v15-barge-in at 225380c (barge_in=true; 8 voice cuts plus 3 think cuts; gemma3:4b on CPU). Voice cuts: history holds only what he heard 8 of 8; answer quotes nothing unheard 7 of 8 (round 4 continued the story); model idle within 1 s of the cut 7 of 8 (round 8 late Stop at 2.30 s). Think cuts: dropped 3 of 3; model busy at the cut 3 of 3 (2.9 to 4.0 cores); model idle within 1 s 0 of 3 (1.06 s, 1.8 s, over 3 s). Reading: llama-server finishes the 512-token batch under way, so idle comes late. Not 8 of 8, so the cut note was tightened in fb9a286 and run 47287942131 was dispatched. num_batch 32 was rejected earlier (F-mac-brain-04).
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

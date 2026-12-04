@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
+- F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
 - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking (finding, mac-brain, 2026-12-04)
 - F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar (finding, mac-brain, 2026-12-04)
 - F-mac-brain-08 Barge-in judge: Ollama reports no slot state, so 'model idle' is CPU-based (finding, mac-brain, 2026-12-04)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-65 Lead run 47269611206 (d0ac0f16): apple-watch and bridge green; apple compiled, one failure left: Debug Info's bottom row (finding, ci, 2026-12-04)
 - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared (finding, ci, 2026-12-04)
 - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices (finding, ci, 2026-12-04)
-- F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started (finding, ci, 2026-12-04)
 
 ## Every entry
 
@@ -424,7 +424,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
   - F-mac-32 Look on the Intel runner: first sound by route and image size (run 47113700359)
   - F-mac-33 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
-- `findings/mac-brain.md`: 10 findings
+- `findings/mac-brain.md`: 11 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
   - F-mac-brain-03 Run 47172521947: every stopped reading ahead read its whole prompt; closing the request does not stop llama-server's bat
@@ -435,6 +435,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-08 Barge-in judge: Ollama reports no slot state, so 'model idle' is CPU-based
   - F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar
   - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking
+  - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3
 - `findings/memory-eval.md`: 5 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off

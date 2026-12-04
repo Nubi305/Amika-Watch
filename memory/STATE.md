@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T06:51:34.216Z"
+through: "2026-12-04T07:17:11.888Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,8 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Intel run 47284581160 is running on 225380c with `barge_in=true`, testing 8 voice cuts plus 3 cuts while she's thinking. I'll read it when it finishes.
-- **Next action** (the librarian's reading at 2026-12-04 06:51): [in progress] Waiting for Intel mac run 47284581160 (barge_in=true, on commit 225380c) to finish; its background waiter bg6e1r51n will report the job results. Then read the barge-in job log for the 8 voice-cut rounds and 3 thinking-cut rounds, and check whether the held local commit 258dd36 can be pushed.
+- **Last step**: Barge-in worker. Intel run 47284581160 (225380c): history 8/8, answer 7/8 (round 4 continued story), idle ≤1 s 7/8 (round 8 late Stop 2.30 s); thinking cuts 3/3 dropped, model busy at cut 3/3 (2.9-4.0 cores), idle ≤1 s 0/3 (1.06, 1.8, >3 s) - llama-server finishes the 512-token batch under way (D-175 limit; num_batch 32 rejected F-mac-brain-04). Cut note tightened (fb9a286); Intel run 47287942131 in flight (waiter bgn5o5nr8). Next: read it, then dispatch mac-app.yml once (T-114), then report to lead (T-115).
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,7 +28,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-117 [in progress] Intel barge-in run 47284581160 (barge_in=true, head 225380c: 8 voice cuts plus 3 cuts while she is thinking) is being watched by background waiter bg6e1r51n. When it ends, read the barge-in job with gh api repos/nubi305/amika-watch/actions/runs/47284581160/jobs, then `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` and grep the history, answer and model idle lines. Any bar short of 8 of 8: fix and re-run. Not measured until then.
+- [ ] T-117 [in progress] Intel barge-in run 47287942131 (barge_in=true, the re-run after the cut-note fix, fb9a286) is in flight, watched by background waiter bgn5o5nr8. When it ends, read the barge-in job with gh api repos/nubi305/amika-watch/actions/runs/47287942131/jobs, then `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` and grep the history, answer and model idle lines, plus the think-round lines. Any bar short of 8 of 8 on the voice cuts: fix and re-run. Think-round idle is not yet 3 of 3 (run 47284581160 gave 0 of 3). Not measured until then.
 - [ ] T-114 Then dispatch mac-app.yml once on claude/v15-barge-in (UI test testTalkCutsHerOffWhileSheIsThinking); at most twice
 - [ ] T-115 Report to the lead (send_message @parent) with run ids and what is not measured
 
@@ -63,26 +62,26 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `testkit/barge_check.py`: a round whose reply ends within 1 s of her voice still gets its 1 s Stop (round 8 of run 47281991485 printed 'not cut'); added the think-round cuts with her model's CPU; committed 225380c [skip ci].
-- `.github/workflows/intel-mac.yml`: barge step runs `--rounds 8 --think-rounds 3`; the barge_in boolean input (commit 258dd36) is what dispatch sets; committed in 225380c; run 47284581160 dispatched on it.
-- `.github/scripts/test_intel_mac_workflow.py`: pins the Intel job list and the barge_in input; 7 passed at L586.
-- `amika-watch-bridge/tests/test_streaming.py`: committed in 258dd36 with a test that an OpenAmika brain without the interrupt event still gets my_partial; 24 passed earlier.
-- `amika-watch-bridge/bridge/streaming.py` and `amika-watch-bridge/bridge/openamika_live.py`: /talk/stop state 'placed' (cut placed by played_ms up to 10 s after the stream closed); interrupt sent to the brain.
-- `amika-brain/amika_brain/barge.py`, `amika-brain/amika_brain/memory.py`, `amika-brain/amika_brain/brain.py`: interrupt handling, cut_turn/drop_turn on disk, cut counters; `amika-brain/tests/test_barge.py` has 10 barge-in tests.
-- `AmikaMacUITests/AmikaMacUITests.swift`: new UI test testTalkCutsHerOffWhileSheIsThinking; not yet run (mac-app.yml not dispatched). (checked 2026-12-04: `AmikaMacUITests/AmikaMacUITests.swift` exists on disk)
-- `AmikaMac/MacStub.swift`, `AmikaMac/MacMainView.swift`, `AmikaMac/MacVoice.swift`, `AmikaMac/MacModel.swift`: Mac Talk and Stop work while thinking, typed send cuts her, cutHer() sends played_ms; parse-checked only.
-- `AmikaCore/Sources/AmikaCore/MacCompanion.swift` and `AmikaCore/Tests/AmikaCoreTests/MacCompanionTests.swift`: press table (stopHerThenListen while thinking) and MacPlayedClock; MacTalkTests 10 tests pass.
-- `memory/STATE.md`, `memory/INDEX.md`, `memory/.records.jsonl`: notes checkpoint 0f53efb pushed to claude/v15-barge-in earlier (8a4a831..0f53efb).
+- `testkit/barge_check.py`: a round whose reply ends within 1 s of her voice still gets its 1 s Stop (round 8 of run 47281991485 printed 'not cut'); added the think-round cuts with her model's CPU; committed 225380c [skip ci]. Cut note tightened in fb9a286 (later commit, push not confirmed).
+- .github/workflows/intel-mac.yml: barge step runs `--rounds 8 --think-rounds 3`; the barge_in boolean input (commit 258dd36) is what dispatch sets; committed in 225380c; runs 47284581160 and 47287942131 dispatched on it.
+- .github/scripts/test_intel_mac_workflow.py: pins the Intel job list and the barge_in input; 7 passed at L586.
+- amika-watch-bridge/tests/test_streaming.py: committed in 258dd36 with a test that an OpenAmika brain without the interrupt event still gets my_partial; 24 passed earlier.
+- amika-watch-bridge/bridge/streaming.py and amika-watch-bridge/bridge/openamika_live.py: /talk/stop state 'placed' (cut placed by played_ms up to 10 s after the stream closed); interrupt sent to the brain.
+- amika-brain/amika_brain/barge.py, amika-brain/amika_brain/memory.py, amika-brain/amika_brain/brain.py: interrupt handling, cut_turn/drop_turn on disk, cut counters; amika-brain/tests/test_barge.py has 10 barge-in tests.
+- AmikaMacUITests/AmikaMacUITests.swift: new UI test testTalkCutsHerOffWhileSheIsThinking; not yet run (mac-app.yml not dispatched). (checked 2026-12-04: the file exists on disk)
+- AmikaMac/MacStub.swift, AmikaMac/MacMainView.swift, AmikaMac/MacVoice.swift, AmikaMac/MacModel.swift: Mac Talk and Stop work while thinking, typed send cuts her, cutHer() sends played_ms; parse-checked only.
+- AmikaCore/Sources/AmikaCore/MacCompanion.swift and AmikaCore/Tests/AmikaCoreTests/MacCompanionTests.swift: press table (stopHerThenListen while thinking) and MacPlayedClock; MacTalkTests 10 tests pass.
+- memory/STATE.md, memory/INDEX.md, memory/.records.jsonl: notes checkpoint 0f53efb pushed to claude/v15-barge-in earlier (8a4a831..0f53efb).
 
 ## Done (recent)
-- [x] T-116 check_all.sh full run on claude/v15-barge-in after the intel-mac.yml edit: exit 0, Test run with 1432 tests in 231 suites passed; quick run exit 0 again after the barge_check.py edit (L583).
-- [x] Intel barge-in run 47281991485 (barge_in only, 8a4a831) read from its job log: history 7 of 8, answer 7 of 8, model idle within 1 s 7 of 8. Not 8 of 8.
+- [x] T-116 check_all.sh full run on claude/v15-barge-in after the intel-mac.yml edit: exit 0, Test run with 1432 tests in 231 suites passed; quick run exit 0 again after the barge_check.py edit.
+- [x] Intel barge-in run 47284581160 (225380c, barge_in=true, 8 voice cuts + 3 think cuts): history 8 of 8; answer 7 of 8 (round 4 continued the story); model idle within 1 s 7 of 8 (round 8 late Stop at 2.30 s). Think cuts: dropped 3 of 3, but model idle within 1 s 0 of 3 (1.06 s, 1.8 s, over 3 s). Not 8 of 8, so the cut note was tightened (fb9a286) and run 47287942131 was dispatched.
+- [x] Intel barge-in run 47281991485 (8a4a831, barge_in only): history 7 of 8, answer 7 of 8, model idle within 1 s 7 of 8. Not 8 of 8.
 - [x] Fixed barge_check.py and added --think-rounds 3 to intel-mac.yml; committed 225380c with [skip ci]; dispatch of `-f barge_in=true` reported head_sha 225380cc99804ebdcafca29eea6dfd838a103ae6.
 - [x] Commit 258dd36 (local, before 225380c): barge_in boolean input replaced the barge choice; 7 workflow tests passed.
-- [x] Merge of origin/claude/epic-brown-wgr4lg: 'Already up to date.' No merge commit was needed.
 - [x] T-113 barge-in pushed at 8a4a831 on claude/v15-barge-in: amika-brain interrupt event, Bridge placed state, Mac cut while thinking, Intel barge-in job; lead branch 2ed4045 merged in.
-- [x] check_all.sh full run before merge: exit 0; Bridge 3564 passed, 19 skipped (360.79 s); AmikaCore swift test 1432 tests in 231 suites passed (80.9 s).
 - [x] Notes checkpoint pushed as 0f53efb on claude/v15-barge-in at L462 with [skip ci]; the Intel run 47281991485 was queued, not running, so the push did not touch it.
+- [x] Merge of origin/claude/epic-brown-wgr4lg: 'Already up to date.' No merge commit was needed.
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -91,14 +90,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [as of 2026-12-03] Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it.
 
 ## Key context
-- Intel barge-in dispatch: `gh workflow run intel-mac.yml -R nubi305/amika-watch --ref claude/v15-barge-in -f barge_in=true`.
-- Barge judge `testkit/barge_check.py`: cuts 1 s into her voice, asks 'What were you saying?', checks history, answer and model idle. Model idle is Ollama's model process under half a core over 0.3 s (F-mac-brain-08).
-- [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
+- Barge judge `testkit/barge_check.py`: cuts 1 s into her voice, asks 'What were you saying?', checks history, answer and model idle. Model idle is Ollama's model process under half a core over 0.3 s (F-mac-brain-08). Think rounds cut her while she is thinking, and need Ollama's model process to show work first (F-mac-brain-10).
+- Dispatch of run 47284581160 reported head_sha 225380cc99804ebdcafca29eea6dfd838a103ae6.
+- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
+- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+- Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
+- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
-- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
-- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
-- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
