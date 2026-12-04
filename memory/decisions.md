@@ -1392,3 +1392,22 @@ Why: Intel run 47347853827 was worse than the old way on every bar (gaps, worst 
 Rejected: option (b), wait for the whole reply and measure one more Intel run (not taken now).
 
 <!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1407 tool","7b272c4d:L1410 agent"],"by":["claude-code"]} -->
+
+## D-234 Home clipped audit at AX5: no app change until the evidence names the element
+Decision: no change to Home's layout or text for the clipped-text audit. PhoneHomeUITests.swift now records the on-screen elements and a screenshot just before each audit, and when an issue names no element it prints AUDIT-HOME-MOVED with the reached element's frame before and after the audit.
+Why: in run 47352586384 the audit gave 'Text clipped' with label '' and frame zero, so the clipped text could not be named; the reached element moved from y 303.67 to about y 1625 across the audit.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1022 tool","01e77706:L1031 tool","01e77706:L1098 agent","01e77706:L1105 agent"],"by":["claude-code"]} -->
+
+## D-235 Element-less iPhone audit issues print shift, system overlay and a full-size screenshot (evidence only)
+Decision: when an iPhone accessibility audit issue names no element, AuditRules prints each element's position just before the audit and after it (AUDIT-EVIDENCE-SHIFT), any system alert, notification banner or labelled system element over the top 200 pt (AUDIT-SYSTEM), and a full-size screenshot taken right after the audit returns. The onboarding audit helper calls the same evidence. Every line starts with AUDIT- so ci.yml keeps it. Evidence only: no audit rule is widened and the app is not changed.
+Why: the lead's cross-session message after run 47352586384 asked for the element's shift, a system-overlay check and a full-resolution screenshot.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1189 tool","01e77706:L1284 agent"],"by":["claude-code"]} -->
+
+## D-236 iPhone UI tests: an -AmikaUITest launch clears all notifications and shows no foreground banner (test isolation)
+Under -AmikaUITest (exact match), AmikaNotifications.attach at launch calls removeAllPendingNotificationRequests and removeAllDeliveredNotifications, and both willPresent delegates (Notifications.swift, HourlyClipRenderer.swift) return no presentation options. Real launches are unchanged. The rule is AmikaCore UITestIsolation (tested: UITestIsolationTests); check_guards.py ui_tests_show_no_notification_banners checks every willPresent in AmikaPhone asks it and a launch path clears. Rejected: changing the exact-match check or the four launches that go without -AmikaUITest (the lead: leave them). Not measured: no CI run on it yet.
+Why: The lead's call after run 47352586384: tests launched without -AmikaUITest (ArtProof, Design, Pet, FirstEvening) book ho
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

@@ -434,3 +434,41 @@ def test_views_that_always_render_or_bare_uses_pass(tmp_path):
         "    }\n"
         "}\n")
     assert g.no_modifiers_on_views_that_may_be_empty(tmp_path) == []
+
+
+def test_a_will_present_without_the_ui_test_check_is_caught(tmp_path):
+    bad = tmp_path / "AmikaPhone" / "Services" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text(
+        "extension X: UNUserNotificationCenterDelegate {\n"
+        "    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,\n"
+        "                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {\n"
+        "        completionHandler([.banner])\n"
+        "    }\n"
+        "}\n")
+    problems = g.ui_tests_show_no_notification_banners(tmp_path)
+    assert len(problems) == 2, problems
+    assert "Bad.swift:2: willPresent" in problems[0]
+    assert "no launch path removes" in problems[1]
+
+
+def test_will_present_through_the_ui_test_check_and_a_clearing_launch_pass(tmp_path):
+    ok = tmp_path / "AmikaPhone" / "Services" / "Ok.swift"
+    ok.parent.mkdir(parents=True)
+    ok.write_text(
+        "final class N {\n"
+        "    func attach() {\n"
+        "        if UITestIsolation.clearsNotificationsAtLaunch(arguments: ProcessInfo.processInfo.arguments) {\n"
+        "            center.removeAllPendingNotificationRequests()\n"
+        "            center.removeAllDeliveredNotifications()\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+        "extension N: UNUserNotificationCenterDelegate {\n"
+        "    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,\n"
+        "                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {\n"
+        "        let shown = UITestIsolation.presentsInForeground(true, arguments: [])\n"
+        "        completionHandler(shown ? [.banner] : [])\n"
+        "    }\n"
+        "}\n")
+    assert g.ui_tests_show_no_notification_banners(tmp_path) == []

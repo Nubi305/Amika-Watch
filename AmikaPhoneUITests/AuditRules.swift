@@ -29,7 +29,17 @@ enum AuditRules {
     /// failing in run 47061838427 left no picture of the screen to read the cause from.
     static func evidence(_ app: XCUIApplication, _ name: String) -> XCTAttachment {
         flag.elementless = false  // an audit of another test (Crisis, Journal) may have left it set
+        flag.failed = false
         flag.screen = nil
+        // Lead run 47352586384: the thread's 'Yes, 7 works.' was named 42 pt lower than in the passing run while the
+        // evidence screenshots were the same, so the screen moved between this screenshot and the audit. Each text's
+        // and button's frame now, to print beside the frame the audit names (AUDIT-EVIDENCE-SHIFT).
+        flag.framesAtEvidence = [:]
+        for item in app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex where item.exists {
+            let label = item.label
+            if !label.isEmpty, flag.framesAtEvidence[label] == nil { flag.framesAtEvidence[label] = item.frame }
+        }
+        flag.evidenceAt = Date()
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "audit-\(name)"
         shot.lifetime = .keepAlways
@@ -41,6 +51,9 @@ enum AuditRules {
     /// nothing there, so `describeElementless` prints what was on screen to measure each text against.
     private final class Flag: @unchecked Sendable {  // only touched on the test's thread and the audit handler
         var elementless = false
+        var failed = false  // a non-ignored issue fired in the current audit
+        var framesAtEvidence: [String: CGRect] = [:]  // label -> frame when `evidence` took its screenshot
+        var evidenceAt: Date?
         var screen: Measured?  // the element-less contrast measure of the screen the current audit looks at (D-167)
     }
     private static let flag = Flag()
@@ -48,6 +61,18 @@ enum AuditRules {
     /// After an audit that reported an issue with no element: every text and button on screen with its frame, and a
     /// full-resolution screenshot ("fullres-", printed at full size by ci.yml) to measure each frame's contrast in.
     static func describeElementless(_ app: XCUIApplication, prefix: String, screen: String) -> XCTAttachment? {
+        if flag.failed {
+            // One evidence round (the lead, after run 47352586384): what the system showed when the audit failed, and
+            // the screen right after it returned.
+            flag.failed = false
+            describeSystem(prefix: prefix, screen: screen)
+            if !flag.elementless {
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "fullres-after-\(prefix.lowercased())-\(screen.lowercased())"
+                shot.lifetime = .keepAlways
+                return shot
+            }
+        }
         guard flag.elementless else { return nil }
         flag.elementless = false
         let items = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
@@ -60,6 +85,36 @@ enum AuditRules {
         shot.name = "fullres-\(prefix.lowercased())-\(screen.lowercased())"
         shot.lifetime = .keepAlways
         return shot
+    }
+
+    /// Springboard at audit time: alerts, notification banners, and anything of it over the top 200 pt (a banner or
+    /// alert sliding in would move or cover the app while the audit samples it).
+    static func describeSystem(prefix: String, screen: String) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let time = Date().formatted(.iso8601)
+        var found = 0
+        func show(_ kind: String, _ items: [XCUIElement]) {
+            for item in items.prefix(12) where item.exists {
+                let f = item.frame
+                found += 1
+                print("AUDIT-SYSTEM \(prefix) [\(screen)] \(time) \(kind) type=\(item.elementType.rawValue) label='\(item.label.prefix(80))' id='\(item.identifier)' frame=(\(Int(f.minX)), \(Int(f.minY)), \(Int(f.width)), \(Int(f.height)))")
+            }
+        }
+        show("alert", springboard.alerts.allElementsBoundByIndex)
+        let banner = NSPredicate(format: "identifier CONTAINS[c] 'Notification' OR identifier CONTAINS[c] 'Banner' OR identifier CONTAINS[c] 'ShortLook'")
+        show("banner", springboard.descendants(matching: .any).matching(banner).allElementsBoundByIndex)
+        // Filtered here, not with a block predicate (XCUITest queries take format predicates).
+        let labelled = springboard.staticTexts.allElementsBoundByIndex.prefix(40) + springboard.buttons.allElementsBoundByIndex.prefix(40)
+        show("top", labelled.filter { $0.exists && $0.frame.minY < 200 && $0.frame.maxY > 0 && !$0.label.isEmpty })
+        if found == 0 { print("AUDIT-SYSTEM \(prefix) [\(screen)] \(time) springboard shows no alert, banner or labelled element in the top 200 pt") }
+    }
+
+    /// The named element's frame when `evidence` took its screenshot beside its frame now (at audit time).
+    static func printShift(_ element: XCUIElement?, frame: CGRect, prefix: String, screen: String) {
+        let label = element?.label ?? ""
+        let then = flag.framesAtEvidence[label].map { "\($0)" } ?? "not on screen by that label"
+        let at = flag.evidenceAt.map { $0.formatted(.iso8601) } ?? "no evidence screenshot"
+        print("AUDIT-EVIDENCE-SHIFT \(prefix) [\(screen)] label='\(label.prefix(60))' at evidence (\(at))=\(then) at audit (\(Date().formatted(.iso8601)))=\(frame)")
     }
 
     /// D-167 (the lead's decision A, replacing D-142's evidence-only straddle step): an element-less "Contrast failed"
@@ -196,6 +251,7 @@ enum AuditRules {
                 let names = m.low.map { String(format: "'%@' %.2f:1", $0.label, $0.ratio) }.joined(separator: "; ")
                 print("\(prefix) (contrast measured under 4.5:1: \(names)) " + line)
                 XCTFail("[\(screen)] text under 4.5:1 (fix its colour in the app): \(names)")
+                flag.failed = true
                 return false
             }
             if m.judged > 0, m.unmeasured.isEmpty {
@@ -205,7 +261,9 @@ enum AuditRules {
             print("\(prefix) (element-less contrast not settled: \(m.judged) text(s) judged, unmeasured: \(m.unmeasured.joined(separator: ", ")); lowest \(lowest); straddlers: \(straddlers)) " + line)
         }
         if element == nil { flag.elementless = true }
+        flag.failed = true
         print("\(prefix) " + line)
+        printShift(element, frame: frame, prefix: prefix, screen: screen)
         return false
     }
 }

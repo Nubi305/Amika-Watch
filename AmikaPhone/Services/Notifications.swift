@@ -39,6 +39,12 @@ final class AmikaNotifications: NSObject {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.setNotificationCategories(Self.categories())
+        // Test isolation: an isolated UI-test launch starts with no notification booked by an earlier launch (the
+        // hourly and bedtime ones that launches without -AmikaUITest leave on the simulator).
+        if UITestIsolation.clearsNotificationsAtLaunch(arguments: ProcessInfo.processInfo.arguments) {
+            center.removeAllPendingNotificationRequests()
+            center.removeAllDeliveredNotifications()
+        }
     }
 
     static func categories() -> Set<UNNotificationCategory> {
@@ -227,7 +233,9 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         let shown = request.content.categoryIdentifier == HourlyNotification.categoryIdentifier
             || request.identifier.hasPrefix(AlertNotificationContent.identifierPrefix)
             || BedtimeNotice.allIdentifiers.contains(request.identifier)  // heart (D-62): the iPhone's own wind-down
-        completionHandler(shown ? [.banner, .list, .sound] : [])
+        // Under a UI test: no banner over the app (UITestIsolation, AmikaCore).
+        let presented = UITestIsolation.presentsInForeground(shown, arguments: ProcessInfo.processInfo.arguments)
+        completionHandler(presented ? [.banner, .list, .sound] : [])
     }
 }
 

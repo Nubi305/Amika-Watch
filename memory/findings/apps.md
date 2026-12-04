@@ -136,3 +136,18 @@ In art-proof run 47307288930 (58966305) the test steps piped xcodebuild through 
 The `.github/scripts/test_lint_isolation.py::test_the_repository_passes` check failed with `AmikaPhone/Services/StreamingRelay.swift:262: closure passed to addObserver from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`)`. Fixed by writing `{ @Sendable note in`. Run this test after adding any NotificationCenter observer in app code.
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L1012 tool","2e57cfcb:L1019 tool","2e57cfcb:L1021 agent"],"by":["claude-code"]} -->
+
+## F-apps-26 Run 47352586384: the Home page moved during the AX5 audit
+In run 47352586384 (apple job 145108948920) the Home test reached homeInput at frame y 303.67; the dump after the audit put the page at about y 1625. The Demo Mode banner frame is 0,0,402,234. The only scroll-position code on the Home path is `.defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)` at AmikaPhone/Views/PhoneViews.swift:186, which is on the chat; no code scrolls Home. Cause not shown.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1031 tool","01e77706:L1053 agent","01e77706:L1054 tool"],"by":["claude-code"]} -->
+
+## F-apps-27 Notifications during iPhone UI tests: which launches book them (static read, not measured)
+Under the launch argument `-AmikaUITest` the app asks for no notification permission and schedules nothing: HourlyClipRenderer.attach (AmikaPhone/Services/HourlyClipRenderer.swift), BedtimePhone.plan and planAfterDeleteAll (AmikaPhone/Interaction/HeartRelay.swift) all return early. But ArtProofUITests, DesignUITests, PetUITests and FirstEveningUITests launch without that flag. Those launches book the hourly notifications at launch and on each return to the foreground, plus the repeating bedtime notification, and fetch alerts. FirstEveningUITests answers the permission prompt with Allow. HourlyClipRenderer's willPresent shows hourly notifications as banner, list and sound while the app is open. So a banner could drop over the app at each :00 in later tests. The thread test failed at 16:00:36 UTC, on the hour; the log's batched timestamps do not confirm the timing. Not measured.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1221 agent","01e77706:L1222 tool","01e77706:L1225 tool","01e77706:L1235 tool","01e77706:L1238 tool","01e77706:L1252 tool","01e77706:L1257 tool","01e77706:L1269 tool","01e77706:L1276 tool"],"by":["claude-code"]} -->
+
+## F-apps-28 Run 47352586384: 'Yes, 7 works.' sat 42 pt lower in the failing audit; cause not found
+On the thread screen, the screenshot was identical in the passing and failing runs, but in the failing run's audit 'Yes, 7 works.' was at y 451 rather than y 409. So the screen shifted after the screenshot and before the audit, and the contrast was measured on something that moved. No cause found. D-235's shift print is meant to show this on the next run.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1164 agent"],"by":["claude-code"]} -->

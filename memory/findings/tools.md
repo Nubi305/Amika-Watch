@@ -139,3 +139,18 @@ Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_bra
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
+
+## F-tools-34 A lead merge can renumber this session's decision ids; check with show
+The lead merged af21b7b (1e23a4de) and filed this session's D-226 (Our Story card style) and D-227 (Home clipped-text audit prints) as D-229 and D-230. F-ci-74 kept its id. After a lead merge, check each id with `node .context-librarian/cli.mjs show` before citing it.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L973 tool"],"by":["claude-code"]} -->
+
+## F-tools-35 screens_from_log.py turns a job log's screenshots into files
+python3 -I .github/scripts/screens_from_log.py <job log> <out dir> (unverified) writes one .jpg per SCREENSHOT-BEGIN/SCREENSHOT-END block and prints the count: 66 screenshots from run 47352586384 and 70 from run 47329011475. Files are named screens-ios_<name>_0_<uuid>.jpg; the full-resolution Home screenshot is screens-ios_fullres-home-ax5-homeinput_0_<uuid>.jpg.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1034 agent","01e77706:L1038 tool","01e77706:L1079 agent"],"by":["claude-code"]} -->
+
+## F-tools-36 git fetch with a short commit id fails; use the full hash from git log
+`git fetch -q origin 12aa76fe 1e23a4de` failed with `fatal: couldn't find remote ref 12aa76fe`, and `git diff --stat 12aa76fe 1e23a4de` failed with `fatal: bad revision '1e23a4de'`. What worked: `git fetch -q origin claude/epic-brown-wgr4lg`, then `git log --format=%H origin/claude/epic-brown-wgr4lg | grep ^12aa76f` to get the full hash.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1072 agent","01e77706:L1075 agent","01e77706:L1076 tool"],"by":["claude-code"]} -->

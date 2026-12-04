@@ -647,6 +647,28 @@ def no_modifiers_on_views_that_may_be_empty(root: Path) -> list[str]:
     return problems
 
 
+def ui_tests_show_no_notification_banners(root: Path) -> list[str]:
+    """Test isolation (the lead, after run 47352586384): every willPresent delegate in the iPhone app decides through
+    UITestIsolation.presentsInForeground (no banner over the app under -AmikaUITest), and some launch path clears
+    pending and delivered notifications under UITestIsolation.clearsNotificationsAtLaunch."""
+    problems = []
+    clears = False
+    for f in swift_files(root, ["AmikaPhone"]):
+        code = lex_swift(f.read_text()).code
+        if "UITestIsolation.clearsNotificationsAtLaunch" in code and "removeAllPendingNotificationRequests" in code \
+                and "removeAllDeliveredNotifications" in code:
+            clears = True
+        for m in re.finditer(r"func\s+userNotificationCenter\s*\([^)]*willPresent[^{]*\{", code):
+            body = code[m.end():_block_end(code, m.end() - 1) - 1]
+            if "UITestIsolation.presentsInForeground" not in body:
+                problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: willPresent does not ask "
+                                "UITestIsolation.presentsInForeground (a banner would drop over the app in a UI test)")
+    if not clears and any(swift_files(root, ["AmikaPhone"])):
+        problems.append("AmikaPhone: no launch path removes pending and delivered notifications under "
+                        "UITestIsolation.clearsNotificationsAtLaunch")
+    return problems
+
+
 def system_voice_moves_her_mouth(root: Path) -> list[str]:
     """Every system-voice synthesizer in the iPhone and Watch apps is a MouthSpeech."""
     problems = []
@@ -663,7 +685,7 @@ def system_voice_moves_her_mouth(root: Path) -> list[str]:
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
           ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth,
-          no_modifiers_on_views_that_may_be_empty]
+          no_modifiers_on_views_that_may_be_empty, ui_tests_show_no_notification_banners]
 
 
 def run(root: Path) -> list[str]:

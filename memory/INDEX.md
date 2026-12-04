@@ -11,6 +11,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
 - F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
 - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
+- F-tools-36 git fetch with a short commit id fails; use the full hash from git log (finding, tools, 2026-12-04)
+- F-tools-35 screens_from_log.py turns a job log's screenshots into files (finding, tools, 2026-12-04)
+- F-tools-34 A lead merge can renumber this session's decision ids; check with show (finding, tools, 2026-12-04)
 - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first (finding, tools, 2026-12-04)
 - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-04)
 - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines (finding, tools, 2026-12-04)
@@ -19,10 +22,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
-- F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con (finding, merge, 2026-12-04)
-- F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/ (finding, merge, 2026-12-04)
-- F-mac-brain-12 Ollama has no built-in speculative decoding for Intel (finding, mac-brain, 2026-12-04)
-- F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
+- F-merge-11 After merging the lead's notes, check memory/ for conflict markers before any push (finding, merge, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 207 decisions
+- `decisions.md`: 210 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -245,7 +245,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-229 Our Story button uses the card style, not the system bordered style (guess, not measured)
   - D-230 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
   - D-233 Early deep_done reverted; the voice-gaps run is not shipped
-- `findings/apps.md`: 26 findings
+  - D-234 Home clipped audit at AX5: no app change until the evidence names the element
+  - D-235 Element-less iPhone audit issues print shift, system overlay and a full-size screenshot (evidence only)
+  - D-236 iPhone UI tests: an -AmikaUITest launch clears all notifications and shows no foreground banner (test isolation)
+- `findings/apps.md`: 29 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -272,6 +275,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-23 DEBUG mouth trace file: the app only appends; the UI test creates the file, so the app adds no new store
   - F-apps-24 Art-proof test steps' grep | head -400 dropped the mouth trace lines
   - F-apps-25 Blocks passed to addObserver from @MainActor code must be @Sendable (lint_isolation)
+  - F-apps-26 Run 47352586384: the Home page moved during the AX5 audit
+  - F-apps-27 Notifications during iPhone UI tests: which launches book them (static read, not measured)
+  - F-apps-28 Run 47352586384: 'Yes, 7 works.' sat 42 pt lower in the failing audit; cause not found
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
@@ -372,7 +378,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
   - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
   - F-character-56 Held-out run 47305466156 on c861fb8: now-tail 0.645/0.649 vs shipped 0.667/0.658 in the same run (within 0.04 per seed)
-- `findings/ci.md`: 70 findings
+- `findings/ci.md`: 71 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -443,6 +449,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-74 ci.yml's log grep drops Home test prints that do not start with AUDIT-
   - F-ci-75 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
   - F-ci-76 Lead run 47352586384 (1e23a4de): apple failed 3 iPhone tests, apple-watch and bridge green
+  - F-ci-77 Run 47352586384: the Onboarding and thread contrast failures did not come from the StreamingRelay or Our Story changes
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -520,7 +527,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
-- `findings/merge.md`: 9 findings
+- `findings/merge.md`: 10 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -530,10 +537,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
   - F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/
   - F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
+  - F-merge-11 After merging the lead's notes, check memory/ for conflict markers before any push
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 25 findings
+- `findings/tools.md`: 28 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -559,6 +567,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
   - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
   - F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+  - F-tools-34 A lead merge can renumber this session's decision ids; check with show
+  - F-tools-35 screens_from_log.py turns a job log's screenshots into files
+  - F-tools-36 git fetch with a short commit id fails; use the full hash from git log
 - `findings/voice.md`: 12 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
