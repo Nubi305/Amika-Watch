@@ -12,6 +12,7 @@ newest: 2026-12-04
 
 ## Where we left off
 - **Last step**: Every fault recurs on both seeds of the healthy brain. Writing the week section of docs/CHARACTER.md. (then ran Bash)
+- **Next action** (the librarian's reading at 2026-12-04 07:58): [in progress] Week-eval on claude/v15-week-eval: the baseline run 47288326401 finished and the "A week with her" section is now in docs/CHARACTER.md (line 399, before "## Not measured" at line 494). Next: check the diff, commit the docs change, push claude/v15-week-eval, then report the baseline numbers and the recurring brain faults to the lead.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
