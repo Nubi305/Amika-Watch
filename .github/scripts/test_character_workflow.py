@@ -21,10 +21,12 @@ def test_the_measure_is_started_by_hand_only_and_a_push_runs_only_the_tests():
     jobs = load()["jobs"]
     assert jobs["tests"]["if"] == "github.event_name == 'push'"
     assert "ollama" not in str(jobs["tests"]["steps"]).replace("test_ollama.py", "").lower()
-    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long'"
+    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up'"
     assert jobs["run"]["needs"] == "plan"
-    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long'")
+    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up'")
     assert jobs["memory"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'memory-long'"
+    assert jobs["follow"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'follow-up'"
+    assert "follow-up" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
     assert "paths" in load()["on"]["push"] and "testkit/evals/**" in load()["on"]["push"]["paths"]
     assert set(load()["on"]["workflow_dispatch"]["inputs"]) == {"set", "variants", "seeds", "shards", "cost"}
     assert load()["on"]["workflow_dispatch"]["inputs"]["cost"]["default"] is False

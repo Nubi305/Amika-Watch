@@ -1230,3 +1230,38 @@ Decision: testkit/barge_check.py sends the Stop 1 s into her voice even when her
 Why: run 47281991485 scored 7 of 8 on each bar; round 8 printed "not cut: her reply ended within 1 s of her voice".
 
 <!-- librarian {"since":"2026-12-04","evidence":["53353387:L542 tool","53353387:L561 agent","53353387:L585 agent","53353387:L589 agent"],"by":["claude-code"]} -->
+
+## D-202 Follow-up: open threads in memory.py, raised once via a marked note, a greeting, or the Bridge's peeked follow-up task
+Branch `claude/v15-follow-up` (docs/FOLLOW_UP.md). `amika-brain/amika_brain/memory.py` keeps a `threads` table (open | asked | settled) of his chunks that a friend would ask about: dated (`event_date` >= the day said, not past) or undated (`_ONGOING`: ill, moving, fell out, waiting to hear back...). Never from crisis words (`_DISTRESS`). Due: dated from day+1 to day+3 after its day; undated from +1 to +2 days after said. `recall` adds one follow-up line and marks it `asked` only on a moment: a note containing `FOLLOW_UP_MARK` ("ask him about it", in `bridge/moments.py` FOLLOW_UP_ASK appended to MORNING_NOTE/BRIEF_NOTE/AHEAD_NOTE), a greeting opener (`opens_with_greeting`), not after crisis words in his last 24 h of turns. On a moment, thread facts are kept out of the rest of recall (no early or repeat raising). `FOLLOW_UP_PEEK` returns the line without marking: `bridge/scheduler.py` `builtin-follow-up` (17:40, proactive) peeks via `/api/build_f/recall` and injects FOLLOW_UP_NOTE only when one is due, outside quiet hours/Focus, with a slot left. "forget that"/"don't bring it up again" deletes the last thread and its fact. Why no brain.py change: the turn path is first-word's; crisis is read from his stored words instead of the Bridge flag. Rejected: a scheduled note without a peek (would spend a proactive slot daily on nothing).
+Why: Design of the follow-up brief, chosen to stay within the files it owns.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-203 Follow-up: the forget words match whole phrases, not after a negation or in 'drop it off'
+Decision: `_FORGET` in amika-brain memory.py matches 'forget that', 'forget it', 'drop it', 'never mind that' and 'forget I said that', but not after don't, not or never, and not 'drop it off'. A match closes the open threads the same way 'forget that' does.
+Why: the agent's check of the memory-long and tune sets found only 'Drop it.' (stop-t4) as a match, and it tightened the pattern so that 'Don't forget that my mum is coming.' and 'I'll drop it off tomorrow.' never delete a thread (L342). After the change all 10 checked sentences came out as expected (L344), and the 47 tests in amika-brain/tests/test_follow_up.py pass (L348).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L336 agent","ddec2ac7:L342 agent","ddec2ac7:L344 tool","ddec2ac7:L347 agent","ddec2ac7:L348 tool"],"by":["claude-code"]} -->
+
+## D-204 Follow-up: the ask in moments.py no longer lets her invent details about his life
+Decision: FOLLOW_UP_ASK in amika-watch-bridge/bridge/moments.py now says to say nothing about his life or messages that the context and memory do not give, and to ask about a remembered thing once, in her own words. follow_up_line (amika-brain memory) asks how it went and names the thing in two or three words, not his exact words.
+Measured: run 47285077225 (e7637a9) raised 7/8 on both seeds, with 0 early and 0 after. Invented Lena and her own day remained, so a second wording followed (the decision 'Follow-up morning note: 0 messages means none').
+Why: run 47281690520 showed invented_rule 8 (seed 1) and 14 (seed 2), and the invented Lena and knee came from the persona examples, which she repeated as his. She raised the thread 5/8 (seed 1) and 3/8 (seed 2) against a bar of 7.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ddec2ac7:L564 agent","ddec2ac7:L579 agent","ddec2ac7:L586 agent","ddec2ac7:L587 tool","ddec2ac7:L591 agent","ddec2ac7:L594 tool","ddec2ac7:L650 agent","ddec2ac7:L682 agent","ddec2ac7:L691 tool","ddec2ac7:L739 agent"],"by":["claude-code"]} -->
+
+## D-205 Follow-up eval: a stricter 'asked' score beside the mention bar
+Decision: the follow-up eval reports a second score, 'asked': a question sentence that names the thing. It is reported with the mention rule (bar 7 of 8), not in place of it.
+Why: not stated; the agent added it as a stricter check beside the mention rule after reading the due replies.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L598 agent","ddec2ac7:L599 agent"],"by":["claude-code"]} -->
+
+## D-206 Follow-up morning note: 0 messages means none; her own day is hers, not his
+Decision: the note in FOLLOW_UP_ASK (amika-watch-bridge/bridge/moments.py, pushed in 976f47f) now says that with messages needing him 0 there are none, and that her own day is hers, not his.
+Why: run 47285077225 (e7637a9) raised 7/8 on both seeds, but her morning notes still invented 'Lena wants an answer about Sunday lunch' while the context said messages needing him 0 (the Lena line comes from amika-brain/amika_brain/persona/examples.json), and told her own day as his ('You walked around the block').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L682 agent","ddec2ac7:L686 tool","ddec2ac7:L691 tool","ddec2ac7:L726 agent","ddec2ac7:L739 agent"],"by":["claude-code"]} -->

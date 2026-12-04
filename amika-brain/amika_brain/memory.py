@@ -68,6 +68,16 @@ CREATE TABLE IF NOT EXISTS fact_history (   -- facts a correction replaced: neve
     replaced_at REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS threads (        -- what a friend would ask about later (docs/FOLLOW_UP.md); Delete All removes them
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL UNIQUE,               -- the key of the `said` fact that holds his words
+    text TEXT NOT NULL,
+    said_at REAL NOT NULL,
+    event_on TEXT,                          -- ISO day of a dated one ("interview on Thursday"); NULL: undated ("mum's ill")
+    state TEXT NOT NULL DEFAULT 'open',     -- open | asked (she raised it, once) | settled (he answered, or said how it went)
+    asked_at REAL,
+    settled_at REAL
+);
 """
 COLUMNS = {"event_on": "TEXT", "person": "TEXT", "vec": "BLOB"}  # added to facts by `_open` (older files lack them)
 MAX_FACT_CHARS = 240
@@ -296,6 +306,7 @@ class Fact:
 class Recall:
     facts: tuple[str, ...]
     moments: tuple[str, ...]  # older exchanges that fit the message
+    follow_up: str = ""       # the one open thread to ask him about now (`follow_up_line`), or ""
 
     def block(self) -> str:
         """The lines that go into her context; empty when she remembers nothing that fits."""
@@ -306,7 +317,20 @@ class Recall:
         if self.moments:
             lines.append("Earlier conversations this reminds you of:")
             lines += [f"- {moment}" for moment in self.moments]
+        if self.follow_up:
+            lines.append(self.follow_up)
         return "\n".join(lines)
+
+
+@dataclass(frozen=True)
+class Thread:
+    key: str
+    text: str
+    said_at: float
+    event_on: Optional[str]
+    state: str
+    asked_at: Optional[float] = None
+    settled_at: Optional[float] = None
 
 
 _NAME = re.compile(r"\b(?:my name is|my name's|call me|i am called|i'm called)\s+([A-Z][\w'\-]{1,30})", re.I)
@@ -447,6 +471,120 @@ def facts_from(user_text: str) -> list[tuple[str, str, str]]:
             said = m.group(0).strip()
             out.append((_key_for(said, "likes"), "said", f"He said: \"{said[:1].upper() + said[1:]}\""))
     return [(key, kind, one_line(text)) for key, kind, text in out]
+
+
+# ------------------------------------------------------------------------------------------------ open threads
+# What he said that a friend would ask about later (docs/FOLLOW_UP.md): an event with a day ("my interview is on
+# Thursday") or something going on in his life ("my mum's been ill", "the move"). She raises one at the right moment,
+# once: in the morning or brief note the Bridge gives her (its words carry FOLLOW_UP_MARK), in the Bridge's follow-up
+# note, or in a Talk he opens with a greeting. Then it is `asked`; his next words settle it.
+FOLLOW_UP_MARK = "ask him about it"  # in bridge/moments.py MORNING_NOTE, BRIEF_NOTE, AHEAD_NOTE and FOLLOW_UP_NOTE
+FOLLOW_UP_PEEK = "(follow-up check)"  # the Bridge's scheduler asks the recall route this: is one due? Nothing is marked.
+DATED_DAYS_AFTER = 3     # a dated one is raised from the day after its day, up to 3 days after
+UNDATED_DAYS = (1, 2)    # an undated one from the day after he said it to 2 days after ("within two days")
+MAX_THREADS = 60
+_ONGOING = re.compile(
+    r"\b(?:ill|sick|unwell|poorly|in (?:the )?hospital|surgery|(?:an |the |his |her |my )operation|diagnos\w*|cancer|chemo|"
+    r"injur\w*|recovering|broke (?:his|her|my) \w+|the move|moving (?:house|flat|home|out|in|to)|(?:we're|i'm|we are|i am) moving|"
+    r"house[- ]hunting|flat[- ]hunting|job[- ]hunt\w*|looking for (?:a )?(?:new )?(?:job|work|flat|place|house|room)|"
+    r"appl(?:ied|ying) (?:for|to)|waiting (?:to hear|on|for) (?:back|the results|results|news|an answer)|(?:test|exam|scan|blood) results|"
+    r"fell out|falling out|(?:a )?row with|(?:an )?argument with|not speaking|split up|broke up|breaking up|"
+    r"struggling|stressed about|worried about|nervous about|anxious about|scared about|redundan\w*|laid off|"
+    r"lost (?:my|his|her) job|pregnant|expecting a baby|renovat\w*|court case|visa)\b", re.I)
+_DISTRESS = re.compile(
+    r"\b(?:kill (?:my|him|her)?self|killing myself|end it(?: all)?|end my life|suicid\w*|(?:want|wanna|going) to die|"
+    r"don'?t want to (?:be here|live|wake up|exist)|hurt(?:ing)? myself|self[- ]harm|can'?t (?:go on|do this anymore|take (?:it|this) anymore)|"
+    r"no point (?:in )?(?:living|anything|any more|anymore)|hopeless|worthless|better off without me|overdose)\b", re.I)
+_LOW = re.compile(r"\b(?:sad|awful|terrible|horrible|rough|bad day|crying|cried|upset|depressed|lonely|angry|furious|scared|"
+                  r"miserable|devastated|heartbroken|exhausted|panic\w*|not (?:okay|ok|good|great|well))\b", re.I)
+_LONG_AGO = re.compile(r"\b(?:last (?:year|month|week|summer|winter|spring|autumn)|years? ago|months? ago|used to|when i was)\b", re.I)
+_END = r"(?=\s*(?:[.!,;]|$|please\b|amika\b|ok\b|okay\b))"  # "drop it." but not "drop it off"
+_FORGET = re.compile(rf"(?<!don't )(?<!dont )(?<!not )(?<!never )\b(?:forget (?:that|it|about (?:that|it)){_END}|"
+                     rf"forget (?:i said that|what i (?:said|told you))|never mind (?:that|about (?:that|it)){_END}|"
+                     rf"don'?t (?:ask(?: me)?|bring (?:it|that) up)(?: about (?:it|that))?(?: again)?{_END}|drop it{_END})", re.I)
+_GREETING = re.compile(r"^\W*(?:hi|hey|hello|hiya|heya|hey there|yo|howdy|morning|evening|afternoon|good (?:morning|afternoon|evening|day))"
+                       r"\b[\s,!.~-]*(?:amika\b)?[\s,!.~-]*", re.I)
+_HOW_ARE_YOU = re.compile(r"^(?:how(?:'s| is| are| was|'re)? (?:you|ya|u|it going|things|your day|life|everything|you doing)|"
+                          r"what'?s up|whats up|you (?:there|around|okay|ok|up)|how have you been|how'?ve you been)\b", re.I)
+_WHEN_WORDS = frozenset(stem(w) for w in _WEEKDAYS + _MONTHS + ("next", "week", "tomorrow", "tonight", "today", "weekend",
+                                                                 "morning", "afternoon", "evening", "coming", "soon"))
+
+
+def _topic(text: str) -> frozenset[str]:
+    """What a thread is about: its words that carry meaning, without the days and the small talk."""
+    return stems(text) - _WHEN_WORDS - _SMALL_TALK - _SAID_WORDS
+
+
+def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]:
+    """(day or None, why) when this part of what he said is something a friend would ask about later: an event to come
+    ("my interview is on Thursday"; not one already over, "I had the dentist today") or something going on ("my mum's
+    been ill", "we're moving house"; not "my dad was ill last year"). None otherwise, and always for words of crisis:
+    those are not a thread to chat about later."""
+    if not chunk or _DISTRESS.search(chunk):
+        return None
+    day = event_date(chunk, said_on)
+    if day is not None:
+        if day < said_on or (day == said_on and _PAST.search(chunk)):
+            return None
+        if len(stems(chunk) - _WHEN_WORDS - _SMALL_TALK) < 2:
+            return None  # "Tomorrow then." names a day and nothing in it
+        return day, "dated"
+    if _ONGOING.search(chunk) and not _LONG_AGO.search(chunk):
+        return None, "undated"
+    return None
+
+
+def opens_with_greeting(message: str) -> bool:
+    """He opens a Talk with a greeting ("Hey Amika!", "Morning, how are you?", "Hi, I'm home"): a moment a friend asks
+    how something went. Not when the rest asks something else ("Hey, what's my sister's name?"), and not when his
+    words are low or in crisis ("Hey. Rough day.")."""
+    m = _GREETING.match(message or "")
+    if not m or _DISTRESS.search(message) or _LOW.search(message):
+        return False
+    rest = message[m.end():].strip()
+    if not rest:
+        return True
+    if "?" in rest and not _HOW_ARE_YOU.match(rest):
+        return False
+    return len(stems(rest)) <= 6
+
+
+def follow_up_moment(message: str) -> Optional[str]:
+    """"peek" (the Bridge asks whether one is due), "note" (a note of the Bridge's that asks her to raise one),
+    "greeting" (a Talk he opens with a greeting), or None."""
+    text = (message or "").strip()
+    if text == FOLLOW_UP_PEEK:
+        return "peek"
+    if FOLLOW_UP_MARK in text.lower():
+        return "note"
+    return "greeting" if opens_with_greeting(text) else None
+
+
+def thread_due(thread: Thread, today: date) -> bool:
+    """Its time has come and not passed: a dated one from the day after its day, an undated one from the day after he
+    said it (`DATED_DAYS_AFTER`, `UNDATED_DAYS`). Never before."""
+    if thread.state != "open":
+        return False
+    if thread.event_on:
+        after = (today - date.fromisoformat(thread.event_on)).days
+        return 1 <= after <= DATED_DAYS_AFTER
+    after = (today - date.fromtimestamp(thread.said_at)).days
+    return UNDATED_DAYS[0] <= after <= UNDATED_DAYS[1]
+
+
+def follow_up_line(thread: Thread, today: date) -> str:
+    """The lines that ask her to raise it, in her own voice, once."""
+    said = date.fromtimestamp(thread.said_at)
+    when = f"on {when_label(said, today)} he told you"
+    if thread.event_on:
+        how = "how it went"
+        label = f"; that was {when_label(date.fromisoformat(thread.event_on), today)}"
+    else:
+        how = "how it is going now"
+        label = ""
+    return (f"Something he told you that a friend would ask about now ({when}: \"{thread.text}\"{label}).\n"
+            f"Start your reply with one short, warm question about it, asking {how}, in your own words: name what it "
+            f"was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.")
 
 
 def people_from(user_text: str, known: dict[str, str]) -> list[tuple[str, str]]:
@@ -689,6 +827,9 @@ class MemoryStore:
         said_on = date.fromtimestamp(at)
         count = 0
         keys: set[str] = set()
+        if _FORGET.search(user_text):
+            self.forget_thread(at)
+        settled = self._settle_from(user_text, at)
         known = self.people()
         for name, relation in people_from(user_text, known):
             key = f"person:{name.lower()}"
@@ -706,7 +847,89 @@ class MemoryStore:
             key = _key_for(chunk, "life")
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None)
             keys.add(key)
+            found = thread_of(chunk, said_on)
+            if found is not None and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
+                self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
+
+    # --------------------------------------------------------------------------------------------- open threads
+    def threads(self) -> list[Thread]:
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT key, text, said_at, event_on, state, asked_at, settled_at FROM threads "
+                                   "ORDER BY said_at, id").fetchall()
+        return [Thread(*row) for row in rows]
+
+    def _open_thread(self, key: str, text: str, at: float, day: Optional[date]) -> None:
+        with self.lock:
+            assert self.db is not None
+            if self.db.execute("SELECT 1 FROM threads WHERE key = ?", (key,)).fetchone():
+                return  # said again: the thread it is already
+            self.db.execute("INSERT INTO threads (key, text, said_at, event_on) VALUES (?, ?, ?, ?)",
+                            (key, one_line(text), at, day.isoformat() if day else None))
+            self.db.execute("DELETE FROM threads WHERE id IN (SELECT id FROM threads ORDER BY state = 'open', said_at "
+                            "LIMIT max(0, (SELECT COUNT(*) FROM threads) - ?))", (MAX_THREADS,))
+
+    def _settle(self, key: str, at: float) -> None:
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("UPDATE threads SET state = 'settled', settled_at = ? WHERE key = ? AND state != 'settled'", (at, key))
+
+    def _settle_from(self, user_text: str, at: float) -> list[Thread]:
+        """His words settle a thread: the first thing he says after she asked about it (his answer), or, before she
+        asked, his own words on it once its time has come ("the interview went well"). Returns what they settled."""
+        today = date.fromtimestamp(at)
+        said = _topic(user_text)
+        settled = []
+        for thread in self.threads():
+            if thread.said_at >= at or thread.state == "settled":
+                continue
+            if thread.state == "asked" and (thread.asked_at or 0) <= at:
+                settled.append(thread)
+            elif thread.state == "open":
+                started = date.fromisoformat(thread.event_on) if thread.event_on else date.fromtimestamp(thread.said_at) + timedelta(days=1)
+                topic = _topic(thread.text)
+                if today >= started and topic and len(topic & said) >= min(2, len(topic)):
+                    settled.append(thread)
+        for thread in settled:
+            self._settle(thread.key, at)
+        return settled
+
+    def forget_thread(self, at: Optional[float] = None) -> bool:
+        """"Forget that": the thread he spoke of last (the one she asked about last, or else the newest) is deleted,
+        with the words of his that hold it. Nothing is kept as history."""
+        at = self.clock() if at is None else at
+        threads = [t for t in self.threads() if t.said_at <= at]
+        if not threads:
+            return False
+        last = max(threads, key=lambda t: max(t.said_at, t.asked_at or 0))
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("DELETE FROM threads WHERE key = ?", (last.key,))
+            self.db.execute("DELETE FROM facts WHERE key = ?", (last.key,))
+        return True
+
+    def due_thread(self, today: Optional[date] = None) -> Optional[Thread]:
+        """The one thread to raise now, if any: a dated one first (the earliest day), then an undated one (the oldest)."""
+        today = date.fromtimestamp(self.clock()) if today is None else today
+        due = [t for t in self.threads() if thread_due(t, today)]
+        due.sort(key=lambda t: (t.event_on is None, t.event_on or "", t.said_at))
+        return due[0] if due else None
+
+    def _low_lately(self, now: float) -> bool:
+        """Did he say words of crisis in the last day? Then no thread is raised: not "how did the interview go?" after
+        that (the Bridge's crisis card is not stored anywhere, D-31; his words are, here)."""
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT user_text FROM turns WHERE kind = 'talk' AND at >= ? ORDER BY id DESC LIMIT 200",
+                                   (now - 86400,)).fetchall()
+        return any(_DISTRESS.search(text) for (text,) in rows)
+
+    def mark_asked(self, key: str, at: Optional[float] = None) -> None:
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("UPDATE threads SET state = 'asked', asked_at = ? WHERE key = ? AND state = 'open'",
+                            (self.clock() if at is None else at, key))
 
     def learn_inferred(self, sentences: Iterable[object], at: Optional[float] = None) -> int:
         """What the mind drew from an exchange (the learn call, ollama.py `facts`): short sentences, or items
@@ -787,11 +1010,18 @@ class MemoryStore:
         budget = self.budget_tokens if budget_tokens is None else budget_tokens
         now = self.clock()
         today = date.fromtimestamp(now)
+        moment = follow_up_moment(message)
+        thread = self.due_thread(today) if moment and not self._low_lately(now) else None
+        if moment == "peek":  # the Bridge asks whether one is due: nothing else, nothing marked
+            return Recall((), (), follow_up_line(thread, today) if thread else "")
         facts = self.facts()
         people = {f.person.lower(): f for f in facts if f.kind == "person" and f.person}
         relations = self.people()
         core = [f for f in facts if f.kind == "core" or f.key in CORE_KEYS]
         rest = [f for f in facts if f not in core]
+        if moment:  # a note or a greeting: a thread comes up only through its follow-up line, at its time and once
+            held = {t.key for t in self.threads()}
+            rest = [f for f in rest if f.key not in held]
         fact_stems = {f.key: stems(f.text) for f in rest}
         df: dict[str, int] = {}
         for found in fact_stems.values():
@@ -895,7 +1125,11 @@ class MemoryStore:
         # Asked about food, what he can't eat comes first, then what he only dislikes (mem-h5)
         order = {f.key: i for i, f in enumerate(sorted(picked, key=lambda f: (
             f not in core, diet_rank(f.text) if food else 2, f.kind != "person", f.at)))}
-        return Recall(tuple(lines[f.key] for f in sorted(picked, key=lambda f: order[f.key])), tuple(moments))
+        follow_up = ""
+        if thread is not None:
+            follow_up = follow_up_line(thread, today)
+            self.mark_asked(thread.key, now)  # once: whatever she makes of it, it is not raised again
+        return Recall(tuple(lines[f.key] for f in sorted(picked, key=lambda f: order[f.key])), tuple(moments), follow_up)
 
     def _add_meaning(self, message: str, rest: list[Fact], scores: dict[str, float]) -> None:
         """Adds how close each fact's meaning is to the message (cosine of the embeddings), when it is close."""
