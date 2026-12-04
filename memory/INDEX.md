@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 180 decisions
+- `decisions.md`: 182 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -218,7 +218,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-195 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
   - D-196 mouth-everywhere: one feed (AmikaCore VoiceFeed) for her mouth on every audio path; Reduce Motion keeps the mouth, drops
   - D-197 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
-- `findings/apps.md`: 24 findings
+  - D-198 iPhone mouth proof audio: ten-sentence streamed reply (about 56 s) and a 12-time system-voice line (about 60 s)
+  - D-199 Mouth proof looks: per-look verdict and closed-after wait tied to the app's trace
+- `findings/apps.md`: 25 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -243,6 +245,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-21 App code may not use print(; AmikaCore's noPrintInTheApps fails on it
   - F-apps-22 Art-proof mouth tests judged an extra screenshot taken after the open mouth was seen
   - F-apps-23 DEBUG mouth trace file: the app only appends; the UI test creates the file, so the app adds no new store
+  - F-apps-24 Art-proof test steps' grep | head -400 dropped the mouth trace lines
 - `findings/art.md`: 5 findings
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead

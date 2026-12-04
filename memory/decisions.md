@@ -1204,3 +1204,17 @@ Why: the lead's cross-session message: the mouth proofs must reach the face on w
 Rejected: re-anchoring on every agreeing clock read.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L470 tool","2e57cfcb:L521 agent","2e57cfcb:L522 agent","2e57cfcb:L571 tool","2e57cfcb:L573 agent","2e57cfcb:L574 agent","2e57cfcb:L575 tool"],"by":["claude-code"]} -->
+
+## D-198 iPhone mouth proof audio: ten-sentence streamed reply (about 56 s) and a 12-time system-voice line (about 60 s)
+Decision: the iPhone's made-up streamed reply (DEBUG -AmikaUITestMouthStreamedReply) is 10 sentences of 10 syllables (about 56 s), up from 4; the system-voice line (uiTestPhoneLine) is read 12 times (about 60 s), up from 4. testD1 waits at most 58 s and testD2 at most 120 s, pinned by PhoneMouthProofAudioTests. The Watch audio is unchanged. Bar kept: at least 3 of 10 open looks.
+Why: run 47307288930: the iPhone face went back to idle partway through its 10 looks, so the 4-sentence audio (about 22 s) may have been shorter than the iPhone's slow full-screen looks. Whether the audio ended early or the looks outlasted it is not yet known; the trace will show which.
+Rejected: judging only the looks taken while the trace says audio played, because that would hide a real bug where the audio stops early.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L841 agent","2e57cfcb:L845 agent","2e57cfcb:L849 agent","2e57cfcb:L858 tool","2e57cfcb:L879 agent","2e57cfcb:L882 agent"],"by":["claude-code"]} -->
+
+## D-199 Mouth proof looks: per-look verdict and closed-after wait tied to the app's trace
+Decision: each mouth-proof look prints when it was taken, which mouth it saw, and whether the trace says audio was playing then (MOUTH-PROOF lines). The closed-after check waits for the trace to report the audio's end, with a cap of `seconds` plus a margin, instead of a fixed wait. MouthTrace lines carry wall-clock seconds since 1970 so the UI test can line them up with the looks.
+Why: the agent could not tell from run 47307288930 whether the audio really ended early or the iPhone's slow looks outlasted it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L826 agent","2e57cfcb:L836 agent","2e57cfcb:L879 agent"],"by":["claude-code"]} -->
