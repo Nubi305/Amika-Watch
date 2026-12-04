@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T23:18:59.810Z"
+through: "2026-12-04T23:33:29.396Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Two runs are still going: the lead's follow-up (47445632404), which checks whether the lead still raises 8 of 8 on seed 1, and my round-2 week run (47444114045). Nothing has gone to the lead yet. **Round 2 follow-up (run 47444111341) still misses the bar on one seed.** - One seed raised 7 of 8. The other raised 6 of 8, below the bar of 7. - The two misses are the same as in round 1: the Marco thread ("Still a bit sore, I think.") and the university thread ("Still waiting?"). - So the persona line I removed was not the cause. What's left of mine on her prompt is the "for tea" scene edit…
+- **Last step**: The lead's follow-up has finished; reading it. (then ran Bash)
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -28,10 +28,10 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 
 ## Next
-- [ ] T-129 When the runs end, read job logs (artifacts are blocked): week follow-ups, traps, recall, invented, contradictions; follow-up raised and offered counts; held-out ALL; the day and canon cuts per reply. Report to the lead with every run id. Fix any fault at its cause in her-day's own files, and gate the push on check_all's own exit code (R-003).
+- [ ] T-140 [in progress] Follow-up tea edit: the lead's run 47445632404 got 8 of 8 on seed 1, so the T-140 condition is met: take the 'for tea' edit out of `amika-brain/amika_brain/persona/scenes.json` (weekday/early_morning, back to 'I am in the kitchen boiling water, jacket still on. The sky has only just gone light.') and find another way to catch 'You're making tea.' The agent was reading how `amika-brain/amika_brain/persona.py` uses scenes.json (L677 to L689) when the transcript ended. Then rerun the follow-up eval.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-140 Follow-up tea edit: if the lead's run 47445632404 also gets 8 of 8 on seed 1, take out the 'for tea' scene edit (the only change of mine that touches the Marco note) and look for another way to catch 'You're making tea.' If it gets 6 or 7, the miss is not from her-day's change; say so in the report.
+- [ ] T-129 When the runs end, read job logs (artifacts are blocked): week follow-ups, traps, recall, invented, contradictions; follow-up raised and offered counts; held-out ALL; the day and canon cuts per reply. Report to the lead with every run id. Fix any fault at its cause in her-day's own files, and gate the push on check_all's own exit code (R-003).
 - [ ] T-055 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-060 [as of 2026-12-03] [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not…
 - [ ] T-054 [as of 2026-12-03] [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the…
@@ -68,25 +68,23 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `memory/decisions.md`: merge efba5c0 (local, not pushed) brought the lead's notes from 4223b52; two entries are numbered D-246 (her day_care cut and the lead's iPhone Home note). Not renumbered; the lead renumbers.
-- `amika-brain/amika_brain/day_care.py`: round 2 (e95aec5, pushed) counts three-letter day words that come from an inflection (running, cats) and still drops 'ear'.
-- `amika-brain/tests/test_day_care.py`: test for inflected three-letter stems; pushed in e95aec5.
+- `amika-brain/amika_brain/persona/scenes.json`: weekday/early_morning line now 'I am in the kitchen boiling water for tea, jacket still on. The sky has only just gone light.' (the lead's branch has no 'for tea'). Removing it is T-140.
+- `memory/decisions.md`, `memory/STATE.md`, `memory/INDEX.md`, `memory/.records.jsonl`, `memory/.field.jsonl`: notes merged with the lead's 4223b52 (merge efba5c0) and pushed to claude/v15-her-day as notes commit 8918a7d with `[skip ci]` (L652 to L653). decisions.md has two entries numbered D-246; the lead renumbers.
+- `lead-$id.txt` (scratchpad runs3 directory): lead follow-up 47445632404 job logs, written at L659.
+- `amika-brain/amika_brain/day_care.py` and `amika-brain/tests/test_day_care.py`: round 2 (e95aec5, pushed) counts three-letter day words that come from an inflection (running, cats) and still drops 'ear'.
 - `amika-brain/amika_brain/persona/persona.md`: round 2 (e95aec5, pushed) removed the persona line on known facts that round 1 added.
-- `amika-brain/amika_brain/persona/scenes.json`: weekday early-morning line 'boiling water for tea'; the tea scene edit is the one to remove if the lead's run gets 8 of 8 (see next).
 - `amika-brain/amika_brain/canon_care.py`, `amika-brain/amika_brain/recall_care.py`, `amika-brain/amika_brain/memory.py`, `amika-brain/amika_brain/brain.py`: her-day round 1 changes, pushed in 4169e3fc; unchanged in round 2.
 - `amika-watch-bridge/bridge/emotion.py`: clean_spoken keeps the words of a starred span after a word; pushed in 4169e3fc.
-- `memory/STATE.md`, `memory/INDEX.md`, `memory/.records.jsonl`: notes; merged with the lead's notes at efba5c0.
-- `log-$r-$id.txt`: written (L585)
 
 ## Done (recent)
-- [x] Round 2 pushed at e95aec5 after check_all exit 0: inflected three-letter day words count, persona line removed (L580).
 - [x] Follow-up run 47444111341 (e95aec5) read: one seed raised 7 of 8, the other 6 of 8 (bar 7). Both misses are the Marco ('Still a bit sore, I think.') and university ('Still waiting?') threads; the removed persona line was not the cause (L586, L622).
+- [x] Notes merged (efba5c0) and pushed as 8918a7d on claude/v15-her-day after check_all exit 0 with 234 and 257 passed (L651 to L653).
+- [x] Round 2 pushed at e95aec5 after check_all exit 0: inflected three-letter day words count, persona line removed (L580).
+- [x] Follow-up run 47444111341 (e95aec5) read: one seed raised 7 of 8, the other 6 of 8 (bar 7). Both misses are the Marco and university threads; the removed persona line was not the cause (L586, L622).
 - [x] Memory-long re-run 47436148662 (seed 2, learn on) read: recalled 18 of 20 (bar 16), right 12, invented 7, corrections answered with the new fact 1 of 2 (L586). Other three jobs 19 of 20.
 - [x] Merged the lead's 4223b52 into claude/v15-her-day as efba5c0 (local); the merge conflict in memory/decisions.md was resolved by keeping both sides (L609 to L616).
 - [x] Round 1 (4169e3fc) read: week 47436135505 traps 4/4, recall 13/13, contradictions 0; follow-up 47436139023 raised 6/8 and 7/8; held-out mine 47436142454 0.715/0.703 vs lead 47436145678 0.678/0.677; memory-long 47436148662 (see above).
 - [x] T-128 finished: the five character runs on 4169e3fc were read at L490 to L524.
-- [x] Notes commit pushed to claude/v15-her-day with `[skip ci]` (L472).
-- [x] Her-day brief items coded and pushed as 4169e3fc: short echoes cut, canon fragments, added surnames, called-off plans carry their day, starred stage directions in the Bridge.
 
 ## Open questions
 - Lead (T-057): is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not decided.
@@ -97,14 +95,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 
 ## Key context
 - Her-day round 2 runs: follow-up 47444111341 (e95aec5, read); week 47444114045 (e95aec5, still running at the end of the transcript).
-- Lead follow-up 47445632404 dispatched on `claude/epic-brown-wgr4lg` at 4223b52 (-f inputs[set]=follow-up (unverified), shipped, seeds 1,2).
+- Lead follow-up 47445632404 ran on `claude/epic-brown-wgr4lg` at 4223b52 (shipped, seeds 1,2): seed 1 8/8 raised, seed 2 7/8.
+- The follow-up scorer is `testkit/evals/amika_evals/character/follow_up.py`; its case file is `testkit/evals/character/cases/follow-up.json` (threads u1 to u4, seeds 1 and 2).
+- Her persona scene lines come from `amika-brain/amika_brain/persona/scenes.json` via `amika-brain/amika_brain/persona.py` (moment() (unverified) and `stable_prompt`).
+- Branches: claude/v15-her-day at 8918a7d (notes, pushed); claude/v15-design pushed at af0b2bb0; claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at b5abfdee per the lead; claude/v15-art-proof at a56191f.
 - Lead baseline branch `claude/epic-brown-wgr4lg` at 4223b52 (held-out baseline run 47436145678 was at 6b4f1d64).
-- Round 1 (4169e3fc) numbers are in the Done list; the held-out bar is within 0.04 of the lead's score.
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f. Lead motion merge d801745 is in it.
-- CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0. claude/v15-design pushed at af0b2bb0; local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d per an earlier note; now 4223b52 (L597) (also T-036)
+- Round 1 (4169e3fc) numbers are in the Done list; the held-out bar is within 0.04 of the lead's score.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
-- Re-read per Talk on the Intel run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.

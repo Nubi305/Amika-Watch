@@ -442,3 +442,8 @@ Round 1 (`claude/v15-her-day` at 4169e3fc): week 47436135505, plant none: traps 
 Follow-up run 47444111341 on claude/v15-her-day at e95aec5 (persona line removed, run-stem fix): one seed raised 7 of 8, the other 6 of 8 (bar 7). The misses were the Marco thread ('Still a bit sore, I think.') and the university thread ('Still waiting?') on both seeds. Round 1 (47436139023) was 6/8 and 7/8. Removing the persona line did not change the result. Memory-long re-run 47436148662 (seed 2, learn on, the job that failed at the Ollama download in round 1): recalled 18 of 20 (bar 16), right 12, invented 7, corrections answered with the new fact 1 of 2. The other three jobs of that run recalled 19 of 20.
 
 <!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L586 tool","3ac173c4:L622 agent"],"by":["claude-code"]} -->
+
+## F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
+Lead's follow-up run 47445632404 on claude/epic-brown-wgr4lg at 4223b52 (shipped, seeds 1 and 2): seed 1 raised 8 of 8 on the right day (bar 7), asked 8 of 8, invented by rule 7 and by judge 5; seed 2 raised 7 of 8, asked 7 of 8, invented by rule 5. The seed 2 miss was u4 ('Still waiting?', the university thread) at its due moment; the u3 Marco thread was raised on both seeds. Against the her-day head, `git diff origin/claude/epic-brown-wgr4lg -- amika-brain/amika_brain/persona` shows one change: scenes.json weekday/early_morning adds 'for tea' (L667).
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L659 agent","3ac173c4:L661 tool","3ac173c4:L673 agent","3ac173c4:L674 tool","3ac173c4:L667 tool"],"by":["claude-code"]} -->
