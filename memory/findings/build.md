@@ -161,3 +161,8 @@ The helper read_aheads filtered out calls with only two messages, which hid the 
 Tried: adding session= to crisis.start (two-turn screening) made the stand-in screen in `tests/care_fakes.py` fail its call. The first full check_all run failed on `FAILED tests/test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen`: the error handler dropped the card, so the card check on `done[1]` got None instead of the expected card. Worked: `def start(self, user_text: str, medical: bool = False, session=None):` in tests/care_fakes.py; then tests/test_streaming.py, tests/test_care_on_every_path.py and tests/test_crisis*.py passed (125 passed, 1 skipped), and the next check_all run exited 0.
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"]} -->
+
+## F-build-36 Adding Kokoro tone blend voices makes the ONNX pin test fail
+tests/test_measure.py asserted onnx_voice.PINS held only the model, tokenizer.json and voices/af_heart.bin. The tone blends add af_sarah, af_nicole, af_bella, af_sky and af_aoede, so test_every_file_of_the_onnx_voice_is_pinned failed in the full check run. Fix: the test adds the blend voices taken from onnx_voice.PROSODY.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L375 tool","7b272c4d:L381 tool","7b272c4d:L384 agent"],"by":["claude-code"]} -->

@@ -85,7 +85,8 @@ def test_the_voice_that_is_installed_is_the_one_loaded(monkeypatch):
 
 
 def test_every_file_of_the_onnx_voice_is_pinned():
-    assert set(onnx_voice.PINS) == {onnx_voice.MODEL, "tokenizer.json", "voices/af_heart.bin"}
+    blended = {f"voices/{name}.bin" for p in onnx_voice.PROSODY.values() for name, _ in p.blend}  # her tones' stock voices
+    assert set(onnx_voice.PINS) == {onnx_voice.MODEL, "tokenizer.json", "voices/af_heart.bin"} | blended
     assert all(len(sha) == 64 and int(sha, 16) >= 0 for sha in onnx_voice.PINS.values()) and len(onnx_voice.REV) == 40
 
 

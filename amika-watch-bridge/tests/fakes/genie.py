@@ -5,7 +5,9 @@ writes an executable that stands in for the voice venv's python. Behaviour switc
 FAKE_GENIE_FAIL=1 every `say` fails; FAKE_GENIE_HANG=1 `say` never answers; FAKE_GENIE_DIE_AFTER=n the process exits
 after n answers; FAKE_GENIE_NOT_READY=1 it never says ready; FAKE_GENIE_READY_DELAY=s it loads for s seconds;
 FAKE_GENIE_SAY_DELAY=s each `say` takes s seconds (her CPU voice slower than speech); FAKE_GENIE_CONVERT_FAIL=1 conversion fails.
-`say` answers a 32 kHz mono tone whose length follows the text (0.1 s + 0.05 s per character).
+`say` answers a 32 kHz mono tone whose length follows the text (0.1 s + 0.05 s per character); at 220 Hz, or at
+330 Hz when the request names its own reference clip (which must be a file in the voice folder, else the answer is
+{"ok": false, "error": "ValueError"}).
 """
 from __future__ import annotations
 
@@ -67,11 +69,14 @@ def main(argv: list[str]) -> int:
             if os.environ.get("FAKE_GENIE_HANG"):
                 time.sleep(60)
             time.sleep(float(os.environ.get("FAKE_GENIE_SAY_DELAY") or 0))
+            ref = req.get("reference")
             if os.environ.get("FAKE_GENIE_FAIL"):
                 ans = {"ok": False, "error": "RuntimeError"}
+            elif ref is not None and not (isinstance(ref, dict) and Path(str(ref.get("audio") or "")).is_file()):
+                ans = {"ok": False, "error": "ValueError"}
             else:
                 seconds = 0.1 + 0.05 * len(req["text"])
-                ans = {"ok": True, "wav_base64": base64.b64encode(tone(seconds)).decode(), "sample_rate": RATE,
+                ans = {"ok": True, "wav_base64": base64.b64encode(tone(seconds, 330.0 if ref else 220.0)).decode(), "sample_rate": RATE,
                        "first_chunk_ms": 40, "synth_ms": int(seconds * 300), "seconds": seconds}
         elif req.get("cmd") == "embed":
             data = base64.b64decode(req["wav_base64"])

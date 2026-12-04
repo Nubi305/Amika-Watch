@@ -20,6 +20,10 @@ on:
         description: "Also measure the small crisis guards next to her model (the crisis-guard job, beside the main one, about 40 min)"
         type: boolean
         default: false
+      her_tone:
+        description: "Only her tone on Kokoro (the her-tone job, about 15 min); the main job is skipped"
+        type: boolean
+        default: false
 
 concurrency:
   group: intel-mac-${{ github.ref }}
@@ -27,6 +31,7 @@ concurrency:
 
 jobs:
   intel-mac:
+    if: ${{ !inputs.her_tone }}
     runs-on: macos-15-intel
     timeout-minutes: 120
     env:
@@ -312,3 +317,53 @@ jobs:
             ${{ runner.temp }}/crisis-guard.json
             ${{ runner.temp }}/crisis-guard.log
           if-no-files-found: warn
+
+  # her-tone: does Kokoro sound different per tone, and does any tone cost her first sound (docs/VOICE.md, "Her tone")?
+  # The same 10 made-up sentences in each tone through the ONNX Kokoro (amika-brain/tools/tone_measure.py): speech rate,
+  # F0 (librosa's pyin, or YIN in numpy if librosa has no build here), energy; synthesis time and RTF against her stock
+  # voice. Only when asked (her_tone: true), alone: no Ollama, no models but Kokoro's.
+  her-tone:
+    if: inputs.her_tone
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    env:
+      HF_HOME: ${{ github.workspace }}/.cache/hf
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            amika-brain/requirements.txt
+            amika-brain/requirements-voice-intel.txt
+      - name: Install amika-brain without PyTorch, and a pitch tracker
+        working-directory: amika-brain
+        run: |
+          python -m pip install -r requirements.txt -r requirements-voice-intel.txt pytest==9.2.0
+          python -m pip install --only-binary=:all: librosa==1.0.1 || echo "librosa has no macOS x86_64 build here: YIN in numpy"
+      - name: Models cache (Hugging Face, pinned commits)
+        uses: actions/cache@v4
+        with:
+          path: .cache/hf
+          key: intel-mac-hf-${{ hashFiles('amika-brain/amika_brain/onnx_voice.py', 'amika-brain/amika_brain/ears.py', 'amika-brain/openamika_protocol/models.py') }}
+          restore-keys: intel-mac-hf-
+      - name: Her tone's tests (the map, the blend, the fallback to neutral)
+        working-directory: amika-brain
+        run: python -m pytest -q -p no:cacheprovider tests/test_her_tone.py tests/test_genie_voice.py
+      - name: Her tone on Kokoro, measured
+        working-directory: amika-brain
+        run: |
+          python tools/tone_measure.py --rounds 3 --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/tone/tone.json" \
+            --samples "$RUNNER_TEMP/tone"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: her-tone
+          path: ${{ runner.temp }}/tone
+          retention-days: 7
