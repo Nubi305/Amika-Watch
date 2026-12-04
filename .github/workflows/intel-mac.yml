@@ -16,6 +16,13 @@ on:
       threads:
         description: "Also time the first model with these numbers of threads, comma separated"
         default: "6,4"
+      first_word:
+        description: "Only her first word (docs/briefs/first-word.md): the first-word job alone, about 40 min a pass set"
+        type: boolean
+        default: false
+      first_word_passes:
+        description: "first-word: first_sound.py passes, separated by ';' (each a set of its arguments; 'base' for none)"
+        default: "base"
       crisis:
         description: "Also measure the small crisis guards next to her model (the crisis-guard job, beside the main one, about 40 min)"
         type: boolean
@@ -35,7 +42,7 @@ concurrency:
 
 jobs:
   intel-mac:
-    if: ${{ !inputs.her_tone && !inputs.barge_in }}
+    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in }}
     runs-on: macos-15-intel
     timeout-minutes: 120
     env:
@@ -247,6 +254,89 @@ jobs:
           grep -i -E "cpu|avx|metal|gpu|offload|threads|inference compute|library" "$RUNNER_TEMP/ollama.log" | head -60 || true
           echo "--- amika-brain log ---"
           tail -30 "$RUNNER_TEMP/brain.log" 2>/dev/null || true
+
+  # first-word: her first sound alone (tools/first_sound.py, 4 rounds: 8 Talks per way), for the first-word brief's
+  # measurements without the whole nightly set (about 100 min). Each pass of `first_word_passes` on a fresh Ollama
+  # (OLLAMA_DEBUG=1), then what llama-server read for each call. Only when asked (first_word: true).
+  first-word:
+    if: inputs.first_word
+    runs-on: macos-15-intel
+    timeout-minutes: 180
+    env:
+      HF_HOME: ${{ github.workspace }}/.cache/hf
+      PASSES: ${{ inputs.first_word_passes }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            amika-brain/requirements.txt
+            amika-brain/requirements-voice-intel.txt
+      - name: Install amika-brain without PyTorch
+        working-directory: amika-brain
+        run: python -m pip install -r requirements.txt -r requirements-voice-intel.txt
+      - name: Models cache (Hugging Face, pinned commits)
+        uses: actions/cache@v4
+        with:
+          path: .cache/hf
+          key: intel-mac-hf-${{ hashFiles('amika-brain/amika_brain/onnx_voice.py', 'amika-brain/amika_brain/ears.py', 'amika-brain/openamika_protocol/models.py') }}
+          restore-keys: intel-mac-hf-
+      - name: Ollama (the official macOS build; Homebrew's if that cannot be fetched) and gemma3:4b
+        run: |
+          mkdir -p "$HOME/ollama" && cd "$HOME/ollama"
+          if curl -fsSL --retry 3 -o ollama.tgz https://github.com/ollama/ollama/releases/latest/download/ollama-darwin.tgz \
+             && tar -xzf ollama.tgz && [ -x ./ollama ]; then
+            echo "$HOME/ollama" >> "$GITHUB_PATH"; export PATH="$HOME/ollama:$PATH"
+          else
+            echo "::warning::the official build could not be fetched: Homebrew's"
+            brew install ollama
+          fi
+          (ollama serve > "$RUNNER_TEMP/ollama-pull.log" 2>&1 &)
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:11434/api/version && break; sleep 1; done
+          ollama --version
+          ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 || { tail -c 400 "$RUNNER_TEMP/pull.log"; exit 1; }
+          pkill -x ollama || true
+      - name: Her first sound, each pass
+        timeout-minutes: 165   # run 47284277246 ran out at 105 on a slow runner with 5 passes
+        working-directory: amika-brain
+        run: |
+          i=0
+          IFS=';' read -ra passes <<< "$PASSES"
+          for pass in "${passes[@]}"; do
+            i=$((i+1)); pass="$(echo "$pass" | xargs)"; args=""; envs=""
+            # a word like OLLAMA_FLASH_ATTENTION=1 sets Ollama's server for this pass; the rest are first_sound.py's
+            for word in $pass; do
+              if [[ "$word" =~ ^OLLAMA_[A-Z_]+=[A-Za-z0-9_.:-]+$ ]]; then envs="$envs $word"
+              elif [ "$word" != "base" ]; then args="$args $word"; fi
+            done
+            for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
+            # shellcheck disable=SC2086
+            (env $envs OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1 \
+              ollama serve > "$RUNNER_TEMP/ollama-fw$i.log" 2>&1 &)
+            for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
+            # shellcheck disable=SC2086  # a pass is a list of first_sound.py's own arguments
+            python tools/first_sound.py --model gemma3:4b --ear base.en --rounds 4 --label "pass $i: $pass" $args \
+              --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/first-word-$i.json" || echo "not measured: pass $i failed"
+            pkill -x ollama || true; sleep 2
+            echo "--- llama-server's calls, pass $i ($pass) ---"
+            python tools/llama_log.py "$RUNNER_TEMP/ollama-fw$i.log" | tail -200 || true
+            python tools/llama_log.py "$RUNNER_TEMP/ollama-fw$i.log" --first-sound "$RUNNER_TEMP/first-word-$i.json" \
+              --summary "$GITHUB_STEP_SUMMARY" || echo "not measured: pass $i's reads not joined"
+          done
+      - name: Keep the numbers (an artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-word
+          path: ${{ runner.temp }}/first-word-*.json
+          if-no-files-found: warn
 
   # crisis-guard: a job of its own, so its numbers outlive the main job. Inside it, the crisis step took 28 min on
   # run 47238028079 and pushed the job past its 2 h limit, and a job that times out keeps neither its log nor its

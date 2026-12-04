@@ -331,7 +331,7 @@ testkit/evals/amika_evals/character/week.py NOTES['morning'] copied the Bridge's
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
 
-## F-character-56 A weekday after 'not' is the day it is not
+## F-character-62 A weekday after 'not' is the day it is not
 event_date in amika-brain/amika_brain/memory.py: in 'It's Friday afternoon now, not Thursday', the weekday after 'not' is the event's day, so the event is Fri 20 Nov (checked in the replay, L276). Corrections with no event change ('I'm out of milk') retire nothing (`_CHANGE` gate).
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L233 agent","a5fab8da:L138 tool","a5fab8da:L276 tool","a5fab8da:L387 agent"],"by":["claude-code"]} -->
@@ -368,3 +368,7 @@ Round two on 1483608: week 47332527831 plant none: traps 4/4, recall 13/13, inve
 Why: testkit/evals/amika_evals/character/week.py line 204 and memory.recall mark_asked; runs 47324361290, 47332527831
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L917 agent","a5fab8da:L893 tool","a5fab8da:L898 tool","a5fab8da:L944 agent"],"by":["agent","claude-code"]} -->
+## F-character-56 Held-out run 47305466156 on c861fb8: now-tail 0.645/0.649 vs shipped 0.667/0.658 in the same run (within 0.04 per seed)
+Character held-out, run 47305466156 on c861fb8 (claude/v15-first-word), gemma3:4b, seeds 1 and 2, 70 convs / 84 replies each. ALL score: shipped 0.667 (s1), 0.658 (s2); now-tail (the clock last in the moment block) 0.645 (s1), 0.649 (s2): -0.022 and -0.009 against shipped in the same run, inside the lead's 0.04 bar (D-191). Rules ok: shipped 0.798/0.810, now-tail 0.786/0.786. Breaks now-tail s2: many_questions 7, misses 7, format 2, invents 1 (shipped s2: many_questions 7, misses 6, format 3, honesty_repaired 1). Against the brief's reference 0.722/0.714 (run 47180643780) neither is within 0.04, shipped included (-0.055/-0.056); earlier shipped held-out runs scored 0.681/0.647 (47083964583), 0.666 (47130684786), 0.679 (47117473644), so the reference run was high and run-to-run spread of shipped alone is about 0.03-0.07.
+
+<!-- librarian {"since":"2026-12-04","evidence":[]} -->

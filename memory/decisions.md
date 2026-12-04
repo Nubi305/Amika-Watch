@@ -1321,3 +1321,55 @@ Why: week run 47332527831, seed 2, d6-06 ('When's your birthday again?') got 'Ap
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L930 agent","a5fab8da:L934 agent","a5fab8da:L935 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L470 tool","2e57cfcb:L521 agent","2e57cfcb:L522 agent","2e57cfcb:L571 tool","2e57cfcb:L573 agent","2e57cfcb:L574 agent","2e57cfcb:L575 tool"],"by":["claude-code"]} -->
+
+## D-219 First-word now-tail order shipped on the lead's terms (D-188 superseded by D-191)
+Decision: superseded by D-191. The now-tail variant (testkit/evals/character/variants/now-tail) shipped at 8771166 once the lead's terms held: held-out character scores within 0.04 of shipped on each seed, and first_sound --tail new before 8.2 s vs old before 10.09 s on the Intel runner. The lead's answer came in L531. Whether the first-word clause split (SegmentStream split_first="clause") and OllamaMind.preread_whole default are in shipped code is not stated in this transcript.
+Corrected 2026-12-04 by the self-check (C1); it said: "Decision: the first-word worker keeps the clause split (SegmentStream split_first="clause") and the now-tail variant out of shipped code. shipped now.md and test_character.py:548 stay as they are, and OllamaMind.preread_whole defaults to F…"
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
+
+## D-220 Intel workflow: first_word input runs only the first-word job
+Decision: intel-mac.yml takes a first_word dispatch input. When it is true, the intel-mac and crisis-guard jobs are skipped and only the first-word job runs; first_word_passes sets the passes, separated by ';'.
+Why: each full Intel run takes about 100 min (run 47251226029: 1 h 41 min), and several measured runs were needed. The lead approved the job's shape (L431).
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L79 agent","fc50b39d:L431 agent","fc50b39d:L493 agent","fc50b39d:L498 agent"]} -->
+
+## D-221 now-tail ships only on the lead's terms
+Decision: testkit/evals/character/variants/now-tail (what changes per Talk and what she remembers before the clock line) ships only if held-out character scores stay within 0.04 of the shipped score on each seed, and first_sound --tail new beats the old order on the Intel runner. Shipped at 8771166 once both held.
+Why: the lead said yes on those terms (L531). Held-out run 47305466156: now-tail 0.645/0.649 vs shipped 0.667/0.658 (within 0.04). Intel run 47305470034: new before 8.2 s vs old before 10.09 s.
+Why: the character run waits until the agent's own Intel run ends, because the agent won't push before then (R-010).
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L531 agent","fc50b39d:L535 agent","fc50b39d:L448 agent","fc50b39d:L532 agent","mcp-2026:C1 agent","mcp-2026:L531"]} -->
+
+## D-222 Intel first-word runs alternate old and new tails in one pass (--tail both)
+Decision: the first-word job runs `--tail both --rounds 8` in one pass: each round takes the old and the new tail in turn, with 8 Talks per tail and way. The per-Talk reads come from llama-server's log (tools/llama_log.py --first-sound).
+Why: run 47284277246 (F-mac-35) ran two passes one after the other; the runner slowed between them, so old vs new was not comparable.
+Rejected: two passes one after the other (run 47284277246 timed out at 105 min after 2 of 5 passes).
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L688 agent","fc50b39d:L741 agent","fc50b39d:L769 agent","fc50b39d:L773 agent"]} -->
+
+## D-223 Reading ahead of the whole moment block is on by default (preread_whole)
+Decision: OllamaMind.preread_whole defaults to True in amika-brain/amika_brain/ollama.py (commit 8771166), so the idle reading ahead reads the whole moment block up to "[He says:]" with the clock at this minute. This goes with the now-tail block order (D-191), which replaces the now-settled order shipped under D-100. D-100's idle reading ahead still stands.
+Why: Intel run 47305470034 read the new order with the whole-block read-ahead at before 8.2 s, against old before 10.09 s, and the lead's now-tail terms held (D-191).
+Rejected: keeping preread_whole False (the D-218 default) until a later run decides.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L865 agent","fc50b39d:L917 agent","fc50b39d:L845 tool","fc50b39d:L852 tool"]} -->
+
+## D-224 Intel first-word job and step limits raised to 180 and 165 minutes
+Decision: .github/workflows/intel-mac.yml: the job timeout-minutes is 180 (was 120), and the first-word step timeout-minutes is 165 (was 105).
+Why: run 47284277246 ran out at the 105-minute step limit after two of five passes on a slow runner (F-ci-65).
+Rejected: keeping 105 and running fewer passes.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L904 agent","fc50b39d:L905 tool","fc50b39d:L907 agent","fc50b39d:L912 tool","fc50b39d:L169"]} -->
+
+## D-225 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
+Decision: on Intel, the model gets physical cores minus one threads (3 on the 4-core runner) and Kokoro ONNX gets 1 voice thread. Both halves are shipped only if confirmation run 47320800498 shows them helping. The Bridge's ollama_options.py must send the same thread count as her brain, or her model reloads between calls.
+Why: run 47312254431 pass 2 (--threads 3 --voice-threads 1) met all three bars (before 4.68 s, none 10.72 s, during 9.77 s), one run only. The lead said yes to both changes on conditions (L987).
+Rejected: first clause and flash attention, which did not help in the same run.
+Why: the thread split works because her model wrote 5.8–7.1 tokens/s with 3 threads, against 3.4–4.8 with 4, and her voice for the first sentence took about 1.3 s while the model kept writing, against 2.1 s before.
+Rejected: flash attention, because in run 47312254431 it was worse (none 16.2 s, finished before he spoke 9.02 s, he spoke into it 14.92 s) and was dropped.
+Why the confirmation run 47320800498 is needed: the four settings in run 47312254431 ran one after another, so changes in the runner's speed between them were not controlled. The run repeats the split alongside 3 model threads alone and 1 voice thread alone, to give a second run for the judge and show which half does the work.
+Why the model thread count is physical cores minus one on Intel: 3 is the measured value on the 4-core runner; the 6-core Intel Mac would give 5, which is not measured.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L970 agent","fc50b39d:L987 tool","fc50b39d:L1011 agent","fc50b39d:L1031 agent"]} -->

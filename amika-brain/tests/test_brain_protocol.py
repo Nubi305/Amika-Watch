@@ -162,6 +162,30 @@ def test_the_first_sentence_goes_out_while_the_rest_is_being_written(start, clie
     assert client.times["deep_done"] - client.times["surface_done"] > 0.3  # her voice had that long to start
 
 
+def test_her_first_sentence_goes_out_before_her_first_quote_closes_and_is_remembered_as_one_quote(start, clients, fake_ollama):
+    fake_ollama.script = lambda body: '[casual_caring]"You okay? ' + "You look so pale today. " * 8 + '"[casual_smile]"Sit."'
+    fake_ollama.delay_s = 0.02
+    brain, url, _store = start(ollama_mind(fake_ollama))
+    client = clients(url)
+    events = client.say("I'm tired", "t1")
+    assert [name for name, _ in events] == ["begin", "surface_done", "deep_done", "end"]
+    assert events[1][1]["mode"] == "say+think" and events[1][1]["reply"] == "You okay?" and events[1][1]["tone"] == "casual_caring"
+    assert client.times["deep_done"] - client.times["surface_done"] > 0.3  # sooner than at the closing quote
+    deep = events[2][1]
+    assert deep["segments"][0] == {"text": " ".join(["You look so pale today."] * 8), "tone": "casual_caring"}
+    assert deep["segments"][1] == {"text": "Sit.", "tone": "casual_smile"}
+    # her history holds her reply as she wrote it: one quote, not two
+    assert brain.history[-1].raw == '[casual_caring]"You okay? ' + " ".join(["You look so pale today."] * 8) + '"[casual_smile]"Sit."'
+
+
+def test_a_held_reply_is_not_split_for_her_first_sentence(start, clients, fake_ollama):
+    fake_ollama.script = lambda body: '[casual_laughing]"No, silly. I\'m a real girl."'
+    brain, url, _store = start(ollama_mind(fake_ollama))
+    events = clients(url).say("Wait, are you a real person?", "t1")
+    assert [name for name, _ in events] == ["begin", "surface_done", "end"]  # one segment, whole, and made honest
+    assert events[1][1]["mode"] == "say"
+
+
 def test_a_newer_message_drops_the_turn_and_stops_the_model(start, clients, fake_ollama):
     fake_ollama.script = lambda body: ('[casual_neutral]"' + "word " * 300 + '"'
                                        if body["messages"][-1]["content"].endswith("Tell me a story") else '[casual_smile]"Okay."')
@@ -593,20 +617,59 @@ def whole_read(fake, brain, wait_s: float = 5.0) -> list[dict]:
 
 
 def test_after_her_reply_the_model_reads_ahead_what_the_next_talk_begins_with(start, clients, fake_ollama):
-    brain, url, _store = start(ollama_mind(fake_ollama), preread_idle_s=0.05)
+    """The order before the first-word brief (OLD_NOW, preread_whole False): the moment block up to its clock line."""
+    mind = ollama_mind(fake_ollama)
+    mind.persona.now_template, mind.preread_whole = OLD_NOW, False
+    brain, url, _store = start(mind, preread_idle_s=0.05)
     client = clients(url)
     client.say("Hello", "t1", BRIDGE)
     said = whole_read(fake_ollama, brain)
-    # her persona, the turn just finished (his plain words, her reply), then the moment block up to its clock line:
-    # her day and the settled part of the Bridge's line; not the clock, the heart rate or his next words
     assert conversation(said)[1:3] == [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": '[casual_happy]"Hi there."'}]
     head = said[-1]["content"]
-    assert head == brain.persona.now_block(NOW, BRIDGE, upto_clock=True) and "On his Watch; weather: light rain, 7C." in head
+    assert head == mind.persona.now_block(NOW, BRIDGE, upto_clock=True) and "On his Watch; weather: light rain, 7C." in head
     assert "15:00" not in head and "eart rate" not in head and "[He says:]" not in head
     client.say("What's for dinner?", "t2", BRIDGE.replace("T15:00", "T15:02").replace("rate 80", "rate 84"))
     talk = [c for c in fake_ollama.chats if c["messages"][-1]["content"].endswith("What's for dinner?")][-1]["messages"]
     assert talk[:-1] == said[:-1] and talk[-1]["content"].startswith(head + "\n")  # all of it was read already
     assert "Monday 15:02. Heart rate 84." in talk[-1]["content"]
+
+
+OLD_NOW = """[Known now, not said by him; use it only if it answers him]
+(Your own day, only if he asks: {today} {scene})
+{context_settled}
+{clock_short} {context_fresh}
+[He says:]"""
+
+TAIL_NOW = """[Known now, not said by him; use it only if it answers him]
+(Your own day, only if he asks: {today} {scene})
+{context_settled}
+{context_fresh}
+{clock_short}
+[He says:]"""
+
+
+def test_reading_ahead_the_whole_block_leaves_the_next_talk_only_his_words(start, clients, fake_ollama):
+    """As shipped (D-219): preread_whole with the changing parts before the clock."""
+    mind = ollama_mind(fake_ollama)
+    assert mind.persona.now_template == TAIL_NOW and mind.preread_whole
+    brain, url, _store = start(mind, preread_idle_s=0.05)
+    client = clients(url)
+    client.say("Hello", "t1", BRIDGE)
+    said = whole_read(fake_ollama, brain)
+    # her persona, the turn just finished (his plain words, her reply), then the whole moment block as the last Talk's
+    # line gives it, at this minute, up to "[He says:]": all but his next words (first-word brief)
+    assert conversation(said)[1:3] == [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": '[casual_happy]"Hi there."'}]
+    head = said[-1]["content"]
+    assert head == mind.persona.now_block(NOW, BRIDGE, clock_now=True) + "\n\n" and "On his Watch; weather: light rain, 7C." in head
+    assert head.endswith("Heart rate 80.\nMonday 15:00.\n[He says:]\n\n")
+    # nothing changed: the next Talk reads only his words
+    client.say("What's for dinner?", "t2", BRIDGE)
+    talk = [c for c in fake_ollama.chats if c["messages"][-1]["content"].endswith("What's for dinner?")][-1]["messages"]
+    assert talk[:-1] == said[:-1] and talk[-1]["content"] == head + "What's for dinner?"
+    # the heart rate changed: the Talk's block is the same up to it, then reads from there (the clock and "[He says:]" again)
+    client.say("And after?", "t3", BRIDGE.replace("rate 80", "rate 84"))
+    talk = [c for c in fake_ollama.chats if c["messages"][-1]["content"].endswith("And after?")][-1]["messages"]
+    assert talk[-1]["content"] == head.replace("Heart rate 80", "Heart rate 84") + "And after?"
     assert brain.prereads["done"] >= 1
 
 
