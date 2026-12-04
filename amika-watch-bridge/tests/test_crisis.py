@@ -618,3 +618,38 @@ def test_the_guard_tool_downloads_the_pinned_revision_and_refuses_a_wrong_file(t
     assert tool.verify(tmp_path / "missing", pin) is not None
 
 
+
+
+def test_the_small_guards_own_chat_template_is_replaced_in_place_and_the_result_is_pinned(tmp_path, capsys):
+    # Intel run 47255258921: Ollama 0.40's llama-server would not load Granite Guardian 3.2 because of the template
+    # in the file ("unknown system risk"). The Bridge sends raw prompts, so the template is overwritten, same length.
+    import hashlib
+    import struct
+
+    tool = _guard_tool()
+    original = b"{% set risk = 'x' %}" + b"r" * 300
+    key = tool.TEMPLATE_KEY
+    body = (b"GGUF" + b"\0" * 20 + struct.pack("<Q", len(key)) + key + struct.pack("<IQ", 8, len(original))
+            + original + b"tensors" * 50)
+    offset = body.index(original)
+    patched = body[:offset] + tool.plain_template_bytes(len(original)) + body[offset + len(original):]
+    patch = {"offset": offset, "length": len(original), "sha256": hashlib.sha256(patched).hexdigest()}
+    pin = {**crisis.SMALL_GUARD_PIN, "size": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+           "plain_template": patch}
+
+    assert tool.main(["--dir", str(tmp_path)], chunks=lambda _u: iter([body]), pin=pin) == 0
+    plain = tmp_path / (Path(pin["file"]).stem + "-plain-template.gguf")
+    assert plain.read_bytes() == patched and len(patched) == len(body)
+    assert (tmp_path / pin["file"]).read_bytes() == body                      # the pinned download is kept as it is
+    assert f"FROM {plain.resolve()}" in (tmp_path / "Modelfile.amika-guard").read_text()
+    assert b"risk" not in tool.plain_template_bytes(len(original)) and b"message['content']" in patched
+
+    # The key is not where the pin says: nothing is written.
+    assert tool.with_plain_template(tmp_path / pin["file"], tmp_path / "x.gguf", {**patch, "offset": offset + 1})
+    assert not (tmp_path / "x.gguf").exists()
+    # A result with another hash is deleted.
+    assert "sha256 after" in tool.with_plain_template(tmp_path / pin["file"], tmp_path / "y.gguf", {**patch, "sha256": "0" * 64})
+    assert not (tmp_path / "y.gguf").exists()
+    # The real pin: the plain template fits in the original's length.
+    real = crisis.SMALL_GUARD_PIN["plain_template"]
+    assert len(tool.plain_template_bytes(real["length"])) == real["length"] == 12083

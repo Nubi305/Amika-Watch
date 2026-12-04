@@ -274,13 +274,15 @@ jobs:
              && ollama create amika-guard-small -f "$RUNNER_TEMP/guard/Modelfile.amika-guard-small"; then
             guards="small=amika-guard-small"
           else echo "::warning::the pinned small guard was not set up"; fi
-          for spec in llamaguard=llama-guard3:1b granite30=granite3-guardian:2b; do
+          # llama-guard3:1b and granite3-guardian:2b were measured in run 47255258921 (docs/CRISIS.md); the small guard
+          # gets the whole budget. Set CRISIS_ALSO="llamaguard=llama-guard3:1b granite30=granite3-guardian:2b" to add them.
+          for spec in ${CRISIS_ALSO:-}; do
             if ollama pull "${spec#*=}" > "$RUNNER_TEMP/pull.log" 2>&1; then guards="$guards${guards:+,}$spec"
             else echo "::warning::could not pull ${spec#*=}"; tail -c 300 "$RUNNER_TEMP/pull.log"; fi
           done
           ollama list
           "$RUNNER_TEMP/crisis-venv/bin/python" tools/crisis_guard_check.py --her gemma3:4b --guards "$guards" --turns 30 \
-            --wait-ms 1500 --notices --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-guard.json" 2>&1 | tee "$RUNNER_TEMP/crisis-guard.log" \
+            --wait-ms 1500 --budget-s 2400 --notices --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-guard.json" 2>&1 | tee "$RUNNER_TEMP/crisis-guard.log" \
             || echo "not measured: crisis_guard_check.py failed"
           cat "$RUNNER_TEMP/crisis-guard.json" 2>/dev/null || true
           # Each guard's numbers are printed as notice annotations by the tool itself (--notices) as soon as that

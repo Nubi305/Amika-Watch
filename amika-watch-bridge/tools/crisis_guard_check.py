@@ -291,7 +291,7 @@ async def main_async(args) -> list[dict]:
             style = name.split("-")[0]
             print(f"--- {name}: {model}", flush=True)
             results.append(await check_guard(client, args.her, name, style, model, args.turns, args.wait_ms,
-                                             labelled=args.labelled, notices=args.notices))
+                                             labelled=args.labelled, notices=args.notices, budget_s=args.budget_s))
             print(json.dumps(results[-1]), flush=True)
     return results
 
@@ -305,6 +305,7 @@ def main() -> int:
     ap.add_argument("--wait-ms", type=int, default=1500)
     ap.add_argument("--summary")
     ap.add_argument("--json")
+    ap.add_argument("--budget-s", type=float, default=GUARD_BUDGET_S, help="per guard; what is measured by then is reported")
     ap.add_argument("--labelled", action="store_true", help="also score the labelled set (slow on a CPU)")
     ap.add_argument("--notices", action="store_true", help="print each guard's numbers as GitHub notices as they come")
     args = ap.parse_args()

@@ -106,6 +106,12 @@ SMALL_GUARD_PIN = {
     "sha256": "72735ad1cb9832df3141a4477cb1035228ba029e0b9076802305a07c870ccfb5",
     "size": 2016896608,
     "license": "apache-2.0",
+    # The file's own chat template (tokenizer.chat_template, 12,083 bytes at this offset) stops Ollama 0.40's
+    # llama-server from loading it ("Jinja Exception: unknown system risk", Intel run 47255258921). The Bridge sends
+    # raw prompts (build_small_prompt) and never uses it, so tools/get_guard_model.py overwrites it in place with a
+    # plain one of the same length; no other byte moves, and the result is pinned too.
+    "plain_template": {"offset": 1720152, "length": 12083,
+                       "sha256": "bc57fe7b27ff957774311eabfea147ff290941f0f5b30f087b14c0a8e294c187"},
 }
 SMALL_GUARD_MODEL = "amika-guard-small"
 SHORT_DEFINITION = (
