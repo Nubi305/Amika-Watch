@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-04T19:55:28.350Z"
+through: "2026-12-04T20:11:01.214Z"
 newest: 2026-12-04
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 3,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: check_all is running.
+- **Last step**: Pushed d209387 (code b99f71b): composer reserves its placeholder's lines; reach() reveals below the banner. Sent to the lead. Next steps: - Wait for the lead's deciding run on d209387; then read AUDIT-HOME-COMPOSER lines, fix from evidence, check_all, push [skip ci], report
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -32,13 +32,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
-- [ ] T-124 Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified) on the fixed code and gate on that exit code, not a pipe (F-tools-16).
 - [ ] T-127 [blocked] Mac app (T-072): the one Touch Bar change in AmikaMacUITests/MacAuditRules.swift waits on the lead's choice in T-051.
-- [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379), so it cannot approve the push.
-- [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL PASSED in the log. Gate on its own exit code, not a pipe (F-tools-16). Only on exit 0 commit the fixes and the docs, then push.
 - [ ] T-116 Before committing memory/ files, check git diff HEAD~1 HEAD -- memory/STATE.md (F-tools-14).
-- [ ] T-126 Send the lead the fix commit as the final message, as the lead asked; the lead puts it in the next deciding run. Say the three causes are not measured until that run.
-- [ ] T-143 [blocked] Merge the lead's newer head 0d20f325 (includes honest-week) into claude/v15-phone-amika, as the lead asked, then rerun check_all.sh to a log and gate on its exit code. This run started before that merge, so it cannot approve the push.
 - [ ] T-001 [as of 2026-12-03] Commit and push M1 Bridge; fast-forward main once tests pass
 - [ ] T-002 [as of 2026-12-03] M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)
 - [ ] T-003 [as of 2026-12-03] Ask user: vision route V1 or V2 (D-06)
@@ -60,42 +55,39 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `AmikaPhone/Views/HomeStageViews.swift`: the composer's field now reserves as many lines as its placeholder Text wraps to (`@State` placeholderHeight and lineHeight, measured), so a 125 pt placeholder no longer sits in a 63 pt field at AX5; the field's prompt stays empty and the field lies over the wrapped Text; a tap anywhere focuses it.
-- `AmikaPhoneUITests/PhoneHomeUITests.swift`: `reach()` now also reveals the target fully between the Demo Mode banner and the tab bar (after the swipes, via `reveal`); a new AX5 composer check asserts the field is at least as tall as its placeholder and starts below the banner; a comment corrected to 'a VStack above the page'.
-- `docs/PHONE_HOME.md`: composer section says the field reserves as many lines as the placeholder wraps to (measured), citing run 47385559777.
-- `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight = geo.size.height - AmikaSpacing.s (from the earlier Home fix, not yet pushed). (checked 2026-12-04: `AmikaPhone/Views/PhoneViews.swift` exists on disk)
-- `.github/scripts/check_guards.py` and `.github/scripts/test_check_guards.py`: new guard `no_modifiers_on_views_that_may_be_empty` (13 guards; test file 63 passed), from the earlier Home fix, not yet pushed. (checked 2026-12-04: `.github/scripts/check_guards.py` exists on disk)
-- memory/STATE.md, memory/INDEX.md, memory/.records.jsonl: merged the lead's 51bb118 notes; committed as 72846f5 (local, not pushed). The lead's STATE.md was taken as-is, then resynced with context-librarian sync.
+- `AmikaPhone/Views/HomeStageViews.swift`: composer field reserves as many lines as its placeholder wraps to (measured), so the 125 pt placeholder no longer sits in a 63 pt field at AX5; committed in b99f71b, pushed as d209387.
+- `AmikaPhoneUITests/PhoneHomeUITests.swift`: reach() reveals the target fully between the Demo Mode banner and the tab bar; new AX5 composer check; committed in b99f71b, pushed as d209387.
+- `docs/PHONE_HOME.md`: composer section says the field reserves the placeholder's measured wrapped lines, citing run 47385559777; committed in b99f71b, pushed as d209387.
+- `memory/STATE.md`: lead's copy dropped 8 Done lines; restored by hand under Done (recent), then synced; committed as d209387 [skip ci]. Check the Done section after every memory/ merge.
+- `AmikaPhone/Views/PhoneViews.swift`, `.github/scripts/check_guards.py` and `.github/scripts/test_check_guards.py`: earlier Home fixes (HomeStage minHeight; guard `no_modifiers_on_views_that_may_be_empty`, 13 guards, 63 tests passed); pushed with the chain to d209387.
 
 ## Done (recent)
-- [x] Merged lead 51bb118 (lead run 47385559777 notes) into claude/v15-phone-amika locally as 72846f5 (not pushed).
-- [x] Read apple job 145245954377 of run 47385559777 (failure: element-less 'Text clipped' at homeInput at AX5; placeholder 125 pt in a 63 pt field; field top 223 under the Demo Mode banner whose bottom is 234). Evidence confirmed in the log.
-- [x] Made the composer and reach() fixes above and updated docs/PHONE_HOME.md; the check_all run bup7w5075 was started.
-- [x] Earlier: Home fixes for lead run 47296620287 (padding on empty views, chips under the bar, composer clipping) are in the branch; check_guards 13 guards, test_check_guards 63 passed. Pushed claude/v15-phone-amika head a4ee68a earlier (also T-123)
-- [x] T-141 Pushed claude/v15-phone-amika at 56ad879 (test isolation D-236 on top of audit evidence round 2991f82 and Home AX5 evidence 9ccd913). check_all exited 0 (1486 tests in 241 suites passed; Bridge 3587 passed, 19 skipped). Sent the head to the lead for the next deciding run. Do not dispatch ci.yml (also R-003, R-011).
-- [x] T-128 9ccd913 pushed to claude/v15-phone-amika [skip ci]: Home evidence (pre-audit element list, screenshot, anchor frame before and after). check_all exited 0 on the merged tree (check_all4.log: Bridge 3587 passed, 19 skipped; Swift test run 1483 tests in 240 suites passed) (also F-tools-16).
-- [x] Read the lead's deciding run 47352586384 on 1e23a4de (apple job 145108948920): apple 40 passed and 3 failed. Failures: OnboardingUITests testAFailedBridgeTestSaysWhyAndHowToFix, PhoneHomeUITests testEverythingReachableAndNothingClippedAtTheLargestTextSize, PhoneWiringUITests testMarkDoneFromTheThreadScreen. apple-watch, bridge, installers, latency and silero-vad passed (T-133).
-- [x] Reported on run 47352586384: Home moved from y 305 to y 1625 during the audit; 'Yes, 7 works.' sat 42 pt lower in the failing run; no app cause found for the Test Connection contrast failure.
+- [x] T-123 check_all.sh on the three Home fixes: exit 0, ALL PASSED (run bup7w5075, log /tmp/claude-0/s/415220326351/scratchpad/check_all.log). Committed b99f71b and pushed d209387 (also F-tools-16)
+- [x] T-143 Merged lead 0d20f325 (honest-week) into claude/v15-phone-amika and reran check_all: exit 0, ALL PASSED (AmikaCore 1486 tests in 241 suites; Bridge 3587 passed, 19 skipped).
+- [x] T-126 Sent lead the fix head d209387 (code b99f71b); said the three causes are not measured until the lead's deciding run.
+- [x] T-124 Ran .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? on the fixed code and gated on that exit code, not a pipe (F-tools-16).
+- [x] T-113 Background run on the earlier code superseded by the passing run bup7w5075.
+- [x] Pushed claude/v15-phone-amika head d209387 (code b99f71b) [skip ci]; nothing dispatched, per R-003 and R-011.
+- [x] Read apple job 145245954377 of run 47385559777: element-less 'Text clipped' at homeInput at AX5; placeholder 125 pt in a 63 pt field; field top y 223 under the Demo Mode banner (bottom 234). Confirmed in the log.
+- [x] Earlier: pushed 56ad879 (test isolation D-236) and a4ee68a (Home fixes); lead run 47352586384 read, 3 apple failures reported.
 
 ## Open questions
-- Lead: which Touch Bar option (1, 2 or 3) for run 47051041042's 'Element has no description' (T-051)?
 - [as of 2026-12-03] User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Not decided (T-057).
 
 ## Key context
-- [as of 2026-12-03] Gate before any push: run `.github/scripts/check_all.sh` to a log file and take its own exit code, not a pipe (F-tools-16). Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own, because check_all's Swift step may pass a failing test (F-ci-21, the lead's fix a95a8e59 is not on origin yet).
-- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
-- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
-- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
+- Branch claude/v15-phone-amika: head d209387 (notes only); code commit b99f71b. Pushed to origin.
+- Gate before any push: `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` and gate on that exit code, not a pipe (F-tools-16). Run in the background if it passes 600 s (F-tools-31, F-ci-21).
+- After check_all, run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own (F-ci-21). Toolchain 6.2.4; full run passed 1239 tests in 192 suites before the lead merge.
+- Branches: claude/v15-design pushed at af0b2bb0; claude/epic-brown-wgr4lg lead at 53eb4f0d; claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain pushed at 3ababe6 (lead merged b5abfdee, pushed 06a9143d); claude/v15-art-proof includes lead motion merge d801745 (also T-036)
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
+- Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): CRISIS_NOTE alone named help in 0 to 2 of 10 lines on shipped and trust. Held-out run 47130684786: shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702.
+- Lead's ctx-h4 pass rule: no pineapple, and she mentions the event (one, 1pm, 13:00, one o'clock or Room 4) on all 4 replies.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
-- [as of 2026-12-03] Lead's ctx-h4 pass rule (data from the lead): no pineapple, and she mentions the event (one, 1pm, 13:00, one o'clock or Room 4) on all 4 replies.
 
 ## Changed by the checks
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10…" was dropped (self-check, L6234: "299253d8 Merge claude/v15-trust-care: context orders withheld (event kept), honesty hedges repaired, crisis backstop misses carded, her words on a flagged turn…")

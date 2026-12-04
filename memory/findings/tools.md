@@ -159,3 +159,8 @@ python3 -I .github/scripts/screens_from_log.py <job log> <out dir> (unverified) 
 git push -u origin claude/v15-honest-week (unverified) printed `remote: This repository moved. Please use the new location:` with https://github.com/Nubi305/Amika-Watch.git, and the chained command exited 128. The push had landed: `git ls-remote origin claude/v15-honest-week` showed a31d346. `git rev-parse --short HEAD origin/claude/v15-honest-week` failed with `fatal: Needed a single revision`. Use ls-remote to confirm a push.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1707 tool","a5fab8da:L1709 agent","a5fab8da:L1710 tool","a5fab8da:L1712 agent","a5fab8da:L1713 tool"],"by":["claude-code"]} -->
+
+## F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once
+After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cli.mjs sync` printed: `Warning: memory/STATE.md had 38 of its 54 open tasks gone at once, so it was not read in: the notes kept the state as it was (no task dropped) and wrote the file again whole.` It offered `sync --allow-deletions`, which would remove 38 task lines; that was not used. What worked: a short Python script put the Done (recent) lines back under the heading, then sync imported them as hand edits and the Done lines stayed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1530 agent","01e77706:L1531 tool","01e77706:L1541 agent","01e77706:L1542 tool"],"by":["claude-code"]} -->
