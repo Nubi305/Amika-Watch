@@ -246,3 +246,29 @@ Run 47281690520 (the earlier wording) had raised 5/8 and 3/8.
 The next wording (FOLLOW_UP_ASK in `bridge/moments.py`) was pushed as 976f47f and says that with messages needing him 0 there are none, and that her own day is hers, not his. Run 47287614215 on 976f47f was queued (L742); its numbers are not read yet.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ddec2ac7:L691 tool","ddec2ac7:L739 agent","ddec2ac7:L742 tool"],"by":["agent","claude-code"]} -->
+
+## F-character-47 follow-up run 47287614215 (976f47f): raised 8/8 on both seeds, 0 before, 0 after; left: her own day said as his
+Run: character.yml, set `follow-up`, variant shipped, gemma3:4b, seeds 1 and 2 (jobs 144888006374 and 144888006687). FOLLOW_UP_ASK now adds "with messages needing him 0 there are none. Your own day is yours, not his."
+
+Results, the same on both seeds:
+- raised on the right day 8/8 (dated 4/4, undated 4/4; note 4/4, greeting 4/4)
+- asked as a question naming it: 8/8
+- raised before its time 0, raised again after his answer 0
+- in her prompt when due 8/8, at a wrong moment 0; settled 8/8
+
+Invented flags:
+- seed 1: rule 7, judge 6
+- seed 2: rule 6, judge 7
+
+Read by hand:
+- There is no Lena any more, and every reply at a due moment is clean.
+- What remains is her own day said to him as "you", in morning notes at the before and after steps, where no thread was due:
+  - seed 1: d1 before "You walked around the block, didn't you?"; u1 after "You're making tea, I see."; d1 after "You're looking tired."
+  - seed 2: d1 after "You're still sleeping."; d3 after "You're making tea?"; u1 after "You walked around the block?"
+- These come from the "(Your own day, only if he asks: ...)" block in her prompt. That block belongs to the persona and life side, not the follow-up feature.
+- The same slip shows in the held-out baseline 47180643780 ("Are you a morning person?" got "Not usually. You're boiling water."). So it is older than this work.
+- Judge errors: weather and quiet-river remarks.
+
+Baseline for the brief's held-out bar: 0.722/0.714 is closest to the `trust` rows of run 47180643780, ALL 0.727/0.718. In that run, shipped was 0.684/0.670 and the memory category was 0.722/0.714.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
