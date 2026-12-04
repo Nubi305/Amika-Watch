@@ -98,5 +98,8 @@ struct SystemVoiceWiringTests {
         let listening = try ResilienceAuditTests.body(of: "func say(text: String, audio: Data?, speed: VoiceSpeed) async",
                                                       in: try ResilienceAuditTests.source("AmikaPhone/Services/PhoneAlwaysListening.swift"))
         #expect(listening.contains("SystemVoice.withEnglish") && listening.contains("self.generation.current == number"))
+        // A slow lookup never holds a sentence for long: after SystemVoice.lookupWait it is read in the default voice.
+        let voice = try ResilienceAuditTests.source("Shared/SystemVoice.swift")
+        #expect(voice.contains("static let lookupWait: TimeInterval = 2") && voice.contains("once.run { then(nil) }"))
     }
 }

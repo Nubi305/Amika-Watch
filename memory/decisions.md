@@ -1293,3 +1293,10 @@ Rejected: widening AuditRules for the contrast failures (not stated).
 Not measured: the next deciding run is the test.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L626 agent","01e77706:L660 agent","01e77706:L671 agent","01e77706:L675 agent","01e77706:L726 agent"],"by":["claude-code"]} -->
+
+## D-211 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
+Decision: AmikaCore VoiceFeed plans the system voice's whole utterance word by word from its text and rate before it is heard (each word's syllables, start and length, with gaps after , ; : . ? !), re-anchored by each willSpeakRange callback. The clip clock follows the player's currentTime only while that clock moves in real time; otherwise the wall clock is used. The clip clock's anchor stays where the play began: re-anchoring on every agreeing read let a stalled clock, read every frame, agree with itself, so VoiceFeedTests aWholeClipPlayerIsReadByItsOwnClockWhileItKeepsTime failed (abs(later - 1.6) was 0.19999999999999996).
+Why: the lead's cross-session message: the mouth proofs must reach the face on watchOS and iOS (D2 never opened).
+Rejected: re-anchoring on every agreeing clock read.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["2e57cfcb:L470 tool","2e57cfcb:L521 agent","2e57cfcb:L522 agent","2e57cfcb:L571 tool","2e57cfcb:L573 agent","2e57cfcb:L574 agent","2e57cfcb:L575 tool"],"by":["claude-code"]} -->
