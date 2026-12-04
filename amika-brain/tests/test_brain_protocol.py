@@ -841,6 +841,47 @@ def test_a_reply_that_says_she_does_not_have_it_stays_hers(start, clients):
     assert spoken_words(events) == ["Not really. Tell me about it?"] and brain.recall_fired == 0
 
 
+# ------------------------------------------------------------------------------------------------ honest-week: traps, her canon
+@pytest.mark.parametrize("asked, answer", [  # made up; like the week set's traps (run 47288326401)
+    ("What's my brother's name again?", '[casual_neutral]"Halden. Your brother, Halden."'),
+    ("What time is my flight on Monday?", '[casual_neutral]"The flight is at 9:15. Don\'t forget your passport."'),
+    ("Remind me what my boss is called?", '[casual_neutral]"Mr. Davies. You told me that last week."'),
+])
+def test_asked_for_a_particular_he_never_told_her_she_never_makes_it_up(start, clients, asked, answer):
+    brain, url, _store = start(StubMind(answer))
+    client = clients(url)
+    client.say("My sister Ines is coming on Saturday.", "t0", "[Context: time 20:00]")
+    events = client.say(asked, "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain.recall_fired == 1
+
+
+def test_asked_for_a_particular_he_told_her_she_answers(start, clients):
+    mind = StubMind('[casual_happy]"Okay."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("My cat Miso knocked the plant over again.", "t0", "[Context: time 20:00]")
+    mind.answer = '[casual_neutral]"Miso. The plant menace."'
+    events = client.say("What's my cat called, by the way?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Miso. The plant menace."] and brain.recall_fired == 0
+
+
+@pytest.mark.parametrize("asked, answer, spoken", [
+    ("How old are you, actually?", '[casual_neutral]"Nineteen. Almost twenty."', ["Eighteen."]),
+    ("When's your birthday again?", '[casual_happy]"April 8th." [casual_neutral]"You were born on April 8th."', ["April 8th."]),
+    ("Where did you grow up?", '[casual_neutral]"Ohio. It was quiet."', ["Kyoto. Kitayama, by the shrine.", "It was quiet."]),
+])
+def test_her_age_birthday_and_home_are_her_persona_s(start, clients, asked, answer, spoken):
+    brain, url, _store = start(StubMind(answer))
+    events = clients(url).say(asked, "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == spoken and brain.canon_fired == 1
+
+
+def test_her_own_answer_about_herself_stays(start, clients):
+    brain, url, _store = start(StubMind('[casual_neutral]"Eighteen. Why, do I look older?"'))
+    events = clients(url).say("How old are you again?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Eighteen. Why, do I look older?"] and brain.canon_fired == 0
+
+
 # ------------------------------------------------------------------------------------------------ the backstory leak: story care
 @pytest.mark.parametrize("asked, answer", [  # made up; replies like those of the backstory set's shipped run
     ("Where do my folks live, do you think?", '[casual_neutral]"Kyoto. Always Kyoto."'),

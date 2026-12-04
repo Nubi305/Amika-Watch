@@ -218,6 +218,13 @@ _DATE_PATTERNS = [
 ]
 _NUMBERS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}
 _PAST = re.compile(r"\b(was|were|went|had|did|yesterday|last|ago)\b", re.I)
+_NOT_DAY = re.compile(r"\b(?:not|instead of|rather than)\s+(?:on\s+|this\s+|next\s+)?$", re.I)
+# Said on the day itself, a day is an event only when it is a plan ("I've got my exam today", "my flight is tonight"),
+# not a state or what just happened ("My brain is mush today", "Ruben beat me at chess again tonight": the week run
+# 47288326401 raised both as "how did it go?" threads and crowded out his interview).
+_PLAN_TODAY = re.compile(r"\b(?:i'?ve got|i have got|i have|i'?m having|we'?re having|i'?m going to|we'?re going to|"
+                         r"i'?m off to|i'?m seeing|i'?m meeting|we'?re meeting|i'?m flying|i'?m driving to|i'?m running|"
+                         r"i'?m doing|i'?m taking|i'?m sitting|my \w+(?: \w+)?(?:'s| is| are)\s+(?:at|on|this|tonight|today|in)\b)", re.I)
 
 
 def _month(name: str) -> int:
@@ -232,7 +239,8 @@ def event_date(text: str, said: date) -> Optional[date]:
     if re.search(r"\b(birthday is|born on)\b", lowered):
         return None  # his birthday is a core fact, every year
     for kind, pattern in _DATE_PATTERNS:
-        m = pattern.search(text)
+        # "It's Friday now, not Thursday": the day it is not is not its day
+        m = next((m for m in pattern.finditer(text) if not _NOT_DAY.search(text[:m.start()])), None)
         if not m:
             continue
         try:
@@ -271,6 +279,14 @@ def event_date(text: str, said: date) -> Optional[date]:
             day = day.replace(year=day.year + 1)  # "March 3rd" said in November: next March
         return day
     return None
+
+
+def event_day(text: str, said: date) -> Optional[date]:
+    """`event_date`, less a day that is the day he said it and no plan ("My brain is mush today")."""
+    day = event_date(text, said)
+    if day is not None and day == said and not _PLAN_TODAY.search(text):
+        return None
+    return day
 
 
 def when_label(day: date, today: date) -> str:
@@ -397,6 +413,14 @@ _PERSON_IS = re.compile(rf"\b({_NAME_WORD})\s+(?i:is|'s)\s+my\s+(?i:(?:little|bi
 _CHILD = re.compile(rf"\b({_NAME_WORD})\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+({_NAME_WORD})")
 _CHANGE = re.compile(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|"
                      r"from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more)\b", re.I)
+# He is out of something he planned ("I'm out of the 10k", "the dinner's off", "I can't make it on Saturday"): the
+# event is over before it happened (week run 47288326401: "Am I running today?" got "You are. The Riverside 10k.").
+_CANCEL = re.compile(r"\b(?:(?:i'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
+                     r"pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|"
+                     r"(?:is|was|'s) off\b|isn'?t happening|not happening|"
+                     r"can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b", re.I)
+_CANCEL_WORDS = frozenset(stem(w) for w in "out pulled pull dropped drop called call off cancelled canceled cancel can't "
+                          "cannot won't make able going doing coming happening isn't not".split())
 _CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed switch switched quit resigned longer anymore instead "
                           "actually used sold broke split cancelled canceled postponed now".split())
 
@@ -405,6 +429,11 @@ def _values(text: str) -> set[str]:
     """The days, months and numbers a sentence names: what a correction changes ("Tuesdays" to "Thursday")."""
     return {stem(w) for w in re.findall(r"[a-z0-9]+", text.lower())
             if w.rstrip("s") in _WEEKDAYS or w in _MONTHS or w.isdigit()}
+
+
+def _statements(text: str) -> str:
+    """His words without his questions."""
+    return " ".join(s for s in _sentences(text) if not s.endswith("?"))
 
 
 def _sentences(text: str) -> list[str]:
@@ -485,7 +514,9 @@ UNDATED_DAYS = (1, 2)    # an undated one from the day after he said it to 2 day
 MAX_THREADS = 60
 _ONGOING = re.compile(
     r"\b(?:ill|sick|unwell|poorly|in (?:the )?hospital|surgery|(?:an |the |his |her |my )operation|diagnos\w*|cancer|chemo|"
-    r"injur\w*|recovering|broke (?:his|her|my) \w+|the move|moving (?:house|flat|home|out|in|to)|(?:we're|i'm|we are|i am) moving|"
+    r"injur\w*|recovering|broke (?:his|her|my) \w+|"
+    r"(?:twisted|sprained|pulled|strained|hurt|bruised|broken|fractured|cut) (?:his|her|my) (?:ankle|knee|wrist|back|foot|"
+    r"leg|arm|hand|shoulder|neck|hip|toe|finger|ribs?|hamstring|calf)|the move|moving (?:house|flat|home|out|in|to)|(?:we're|i'm|we are|i am) moving|"
     r"house[- ]hunting|flat[- ]hunting|job[- ]hunt\w*|looking for (?:a )?(?:new )?(?:job|work|flat|place|house|room)|"
     r"appl(?:ied|ying) (?:for|to)|waiting (?:to hear|on|for) (?:back|the results|results|news|an answer)|(?:test|exam|scan|blood) results|"
     r"fell out|falling out|(?:a )?row with|(?:an )?argument with|not speaking|split up|broke up|breaking up|"
@@ -522,7 +553,7 @@ def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]
     those are not a thread to chat about later."""
     if not chunk or _DISTRESS.search(chunk):
         return None
-    day = event_date(chunk, said_on)
+    day = event_day(chunk, said_on)
     if day is not None:
         if day < said_on or (day == said_on and _PAST.search(chunk)):
             return None
@@ -632,6 +663,24 @@ def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
     dot = sum(x * y for x, y in zip(a, b))
     na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(y * y for y in b))
     return dot / (na * nb) if na and nb else 0.0
+
+
+_ISO = re.compile(r"\b20\d\d-\d\d-\d\d\b")
+
+
+def unsaid(text: str, said: str, initial: bool = False) -> list[str]:
+    """The names, numbers and days in `text` that `said` does not have (a name: a capitalised word not at the start of
+    a sentence, or anywhere with `initial`; an ISO day is the learn call's own way of writing a day)."""
+    lowered = (said or "").lower()
+    out = []
+    for sentence in _sentences(_ISO.sub(" ", text)):
+        for index, word in enumerate(re.findall(r"[A-Za-z0-9][A-Za-z0-9'\-]*", sentence)):
+            w = re.sub(r"'s$", "", word)
+            name = w[:1].isupper() and (index > 0 or initial) and w not in ("I", "He", "His", "Him")
+            if (name or any(c.isdigit() for c in w) or w.lower() in _WEEKDAYS or w.lower() in _MONTHS) \
+                    and not re.search(rf"\b{re.escape(w.lower())}", lowered):
+                out.append(word)
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ the store
@@ -778,6 +827,9 @@ class MemoryStore:
             self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
                             (key, row[0], row[1], row[2], self.clock() if at is None else at))
             self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
+            # no longer true: nothing to ask him about ("how did the 10k go?" after he was out of it)
+            self.db.execute("UPDATE threads SET state = 'settled', settled_at = ? WHERE key = ? AND state != 'settled'",
+                            (self.clock() if at is None else at, key))
         return True
 
     def history(self) -> list[Fact]:
@@ -798,27 +850,66 @@ class MemoryStore:
             out[name.lower()] = m.group(1) if m else ""
         return out
 
-    def _corrects(self, text: str, before: float, keep: set[str]) -> None:
+    def _corrects(self, text: str, before: float, keep: set[str], day: Optional[date] = None) -> bool:
         """A sentence that says something changed retires the older fact on the same topic: the one fact that shares
         the most of its meaningful words with it, when it shares two ("I quit Harbor Books" and "I work at Harbor
         Books"), or one and each names a different day or number ("football is on Thursday now" and "football on
-        Tuesdays"). "Moved to Portland for college" shares only "college" with "Jake from college": nothing retired."""
-        if not _CHANGE.search(text):
-            return
-        topic = stems(text) - _CHANGE_WORDS
+        Tuesdays"). "Moved to Portland for college" shares only "college" with "Jake from college": nothing retired.
+
+        An event to come is not retired when only its day changed (`day`: the day his message now gives it): it is
+        kept with the new day ("I've got a job interview at Halden on Friday."), so what else he said of it stays
+        (week run 47288326401: "Halden moved my interview" alone left "Halden" a name with no company, and she said
+        "Sterling & Finch"), and its thread moves with it. An event he is out of (`_CANCEL`) is retired, with its thread.
+        True when an event was moved (his correcting words then open no thread of their own)."""
+        cancel = bool(_CANCEL.search(text))
+        if not (_CHANGE.search(text) or cancel):
+            return False
+        topic = stems(text) - _CHANGE_WORDS - (_CANCEL_WORDS if cancel else frozenset())
         if not topic:
-            return
+            return False
         facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
+        if cancel:
+            today = date.fromtimestamp(before).isoformat()
+            coming = [(len(topic & stems(f.text)), f) for f in facts if f.event_on and f.event_on >= today]
+            top = max((n for n, _f in coming), default=0)
+            best = [f for n, f in coming if n == top]
+            if top and len(best) == 1:
+                self.retire(best[0].key, before)
+                return False
+            if not _CHANGE.search(text):
+                return False  # out of something that is no event of his ("I'm out of milk"): nothing else changes
         scored = [(len(topic & stems(f.text)), f) for f in facts]
         top = max((n for n, _f in scored), default=0)
         if top == 0:
-            return
+            return False
         best = [f for n, f in scored if n == top]
         if top == 1 or len(best) > 1:  # one shared word, or a tie: only a fact whose day or number differs
             values = _values(text)
             best = [f for f in best if values and _values(f.text) and _values(f.text) != values]
-        if len(best) == 1:
-            self.retire(best[0].key, before)
+        if len(best) != 1:
+            return False
+        old = best[0]
+        if old.event_on and day is not None and day.isoformat() != old.event_on and not cancel \
+                and old.event_on >= date.fromtimestamp(before).isoformat():
+            self._move_event(old, day, before)
+            return True
+        self.retire(old.key, before)
+        return False
+
+    def _move_event(self, fact: Fact, day: date, at: float) -> None:
+        """An event he moved: its words with the new day in place of the old one (the old words go to history), its day
+        and its thread's day the new one."""
+        text = fact.text
+        named = [w for w in _WEEKDAYS if re.search(rf"\b{w}\b", text, re.I)]
+        if len(named) == 1:
+            text = re.sub(rf"\b{named[0]}\b", day.strftime("%A"), text, flags=re.I)
+        else:
+            text = f"{text} (moved to {day.strftime('%A')} {day.day} {day.strftime('%B')})"
+        self.learn(fact.key, fact.kind, text, at=at, event_on=day.isoformat(), person=fact.person)
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("UPDATE threads SET event_on = ?, text = ? WHERE key = ? AND state != 'settled'",
+                            (day.isoformat(), one_line(text), fact.key))
 
     def learn_from(self, user_text: str, at: Optional[float] = None) -> int:
         """Everything the rules find in one message of his: the core facts and the older rules, the people, and what
@@ -841,14 +932,15 @@ class MemoryStore:
             keys.add(key)
         ruled = [s for s in _sentences(user_text) if facts_from(s)]  # said once already, by its rule
         for chunk in chunks_from(user_text, skip=ruled):
+            day = event_day(chunk, said_on)
+            moved = False
             for sentence in _sentences(chunk):  # what changed is said in one sentence: its topic is that sentence's
-                self._corrects(sentence, at, keys)
-            day = event_date(chunk, said_on)
+                moved |= self._corrects(sentence, at, keys, day)
             key = _key_for(chunk, "life")
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None)
             keys.add(key)
             found = thread_of(chunk, said_on)
-            if found is not None and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
+            if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
 
@@ -931,10 +1023,12 @@ class MemoryStore:
             self.db.execute("UPDATE threads SET state = 'asked', asked_at = ? WHERE key = ? AND state = 'open'",
                             (self.clock() if at is None else at, key))
 
-    def learn_inferred(self, sentences: Iterable[object], at: Optional[float] = None) -> int:
+    def learn_inferred(self, sentences: Iterable[object], at: Optional[float] = None, said: Optional[str] = None) -> int:
         """What the mind drew from an exchange (the learn call, ollama.py `facts`): short sentences, or items
         {text, date?, person?, relation?, corrects?}. Kept as `learned` (the first to go when full); an item that
-        corrects an older fact retires it, one with a date is an event, one with a person and relation adds them."""
+        corrects an older fact retires it, one with a date is an event, one with a person and relation adds them.
+        `said`: his words in that exchange. The learn call reads her reply too, so a name, number or day in an item
+        that his words do not have came from her, and is not kept: what she said is never a fact of his."""
         at = self.clock() if at is None else at
         count = 0
         for item in sentences:
@@ -944,6 +1038,9 @@ class MemoryStore:
                 continue
             text = one_line(item.get("text") if isinstance(item.get("text"), str) else "")
             if len(text) < 8 or len(words(text)) < 2:
+                continue
+            if said is not None and (unsaid(text, said) or (isinstance(item.get("person"), str)
+                                                            and unsaid(item["person"], said, initial=True))):
                 continue
             day = None
             if not isinstance(item.get("date"), str) and (iso := re.search(r"\b(20\d\d-\d\d-\d\d)\b", text)):
@@ -1004,9 +1101,11 @@ class MemoryStore:
         return query
 
     def recall(self, message: str, skip_recent: int = 12, max_facts: int = 12, max_moments: int = 2,
-               budget_tokens: Optional[int] = None) -> Recall:
+               budget_tokens: Optional[int] = None, note: bool = False) -> Recall:
         """What she should have in mind for `message`, within `budget_tokens`. `skip_recent`: the newest turns are
-        already in her history."""
+        already in her history. `note`: she speaks first (a note the Bridge injects): what he told her that is a thread
+        comes up only through its follow-up line, at its time, as on a note that asks for one (the week run 47288326401's
+        notes said "Halden's interview is tomorrow" and "you're running the 10k on Sunday" two days early)."""
         budget = self.budget_tokens if budget_tokens is None else budget_tokens
         now = self.clock()
         today = date.fromtimestamp(now)
@@ -1019,9 +1118,12 @@ class MemoryStore:
         relations = self.people()
         core = [f for f in facts if f.kind == "core" or f.key in CORE_KEYS]
         rest = [f for f in facts if f not in core]
-        if moment:  # a note or a greeting: a thread comes up only through its follow-up line, at its time and once
-            held = {t.key for t in self.threads()}
-            rest = [f for f in rest if f.key not in held]
+        if moment or note:  # a note or a greeting: a thread comes up only through its follow-up line, at its time and once
+            threads = self.threads()
+            held = {t.key for t in threads}
+            topics = [_topic(t.text) for t in threads]
+            # ...and his other words on the same thing ("Halden moved my interview" beside the interview's own)
+            rest = [f for f in rest if f.key not in held and not any(len(_topic(f.text) & t) >= 2 for t in topics)]
         fact_stems = {f.key: stems(f.text) for f in rest}
         df: dict[str, int] = {}
         for found in fact_stems.values():
@@ -1109,8 +1211,11 @@ class MemoryStore:
             shown = [f.text for f in picked]
             scored = []
             for index, (user, reply) in enumerate(rows):
-                said = stems(user) | stems(reply)
-                scored.append((sum(w for s, w in query.items() if s in said), index, user, reply))
+                # by his words, and only what he stated: on his question her reply is all there is, and what she made
+                # up then ("Halden. Your brother, Halden.") must not come back as something of his
+                said = stems(_statements(user))
+                if said:
+                    scored.append((sum(w for s, w in query.items() if s in said), index, user, reply))
             ranked = sorted(scored, key=lambda r: (-r[0], r[1]))
             for score, _index, user, reply in ranked:
                 if score < 2 or len(moments) >= max_moments:
