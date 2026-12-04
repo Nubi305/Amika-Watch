@@ -404,7 +404,7 @@ Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -1279,3 +1279,17 @@ Why: judge agreement with 70 hand labels was 0.757 on run 47280775501 (seed 2), 
 Rejected: counting every judge verdict on undecided replies, as the first run did.
 
 <!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L335 agent","86b3bfb3:L379 agent"],"by":["claude-code"]} -->
+
+## D-209 phone-amika: merge the lead's bf1122c before fixing the Home failures
+Decision: merged origin/claude/epic-brown-wgr4lg (bf1122c) into claude/v15-phone-amika as 2e03ab0, local and not pushed, before making the Home fixes.
+Why: the lead's message: "Merge the lead first (`git fetch origin claude/epic-brown-wgr4lg &amp;&amp; git merge FETCH_HEAD`; lead is at bf1122c9)." The first merge attempt aborted because memory/.records.jsonl was modified; the notes were committed and the merge then completed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L517 tool","01e77706:L522 agent","01e77706:L523 tool","01e77706:L526 agent","01e77706:L527 tool"],"by":["claude-code"]} -->
+
+## D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
+Decision: the Home header is one padded group (no modifier on PetCycleButton or LinkBanners); her page is at least the visible scroll height so status chips start under the tab bar at rest; the composer's 'Message Amika' is its own wrapping Text under the TextField; the two look-window audits scroll to the top first. AuditRules is not changed.
+Why: the lead's run 47296620287 failures (empty 40 x 4 element, 'Contrast failed' on home-look-window chips, composer 'Text clipped' at the largest size); the agent's own reasoning was that the chips sat in the band the tab bar's scroll edge effect fades.
+Rejected: widening AuditRules for the contrast failures (not stated).
+Not measured: the next deciding run is the test.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L626 agent","01e77706:L660 agent","01e77706:L671 agent","01e77706:L675 agent","01e77706:L726 agent"],"by":["claude-code"]} -->

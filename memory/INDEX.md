@@ -8,6 +8,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-04)
+- F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines (finding, tools, 2026-12-04)
 - F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work (finding, tools, 2026-12-04)
 - F-tools-28 ollama.com is blocked here, so no model can run on this PC (finding, tools, 2026-12-04)
 - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait (finding, mac-brain, 2026-12-04)
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
 - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait (finding, features, 2026-12-04)
-- F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
-- F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says (finding, device, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 191 decisions
+- `decisions.md`: 193 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -229,6 +229,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-206 Follow-up morning note: 0 messages means none; her own day is hers, not his
   - D-207 Week eval: one continuing brain for seven made-up days, rules before the judge
   - D-208 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
+  - D-209 phone-amika: merge the lead's bf1122c before fixing the Home failures
+  - D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
 - `findings/apps.md`: 22 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -347,7 +349,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-53 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
   - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
   - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
-- `findings/ci.md`: 63 findings
+- `findings/ci.md`: 65 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -411,6 +413,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-67 test_intel_mac_workflow.py pins the Intel workflow's job list
   - F-ci-68 test_character_workflow.py asserts the plan and report `if` strings word for word
   - F-ci-69 Lead run 47296620287 (bee17035): bridge failed on art/test_proofpack.py; the iPhone ArtProofCheck.swift changed alone an
+  - F-ci-70 Lead run 47296620287 (bee1703): the iPhone Home UI tests failed on the apple job
+  - F-ci-71 A modifier on a view that can render nothing fails Apple's accessibility audit
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -490,7 +494,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 21 findings
+- `findings/tools.md`: 23 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -512,6 +516,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
   - F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work
   - F-tools-28 ollama.com is blocked here, so no model can run on this PC
+  - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines
+  - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format

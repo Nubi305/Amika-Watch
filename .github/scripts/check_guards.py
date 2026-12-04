@@ -568,6 +568,85 @@ def no_redeclared_locals(root: Path) -> list[str]:
 MOUTH_SPEECH = "Shared/MouthSpeech.swift"
 
 
+def _block_end(code: str, open_brace: int) -> int:
+    """The index just after the `}` that closes the `{` at open_brace."""
+    depth, k = 1, open_brace + 1
+    while k < len(code) and depth:
+        depth += {"{": 1, "}": -1}.get(code[k], 0)
+        k += 1
+    return k
+
+
+_CONTAINER = re.compile(r"(?:VStack|HStack|ZStack|LazyVStack|LazyHStack|Group)\b(?:\s*\([^(){}]*\))?\s*\{")
+
+
+def _only_ifs(content: str) -> bool:
+    """True when the view content is only `if` blocks with no `else` (each may be false: nothing renders), possibly
+    inside one container (VStack { ... }, Group { ... }) with nothing after it."""
+    text = content.strip()
+    m = _CONTAINER.match(text)
+    if m:
+        end = _block_end(text, m.end() - 1)
+        if text[end:].strip():
+            return False
+        return _only_ifs(text[m.end():end - 1])
+    if not text:
+        return False
+    k = 0
+    while k < len(text):
+        rest = text[k:].lstrip()
+        if not rest:
+            return True
+        k = len(text) - len(rest)
+        if not re.match(r"if\b", rest):
+            return False
+        brace = text.find("{", k)
+        if brace < 0:
+            return False
+        k = _block_end(text, brace)
+        if re.match(r"\s*else\b", text[k:]):
+            return False
+    return True
+
+
+_EMPTY_UNSAFE = r"padding|frame|background|overlay|border|offset|accessibility\w*"
+
+
+def no_modifiers_on_views_that_may_be_empty(root: Path) -> list[str]:
+    """A view whose body is only `if` blocks renders nothing when none holds; a padding, frame, background or
+    accessibility modifier written on it at the use site still makes a box, and Apple's audit reads that box as an
+    element: "Hit area is too small" and "Element has no description" on a 40 x 4 pt node (CI run 47296620287:
+    LinkBanners() with its padding and sort priority on Home, with no banner up). Put such a view in a container
+    and the modifiers on the container, or the modifiers inside the view's `if`."""
+    files = swift_files(root, XCODE_ONLY_DIRS)
+    codes = {f: lex_swift(f.read_text()).code for f in files}
+    may_be_empty = set()
+    for code in codes.values():
+        for m in re.finditer(r"\bstruct\s+(\w+)\s*:[^{]*\bView\b[^{]*\{", code):
+            body = code[m.end():_block_end(code, m.end() - 1) - 1]
+            b = re.search(r"\bvar\s+body\s*:\s*some\s+View\s*\{", body)
+            if b and _only_ifs(body[b.end():_block_end(body, b.end() - 1) - 1]):
+                may_be_empty.add(m.group(1))
+    if not may_be_empty:
+        return []
+    problems = []
+    use = re.compile(r"(?<![.\w])(" + "|".join(sorted(may_be_empty)) + r")\s*\(")
+    for f, code in codes.items():
+        for m in use.finditer(code):
+            if re.search(r"\b(?:struct|extension)\s+$", code[:m.start()]):
+                continue
+            depth, k = 1, m.end()
+            while k < len(code) and depth:
+                depth += {"(": 1, ")": -1}.get(code[k], 0)
+                k += 1
+            after = re.match(r"\s*\.(" + _EMPTY_UNSAFE + r")\b", code[k:])
+            if after:
+                problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: .{after.group(1)} on {m.group(1)}(), which "
+                                "renders nothing when none of its `if`s holds: the modifier still makes an empty box "
+                                "that the accessibility audit fails (put it in a container and modify that)")
+    return problems
+
+
 def system_voice_moves_her_mouth(root: Path) -> list[str]:
     """Every system-voice synthesizer in the iPhone and Watch apps is a MouthSpeech."""
     problems = []
@@ -583,7 +662,8 @@ def system_voice_moves_her_mouth(root: Path) -> list[str]:
 
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
-          ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth]
+          ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth,
+          no_modifiers_on_views_that_may_be_empty]
 
 
 def run(root: Path) -> list[str]:
