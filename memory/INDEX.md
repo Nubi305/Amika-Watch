@@ -407,7 +407,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-69 Lena example comes back into morning notes
   - F-character-70 day_care misses a follow-up note that repeats her own day
   - F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
-- `findings/ci.md`: 73 findings
+- `findings/ci.md`: 74 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -481,6 +481,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-77 Run 47352586384: the Onboarding and thread contrast failures did not come from the StreamingRelay or Our Story changes
   - F-ci-78 ci.yml's concurrency group is per ref, so a push to one claude branch cannot cancel another branch's run
   - F-ci-79 Lead run 47385559777 (3b468817): only PhoneHome AX5 left; the audit scrolls Home to the top; placeholder 125 pt in a 63
+  - F-ci-80 Lead run 47417221050 (7ac16341): PhoneHome AX5 still fails after the composer holds its placeholder
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
