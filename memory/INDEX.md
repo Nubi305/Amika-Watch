@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
 - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-03)
 - F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen (finding, tools, 2026-12-03)
 - F-tools-22 The gh runs listing key is workflow_runs, not runs (finding, tools, 2026-12-03)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
 - F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works (finding, tools, 2026-12-03)
-- F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-03)
 
 ## Every entry
 
@@ -331,11 +331,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
   - F-mac-32 Look on the Intel runner: first sound by route and image size (run 47113700359)
   - F-mac-33 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
-- `findings/mac-brain.md`: 4 findings
+- `findings/mac-brain.md`: 5 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
   - F-mac-brain-03 Run 47172521947: every stopped reading ahead read its whole prompt; closing the request does not stop llama-server's bat
   - F-mac-brain-04 Intel run 47200257323 (7873956): reading ahead in 32-token pieces; stop lands 0.07 s, ears in a Talk during it 2.26 s (w
+  - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse
 - `findings/merge.md`: 6 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns

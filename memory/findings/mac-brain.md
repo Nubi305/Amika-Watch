@@ -41,3 +41,11 @@ Intel run 47200257323 on claude/v15-readahead at 7873956 (macos-15-intel, gemma3
 - User's 6-core Mac: not measured.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse
+Intel run 47220778751 on claude/v15-readahead at 0c5e087, same setup as F-mac-brain-04. Pieces of 32 (8 Talks per case, medians of ears + first sound): none 13.13 s, before 8.01 s (5.12 s sooner), during 13.76 s (0.63 s later than none; ears 2.71 vs 0.89). Stop landed 0.09 / 0.15 s. Its time 16.07 s. Brain table later turns first word: default 4.2 / 4.3, 4 threads 6.1 / 12.5; 6 threads again did not finish in 900 s.
+Both runs pooled (16 Talks per case): none 13.86, before 8.23 (5.63 s sooner), during 13.40 (0.46 s sooner than none), ears 1.02 none vs 2.26 during. So the run-to-run spread is wider than the during-vs-none gap.
+Pieces of 64 (4 Talks per case): none 13.93, before 8.62, during 16.05, ears during 4.17; its time 12.93. Worse than 32 for a Talk during it.
+Reading ahead starts 1.46 s (median) before the Watch ends her audio, 23 of 24 while it plays (estimate, back-to-back playback assumed).
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
