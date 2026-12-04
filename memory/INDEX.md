@@ -348,10 +348,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-52 Week eval first run 47280775501: planted bad brains separate from the shipped brain; shipped holds 0 of 4 traps
   - F-character-53 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
   - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
-- `findings/ci.md`: 65 findings
   - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
-- `findings/ci.md`: 63 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+- `findings/ci.md`: 65 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
