@@ -67,7 +67,7 @@ Pieces of 16 (8 Talks per case, 4 rounds), ears + first sound medians: none 13.7
 ## F-mac-brain-08 Barge-in judge: Ollama reports no slot state, so 'model idle' is CPU-based
 Ollama 0.40.19 has no slot-state readout. testkit/barge_check.py measures the model as idle when Ollama's model process uses under half a core over 0.3 s. Dry run on this PC with the tests' fake model: the idle reading was not a real model's CPU, so it is not measured.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L553 tool","fc50b39d:L555 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L553 tool","fc50b39d:L555 agent"],"by":["claude-code"]} -->
 
 ## F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar
 Intel run 47281991485 on claude/v15-barge-in at 8a4a831 (barge: only, before the harness change in 225380c): history holds only what he heard 7 of 8; answer quotes nothing unheard 7 of 8; model idle within 1 s of the cut 7 of 8. Round 8 was "not cut: her reply ended within 1 s of her voice". Her model was still writing at the cut (over one core) in 0 of 8. Not 8 of 8, so it was fixed and re-run.

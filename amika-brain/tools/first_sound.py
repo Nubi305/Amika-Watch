@@ -69,7 +69,7 @@ OLD_NOW = """[Known now, not said by him; use it only if it answers him]
 {context_settled}
 {clock_short} {context_fresh}
 [He says:]"""
-# --tail new (the first-word brief; persona/now.md as shipped since D-191): what changes and what she remembers before her clock, on lines of their own, so
+# --tail new (the first-word brief; persona/now.md as shipped since D-219): what changes and what she remembers before her clock, on lines of their own, so
 # the reading ahead reads the whole block up to "[He says:]" (OllamaMind.preread_whole), her first sentence handed over
 # as soon as the next one starts (SegmentStream split_first)
 NEW_NOW = """[Known now, not said by him; use it only if it answers him]

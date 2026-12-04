@@ -239,7 +239,7 @@ class OllamaMind:
         # the last Talk's line (what she remembered, the changing parts) with the clock at this minute, so that the next
         # Talk reads only his words when nothing else changed, and from the first change on when something did; it
         # pays with the changing parts and what she remembers before the clock (persona/now.md since the first-word
-        # brief, D-191). False: only the lines before the clock line (the order before it, tools/first_sound.py
+        # brief, D-219). False: only the lines before the clock line (the order before it, tools/first_sound.py
         # OLD_NOW). Intel run 47305470034: the next Talk read 23 tokens instead of 55. docs/PERF.md "Her first word".
         self.preread_whole = True
         self.last_used = 0.0  # time.monotonic() of the last reply or warm-up (to tell a restart from keep_alive running out)

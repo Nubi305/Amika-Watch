@@ -319,6 +319,12 @@ Decision: art/alive.py seam_turn_limit: a band with follow f slides r*f*turn ove
 
 <!-- librarian {"since":"2026-12-03","evidence":["61181598:L1540 tool","61181598:L1663 agent","61181598:L1668 agent","61181598:L1639 tool"],"by":["claude-code"]} -->
 
+## D-063 Honesty repair also removes a denial or dodge left after its fixed line
+Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
+Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code","person"]} -->
+
 ## D-067 The full Mac window sizes only its minimum, not its content's ideal height
 Decision: the full window takes its size from its 920x640 content size, and its hosting controller sizes only the minimum, so the window does not grow past the top of a 1024x768 screen.
 Why: in the first run the window grew past the top of the 1024x768 runner screen, and UI queries timed out.
@@ -526,8 +532,7 @@ Why: Arm64 macos-15 jobs queued 2.5 h or more on 2026-12-03 (F-ci-22) while each
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## D-102 Her first sound is measured per Talk by amika-brain/tools/first_sound.py on the Intel runner
-Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ears (base.en), her model and Kokoro: ears, first word, when her first sentence goes to her voice, Kokoro's time per sentence, first sound, and when the reply is fully written. It tries three release points for that first sentence in turn: segment (as shipped), quote (the first segment's closing quote) and sentence (the first end mark). Kokoro starts in a thread while the model keeps writing. It runs 4 rounds of 8 Talks per way in .github/workflows/intel-mac.yml, replacing the moment-block check there. Why: the lead's task was to measure her first sound, not only her first word, on the Intel runner. The Watch's silence wait and the hops between devices are not measured by this tool.
-Corrected 2026-12-04 by the self-check (L959); it said: "Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ears (base.en), her model and Kokoro: ears, first word, when her first sentence goes to her voice, Kokoro's time per sentence, first sound, and when the reply is …"
+Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ears (base.en), her model and Kokoro: ears, first word, when her first sentence goes to her voice, Kokoro's time per sentence, first sound, and when the reply is fully written. It tries three release points for that first sentence in turn: segment (as shipped), quote (the first segment's closing quote) and sentence (the first end mark). Kokoro starts in a thread while the model keeps writing. It runs 3 rounds of 6 Talks in .github/workflows/intel-mac.yml, replacing the moment-block check there. Why: the lead's task was to measure her first sound, not only her first word, on the Intel runner. The Watch's silence wait and the hops between devices are not measured by this tool.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L5498 agent","984b05f9:L5513 tool","984b05f9:L5519 agent","fc50b39d:L959 agent"],"by":["claude-code"]} -->
 
@@ -1145,7 +1150,14 @@ Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outski
 Why: the agent verified the repo (MIT licence, Periphery's full history kept, tags to 3.32.0). The lead's rule: if you can't verify it, don't run it. The lead then chose to keep Outskirts as built: "Keep Outskirts, built from source at f4f9fbc with read-only permissions, as you have it."
 Rejected: upstream Periphery 3.8.0 (the lead's fallback; not chosen).
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L79 agent","fc50b39d:L431 agent","fc50b39d:L493 agent","fc50b39d:L498 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L79 agent","fc50b39d:L431 agent","fc50b39d:L493 agent","fc50b39d:L498 agent"],"by":["claude-code"]} -->
+
+## D-190 Diagnostics store wiped by Delete All: one store case and one line in each of two files
+Decision: AmikaCore DeleteAll gets Store case .diagnostics with knownStoringCalls entries for AmikaPhone/Services/DeviceDiagnostics.swift; PhoneModel.wipeThisPhone and AmikaPhoneApp.init get one line each. Nothing else in those files is touched.
+Why: the lead approved these three edits outside the owned list (cross-session message, L383); DeleteAllTests requires every storing call to be a listed store.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L448 agent","fc50b39d:L463 agent","fc50b39d:L505 agent"],"by":["claude-code","person"]} -->
 
 ## D-191 Tag push left to the lead after the classifier denial; the agent pushed only its branch
 Decision: the agent did not try another way to push the tag. It pushed only claude/v15-device-truth and asked the lead to push `unwired-1` on 6e72c29 from the lead's side.
@@ -1171,14 +1183,14 @@ Decision: the iPhone's handling of a reply dictated on the Watch (reply_request 
 Why: the code comment says every decision is in AmikaCore "where Linux tests reach it (WatchReplyDeskTests)"; the iPhone app cannot be compiled on this Linux PC.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L904 agent","fc50b39d:L905 tool","fc50b39d:L907 agent","fc50b39d:L912 tool","fc50b39d:L169"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L904 agent","fc50b39d:L905 tool","fc50b39d:L907 agent","fc50b39d:L912 tool","fc50b39d:L169"],"by":["claude-code"]} -->
 
 ## D-195 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
 Decision: the Watch-reply UI proof is a `reply` stage and job in .github/workflows/art-proof.yml (dispatched with stage=reply). The new .github/workflows/watch-reply.yml is to be deleted.
 Why: the agent's reading at L337: "The default branch is the lead branch, so a brand-new workflow file can't be dispatched from my branch." The default branch is claude/epic-brown-wgr4lg (gh api result, L334).
 Rejected: a separate .github/workflows/watch-reply.yml (written at L308, superseded at L337).
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L970 agent","fc50b39d:L987 tool","fc50b39d:L1011 agent","fc50b39d:L1031 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L970 agent","fc50b39d:L987 tool","fc50b39d:L1011 agent","fc50b39d:L1031 agent"],"by":["claude-code"]} -->
 
 ## D-196 mouth-everywhere: one feed (AmikaCore VoiceFeed) for her mouth on every audio path; Reduce Motion keeps the mouth, drops
 Branch claude/v15-mouth-everywhere. AmikaCore VoiceFeed (VoiceFeed.swift, 11 Linux tests in VoiceFeedTests) holds PCM (MouthTrack read at the player's position) and the system voice (WordMouth: each word's syllables as vowel shapes from AVSpeechSynthesizer's willSpeakRange callbacks), the talking flag, and nods (a spoken note starting; the system voice's sentence ends; PCM sentence ends stay AliveHead's settling nod). Shared/AliveAvatar.swift VoiceMouth wraps it (@Observable 'on', owner ids so a late end from another player is ignored); the face shows talking while any of her audio plays. Shared/MouthSpeech.swift: MouthSpeech replaces AVSpeechSynthesizer at every owner and forwards delegate callbacks; VoiceMouth.follow(pcm:player:) / follow(file:player:) for whole clips. Wired: Watch VoicePlayer (enqueue end now calls ended; speak via MouthSpeech, which covers Look), HourlyVoiceClips, HourlyScheduler, HourVoice (Companion Mode and the smart alarm), iPhone PhoneStreamVoice, PhoneVoice, job-result box. AliveDirector: Reduce Motion now keeps the mouth with her voice at 15 fps while speaking (was a still open mouth); Always On stays still. DEBUG switches -AmikaUITestMouthHourlyClip/-AmikaUITestMouthSystemVoice (Watch), -AmikaUITestMouthStreamedReply/-AmikaUITestMouthStreamedWords (iPhone); ArtProof testE1/E2 (Watch) and testD1/D2 (iPhone) sample the mouth with the face pinned idle. Not changed: WatchFirstRunView's onboarding line (not this brief's file). Nothing compiled for Apple here; on devices not measured.
@@ -1282,17 +1294,51 @@ Not measured: the next deciding run is the test.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L626 agent","01e77706:L660 agent","01e77706:L671 agent","01e77706:L675 agent","01e77706:L726 agent"],"by":["claude-code"]} -->
 
-## D-211 First-word now-tail order shipped on the lead's terms (D-188 superseded by D-191)
+## D-211 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
+Decision: AmikaCore VoiceFeed plans the system voice's whole utterance word by word from its text and rate before it is heard (each word's syllables, start and length, with gaps after , ; : . ? !), re-anchored by each willSpeakRange callback. The clip clock follows the player's currentTime only while that clock moves in real time; otherwise the wall clock is used. The clip clock's anchor stays where the play began: re-anchoring on every agreeing read let a stalled clock, read every frame, agree with itself, so VoiceFeedTests aWholeClipPlayerIsReadByItsOwnClockWhileItKeepsTime failed (abs(later - 1.6) was 0.19999999999999996).
+Why: the lead's cross-session message: the mouth proofs must reach the face on watchOS and iOS (D2 never opened).
+Rejected: re-anchoring on every agreeing clock read.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["claude-code"]} -->
+
+## D-219 First-word now-tail order shipped on the lead's terms (D-188 superseded by D-191)
 Decision: superseded by D-191. The now-tail variant (testkit/evals/character/variants/now-tail) shipped at 8771166 once the lead's terms held: held-out character scores within 0.04 of shipped on each seed, and first_sound --tail new before 8.2 s vs old before 10.09 s on the Intel runner. The lead's answer came in L531. Whether the first-word clause split (SegmentStream split_first="clause") and OllamaMind.preread_whole default are in shipped code is not stated in this transcript.
 Corrected 2026-12-04 by the self-check (C1); it said: "Decision: the first-word worker keeps the clause split (SegmentStream split_first="clause") and the now-tail variant out of shipped code. shipped now.md and test_character.py:548 stay as they are, and OllamaMind.preread_whole defaults to F…"
 
-<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
-## D-212 Intel workflow: first_word input runs only the first-word job
+## D-220 Intel workflow: first_word input runs only the first-word job
 Decision: intel-mac.yml takes a first_word dispatch input. When it is true, the intel-mac and crisis-guard jobs are skipped and only the first-word job runs; first_word_passes sets the passes, separated by ';'.
 Why: each full Intel run takes about 100 min (run 47251226029: 1 h 41 min), and several measured runs were needed. The lead approved the job's shape (L431).
 
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L79 agent","fc50b39d:L431 agent","fc50b39d:L493 agent","fc50b39d:L498 agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"],"by":["claude-code"]} -->
+
+## D-223 Reading ahead of the whole moment block is on by default (preread_whole)
+Decision: OllamaMind.preread_whole defaults to True in amika-brain/amika_brain/ollama.py (commit 8771166), so the idle reading ahead reads the whole moment block up to "[He says:]" with the clock at this minute. This goes with the now-tail block order (D-191), which replaces the now-settled order shipped under D-100. D-100's idle reading ahead still stands.
+Why: Intel run 47305470034 read the new order with the whole-block read-ahead at before 8.2 s, against old before 10.09 s, and the lead's now-tail terms held (D-191).
+Rejected: keeping preread_whole False (the D-218 default) until a later run decides.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L865 agent","fc50b39d:L917 agent","fc50b39d:L845 tool","fc50b39d:L852 tool"]} -->
+
+## D-224 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
+Decision: the first-word worker ships the now-tail variant and the first-sentence handover on claude/v15-first-word, merged with the lead's 850715c, check_all exit 0, head 333f371.
+Why: not stated in the transcript beyond the final report. Bars still missed: before 8.2 s against the 5.0 s bar, none 15.5 s against the 11.0 s bar. Reported to the lead as the final first-word report.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
+
+## D-225 First word: test reading ahead from when her reply is written (`next` way)
+Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, --start (unverified)). Run it one Intel run at a time, with old and new in turn in one pass. Condition: if her voice gets choppy, the change fails whatever the first-word numbers say.
+Why: the lead's message: 'start the reading ahead as soon as her reply is written, not after her voice ends, so "none" and "he spoke into it" read less.' and 'If her voice gets choppy, that's a fail, whatever the first-word numbers say.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"]} -->
+
+## D-218 Intel first word: thread split not shipped
+Decision: the model-thread and voice-thread split (planned in amika_brain/config.py, hardware.py, onnx_voice.py and ollama_options.py) is not shipped.
+Why: confirmation run 47320800498 did not hold the split (before 6.91 s, none 16.19 s, during 17.12 s), so the first-word worker reported neither half as proven.
+Rejected: shipping the voice-thread half alone; the run did not show it helps on its own.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## D-213 now-tail ships only on the lead's terms
 Decision: testkit/evals/character/variants/now-tail (what changes per Talk and what she remembers before the clock line) ships only if held-out character scores stay within 0.04 of the shipped score on each seed, and first_sound --tail new beats the old order on the Intel runner. Shipped at 8771166 once both held.
@@ -1307,13 +1353,6 @@ Why: run 47284277246 (F-mac-35) ran two passes one after the other; the runner s
 Rejected: two passes one after the other (run 47284277246 timed out at 105 min after 2 of 5 passes).
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L688 agent","fc50b39d:L741 agent","fc50b39d:L769 agent","fc50b39d:L773 agent"]} -->
-
-## D-215 Reading ahead of the whole moment block is on by default (preread_whole)
-Decision: OllamaMind.preread_whole defaults to True in amika-brain/amika_brain/ollama.py (commit 8771166), so the idle reading ahead reads the whole moment block up to "[He says:]" with the clock at this minute. This goes with the now-tail block order (D-191), which replaces the now-settled order shipped under D-100. D-100's idle reading ahead still stands.
-Why: Intel run 47305470034 read the new order with the whole-block read-ahead at before 8.2 s, against old before 10.09 s, and the lead's now-tail terms held (D-191).
-Rejected: keeping preread_whole False (the D-190 default) until a later run decides.
-
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L865 agent","fc50b39d:L917 agent","fc50b39d:L845 tool","fc50b39d:L852 tool"]} -->
 
 ## D-216 Intel first-word job and step limits raised to 180 and 165 minutes
 Decision: .github/workflows/intel-mac.yml: the job timeout-minutes is 180 (was 120), and the first-word step timeout-minutes is 165 (was 105).
@@ -1332,23 +1371,3 @@ Why the confirmation run 47320800498 is needed: the four settings in run 4731225
 Why the model thread count is physical cores minus one on Intel: 3 is the measured value on the 4-core runner; the 6-core Intel Mac would give 5, which is not measured.
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L970 agent","fc50b39d:L987 tool","fc50b39d:L1011 agent","fc50b39d:L1031 agent"]} -->
-
-## D-218 Intel first word: thread split not shipped
-Decision: the model-thread and voice-thread split (planned in amika_brain/config.py, hardware.py, onnx_voice.py and ollama_options.py) is not shipped.
-Why: confirmation run 47320800498 did not hold the split (before 6.91 s, none 16.19 s, during 17.12 s), so the first-word worker reported neither half as proven.
-Rejected: shipping the voice-thread half alone; the run did not show it helps on its own.
-
-<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
-
-## D-219 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
-Decision: the first-word worker ships the now-tail variant and the first-sentence handover on claude/v15-first-word, merged with the lead's 850715c, check_all exit 0, head 333f371.
-Why: not stated in the transcript beyond the final report. Bars still missed: before 8.2 s against the 5.0 s bar, none 15.5 s against the 11.0 s bar. Reported to the lead as the final first-word report.
-
-<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
-
-## D-220 First word: test reading ahead from when her reply is written (`next` way)
-Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, --start (unverified)). Run it one Intel run at a time, with old and new in turn in one pass. Condition: if her voice gets choppy, the change fails whatever the first-word numbers say.
-Why: the lead's message: 'start the reading ahead as soon as her reply is written, not after her voice ends, so "none" and "he spoke into it" read less.' and 'If her voice gets choppy, that's a fail, whatever the first-word numbers say.'
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"],"by":["claude-code"]} -->

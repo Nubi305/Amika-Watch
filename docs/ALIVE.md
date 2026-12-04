@@ -40,8 +40,10 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   (`AliveFrame.outgoing`, with the same breath, sway and gaze) whole under the new one, which fades in over it (fading both would leave her partly see-through half way). On a device: not measured.
 - **Mouth**: from her voice on every path (docs/briefs/mouth-everywhere.md): one feed, AmikaCore `VoiceFeed`, held by
   `VoiceMouth`. PCM she plays (Talk replies, streamed sentences, the hourly clip, Companion Mode and the smart alarm's
-  clip) is analysed ahead and read at the player's clock; the system voice (the fallback everywhere, the job result)
-  moves it from the synthesizer's word callbacks (`MouthSpeech`: each word's syllables as vowel shapes). While any of
+  clip) is analysed ahead and read at the player's clock while that keeps time with the wall clock, else the wall
+  clock (`ClipClock`); the system voice (the fallback everywhere, the job result) moves it from a plan of the whole
+  utterance made at `speak` (`WordPlan`: each word's syllables as vowel shapes, at the utterance's rate), which the
+  synthesizer's start and word callbacks re-anchor (`MouthSpeech`). While any of
   it plays the face shows her talking state; it clears when the audio ends. She nods when a spoken note starts and at
   sentence ends. Without any analysed voice while she talks, a gentle flap.
 - **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Under Low Power and Reduce Motion the

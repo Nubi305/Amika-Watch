@@ -54,8 +54,3 @@ Until the lead says the macOS runners have cleared: put `[skip ci]` on intermedi
 Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running ... Every code push to a claude/** branch adds a full ci.yml (apple + apple-watch, about 1 h each)."
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6085 tool"],"by":["claude-code"]} -->
-
-## R-012 Do not push while the macOS run is in progress
-Rule R-010 (restated): the local notes commit 6a8f3b0 waits until Intel run 47305470034 completes before it is pushed, because a push cancels a running macOS job.
-
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L804 agent"],"by":["claude-code"]} -->

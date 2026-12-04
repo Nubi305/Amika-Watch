@@ -30,13 +30,35 @@ enum SystemVoice {
     /// documented by Apple and not measured.
     static var englishIfReady: AVSpeechSynthesisVoice? { english.ready?.voice }
 
-    /// Calls `then` on main with the voice: at once when it is known, else once the lookup is done (off main).
+    /// How long a sentence waits for the lookup before it is read in the system's default voice: the lookup once took
+    /// 34 s on a CI simulator, and art-proof run 47296636810's iPhone system-voice test never saw her speak in 45 s.
+    static let lookupWait: TimeInterval = 2
+
+    /// Calls `then` on main, once, with the voice: at once when it is known, else once the lookup is done (off main),
+    /// or with nil (the system's default voice) if the lookup is not done within `wait` seconds.
     @MainActor
-    static func withEnglish(_ then: @escaping @MainActor @Sendable (AVSpeechSynthesisVoice?) -> Void) {
+    static func withEnglish(within wait: TimeInterval = lookupWait,
+                            _ then: @escaping @MainActor @Sendable (AVSpeechSynthesisVoice?) -> Void) {
         if let ready = english.ready {
             then(ready.voice)
             return
         }
-        english.get { box in Task { @MainActor in then(box.voice) } }
+        let once = Once()
+        english.get { box in Task { @MainActor in once.run { then(box.voice) } } }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(wait))
+            once.run { then(nil) }
+        }
+    }
+
+    /// The first of the lookup and the wait wins; the other does nothing.
+    @MainActor
+    private final class Once {
+        private var done = false
+        func run(_ body: () -> Void) {
+            guard !done else { return }
+            done = true
+            body()
+        }
     }
 }

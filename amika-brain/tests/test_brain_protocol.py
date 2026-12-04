@@ -649,7 +649,7 @@ TAIL_NOW = """[Known now, not said by him; use it only if it answers him]
 
 
 def test_reading_ahead_the_whole_block_leaves_the_next_talk_only_his_words(start, clients, fake_ollama):
-    """As shipped (D-191): preread_whole with the changing parts before the clock."""
+    """As shipped (D-219): preread_whole with the changing parts before the clock."""
     mind = ollama_mind(fake_ollama)
     assert mind.persona.now_template == TAIL_NOW and mind.preread_whole
     brain, url, _store = start(mind, preread_idle_s=0.05)

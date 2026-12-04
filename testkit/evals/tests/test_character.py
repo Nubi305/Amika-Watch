@@ -549,7 +549,7 @@ def test_the_shipped_moment_block_is_the_now_tail_variant():
     from amika_brain.persona import PERSONA_DIR
 
     shipped = (PERSONA_DIR / "now.md").read_text()
-    # now-settled shipped from D-100; now-tail (its clock last, for the reading ahead) from D-191: held-out run
+    # now-settled shipped from D-100; now-tail (its clock last, for the reading ahead) from D-219: held-out run
     # 47305466156 within 0.04 of shipped on each seed, Intel run 47305470034 faster on every way
     assert (REPO / "testkit/evals/character/variants/now-tail/now.md").read_text() == shipped
     assert "{context_settled}\n{context_fresh}\n{clock_short}\n[He says:]" in shipped

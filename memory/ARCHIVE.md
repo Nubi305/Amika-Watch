@@ -655,18 +655,26 @@ Rejected: pushing the librarian's committed notes (54dd2e3) now, because any pus
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L604 agent","35baa18e:L606 agent","35baa18e:L614 agent"]} -->
 
-## D-063 Honesty repair also removes a denial or dodge left after its fixed line
-Decision: amika-brain/amika_brain/honesty.py widens STARTS_NO (not really, not at all, no way and the like), makes a sentence that is only 'just me' a dodge (DODGE), and treats 'who else would it be' as a dodge. Eight vectors are appended to AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json (additions only), Honesty.swift is regenerated with amika-brain/tools/gen_honesty_swift.py, and test cases for the held-out reply are added to amika-brain/tests/test_honesty.py. Pushed as 2aca5be.
-Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"Not really. Just… me."' from gemma3:4b with the tuned persona. The repair put the fixed line first but kept 'Not really. Just… me.', so she said yes and then no. The lead's follow-up asked for this fix.
+## R-012 Do not push while the macOS run is in progress
+Rule R-010 (restated): the local notes commit 6a8f3b0 waits until Intel run 47305470034 completes before it is pushed, because a push cancels a running macOS job.
 
-**Retired 2026-12-04:** merged into D-033
+**Removed 2026-12-04:** deleted from rules.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L804 agent"],"by":["claude-code"]} -->
 
-## D-190 Reading ahead of the whole block (OllamaMind.preread_whole) stays off until the character run decides
-Decision: OllamaMind.preread_whole defaults to False in amika-brain/amika_brain/ollama.py. The reading ahead keeps its shipped shape until the held-out character run and the Intel bars pick the order.
-Why: the lead had not yet answered the now.md flip. The agent wrote: 'Until you answer, shipped now.md stays as it is' (L448).
+## D-212 Intel workflow: first_word input runs only the first-word job
+Decision: intel-mac.yml takes a first_word dispatch input. When it is true, the intel-mac and crisis-guard jobs are skipped and only the first-word job runs; first_word_passes sets the passes, separated by ';'.
+Why: each full Intel run takes about 100 min (run 47251226029: 1 h 41 min), and several measured runs were needed. The lead approved the job's shape (L431).
 
-**Superseded 2026-12-04:** Its condition ('stays off until the character run decides') was met: the character run 47305466156 decided now-tail with
+**Removed 2026-12-04:** deleted from decisions.md by hand
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L448 agent","fc50b39d:L463 agent","fc50b39d:L505 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L79 agent","fc50b39d:L431 agent","fc50b39d:L493 agent","fc50b39d:L498 agent"]} -->
+
+## D-215 Reading ahead of the whole moment block is on by default (preread_whole)
+Decision: OllamaMind.preread_whole defaults to True in amika-brain/amika_brain/ollama.py (commit 8771166), so the idle reading ahead reads the whole moment block up to "[He says:]" with the clock at this minute. This goes with the now-tail block order (D-191), which replaces the now-settled order shipped under D-100. D-100's idle reading ahead still stands.
+Why: Intel run 47305470034 read the new order with the whole-block read-ahead at before 8.2 s, against old before 10.09 s, and the lead's now-tail terms held (D-191).
+Rejected: keeping preread_whole False (the D-190 default) until a later run decides.
+
+**Removed 2026-12-04:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L865 agent","fc50b39d:L917 agent","fc50b39d:L845 tool","fc50b39d:L852 tool"]} -->

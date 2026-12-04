@@ -165,7 +165,7 @@ Tried: adding session= to crisis.start (two-turn screening) made the stand-in sc
 ## F-build-36 Adding Kokoro tone blend voices makes the ONNX pin test fail
 tests/test_measure.py asserted onnx_voice.PINS held only the model, tokenizer.json and voices/af_heart.bin. The tone blends add af_sarah, af_nicole, af_bella, af_sky and af_aoede, so test_every_file_of_the_onnx_voice_is_pinned failed in the full check run. Fix: the test adds the blend voices taken from onnx_voice.PROSODY.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L439 tool","fc50b39d:L443 agent","fc50b39d:L449 agent","fc50b39d:L899","fc50b39d:L917 agent","fc50b39d:L865 agent","fc50b39d:L855 agent","fc50b39d:L912 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L439 tool","fc50b39d:L443 agent","fc50b39d:L449 agent","fc50b39d:L899","fc50b39d:L917 agent","fc50b39d:L865 agent","fc50b39d:L855 agent","fc50b39d:L912 tool"],"by":["claude-code"]} -->
 
 ## F-build-37 amika-brain barge tests: fixture import and a flaky wait after an interrupt
 ERROR at setup: fixture 'start' not found in tests/test_barge.py, fixed by importing start from test_brain_protocol with noqa. A test that sends a second message after an interrupt failed 2 of 6 runs until client.ended.clear() was added before the second message's emit (tests/test_barge.py). After the fixes, 9/9 then 10/10 passed in repeat runs.

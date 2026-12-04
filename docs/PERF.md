@@ -672,7 +672,7 @@ Intel runner (macos-15-intel, 4 vCPU i7-8700B, gemma3:4b on CPU, ears base.en, K
 (`tools/llama_log.py --first-sound`): Ollama's `prompt_eval_count` reported the whole prompt, cache included, on this
 runner (run 47284277246, too noisy to compare: F-mac-35).
 
-Shipped (D-191): the moment block's clock comes last (`persona/now.md` = the `now-tail` variant), the reading ahead
+Shipped (D-219): the moment block's clock comes last (`persona/now.md` = the `now-tail` variant), the reading ahead
 reads the whole block (`OllamaMind.preread_whole`), and her first sentence goes to her voice as soon as the next one
 starts, before her first quote closes (`SegmentStream(split_first=True)`, not for held replies). Old and new rounds in
 turn in one pass (run 47305470034, `--tail both --rounds 8`):
