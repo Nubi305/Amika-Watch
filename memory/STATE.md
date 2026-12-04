@@ -29,13 +29,14 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-095 Read Intel run 47305470034 (--tail both --rounds 8: old vs new in turn, 8 Talks per tail and way) and its joined llama-server reads
-- [ ] T-114 [blocked] Push the local notes commit 6a8f3b0 to claude/v15-first-word; blocked until Intel run 47305470034 completes (R-010: no push during a macOS run).
-- [ ] T-096 Read character held-out run 47305466156 (shipped,now-tail; seeds 1,2); flip now.md only on the lead's terms
-- [ ] T-113 Then CPU split (--threads 3 --voice-threads 1) and --first clause passes; 2 judged runs; PERF.md first-word lines; merge lead branch; report to lead
+- [ ] T-115 Read Intel run 47312254431 (passes: --first clause; --threads 3 --voice-threads 1; OLLAMA_FLASH_ATTENTION=1; --lead 6) against run 47305470034's new: before 8.2, none 15.5, during 14.62
+- [ ] T-113 Keep the levers that win; 2 judged runs; PERF.md first-word lines; merge lead branch; final report to lead
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
+- [ ] T-095 Read Intel run 47305470034 (--tail both --rounds 8: old vs new in turn, 8 Talks per tail and way) and its joined llama-server reads
+- [ ] T-114 [blocked] Push the local notes commit 6a8f3b0 to claude/v15-first-word; blocked until Intel run 47305470034 completes (R-010: no push during a macOS run).
+- [ ] T-096 Read character held-out run 47305466156 (shipped,now-tail; seeds 1,2); flip now.md only on the lead's terms
 - [ ] T-002 [as of 2026-12-03] M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)
 - [ ] T-003 [as of 2026-12-03] Ask user: vision route V1 or V2 (D-06)
 - [ ] T-004 [as of 2026-12-03] User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
