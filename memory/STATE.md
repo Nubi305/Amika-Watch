@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T06:10:15.213Z"
+through: "2026-12-04T07:09:59.507Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Waiting on the check suite (about 10 minutes); I'll be notified when it finishes.
-- **Next action** (the librarian's reading at 2026-12-04 06:10): [in progress] Week-eval work (week.py, test_week.py, character.yml wiring): the new files and tests pass (15 passed), and the full check_all.sh run is going in the background (task bcx4b6qcb). When it reports EXIT 0 with ALL PASSED, review the result and commit. Still to do after that: the first push, then the other open CI and merge items on the task list.
+- **Last step**: Checks are running on the merged branch (~10 min). Next: push, then the baseline run on 2 seeds.
+- **Next action** (the librarian's reading at 2026-12-04 07:09): [in progress] Week-eval on claude/v15-week-eval: the merge of the lead branch (2ed4045) is committed and check_all.sh is running in the background (waiting on its EXIT line). Once it exits 0, push the branch, then start the baseline week run on 2 seeds and read its report.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,28 +21,27 @@ newest: 2026-12-04
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-093 Lead: answer my message at L126 on editing `.github/workflows/character.yml` (adds a `week` set) and `.github/scripts/test_character_workflow.py` (outside the week-eval file list); I planned to go ahead unless told no, and the week-eval push waits on it.
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-069 [as of 2026-12-03] Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-052 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
-- [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-035 [as of 2026-12-03] watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
-- [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
+- [ ] T-035 [as of 2026-12-03] watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
+- [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-113 [in progress] week-eval on claude/v15-week-eval: `.github/scripts/check_all.sh` was started in the background (task bcx4b6qcb; output /tmp/claude-0/-home-user-Amika-Watch/86b3bfb3-cfdc-56ce-b942-175102d06e35/tasks/bcx4b6qcb.output; log /tmp/claude-0/s/029509068127/scratchpad/check2.log, ends with an EXIT line). When EXIT is 0 and ALL PASSED, commit week.py, test_week.py, week.json, __main__.py, character.yml and test_character_workflow.py, push claude/v15-week-eval (R-003, R-004), and report to the lead. No week numbers exist yet: not measured.
+- [ ] T-113 [in progress] Background check_all.sh on the merged claude/v15-week-eval (merge of origin/claude/epic-brown-wgr4lg at 2ed4045); output /tmp/claude-0/s/029509068127/scratchpad/check3.log, which ends with an EXIT line; watcher bt0cd7j5x. Do not start a second copy. When EXIT is 0 and ALL PASSED, push claude/v15-week-eval (R-003, R-004).
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
-- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-033 [as of 2026-12-03] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-114 After the push, dispatch character.yml by hand with set week, variants shipped and seeds 1,2 as the baseline on the fixed rules; read the report job log (artifact downloads are refused here) (also R-003, R-004)
+- [ ] T-115 Fix the duplicate F-ci-65 heading in memory/findings/ci.md: the week-eval note and the lead's run 47269611206 note both use F-ci-65, and one needs a new id (also R-003, R-004)
 - [ ] T-072 [as of 2026-12-03] [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-054 [as of 2026-12-03] [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
 - [ ] T-055 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-038 [as of 2026-12-03] T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-034 [as of 2026-12-03] Before that report: read every removed line of `git diff origin/claude/epic-brown-wgr4lg` over the app and bridge dirs (F-voice-02). The merge diff at L877 listed removed lines such as `from . import honesty`; none were read yet.
-- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
+- [ ] T-116 Report to the lead: run 47280775501 results (rescored), judge agreement 0.757 is below JUDGE_KEEP 0.8 so the judge's verdicts are not counted, the planted defects separate, and the shipped brain held 0 of 4 traps (also R-003, R-004)
 - [ ] T-064 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
 - [ ] T-067 [as of 2026-12-03] [in progress, other session] Background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-058 [as of 2026-12-03] Lead: renumber one of the two notes numbered F-mac-12 (the Intel run 47012242010 note and the iOS 27 install-ways note); both use the same number.
@@ -62,6 +61,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-070 [as of 2026-12-03] Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
 - [ ] T-091 [as of 2026-12-03] [blocked] The lead's mac-brain will message a new context order before it pushes: the clock line moves to the end of now.md, and CRISIS_NOTE and crisis_care stay in the per-Talk tail. Blocked until that message arrives; then check the Bridge's context line against it.
 - [ ] T-027 [as of 2026-12-03] [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
+- [ ] T-033 [as of 2026-12-03] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
+- [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
+- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -93,25 +95,26 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `testkit/evals/amika_evals/character/week.py`: new (this session, uncommitted). Runs a made-up man's seven days through one continuing AmikaBrain with a faked clock, with planted bad brains; adds `week-rescore`. Name check uses `_EVERYDAY` so sentence-start words such as 'Hope' and 'Miss' are not names.
-- `testkit/evals/tests/test_week.py`: new (uncommitted). 15 tests, no model (fake Ollama), all pass: `amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider testkit/evals/tests/test_week.py`.
-- `testkit/evals/character/week/week.json`: new (uncommitted). Made-up script: 60 turns over 7 days from 2026-11-16, with threads, stale facts and his_words. The invented-name test uses 'Dario', because 'Marco' is already in testkit/evals/character/cases/memory-long.json.
-- `testkit/evals/amika_evals/character/__main__.py`: added the `week` and `week-rescore` subcommands (uncommitted).
-- `.github/workflows/character.yml`: `week` added to the set options; the plan and report `if` clauses exclude week, and a week job runs it (uncommitted). Outside the brief's list: lead asked at L126.
-- `.github/scripts/test_character_workflow.py`: plan/report assertions updated for the week set; 7 pass (uncommitted). Outside the brief's list: lead asked at L126.
-- `memory/.records.jsonl`, `memory/INDEX.md`: modified in the worktree (L197), not part of week-eval. Notes commit 23857c63 is local, not pushed.
-- `amika-brain/amika_brain/brain.py`: reading-ahead scheduling pushed at 343c0f03; merged origin/claude/epic-brown-wgr4lg as a658cf78 locally.
-- `amika-brain/amika_brain/crisis_care.py`: new in e5c72dd (local, not pushed): holds a flagged reply until whole and makes sure it names help.
+- testkit/evals/tests/test_week.py: 16 tests pass (amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider testkit/evals/tests/test_week.py). Added tests for the first run's rule cases; the 'You’ve' check expects (None, []), not a name. Not pushed.
+- testkit/evals/amika_evals/character/week.py: invented-name rule fixed (apostrophe normalised, pronoun-start and everyday words skipped); judge verdicts counted only where the rules are undecided and agreement is at least JUDGE_KEEP 0.8; judge prompt rewritten. Committed in the local merge, not pushed.
+- testkit/evals/character/labels/week-invented.json: 70 hand labels of invented-name verdicts on seed 2 of run 47280775501; judge agreement 0.757 against them.
+- testkit/evals/character/week/week.json: unless patterns edited for thread follow-ups (interview-thursday among them). Not pushed.
+- .github/scripts/test_character_workflow.py: week set assertions; 7 pass. Pushed in c3c0a0c; the lead said yes (cross-session message).
+- .github/workflows/character.yml: week set and its week job. Pushed in c3c0a0c.
+- testkit/evals/amika_evals/character/__main__.py: week and week-rescore subcommands. Pushed in c3c0a0c.
+- memory/findings/ci.md: merge conflict from origin/claude/epic-brown-wgr4lg at 2ed4045 resolved by keeping both F-ci-65 notes; the duplicate heading still needs a new id. Local merge commit, not pushed.
+- memory/ (decisions.md, findings, INDEX.md, records): notes pushed with [skip ci]; later notes are in the local merge commit.
+- /tmp/claude-0/s/029509068127/scratchpad/rescore.py: scratch script that rescores the recorded replies in /tmp/claude-0/s/029509068127/scratchpad/run1 with no model. Not part of the project.
 
 ## Done (recent)
+- [x] Committed week-eval as c3c0a0c and pushed claude/v15-week-eval after check_all EXIT 0 (AmikaCore 1430 tests in 231 suites, Bridge 3561 passed, amika-brain 714 passed, evals 322 passed, scripts 217 passed) (also R-003, R-004)
+- [x] Character run 47280775501 (c3c0a0c, set week, seeds 1 and 2, memory none, memory-off and splice): all six week jobs and week-report succeeded, 16 to 41 min each; results read from the job logs (also R-003, R-004)
+- [x] T-093 Lead answered yes (cross-session message): edit the assertions in test_character_workflow.py and add a test for the week job; keep the edit additive, one set name in each if; the follow-up worker will add another set and the lead merges both.
+- [x] Notes commit pushed to claude/v15-week-eval with [skip ci] (memory/ only).
 - [x] Created claude/v15-week-eval from the lead's 6843e63 (the wave 6 briefs; week-eval brief read at L28).
 - [x] Wrote week.py, week.json (60 turns) and test_week.py; fixed test expectations where the rule was right (L178-L186); test_week.py: 15 passed (L212).
 - [x] Added the `week` set to character.yml and updated test_character_workflow.py: 7 passed (L193).
 - [x] First check_all run (check1) printed 217 passed in scripts pytest (L218); killed and restarted as check2 after test edits (L221).
-- [x] T-085 Answered: the reading-ahead ships as D-087 (mac-brain), measured on Intel run 47140042458 and character run 47140047956 (L6175) (also D-081, F-mac-brain-01)
-- [x] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain as a658cf78 (local).
-- [x] [as of 2026-12-03] Answered: Lead: after T-085's numbers, does the reading-ahead ship? It depends on the Talk-mid-read-ahead timing and the held-out being within 0.04 of D-081. Measured: it ships (D-087 mac-brain, reported to the lead). The reading-ahead question is answered: the now-settled order and idle reading ahead were measured (Intel run 47140042458, character run 47140047956, held-out 0.667/0.663 within 0.04 of D-081) and shipped as D-087 in memory/decisions.md, committed in 1a33dca8. (L6175)
-- [x] [as of 2026-12-03] Filled the measured numbers into amika-brain/amika_brain/persona/README.md and docs/CHARACTER.md (1a33dca8, local).
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -119,13 +122,13 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [as of 2026-12-03] Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it.
 
 ## Key context
+- Week run 47280775501 on c3c0a0c (workflow_dispatch, set week, variants shipped, seeds 1,2): jobs week (seed, memory none | memory-off | splice) and week-report, all success. Artifact downloads from the results host return 403 from the agent proxy; the job logs endpoint works and the report prints in the week-report log (D-055).
 - [as of 2026-12-03] Gate before any push: run `.github/scripts/check_all.sh` to a log file and take its own exit code, not a pipe (F-tools-16). Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own, because check_all's Swift step may pass a failing test (F-ci-21, the lead's fix a95a8e59 is not on origin yet).
-- Week eval (brief docs/briefs/week-eval.md on 6843e63): one brain for seven days, judge qwen2.5:7b, her model gemma3:4b, both free via Ollama (R-001). Made-up data only (D-009). Run by hand: character.yml with set `week`. Not measured yet.
+- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
+- [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
+- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
-- [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
-- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).

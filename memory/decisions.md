@@ -1112,3 +1112,10 @@ Why: the week brief says every companion check today is one question in a fresh 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L28 tool","86b3bfb3:L149 agent","86b3bfb3:L162 agent","86b3bfb3:L184 agent","86b3bfb3:L186 tool"],"by":["claude-code"]} -->
+
+## D-189 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
+Decision: testkit/evals/amika_evals/character/week.py counts the judge's invented-name verdict only where the rules leave the reply undecided, and only when the judge agrees with the hand labels at least JUDGE_KEEP (0.8). Below that, its verdicts are recorded and reported, not counted.
+Why: judge agreement with 70 hand labels was 0.757 on run 47280775501 (seed 2), below 0.8.
+Rejected: counting every judge verdict on undecided replies, as the first run did.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L335 agent","86b3bfb3:L379 agent"],"by":["claude-code"]} -->
