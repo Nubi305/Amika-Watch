@@ -81,24 +81,29 @@ def join_calls(data: dict[str, Any], found: list[dict[str, Any]]) -> Optional[st
     return None
 
 
+def _label(r: dict[str, Any]) -> str:
+    """As first_sound.label: the tail (when rounds took them in turn), the way, and the start of a way "next"."""
+    return " ".join(x for x in (r.get("tail"), r["way"], r.get("start") if r["way"] == "next" else None) if x)
+
+
 def report_first_sound(rows: list[dict[str, Any]]) -> str:
     """Per Talk and per tail and way: what llama-server read for the Talk's own request (after what its cache held)."""
     def n(v: Any) -> str:
         return "not measured" if v is None else str(v)
 
-    groups = list(dict.fromkeys(((r.get("tail") + " ") if r.get("tail") else "") + r["way"] for r in rows))
+    groups = list(dict.fromkeys(_label(r) for r in rows))
     lines = ["## Her Talks' own reads (llama-server's counts)", "",
              "| round | Talk | tail and way | prompt tokens | resumed at | tokens read | read (ms) | ms per token |",
              "|---|---|---|---|---|---|---|---|"]
     for r in rows:
         k = r.get("llama") or {}
-        lines.append(f"| {r['round']} | {r['talk']} | {((r.get('tail') + ' ') if r.get('tail') else '') + r['way']} | "
+        lines.append(f"| {r['round']} | {r['talk']} | {_label(r)} | "
                      f"{n(k.get('prompt_tokens'))} | {n(k.get('resumed_at'))} | {n(k.get('read_tokens'))} | "
                      f"{n(k.get('read_ms'))} | {n(k.get('ms_per_token'))} |")
     lines += ["", "| tail and way | Talks | tokens read, median (min to max) | read (s), median | ms per token, median |",
               "|---|---|---|---|---|"]
     for g in groups:
-        mine = [(r.get("llama") or {}) for r in rows if ((r.get("tail") + " ") if r.get("tail") else "") + r["way"] == g]
+        mine = [(r.get("llama") or {}) for r in rows if _label(r) == g]
         read = [k["read_tokens"] for k in mine if k.get("read_tokens") is not None]
         ms = _median(k.get("read_ms") for k in mine)
         lines.append(f"| {g} | {len(mine)} | {n(_median(read))}{f' ({min(read)} to {max(read)})' if read else ''} | "

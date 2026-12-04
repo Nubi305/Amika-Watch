@@ -404,7 +404,7 @@ Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -1143,7 +1143,7 @@ Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each di
 Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
 Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
 
 ## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
 Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
@@ -1352,16 +1352,43 @@ Why the model thread count is physical cores minus one on Intel: 3 is the measur
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L970 agent","fc50b39d:L987 tool","fc50b39d:L1011 agent","fc50b39d:L1031 agent"]} -->
 
-## D-226 Our Story button uses the card style, not the system bordered style (guess, not measured)
+## D-226 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
+Decision: the first-word worker ships the now-tail variant and the first-sentence handover on claude/v15-first-word, merged with the lead's 850715c, check_all exit 0, head 333f371.
+Why: not stated in the transcript beyond the final report. Bars still missed: before 8.2 s against the 5.0 s bar, none 15.5 s against the 11.0 s bar. Reported to the lead as the final first-word report.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
+
+## D-227 First word: test reading ahead from when her reply is written (`next` way)
+Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, --start (unverified)). Run it one Intel run at a time, with old and new in turn in one pass. Condition: if her voice gets choppy, the change fails whatever the first-word numbers say.
+Why: the lead's message: 'start the reading ahead as soon as her reply is written, not after her voice ends, so "none" and "he spoke into it" read less.' and 'If her voice gets choppy, that's a fail, whatever the first-word numbers say.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"]} -->
+
+## D-228 Intel first word: thread split not shipped
+Decision: the model-thread and voice-thread split (planned in amika_brain/config.py, hardware.py, onnx_voice.py and ollama_options.py) is not shipped.
+Why: confirmation run 47320800498 did not hold the split (before 6.91 s, none 16.19 s, during 17.12 s), so the first-word worker reported neither half as proven.
+Rejected: shipping the voice-thread half alone; the run did not show it helps on its own.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-229 Our Story button uses the card style, not the system bordered style (guess, not measured)
 Decision: the Our Story button in AmikaPhone/Views/JournalView.swift uses the card style (palette text on palette surface, as the approvals and Sparks buttons above it do), not .bordered with .tint(.primary).
 Why: the lead's message in run 47329011475 asked for the likeliest cause the agent could show on Linux, without widening an audit rule. The agent's guess was the system button style, which D-161 found clipping chip text at large sizes. Not measured: the next deciding run is the test.
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L871 tool","01e77706:L883 agent"],"by":["claude-code"]} -->
 
-## D-227 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
+## D-230 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
 Decision: in AmikaPhoneUITests/PhoneHomeUITests.swift, when Apple's text-clipped audit gives no element, the test prints every staticText, textField and button on screen with frame and label, the tab bar frame, and a fullres screenshot. All Home prints start with AUDIT- so ci.yml's grep keeps them. The HOME-AX5 frame prints get the same prefix.
 Why: the lead's message in run 47329011475: the test's HOME-AX5 prints were dropped by ci.yml's grep, so the log showed no frames and the clipped text could not be named.
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
+
+## D-233 Early deep_done reverted; the voice-gaps run is not shipped
+Decision: revert the early deep_done change in amika-brain/amika_brain/brain.py (later segments go out whole again). Keep the tests that show several deep_done per turn, the gate test, voice_gaps.py and the voice-gaps Intel job, and keep run 47347853827's numbers in docs/VOICE.md 2e marked 'not shipped'.
+Why: Intel run 47347853827 was worse than the old way on every bar (gaps, worst gap, first sound, model speed). The lead's reason: model speed is about speech speed on the 4-core Intel, and overlap slows both by 16-19%.
+Rejected: option (b), wait for the whole reply and measure one more Intel run (not taken now).
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1407 tool","7b272c4d:L1410 agent"],"by":["claude-code"]} -->

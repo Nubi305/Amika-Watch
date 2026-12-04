@@ -553,3 +553,19 @@ def test_the_shipped_moment_block_is_the_now_tail_variant():
     # 47305466156 within 0.04 of shipped on each seed, Intel run 47305470034 faster on every way
     assert (REPO / "testkit/evals/character/variants/now-tail/now.md").read_text() == shipped
     assert "{context_settled}\n{context_fresh}\n{clock_short}\n[He says:]" in shipped
+
+
+def test_the_harness_takes_a_turn_in_pieces_in_order():
+    """A turn may have several deep_done, each with the segments after the last (docs/OPENAMIKA_API.md, One turn)."""
+    async def run():
+        talk = harness.Talk("http://127.0.0.1:1")
+        turn = {"id": "t1", "segments": [], "done": asyncio.Event(), "error": ""}
+        talk._turn = turn
+        talk._on("surface_done", {"turn_id": "t1", "reply": "Oh.", "tone": "casual_surprise"})
+        for said, tone in (("One.", "casual_happy"), ("Two.", "casual_sad")):
+            talk._on("deep_done", {"turn_id": "t1", "segments": [{"text": said, "tone": tone}]})
+        talk._on("end", {"turn_id": "t1"})
+        return turn
+    turn = asyncio.run(run())
+    assert turn["segments"] == [{"text": "Oh.", "tone": "casual_surprise"}, {"text": "One.", "tone": "casual_happy"},
+                                {"text": "Two.", "tone": "casual_sad"}] and turn["done"].is_set()
