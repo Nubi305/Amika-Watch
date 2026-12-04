@@ -230,7 +230,10 @@ final class PhoneHomeUITests: XCTestCase {
             let reached = reach(app, item)
             print("AUDIT-HOME-AX5 \(id) reached=\(reached) frame=\(item.frame)")
             XCTAssertTrue(reached, "\(id) not reachable at accessibilityXXXL")
-            if id == "homeInput", reached { checkComposerHoldsPlaceholder(app, item) }
+            if id == "homeInput", reached {
+                checkComposerHoldsPlaceholder(app, item)
+                checkNoDrift(app, item)
+            }
             if reached { auditClipped(app, at: id, anchor: item) }
         }
         let open = element(app, "lookWithMeButton")
@@ -262,6 +265,58 @@ final class PhoneHomeUITests: XCTestCase {
         }
     }
 
+    /// CI runs 47385559777 and 47417221050: homeInput's frame went from y 223 / 237 to y 1563 during the audit, the page
+    /// back at its top. Does Home move by itself, with no audit running? (He would be thrown to the top while typing.)
+    /// Ten seconds, the anchor's frame each second (AUDIT-HOME-DRIFT).
+    private func checkNoDrift(_ app: XCUIApplication, _ anchor: XCUIElement) {
+        let start = anchor.frame
+        var widest: CGFloat = 0
+        for second in 1...10 {
+            Thread.sleep(forTimeInterval: 1)
+            let now = anchor.exists ? anchor.frame : .zero
+            widest = max(widest, abs(now.minY - start.minY))
+            print("AUDIT-HOME-DRIFT t=\(second)s frame=\(now) start=\(start)")
+        }
+        XCTAssertLessThanOrEqual(widest, 2, "Home moved \(widest) pt by itself in 10 s with no audit running")
+    }
+
+    // MARK: - Which section holds the element-less clipped text
+
+    /// Bisect: one launch per Home section hidden (AmikaCore HomeBisect, test-only), at accessibilityXXXL; reach
+    /// homeInput (Chat history when the composer is hidden), run the text-clipped audit, print AUDIT-HOME-BISECT
+    /// <section hidden> issues=<n> elementless=<n>. The section whose removal clears the element-less issue holds the
+    /// text. Evidence: it fails only when Home cannot be reached; the clip itself fails
+    /// testEverythingReachableAndNothingClippedAtTheLargestTextSize.
+    func testBisectTheElementlessClippedTextAtTheLargestTextSize() {
+        let sections = ["none", "banner", "header", "lines", "actions", "composer", "chips", "approvals", "sparks",
+                        "helpers", "journal"]
+        for section in sections {
+            var arguments = ["-AmikaSeedLite", "-UIPreferredContentSizeCategoryName", Self.largest]
+            if section != "none" { arguments += ["-AmikaHideHomeSection", section] }
+            let app = launch(arguments)
+            XCTAssertTrue(element(app, "amikaFace").waitForExistence(timeout: 30), "no face on Home (\(section) hidden)")
+            let anchor = element(app, section == "composer" ? "homeChatHistory" : "homeInput")
+            let reached = reach(app, anchor)
+            XCTAssertTrue(reached, "anchor not reachable with \(section) hidden")
+            AuditRules.settle(app, timeout: 5)
+            let found = HomeCollected()
+            do {
+                try app.performAccessibilityAudit(for: .textClipped) { issue in
+                    let element = issue.element
+                    let elementless = element == nil || element?.frame == .zero
+                    print("AUDIT-HOME-BISECT-ISSUE \(section) hidden: elementless=\(elementless) auditType=\(issue.auditType.rawValue) \(issue.compactDescription) | detail='\(issue.detailedDescription)' label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero)")
+                    found.items.append(element?.label ?? issue.compactDescription)
+                    if elementless { found.elementlessCount += 1 }
+                    return true
+                }
+            } catch {
+                print("AUDIT-HOME-BISECT \(section) audit did not run: \(error)")
+            }
+            print("AUDIT-HOME-BISECT \(section) hidden reached=\(reached) anchor=\(anchor.exists ? anchor.frame : .zero) issues=\(found.items.count) elementless=\(found.elementlessCount)")
+            app.terminate()
+        }
+    }
+
     // MARK: - Helpers
 
     /// Apple's text-clipped audit on what is on screen now; every issue fails (as DynamicTypeUITests). An issue with no
@@ -280,7 +335,7 @@ final class PhoneHomeUITests: XCTestCase {
         do {
             try app.performAccessibilityAudit(for: .textClipped) { issue in
                 let element = issue.element
-                print("AUDIT-DT-CLIPPED [Home] (\(place)) \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero)")
+                print("AUDIT-DT-CLIPPED [Home] (\(place)) \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) auditType=\(issue.auditType.rawValue) detail='\(issue.detailedDescription)'")
                 clipped.items.append(element?.label ?? issue.compactDescription)
                 if element == nil || element?.frame == .zero { clipped.elementless = true }
                 return true
@@ -350,4 +405,5 @@ final class PhoneHomeUITests: XCTestCase {
 private final class HomeCollected: @unchecked Sendable {
     var items: [String] = []
     var elementless = false
+    var elementlessCount = 0
 }

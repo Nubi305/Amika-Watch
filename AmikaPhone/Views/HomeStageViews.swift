@@ -47,28 +47,30 @@ struct HomeStage: View {
             // carry no modifier of their own: a padding or sort priority on an empty view still makes a box, which
             // Apple's audit failed as a 40 x 4 pt element with no description (CI run 47296620287;
             // check_guards.py no_modifiers_on_views_that_may_be_empty).
-            VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
-                TimelineView(.everyMinute) { context in
-                    VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
-                        Text(HomeGreeting.text(for: context.date)).amikaFont(AmikaType.phoneHeadline).foregroundStyle(colors.text)
-                        Text(context.date, format: .dateTime.weekday(.wide).month().day().hour().minute())
-                            .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+            if !HomeBisect.hides("header") {
+                VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                    TimelineView(.everyMinute) { context in
+                        VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
+                            Text(HomeGreeting.text(for: context.date)).amikaFont(AmikaType.phoneHeadline).foregroundStyle(colors.text)
+                            Text(context.date, format: .dateTime.weekday(.wide).month().day().hour().minute())
+                                .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isHeader)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
+                    // -AmikaPetCycle only (PetUITests): above her, where the tab bar never covers it.
+                    PetCycleButton()
+                    // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when
+                    // she can't reach anyone, that is the first thing to know. Nothing shows when all is well.
+                    LinkBanners()
                 }
-                // -AmikaPetCycle only (PetUITests): above her, where the tab bar never covers it.
-                PetCycleButton()
-                // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when
-                // she can't reach anyone, that is the first thing to know. Nothing shows when all is well.
-                LinkBanners()
+                .padding(.horizontal, AmikaSpacing.phonePadding)
+                .padding(.bottom, AmikaSpacing.s)
+                // One group (never empty: the greeting is always there), read after her words, banners included.
+                .accessibilityElement(children: .contain)
+                .accessibilitySortPriority(PhoneHomeOrder.header.priority)
             }
-            .padding(.horizontal, AmikaSpacing.phonePadding)
-            .padding(.bottom, AmikaSpacing.s)
-            // One group (never empty: the greeting is always there), read after her words, banners included.
-            .accessibilityElement(children: .contain)
-            .accessibilitySortPriority(PhoneHomeOrder.header.priority)
 
             HomeFace(model: model, size: face)
                 .frame(width: width, height: face)
@@ -148,12 +150,12 @@ private struct HomeWords: View {
                 LookWithMeWindow(look: $look, camera: camera, compact: false, onLook: onLook)
                     .accessibilitySortPriority(PhoneHomeOrder.look.priority)
             }
-            if lines.isEmpty {
+            if lines.isEmpty, !HomeBisect.hides("lines") {
                 ChatBubble(text: HomeText.chatEmpty, fromAmika: true)
                     .accessibilityIdentifier("homeHerLine")
                     .accessibilitySortPriority(PhoneHomeOrder.herLine.priority)
             }
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+            ForEach(Array((HomeBisect.hides("lines") ? [] : lines).enumerated()), id: \.offset) { _, line in
                 ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
                     .accessibilityIdentifier(line.fromAmika ? "homeHerLine" : "homeHisLine")
                     .accessibilitySortPriority(line.fromAmika ? PhoneHomeOrder.herLine.priority : PhoneHomeOrder.hisLine.priority)
@@ -165,9 +167,13 @@ private struct HomeWords: View {
             }
             if typeSize.isAccessibilitySize {
                 // The accessibility sizes: full buttons with words, one under another, then the composer.
-                VStack(alignment: .leading, spacing: AmikaSpacing.s) { actions(compact: false) }
-                HomeComposer(model: model)
-                    .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
+                if !HomeBisect.hides("actions") {
+                    VStack(alignment: .leading, spacing: AmikaSpacing.s) { actions(compact: false) }
+                }
+                if !HomeBisect.hides("composer") {
+                    HomeComposer(model: model)
+                        .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
+                }
             } else {
                 // A messaging bar: the composer, then Talk, Look with me and Chat history as named icon buttons, so
                 // her bubbles and the bar fit under her chin on one screen (PhoneTalkProblem says what went wrong).

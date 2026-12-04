@@ -12,23 +12,27 @@ struct HelpersRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 8) {
-                Button { showApprovals = true } label: {
-                    Label(sparks.summary.spoken, systemImage: "checkmark.seal")
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: 44)
+                if !HomeBisect.hides("approvals") {
+                    Button { showApprovals = true } label: {
+                        Label(sparks.summary.spoken, systemImage: "checkmark.seal")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(AmikaCardButtonStyle())  // palette text on palette surface, contrast-tested (r2 B3)
+                    .accessibilityIdentifier("approvalsButton")
                 }
-                .buttonStyle(AmikaCardButtonStyle())  // palette text on palette surface, contrast-tested (r2 B3)
-                .accessibilityIdentifier("approvalsButton")
-                Button { showBoard = true } label: {
-                    Label(sparks.jobsSummary.line, systemImage: "sparkles")
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: 44)
+                if !HomeBisect.hides("sparks") {
+                    Button { showBoard = true } label: {
+                        Label(sparks.jobsSummary.line, systemImage: "sparkles")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(AmikaCardButtonStyle())
+                    .accessibilityIdentifier("sparksButton")
+                    .accessibilityHint("Opens the Sparks board")
                 }
-                .buttonStyle(AmikaCardButtonStyle())
-                .accessibilityIdentifier("sparksButton")
-                .accessibilityHint("Opens the Sparks board")
             }
-            if !sparks.helpers.isEmpty {
+            if !sparks.helpers.isEmpty, !HomeBisect.hides("helpers") {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(sparks.helpers) { helper in
                         Label("\(helper.name): \(helper.status)",
