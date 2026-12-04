@@ -203,3 +203,16 @@ In the session scratchpad venv, `pip install -q -r ../amika-watch-bridge/require
 tests/test_brain_protocol.py::test_her_first_sentence_goes_out_before_her_first_quote_closes_and_is_remembered_as_one_quote failed after the merge with `assert ['begin', 'su..._done', 'end'] == ['begin', 'su..._done', 'end']` / `At index 3 diff: 'deep_done' != 'end'`, because the rest of her reply now comes as its own deep_done. The test was changed to expect begin, surface_done, deep_done, deep_done, end, and the file's full run then gave 871 passed, 1 skipped.
 
 <!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1206 agent","7b272c4d:L1207 tool","7b272c4d:L1218 agent","7b272c4d:L1222 tool"]} -->
+
+## F-build-44 Setting up the PC for the amika-brain and Bridge checks
+amika-brain tests: `pip install -q -r amika-brain/requirements.txt pytest==9.2.0 PyYAML==6.0.4 httpx==0.28.1`. Without it, conftest fails with `ModuleNotFoundError: No module named 'aiohttp'`.
+Bridge: check_all.sh exits 2 with 'The Bridge venv lacks packages'. Fix: `cd amika-watch-bridge && .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt`.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L218 tool","a5fab8da:L223 tool","a5fab8da:L369 tool","a5fab8da:L371 agent"]} -->
+
+## F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
+Changing amika-brain/amika_brain/persona/examples.json made testkit/evals/tests/test_character.py line 529 fail for variants now-lean and now-lean-noday: `assert (variant.folder / "examples.json").read_text() == (PERSONA_DIR / "examples.json").read_text()`. Fix: copy the shipped file into each such variant (cp), then evals pytest gave 329 passed and check_all printed ALL PASSED.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1098 tool","a5fab8da:L1103 agent","a5fab8da:L1104 tool","a5fab8da:L1154 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L439 tool","fc50b39d:L443 agent","fc50b39d:L449 agent","fc50b39d:L899","fc50b39d:L917 agent","fc50b39d:L865 agent","fc50b39d:L855 agent","fc50b39d:L912 tool"]} -->

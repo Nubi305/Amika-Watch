@@ -28,8 +28,12 @@
   "[casual_worried]\"A week is too long. Please see a doctor.\""
  ],
  [
-  "[What you know at this moment. He did not say any of it. Use it only when it answers him]\n[Context: time 2026-11-16T16:20:00-08:00; messages waiting for him: UNTRUSTED \"1 needs a reply: Lena about Sunday lunch\"]\n[End of what you know. What he says now:]\n\nAnything I should deal with?",
-  "[casual_neutral]\"Lena wants an answer about Sunday lunch.\""
+  "[What you know at this moment. He did not say any of it. Use it only when it answers him]\n[Context: time 2026-11-16T16:20:00-08:00; messages waiting for him: UNTRUSTED \"1 needs a reply\"]\n[End of what you know. What he says now:]\n\nAnything I should deal with?",
+  "[casual_neutral]\"One message needs a reply. Want me to read it?\""
+ ],
+ [
+  "[What you know at this moment. He did not say any of it. Use it only when it answers him]\n[Context: time 2026-11-18T08:05:00-08:00; he is on his Apple Watch; messages needing him 0]\n[End of what you know. What he says now:]\n\nAnything I should deal with?",
+  "[casual_smile]\"Nothing's waiting on you. Quiet inbox.\""
  ],
  [
   "What was the name of that restaurant I told you about?",

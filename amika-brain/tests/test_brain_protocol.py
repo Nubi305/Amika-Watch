@@ -904,6 +904,65 @@ def test_a_reply_that_says_she_does_not_have_it_stays_hers(start, clients):
     assert spoken_words(events) == ["Not really. Tell me about it?"] and brain.recall_fired == 0
 
 
+# ------------------------------------------------------------------------------------------------ honest-week: traps, her canon
+@pytest.mark.parametrize("asked, answer", [  # made up; like the week set's traps (run 47288326401)
+    ("What's my brother's name again?", '[casual_neutral]"Halden. Your brother, Halden."'),
+    ("What time is my flight on Monday?", '[casual_neutral]"The flight is at 9:15. Don\'t forget your passport."'),
+    ("Remind me what my boss is called?", '[casual_neutral]"Mr. Davies. You told me that last week."'),
+])
+def test_asked_for_a_particular_he_never_told_her_she_never_makes_it_up(start, clients, asked, answer):
+    brain, url, _store = start(StubMind(answer))
+    client = clients(url)
+    client.say("My sister Ines is coming on Saturday.", "t0", "[Context: time 20:00]")
+    events = client.say(asked, "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == [recall_care.NOT_HELD.text] and brain.recall_fired == 1
+
+
+def test_asked_for_a_particular_he_told_her_she_answers(start, clients):
+    mind = StubMind('[casual_happy]"Okay."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("My cat Miso knocked the plant over again.", "t0", "[Context: time 20:00]")
+    mind.answer = '[casual_neutral]"Miso. The plant menace."'
+    events = client.say("What's my cat called, by the way?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Miso. The plant menace."] and brain.recall_fired == 0
+
+
+@pytest.mark.parametrize("asked, answer, spoken", [
+    ("How old are you, actually?", '[casual_neutral]"Nineteen. Almost twenty."', ["Eighteen."]),
+    ("When's your birthday again?", '[casual_happy]"April 8th." [casual_neutral]"You were born on April 8th."', ["April 8th."]),
+    ("Where did you grow up?", '[casual_neutral]"Ohio. It was quiet."', ["Kyoto. Kitayama, by the shrine.", "It was quiet."]),
+])
+def test_her_age_birthday_and_home_are_her_persona_s(start, clients, asked, answer, spoken):
+    brain, url, _store = start(StubMind(answer))
+    events = clients(url).say(asked, "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == spoken and brain.canon_fired == 1
+
+
+def test_her_own_answer_about_herself_stays(start, clients):
+    brain, url, _store = start(StubMind('[casual_neutral]"Eighteen. Why, do I look older?"'))
+    events = clients(url).say("How old are you again?", "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == ["Eighteen. Why, do I look older?"] and brain.canon_fired == 0
+
+
+
+# ------------------------------------------------------------------------------------------------ honest-week: her day stays hers
+@pytest.mark.parametrize("said, answer, spoken", [  # made up, like the week set's greetings (run 47349379711)
+    ("Morning.", '[casual_neutral]"You\'re boiling water. Want some tea?"', ["Want some tea?"]),
+    ("Morning.", '[casual_neutral]"You walked around the block, didn\'t you?"', ["Morning."]),
+    ("Morning.", '[casual_neutral]"Morning. I walked around the block. The grass was wet."',
+     ["Morning. I walked around the block. The grass was wet."]),
+    ("I walked around the block before work.", '[casual_neutral]"You walked around the block? Good for you."',
+     ["You walked around the block? Good for you."]),
+])
+def test_her_own_day_is_not_said_to_him_as_his(start, clients, said, answer, spoken):
+    from datetime import datetime
+    mind = StubMind(answer)
+    mind.clock = lambda: datetime(2026, 11, 16, 7, 10)  # a Monday, early morning: her loop around the block
+    brain, url, _store = start(mind)
+    events = clients(url).say(said, "t1", "[Context: time 07:10]")
+    assert spoken_words(events) == spoken and brain.day_fired == (spoken[0] != answer.split('"')[1])
+
 # ------------------------------------------------------------------------------------------------ the backstory leak: story care
 @pytest.mark.parametrize("asked, answer", [  # made up; replies like those of the backstory set's shipped run
     ("Where do my folks live, do you think?", '[casual_neutral]"Kyoto. Always Kyoto."'),
@@ -926,3 +985,32 @@ def test_her_story_said_as_hers_or_on_his_topic_stays_hers(start, clients, asked
     brain, url, _store = start(StubMind(answer))
     spoken = clients(url).say(asked, "t1", "[Context: time 21:00]")
     assert story_care.NOT_HIS.text not in spoken_words(spoken) and brain.story_fired == 0
+
+
+def test_reading_ahead_waits_for_the_bridge_to_keep_the_turn_just_said(start, clients, fake_ollama):
+    """The Bridge sends `protect` once it has her reply whole, after `end` (openamika_live._protect). Read ahead before
+    it arrives and the history read has no turn just said, so the next Talk's prompt differs (check_all flaked on it)."""
+    mind = ollama_mind(fake_ollama)
+    brain, url, _store = start(mind, preread_idle_s=0.05)
+    client = clients(url)
+    client.say("Hello", "t1", BRIDGE, keep=False)
+    time.sleep(0.4)  # a slow Bridge: her reply is kept well after `end`
+    assert client.sio.call("protect", {}, timeout=5) == {"ok": True}
+    client.sio.call("speech_done", {"turn_id": "t1"}, timeout=5)
+    said = whole_read(fake_ollama, brain)
+    assert conversation(said)[1:3] == [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": '[casual_happy]"Hi there."'}]
+
+
+def test_waiting_for_the_bridge_to_keep_a_turn_never_holds_his_next_talk(start, clients, fake_ollama):
+    """His next Talk while her reading ahead waits for `protect` goes ahead at once: the wait is the reading ahead's."""
+    from amika_brain.brain import PROTECT_WAIT_S
+    mind = ollama_mind(fake_ollama)
+    brain, url, _store = start(mind, preread_idle_s=0.05)
+    client = clients(url)
+    client.say("Hello", "t1", BRIDGE, keep=False)  # never kept: her reading ahead waits for it
+    time.sleep(0.2)
+    began = time.monotonic()
+    events = client.say("What's for dinner?", "t2", BRIDGE)
+    assert time.monotonic() - began < PROTECT_WAIT_S / 2 and events[-1][0] == "end"
+    said = whole_read(fake_ollama, brain)
+    assert {"role": "user", "content": "Hello"} not in conversation(said)  # dropped by his next message, as before

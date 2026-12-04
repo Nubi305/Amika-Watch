@@ -34,13 +34,14 @@ import contextlib
 import logging
 import threading
 import time
+from datetime import datetime
 from typing import Callable, Optional
 
 from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import barge, context_guard, crisis_care, honesty, phone_turns, recall_care, story_care
+from . import barge, canon_care, context_guard, crisis_care, day_care, honesty, phone_turns, recall_care, story_care
 from .memory import MemoryStore, stated_name
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
@@ -84,6 +85,9 @@ def history_window(kept: list, first, max_turns: int) -> list:
     return kept
 
 
+PROTECT_WAIT_S = 2.0  # how long her reading ahead waits for the Bridge to keep the turn just said
+
+
 class AmikaBrain(Brain):
     on_forget: Optional[Callable[[], None]] = None  # Delete All also runs this (his name and city in config.json)
 
@@ -102,6 +106,9 @@ class AmikaBrain(Brain):
         self.crisis_fired = 0  # times crisis care (crisis_care.py) had to add to a reply on a flagged turn (a count)
         self.recall_fired = 0  # times recall care (recall_care.py) replaced a made-up memory (a count; no text is kept)
         self.story_fired = 0  # times story care (story_care.py) replaced her story given to him as his (a count)
+        self.canon_fired = 0  # times canon care (canon_care.py) put her own age, birthday or home back (a count)
+        self._canon = canon_care.canon(persona.character) if persona is not None else {}
+        self.day_fired = 0  # times day care (day_care.py) left out her own day said to him as his (a count)
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
         self._learn_stop = threading.Event()
@@ -199,7 +206,7 @@ class AmikaBrain(Brain):
                 if stop.is_set() or epoch != self.epoch:
                     return
                 self._to_learn.popleft()
-                self.store.learn_inferred(found)
+                self.store.learn_inferred(found, said=user)  # what only her reply holds is not his
             if getattr(self.store, "embed", None) is not None and epoch == self.epoch and not stop.is_set():
                 await asyncio.to_thread(self.store.fill_vectors)  # recall by meaning: what is new gets its vector
         except asyncio.CancelledError:
@@ -360,10 +367,16 @@ class AmikaBrain(Brain):
         voice or a wipe ends it. Never raises."""
         loop = asyncio.get_running_loop()
         deadline = loop.time() + self.preread_wait_s
+        # the Bridge keeps her reply (`protect`) once it has it whole, after `end`: until then the turn just said is not
+        # in the history the next Talk gets, so reading ahead now reads a history without it (wasted when it is kept).
+        # A turn not kept within `PROTECT_WAIT_S` is dropped by the next message, so then reading without it is right.
+        kept_by = loop.time() + PROTECT_WAIT_S
         try:
             for _ in range(3):
                 while self.busy or self._answering() or time.monotonic() - self.quiet_since < self.preread_idle_s \
-                        or getattr(self.mind, "state", "ready") != "ready":
+                        or getattr(self.mind, "state", "ready") != "ready" \
+                        or (loop.time() < kept_by and self.history and self.history[-1].complete
+                            and not self.history[-1].protected):
                     if loop.time() >= deadline or epoch != self.epoch:
                         return
                     await asyncio.sleep(0.1)
@@ -467,6 +480,18 @@ class AmikaBrain(Brain):
         return [(getattr(t, "sent", None) or ((NOTE_LEAD + t.text) if getattr(t, "kind", "talk") == "note" else t.text),
                  getattr(t, "raw", t.reply)) for t in kept]
 
+    def _now(self) -> datetime:
+        clock = getattr(self.mind, "clock", None)
+        try:
+            now = clock() if callable(clock) else None
+        except Exception:  # a mind without a usable clock: the wall clock
+            now = None
+        return now if isinstance(now, datetime) else datetime.now()
+
+    def _day_words(self) -> frozenset:
+        scenes = getattr(self.persona, "scenes", None) if self.persona is not None else None
+        return day_care.day_words(scenes, self._now()) if scenes else frozenset()
+
     async def _run(self, sid: str, turn: Turn, context: str, proactive: bool = False) -> None:
         async def emit(event: str, payload: Optional[dict] = None) -> None:
             await self.sio.emit(event, {**(payload or {}), "turn_id": turn.turn_id}, to=sid)
@@ -508,7 +533,8 @@ class AmikaBrain(Brain):
                     await emit("end")
                     return
                 images = [turn.image]
-            recall = await asyncio.to_thread(self.store.recall, turn.text, self.max_turns)
+            # on her own note, his threads come up only at their time (memory.py `recall`, `note`)
+            recall = await asyncio.to_thread(lambda: self.store.recall(turn.text, self.max_turns, note=proactive))
             # trust-care: an outside field that gives orders is withheld here too, whatever the Bridge did with it
             cut_note, self._cut_note = ("", self._cut_note) if proactive else (self._cut_note, "")
             full_context = "\n\n".join(part for part in (context_guard.guard(context).strip(), cut_note, recall.block())
@@ -531,17 +557,32 @@ class AmikaBrain(Brain):
             # until whole and replaced if it names her story without making it hers (story_care.py).
             story = (not proactive and not asked and not crisis and not unheld and self.persona is not None
                      and story_care.asks_his_life(turn.text))
+            # Her own story: asked her age, birthday or home, she answers from her persona, never another value and
+            # never hers given as his. Her reply is held until whole and put right (canon_care.py).
+            canon = (None if proactive or asked or crisis or unheld or story
+                     else canon_care.asks(turn.text, self._canon))
+            # her own day stays hers (day_care.py): what her scene holds, said to him as his, is left out. A sentence
+            # is checked when whole, before it is said, so nothing waits for it.
+            day = self._day_words()
+            his_words = [turn.text, recall.block()]
+            greeting = day_care.greeting_for("" if proactive else turn.text, self._now())
             sent = None
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
             # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
-            early = not proactive and not asked and not crisis and not unheld and not story
+            early = not proactive and not asked and not crisis and not unheld and not story and not canon
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
+                if day and not crisis:
+                    fresh, fired = day_care.repair(fresh, day, his_words, greeting)
+                    if fired:
+                        self.day_fired += 1
+                        log.info("day care: a sentence gave her own day to him as his; it was left out")
+                        fresh = [x for x in fresh if x.text != greeting] if said else fresh
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \
-                        and not unheld and not story:
+                        and not unheld and not story and not canon:
                     await surface("say+think")  # her first sentence, while the rest is still being written
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
@@ -565,6 +606,11 @@ class AmikaBrain(Brain):
                 if fired:
                     self.story_fired += 1
                     log.info("story care: her reply gave him her own story as his; it was replaced")
+            if canon:
+                said, fired = canon_care.repair(said, canon, self._canon, self.persona.character)
+                if fired:
+                    self.canon_fired += 1
+                    log.info("canon care: her reply gave another age, birthday or home than hers; it was put right")
             if not said:
                 raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)

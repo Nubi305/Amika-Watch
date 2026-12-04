@@ -679,3 +679,12 @@ Status: merged with the lead's 5fa551c8 (local merge 63b675d; the lead's `early`
 **Superseded 2026-12-04:** Intel run 47347853827 showed sending later segments as written made gaps worse (F-voice-10); the lead chose option (a) a
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["7b272c4d:L877 tool","7b272c4d:L881 agent","7b272c4d:L888 agent","7b272c4d:L974 agent","7b272c4d:L1110 tool","7b272c4d:L1115 agent","7b272c4d:L975 agent","7b272c4d:L1194 agent","7b272c4d:L1206 agent","7b272c4d:L1245 agent"],"by":["claude-code"]} -->
+
+## D-212 honest-week: her age, birthday and home come from her persona
+Decision: amika-brain/amika_brain/canon_care.py. When he asks her age, birthday or where she grew up, a reply giving another value, or her home given as his, is put right: her persona's answer comes first (e.g. 'Eighteen.', 'April 8th.', 'Kitayama, by the shrine.').
+Why: in run 47288326401 seed 1 she said 'Eighteen' on Monday and 'Nineteen. Almost twenty.' later (d5-06, as written in the module docstring).
+Rejected: not stated.
+
+**Removed 2026-12-04:** deleted from decisions.md by hand
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L258 agent","a5fab8da:L263 agent","a5fab8da:L264 tool","a5fab8da:L267 agent"],"by":["claude-code"]} -->

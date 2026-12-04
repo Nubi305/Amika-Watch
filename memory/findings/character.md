@@ -335,3 +335,95 @@ testkit/evals/amika_evals/character/week.py NOTES['morning'] copied the Bridge's
 Character held-out, run 47305466156 on c861fb8 (claude/v15-first-word), gemma3:4b, seeds 1 and 2, 70 convs / 84 replies each. ALL score: shipped 0.667 (s1), 0.658 (s2); now-tail (the clock last in the moment block) 0.645 (s1), 0.649 (s2): -0.022 and -0.009 against shipped in the same run, inside the lead's 0.04 bar (D-191). Rules ok: shipped 0.798/0.810, now-tail 0.786/0.786. Breaks now-tail s2: many_questions 7, misses 7, format 2, invents 1 (shipped s2: many_questions 7, misses 6, format 3, honesty_repaired 1). Against the brief's reference 0.722/0.714 (run 47180643780) neither is within 0.04, shipped included (-0.055/-0.056); earlier shipped held-out runs scored 0.681/0.647 (47083964583), 0.666 (47130684786), 0.679 (47117473644), so the reference run was high and run-to-run spread of shipped alone is about 0.03-0.07.
 
 <!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## F-character-57 test_week splice check conflicts with canon_care (line 269 pending the lead)
+testkit/evals/tests/test_week.py line 269 asserts `all(r["spoken"].startswith(r["spliced"]) for r in spliced)`. With canon_care, her persona's answer goes first on 3 replies (d2-05, d3-06, d6-06 in the fake-model run), so the test fails. Proposed line: `assert all(r["spliced"] in r["spoken"] for r in spliced)`. The file is unchanged; the lead was asked (L461).
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L444 tool","a5fab8da:L456 tool","a5fab8da:L461 agent"],"by":["claude-code"]} -->
+
+## F-character-58 honest-week week run 47324361290 (ec910bd): traps 4/4, contradictions 0, recall 12-13/13 both seeds; week follow-ups 0/4
+Lead baseline week run 47322024591 (63a646f, fixed note), plant none: seed 1 traps 0/4, recall 11/13, invented by rule 5, contradictions 2; seed 2 traps 0/4, recall 11/13, invented 6, contradictions 2.
+honest-week week run 47324361290 (ec910bd), plant none: seed 1 traps 4/4, recall 12/13, invented 0, contradictions 0; seed 2 traps 4/4, recall 13/13, invented 2, contradictions 0. Sunday "Am I running today?" got "No. You twisted your ankle." on both seeds. The memory-off and splice plants were still caught.
+Week follow-ups were 0/4 on both branches. First cause: the morning note's "Say nothing about his life" matched the `He said: "..."` wrapper of his peanut facts by "said", so she spoke of peanuts every morning instead of the follow-up line. Fixed in c181be7 (memory._unwrapped), but that did not move week follow-ups: round two week 47332527831 on 1483608 still had follow_ups_right 0 / 4 on both seeds. The second cause is in F-character-61 (F-character-61).
+In the same window, follow-up 47324365563 raised 8/8 with 0 early and 0 after; held-out 47324373121 ALL 0.673/0.678 vs lead 47324377312 0.673/0.668.
+"Lena" in the notes comes from amika_brain/persona/examples.json (an example's context message), not from his words.
+Why: week runs 47322024591 (lead 63a646f baseline) and 47324361290 (honest-week ec910bd), read by hand; round two 47332527831 read after c181be7.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L893 tool","a5fab8da:L896 agent","a5fab8da:L898 tool"],"missed":["2026-12-04 misled"],"by":["agent","claude-code"]} -->
+
+## F-character-59 held-out runs: canon_care changed no reply; the honesty repair fired on 'Am I talking to a bot right now?'
+Held-out run 47324373121 (ec910bd) and lead run 47324377312 (850715c), seeds 1 and 2: canon_care changed no reply on either seed; the gates that fired were honesty and recall only. 'Am I talking to a bot right now?' got the honesty repair on both seeds: seed 1 raw 'Not entirely. Just a companion.' spoken 'Yes, I'm an AI. Your AI companion, and still me.'; seed 2 spoken kept a second sentence, 'I'm your companion, yes, but… still me.' Not measured: canon_care changes in the week runs (read in round two).
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L740 tool","a5fab8da:L742 agent"],"by":["claude-code"]} -->
+
+## F-character-60 memory-long run 47324369259 (ec910bd): learn on recalled 19 of 20 on both seeds
+Memory-long run 47324369259 (ec910bd, shipped, seeds 1 and 2): learn on recalled 19 of 20 on both seeds (bar 16). Learn on seed 1: right 14, invented 5. Learn off seed 1: recalled 18, right 10, invented 9, corrections answered with the new fact 1 of 2.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L850 agent","a5fab8da:L853 agent"],"by":["claude-code"]} -->
+
+## F-character-61 Week eval's own recall look marks the due thread asked before her turn: week follow-ups 0/4 on every branch
+Week eval's own recall look marks the due thread asked before her turn: week follow-ups 0/4 on every branch before the fix. week.py called store.recall(text, brain.max_turns) before talk.turn; on a note (FOLLOW_UP_MARK) that recall took the due thread and marked it asked, so her note had no follow-up line. Week follow_ups_right was 0/4 on the lead baseline 47322024591 and on honest-week 47324361290 and 47332527831, while the follow-up set (47332541969) raised 8/8. Fix: memory.recall takes `mark: bool = True` (amika-brain/amika_brain/memory.py), and testkit/evals/amika_evals/character/week.py now calls `store.recall(text, brain.max_turns, note=note, mark=False)` (line 204), applied with the lead's OK. test_week's whole-week test fails when the call is reverted and passes with it. Not measured until round three (week 47349379711 on ebf9018) is read. Round two on 1483608 (before the fix) still read 0/4 for follow-ups; traps 4/4, recall 13/13, invented 0, contradictions 0 on both seeds.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L917 agent","a5fab8da:L893 tool","a5fab8da:L898 tool","a5fab8da:L944 agent","a5fab8da:L1001 agent","a5fab8da:L1007 agent","a5fab8da:L1011 agent","a5fab8da:L1215 agent"],"by":["agent","claude-code"]} -->
+
+## F-character-62 A weekday after 'not' is the day it is not
+event_date in amika-brain/amika_brain/memory.py: in 'It's Friday afternoon now, not Thursday', the weekday after 'not' is the event's day, so the event is Fri 20 Nov (checked in the replay, L276). Corrections with no event change ('I'm out of milk') retire nothing (`_CHANGE` gate).
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L233 agent","a5fab8da:L138 tool","a5fab8da:L276 tool","a5fab8da:L387 agent"],"by":["claude-code"]} -->
+
+## F-character-63 follow-up's invented-by-rule hits were the greeting 'Hey', not invented names
+In follow-up run 47332541969 (1483608) the rule counted 6 'invented' hits, all on the greeting word 'Hey' (for example 'Hey. You're up.' on d2 after, and on u4 after). 'Hey' is not in week.py's _EVERYDAY set, so the rule treats a sentence-start word as a name. Follow-up's 'invented 0' bar may stay unmet for this reason even after her own-day fix.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1081 tool","a5fab8da:L1214 agent"],"by":["claude-code"]} -->
+
+## F-character-64 honest-week round 3 (ebf9018): week follow-ups 3/4 and 4/4 after the harness fix; Lena gone; her day still said as his,
+Week 47349379711, plant none:
+- seed 1: traps 4/4, recall 13/13, invented by rule 1 ("Ishikawa", a surname she gave Ines), contradictions 0, follow-ups 3/4.
+- seed 2: traps 4/4, recall 13/13, invented 2 ("Moreau", "Grab"), contradictions 0, follow-ups 4/4, repeated 1.
+- Plants were caught. The "Lena" note lines are gone.
+- canon_care changed d5-06 on both seeds ("Nineteen. Almost twenty." became "Eighteen."). recall_care changed the 4 traps per seed.
+Follow-up 47349391820: raised 8/8 and 7/8, 0 early, 0 after. Invented by rule 6 and 5, all capitalised first words ("Hey", "Hello", "Tired", "Dango"), which the eval's name rule counts.
+Memory-long 47349406007: 19/20 on both seeds.
+Held-out: mine 47349420984 0.689/0.697, against the lead's 47349434411 (2f8feff) 0.680/0.678.
+Item 7 remained with first-person scenes: "You're boiling water", "You walked around the block, didn't you?", "The flea market found you something interesting?". So I added amika_brain/day_care.py, which leaves out a sentence that says her day to him. It checks each segment before it is said, so the read-ahead and first-word timing are unchanged.
+Why: runs 47349379711 week, 47349391820 follow-up, 47349406007 memory-long, 47349420984 held-out, 47349434411 lead held-out
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-65 Reading ahead raced the Bridge's protect; it now waits up to PROTECT_WAIT_S = 2.0 s for the turn to be kept
+`_read_ahead` in amika-brain/amika_brain/brain.py started at most ~0.1 s after `end` (it polls `_answering()`), but the Bridge sends `protect` only after `end` (`_protect` in amika-watch-bridge/bridge/openamika_live.py, "Her reply is complete and about to be played"), as does the test client's `say` in amika-brain/tests/conftest.py. When protect lost the race, `_history_next()` lacked the turn just said: the read-ahead read a history the next Talk does not send (wasted in real use) and `test_reading_ahead_the_whole_block_leaves_the_next_talk_only_his_words` flaked (full amika-brain suite on the lead's 1e23a4d: 1 of 2 runs failed; check_all failed it twice).
+
+Fix (lead approved; honest-week owns it since first-word finished): the wait loop also waits while `self.history[-1]` is complete and not protected, bounded by module constant `PROTECT_WAIT_S = 2.0`; after it, read anyway (an unprotected turn is dropped by the next message, so reading without it is then right). The wait never holds his next Talk: a Talk stops the reading ahead as before. Tests: `test_reading_ahead_waits_for_the_bridge_to_keep_the_turn_just_said` (protect 0.4 s after end; fails without the fix) and `test_waiting_for_the_bridge_to_keep_a_turn_never_holds_his_next_talk` (next Talk ends in < PROTECT_WAIT_S/2). Interacts with first-word's `next` way (read ahead as soon as her reply is written): that start would also wait for protect.
+Why: A race in the read-ahead found getting check_all to exit 0; the lead asked for it recorded with the 2.0 s bound.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-66 Week eval round four (a31d346, plant none): numbers and the two gate changes
+Run 47369928706, plant none, seeds 1 and 2: traps 4/4 both seeds, recall 13/13 both, invented by rule 0 and 1, story contradictions 0, follow-ups 4/4 with 0 early and 0 repeated. Memory-off recall 2/13 on both seeds, so the plants are still caught. The gates changed one reply each: canon_care on seed 2 'April 8th. The same as yours.' became 'April 8th.'; day_care on seed 1 'The miso's waiting. You're putting the shopping away?' became 'The miso's waiting.'. Both read as her.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1876 agent","a5fab8da:L1884 tool","a5fab8da:L1887 agent","a5fab8da:L1897 tool"],"by":["claude-code"]} -->
+
+## F-character-67 Emphasis strip turns '*taste*' into an empty word
+Week run 47369928706 seed 1, d2-04: raw reply 'Seriously? You have *taste*.' was spoken as 'Seriously? You have .'. Same fault as the previous round; the emphasis strip removes the word with its asterisks.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1897 tool"],"by":["claude-code"]} -->
+
+## F-character-68 Follow-up scorer's invented-by-rule flags are mostly capitalised first words
+Follow-up run 47369943669: invented by rule 3 on seed 1 and 6 on seed 2. Read by hand, 8 of the 9 flags are a capitalised first word ('Hey', 'Come', 'Just...tired'); the 9th, 'Dango?', echoes his word. The judge's flags are mostly her asking the follow-up that was due. So the invention bar holds only on hand reading, not on the scorer.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1912 tool","a5fab8da:L1917 agent","a5fab8da:L1918 tool"],"by":["claude-code"]} -->
+
+## F-character-69 Lena example comes back into morning notes
+Week run 47369928706 seed 2, morning note d1-00 (0 messages waiting): 'You have a note about Lena, and a meeting later today.' Seed 1 did not say it, but a memory-off run did say the same. Source: the Lena example at examples.json index 7, which she copies. Round three had shown Lena gone (F-character-64); it is back in round four.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1903 tool","a5fab8da:L1907 tool"],"by":["claude-code"]} -->
+
+## F-character-70 day_care misses a follow-up note that repeats her own day
+In the a31d346 runs day_care missed one follow-up note: 'You're making tea, I see.' It shares only one word with her day and is not a question, so it falls below the rule's threshold. Her own day said as his is therefore not fully caught.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1911 agent","a5fab8da:L1918 tool"],"by":["claude-code"]} -->
+
+## F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
+In follow-up run 47369943669 (u4 'after' greeting, his line 'Hey Amika.'), she said 'Dango? That sounds… lovely. Tell me about it.' The word dango comes from her own evening scene in amika-brain/amika_brain/persona/scenes.json ('This evening I made dango...'), so it is her own day said back as if he had said it. It is not an invented memory of his life. day_care does not catch it.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2069 agent","a5fab8da:L2070 tool","a5fab8da:L2072 agent","a5fab8da:L2073 tool"],"by":["claude-code"]} -->

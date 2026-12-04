@@ -183,6 +183,14 @@ def test_peek_marks_nothing(store):
     assert store.recall(FOLLOW_UP_PEEK).block() == ""
 
 
+def test_a_look_that_does_not_mark_leaves_her_the_line(store):
+    tell(store, MON, "My mum's been ill all week.")
+    store.test_clock.set("2026-11-17", "07:10")  # type: ignore[attr-defined]
+    assert "mum's been ill" in store.recall(NOTE, mark=False).follow_up
+    assert list(states(store).values()) == ["open"]
+    assert "mum's been ill" in store.recall(NOTE).follow_up
+    assert store.recall(NOTE).follow_up == ""
+
 def test_a_note_does_not_bring_up_a_thread_before_its_time(store):
     """A dated event is in her recall from two days before (memory-life); on a note or greeting a thread comes up
     only through its follow-up line, so she does not raise it early, or again after he answered."""
