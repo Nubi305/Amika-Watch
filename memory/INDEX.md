@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 171 decisions
+- `decisions.md`: 170 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -103,7 +103,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-074 Her fact-finding (learn call) is asked without her persona again
   - D-076 Measure exact-as-sent history before changing the brain
   - D-077 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
-  - D-078 Shorter now block ships only if measured faster and character stays in noise
   - D-079 Lean now block gives the Bridge's line in fewer words
   - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
@@ -471,4 +470,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 72 superseded or retired entries
+- `ARCHIVE.md`: 73 superseded or retired entries

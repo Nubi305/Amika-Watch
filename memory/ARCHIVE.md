@@ -654,3 +654,12 @@ Rejected: pushing the librarian's committed notes (54dd2e3) now, because any pus
 **Retired 2026-12-04:** obsolete: Intel run 47195853564 has ended (see F-ci-61), and notice annotations are not readable while a job runs (see F
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L604 agent","35baa18e:L606 agent","35baa18e:L614 agent"]} -->
+
+## D-078 Shorter now block ships only if measured faster and character stays in noise
+Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and the shipped block is unchanged until Intel run 47083959856 and character run 47083964583 are read. The shipped block changes only if first word drops and the character score stays within 0.04 noise; otherwise only the measurement ships.
+Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
+Rejected: shipping the shorter block before it is measured.
+
+**Retired 2026-12-04:** superseded by D-081: the lean now block was measured and shipped, so the 'unchanged until read' gate no longer applies
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code"]} -->
