@@ -1525,3 +1525,10 @@ amika-watch-bridge/bridge/emotion.py: **bold** keeps its words; a single *starre
 An ellipsis followed by a small letter stays inside its sentence ('Just... nineteen.' is one sentence), and a kept lead-in ending in an ellipsis or dash just before a cut sentence goes with it. Replay: d1-05 'Nineteen. Just... nineteen.' now 'Eighteen.' on both week seed-1 plants that had it.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
+Decision: the failed memory (2, on) job of run 47436148662 is re-run with rerun-failed-jobs, not scored.
+Why: the failure was the Ollama download (tar "premature end"), before the eval, so it says nothing about the model.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L496 agent","3ac173c4:L497 agent"],"by":["claude-code"]} -->

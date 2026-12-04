@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 227 decisions
+- `decisions.md`: 228 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -265,6 +265,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-248 Called-off plans carry the day he said them in her recall
   - D-249 Bridge clean_spoken follows D-238 for starred spans
   - D-250 canon_care: a replaced answer leaves no lead-in fragment
+  - D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
 - `findings/apps.md`: 29 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -341,7 +342,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
   - F-build-44 Setting up the PC for the amika-brain and Bridge checks
   - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
-- `findings/character.md`: 70 findings
+- `findings/character.md`: 71 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -412,7 +413,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-69 Lena example comes back into morning notes
   - F-character-70 day_care misses a follow-up note that repeats her own day
   - F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
-- `findings/ci.md`: 74 findings
+  - F-character-72 Her-day runs 47436135505, 47436139023, 47436142454, 47436148662 (4169e3fc, claude/v15-her-day) and lead baseline 4743614
+- `findings/ci.md`: 75 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -487,6 +489,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-78 ci.yml's concurrency group is per ref, so a push to one claude branch cannot cancel another branch's run
   - F-ci-79 Lead run 47385559777 (3b468817): only PhoneHome AX5 left; the audit scrolls Home to the top; placeholder 125 pt in a 63
   - F-ci-80 Lead run 47417221050 (7ac16341): PhoneHome AX5 still fails after the composer holds its placeholder
+  - F-ci-81 memory-long's Ollama download can fail with tar "premature end"
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
