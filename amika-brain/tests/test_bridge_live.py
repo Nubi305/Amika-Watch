@@ -126,8 +126,8 @@ def test_talk_speaks_every_segment_in_her_voice_with_its_tag(mac):
     assert "[Context: time 2026-12-01T15:00:00-05:00" in env.mind.calls[0][2]
 
 
-def test_each_deep_done_is_voiced_as_it_comes_in_order(mac):
-    """Her later segments, each its own `deep_done` as soon as written (docs/VOICE.md \"No gaps between her sentences\")."""
+def test_her_streamed_turn_is_voiced_sentence_by_sentence_in_order(mac):
+    """Her first sentence early (`surface_done`), the rest in `deep_done`: each voiced on its own, in order."""
     from test_early_segments import StreamMind
 
     env = mac()

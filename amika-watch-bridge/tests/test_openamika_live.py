@@ -161,8 +161,7 @@ def test_say_and_think_speaks_the_quick_line_then_the_deep(oa, log_dir):
 
 
 def test_each_deep_done_of_a_turn_in_pieces_is_said_and_voiced_in_order(oa, log_dir):
-    """amika-brain sends a turn no gate holds in pieces: each later segment its own deep_done (docs/VOICE.md "No gaps
-    between her sentences")."""
+    """A turn may have several deep_done, each with the segments after the last (docs/OPENAMIKA_API.md, One turn)."""
     oa.brain.piece_s = 0.05
     client, _ = live_client(oa, log_dir)
     with client:

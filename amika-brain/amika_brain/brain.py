@@ -5,11 +5,9 @@ What this adds to the protocol code it grows from:
 
 - Her words are segments `[register_emotion]"sentence"`. Her first goes out as `surface_done` {mode: "say+think"}
   as soon as it is written (at its closing quote, persona.SegmentStream: her voice starts on it while the model is
-  still writing) and the others follow in `deep_done` {speech, segments: [{text, tone}]}: on a turn no gate holds,
-  each as its own `deep_done` as soon as it is written (her voice makes it while the model writes on: docs/VOICE.md
-  "No gaps between her sentences"), else all at once when her reply is whole and through its gate. A reply that is
-  only known whole (a mind that does not stream, a segment without quotes, one held for a gate: honesty, crisis,
-  recall, story) goes out as `surface_done` {mode: "say"} when it has one segment.
+  still writing) and the others follow in `deep_done` {speech, segments: [{text, tone}]}; a reply that is only known
+  whole (a mind that does not stream, a segment without quotes, one held for the honesty rule) goes out as
+  `surface_done` {mode: "say"} when it has one segment.
 - In the quiet after her reply her model reads ahead what the next Talk begins with (`_read_ahead`): her ears, her
   voice and every Talk come first.
   A note the Bridge injects (she speaks first) answers with `deep_done` only, as OpenAmika does.
@@ -537,20 +535,14 @@ class AmikaBrain(Brain):
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
-            # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held.
-            # No gaps between her sentences (docs/VOICE.md): on such a turn each segment after her first goes to the
-            # Bridge as its own `deep_done` as soon as it is written, so her voice makes it while the model writes on
-            # (the Bridge voices each `deep_done` as it comes). A held turn's words go out only once whole.
+            # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
             early = not proactive and not asked and not crisis and not unheld and not story
-            given = 1  # her segments the Bridge has (her first one, once surfaced)
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
-                if said and (more or len(said) > 1) and not surfaced and early:
+                if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \
+                        and not unheld and not story:
                     await surface("say+think")  # her first sentence, while the rest is still being written
-                if surfaced and early and more and len(said) > given and not turn.stop.is_set():
-                    await emit("deep_done", self._deep(said[given:]))
-                    given = len(said)
             if turn.stop.is_set():
                 return  # dropped by a newer message: no `end` (PROTOCOL 1.3)
             if asked:
@@ -583,8 +575,8 @@ class AmikaBrain(Brain):
             else:
                 if not surfaced:  # one sentence, or a reply that was held back whole
                     await surface("say" if len(said) == 1 else "say+think")
-                if said[given:]:
-                    await emit("deep_done", self._deep(said[given:]))
+                if said[1:]:
+                    await emit("deep_done", self._deep(said[1:]))
             turn.complete = True
             self._archive(turn)
             await emit("end")

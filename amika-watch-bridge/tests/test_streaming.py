@@ -135,8 +135,8 @@ def test_say_and_think_never_sends_her_thoughts(oa, log_dir):
 
 
 def test_a_turn_in_pieces_streams_each_deep_done_in_order(oa, log_dir):
-    """amika-brain sends a turn no gate holds in pieces: each later segment its own deep_done (docs/VOICE.md "No gaps
-    between her sentences"). Each goes out in order, once, and the whole reply is what she said."""
+    """A turn may have several deep_done, each with the segments after the last (docs/OPENAMIKA_API.md, One turn).
+    Each goes out in order, once, and the whole reply is what she said."""
     oa.brain.piece_s = 0.05
     client, _ = live_client(oa, log_dir)
     with client:

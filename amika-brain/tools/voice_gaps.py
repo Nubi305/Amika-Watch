@@ -5,10 +5,10 @@ that without costing her model or her first sound? (docs/VOICE.md, "No gaps betw
 
 Each Talk is one of two ways, in turn on the same runner (a Talk's way changes every Talk and every round, so a slow
 stretch of the runner falls on both alike):
-  old  as her brain was: her first segment goes to her voice when it is written (persona.SegmentStream, the Bridge's
+  old  as her brain is (shipped): her first segment goes to her voice when it is written (persona.SegmentStream, the Bridge's
        `surface_done`), the rest only once her whole reply is written (`deep_done`); her voice server makes the
        sentences one after another in the order the Bridge asks them (openamika_protocol/voice.py, a queue)
-  new  as her brain is now (brain.py `_run`, a turn no gate holds): each segment after her first goes to the Bridge
+  new  tried and not shipped (docs/VOICE.md 2e, run 47347853827): each segment after her first goes to the Bridge
        as its own `deep_done` as soon as it is written, and the Bridge asks her voice for its sentences at once
 Both ways use her real model (Ollama, streamed, with her persona and a typical Watch context: slot_check.NOW_CONTEXT)
 and her real voice (Kokoro, ONNX on an Intel Mac), on one machine, sharing its CPU as on the Mac. The Bridge's

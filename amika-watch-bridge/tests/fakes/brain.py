@@ -7,8 +7,8 @@ What she does depends on the words sent, so a test reads like a conversation:
 - "what ..."         -> say mode; answers with the remembered fact, or says she doesn't know.
 - "... think it over" -> think mode: no quick line, the reply comes in deep_done.
 - "... say and think" -> say+think: a quick line, then two deep segments with emotions (and a thought).
-- "... in pieces"    -> say+think as amika-brain sends a turn no gate holds: a quick line, then each later segment as
-                        its own deep_done as soon as it is written (`piece_s` apart), then end.
+- "... in pieces"    -> say+think with several deep_done (the protocol allows it; docs/OPENAMIKA_API.md): a quick
+                        line, then each later segment as its own deep_done (`piece_s` apart), then end.
 - "... raw only"     -> think mode whose deep_done has no `segments`, only `raw` ([tag]"..." text).
 - "... silent"       -> think mode with nothing said.
 - "... speech only"  -> think mode whose deep_done has only `speech` (no segments, no tags in `raw`).

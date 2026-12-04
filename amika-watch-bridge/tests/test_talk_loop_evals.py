@@ -86,7 +86,7 @@ def test_words_of_her_brain_events():
 
 
 def test_brain_chat_takes_a_turn_in_pieces_in_order():
-    """amika-brain sends a turn no gate holds in pieces: each later segment its own deep_done (docs/VOICE.md)."""
+    """A turn may have several deep_done, each with the segments after the last (docs/OPENAMIKA_API.md, One turn)."""
     async def run():
         chat = BrainChat("http://127.0.0.1:1")
         turn = {"id": "t1", "words": [], "done": asyncio.Event(), "error": ""}

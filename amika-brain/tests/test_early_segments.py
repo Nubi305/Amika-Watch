@@ -1,7 +1,8 @@
-"""No gaps between her sentences (brain.py `_run`, docs/VOICE.md): on a turn no gate holds, each segment after her
-first goes to the Bridge as its own `deep_done` as soon as it is written; a held turn (asked, crisis, unheld, story)
-only once whole and through its gate; a stopped turn sends nothing after the stop. And the Bridge's own live client
-voices each `deep_done` as it comes, in order (tests/test_bridge_live.py). A streaming stand-in mind; no models. Every line is made up."""
+"""Her segments on the way out (brain.py `_run`): on a turn no gate holds her first sentence goes out early
+(`surface_done`) and the rest in one `deep_done` once her reply is whole; a held turn (asked, crisis, unheld, story)
+only once whole and through its gate; a stopped turn sends nothing after the stop. Sending each later segment as its
+own `deep_done` was measured and not shipped (docs/VOICE.md 2e); the Bridge's own live client still voices several
+`deep_done` per turn in order (tests/test_bridge_live.py). A streaming stand-in mind; no models. Every line is made up."""
 from __future__ import annotations
 
 import threading
@@ -60,16 +61,15 @@ def deeps(events, turn_id="t1"):
             and data.get("turn_id") == turn_id]
 
 
-def test_each_later_segment_goes_out_as_soon_as_it_is_written(start, clients):
+def test_her_first_sentence_goes_out_early_and_the_rest_in_one_deep_done(start, clients):
     _brain, url = start(StreamMind(pause_s=0.03))
     client = clients(url)
     events = client.say("I'm tired", "t1")
-    assert [n for n, _ in events][:2] == ["begin", "surface_done"] and events[1][1]["reply"] == "You okay?"
-    assert deeps(events) == [["You look kind of pale."], ["Sit with me."]]  # one each, in order, nothing twice
-    arrived = [i for i, (n, _) in enumerate(events) if n == "deep_done"]
-    assert arrived[-1] < len(events) - 1 and events[-1][0] == "end"
-    # the second segment reached the Bridge while the third was still being written (about 0.3 s of it here)
-    assert client.times["end"] - client.times["deep_done"] > 0.2
+    assert [n for n, _ in events] == ["begin", "surface_done", "deep_done", "end"]
+    assert events[1][1]["reply"] == "You okay?"
+    assert deeps(events) == [["You look kind of pale.", "Sit with me."]]  # in order, nothing twice
+    # her first sentence reached the Bridge while the rest was still being written (about 0.4 s of it here)
+    assert client.times["deep_done"] - client.times["surface_done"] > 0.2
 
 
 def test_her_reply_and_what_she_remembers_are_as_before(start, clients):
@@ -105,16 +105,16 @@ def test_a_turn_he_speaks_over_sends_nothing_after_the_stop(start, clients):
     client = clients(url)
     client.say("Tell me a story", "t1", wait=False)
     deadline = time.monotonic() + 5
-    while len(deeps(client.events)) < 2 and time.monotonic() < deadline:
+    while "surface_done" not in client.names() and time.monotonic() < deadline:
         time.sleep(0.01)
-    assert len(deeps(client.events)) >= 2  # her later lines were going out as written
+    assert "surface_done" in client.names()  # her first line went out while the rest was being written
     mind.answer = '[casual_smile]"Okay."'
     client.sio.emit("message", {"text": "Never mind", "turn_id": "t2"})
     assert client.ended.wait(10)
     time.sleep(0.3)
     began = next(i for i, (n, d) in enumerate(client.events) if n == "begin" and d.get("turn_id") == "t2")
     assert not [n for n, d in client.events[began:] if d.get("turn_id") == "t1"]
-    assert len(deeps(client.events)) < 39 and [d.get("turn_id") for n, d in client.events if n == "end"] == ["t2"]
+    assert not deeps(client.events) and [d.get("turn_id") for n, d in client.events if n == "end"] == ["t2"]
 
 
 def test_her_own_note_still_comes_whole(start, clients):
@@ -128,9 +128,9 @@ def test_her_own_note_still_comes_whole(start, clients):
 
 
 def test_every_gate_that_changes_her_words_after_writing_holds_the_turn():
-    """Her words go out early only on a turn no gate holds. Any gate that rewrites `said` once her reply is written
-    (honesty, crisis, recall, story, and any added later) must run under a flag of its own, and that flag must hold
-    the turn (be in `early`); a gate added without it fails here."""
+    """Her words go out early (while the model writes) only on a turn no gate holds. Any gate that rewrites `said`
+    once her reply is written (honesty, crisis, recall, story, and any added later) must run under a flag of its own,
+    and that flag must hold the turn (be in `early`); a gate added without it fails here."""
     import ast
     import inspect
     import textwrap
@@ -166,5 +166,7 @@ def test_every_gate_that_changes_her_words_after_writing_holds_the_turn():
     for node in rewrites:
         flags = guards(node)
         assert flags & held, f"line {node.lineno} of _run changes her words after writing without a flag in `early`"
-    sends = [n for n in ast.walk(loop) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "emit"]
-    assert sends and all("early" in guards(n) for n in sends)  # inside the loop, words go out only on an early turn
+    sends = [n for n in ast.walk(loop) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+             and n.func.id in ("emit", "surface")]
+    # inside the loop, words go out only on an early turn: guarded by `early` or by every flag in it
+    assert sends and all("early" in guards(n) or held <= guards(n) for n in sends)

@@ -556,7 +556,7 @@ def test_the_shipped_moment_block_is_the_now_tail_variant():
 
 
 def test_the_harness_takes_a_turn_in_pieces_in_order():
-    """amika-brain sends a turn no gate holds in pieces: each later segment its own deep_done (docs/VOICE.md)."""
+    """A turn may have several deep_done, each with the segments after the last (docs/OPENAMIKA_API.md, One turn)."""
     async def run():
         talk = harness.Talk("http://127.0.0.1:1")
         turn = {"id": "t1", "segments": [], "done": asyncio.Event(), "error": ""}
