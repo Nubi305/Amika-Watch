@@ -1137,3 +1137,10 @@ Why: on the Intel runner, granite3-guardian:2b missed 7 of 23 card lines with th
 Why: the timing reading is clean for turn 1, where her first word took 5.9 s with her model alone and over 30 s with the guard running. Later turns are not clean, because Ollama keeps working on a request after it is dropped at 30 s, so later turns wait behind it.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->
+
+## D-188 First-word clause split and now-tail order wait for the lead's OK; shipped now.md unchanged
+Decision: the first-word worker keeps the clause split (SegmentStream split_first="clause") and the now-tail variant out of shipped code. shipped now.md and test_character.py:548 stay as they are, and OllamaMind.preread_whole defaults to False until the lead says yes.
+Why: the worker asked the lead (send_message) for OK to add testkit/evals/character/variants/now-tail and later flip the shipped now.md; the lead's answer is not in the transcript yet.
+Rejected: flipping the shipped order before the lead's OK.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
