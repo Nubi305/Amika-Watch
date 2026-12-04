@@ -164,3 +164,35 @@ def test_both_tails_take_rounds_in_turn_and_each_talk_is_joined_to_its_own_read(
     out = llama_log.report_first_sound(rows)
     assert "| old during | 2 |" in out and "| new none | 2 |" in out
     assert llama_log.join_calls({"calls": 3, "rows": []}, found).startswith("not joined")
+
+
+def test_next_makes_her_last_reply_again_beside_the_reading_ahead_from_when_it_was_written_or_after_her_voice(fake_ollama):
+    from datetime import datetime
+
+    from amika_brain.ollama import Ollama, OllamaMind
+    from amika_brain.persona import Persona
+
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.script = lambda body: REPLY
+    clock = [datetime(2026, 12, 2, 21, 0)]
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1", clock=lambda: clock[0])
+    rows = first_sound.run(FakeEar(), FakeVoice(), mind, clock, rounds=2, clip_of=lambda text: wav(0.2), lead_s=0.05,
+                           ways=("next",), starts=("voice", "written"))
+    assert [r["way"] for r in rows] == ["next"] * 12 and [r["start"] for r in rows] == ["voice"] * 6 + ["written"] * 6
+    later = [r for r in rows if r["talk"] > 1]
+    for r in later:  # "Long day?" and "I made tea." made again after "Welcome home."
+        assert r["tail_sentences"] == 2 and r["tail_tts_s"] is not None and r["tail_gap_s"] >= 0 and r["tail_audio_s"] > 0
+        assert r["ahead_began_s"] == (0.0 if r["start"] == "written" else r["ahead_began_s"])
+        assert r["ahead_window_s"] > 0 and r["stop_landed_s"] is not None
+    assert all(r["ahead_began_s"] > 0 for r in later if r["start"] == "voice")
+    first = [r for r in rows if r["talk"] == 1]
+    assert all(r["tail_sentences"] == 0 for r in first)  # nothing said before: nothing made again
+    text = first_sound.report({"model": "m", "ear": "e", "voice": "v", "lead_s": 0.05, "rows": rows})
+    assert "| next voice | 6 |" in text and "| next written | 6 |" in text and "Her voice while the reading ahead" in text
+    assert first_sound.label({"way": "next", "start": "written", "tail": "new"}) == "new next written"
+    try:
+        first_sound.one_talk(FakeEar(), FakeVoice(), mind, wav(1), [], "", way="next", start="soon")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("an unknown start is refused")

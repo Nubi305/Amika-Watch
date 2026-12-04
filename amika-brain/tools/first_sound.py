@@ -53,6 +53,13 @@ from amika_brain.persona import Persona, SegmentStream, parse_reply, tagged  # n
 from slot_check import HISTORY_TALKS, NOW_CONTEXT, NOW_RECALL  # noqa: E402
 
 WAYS = ("none", "before", "during")
+# next (--ways next): he answers as soon as her last reply's audio ends. Her last reply's later sentences are made again
+# in her voice, one after another as her voice server's queue makes them, while the Watch plays them from the moment
+# her reply was written; his words reach her ears after her audio, his clip and the Watch's 1.5 s silence and 0.3 s
+# tail. The reading ahead starts at `start`: "voice" (her brain today: once her voice has been quiet PREREAD_IDLE_S)
+# or "written" (as soon as her reply is written, beside her voice), and is stopped as his words reach her ears.
+ALL_WAYS = WAYS + ("next",)
+WATCH_WAIT_S = 1.8
 LEAD_S = 2.0
 PREREAD_IDLE_S = 1.0  # AmikaBrain's default: quiet this long after her voice before it reads ahead
 # persona/now.md before the first-word brief (--tail old): what changes and what she remembers after her clock, the reading ahead only
@@ -89,11 +96,11 @@ def _secs(ns: Any) -> Optional[float]:
 def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[tuple[str, str]], context: str,
              way: str = "none", last_context: str = "", lead_s: float = LEAD_S, clock: Optional[list] = None,
              ahead_at: Optional[datetime] = None, split_first: "bool | str" = True,
-             calls: Optional[list] = None) -> dict[str, Any]:
+             calls: Optional[list] = None, start: str = "voice") -> dict[str, Any]:
     """Reading ahead (`way`), then his clip heard, her reply written, her first sentence spoken; seconds from the
     start of each stage. `ahead_at`: her clock while she reads ahead (the last Talk's minute: the reading ahead
     follows her last reply, so its clock line is the next Talk's only when he speaks within that minute)."""
-    if way not in WAYS:
+    if way not in ALL_WAYS or start not in ("voice", "written"):
         raise ValueError(way)
     ahead: dict[str, Any] = {}
     reader: Optional[threading.Thread] = None
@@ -114,8 +121,12 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
         ahead["took_s"] = round(time.perf_counter() - began, 2)
         ahead["ended"] = time.perf_counter()
 
+    tail: dict[str, Any] = {}
     if way == "before":
         read_ahead()
+    elif way == "next":
+        reader = her_tail(voice, history[-1][1] if history else "", _seconds(clip) or 0.0, start, read_ahead,
+                          ahead_stop, tail)
     elif way == "during":
         reader = threading.Thread(target=read_ahead, daemon=True)
         reader.start()
@@ -188,14 +199,53 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
     return {"way": way, "ahead_s": ahead.get("took_s"), "ahead_read_s": _secs(ahead.get("prompt_eval_duration")),
             "ahead_failed": bool(ahead.get("failed")), "ahead_stopped_s": reader_stopped_s,
             "ahead_pieces": ahead.get("pieces"), "ahead_tokens": ahead.get("prompt_eval_count"),
-            "stop_landed_s": _r(ahead["ended"] - stopped_at) if way == "during" and "ended" in ahead else None,
+            "stop_landed_s": _r(ahead["ended"] - stopped_at) if way in ("during", "next") and "ended" in ahead else None,
             "sentences": len(rest) + (1 if spoken.get("text") else 0), "audio_total_s": _r(audio_total),
             "voice_done_s": _r(voice_done_s), "ahead_after_audio_s": _r(after_audio),
             "heard": heard, "stt_s": round(stt_s, 2), "first_token_s": _r(first_token), "read_s": _secs(stats.get("prompt_eval_duration")),
             "handed_s": _r(handed), "tts_s": _r(spoken.get("tts_s")), "first_sound_s": _r(spoken.get("sound_s")),
             "written_s": round(written_s, 2), "first_sentence": spoken.get("text", ""), "audio_s": _r(spoken.get("audio_s")),
             "reply": reply, "reply_tokens": stats.get("eval_count"), "talk_call": talk_call, **breakdown(stats, first_token, handed, deltas_to_hand),
-            "gap_s": _r(gap_s), "tts_alone_s": _r(tts_alone)}
+            "gap_s": _r(gap_s), "tts_alone_s": _r(tts_alone), **({"start": start} if way == "next" else {}), **tail}
+
+
+def her_tail(voice: Any, last_reply: str, clip_s: float, start: str, read_ahead: Callable[[], None],
+             stop: threading.Event, out: dict[str, Any]) -> Optional[threading.Thread]:
+    """Her last reply's end, again (way "next"): from the moment it was written (t 0) the Watch plays her first sentence
+    (made before t 0, as when it was handed over early) and her voice makes the later ones one after another; a later
+    sentence that is not made when the one before has finished playing leaves a gap. The reading ahead starts at t 0
+    ("written") or once her voice has been quiet PREREAD_IDLE_S ("voice"); it is stopped as his words reach her ears:
+    after her audio, his clip and the Watch's wait. Returns the reader thread, or None when it never started."""
+    sentences = [x.strip() for seg in parse_reply(last_reply) for x in SENTENCE_END.split(seg.text) if x and x.strip()]
+    first = len(voice.speak(sentences[0])) / 24_000 if sentences else 0.0
+    reader: Optional[threading.Thread] = None
+    t0 = time.perf_counter()
+    if start == "written":
+        reader = threading.Thread(target=read_ahead, daemon=True)
+        reader.start()
+    made, audio = [], []
+    for sentence in sentences[1:]:
+        began = time.perf_counter()
+        audio.append(len(voice.speak(sentence)) / 24_000)
+        made.append((time.perf_counter() - t0, time.perf_counter() - began))
+    play_end, gaps = first, []
+    for (done, _took), length in zip(made, audio):
+        gaps.append(max(0.0, done - play_end))
+        play_end = max(done, play_end) + length
+    voice_quiet = (made[-1][0] if made else 0.0) + PREREAD_IDLE_S
+    heard_at = play_end + clip_s + WATCH_WAIT_S
+    if start == "voice" and voice_quiet < heard_at:
+        time.sleep(max(0.0, voice_quiet - (time.perf_counter() - t0)))
+        reader = threading.Thread(target=read_ahead, daemon=True)
+        reader.start()
+    time.sleep(max(0.0, heard_at - (time.perf_counter() - t0)))
+    stop.set()  # his clip reaches her ears: the gateway's activity hook stops it
+    out.update(tail_sentences=len(made), tail_tts_s=_r(statistics.median([t for _d, t in made])) if made else None,
+               tail_tts_worst_s=_r(max((t for _d, t in made), default=0.0)) if made else None,
+               tail_gap_s=_r(sum(gaps)), tail_gap_worst_s=_r(max(gaps, default=0.0)),
+               tail_audio_s=_r(play_end), ahead_began_s=_r(0.0 if start == "written" else voice_quiet) if reader else None,
+               ahead_window_s=_r(heard_at - (0.0 if start == "written" else voice_quiet)) if reader else None)
+    return reader
 
 
 def breakdown(stats: dict[str, Any], first_token: Optional[float], handed: Optional[float],
@@ -232,7 +282,8 @@ def _r(v: Optional[float]) -> Optional[float]:
 def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
         clip_of: Callable[[str], bytes] = lambda text: b"", lead_s: float = LEAD_S, split_first: "bool | str" = True,
         recall_each_talk: bool = False, tails: Optional[tuple[str, ...]] = None,
-        calls: Optional[list] = None) -> list[dict[str, Any]]:
+        calls: Optional[list] = None, ways: tuple[str, ...] = WAYS,
+        starts: tuple[str, ...] = ("voice",)) -> list[dict[str, Any]]:
     """`rounds` rounds of HISTORY_TALKS; within a round each Talk has one way (`WAYS`) in turn, and the next round
     starts one way on, so every way meets every place in the conversation once in three rounds. The reading ahead
     before a Talk is at the last Talk's minute (the Talks are a minute apart). `tails`: the round's tail in turn
@@ -246,6 +297,7 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
         base = datetime(2026, 12, 2, 21, 0) + timedelta(minutes=10 * r)
         last = ""
         tail = tails[r % len(tails)] if tails else None
+        start = starts[r % len(starts)]
         if tail:
             set_tail(mind, tail)
         for i, text in enumerate(HISTORY_TALKS):
@@ -253,9 +305,10 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
             context = NOW_CONTEXT.replace("2026-12-02T21:00", clock[0].strftime("%Y-%m-%dT%H:%M"))
             if recall_each_talk and i % 2:
                 context = context.replace(NOW_RECALL, OTHER_RECALL)
-            way = WAYS[(i + r) % len(WAYS)]
+            way = ways[(i + r) % len(ways)]
             row = one_talk(ear, voice, mind, clips[text], history, context, way, last, lead_s, clock,
-                           clock[0] - timedelta(minutes=1), split_first if tail != "old" else False, calls)
+                           clock[0] - timedelta(minutes=1), split_first if tail != "old" else False, calls,
+                           start)
             history.append((row["heard"] or text, row["reply"]))
             last = context
             rows.append({"round": r + 1, "talk": i + 1, "said": text, "clip_s": _seconds(clips[text]),
@@ -315,7 +368,7 @@ def report(out: dict[str, Any]) -> str:
              "first sentence handed | voice for it | first sound | reply written | her audio | voice done | reading ahead "
              "starts vs her audio's end | first sentence |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        lines.append(f"| {r['round']} | {r['talk']} | {(r['tail'] + ' ') if r.get('tail') else ''}{r['way']} | {n(r['ahead_s'])} | {n(r.get('ahead_pieces'))} | "
+        lines.append(f"| {r['round']} | {r['talk']} | {label(r)} | {n(r['ahead_s'])} | {n(r.get('ahead_pieces'))} | "
                      f"{n(r.get('stop_landed_s'))} | {n(r['stt_s'])} | {n(r['first_token_s'])} | "
                      f"{n(r['read_s'])} | {n(r['handed_s'])} | {n(r['tts_s'])} | {n(r['first_sound_s'])} | {n(r['written_s'])} | "
                      f"{n(r.get('audio_total_s'))} | {n(r.get('voice_done_s'))} | {n(r.get('ahead_after_audio_s'))} | "
@@ -345,6 +398,22 @@ def report(out: dict[str, Any]) -> str:
             lines += ["", f"Ears + first sound, medians{', tail ' + tail if tail else ''}: reading ahead finished "
                       f"{round(none - before, 2)} s sooner than none; a Talk during it {round(during - none, 2)} s later "
                       "than none (negative: sooner)."]
+    nexts = [(name, mine) for name, mine in _groups(rows) if mine and mine[0]["way"] == "next"]
+    if nexts:
+        lines += ["", "Her voice while the reading ahead may run beside it (way next, medians; gaps: the Watch waiting for "
+                  "a later sentence after the one before has played; spread of the worst gap): the later sentences she "
+                  "made, the time to make one, her audio, the gaps, when the reading ahead began after her reply was "
+                  "written and how long it had before his words reached her ears.", "",
+                  "| way and start | Talks | later sentences | to make one (s) | worst one (s) | her audio (s) | gaps (s) | "
+                  "worst gap (s, min to max) | Talks with a gap over 0.1 s | reading ahead began (s) | its time before him (s) |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|"]
+        for name, mine in nexts:
+            worst = [r["tail_gap_worst_s"] for r in mine if r.get("tail_gap_worst_s") is not None]
+            lines.append(f"| {name} | {len(mine)} | " + " | ".join(n(_med(mine, lambda r, k=k: r.get(k))) for k in (
+                "tail_sentences", "tail_tts_s", "tail_tts_worst_s", "tail_audio_s", "tail_gap_s", "tail_gap_worst_s"))
+                + (f" ({min(worst)} to {max(worst)})" if worst else "")
+                + f" | {sum(1 for w in worst if w > 0.1)} | {n(_med(mine, lambda r: r.get('ahead_began_s')))} | "
+                f"{n(_med(mine, lambda r: r.get('ahead_window_s')))} |")
     landed = [r["stop_landed_s"] for r in rows if r.get("stop_landed_s") is not None]
     after = [r["ahead_after_audio_s"] for r in rows if r.get("ahead_after_audio_s") is not None]
     if landed:
@@ -362,10 +431,21 @@ def _tails(rows: list[dict[str, Any]]) -> list[Optional[str]]:
     return found if len(found) > 1 else [None]
 
 
+def label(r: dict[str, Any]) -> str:
+    """A row's way, with its start when it is "next" ("next written"), after its tail when the rounds took tails in
+    turn ("new next written")."""
+    return " ".join(x for x in (r.get("tail"), r["way"], r.get("start") if r["way"] == "next" else None) if x)
+
+
 def _groups(rows: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
-    """One group per way, or per tail and way when the rounds took tails in turn (`--tail both`)."""
-    return [((tail + " " if tail else "") + way, [r for r in rows if r["way"] == way and (tail is None or r.get("tail") == tail)])
-            for tail in _tails(rows) for way in WAYS]
+    """One group per way (and start), or per tail and way when the rounds took tails in turn (`--tail both`)."""
+    tails = _tails(rows)
+    keyed = [dict(r, tail=None) if tails == [None] else r for r in rows]
+    names = list(dict.fromkeys(label(r) for r in keyed))
+    order = {w: i for i, w in enumerate(ALL_WAYS)}
+    names.sort(key=lambda n: (tails.index(n.split()[0]) if tails != [None] else 0,
+                              order.get(n.split()[1 if tails != [None] else 0], 9), n))
+    return [(n, [r for r, k in zip(rows, keyed) if label(k) == n]) for n in names]
 
 
 def _spread(rows: list[dict[str, Any]]) -> str:
@@ -393,6 +473,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--first", choices=("sentence", "clause", "quote"), default="sentence",
                         help="--tail new: her first segment handed over at the end of her first sentence (default), of "
                              "her first clause, or at her closing quote")
+    parser.add_argument("--ways", choices=("three", "next"), default="three",
+                        help="three: none, before, during in turn; next: he answers as soon as her audio ends")
+    parser.add_argument("--start", choices=("voice", "written", "both"), default="voice",
+                        help="way next: the reading ahead starts once her voice is quiet (her brain today), as soon as "
+                             "her reply is written, or both in turn by round")
     parser.add_argument("--recall-each-talk", action="store_true",
                         help="what she remembers changes every Talk (the reading ahead's guess is always wrong)")
     parser.add_argument("--label", default="")
@@ -427,11 +512,12 @@ def main(argv: Optional[list[str]] = None) -> int:
            "warm_up": dict(mind.persona_read), "lead_s": args.lead, "label": args.label,
            "piece_tokens": mind.preread_piece_tokens, "num_batch": mind.num_batch, "threads": mind.num_thread,
            "voice_threads": args.voice_threads,
-           "tail": args.tail, "recall_each_talk": args.recall_each_talk,
+           "tail": args.tail, "recall_each_talk": args.recall_each_talk, "ways": args.ways, "start": args.start,
            "first": args.first if args.tail != "old" else "quote",
            "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead,
                        {"sentence": True, "clause": "clause", "quote": False}[args.first],
-                       args.recall_each_talk, tails, calls)}
+                       args.recall_each_talk, tails, calls, WAYS if args.ways == "three" else ("next",),
+                       ("voice", "written") if args.start == "both" else (args.start,))}
     out["calls"] = len(calls)
     text = report(out)
     print(text)
