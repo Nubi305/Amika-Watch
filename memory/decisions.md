@@ -1177,3 +1177,17 @@ Why: Brief phone-amika: she is the screen (at least 0.6 of the window height on 
 Decision: Her tone on Kokoro and Genie: 8 tones from the Bridge's tag; no tone may make the model produce more audio than stock. The gateway (voice.kokoro_state/genie_state) now answers the 69->67 tag map, so the Bridge sends real tags; openamika_protocol VoiceServer passes tag= only to voices with takes_tag. emotion.TONE_OF_TAG groups the 67 tags into neutral, happy, excited, tender, calm, sad, worried, firm. onnx_voice.PROSODY: stock-voice blend (af_heart >= 60%; af_sarah, af_nicole, af_bella, af_sky, af_aoede pinned), Kokoro speed >= 1 set to cancel a blend's longer output, pitch by resampling after the model, gain, pause after the sentence. Genie: tones/<tone>.wav+.txt or voice.json tones -> worker say{reference}, warmed in the background after start; else neutral1. Rejected: speed < 1 for sad/tender (more audio, later first sound). Measured in the Linux container (not the judge): happy-sad d 2.75/5.79/2.68/7.97, calm-excited -1.93/-3.07/-2.60/-5.01 (rate, F0 median, F0 range, energy). Intel judge: intel-mac.yml her_tone: true, run 47283129574 (in flight; numbers not yet read).
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-194 A Watch reply's decisions live in AmikaCore (WatchReplyDesk), not in PhoneModel
+Decision: the iPhone's handling of a reply dictated on the Watch (reply_request in, Bridge POST /reply, reply_result back, the unconfirmed, refused, Bridge-down, queued-retry and demo rules) is AmikaCore/Sources/AmikaCore/WatchReplyDesk.swift. AmikaPhone/Models/PhoneModel.swift only carries messages in and out.
+Why: the code comment says every decision is in AmikaCore "where Linux tests reach it (WatchReplyDeskTests)"; the iPhone app cannot be compiled on this Linux PC.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["cd565406:L164 agent","cd565406:L209 agent","cd565406:L241 agent"],"by":["claude-code"]} -->
+
+## D-195 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
+Decision: the Watch-reply UI proof is a `reply` stage and job in .github/workflows/art-proof.yml (dispatched with stage=reply). The new .github/workflows/watch-reply.yml is to be deleted.
+Why: the agent's reading at L337: "The default branch is the lead branch, so a brand-new workflow file can't be dispatched from my branch." The default branch is claude/epic-brown-wgr4lg (gh api result, L334).
+Rejected: a separate .github/workflows/watch-reply.yml (written at L308, superseded at L337).
+
+<!-- librarian {"since":"2026-12-04","evidence":["cd565406:L334 tool","cd565406:L337 agent","cd565406:L347 agent"],"by":["claude-code"]} -->

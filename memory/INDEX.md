@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 176 decisions
+- `decisions.md`: 178 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -214,6 +214,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-191 Tag push left to the lead after the classifier denial; the agent pushed only its branch
   - D-192 iPhone Home: Amika fills 0.62 of the window, words over her from 0.90 of her square, Look with me window over her hair
   - D-193 Her tone on Kokoro and Genie: 8 tones from the Bridge's tag; no tone may make the model produce more audio than stock
+  - D-194 A Watch reply's decisions live in AmikaCore (WatchReplyDesk), not in PhoneModel
+  - D-195 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
