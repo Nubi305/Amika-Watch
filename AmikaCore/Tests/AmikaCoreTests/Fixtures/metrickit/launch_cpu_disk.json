@@ -1,0 +1,22 @@
+{
+  "timeStampBegin" : "2026-12-01 08:00:00",
+  "timeStampEnd" : "2026-12-02 08:00:00",
+  "appLaunchDiagnostics" : [ {
+    "version" : "1.0.0",
+    "callStackTree" : { "callStackPerThread" : false, "callStacks" : [ ] },
+    "diagnosticMetaData" : { "appBuildVersion" : "43", "appVersion" : "1.5", "osVersion" : "iPhone OS 27.1 (24B000)",
+                             "launchDuration" : "2,500 ms" }
+  } ],
+  "cpuExceptionDiagnostics" : [ {
+    "version" : "1.0.0",
+    "callStackTree" : { "callStackPerThread" : false, "callStacks" : [ ] },
+    "diagnosticMetaData" : { "appBuildVersion" : "43", "appVersion" : "1.5", "osVersion" : "iPhone OS 27.1 (24B000)",
+                             "totalCPUTime" : "90 sec", "totalSampledTime" : "180 sec" }
+  } ],
+  "diskWriteExceptionDiagnostics" : [ {
+    "version" : "1.0.0",
+    "callStackTree" : { "callStackPerThread" : false, "callStacks" : [ ] },
+    "diagnosticMetaData" : { "appBuildVersion" : "43", "appVersion" : "1.5", "osVersion" : "iPhone OS 27.1 (24B000)",
+                             "writesCaused" : "2,147 MB" }
+  } ]
+}

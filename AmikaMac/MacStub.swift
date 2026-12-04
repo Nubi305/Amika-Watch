@@ -10,6 +10,8 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
     private var approved = false
     private var replied = false
     private var wiped = false
+    /// POST /talk/stop calls so far (barge-in): the turn after a cut says it heard the Stop.
+    private var stops = 0
 
     private let careOnTalk: Bool
     private let art: Bool
@@ -39,6 +41,11 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
 
     func send(_ request: HTTPRequest) async throws -> HTTPResponse {
         if bridgeDown { throw URLError(.cannotConnectToHost) }
+        // Barge-in: a typed "slow thinking test" keeps her thinking (as an Intel Mac does for 8-13 s) until the app
+        // cuts her off, which cancels this request.
+        if request.url.path == "/talk/stream", String(decoding: request.body ?? Data(), as: UTF8.self).contains("slow thinking test") {
+            try await Task.sleep(for: .seconds(120))
+        }
         return lock.withLock { answer(request) }
     }
 
@@ -84,6 +91,11 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
             return events(#"event: done\#ndata: {"text":"I'm here with you.","avatar_state":"idle","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1,"notes":["medical"]}}\#n\#n"#)
         case ("POST", "/talk/stream"):
             return events(#"event: text\#ndata: {"delta":"I'm right here on your desk."}\#n\#nevent: done\#ndata: {"text":"I'm right here on your desk.","avatar_state":"happy"}\#n\#n"#)
+        case ("POST", "/talk/stop"):
+            stops += 1
+            return json(#"{"stopped":true,"state":"in_flight"}"#)
+        case ("POST", "/audio/stream") where stops > 0:
+            return events(#"event: transcript\#ndata: {"text":"Hello Amika"}\#n\#nevent: done\#ndata: {"text":"You cut me off. I'm listening.","transcript":"Hello Amika"}\#n\#n"#)
         case ("POST", "/audio/stream") where careOnTalk:
             return events(#"event: transcript\#ndata: {"text":"Hello Amika"}\#n\#nevent: done\#ndata: {"text":"I'm here with you.","transcript":"Hello Amika","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1,"notes":[]}}\#n\#n"#)
         case ("POST", "/audio/stream"):

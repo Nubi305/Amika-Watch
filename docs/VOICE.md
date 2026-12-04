@@ -224,6 +224,45 @@ estimate). Not measured: that it runs on macOS at all, MPS correctness, and its 
 is ready before :00 is not known. While the voice server is not running, `/hourly/clip` answers with the tone, no
 clip is kept, and every hour takes the "Bridge asleep, no spare" column above.
 
+## 2d. Her tone on Kokoro and Genie (her-tone)
+
+The Bridge tags each sentence with her emotion (`【tag】`, openamika_live.py `_voice_payload`). OpenAmika's GPT-SoVITS
+voices the tag; amika-brain's Kokoro (B-lite, the Intel Mac's live voice) and Genie used to drop it: the gateway's map
+was empty, so every sentence went out as `【neutral1】`, and the voice server cut the tag off before `speak`. Now:
+
+- **The tag reaches the voice.** amika-brain's gateway answers the 69 -> 67 tag map for Kokoro and Genie too
+  (`voice.kokoro_state`, `genie_state`), and the voice server (`openamika_protocol/voice.py`) hands the tag to a
+  voice that says it takes one (`takes_tag`); other voices are called as before.
+- **Tones.** The 67 tags fall into 8 tones (`emotion.TONES`, `TONE_OF_TAG`): neutral, happy, excited, tender, calm,
+  sad, worried, firm. Every one of the 69 emotion keys reaches one; anything unknown is neutral.
+- **Kokoro** (`onnx_voice.PROSODY`): per tone a blend of stock Kokoro voices into her style vector (af_heart at
+  least 60%; af_sarah, af_nicole, af_bella, af_sky, af_aoede, pinned by SHA-256), Kokoro's speed, pitch by
+  resampling after the model, loudness and a pause after the sentence. Neutral is her stock voice, unchanged.
+  The PyTorch Kokoro (Apple Silicon) gets the pitch, loudness and pause only (`voice.TonedVoice`).
+- **Her first sound.** No tone makes the model produce more audio than her stock voice: a blend that makes Kokoro
+  speak longer (af_nicole: +9%) gets a speed above 1 to cancel it, and the slower feel of sad, tender and calm
+  comes from resampling (free) and the pause (after the sentence, so never before her first sound).
+- **Genie** (`genie_voice.py`): a reference clip per tone when her private voice folder has one
+  (`tones/<tone>.wav` with its line in `tones/<tone>.txt`, or a `tones` entry in `voice.json`); else `neutral1`, as
+  before. The studio's worker clones from the named clip for that line (`studio/genie_worker.py`, only a file inside
+  the voice folder); each clip is used once at start, so none is first encoded mid-Talk, and a clip the worker
+  refuses leaves that tone on neutral1. Plus the tone's pause. Her real clips never enter git, CI or tests.
+
+Measured (`amika-brain/tools/tone_measure.py`: the same 10 made-up sentences in each tone; speech rate, F0 median and
+range by librosa's pyin, energy; Cohen's d between tones; synthesis time and RTF against the stock voice):
+
+| where | happy vs sad, d (rate, F0 median, F0 range, energy) | calm vs excited, d | extra synthesis vs stock, worst tone | RTF vs stock, worst |
+|---|---|---|---|---|
+| this container (Linux x86_64, not the judge), 2026-12-04 | 2.75, 5.79, 2.68, 7.97 | -1.93, -3.07, -2.60, -5.01 | +0.04 s (happy, noise level) | +7.6% (happy) |
+| Intel runner (macos-15-intel, i7-8700B, 4 cores), the judge: run 47283129574, 2026-12-04 | 2.75, 5.64, 2.64, 7.69 | -1.93, -3.02, -2.58, -5.03 | +0.15 s (tender); the others -0.12 to +0.06 s around a stock 1.75 s | +3.6% (excited); sad -12.4% |
+
+The bars: |d| >= 0.8 on at least two features for both pairs; extra synthesis within 0.2 s; RTF within 10%. All met
+on the Intel runner (run 47283129574, pitch by librosa pyin 1.0.1, 3 timings per clip). The per-tone extra time there
+is runner noise around zero (calm -0.12 s, tender +0.15 s; the model makes no more audio for any tone); one run. Not
+measured: Genie with her real clips (on his Mac only), the PyTorch Kokoro's tones (Apple Silicon), whether the user
+hears the tones as her feelings. To hear one pair: `docs/samples/her-tone/` (the same sentence, happy and sad).
+Run the Intel judge: dispatch `intel-mac.yml` with `her_tone: true` (the her-tone job alone, no Ollama).
+
 ## 3. Lab (docs/LAB.md)
 
 | Check | What | Where |

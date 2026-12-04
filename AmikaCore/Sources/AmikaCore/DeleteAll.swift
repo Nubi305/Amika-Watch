@@ -95,6 +95,9 @@ public enum DeleteAll {
         /// Presence: her acknowledgment clips from the PC, on the iPhone and the Watch (Application Support/Presence;
         /// Shared/PresencePlayer.swift PresenceFiles). Deleted by PresenceFiles.wipe() in both Delete Alls.
         case presenceClips
+        /// iPhone Application Support/Diagnostics: MetricKit's crash, hang and launch reports as they came
+        /// (AmikaPhone/Services/DeviceDiagnostics.swift). Deleted by DeviceDiagnostics.deleteAll() in Delete All.
+        case diagnostics
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -103,6 +106,8 @@ public enum DeleteAll {
         "AmikaPhone/Services/HourlyClipRenderer.swift .write(to:": .phoneSounds,
         "AmikaPhone/Services/HourlyClipRenderer.swift center.add(": .notifications,
         "AmikaWatch/Services/HourlyVoiceClips.swift FileManager.default.urls(for:": .watchClips,
+        // DEBUG only (mouth-everywhere's UI test): a made-up clip saved in the same folder, which Delete All removes.
+        "AmikaWatch/Services/HourlyVoiceClips.swift .write(to:": .watchClips,
         "AmikaWatch/Services/HourlyScheduler.swift center.add(": .notifications,
         "AmikaWatch/Services/MomentsWatch.swift .add(UNNotificationRequest": .notifications,
         "Shared/ReminderBooking.swift .add(UNNotificationRequest": .notifications,  // wrist parts 4-5: ReminderBooking.wipe
@@ -129,6 +134,7 @@ public enum DeleteAll {
         "Shared/ArtPackDisplay.swift containerURL": .artPack,
         "Shared/PresencePlayer.swift FileManager.default.urls(for:": .presenceClips,
         "Shared/PresencePlayer.swift .write(to:": .presenceClips,
+        "AmikaPhone/Services/DeviceDiagnostics.swift FileManager.default.urls(for:": .diagnostics,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.

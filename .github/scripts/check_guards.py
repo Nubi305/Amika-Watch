@@ -562,9 +562,28 @@ def no_redeclared_locals(root: Path) -> list[str]:
     return problems
 
 
+# Her mouth on every voice path (task mouth-everywhere, D-196): the apps speak with the system voice only through
+# Shared/MouthSpeech.swift, which moves her mouth with each word. A bare AVSpeechSynthesizer() elsewhere would talk
+# with her mouth shut (WatchFirstRunView's welcome did until the lead's merge of mouth-everywhere).
+MOUTH_SPEECH = "Shared/MouthSpeech.swift"
+
+
+def system_voice_moves_her_mouth(root: Path) -> list[str]:
+    """Every system-voice synthesizer in the iPhone and Watch apps is a MouthSpeech."""
+    problems = []
+    for f in swift_files(root, APP_DIRS):
+        if rel(root, f) == MOUTH_SPEECH:
+            continue
+        code = lex_swift(f.read_text()).code
+        for m in re.finditer(r"\bAVSpeechSynthesizer\s*\(\s*\)", code):
+            problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: {m.group(0)} (use MouthSpeech() so her mouth "
+                            f"moves with the words; {MOUTH_SPEECH})")
+    return problems
+
+
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
-          ui_snapshot_on_main_actor, no_redeclared_locals]
+          ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth]
 
 
 def run(root: Path) -> list[str]:

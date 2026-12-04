@@ -332,8 +332,9 @@ public struct AliveDirector: Sendable, Equatable {
             head.rest()
             mouthBlend = MouthBlend()
             var still = Self.still(state)
-            if let speech, state == .talking, !conditions.reduceMotion, !conditions.luminanceReduced {
-                // Low Power keeps her mouth following her voice (it is what tells you she is speaking) but nothing else.
+            if let speech, state == .talking, !conditions.luminanceReduced {
+                // Low Power and Reduce Motion keep her mouth following her voice (it is what tells you she is
+                // speaking; docs/briefs/mouth-everywhere.md) but nothing else: no nod, no sway, no breath.
                 still.mouth = speech.mouth
                 still.mouthOpen = speech.open
                 still.jaw = Self.jaw(speech.mouth, open: speech.open)
@@ -408,8 +409,8 @@ public struct AliveDirector: Sendable, Equatable {
 
     /// How often the player should redraw. Paused when still; 30 fps when lip-syncing or blinking matters, else 20.
     public static func frameInterval(state: PetState, speaking: Bool, conditions: AliveConditions) -> TimeInterval? {
-        if conditions.reduceMotion || conditions.luminanceReduced { return nil }
-        if conditions.lowPower { return speaking ? 1.0 / 15 : nil }
+        if conditions.luminanceReduced { return nil }
+        if conditions.reduceMotion || conditions.lowPower { return speaking ? 1.0 / 15 : nil }
         if state == .sleeping { return nil }
         return speaking || state == .talking ? 1.0 / 30 : 1.0 / 20
     }

@@ -123,8 +123,9 @@ struct MacHomeView: View {
                         .foregroundStyle(Color(palette.text))
                     HStack(spacing: AmikaSpacing.s) {
                         MacTalkButton(model: model)
-                        if model.phase == .talking {
+                        if MacTalk.canStop(model.phase) {
                             AmikaButton("Stop", systemImage: "stop.fill", kind: .secondary, fullWidth: false) { model.stopTalking() }
+                                .accessibilityIdentifier("stopHer")
                         }
                     }
                 }
@@ -195,8 +196,10 @@ struct MacTalkButton: View {
                 if listening { await model.talkReleased() } else { await model.talkPressed() }
             }
         }
-        .disabled(model.phase == .thinking)
-        .accessibilityHint(listening ? "Sends what you said to Amika" : "Starts listening. Press again to send.")
+        // Never disabled while she thinks: he can cut her off at any moment (barge-in).
+        .accessibilityHint(listening ? "Sends what you said to Amika"
+                           : MacTalk.canStop(model.phase) ? "Stops Amika and starts listening. Press again to send."
+                           : "Starts listening. Press again to send.")
         .accessibilityIdentifier(compact ? "deskTalk" : "talkButton")
     }
 }

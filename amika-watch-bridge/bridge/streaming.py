@@ -18,8 +18,10 @@
   does not know.
 - `POST /talk/stop {session_id, played_ms?}`: Stop from the Watch (spec 18.2). The turn in flight ends at once
   (`done` with `error: "interrupted"`), her remaining voice is dropped, and what he had heard is kept in the chat
-  history as "... [User interrupted]". Closing the stream does the same. Her brain has no stop of its own: it learns
-  of the cut with the next `message` (`bridge/interruption.py`).
+  history as "... [User interrupted]". Closing the stream does the same; a Stop that comes up to 10 s after the
+  stream closed still places the cut by `played_ms` (state "placed"). Her brain is told at once (amika-brain's
+  `interrupt` event: her model stops and her history keeps only what he heard); OpenAmika learns of the cut with the
+  next `message` (`my_partial`, `bridge/interruption.py`).
 
 With the live client her first sentence goes out as soon as her voice for it is ready (`LiveOpenAmika.talk_stream`).
 Any other client (mock) answers through `talk()`: the same events, the whole reply as one sentence.
@@ -66,7 +68,7 @@ class StopRequest(BaseModel):
 
 class StopResponse(BaseModel):
     stopped: bool
-    state: str  # "in_flight" | "playing" | "none"
+    state: str  # "in_flight" | "playing" | "placed" | "none"
 
 
 class HangUpWatch:
@@ -439,7 +441,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     async def talk_stop(body: StopRequest) -> StopResponse:
         interrupt = getattr(client, "interrupt", None)
         state = interrupt(body.session_id, body.played_ms) if interrupt is not None else "none"
-        if state == "playing":  # her whole reply had gone out and is in the history: cut it to what he heard
+        # "playing": her whole reply had gone out and is in the history; "placed": the stream had closed a moment
+        # before this Stop. Either way her line in the history is cut to what he heard.
+        if state in ("playing", "placed"):
             mark_interrupted(body.session_id, getattr(client, "last_cut", {}).pop(body.session_id, ""))
         log_event(logger, "talk stop", event="talk_stop", session_id=body.session_id, status=state)
         return StopResponse(stopped=state != "none", state=state)

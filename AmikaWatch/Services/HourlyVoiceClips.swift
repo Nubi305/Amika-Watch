@@ -1,4 +1,4 @@
-// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
 import AVFoundation
 import Foundation
 import AmikaCore
@@ -77,13 +77,18 @@ final class HourlyVoiceClips: NSObject {
             self.player = player
             // Her line must not wake her through an open Always Listening mic (review of voice, B1).
             AlwaysListeningEngine.shared.ownVoice(until: Date().timeIntervalSince1970 + player.duration, source: .hourlyClip)
-            return player.play()
+            // Her mouth follows the clip and she nods as it starts (Shared/MouthSpeech.swift; mouth-everywhere).
+            VoiceMouth.shared.follow(file: url, player: player)
+            if player.play() { return true }
+            VoiceMouth.shared.stop(owner: ObjectIdentifier(player))
+            return false
         } catch {
             return false
         }
     }
 
     func stop() {
+        if let player { VoiceMouth.shared.stop(owner: ObjectIdentifier(player)) }
         player?.stop()
         player = nil
     }
@@ -99,11 +104,41 @@ final class HourlyVoiceClips: NSObject {
     private func save() {
         UserDefaults.standard.set(clips.map { $0.dictionary() }, forKey: Self.indexKey)
     }
+
+    #if DEBUG
+    /// `-AmikaUITestMouthHourlyClip <seconds>` (UI tests, mouth-everywhere): a made-up clip (MadeUpSpeech: a buzz in
+    /// syllables, never her voice, D-009) is saved as this hour's clip and played through `play(hour:)`, the path the
+    /// hourly takes, after `<seconds>`. No -AmikaPetState: her talking state must come from the audio alone.
+    static func uiTestPlayMadeUpClip(after delay: TimeInterval) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(delay))
+            let calendar = Calendar.current
+            let hour = calendar.dateInterval(of: .hour, for: Date())?.start ?? Date()
+            let name = "uitest-mouth.wav"
+            let pcm = MadeUpSpeech.uiTestClip(syllables: MadeUpSpeech.uiTestSyllables)
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try WAV.wrap(pcm: pcm).write(to: directory.appendingPathComponent(name))
+            } catch {
+                AmikaLog.app.error("MOUTH-PROOF watch clip not written: \(error.localizedDescription, privacy: .public)")
+                return
+            }
+            let now = Date().timeIntervalSince1970
+            shared.added(HourlyClipMeta(id: "uitest-mouth", timestamp: now, hourStart: hour.timeIntervalSince1970, fileName: name,
+                                        text: "Made-up test clip.", durationMs: pcm.count / 48, voice: HourlyRuntime.stockVoice,
+                                        digestId: ""))
+            let played = shared.play(hour: hour)
+            AmikaLog.app.notice("MOUTH-PROOF watch clip played: \(played, privacy: .public)")
+        }
+    }
+    #endif
 }
 
 extension HourlyVoiceClips: AVAudioPlayerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let finished = ObjectIdentifier(player)
         Task { @MainActor in
+            VoiceMouth.shared.ended(owner: finished)
             self.player = nil
             AlwaysListeningEngine.shared.ownVoice(until: nil, source: .hourlyClip)
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

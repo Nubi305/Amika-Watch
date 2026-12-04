@@ -188,6 +188,7 @@ class _Stream:
     spoken: list[interruption.Spoken] = field(default_factory=list)  # sentences that went out
 
 
+CUT_PLACE_S = 10.0  # how long after a cut by the clock a /talk/stop with played_ms may still place it
 STREAM_BUDGET_S = 150.0  # as her messengers service waits for `end` (TURN_TIMEOUT_S)
 SENTENCE_VOICE_TIMEOUT_S = 8.0  # her voice for one sentence, from when it is the next to go out
 
@@ -230,6 +231,10 @@ class LiveOpenAmika:
         self._interrupted_partial: str = ""  # her last words when she was cut off; rides on the next `message`
         self._last_stream: Optional[_Turn] = None  # the last streamed turn that went out whole (a Stop may still come)
         self.last_cut: dict[str, str] = {}  # session_id -> what he had heard when a streamed reply was cut off
+        # barge-in: the last streamed turn cut off (and when), so a /talk/stop that comes just after the stream closed
+        # still places the cut by what the app played
+        self._cut_turn: Optional[tuple[_Turn, float]] = None
+        self._brain_tells: set[asyncio.Task] = set()
         self.brain = SocketLink(brain_url.rstrip("/"), "brain", logger, {e: self._on_brain for e in BRAIN_EVENTS},
                                 self._brain_dropped, connect_timeout_s)
         self.voice = SocketLink(tts_url.rstrip("/"), "voice", logger, {"audio_ready": self._on_voice, "error": self._on_voice},
@@ -421,7 +426,27 @@ class LiveOpenAmika:
         self._cancel_voice(turn)
         turn.done.set()
         turn.poke()
+        self._tell_brain({"turn_id": turn.turn_id})  # her model stops now, not at the next message
         return True
+
+    def _tell_brain(self, payload: dict) -> None:
+        """Barge-in (amika-brain's `interrupt`): the cut reaches her brain at once, so her model stops writing and
+        her history keeps only what he heard (`heard`). OpenAmika on a PC has no such event and ignores it; it
+        learns of the cut from `my_partial` on the next message, as before."""
+        if not self.brain.connected:
+            return
+
+        async def tell() -> None:
+            try:
+                sio = await self.brain.ensure()
+                await sio.emit("interrupt", payload)
+            except Exception:
+                log_event(self.logger, "interrupt not told", logging.WARNING, event="talk", turn_id=payload.get("turn_id"),
+                          error_kind="interrupt_failed")
+
+        task = asyncio.ensure_future(tell())
+        self._brain_tells.add(task)
+        task.add_done_callback(self._brain_tells.discard)
 
     def give_way(self) -> bool:
         """He is talking again (his words are still being read): the turn in flight ends now."""
@@ -436,6 +461,15 @@ class LiveOpenAmika:
         if turn is not None and turn.session_id == session_id:
             turn.played_ms = played_ms
             return "in_flight" if self._preempt() else "none"
+        cut = self._cut_turn
+        if cut is not None and played_ms is not None and cut[0].session_id == session_id \
+                and asyncio.get_running_loop().time() - cut[1] < CUT_PLACE_S:
+            # The app closed the stream a moment before its Stop arrived: the cut was placed by the clock, and is
+            # placed again by what it played.
+            self._cut_turn = None
+            cut[0].played_ms = played_ms
+            self._note_interruption(cut[0], cut[1])
+            return "placed"
         last = self._last_stream
         if last is not None and last.session_id == session_id and last.stream is not None and last.stream.spoken:
             spoken, now = last.stream.spoken, asyncio.get_running_loop().time()
@@ -616,7 +650,12 @@ class LiveOpenAmika:
         self._cancel_voice(turn)
         if turn.protected and turn.stream is not None:
             self._interrupted_partial = interruption.anchor_at(turn.stream.spoken, now, turn.played_ms)
-            self.last_cut = {turn.session_id: interruption.heard(turn.stream.spoken, now, turn.played_ms)}
+            heard = interruption.heard(turn.stream.spoken, now, turn.played_ms)
+            self.last_cut = {turn.session_id: heard}
+            self._cut_turn = (turn, now) if turn.played_ms is None else None
+            self._tell_brain({"turn_id": turn.turn_id, "heard": heard, "my_partial": self._interrupted_partial})
+        else:
+            self._tell_brain({"turn_id": turn.turn_id})
 
     def _stream_segments(self, turn: _Turn, segments: list[Segment]) -> None:
         """Her words for a streamed turn: text goes out at once, each sentence gets its own voice request."""

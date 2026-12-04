@@ -28,7 +28,7 @@ struct AliveLabRunner: View {
         let recorder = AliveLabRecorder(device: device)
         let mouth = VoiceMouth.shared
         mouth.stop()
-        mouth.begin()
+        mouth.begin(nod: false)  // the Lab measures her mouth and frame rate: no nod in the run
         mouth.append(AliveLabRun.testVoice())
         mouth.finish()
         let clock = ContinuousClock()

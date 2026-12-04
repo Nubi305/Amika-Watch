@@ -16,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: "art: her art from the Mac (stage 1); evening: her first evening (stage 2); both"
+        description: "art: her art from the Mac (stage 1); evening: her first evening (stage 2); both; reply: a Watch reply through the iPhone app (alone)"
         type: choice
-        options: [both, art, evening]
+        options: [both, art, evening, reply]
         default: both
 
 concurrency:
@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   art-proof:
-    if: ${{ inputs.stage != 'evening' }}
+    if: ${{ inputs.stage == 'both' || inputs.stage == 'art' }}
     runs-on: macos-15  # D-61: Xcode 26.3, the user's toolchain
     timeout-minutes: 75
     env:
@@ -178,7 +178,7 @@ jobs:
   # simulator pairs through the app's own pairing; then she is talked to in Chat. Not the user's Mac: a 3-core runner,
   # so the times are an indication, not a measurement of his Mac. Never fails on speed.
   first-evening:
-    if: ${{ inputs.stage != 'art' }}
+    if: ${{ inputs.stage == 'both' || inputs.stage == 'evening' }}
     runs-on: macos-15
     timeout-minutes: 110
     steps:
@@ -290,3 +290,78 @@ jobs:
         run: |
           ./setup-mac.sh --uninstall || true
           ./amika-watch-bridge/uninstall.sh || true
+
+  # Stage "reply" (docs/briefs/watch-reply.md), dispatched with -f inputs[stage]=reply.
+  # Spec 13, "a reply dictated on the Watch sends", from the iPhone's side (docs/briefs/watch-reply.md): the real iPhone
+  # app on a simulator, pointed at a real Bridge on this runner (.github/scripts/watch_reply.py: the Bridge's own app,
+  # mock brain, the Gmail fake of tests/mail_fakes.py with one made-up thread, a made-up key), is handed the Watch's
+  # reply_request messages by a DEBUG, simulator-only launch switch, and must send the reply in the thread once and tell
+  # the Watch "Sent"; a refused reply and a Bridge that is down must tell the Watch "Not sent".
+  #
+  # Not measured here: WatchConnectivity itself (paired simulators never connected on the runner, F-ci-64), and the
+  # Watch's screens (AmikaWatchUITests/WatchReplyUITests covers them up to "Queued").
+  watch-reply:
+    if: ${{ inputs.stage == 'reply' }}
+    runs-on: macos-15  # D-61: Xcode 26.3, the user's toolchain
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Toolchain
+        timeout-minutes: 10
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          .github/scripts/install_xcodegen.sh
+          python -m pip install -q -r amika-watch-bridge/requirements.txt
+          mkdir -p build
+      - name: Generate project, pick a simulator, build the iPhone app and its UI tests
+        id: build
+        timeout-minutes: 40
+        run: |
+          set -o pipefail
+          xcodegen
+          IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
+          echo "IPHONE=$IPHONE" >> $GITHUB_ENV
+          xcodebuild build-for-testing -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd-ios \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios-build.log | grep -E "error:|BUILD|xcodebuild: error" | head -200
+      - name: The Bridge (real app, Gmail fake) and the stand-in Watch
+        timeout-minutes: 5
+        run: |
+          rm -rf /tmp/amika-watch-reply
+          nohup python .github/scripts/watch_reply.py serve --workdir "$RUNNER_TEMP/watch-reply" > "$RUNNER_TEMP/watch-reply.log" 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8766/ready >/dev/null 2>&1 && curl -fsS http://127.0.0.1:8765/health >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/health; echo
+          echo "reply without the key: HTTP $(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8765/reply) (401 expected)"
+          xcrun simctl boot "$IPHONE" 2>/dev/null || true
+          xcrun simctl bootstatus "$IPHONE" -b > /dev/null
+      - name: "Must fail: the same tests with the switch off (the app is handed nothing)"
+        timeout-minutes: 15
+        run: |
+          # xcodebuild fails here on purpose; the verdict is watch_reply.py's.
+          TEST_RUNNER_AMIKA_WATCH_REPLY=off xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" \
+            -derivedDataPath build/dd-ios -resultBundlePath build/reply-off.xcresult \
+            -only-testing:AmikaPhoneUITests/PhoneWatchReplyUITests CODE_SIGNING_ALLOWED=NO > build/reply-off.log 2>&1 || true
+          grep -E "error:|Test Case|TEST|xcodebuild: error|WATCH-REPLY" build/reply-off.log | sed 's/^/[switch off, failure expected] /' | head -100
+          python .github/scripts/watch_reply.py must-fail build/reply-off.log
+      - name: "The Watch's replies through the real iPhone app: sent in the thread once; refused and Bridge down say Not sent"
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          TEST_RUNNER_AMIKA_WATCH_REPLY=on xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" \
+            -derivedDataPath build/dd-ios -resultBundlePath build/reply-on.xcresult \
+            -only-testing:AmikaPhoneUITests/PhoneWatchReplyUITests CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/reply-on.log \
+            | grep -E "error:|Test Case|TEST|xcodebuild: error|WATCH-REPLY" | head -200 || true
+          python .github/scripts/watch_reply.py outcome build/reply-on.log
+      - name: The verdict, from what the fake Gmail, the Bridge and the stand-in Watch saw
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: python .github/scripts/watch_reply.py judge
+      - name: Logs (no key, no token)
+        if: always()
+        run: |
+          grep -E '"event": "(reply|reply_retry|auth_failed)"|WATCH-REPLY|Traceback|Error' "$RUNNER_TEMP/watch-reply.log" | head -60 || true
+          grep -E '"path": "/reply"' "$RUNNER_TEMP/watch-reply.log" | head -20 || true

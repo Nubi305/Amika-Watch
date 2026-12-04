@@ -423,24 +423,28 @@ struct TalkVoiceTests {
 
     @Test func theIPhonesVoiceStillFeedsHerMouth() throws {
         // Source scan (like DeleteAllTests): PhoneVoice must start the lip-sync before the player plays and stop it
-        // when play() fails and when the playback ends. A rewrite of this file once dropped all three.
+        // when play() fails and when the playback ends. A rewrite of this file once dropped all three. Since
+        // mouth-everywhere the clip is handed to VoiceMouth.follow (Shared/MouthSpeech.swift), and the system voice
+        // is MouthSpeech (its word callbacks move her mouth).
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let file = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneAlwaysListening.swift"), encoding: .utf8)
         let start = try #require(file.range(of: "final class PhoneVoice"))
         let end = try #require(file.range(of: "final class PhoneListening"))
         let voice = String(file[start.lowerBound..<end.lowerBound])
-        let mouth = try #require(voice.range(of: "Self.startMouth(audio, player: p)"))
+        let mouth = try #require(voice.range(of: "VoiceMouth.shared.follow(pcm: audio, player: p)"))
         let play = try #require(voice.range(of: "if p.play() { return }"))
         #expect(mouth.lowerBound < play.lowerBound)
         let afterPlay = voice[play.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
-        #expect(afterPlay.hasPrefix("VoiceMouth.shared.stop()"))
+        #expect(afterPlay.hasPrefix("VoiceMouth.shared.stop(owner: ObjectIdentifier(p))"))
         let finish = try #require(voice.range(of: "private func finish(_ number: Int?) {"))
         let body = voice[finish.upperBound...].prefix(300)
         let guardAt = try #require(body.range(of: "generation.ends(number)"))
-        let stopAt = try #require(body.range(of: "VoiceMouth.shared.stop()"))
+        let stopAt = try #require(body.range(of: "VoiceMouth.shared.stop(owner:"))
         #expect(guardAt.lowerBound < stopAt.lowerBound)
-        #expect(voice.contains("static func startMouth(_ pcm: Data, player: AVAudioPlayer)") && voice.contains("mouth.append(pcm)"))
+        #expect(voice.contains("private let speech = MouthSpeech()"))
+        let follow = try String(contentsOf: repo.appendingPathComponent("Shared/MouthSpeech.swift"), encoding: .utf8)
+        #expect(follow.contains("func follow(pcm: Data, player: AVAudioPlayer, nod: Bool = true)") && follow.contains("append(pcm)"))
     }
 
     @Test func aLongReplyOnTheIPhoneKeepsTheWakeMicDeaf() {

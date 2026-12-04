@@ -8,10 +8,12 @@ on:
   schedule:
     - cron: "17 6 * * *"  # daily: the experiments that need a macOS runner but can't gate a push (wc-pair)
 
-# A newer push to the same branch replaces the run in progress (macOS runners are the scarce part).
+# A newer push to the same branch replaces the run in progress (macOS runners are the scarce part). The daily
+# schedule and a dispatch wait for it instead: the lead branch is the default branch, so the schedule shares the
+# lead's group, and at 06:42 UTC it cancelled deciding run 47281281439 (F-ci-66).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   # macOS runners are the scarce part (about 15 sessions push here): each macOS job runs only when the branch touches
