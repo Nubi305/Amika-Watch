@@ -434,9 +434,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-70 Lead run 47296620287 (bee1703): the iPhone Home UI tests failed on the apple job
   - F-ci-71 A modifier on a view that can render nothing fails Apple's accessibility audit
   - F-ci-72 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
-  - F-ci-73 ci.yml's log grep drops Home test prints that do not start with AUDIT-
-  - F-ci-74 Lead run 47329011475 (12aa76fe): iPhone 'Text clipped' still unnamed at the largest size
   - F-ci-73 Lead run 47329011475 (12aa76fe): apple 40 passed, 1 failed; one element-less Text clipped at AX5 left
+  - F-ci-74 ci.yml's log grep drops Home test prints that do not start with AUDIT-
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
