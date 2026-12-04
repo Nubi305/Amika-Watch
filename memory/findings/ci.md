@@ -397,3 +397,8 @@ In run 47352586384 (1e23a4de), OnboardingUITests testAFailedBridgeTestSaysWhyAnd
 ci.yml concurrency: group `ci-${{ github.ref }}` and cancel-in-progress only when the event is push. A push to claude/v15-honest-week cannot cancel a run on claude/epic-brown-wgr4lg. Checked before pushing a31d346 while the lead's run 47352586384 was in progress.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1699 agent","a5fab8da:L1700 tool","a5fab8da:L1704 agent"],"by":["claude-code"]} -->
+
+## F-ci-79 Lead run 47385559777 (3b468817): only PhoneHome AX5 left; the audit scrolls Home to the top; placeholder 125 pt in a 63
+Run 47385559777 on 3b468817 (D-236 notification isolation plus audit evidence). Green: apple-watch, bridge, installers, latency, silero-vad. wc-pair: experiment, not measured. apple failed one test on both iterations: PhoneHomeUITests AX5, element-less 'Text clipped' at homeInput. The Onboarding and wiring-thread contrast failures of 47352586384 did not recur; Onboarding fresh-install failed contrast once and passed on retry (AUDIT-EVIDENCE-SHIFT: Test Connection 557 at evidence, 577 at audit). Evidence: AUDIT-HOME-MOVED shows Apple's audit itself scrolls Home back to the top (homeInput 223 before, 1563 after). AUDIT-SYSTEM shows no banner, only the status-bar clock. AUDIT-HOME-BEFORE: staticText 'Message Amika' (32,223,217,125) inside the homeInput field (32,223,338,63), so the placeholder is taller than its field; the field's top (223) is under the Demo Mode banner, whose bottom is at 234. main not moved.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
