@@ -627,6 +627,8 @@ base.en, Kokoro ONNX), `tools/first_sound.py`, medians, ears + first sound:
 | pieces of 32 | 47236631356 | 13.59 | 10.20 | 13.15 | 0.96 / 2.50 | 0.14 / 0.17 | 19.5 |
 | pieces of 32, three runs (24 Talks each) | | 13.38 | 8.39 | 13.26 | 1.02 / 2.26 | | 18.6 |
 | pieces of 16 | 47236631356 (4 Talks each) | 12.54 | 8.52 | 12.94 | 1.41 / 1.42 | 0.05 / 0.17 | 20.2 |
+| **pieces of 16 (final, judged)** | 47251226029 (8 Talks each) | 13.7 | 8.31 | 13.0 | 0.80 / 1.38 | 0.07 / 0.18 | 16.4 |
+| pieces of 32, beside it | 47251226029 (4 Talks each) | 12.37 | 6.92 | 13.18 | 0.93 / 2.98 | 0.04 / 0.10 | 14.3 |
 | pieces of 64 | 47220778751 (4 Talks each) | 13.93 | 8.62 | 16.05 | 0.98 / 4.17 | 0.08 / 0.19 | 12.9 |
 | one request, num_batch 32 | 47200257323 (4 Talks each) | 74.9¹ | 5.58 | 14.82 | 0.87 / 2.79 | 0.12 / 0.15 | 58.5¹ |
 
@@ -642,10 +644,23 @@ What each costs:
   Ollama reloaded the model between calls with and without it, with full re-reads of 2400–2600 tokens (98–126 s). Dropped.
   ¹ those reloads are in its none and its-time figures.
 
+The final run (47251226029, on c98798e, 4 rounds) judged 16 against the brief's bars:
+- a Talk during reading ahead 13.0 s, not more than none (13.7 s): **holds** (0.7 s sooner; spread 10.73–14.55 against 10.01–17.43);
+- finished before he spoke 8.31 s, 5.39 s sooner than none (bar 3.5 s): **holds**;
+- none 13.7 s, 0.8 s from 12.9 s (bar 1 s): **holds**;
+- brain table, later turns' first word (median / worst): 6.0 / 8.8 s default, 5.7 / 7.0 s with 4 threads (bar 5.4 s): **misses**.
+  `amika_brain.measure` never reads ahead, so piece size cannot move it: it follows the runner's speed (her persona read
+  186.4 s here; over the four runs on this branch the row went 5.5, 4.2, 7.3, 6.0 s default and 4.9, 6.1, 4.8, 5.7 s with
+  4 threads). The 6-thread row did not finish in 900 s in any of them.
+
+In the same run 32 lets his ears wait 2.98 s during it against 1.38 s with 16, so 16 stays. One Talk (round 3, Talk 6,
+before) took 148 s to read ahead and its ears 15.1 s: three of its 20-token pieces read in 77.2, 27.8 and 17.7 s
+(3.9 s per token), and whisper stalled at the same time, so the runner stalled; it is in the medians and its spread (25.2 s).
+
 When it starts: once her voice and the turn are done and it has been quiet 1 s. Her voice server is reached over a
 websocket, so its POST hook never marked her voice as busy; now the voice itself does (`AmikaBrain.voiced`). Her voice
 synthesizes faster than the Watch plays it, so the reading ahead starts about 1.3–1.5 s (median) before the Watch ends
-her audio (23–24 of 24 Talks per run), assuming back-to-back playback.
+her audio (23–24 of 24 Talks per run; 1.48 s and 24 of 24 in the final run), assuming back-to-back playback.
 
 **Not measured:** the user's 6-core Mac; a real Watch's playback gaps and hops; how long a stopped piece keeps the CPU
 (llama-server does not log a stopped call's read time).
