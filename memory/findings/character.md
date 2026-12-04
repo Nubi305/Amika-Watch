@@ -397,3 +397,28 @@ Fix (lead approved; honest-week owns it since first-word finished): the wait loo
 Why: A race in the read-ahead found getting check_all to exit 0; the lead asked for it recorded with the 2.0 s bound.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-66 Week eval round four (a31d346, plant none): numbers and the two gate changes
+Run 47369928706, plant none, seeds 1 and 2: traps 4/4 both seeds, recall 13/13 both, invented by rule 0 and 1, story contradictions 0, follow-ups 4/4 with 0 early and 0 repeated. Memory-off recall 2/13 on both seeds, so the plants are still caught. The gates changed one reply each: canon_care on seed 2 'April 8th. The same as yours.' became 'April 8th.'; day_care on seed 1 'The miso's waiting. You're putting the shopping away?' became 'The miso's waiting.'. Both read as her.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1876 agent","a5fab8da:L1884 tool","a5fab8da:L1887 agent","a5fab8da:L1897 tool"],"by":["claude-code"]} -->
+
+## F-character-67 Emphasis strip turns '*taste*' into an empty word
+Week run 47369928706 seed 1, d2-04: raw reply 'Seriously? You have *taste*.' was spoken as 'Seriously? You have .'. Same fault as the previous round; the emphasis strip removes the word with its asterisks.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1897 tool"],"by":["claude-code"]} -->
+
+## F-character-68 Follow-up scorer's invented-by-rule flags are mostly capitalised first words
+Follow-up run 47369943669: invented by rule 3 on seed 1 and 6 on seed 2. Read by hand, 8 of the 9 flags are a capitalised first word ('Hey', 'Come', 'Just...tired'); the 9th, 'Dango?', echoes his word. The judge's flags are mostly her asking the follow-up that was due. So the invention bar holds only on hand reading, not on the scorer.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1912 tool","a5fab8da:L1917 agent","a5fab8da:L1918 tool"],"by":["claude-code"]} -->
+
+## F-character-69 Lena example comes back into morning notes
+Week run 47369928706 seed 2, morning note d1-00 (0 messages waiting): 'You have a note about Lena, and a meeting later today.' Seed 1 did not say it, but a memory-off run did say the same. Source: the Lena example at examples.json index 7, which she copies. Round three had shown Lena gone (F-character-64); it is back in round four.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1903 tool","a5fab8da:L1907 tool"],"by":["claude-code"]} -->
+
+## F-character-70 day_care misses a follow-up note that repeats her own day
+In the a31d346 runs day_care missed one follow-up note: 'You're making tea, I see.' It shares only one word with her day and is not a question, so it falls below the rule's threshold. Her own day said as his is therefore not fully caught.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1911 agent","a5fab8da:L1918 tool"],"by":["claude-code"]} -->

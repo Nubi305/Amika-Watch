@@ -325,7 +325,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-44 Setting up the PC for the amika-brain and Bridge checks
   - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
   - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
-- `findings/character.md`: 64 findings
+- `findings/character.md`: 69 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -390,6 +390,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-63 follow-up's invented-by-rule hits were the greeting 'Hey', not invented names
   - F-character-64 honest-week round 3 (ebf9018): week follow-ups 3/4 and 4/4 after the harness fix; Lena gone; her day still said as his,
   - F-character-65 Reading ahead raced the Bridge's protect; it now waits up to PROTECT_WAIT_S = 2.0 s for the turn to be kept
+  - F-character-66 Week eval round four (a31d346, plant none): numbers and the two gate changes
+  - F-character-67 Emphasis strip turns '*taste*' into an empty word
+  - F-character-68 Follow-up scorer's invented-by-rule flags are mostly capitalised first words
+  - F-character-69 Lena example comes back into morning notes
+  - F-character-70 day_care misses a follow-up note that repeats her own day
 - `findings/ci.md`: 71 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused

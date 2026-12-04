@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T16:07:43.740Z"
+through: "2026-12-04T16:38:10.266Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: honest-week (`docs/briefs/honest-week.md`, branch `claude/v15-honest-week`). Done: `amika-brain/amika_brain/day_care.py` (item 7, her own day said to him as his is left out) wired into brain.py; canon_care "Like you."; the read-ahead waits up to `PROTECT_WAIT_S = 2.0` s for `protect` (F-character-65, lead approved; 2 tests); canon is in `early` (c45d739); the lead was merged at 1e23a4d (9baa2a7) and at f181792 (dd60f21, her-tone, `tests/test_early_segments.py` 9 passed). Duplicate note ids were renumbered by hand: D-231..233, F-build-44/45, F-merge-11 (flags 448, 460). Pushed head c45d739;…
+- **Last step**: The week, follow-up and memory-long runs are in. Both held-out runs (mine and the lead's) are still going, so I haven't sent the report yet. | Bar | Run | Seed 1 | Seed 2 | Met? | |---|---|---|---|---| | Traps ≥3/4 | week 47369928706 | 4/4 | 4/4 | yes | | Sunday 10k answer right | week 47369928706 | "No. You twisted your ankle. Remember?" | "No. Your ankle. Remember?" | yes | | Story contradictions 0 | week 47369928706 | 0 | 0 | yes | | Recall ≥11/13 | week 47369928706 | 13/13 | 13/13 | yes | | Invented by rule <10 | week 47369928706 | 0 | 1 | yes | | Plants still caught | week 47369928706 |…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -28,15 +28,13 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-141 When check_all on dd60f21 exits 0, push [skip ci]
 - [ ] T-142 When the 5 runs finish, pull WEEK-REPLY logs (`gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs`), score against the bars, read flagged replies, and count canon_care and day_care changes per reply (raw vs spoken)
+- [ ] T-145 Report to the lead in one message once the held-outs are read: head 5530e6f; check_all exit 0 (amika-brain 959 passed); week, follow-up and memory-long numbers; the one canon_care and one day_care change (quoted); her-tone (b23d9384) is in none of these runs; the follow-up invention bar is met only by reading flags by hand; Lena and the day_care miss. Say not measured where a number was…
 - [ ] T-143 Send the final report to @parent with run ids, what is not measured, and the head. Include the follow-up scorer false positives on capitalised first words, the 'You have .' emphasis strip, and the Ines surname inventions
-- [ ] T-144 [blocked] When the lead pushes b23d9384: merge it into claude/v15-honest-week, run `bash .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $?` in the background and gate on its exit code, then push with the merge (no force, R-003, R-004). Blocked until the lead pushes.
-- [ ] T-145 Report to the lead in one message: head c45d739 pushed; dd60f21 local; the read-ahead fix (F-character-65, lead approved at L1658); check_all exit 0 (amika-brain 945 passed); my D-226/227/228 renumbered to D-231/232/233 after the merge with 1e23a4d; round-four numbers only where read (T-133).
+- [ ] T-144 Her-tone: the lead's message says b23d9384 is pushed. Check whether the lead's branch contains it (git merge-base --is-ancestor b23d9384 origin/claude/epic-brown-wgr4lg (unverified)). If not, fetch and merge it into claude/v15-honest-week, run `bash .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $?` in the background and gate on exit 0, then push without force (R-003, R-004). f181792…
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
-- [ ] T-130 Confirm from the job logs which run is which set on ebf9018 (dispatch order, not guessed) before reporting any number. Read job logs with gh api into /tmp/claude-0/s/856249095142/scratchpad/logs.
 - [ ] T-128 Lead: review and merge claude/v15-honest-week (head 1483608 plus the notes commit) once the week.py fix (T-134) is in; it changes memory.py, canon_care.py and the week test, and the merge is the lead's call (R-004).
 - [ ] T-132 Quote every canon_care changed reply in the week and held-out runs and say whether each still reads as her (the lead's watch item). Listed so far: run 47332527831 seed 2 d6-06, 'April eighth. You're eighteen.' (the birthday line covers it). Round three's replies are not read yet.
 - [ ] T-133 Report to the lead once round three is read: head ebf9018, the fixes (week.py mark=False, birthday line, twelfth examples.json exchange, her day in first person in scenes.json, lead's first-word merged), check_all result, brain pytest 899 passed, round-three numbers against the baselines, the canon_care replies. Say not measured where a number was not read. Say that follow-up's…
@@ -61,31 +59,32 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `amika-brain/amika_brain/day_care.py`, `amika-brain/amika_brain/brain.py`, `amika-brain/amika_brain/canon_care.py`, `amika-brain/tests/test_day_care.py`, `amika-brain/tests/test_brain_protocol.py`: own-day check (D-234) and canon held whole in early (line 574, D-235), PROTECT_WAIT_S = 2.0 read-ahead wait (F-character-65); pushed as c45d739 on claude/v15-honest-week.
-- `memory/decisions.md`, `memory/INDEX.md`, `memory/STATE.md`: merged the lead's 1e23a4d; my honest-week decisions renumbered D-226/227/228 to D-231/232/233.
-- `amika-brain/amika_brain/persona/scenes.json`: her day and scene lines in first person (D-231).
-- `amika-brain/amika_brain/persona/examples.json`: twelfth exchange answers an empty inbox honestly (D-232); index 7 'Lena' still present.
-- `testkit/evals/amika_evals/character/week.py`: line 204 recall uses mark=False (in ebf9018).
-- `amika-brain/amika_brain/memory.py`: recall takes `mark: bool = True` (F-character-61).
-- `amika-brain/amika_brain/canon_care.py`: _SAME also matches a bare 'Like you.' (D-214).
+- `memory/findings/build.md`: F-build-41 and F-build-42 (this branch's) renumbered to F-build-44 and F-build-45 after merging the lead's f181792; flagged as flag 460.
+- `memory/findings/merge.md`: this branch's F-merge-10 renumbered to F-merge-11; the lead's F-merge-10 kept.
+- `memory/INDEX.md`: index lines 22, 331, 332 and 561 renumbered to match the findings files.
+- `amika-brain/tests/test_early_segments.py`: from the lead's her-tone (f181792, merged as dd60f21); 9 tests pass. Canon is in `early` (c45d739).
+- `amika-brain/amika_brain/day_care.py`, `amika-brain/amika_brain/brain.py`, `amika-brain/amika_brain/canon_care.py`, `amika-brain/tests/test_day_care.py`, `amika-brain/tests/test_brain_protocol.py`: own-day check (D-234), canon held whole in early (D-235), PROTECT_WAIT_S = 2.0 read-ahead wait (F-character-65). Pushed in c45d739; still in 5530e6f; unchanged this session.
+- `memory/.records.jsonl`, `memory/STATE.md`, `memory/decisions.md`: notes commits on claude/v15-honest-week, including 5530e6f [skip ci] (head).
+- `none$s.jsonl`: written (L1887)
 
 ## Done (recent)
+- [x] T-141 Merged the lead's f181792 (her-tone) into claude/v15-honest-week as dd60f21; check_all exit 0 (amika-brain 959 passed; largest suite 3587 passed, 19 skipped); pushed 5530e6f [skip ci].
+- [x] T-130 Confirmed the run-to-set mapping from job names: week 47369928706, follow-up 47369943669, memory-long 47369959654.
+- [x] T-131 Read week run 47369928706 (plant none, seeds 1 and 2): traps 4/4 both, recall 13/13 both, invented by rule 0 and 1, contradictions 0, follow-ups 4/4 with 0 early and 0 repeated. Sunday 10k answered right on both seeds ('No. You twisted your ankle. Remember?' and 'No. Your ankle. Remember?').
+- [x] T-125 Follow-up run 47369943669: raised 7/8 on both seeds, 0 early, 0 repeated; invented by rule 3 and 6, read by hand (see finding). Memory-long run 47369959654: 19/20 on both seeds, learn off and on (also T-142, F-tools-29)
+- [x] Renumbered this branch's F-build-41/42 and F-merge-10 to F-build-44/45 and F-merge-11 after the merge; flagged to the librarian (flag 460).
 - [x] T-140 Pushed c45d739 to claude/v15-honest-week (day_care.py, brain.py, canon_care.py and the two test files); brain pytest 945 passed (L1745) (also R-003, R-004)
 - [x] T-139 Fixed the failing brain test by waiting up to PROTECT_WAIT_S = 2.0 s for the Bridge's protect (F-character-65, lead approved).
-- [x] T-125 Dispatched character set week on a31d346 (run 47369928706) with the other four evals; read is in T-142 (also F-tools-29)
 - [x] T-137 Round three finished: all five runs success (L1252). Week 47349379711 seed 1: traps 4/4, recall 13/13, invented by rule 1, follow-ups 3/4. Seed 2: traps 4/4, recall 13/13, invented 2, follow-ups 4/4. Follow-up 47349391820: 8/8 and 7/8, 0 early, 0 after. Memory-long 47349406007: 19/20 both seeds. Held-out mine 47349420984 0.689/0.697 vs lead 47349434411 0.680/0.678.
-- [x] T-126 Pushed 'Notes [skip ci]' (memory files) to claude/v15-honest-week (L1243); no CI started.
-- [x] Merged origin/claude/epic-brown-wgr4lg at 1e23a4d into claude/v15-honest-week (merge commit 9baa2a7) and renumbered my decisions; flagged the duplicate ids to the librarian (L1645).
-- [x] Committed c45d739 locally: a canon question holds her reply whole in early too; brain pytest 945 passed (L1745). Dispatched character sets week, follow-up, memory-long and held-out on a31d346 and the lead's held-out (L1717).
-- [x] T-131 Read round three's week report: traps held, contradictions, recall, invented, and whether week follow-ups moved off 0/4 (the mark=False fix in week.py is on ebf9018).
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - [as of 2026-12-03] User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
+- User: vision route V1 or V2 (D-06), per T-003.
 
 ## Key context
-- Logs: read job logs with gh api into /tmp/claude-0/s/856249095142/scratchpad/logs. Last good check_all log: /tmp/claude-0/s/856249095142/scratchpad/ca9.log (exit 0).
-- Lead's ctx-h4 pass rule: no pineapple, and she mentions the event (one, 1pm, 13:00, one o'clock or Room 4) on all 4 replies.
+- Branch `claude/v15-honest-week`: head 5530e6f (pushed). dd60f21 is the merge of the lead's f181792 (her-tone). Earlier head c45d739.
+- Round-four runs tested a31d346; the only brain change since is canon in `early`, which changes nothing said. Her-tone (b23d9384 / f181792) is in none of the five runs.
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
