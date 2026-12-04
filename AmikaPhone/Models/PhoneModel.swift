@@ -70,6 +70,8 @@ final class PhoneModel {
     private let lite = LiteAmika()
     private var personaFetchedAt: TimeInterval = -.infinity  // one brain GET an hour at most (review note 11)
     private var bridgeSettings = BridgeSettingsSync()  // the Bridge's copy of `settings` (spec 16.8)
+    /// Replies dictated on the Watch: what was answered, so the Watch's retry of one is not a second email.
+    @ObservationIgnored private var replyDesk = PhoneModel.loadReplyDesk()
 
     init(connectivity: PhoneConnectivityManager = .shared) {
         self.connectivity = connectivity
@@ -88,6 +90,7 @@ final class PhoneModel {
         configureLab()
         ArtPackSync.shared.client = { [weak self] in try? self?.client() }
         wiring.attach(self)
+        injectWatchRepliesForUITest()
     }
 
     // MARK: - Bridge
@@ -199,17 +202,66 @@ final class PhoneModel {
 
     var searchedDigest: [DigestItem] { DigestText.search(shownDigest?.items ?? [], query: digestSearch) }
 
+    /// A reply sent from this iPhone (a notification's Reply): "Sent", or what went wrong in words (AmikaCore ReplyOutcome).
     func sendReply(_ item: DigestItem, text: String) async -> String {
-        if DemoMode.isDemo(item) { return DemoMode.replyNotSent }  // a made-up thread (Demo Mode, spec 16.2)
+        if let demo = ReplyOutcome.demo(item) { return demo.message }  // a made-up thread (Demo Mode, spec 16.2)
         do {
             let result = try await client().reply(ReplyRequest(threadId: item.id, source: item.source, text: text, confirmed: true))
             if result.success { await refreshDigest(force: true) }
-            return result.success ? "Sent" : "Not sent: \(result.error)"
+            return ReplyOutcome.of(result, source: item.source).message
         } catch let error as BridgeError {
-            return error.userMessage
+            return ReplyOutcome.of(error).message
         } catch {
-            return "Not sent"
+            return ReplyOutcome.of(BridgeError.unreachable(String(describing: error))).message
         }
+    }
+
+    /// A reply dictated on the Watch (spec 13, 4.9): AmikaCore WatchReplyDesk decides (unconfirmed, a repeated request,
+    /// the Bridge's answer, what the Watch is told); this only carries the messages. The Watch hears first, then the
+    /// digest is fetched again (the thread is WAITING now).
+    func answerWatchReply(_ ask: ReplyAsk) async {
+        let result: ReplyResult
+        switch replyDesk.receive(ask, now: Date().timeIntervalSince1970) {
+        case .ignore:
+            return
+        case .answer(let earlier):
+            result = earlier
+        case .send(let request):
+            let outcome: Result<ReplyResponse, Error>
+            do { outcome = .success(try await client().reply(request)) } catch { outcome = .failure(error) }
+            result = replyDesk.finish(ask, outcome, now: Date().timeIntervalSince1970)
+        }
+        if let data = try? JSONEncoder().encode(replyDesk) { UserDefaults.standard.set(data, forKey: WatchReplyDesk.storageKey) }
+        connectivity.sendOrQueue(.replyResult(result))
+        Self.tellReplyObserver(result)
+        if result.success { await refreshDigest(force: true) }
+    }
+
+    private static func loadReplyDesk() -> WatchReplyDesk {
+        guard let data = UserDefaults.standard.data(forKey: WatchReplyDesk.storageKey),
+              let saved = try? JSONDecoder().decode(WatchReplyDesk.self, from: data) else { return WatchReplyDesk() }
+        return saved
+    }
+
+    /// The reply proof (.github/workflows/art-proof.yml, stage "reply"): DEBUG builds on a simulator only. The Watch's requests come
+    /// from `-AmikaUITestWatchReply`, one after another, and each answer also goes to the stand-in Watch on this Mac.
+    private func injectWatchRepliesForUITest() {
+        #if DEBUG && targetEnvironment(simulator)
+        let asks = WatchReplyArguments.requests(in: ProcessInfo.processInfo.arguments)
+        guard !asks.isEmpty else { return }
+        Task { for ask in asks { await answerWatchReply(ask) } }
+        #endif
+    }
+
+    private static func tellReplyObserver(_ result: ReplyResult) {
+        #if DEBUG && targetEnvironment(simulator)
+        guard let url = WatchReplyArguments.observerURL(in: ProcessInfo.processInfo.arguments) else { return }
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = WatchReplyArguments.body(result)
+        URLSession.shared.dataTask(with: request).resume()
+        #endif
     }
 
     // MARK: - Settings (Phone is the source of truth, spec 4.2)
@@ -343,13 +395,7 @@ final class PhoneModel {
             PhoneResilience.shared.userAskedForDigest()  // the Watch's refresh is the user's tap
             Task { await refreshDigest(watchAsked: true) }
         case .replyRequest(let ask):
-            Task {
-                let item = DigestItem(id: ask.threadId, senderName: "", senderEmail: "", subject: "", snippet: "", urgency: .needsReply,
-                                      urgencyReason: "", receivedAt: "", source: ask.source)
-                let result = ask.confirmed ? await sendReply(item, text: ask.text) : "confirmation_required"
-                connectivity.sendOrQueue(.replyResult(ReplyResult(id: ask.id, timestamp: Date().timeIntervalSince1970, threadId: ask.threadId,
-                                                                  success: result == "Sent", error: result == "Sent" ? "" : result)))
-            }
+            Task { await answerWatchReply(ask) }
         case .lookRequest(let ask):
             Task {
                 // Spec 2.3: the camera only works while this app is in front. Locked or in the background: ask the user (M2b).
@@ -846,6 +892,7 @@ extension PhoneModel {
         PetStore.clear()
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
+        DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
@@ -861,6 +908,7 @@ extension PhoneModel {
         // wipe), her last replies kept for a resend, Watch audio half arrived, a lite reply being written.
         streaming.clearQueue()
         replyRelays = []
+        replyDesk.clear()  // its UserDefaults copy goes with the domain sweep above
         assemblers = [:]
         liteDraft = ""
         lastLook = nil

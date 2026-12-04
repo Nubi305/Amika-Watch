@@ -64,7 +64,27 @@ Pieces of 16 (8 Talks per case, 4 rounds), ears + first sound medians: none 13.7
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
 
-## F-mac-brain-08 Ollama has no built-in speculative decoding for Intel
+## F-mac-brain-08 Barge-in judge: Ollama reports no slot state, so 'model idle' is CPU-based
+Ollama 0.40.19 has no slot-state readout. testkit/barge_check.py measures the model as idle when Ollama's model process uses under half a core over 0.3 s. Dry run on this PC with the tests' fake model: the idle reading was not a real model's CPU, so it is not measured.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L553 tool","fc50b39d:L555 agent"],"by":["claude-code","person"]} -->
+
+## F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar
+Intel run 47281991485 on claude/v15-barge-in at 8a4a831 (barge: only, before the harness change in 225380c): history holds only what he heard 7 of 8; answer quotes nothing unheard 7 of 8; model idle within 1 s of the cut 7 of 8. Round 8 was "not cut: her reply ended within 1 s of her voice". Her model was still writing at the cut (over one core) in 0 of 8. Not 8 of 8, so it was fixed and re-run.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L542 tool","53353387:L544 agent"],"by":["claude-code"]} -->
+
+## F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking
+On the fake model dry run (2 voice rounds and 1 think round, L580), the think round printed "not cut: she spoke before her model was seen working". The cut while thinking needs Ollama's model process to show work first; a reply that starts before that is not cut. Fake-model output is not a measurement.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L580 tool"],"by":["claude-code"]} -->
+
+## F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3
+Intel run 47284581160 on claude/v15-barge-in at 225380c (barge_in=true; 8 voice cuts plus 3 think cuts; gemma3:4b on CPU). Voice cuts: history holds only what he heard 8 of 8; answer quotes nothing unheard 7 of 8 (round 4 continued the story); model idle within 1 s of the cut 7 of 8 (round 8 late Stop at 2.30 s). Think cuts: dropped 3 of 3; model busy at the cut 3 of 3 (2.9 to 4.0 cores); model idle within 1 s 0 of 3 (1.06 s, 1.8 s, over 3 s). Reading: llama-server finishes the 512-token batch under way, so idle comes late. Not 8 of 8, so the cut note was tightened in fb9a286 and run 47287942131 was dispatched. num_batch 32 was rejected earlier (F-mac-brain-04).
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
 Checked by web search on 2026-12-04: the only built-in speculative form in Ollama is multi-token prediction on Apple's MLX backend, for Apple Silicon (https://ollama.com/blog/faster-gemma-4-mlx-mtp). A separate draft model needs llama.cpp's own server beside Ollama. Not used on Intel; not measured.
 
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L553 tool","fc50b39d:L555 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L553 tool","fc50b39d:L555 agent"]} -->

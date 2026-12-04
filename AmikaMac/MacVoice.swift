@@ -81,6 +81,11 @@ final class MacPlayer {
     private var watcher: Task<Void, Never>?
 
     var isPlaying: Bool { player?.isPlaying ?? false }
+    /// How far into the sentence playing now, in seconds; nil when none is playing (the Stop's played_ms).
+    var position: TimeInterval? {
+        guard let player, player.isPlaying else { return nil }
+        return player.currentTime
+    }
 
     /// Plays 16-bit PCM (`sampleRate` Hz, mono) or a WAV file's bytes. `level` gets 0...1 about 30 times a second;
     /// the call returns when she has finished or was stopped.

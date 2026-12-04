@@ -526,7 +526,27 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
     @Test func talkingOverHerStopsHer() {
         #expect(MacTalk.onPress(.idle) == .startListening)
         #expect(MacTalk.onPress(.talking) == .stopHerThenListen)
-        #expect(MacTalk.onPress(.listening) == .ignore && MacTalk.onPress(.thinking) == .ignore)
+        #expect(MacTalk.onPress(.listening) == .ignore)
+    }
+
+    @Test func heCanCutHerOffWhileSheIsStillThinking() {
+        #expect(MacTalk.onPress(.thinking) == .stopHerThenListen)
+        #expect(MacTalk.canStop(.thinking) && MacTalk.canStop(.talking))
+        #expect(!MacTalk.canStop(.idle) && !MacTalk.canStop(.listening))
+    }
+
+    @Test func theCutPointIsWhatPlayedNotTheClock() {
+        var clock = MacPlayedClock()
+        #expect(clock.playedMs(current: nil) == 0)  // cut while she was thinking: he heard nothing
+        clock.finished(pcmBytes: 48_000)  // 1 s at 24 kHz, 16-bit
+        clock.finished(pcmBytes: 24_000)
+        #expect(clock.finishedSeconds == 1.5)
+        #expect(clock.playedMs(current: 0.25) == 1750)
+        #expect(clock.playedMs(current: nil) == 1500 && clock.playedMs(current: -3) == 1500 && clock.playedMs(current: .nan) == 1500)
+        #expect(clock.playedMs(current: 10_000) == 600_000)
+        clock.reset()
+        #expect(clock.playedMs(current: 0.4) == 400)
+        #expect(MacPlayedClock.seconds(pcmBytes: 0) == 0 && MacPlayedClock.seconds(pcmBytes: 3, sampleRate: 24_000) == 1 / 24_000.0)
     }
 
     @Test func eachPhaseHasAFace() {

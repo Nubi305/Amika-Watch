@@ -112,7 +112,10 @@ enum ArtProofCheck {
         let k = CGFloat(pixels.width) / max(1, window.width)
         let frame = face.frame
         let side = max(frame.width, frame.height)
-        let box = CGRect(x: (frame.minX - window.minX) * k, y: (frame.minY - window.minY) * k, width: side * k, height: side * k)
+        // Home may show her wider than the screen, cut at both sides (phone-amika; as AliveBlinkCheck).
+        let cutBothSides = frame.width < frame.height - 1 && frame.minX <= window.minX + 1 && frame.maxX >= window.maxX - 1
+        let x = cutBothSides ? frame.midX - side / 2 : frame.minX
+        let box = CGRect(x: (x - window.minX) * k, y: (frame.minY - window.minY) * k, width: side * k, height: side * k)
         return box.integral.intersection(CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height))
     }
 

@@ -113,7 +113,8 @@ final class VoicePlayer: NSObject {
     private let node = AVAudioPlayerNode()
     private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(AudioFormat.replySampleRate),
                                        channels: 1, interleaved: false)!
-    private let speech = AVSpeechSynthesizer()
+    /// The system voice with her mouth on it (Shared/MouthSpeech.swift).
+    private let speech = MouthSpeech()
     private var scheduled = 0
     private var finishedScheduling = false
     /// Bumped by reset(): a reply whose voice lookup ends after a stop is not spoken (speak waits for the lookup).
@@ -186,7 +187,10 @@ final class VoicePlayer: NSObject {
             }
             if !node.isPlaying { node.play() }
             // The end with nothing left playing (a lost last chunk was skipped): finished now, not never (review B2).
-            if isLast, scheduled <= 0 { onFinished?() }
+            if isLast, scheduled <= 0 {
+                VoiceMouth.shared.ended()
+                onFinished?()
+            }
         } catch {
             onFailed?()
         }
@@ -233,7 +237,10 @@ final class VoicePlayer: NSObject {
 
     private func bufferDone() {
         scheduled -= 1
-        if scheduled <= 0, finishedScheduling { onFinished?() }
+        if scheduled <= 0, finishedScheduling {
+            VoiceMouth.shared.ended()  // her reply has been heard: she stops talking (mouth-everywhere)
+            onFinished?()
+        }
     }
 
     private func floatBuffer(from pcm: Data) -> AVAudioPCMBuffer? {

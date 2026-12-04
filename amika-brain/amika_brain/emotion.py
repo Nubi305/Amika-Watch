@@ -108,3 +108,36 @@ def merged_voice_map(partial: object) -> dict[str, str]:
     if isinstance(partial, dict):
         full.update({k: v for k, v in partial.items() if k in VALID_EMOTIONS and v in V1_IDS})
     return full
+
+
+# Her tone for the voices that have one voice each (Kokoro, Genie): the 67 tags grouped into a few prosody classes
+# (docs/VOICE.md, "Her tone"). Kokoro voices each class with speed, a blend of stock voices, pitch, loudness and a
+# pause (onnx_voice.PROSODY); Genie with a reference clip per class when the voice folder has one (genie_voice).
+TONES = ("neutral", "happy", "excited", "tender", "calm", "sad", "worried", "firm")
+DEFAULT_TONE = "neutral"
+TONE_OF_TAG: dict[str, str] = {
+    **dict.fromkeys(("neutral1", "monotone1", "awkwardness1", "sarcastic1", "mumbling1"), "neutral"),
+    **dict.fromkeys(("happy1", "happy2", "playful1", "playful2", "proud1"), "happy"),
+    **dict.fromkeys(("happy3", "playful3", "surprise1", "surprise2", "awe1"), "excited"),
+    **dict.fromkeys(("caring1", "caring2", "caring3", "protective1", "shy1", "shy2", "shy3", "embarrassed1",
+                     "whisper1", "whisper2", "whisper3", "breathy1", "sexual_desire1", "sexual_desire2",
+                     "sexual_desire3"), "tender"),
+    **dict.fromkeys(("relieved1", "relieved2", "tired1", "tired2", "sleepy1"), "calm"),
+    **dict.fromkeys(("sad1", "sad2", "sad3", "lonely1", "disappointed1"), "sad"),
+    **dict.fromkeys(("worried1", "worried2", "anxiety1", "fear1", "fear2", "fear3", "fear4"), "worried"),
+    **dict.fromkeys(("angry1", "angry2", "angry3", "angry4", "annoyed1", "annoyed2", "annoyed3", "annoyed4",
+                     "frustrated1", "jealous1", "jealous2", "jealous3", "tsun1", "tsun2", "tsun3", "pout1", "cold1",
+                     "cold2", "cold3", "firm1"), "firm"),
+}
+
+
+def tone_of(tag: Optional[str]) -> str:
+    """The prosody class for what the Bridge sends in `【tag】`: one of the 67 voice tags ("happy2"), one of the 69
+    emotion keys ("casual_sad"), or what a small model wrote ("excited"). Nothing usable -> "neutral"."""
+    t = (tag or "").strip().strip("[]【】").strip().lower()
+    if not t:
+        return DEFAULT_TONE
+    if t in TONE_OF_TAG:
+        return TONE_OF_TAG[t]
+    key = resolve_emotion(t, default="")
+    return TONE_OF_TAG.get(VOICE_MAP.get(key, ""), DEFAULT_TONE)

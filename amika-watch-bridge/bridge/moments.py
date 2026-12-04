@@ -56,10 +56,18 @@ DIGEST_TIMEOUT_S = 3.0
 WEATHER_WAIT_S = 2.0
 CLAIM_MEMORY = timedelta(hours=24)
 _ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+# follow-up (docs/FOLLOW_UP.md): her memory adds "Something he told you that a friend would ask about now" when one of
+# his open threads is due (amika-brain memory.py, which listens for FOLLOW_UP_ASK's "ask him about it"). The first
+# sentence keeps her from making his life up when there is none: a conditional alone ("if your memory has something")
+# had her borrow from her persona's examples ("a message from Lena", runs 47281690520 and 47285077225), and she told
+# him her own day as his ("You walked around the block", run 47285077225), so both are said outright.
+FOLLOW_UP_ASK = (" Say nothing about his life or his messages that the context and your memory do not give you: with "
+                 "messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives "
+                 "you something to ask him about, ask him about it, once, in your own words.")
 MORNING_NOTE = ("It is morning and he just raised his wrist for the first time today. Greet him warmly and give him a "
-                "short morning brief from the context, in two or three sentences.")
+                "short morning brief from the context, in two or three sentences." + FOLLOW_UP_ASK)
 BRIEF_NOTE = ("He opened his brief on his Apple Watch. Give him a short brief from the context, in two or three "
-              "sentences, fitting the time of day.")
+              "sentences, fitting the time of day." + FOLLOW_UP_ASK)
 MORNING_WINDOW = timedelta(hours=4)
 # Her morning greeting is rendered ahead (intel-waits): a 07:00 claim can't wait for her (the slot is spent), and on
 # an Intel Mac her reply takes 7-18 s (runs 47023882878, D-81). So in the AHEAD_LEAD before quiet hours end she
@@ -68,7 +76,8 @@ AHEAD_LEAD = timedelta(minutes=20)
 AHEAD_TIMEOUT_S = 120.0
 AHEAD_TICK_S = 60.0
 AHEAD_NOTE = ("He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and "
-              "give him a short morning brief from the context, in two or three sentences. Do not say the clock time.")
+              "give him a short morning brief from the context, in two or three sentences. Do not say the clock time."
+              + FOLLOW_UP_ASK)
 
 
 class MomentClaim(BaseModel):

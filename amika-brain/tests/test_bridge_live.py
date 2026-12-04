@@ -131,7 +131,8 @@ def test_one_sentence_and_the_kokoro_map(mac):
     with env.client as client:
         reply = talk(client, "Hello").json()
     assert reply["text"] == "Hi there." and reply["emotion"] == "casual_happy"
-    assert env.voice.said == [("Hi there.", "af_heart")] and env.asked == ["【neutral1】.Hi there."]
+    # her tone reaches Kokoro: the tag of her emotion, not always neutral1 (docs/VOICE.md, "Her tone")
+    assert env.voice.said == [("Hi there.", "af_heart")] and env.asked == ["【happy2】.Hi there."]
 
 
 def test_without_a_voice_the_text_still_comes(mac):

@@ -9,11 +9,12 @@ import SwiftUI
 import UserNotifications
 import AmikaCore
 
-/// The system voice for the welcome and Demo Mode lines (her own voice comes from the Bridge).
+/// The system voice for the welcome and Demo Mode lines (her own voice comes from the Bridge), with her mouth on it
+/// (Shared/MouthSpeech.swift; check_guards system_voice_moves_her_mouth).
 @MainActor
 final class WatchSystemVoice {
     static let shared = WatchSystemVoice()
-    private let speech = AVSpeechSynthesizer()
+    private let speech = MouthSpeech()
 
     func speak(_ text: String, speed: VoiceSpeed = .normal) {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }

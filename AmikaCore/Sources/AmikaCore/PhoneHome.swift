@@ -1,0 +1,160 @@
+import Foundation
+
+// phone-amika (docs/briefs/phone-amika.md, spec 13 "the Phone app shows full Amika, full chat and camera view", D-017):
+// iPhone Home with Amika as the screen, not a card. The rules the view follows, kept here so they are tested.
+
+/// How big she is on Home and where words may lie over her.
+public enum PhoneHomeLayout {
+    /// Her square's height as a share of the window's at the default text sizes. The judge asks for at least 0.6 on
+    /// the iPhone 17 Pro Max simulator (956 pt: 593 pt of her).
+    public static let faceShare = 0.62
+    /// At the accessibility text sizes she shrinks so the text has room: this share of the window height.
+    public static let faceShareLargeText = 0.36
+    /// She may be wider than the screen (a portrait, cropped at the sides), at most this multiple of its width: at
+    /// 1.45 the drawing's sides past 0.155 and 0.845 of her square are cut; the drawn face (0.19 to 0.81) never is.
+    public static let maxWidthMultiple = 1.45
+    /// Where words may start over her, as a share of her square from its top: below her chin. The drawn face's
+    /// chin is at 0.88 of the square and her hair ends at 0.90 (Shared/AmikaFace.swift, AmikaDrawing).
+    public static let wordsStart = 0.90
+    /// Never smaller than this, whatever the window.
+    public static let minFace = 160.0
+
+    public struct Stage: Equatable, Sendable {
+        /// Her square's side, in points.
+        public let face: Double
+        /// How far the words are pulled up over her square's bottom (0 when they sit below her).
+        public let wordsOverlap: Double
+        /// True: bubbles, composer and buttons lie over her lower part. False (accessibility text sizes): they stack
+        /// below her, so they can grow without ever reaching her face.
+        public let overlays: Bool
+    }
+
+    /// Her stage for a window (the whole screen on an iPhone) and the text size.
+    public static func stage(windowWidth: Double, windowHeight: Double, accessibilityText: Bool,
+                             padding: Double = AmikaSpacing.phonePadding) -> Stage {
+        let width = max(windowWidth, 1), height = max(windowHeight, 1)
+        if accessibilityText {
+            let face = max(minFace, min(width - 2 * padding, height * faceShareLargeText))
+            return Stage(face: face, wordsOverlap: 0, overlays: false)
+        }
+        let face = max(minFace, min(height * faceShare, width * maxWidthMultiple))
+        return Stage(face: face, wordsOverlap: face * (1 - wordsStart), overlays: true)
+    }
+
+    /// The part of her square's width that is on screen (1 when she fits).
+    public static func visibleWidthShare(face: Double, windowWidth: Double) -> Double {
+        guard face > 0 else { return 1 }
+        return min(1, windowWidth / face)
+    }
+}
+
+/// One chat line as Home sees it.
+public struct HomeLine: Equatable, Sendable {
+    public let fromAmika: Bool
+    public let text: String
+    public let at: Date
+    public init(fromAmika: Bool, text: String, at: Date) {
+        self.fromAmika = fromAmika
+        self.text = text
+        self.at = at
+    }
+}
+
+/// His and her last lines, shown as bubbles over her lower part.
+public enum PhoneHomeLines {
+    /// His last line and her last line, oldest first. Her last Look counts as her line when it is newer than her last
+    /// chat line (what she said she sees). Empty lines are skipped.
+    public static func last(chat: [HomeLine], look: HomeLine? = nil) -> [HomeLine] {
+        let his = chat.last { !$0.fromAmika && !blank($0.text) }
+        var hers = chat.last { $0.fromAmika && !blank($0.text) }
+        if let look, !blank(look.text), hers.map({ look.at > $0.at }) ?? true {
+            hers = HomeLine(fromAmika: true, text: look.text, at: look.at)
+        }
+        return [his, hers].compactMap { $0 }.sorted { $0.at < $1.at }
+    }
+
+    private static func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+}
+
+/// VoiceOver order on Home (the brief): her state, her last line, Talk, Look, chat. Higher reads first.
+public enum PhoneHomeOrder: Int, CaseIterable, Sendable {
+    case face, herLine, hisLine, talk, look, chatHistory, composer, header, more
+
+    public var priority: Double { Double(Self.allCases.count - rawValue) }
+}
+
+/// "Look with me": a small live camera window over her; Look from it (the photo is deleted after, spec 17).
+public struct LookWithMe: Equatable, Sendable {
+    public enum Phase: Equatable, Sendable {
+        /// No window.
+        case closed
+        /// The window shows the live preview.
+        case preview
+        /// The shot is being taken and sent: the preview is stopped (one capture session at a time).
+        case looking
+        /// Her answer is in; the preview runs again.
+        case answered(String)
+    }
+
+    public private(set) var phase: Phase = .closed
+    public private(set) var side: CameraSide = .back
+
+    public init() {}
+
+    public static let openTitle = "Look with me"
+    public static let lookTitle = "Look"
+    public static let lookingTitle = "Looking..."
+    public static let closeTitle = "Close camera"
+    public static func flipTitle(_ side: CameraSide) -> String { side == .back ? "Use front camera" : "Use back camera" }
+    public static func previewLabel(_ side: CameraSide) -> String { side == .back ? "Back camera preview" : "Front camera preview" }
+    /// The simulator, or an iPhone whose camera cannot be opened: said in the window, no permission asked.
+    public static let noCamera = "No camera here"
+    /// Demo Mode (no Bridge): no photo is taken, and she says why.
+    public static let demoAnswer = "Demo Mode: I can't see yet. Connect the Bridge in Settings, then Look and I'll tell you what I see."
+
+    public var isOpen: Bool { phase != .closed }
+    /// The live preview runs while the window is open and no shot is being taken.
+    public var previewRuns: Bool {
+        switch phase {
+        case .preview, .answered: true
+        case .closed, .looking: false
+        }
+    }
+    public var canLook: Bool { previewRuns }
+    public var answer: String? {
+        if case .answered(let text) = phase { return text }
+        return nil
+    }
+
+    public mutating func open() { if phase == .closed { phase = .preview } }
+    public mutating func close() { phase = .closed }
+
+    /// Front or back. Not while a shot is being taken.
+    public mutating func flip() {
+        guard phase != .looking else { return }
+        side = side == .back ? .front : .back
+    }
+
+    /// Look from the window: true when a Look starts now.
+    public mutating func startLook() -> Bool {
+        guard canLook else { return false }
+        phase = .looking
+        return true
+    }
+
+    /// The Look finished. Closed meanwhile: the answer still lands in Chat and Home's bubble, the window stays shut.
+    public mutating func finish(answer: String) {
+        guard phase == .looking else { return }
+        phase = .answered(answer)
+    }
+}
+
+extension PhoneTalk {
+    /// Holding on her starts Talk when the Talk button could start it (idle, or after a failure).
+    public var startsOnHold: Bool {
+        switch state {
+        case .idle, .failed: true
+        case .listening, .thinking, .speaking: false
+        }
+    }
+}

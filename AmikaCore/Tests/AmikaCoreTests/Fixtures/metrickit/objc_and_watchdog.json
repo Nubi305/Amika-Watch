@@ -1,0 +1,28 @@
+{
+  "timeStampBegin" : "2026-12-02 09:00:00",
+  "timeStampEnd" : "2026-12-03 09:00:00",
+  "crashDiagnostics" : [ {
+    "version" : "1.0.0",
+    "callStackTree" : { "callStackPerThread" : true, "callStacks" : [ ] },
+    "diagnosticMetaData" : {
+      "appBuildVersion" : "44", "appVersion" : "1.6", "osVersion" : "iPhone OS 27.1 (24B000)",
+      "exceptionType" : 10, "exceptionCode" : 0, "signal" : 6,
+      "exceptionReason" : {
+        "composedMessage" : "made-up message for a test",
+        "formatString" : "made-up %@",
+        "arguments" : [ "message" ],
+        "exceptionType" : "ExampleError",
+        "className" : "ExampleClass",
+        "exceptionName" : "NSInvalidArgumentException"
+      }
+    }
+  }, {
+    "version" : "1.0.0",
+    "callStackTree" : { "callStackPerThread" : true, "callStacks" : [ ] },
+    "diagnosticMetaData" : {
+      "appBuildVersion" : "44", "appVersion" : "1.6", "osVersion" : "iPhone OS 27.1 (24B000)",
+      "exceptionType" : 10, "signal" : 9,
+      "terminationReason" : "Namespace FRONTBOARD, Code 0x8badf00d"
+    }
+  } ]
+}

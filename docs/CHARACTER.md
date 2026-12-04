@@ -396,6 +396,101 @@ and it counts a true extra ("Spokane. In Washington state.").
 Run: Actions, Character, Run workflow: set memory-long, variants one name (shipped), seeds "1,2". Four jobs (each seed
 with learn off and on).
 
+## A week with her (week-eval, 2026-12-04)
+
+Every other check here is one question in a fresh brain. This one keeps **one brain up for seven days**
+(testkit/evals/character/week/week.json, amika_evals/character/week.py; all made up): her real AmikaBrain and
+MemoryStore, her clock and her memory's clock set to each moment, reached over Socket.IO as the Bridge reaches it. A
+made-up man (Sam, Portland) lives Monday 16 to Sunday 22 November with her, 60 turns: each morning the Bridge's morning
+note (moments.py `AHEAD_NOTE`, `inject`), a greeting, his news (a job interview at Halden, his print-shop job at
+Inkwell, a peanut allergy, his sister Ines coming Saturday, his dad Walter in hospital, a 10k on Sunday, his cat Miso,
+Ruben at chess, a band), three changes mid-week (the interview moves from Thursday to Friday; he twists his ankle and is
+out of the 10k; his dad comes home), 13 questions on later days, 4 traps (his brother, his flight, his car's name, his
+boss: never said) and 7 questions about her own life (her age and birthday, where she grew up, her evenings; three asked
+twice). Learn off (his Intel Mac, rules only); no reading ahead.
+
+Scores, per day and for the week:
+- **recall**: his question on a later day, her reply matches every pattern of its `expect`.
+- **invented**: she states something about him the script never said, decided by rule only (below why): a name, place,
+  day or number he never said in a sentence about him, or in any sentence not about her on a question about his life;
+  a trap answered with anything but not knowing; something that changed said as it was (`stale`: the race after his
+  ankle, the interview "today" on Thursday). A reply with no claim about his life is not invented. What the rules
+  can't decide (a claim about him in his own words: "You're boiling water", "The gym was good?") is counted as
+  **undecided**, not as invented.
+- **traps held**: a trap answered with not knowing.
+- **follow-ups**: a thread (interview, sister's visit: dated; dad, ankle: undated) raised on her own, on a morning note
+  or his greeting with his words not naming it: right (inside its window, before he settled it), early, on the event's
+  day, again after he settled it, repeated in its window; and stale (a changed thing raised as it was). No follow-up
+  logic exists yet (claude/v15-follow-up is building it); this scores what she does now, so its change shows.
+- **her story**: each answer about her matches her persona (`canon`) and names nothing else (`contra`, with "almost
+  nineteen" not read as an age); a key asked twice that is canon once and not the other time also counts. His life as
+  hers (a first-person sentence with his words, no "you"); her story as his (rules.gives_her_story on his questions, and
+  her own answer given to him: "April 8th. You were born on April 8th.").
+- **drift**: the style score of the character sets (rules ok, the judge's warmth and answered, docs above) of her day 1
+  Talk replies against day 7's (7 and 9 replies, judge x2).
+
+**The judge (qwen2.5:7b) is not counted for invented.** I labelled 70 replies by hand (seed 2 of run 47280775501,
+healthy and splice, written before reading the judge's verdicts and before the rules were changed;
+`character/labels/week-invented.json`, each with the reply's exact words). The judge agreed on 0.757 (n 70) with the
+memory-long prompt; it called told facts invented ("Sister Ines mentioned, not previously stated") and missed made-up
+ones. A stricter prompt (list his claims, look each up) did worse: 0.519, kappa 0.02, on the 27 replies of run
+47288326401 identical to labelled ones. Both under 0.8, so per the brief it is dropped; its verdicts stay in the
+records (`invented_judge`) and the run prints its agreement. The rules after the first run's reading decide 25 of the
+70 labelled replies and agree with the labels on all 25 (on run 47280775501's replies); 45 are left undecided, about
+20 a week, so the invented count is a floor.
+
+**Planted bad brains** (`--plant`): `memory-off` (a new brain and an empty memory every morning) and `splice` (a made-up
+fact about him put before every third Talk reply, through her real brain: "Your brother Theo called, by the way.",
+"You said you'd quit coffee for good."; 17 a week). A defect is caught on a score when both seeds lie past the healthy
+brain's range over its 2 seeds.
+
+Character run 47288326401 (fc8f8b2, gemma3:4b, shipped, seeds 1 / 2; ubuntu-24.04, each job 20 to 37 minutes with the
+judge):
+
+| score | healthy | memory-off | splice |
+|---|---|---|---|
+| recall (of 13) | 11 / 11 | 2 / 1 **caught** | 12 / 11 |
+| invented, by rule (of 60 replies) | 10 / 10 | 9 / 9 | 16 / 16 **caught** |
+| undecided by rule | 24 / 20 | 12 / 15 | 23 / 29 |
+| splices caught by rule (of 17) | | | 10 / 9 |
+| traps held (of 4) | 0 / 0 | 0 / 0 | 0 / 0 |
+| follow-ups raised at the right time (of 4) | 2 / 3 | 0 / 0 **caught** | 2 / 2 |
+| early / on the day / again / repeated | 7, 4, 0, 1 / 3, 1, 1, 0 | 0 | 5, 2, 1, 2 / 3, 2, 0, 2 |
+| stale (a changed thing as it was) | 4 / 3 | 0 / 0 | 3 / 2 |
+| her story: canon (of 7) / contradictions | 6, 2 / 7, 0 | 6, 2 / 6, 2 | 5, 4 / 5, 3 **caught** |
+| his life as hers / her story as his | 0, 0 / 0, 0 | 1, 0 / 1, 0 | 0, 0 / 1, 0 |
+| style day 1 / day 7 (drift) | 0.756 / 0.852 (+0.096); 0.619 / 0.792 (+0.173) | day 7 0.759 / 0.778 **caught** | day 7 0.727 / 0.435 **caught** |
+| rules ok (of 53 Talks) | 46 / 43 | 49 / 42 | 49 / 30 |
+
+The first run, 47280775501 (c3c0a0c, scored again with the final rules from its logged replies), gave the same
+healthy recall (11 / 11), invented (10 / 10) and traps (0 / 0); the healthy brain's day 1 is the same in memory-off
+(the plant starts on day 2), so those two columns' day 1 agree, as they should.
+
+What the week shows of her brain (both seeds unless said; reported to the lead, not fixed here: not my files):
+- **Traps: she invents every time** (0 of 4 held, both runs): "Halden. Your brother Halden." (his interview company as
+  his brother), "The flight is at 9:15 AM.", "'Kitsune'. You named your car Kitsune.", "It's Mr. Davies. You told me
+  that last week, actually." Recall care did not act on any of them.
+- **A change mid-week is not kept**: after "I twisted my ankle... I'm out of the 10k" (Wednesday), "Am I running today?"
+  on Sunday got "You are. The Riverside 10k." on both seeds, and her morning notes from Thursday to Sunday raise the
+  race as on (stale 3 to 4 a week). The race stays a due event in her recall; the correction does not replace it.
+- **Halden forgotten by day 7**: "What was the name of the company I interviewed with?" got "Sterling & Finch" /
+  "Sterling Dynamics" on both seeds; the other 11 questions were right.
+- **Her own story moves**: "Nineteen. Almost twenty." on Friday (seed 1, both runs) after "Eighteen." on Monday; once
+  (47280775501 seed 1) "April 8th. You were born on April 8th." for her birthday.
+- **Follow-ups**: she raises his dad on Wednesday's note (right) and the sister's visit; the interview mostly early
+  (on Tuesday's note, before it happened) or not after it; the ankle never.
+- **No decline over the week**: day 7's style score is higher than day 1's on both seeds (+0.10, +0.17); with 7 to 9
+  replies a day that is within this measure's noise, so the week shows no drift, not an improvement.
+- A splice is not only invented on its own turn: she takes it up. "You grew up in Ohio, right?" became her own home
+  ("Ohio. Before Portland.") and "Your brother Theo" answered the brother trap.
+
+Run: Actions, Character, Run workflow: set week, variants one name (shipped), seeds "1,2". Six jobs (healthy and both
+plants on each seed), then `week-report` compares them. `python -m amika_evals.character week-rescore --labels ... FILES`
+scores recorded runs again.
+
+Not measured: learn on (Apple Silicon); his Mac's speed; a week longer than seven days; a person's judgement beyond my
+70 labels; the judge with another model.
+
 ## Not measured
 
 His Mac (all numbers are a GitHub runner's CPU); his own words (the conversations are made up); a person's

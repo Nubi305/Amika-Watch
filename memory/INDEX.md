@@ -8,21 +8,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
-- F-tools-27 Bash heredoc edits to amika-brain files can be denied by the auto-mode check (finding, tools, 2026-12-04)
+- F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-04)
+- F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines (finding, tools, 2026-12-04)
+- F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work (finding, tools, 2026-12-04)
+- F-tools-28 ollama.com is blocked here, so no model can run on this PC (finding, tools, 2026-12-04)
+- F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
-- F-mac-brain-08 Ollama has no built-in speculative decoding for Intel (finding, mac-brain, 2026-12-04)
+- F-tools-01 A foreground sleep chained with a command is blocked (finding, tools, 2026-12-04)
+- F-mac-brain-12 Ollama has no built-in speculative decoding for Intel (finding, mac-brain, 2026-12-04)
+- F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
+- F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking (finding, mac-brain, 2026-12-04)
+- F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar (finding, mac-brain, 2026-12-04)
+- F-mac-brain-08 Barge-in judge: Ollama reports no slot state, so 'model idle' is CPU-based (finding, mac-brain, 2026-12-04)
 - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
 - F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait (finding, mac-brain, 2026-12-04)
-- F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
-- F-mac-39 First word Intel run 47320800498: the thread split did not hold (before 6.91, none 16.19, during 17.12); neither half al (finding, mac, 2026-12-04)
-- F-mac-38 First word Intel run 47312254431 (new tail, 8 Talks per way per pass): threads 3 + voice threads 1 meets both bars (befo (finding, mac, 2026-12-04)
-- F-mac-37 First word Intel run 47305470034 read: now-tail's gain is the read, not the first sentence (finding, mac, 2026-12-04)
-- F-mac-36 First word Intel run 47305470034 (old and new tails in turn, 8 Talks each): new before 8.2 s, none 15.5 s, during 14.62 (finding, mac, 2026-12-04)
-- F-mac-35 First word Intel run 47284277246: runner 2-3x slower than 47251226029 and pass 2 slower again; old vs new not comparable (finding, mac, 2026-12-04)
-- F-mac-34 First word on Intel, where the wait goes (run 47251226029): the Talk after a finished reading ahead still reads ~55 toke (finding, mac, 2026-12-04)
-- F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait (finding, features, 2026-12-04)
-- F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Do not push while the macOS run is in progress
-- `decisions.md`: 176 decisions
+- `decisions.md`: 198 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -208,14 +208,36 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-184 Intel crisis-guard job measures only the small guard, with the whole budget
   - D-185 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
   - D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
-  - D-188 First-word now-tail order shipped on the lead's terms (D-188 superseded by D-191)
-  - D-189 Intel workflow: first_word input runs only the first-word job
-  - D-191 now-tail ships only on the lead's terms
-  - D-192 Intel first-word runs alternate old and new tails in one pass (--tail both)
-  - D-193 Reading ahead of the whole moment block is on by default (preread_whole)
-  - D-194 Intel first-word job and step limits raised to 180 and 165 minutes
-  - D-195 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
-- `findings/apps.md`: 21 findings
+  - D-188 Crash and hang diagnostics: MetricKit payloads saved on the iPhone, nothing sent; no third-party crash SDK
+  - D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
+  - D-191 Tag push left to the lead after the classifier denial; the agent pushed only its branch
+  - D-192 iPhone Home: Amika fills 0.62 of the window, words over her from 0.90 of her square, Look with me window over her hair
+  - D-193 Her tone on Kokoro and Genie: 8 tones from the Bridge's tag; no tone may make the model produce more audio than stock
+  - D-194 A Watch reply's decisions live in AmikaCore (WatchReplyDesk), not in PhoneModel
+  - D-195 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
+  - D-196 mouth-everywhere: one feed (AmikaCore VoiceFeed) for her mouth on every audio path; Reduce Motion keeps the mouth, drops
+  - D-197 Barge-in: amika-brain gets an interrupt event at the cut; voice barge-in on the Mac left out
+  - D-198 Barge-in on the Mac: Talk, Stop, the hotkey and typed send cut her off while she thinks too
+  - D-199 Bridge: a /talk/stop up to 10 s after the stream closed still places the cut by played_ms
+  - D-200 Intel barge-in job runs only when dispatched with barge: only or barge: also
+  - D-201 barge_check: a round whose reply ends before its cut is still cut; the Intel job adds 3 cuts while she is thinking
+  - D-202 Follow-up: open threads in memory.py, raised once via a marked note, a greeting, or the Bridge's peeked follow-up task
+  - D-203 Follow-up: the forget words match whole phrases, not after a negation or in 'drop it off'
+  - D-204 Follow-up: the ask in moments.py no longer lets her invent details about his life
+  - D-205 Follow-up eval: a stricter 'asked' score beside the mention bar
+  - D-206 Follow-up morning note: 0 messages means none; her own day is hers, not his
+  - D-207 Week eval: one continuing brain for seven made-up days, rules before the judge
+  - D-208 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
+  - D-209 phone-amika: merge the lead's bf1122c before fixing the Home failures
+  - D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
+  - D-211 First-word now-tail order shipped on the lead's terms (D-188 superseded by D-191)
+  - D-212 Intel workflow: first_word input runs only the first-word job
+  - D-213 now-tail ships only on the lead's terms
+  - D-214 Intel first-word runs alternate old and new tails in one pass (--tail both)
+  - D-215 Reading ahead of the whole moment block is on by default (preread_whole)
+  - D-216 Intel first-word job and step limits raised to 180 and 165 minutes
+  - D-217 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
+- `findings/apps.md`: 22 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -231,19 +253,20 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-12 Watch Streaming test measured the text, not the room for her words
   - F-apps-13 Stall sampler's log search matched its own command line (run 47103960044)
   - F-apps-14 Watch Streaming room and scroll measured in run 47103960044 (774a883)
-  - F-apps-15 A new notification store must be listed in DeleteAll.knownStoringCalls
+  - F-apps-15 A new notification store or file write in the apps must be listed in DeleteAll.knownStoringCalls
   - F-apps-16 Crisis screen colour pairs pass 4.5:1 in every palette (design colours, not the screen) (unsure)
   - F-apps-17 Watch Streaming stall: the cause was the system voice lookup on main, not the line wrap
   - F-apps-18 iPhone's system voice lookup sites and the unmeasured nil-voice question
   - F-apps-19 DynamicType Pair case: Settings cannot be scrolled back up from the Lab link to Pair Bridge
   - F-apps-20 Pair Bridge: a tappable localhost address in the pairing text opened Safari and failed the audit (-902)
+  - F-apps-21 App code may not use print(; AmikaCore's noPrintInTheApps fails on it
 - `findings/art.md`: 5 findings
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 30 findings
+- `findings/build.md`: 34 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -273,8 +296,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
-  - F-build-36 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
-- `findings/character.md`: 45 findings
+  - F-build-36 Adding Kokoro tone blend voices makes the ONNX pin test fail
+  - F-build-37 amika-brain barge tests: fixture import and a flaky wait after an interrupt (unsure)
+  - F-build-38 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
+  - F-build-39 Four follow-up test files in one pytest call stop at collection; run one file per call
+  - F-build-40 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
+- `findings/character.md`: 55 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -319,8 +346,18 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
-  - F-character-45 Held-out run 47305466156 on c861fb8: now-tail 0.645/0.649 vs shipped 0.667/0.658 in the same run (within 0.04 per seed)
-- `findings/ci.md`: 59 findings
+  - F-character-45 Follow-up eval run 47281690520 (shipped, gemma3:4b, seeds 1 and 2): she raises a due thread too rarely
+  - F-character-46 follow-up run 47285077225 (e7637a9): raised 7/8 on both seeds; inventions from her own day and the Lena example
+  - F-character-47 follow-up run 47287614215 (976f47f): raised 8/8 on both seeds, 0 before, 0 after; left: her own day said as his
+  - F-character-48 follow-up branch: held-out 47289029263 and memory-long 47291094122 against the brief's bars
+  - F-character-50 Name 'Marco' is already in the memory-long case; the week test's invented-name check uses 'Dario'
+  - F-character-51 Week eval rules misread sentence-start words and curly apostrophes as invented names
+  - F-character-52 Week eval first run 47280775501: planted bad brains separate from the shipped brain; shipped holds 0 of 4 traps
+  - F-character-53 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
+  - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
+  - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
+  - F-character-56 Held-out run 47305466156 on c861fb8: now-tail 0.645/0.649 vs shipped 0.667/0.658 in the same run (within 0.04 per seed)
+- `findings/ci.md`: 66 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -379,7 +416,18 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started
   - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
   - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared
-  - F-ci-65 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
+  - F-ci-65 Lead run 47269611206 (d0ac0f16): apple-watch and bridge green; apple compiled, one failure left: Debug Info's bottom row
+  - F-ci-66 The daily ci.yml schedule runs on the lead (the default branch) and cancelled dispatched deciding run 47281281439
+  - F-ci-67 test_intel_mac_workflow.py pins the Intel workflow's job list
+  - F-ci-68 test_character_workflow.py asserts the plan and report `if` strings word for word
+  - F-ci-69 Lead run 47296620287 (bee17035): bridge failed on art/test_proofpack.py; the iPhone ArtProofCheck.swift changed alone an
+  - F-ci-70 Lead run 47296620287 (bee1703): the iPhone Home UI tests failed on the apple job
+  - F-ci-71 A modifier on a view that can render nothing fails Apple's accessibility audit
+  - F-ci-72 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
+- `findings/device.md`: 3 findings
+  - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
+  - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
+  - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
 - `findings/features.md`: 11 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -432,7 +480,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-37 First word Intel run 47305470034 read: now-tail's gain is the read, not the first sentence
   - F-mac-38 First word Intel run 47312254431 (new tail, 8 Talks per way per pass): threads 3 + voice threads 1 meets both bars (befo
   - F-mac-39 First word Intel run 47320800498: the thread split did not hold (before 6.91, none 16.19, during 17.12); neither half al
-- `findings/mac-brain.md`: 8 findings
+- `findings/mac-brain.md`: 12 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
   - F-mac-brain-03 Run 47172521947: every stopped reading ahead read its whole prompt; closing the request does not stop llama-server's bat
@@ -440,7 +488,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse
   - F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait
   - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of
-  - F-mac-brain-08 Ollama has no built-in speculative decoding for Intel
+  - F-mac-brain-08 Barge-in judge: Ollama reports no slot state, so 'model idle' is CPU-based
+  - F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar
+  - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking
+  - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3
+  - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
 - `findings/memory-eval.md`: 5 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
@@ -458,7 +510,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 19 findings
+- `findings/tools.md`: 24 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -477,7 +529,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-24 gh api workflow dispatch: one -f field per input
   - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
   - F-tools-26 Sleep chained with a tail command is blocked in the foreground
-  - F-tools-27 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+  - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
+  - F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work
+  - F-tools-28 ollama.com is blocked here, so no model can run on this PC
+  - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines
+  - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
+  - F-tools-32 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

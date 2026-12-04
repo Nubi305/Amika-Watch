@@ -15,7 +15,10 @@ import httpx
 import pytest
 import socketio
 
+import numpy as np
+
 from amika_brain import genie_voice
+from amika_brain.emotion import VOICE_MAP
 from amika_brain.genie_voice import GenieError, GenieVoice
 from amika_brain.voice import choose_voice, genie_state, why_this_voice
 from conftest import free_port
@@ -162,9 +165,80 @@ def test_auto_takes_openamika_then_genie_then_kokoro_then_nothing(studio, host, 
     assert choose_voice("auto", nothing) == "none" and why_this_voice("auto", "none", nothing).endswith("Kokoro is not installed")
 
 
-def test_the_voice_map_names_her_own_voice_with_no_tones():
+def test_the_voice_map_names_her_own_voice_and_carries_the_tag_map():
     state = genie_state()
-    assert state["enabled"] and state["voice"] == "MekaHime_Amika" and state["map"] == {} and state["engine"] == "genie"
+    assert state["enabled"] and state["voice"] == "MekaHime_Amika" and state["engine"] == "genie"
+    assert state["map"] == VOICE_MAP and state["map"]["casual_sad"] == "sad2"  # so each sentence's tag reaches Genie
+
+
+def _pitch(audio) -> float:
+    """The made-up tone's frequency, from its zero crossings: 220 Hz neutral1, 330 Hz another reference (fakes/genie.py)."""
+    return np.count_nonzero(np.diff(np.signbit(audio[: int(0.1 * 32_000)]))) / 2 / 0.1
+
+
+def _tone_clip(folder, tone, line="A made-up line for this tone."):
+    (folder / "tones").mkdir(exist_ok=True)
+    with wave.open(str(folder / "tones" / f"{tone}.wav"), "wb") as w:  # made-up audio: never her clips
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(32_000), w.writeframes(b"\0\0" * 3200)
+    (folder / "tones" / f"{tone}.txt").write_text(line)
+
+
+def test_a_tone_with_its_own_clip_speaks_from_it_and_the_others_from_neutral1(studio, tmp_path):
+    _tone_clip(studio, "sad")
+    _tone_clip(studio, "happy", line="")  # no line: not used
+    _tone_clip(tmp_path, "excited")  # outside the voice folder: never used, even when voice.json names it
+    _tone_clip(tmp_path, "calm")
+    (studio / "tones" / "worried.wav").symlink_to(tmp_path / "tones" / "calm.wav")  # a link out of the folder
+    (studio / "tones" / "worried.txt").write_text("A made-up line.")
+    meta = json.loads((studio / "voice.json").read_text())
+    meta["tones"] = {"excited": {"audio": "../../tones/excited.wav", "text": "x"}, "bogus": {"audio": "tones/sad.wav", "text": "x"},
+                     "calm": {"audio": str(tmp_path / "tones" / "calm.wav"), "text": "x"},
+                     "firm": {"audio": "tones/../tones/sad.wav", "text": "x"}}
+    (studio / "voice.json").write_text(json.dumps(meta))
+    assert genie_voice.tone_references(studio) == {"sad": {"audio": "tones/sad.wav", "text": "A made-up line for this tone."}}
+    voice = GenieVoice()
+    try:
+        voice.warming.join(10)
+        assert voice.takes_tag and voice.tones == {"sad": {"audio": "tones/sad.wav", "text": "A made-up line for this tone."}}
+        assert voice.warmed == {"sad"} and voice.starts == 1
+        neutral, sad, happy = voice.speak("Hello there.", "", "neutral1"), voice.speak("Hello there.", "", "sad1"), voice.speak("Hello there.", "", "casual_happy")
+        assert abs(_pitch(neutral) - 220) < 15 and abs(_pitch(sad) - 330) < 15 and abs(_pitch(happy) - 220) < 15
+        spoken = 0.1 + 0.05 * len("Hello there.")
+        assert abs(len(neutral) / 32_000 - spoken) < 0.01  # neutral: no pause, as before
+        assert abs(len(sad) / 32_000 - (spoken + 0.45)) < 0.01 and not sad[-int(0.4 * 32_000):].any()  # sad: its pause after
+        assert abs(_pitch(voice.speak("Hello there.")) - 220) < 15  # no tag: neutral1
+    finally:
+        voice.close()
+
+
+def test_warming_the_clips_does_not_delay_her_start(studio, monkeypatch):
+    for tone in ("sad", "happy", "calm"):
+        _tone_clip(studio, tone)
+    monkeypatch.setenv("FAKE_GENIE_SAY_DELAY", "0.5")  # each warm-up line takes 0.5 s
+    import time
+
+    started = time.perf_counter()
+    voice = GenieVoice()
+    try:
+        assert time.perf_counter() - started < 1.0 and voice.warmed == set()  # ready before any clip is warmed
+        voice.warming.join(10)
+        assert voice.warmed == {"sad", "happy", "calm"}
+    finally:
+        voice.close()
+
+
+def test_a_clip_the_worker_refuses_at_start_leaves_that_tone_on_neutral1(studio, monkeypatch):
+    _tone_clip(studio, "sad")
+    found = genie_voice.tone_references(studio)
+    (studio / "tones" / "sad.wav").unlink()  # gone between finding it and the worker's first use: the worker refuses it
+    monkeypatch.setattr(genie_voice, "tone_references", lambda _folder: dict(found))
+    voice = GenieVoice()
+    try:
+        voice.warming.join(10)
+        assert voice.tones == {} and voice.warmed == set() and voice.starts == 1  # dropped after start, the worker kept
+        assert abs(_pitch(voice.speak("Hello there.", "", "sad1")) - 220) < 15
+    finally:
+        voice.close()
 
 
 def _ask_for_a_sentence(url: str) -> dict:

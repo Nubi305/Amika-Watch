@@ -237,10 +237,11 @@ private struct NotificationCompletion: @unchecked Sendable {
     init(_ call: @escaping () -> Void) { self.call = call }
 }
 
-/// Hear Result: the job's result read aloud with the system voice (the app is in front: `.foreground` action).
+/// Hear Result: the job's result read aloud with the system voice (the app is in front: `.foreground` action). Her
+/// mouth moves with it and she nods (Shared/MouthSpeech.swift; mouth-everywhere).
 @MainActor
 final class AVSpeechSynthesizerBox {
-    private let synthesizer = AVSpeechSynthesizer()
+    private let synthesizer = MouthSpeech()
 
     func speak(_ text: String) {
         synthesizer.speak(AVSpeechUtterance(string: text))
