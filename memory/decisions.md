@@ -1013,3 +1013,9 @@ Why: the lead's message: Debug Info is a pushed diagnostic page, so hiding the t
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3109 agent","351b4f2f:L3120 agent","351b4f2f:L3136 agent"],"by":["claude-code"]} -->
+
+## D-170 iPhone UI tests retry a failed test once, and every retry is reported
+The apple job's xcodebuild test runs with -retry-tests-on-failure -test-iterations 2: a test that fails is run once more, and the job fails only if it fails both times. ci_summary.py prints every test that passed only on its retry ('passed on retry', with the first failure's message), and the lead's run finding counts them, so an intermittent failure stays visible and gets fixed. No test is skipped, disabled or quarantined; the audit rules are unchanged. Rejected: more fixed waits per test (each run found new timing); quarantining the launch-flaky tests.
+Why: Six deciding runs in a row moved between different iPhone failures, several of them simulator infrastructure (launch fai
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

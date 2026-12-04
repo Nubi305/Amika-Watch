@@ -8,7 +8,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set (finding, ci, 2026-12-04)
 - F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on (finding, ci, 2026-12-04)
+- D-170 iPhone UI tests retry a failed test once, and every retry is reported (decision, 2026-12-04)
 - D-169 Debug Info hides the tab bar, as Lab does (decision, 2026-12-04)
 - D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive) (decision, 2026-12-04)
 - D-167 iPhone audits: element-less contrast is measured per text with ContrastMeter, and disabled controls follow WCAG 1.4.3 (decision, 2026-12-04)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-19 A sandbox container restart stops background watchers; the git commits survive (finding, tools, 2026-12-03)
 - F-tools-18 Two similar IDs: --replaces D-041 superseded the wrong note (finding, tools, 2026-12-03)
 - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup (finding, tools, 2026-12-03)
-- F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
-- F-tools-14 save re-renders memory/STATE.md and can drop sections written by others (finding, tools, 2026-12-03)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 153 decisions
+- `decisions.md`: 154 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -191,6 +191,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-167 iPhone audits: element-less contrast is measured per text with ContrastMeter, and disabled controls follow WCAG 1.4.3
   - D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive)
   - D-169 Debug Info hides the tab bar, as Lab does
+  - D-170 iPhone UI tests retry a failed test once, and every retry is reported
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -292,7 +293,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
-- `findings/ci.md`: 47 findings
+- `findings/ci.md`: 48 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -340,6 +341,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-50 Cancelling a character run that is in progress leaves no result
   - F-ci-51 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
   - F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on
+  - F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set
 - `findings/features.md`: 8 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
