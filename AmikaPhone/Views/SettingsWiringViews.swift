@@ -179,6 +179,7 @@ struct DebugScreen: View {
                     WiringStatusRow(title: row.title, value: row.value)
                 }
             }
+            DiagnosticsSection(diagnostics: DeviceDiagnostics.shared)
             Section {
                 Button("Copy Report", systemImage: "doc.on.doc") {
                     UIPasteboard.general.string = report
@@ -203,6 +204,40 @@ struct DebugScreen: View {
         // A pushed diagnostic page, as Lab: no tab bar, so no row sits under its glass. The audit failed element-less
         // contrast here with 'Outlook, Connected' across the bar's top edge (CI runs 47172303568, 47208824525).
         .toolbar(.hidden, for: .tabBar)
+    }
+}
+
+/// Debug Info's crashes and hangs (task device-truth): what MetricKit handed this iPhone, in plain words. Share hands
+/// the words and the payloads to the share sheet (the only way they leave); Delete removes them, as Delete All does.
+struct DiagnosticsSection: View {
+    let diagnostics: DeviceDiagnostics
+    @State private var entries: [DiagnosticEntry] = []
+    @State private var confirmDelete = false
+
+    var body: some View {
+        Section {
+            ForEach(DiagnosticsText.rows(entries, now: Date())) { row in
+                WiringStatusRow(title: row.title, value: row.value)
+            }
+            .accessibilityIdentifier("diagnosticsRow")
+            if !entries.isEmpty {
+                ShareLink(DiagnosticsText.shareButton, item: diagnostics.shareText())
+                    .accessibilityIdentifier("shareDiagnosticsButton")
+                Button(DiagnosticsText.deleteButton, systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    .accessibilityIdentifier("deleteDiagnosticsButton")
+                    .confirmationDialog(DiagnosticsText.deleteButton, isPresented: $confirmDelete) {
+                        Button(DiagnosticsText.deleteButton, role: .destructive) {
+                            diagnostics.deleteAll()
+                            entries = diagnostics.entries()
+                        }
+                    }
+            }
+        } header: {
+            Text(DiagnosticsText.section)
+        } footer: {
+            Text(DiagnosticsText.note + " " + DiagnosticsText.watchNote).foregroundStyle(.amikaText)
+        }
+        .task { entries = diagnostics.entries() }
     }
 }
 

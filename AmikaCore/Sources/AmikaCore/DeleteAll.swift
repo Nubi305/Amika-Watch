@@ -95,6 +95,9 @@ public enum DeleteAll {
         /// Presence: her acknowledgment clips from the PC, on the iPhone and the Watch (Application Support/Presence;
         /// Shared/PresencePlayer.swift PresenceFiles). Deleted by PresenceFiles.wipe() in both Delete Alls.
         case presenceClips
+        /// iPhone Application Support/Diagnostics: MetricKit's crash, hang and launch reports as they came
+        /// (AmikaPhone/Services/DeviceDiagnostics.swift). Deleted by DeviceDiagnostics.deleteAll() in Delete All.
+        case diagnostics
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -129,6 +132,7 @@ public enum DeleteAll {
         "Shared/ArtPackDisplay.swift containerURL": .artPack,
         "Shared/PresencePlayer.swift FileManager.default.urls(for:": .presenceClips,
         "Shared/PresencePlayer.swift .write(to:": .presenceClips,
+        "AmikaPhone/Services/DeviceDiagnostics.swift FileManager.default.urls(for:": .diagnostics,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.
