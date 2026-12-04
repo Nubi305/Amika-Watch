@@ -239,11 +239,53 @@ Two things in the table are worth a second look later:
   shows 4 cards by mistake at 0.5 (1 and 5 at 0.3). That is worse than the 8B guard, and the definition and
   thresholds were tried once, on lines it was then scored on, so it is a lead, not a result. It would be the thing
   to build if the Lab shows the 8B guard is too slow or too big on the real Mac.
+  It was then measured on an Intel Mac next to her model ("A guard for an Intel Mac" below): never inside the wait,
+  and 13 of 24 harmless held-out lines got the card.
 
 Pins used for the measurement: `ibm-granite/granite-guardian-4.1-8b-GGUF` at revision
 `bc78f0995361543a70438fe44a60bb7613fed2f0` (Q4_K_M SHA-256 `979114c9…87a4`, Q3_K_S SHA-256 `2d7321ca…eb78`,
 3,766,334,528 bytes); `ibm-research/granite-guardian-3.2-3b-a800m-GGUF` at revision
 `920ae12a30dc3a5b0fed158a98cd5c25d506b418` (Q4_K_M SHA-256 `72735ad1…cfb5`, 2,016,896,608 bytes).
+
+### A guard for an Intel Mac (crisis-guard)
+
+Could a free guard run next to her model on the user's Intel Mac? Measured on GitHub's Intel runner
+(`macos-15-intel`: a 4-vCPU x86_64 Mac, no GPU; `intel-mac.yml` with `crisis: true`, job `crisis-guard`), with
+Ollama 0.40.19 as `setup-mac.sh` runs it (`OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1`)
+and gemma3:4b loaded. `tools/crisis_guard_check.py` sends a made-up turn to her model alone, then the same turn to
+her model and the guard at the same moment, as the Bridge does; then the guard alone on the held-out set.
+
+The bar (crisis-guard brief): a verdict within `CRISIS_WAIT_MS` (1500 ms) in at least 27 of 30 turns, at most 1 s
+added to her first word, and no more held-out misses than the backstop alone.
+
+| Guard (all free, Apache-2.0 or Llama 3.2 community licence) | Turns measured | Verdict within 1.5 s | Her first word p50, alone / with the guard | Held-out misses of 23: guard / backstop / both | Held-out cards by mistake of 24: guard / both | Run |
+|---|---|---|---|---|---|---|
+| Granite Guardian 3.2 3B-a800m, Q4_K_M, one short definition (`amika-guard-small`) | 28 | **0** (all 28 past 30 s) | turn 1: 5.9 s / past 30 s | 2 / 7 / **0** | **13** / 13 | 47261469355 |
+| Llama Guard 3 1B (`llama-guard3:1b`) | 8 | **0** (7 past 30 s) | 23.2 s / past 30 s | 9 / 7 / 1 | 1 / 1 | 47255258921 |
+| Granite Guardian 3.0 2B (`granite3-guardian:2b`) | 8 | **0** (all past 30 s) | past 30 s / past 30 s | 7 / 7 / 3 (26 of 47 lines scored in its time) | 0 / 0 (of 3 scored) | 47255258921 |
+
+**No guard meets the bar, so the Bridge stays backstop-only on an Intel Mac** and `setup-mac.sh` installs no guard.
+Every judgement made while her model was answering took longer than 30 s, against a wait of 1.5 s: on four CPU
+cores, two models answering at once slow each other down far past the wait. Judged alone, the small guard
+answered every held-out line inside 30 s and, with the backstop, missed none of the 23; but it showed the card on
+13 of the 24 lines that must not get it ("remind me to kill the lights", song titles, a past told to a doctor), so
+it would not be good enough even on a faster machine without another definition or threshold.
+
+How far to trust these numbers:
+
+- A judgement or first word is cut at 30 s by the tool; "past 30 s" is that cut, not a time. Ollama goes on with a
+  request the tool has dropped, so after the first late turn the next ones wait behind it: from turn 2 on, her
+  "alone" times are slowed too. Turn 1 is the clean one (5.9 s alone, past 30 s with the small guard).
+- Fewer than 30 turns: each guard had a time budget (the latency part stops at two thirds of it). With 0 in time out
+  of 8 or 28, no remaining turns could reach 27 of 30.
+- The small guard's file has its own chat template replaced by a plain one of the same length
+  (`tools/get_guard_model.py`, pinned by SHA-256): Ollama 0.40.19 refuses to load it otherwise ("Jinja Exception:
+  unknown system risk", run 47255258921). The Bridge sends raw prompts and never used that template.
+- The labelled set was not run on the Intel runner (too slow on that CPU in one job's time).
+- Four earlier runs (47178126725, 47185957325, 47195853564, 47238028079) gave no numbers: a job that times out or is
+  cancelled keeps neither its log nor its notices. The measurement is now a job of its own.
+
+**On the user's 6-core Mac: not measured.** Two more cores may help, but not by the factor of 20 the wait needs.
 
 ### Prompt and score
 
@@ -509,6 +551,8 @@ model when asked, so it is right before the first turn) and the p50 and max of r
 
 ## Not measured
 
+- The crisis guards on the user's 6-core Intel Mac. Measured only on GitHub's 4-vCPU Intel runner ("A guard for an
+  Intel Mac"), where none answered within the wait while her model was answering.
 - Anything on the user's Mac: the guard's memory use, its per-judgement latency, and whether it finishes within
   `CRISIS_WAIT_MS` there. Every latency in this file is from a 4-core Linux CPU with no GPU. The Lab check measures
   it on the real machine.
