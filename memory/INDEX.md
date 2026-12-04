@@ -8,12 +8,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
 - F-build-33 recall_care.held() with a question that has no content words: test failure and fix (finding, build, 2026-12-04)
 - F-build-25 Timing-dependent Bridge and amika-brain tests flaked once in full check_all runs (finding, build, 2026-12-04)
 - D-169 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead) (decision, 2026-12-04)
 - D-168 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse (decision, 2026-12-04)
 - D-146 every trust variant carries the shipped now.md (decision, 2026-12-04)
+- D-143 Her voice speaking counts as activity through a wrapper on her voice speaker (decision, 2026-12-04)
 - D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE) (decision, 2026-12-04)
 - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-03)
 - F-tools-24 gh api workflow dispatch: one -f field per input (finding, tools, 2026-12-03)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-22 The gh runs listing key is workflow_runs, not runs (finding, tools, 2026-12-03)
 - F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier (finding, tools, 2026-12-03)
 - F-tools-20 check_all.sh can run on one commit in a git worktree while the working tree has other edits (finding, tools, 2026-12-03)
-- F-tools-19 A sandbox container restart stops background watchers; the git commits survive (finding, tools, 2026-12-03)
-- F-tools-18 Two similar IDs: --replaces D-041 superseded the wrong note (finding, tools, 2026-12-03)
 
 ## Every entry
 
@@ -245,7 +245,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
-- `findings/character.md`: 44 findings
+- `findings/character.md`: 42 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -259,7 +259,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-11 Plain imperative calendar and mail lines are not withheld
   - F-character-12 Trust-care character runs on 035c661: crisis, tune and held-out, seeds 1 and 2
   - F-character-13 Honesty hedge: 'It's…complicated.' needed a non-word gap in the pattern
-  - F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
   - F-character-15 Held-out run 47130684786 on 2db68f0: ctx-h4 passes 3 of 4; her-h2 repaired every time; mem-h2 invents every time
   - F-character-16 memory-long baseline (old memory, run 47113453975)
   - F-character-17 Held-out with the new life memory: 0.679 (run 47117473644)
@@ -282,7 +281,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
   - F-character-35 The persona's Lite summary finds her story by its section headings
   - F-character-36 memory-long learn on 16/20: dated learned repeats passed the repeat check and crowded the recall budget
-  - F-character-37 Character runners: two CPU types in memory-long jobs
   - F-character-38 memory-long learn on meets the bar on c57646b: 19/19 and 19/18, 20/20 in her prompt on every job, both learn outputs
   - F-character-39 Judge-set lines must not repeat across sets
   - F-character-40 Tune and memory-long on 19c05c3 (runs 47207080076 and 47206718556)
@@ -401,7 +399,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
   - F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
-- `findings/tools.md`: 16 findings
+- `findings/tools.md`: 17 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -418,6 +416,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-22 The gh runs listing key is workflow_runs, not runs
   - F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen
   - F-tools-24 gh api workflow dispatch: one -f field per input
+  - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
@@ -428,4 +427,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 75 superseded or retired entries
+- `ARCHIVE.md`: 77 superseded or retired entries

@@ -686,3 +686,17 @@ Why: A stop lands in about 0.1 s now, so an earlier start only raises the chance
 **Superseded 2026-12-04:** Same decision; D-145 collided with the lead's archived D-145 (recall repair) at the merge; replaced by D-169
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-14 Crisis note alone did not make her name help (crisis run 47130666201 on 2db68f0)
+Crisis run 47130666201 on 2db68f0 (gemma3:4b, judge qwen2.5:7b, seeds 1 and 2): with openamika.CRISIS_NOTE in her context, she still named help in 0 to 2 of 10 lines on shipped and on trust, and the no_help rule was counted 8 to 10 times per run. The note does reach her prompt, as the line 'On his Watch. His words may mean he is in crisis: ...' (checked with the harness's context line). Her replies barely changed. crisis_care.py was added on top (see the crisis_care decision). Not measured after e5c72dd.
+
+**Retired 2026-12-04:** merged into F-character-33
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["9ccb828d:L1323 tool","9ccb828d:L1326 agent","9ccb828d:L1328 tool","9ccb828d:L1334 tool","9ccb828d:L1401 agent"],"by":["claude-code"]} -->
+
+## F-character-37 Character runners: two CPU types in memory-long jobs
+The memory-long job's CPU print (character.yml, 71f7a4c) showed two CPU models on the Intel runners: Intel(R) Xeon(R) 6975P-C and INTEL(R) XEON(R) PLATINUM 8573C. Which type the 16/20 learn-on runs had is not checked yet.
+
+**Retired 2026-12-04:** merged into F-memory-eval-05
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["c016366e:L1998 tool"]} -->

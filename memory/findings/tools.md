@@ -90,3 +90,8 @@ Why: The mac-brain merge (343c0f03) shipped the now-settled moment block (D-100)
 Dispatching character.yml with gh api works with one -f field per input: -f ref=claude/v15-trust-care, -f "inputs[set]=tune", -f "inputs[variants]=shipped,trust", -f "inputs[seeds]=1,2", -f "inputs[shards]=6". Passing the input name through a variable and then the value in a separate -f (inputs[$1 then the value) failed with: unexpected override existing field under "inputs". The one-field-per-input form dispatched runs 47174738708 and 47176565424 and the memory-long run 47174724244.
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1998 tool","9ccb828d:L2000 agent","9ccb828d:L2001 tool","9ccb828d:L2037 tool","9ccb828d:L2030 tool"],"by":["claude-code"]} -->
+
+## F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
+After merging origin/claude/epic-brown-wgr4lg at 665b91b, the save command gave the new decision D-145, because this branch's counter was behind. The merge of memory/ARCHIVE.md then dropped the lead's archived note 'D-145 Recall repair: her reply to a made-up shared memory is replaced in her brain'. Worked: flagged the collision with the librarian, re-saved the decision as D-169, and left the lead's entry on the lead's branch (not restored here). Check the highest decision number on the merged branch before saving.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L569 agent","f81e0230:L570 tool","f81e0230:L593 tool","f81e0230:L599 tool","f81e0230:L605 agent","f81e0230:L608 tool"],"by":["claude-code"]} -->

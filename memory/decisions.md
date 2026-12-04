@@ -814,17 +814,15 @@ Why the measurement code is committed before pushing: check_all parses the chang
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["f81e0230:L129 agent","f81e0230:L136 agent","f81e0230:L163 tool","f81e0230:L170 tool","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L231 agent","f81e0230:L166 agent"],"by":["claude-code","person"]} -->
 
 ## D-143 Her voice speaking counts as activity through a wrapper on her voice speaker
-Decision: brain.voiced(speaker) (amika_brain/brain.py) wraps the speaker that the VoiceServer calls (amika-brain/amika_brain/__main__.py builds VoiceServer(brain.voiced(speaker), AMIKA_VOICE)), so her voice speaking is seen as activity and stops the reading ahead.
+Decision: brain.voiced(speaker) (amika_brain/brain.py) wraps the speaker that the VoiceServer calls. The voice_server function in amika-brain/amika_brain/__main__.py builds the server with it, so her voice speaking is seen as activity and stops the reading ahead.
 Why: her voice server's synthesis is reached over a WebSocket (Socket.IO), so no POST request passes the activity middleware, which only sees POST requests.
 Rejected: not stated.
+Test: test_her_voice_over_the_websocket_holds_her_reading_ahead in amika-brain/tests/test_main.py asks the built server over a websocket and fails when the wrapper is removed.
 
-<!-- librarian {"since":"2026-12-03","evidence":["f81e0230:L92 tool","f81e0230:L95 tool","f81e0230:L99 agent","f81e0230:L104 tool","f81e0230:L135 agent","f81e0230:L136 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["f81e0230:L92 tool","f81e0230:L95 tool","f81e0230:L99 agent","f81e0230:L104 tool","f81e0230:L135 agent","f81e0230:L136 agent","f81e0230:L526 agent","f81e0230:L533 agent","f81e0230:L563 agent","f81e0230:L566 tool"],"by":["claude-code"]} -->
 
 ## D-146 every trust variant carries the shipped now.md
-Decision: every trust variant (trust, trust-mine, trust-ex, trust-both) carries its own copy of amika-brain/amika_brain/persona/now.md, the shipped lean block. Why: the harness drops now.md from a variant that brings none (load_variant), so her brain fell back to the old per-turn block; see F-character-16. Rejected: not stated.
-Why: the extra wait in his ears when he spoke during reading ahead comes from the 32-token piece under way finishing, not from the reading-ahead thread, which returns 0.07–0.09 s after his words reach her ears, so a shorter piece should cut that wait.
-Rejected: `num_batch` 32 for the reading-ahead run, because her persona read took 2.9× as long and Ollama kept reloading the model.
-Why: the reading ahead takes 16–21 s to finish against 7.6 s as one request, but this is idle time only, so his Talk is not slower.
+Decision: every trust variant (trust, trust-mine, trust-ex, trust-both) carries its own copy of amika-brain/amika_brain/persona/now.md, the shipped lean block. Why: the harness drops now.md from a variant that brings none (load_variant), so her brain fell back to the old per-turn block; see F-character-23. Rejected: not stated. Reading ahead (same decision, from the reading-ahead work): Rejected `num_batch` 32 for the reading-ahead run, because her persona read took 2.9× as long and Ollama kept reloading the model. The reading ahead takes 16–21 s to finish against 7.6 s as one request, but this is idle time only, so his Talk is not slower. The extra wait in his ears when he spoke during reading ahead comes from the 32-token piece under way finishing, not from the reading-ahead thread, which returns 0.07–0.09 s after his words reach her ears, so a shorter piece should cut that wait.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["f81e0230:L461 tool","f81e0230:L469 agent","f81e0230:L470 tool","f81e0230:L481 agent"],"by":["claude-code"]} -->
 
@@ -889,11 +887,9 @@ Why the failure is narrowed to this pattern: plausible extra "eat" and "job" sen
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1857 agent","c016366e:L1858 tool","c016366e:L1878 tool","c016366e:L1922 agent","c016366e:L1954 agent","c016366e:L1856 agent"]} -->
 
 ## D-156 Recall: a learned fact that says his own words in other words takes no room
-Decision: the recall repeat check counts an everyday synonym of one of his words as his own, and ignores "name" and "know" (the words the learn call wraps his facts in, such as "His mother's name is Linda." and "He knows ..."). A learned fact whose words are all covered by his own words takes no room. This extends D-152 (which only covered a learned fact that adds the day).
-Why: memory-long run 47211874158 (on 855159c): q03 "When was Mum's operation?" left her prompt on both learn-on seeds, and seed 2 answered "November 16th". The learned repeats counted "mother", "name" and "know" as new words, so they took the 140-token block.
-Rejected: not stated.
+Decision: the recall repeat check counts an everyday synonym of one of his words as his own, and ignores "name" and "know" (the words the learn call wraps his facts in, such as "His mother's name is Linda." and "He knows ..."). A learned fact whose words are all covered by his own words takes no room. This extends D-155 (which only covers a learned fact that adds the day). Why: memory-long run 47211874158 (on 855159c): q03 "When was Mum's operation?" left her prompt on both learn-on seeds, and seed 2 answered "November 16th". The learned repeats counted "mother", "name" and "know" as new words, so they took the 140-token block. Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1992 tool","c016366e:L1998 tool","c016366e:L2003 tool","c016366e:L2019 tool","c016366e:L2043 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1992 tool","c016366e:L1998 tool","c016366e:L2003 tool","c016366e:L2019 tool","c016366e:L2043 agent"]} -->
 
 ## D-157 Recall: at equal fit his own words come before what was learned from them
 Decision: at equal fit, recall sorts his own words before facts the learn call drew from them (then newest first), so a learned job fact cannot push his 'My interview at Cedar Labs is on Friday.' out of the 140-token block.
