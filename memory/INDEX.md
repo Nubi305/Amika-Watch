@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 204 decisions
+- `decisions.md`: 206 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -242,6 +242,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-226 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
   - D-227 First word: test reading ahead from when her reply is written (`next` way)
   - D-228 Intel first word: thread split not shipped
+  - D-229 Our Story button uses the card style, not the system bordered style (guess, not measured)
+  - D-230 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
 - `findings/apps.md`: 26 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -366,7 +368,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
   - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
   - F-character-56 Held-out run 47305466156 on c861fb8: now-tail 0.645/0.649 vs shipped 0.667/0.658 in the same run (within 0.04 per seed)
-- `findings/ci.md`: 67 findings
+- `findings/ci.md`: 68 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -434,6 +436,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-71 A modifier on a view that can render nothing fails Apple's accessibility audit
   - F-ci-72 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
   - F-ci-73 Lead run 47329011475 (12aa76fe): apple 40 passed, 1 failed; one element-less Text clipped at AX5 left
+  - F-ci-74 ci.yml's log grep drops Home test prints that do not start with AUDIT-
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)

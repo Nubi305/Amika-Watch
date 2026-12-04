@@ -1371,3 +1371,17 @@ Why: confirmation run 47320800498 did not hold the split (before 6.91 s, none 16
 Rejected: shipping the voice-thread half alone; the run did not show it helps on its own.
 
 <!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-229 Our Story button uses the card style, not the system bordered style (guess, not measured)
+Decision: the Our Story button in AmikaPhone/Views/JournalView.swift uses the card style (palette text on palette surface, as the approvals and Sparks buttons above it do), not .bordered with .tint(.primary).
+Why: the lead's message in run 47329011475 asked for the likeliest cause the agent could show on Linux, without widening an audit rule. The agent's guess was the system button style, which D-161 found clipping chip text at large sizes. Not measured: the next deciding run is the test.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L871 tool","01e77706:L883 agent"],"by":["claude-code"]} -->
+
+## D-230 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
+Decision: in AmikaPhoneUITests/PhoneHomeUITests.swift, when Apple's text-clipped audit gives no element, the test prints every staticText, textField and button on screen with frame and label, the tab bar frame, and a fullres screenshot. All Home prints start with AUDIT- so ci.yml's grep keeps them. The HOME-AX5 frame prints get the same prefix.
+Why: the lead's message in run 47329011475: the test's HOME-AX5 prints were dropped by ci.yml's grep, so the log showed no frames and the clipped text could not be named.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L878 agent"],"by":["claude-code"]} -->

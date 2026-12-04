@@ -91,8 +91,11 @@ struct JournalHomeRow: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44)
         }
-        .buttonStyle(.bordered)
-        .tint(.primary)  // full-contrast text (the app tint is a light pink)
+        // The card style of Home's approvals and Sparks buttons above it (palette text on palette surface,
+        // contrast-tested), not the system .bordered style: system button styles clipped their label at the largest
+        // text size elsewhere (D-161), and this row is the one on screen only at Home's furthest scroll, where run
+        // 47329011475's text-clipped audit found an unnamed clipped text.
+        .buttonStyle(AmikaCardButtonStyle())
         .accessibilityIdentifier("journalButton")
         .accessibilityHint("Opens your journal with Amika")
         .sheet(isPresented: $open) {
