@@ -21,7 +21,7 @@ This session's stop hook requires unpushed commits to be pushed before a turn ma
 ## F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
 From the sandbox, api.github.com returned 403 (release lookup), and a raw.githubusercontent.com path for Ollama's cache.go returned 404. `git clone` of https://github.com/ollama/ollama.git and https://github.com/ggml-org/llama.cpp.git (depth-limited, no blobs) worked, so source is read from a clone in the scratchpad. `docker pull -q swift:6.2-noble` from Docker Hub failed with "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests"; the public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
 Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four duplicated STATE.md task lines (T-042..T-045) also removed decisions D-039..D-043 from memory/decisions.md, which other sessions had written (design's D-041 among them). The agent restored memory/decisions.md from the previous commit (41 entries). Flagged with `cli.mjs flag`. Check the held deletions before using sync --allow-deletions.
@@ -101,4 +101,9 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
+In the device-truth session, `git push -u origin claude/v15-device-truth 2>&1 | tail -2 && git tag unwired-1 6e72c29 && git push origin refs/tags/unwired-1 2>&1 | tail -2` was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The branch-only push `git push -u origin claude/v15-device-truth` succeeded.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["57109e68:L448 tool","57109e68:L457 tool"],"by":["claude-code","person"]} -->

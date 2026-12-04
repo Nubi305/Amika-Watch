@@ -1,0 +1,50 @@
+{
+  "timeStampBegin" : "2026-11-30 22:57:00",
+  "timeStampEnd" : "2026-12-01 22:57:00",
+  "crashDiagnostics" : [ {
+    "version" : "1.0.0",
+    "callStackTree" : {
+      "callStackPerThread" : true,
+      "callStacks" : [ {
+        "threadAttributed" : true,
+        "callStackRootFrames" : [ {
+          "binaryUUID" : "00000000-1111-2222-3333-444444444444",
+          "offsetIntoBinaryTextSegment" : 123,
+          "sampleCount" : 1,
+          "binaryName" : "AmikaPhone",
+          "address" : 74565
+        } ]
+      } ]
+    },
+    "diagnosticMetaData" : {
+      "appBuildVersion" : "42",
+      "appVersion" : "1.5",
+      "regionFormat" : "US",
+      "exceptionType" : 1,
+      "osVersion" : "iPhone OS 27.0 (24A000)",
+      "deviceType" : "iPhone99,9",
+      "signal" : 11,
+      "exceptionCode" : 0,
+      "platformArchitecture" : "arm64e",
+      "bundleIdentifier" : "com.example.test",
+      "pid" : 1234,
+      "isTestFlightApp" : false,
+      "lowPowerModeEnabled" : false,
+      "terminationReason" : "Namespace SIGNAL, Code 0xb",
+      "virtualMemoryRegionInfo" : "0 is not in any region."
+    }
+  } ],
+  "hangDiagnostics" : [ {
+    "version" : "1.0.0",
+    "callStackTree" : { "callStackPerThread" : false, "callStacks" : [ ] },
+    "diagnosticMetaData" : {
+      "appBuildVersion" : "42",
+      "appVersion" : "1.5",
+      "osVersion" : "iPhone OS 27.0 (24A000)",
+      "deviceType" : "iPhone99,9",
+      "platformArchitecture" : "arm64e",
+      "regionFormat" : "US",
+      "hangDuration" : "3.5 sec"
+    }
+  } ]
+}

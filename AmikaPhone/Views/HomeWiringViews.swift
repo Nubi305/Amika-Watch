@@ -7,22 +7,55 @@ import AmikaCore
 /// as a wake on the iPhone). Hidden while the iPhone's Always Listening holds the microphone.
 struct PhoneTalkButton: View {
     let model: PhoneModel
+    /// Home's messaging bar (phone-amika): a 44 pt round mic named for VoiceOver; its problem line is
+    /// PhoneTalkProblem, above the bar. False: the full button with its title, and the problem under it.
+    var compact = false
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
         let talk = model.wiring.talk
+        let symbol = talk.state == .listening ? AmikaSymbol.stop : AmikaSymbol.talk
         if !model.listening.phoneEnabled {
-            VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
-                AmikaButton(talk.buttonTitle, systemImage: talk.state == .listening ? AmikaSymbol.stop : AmikaSymbol.talk) {
-                    model.wiring.talkTapped()
+            if compact {
+                Button { model.wiring.talkTapped() } label: {
+                    Image(systemName: symbol)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color(palette.onAccent))
+                        .frame(width: AmikaSpacing.minTap, height: AmikaSpacing.minTap)
+                        .background(Color(palette.accentFill).opacity(talk.canTap ? 1 : 0.45), in: Circle())
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.plain)
                 .disabled(!talk.canTap)
+                .accessibilityLabel(talk.buttonTitle)
                 .accessibilityIdentifier("phoneTalkButton")
-                if let problem = talk.problem {
-                    Text(problem).amikaFont(AmikaType.phoneCaption).foregroundStyle(palette.colors.text)
-                        .fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                    AmikaButton(talk.buttonTitle, systemImage: symbol) {
+                        model.wiring.talkTapped()
+                    }
+                    .disabled(!talk.canTap)
+                    .accessibilityIdentifier("phoneTalkButton")
+                    PhoneTalkProblem(model: model)
                 }
             }
+        }
+    }
+}
+
+/// What went wrong with the last Talk ("I didn't catch that", mic denied), on its own surface: on Home it lies over
+/// her drawing (phone-amika).
+struct PhoneTalkProblem: View {
+    let model: PhoneModel
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        if !model.listening.phoneEnabled, let problem = model.wiring.talk.problem {
+            Text(problem).amikaFont(AmikaType.phoneCaption).foregroundStyle(palette.colors.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, AmikaSpacing.s)
+                .padding(.vertical, AmikaSpacing.xs)
+                .background(palette.colors.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
     }
 }

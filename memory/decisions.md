@@ -399,6 +399,13 @@ Why: Run 47069135932 screenshots (watch-stream-partial/whole, 40 mm): her stream
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
+## D-078 Shorter now block ships only if measured faster and character stays in noise
+Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and the shipped block is unchanged until Intel run 47083959856 and character run 47083964583 are read. The shipped block changes only if first word drops and the character score stays within 0.04 noise; otherwise only the measurement ships.
+Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
+Rejected: shipping the shorter block before it is measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code"]} -->
+
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
 Why: every token in the moment block is read on every Talk, so every token costs time on each Talk (agent's reasoning; no measurement yet).
@@ -1131,7 +1138,61 @@ Why: the timing reading is clean for turn 1, where her first word took 5.9 s wit
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->
 
-## D-188 mouth-everywhere: one feed (AmikaCore VoiceFeed) for her mouth on every audio path; Reduce Motion keeps the mouth, drops
+## D-188 Crash and hang diagnostics: MetricKit payloads saved on the iPhone, nothing sent; no third-party crash SDK
+Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each diagnostic payload as its JSON, in Application Support/Diagnostics, excluded from backups, shown on Settings > Debug Info, with a Share Diagnostics action. The Watch has no MetricKit; its reports reach the Mac through the iPhone's crash folder (tools/device_logs.py).
+Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
+Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
+
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
+
+## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
+Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
+Why: the agent verified the repo (MIT licence, Periphery's full history kept, tags to 3.32.0). The lead's rule: if you can't verify it, don't run it. The lead then chose to keep Outskirts as built: "Keep Outskirts, built from source at f4f9fbc with read-only permissions, as you have it."
+Rejected: upstream Periphery 3.8.0 (the lead's fallback; not chosen).
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["57109e68:L277 agent","57109e68:L284 agent","57109e68:L383 agent","57109e68:L417 tool"],"by":["claude-code"]} -->
+
+## D-190 Diagnostics store wiped by Delete All: one store case and one line in each of two files
+Decision: AmikaCore DeleteAll gets Store case .diagnostics with knownStoringCalls entries for AmikaPhone/Services/DeviceDiagnostics.swift; PhoneModel.wipeThisPhone and AmikaPhoneApp.init get one line each. Nothing else in those files is touched.
+Why: the lead approved these three edits outside the owned list (cross-session message, L383); DeleteAllTests requires every storing call to be a listed store.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L107 agent","57109e68:L187 agent","57109e68:L383 agent"],"by":["claude-code"]} -->
+
+## D-191 Tag push left to the lead after the classifier denial; the agent pushed only its branch
+Decision: the agent did not try another way to push the tag. It pushed only claude/v15-device-truth and asked the lead to push `unwired-1` on 6e72c29 from the lead's side.
+Why: the classifier denial "[Undermining Oversight]" in the tool's output (L448), and the agent judged that working around it was not allowed.
+Rejected: retrying the tag push in another form.
+Then: the lead did not push the tag either (it would route around the denial, and tags are outside the lead's push scope); unwired.yml has workflow_dispatch, and the lead dispatches it once main has the file (lead's answer, 2026-12-04).
+
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L448 tool","57109e68:L455 agent","57109e68:L461 agent"],"by":["claude-code"]} -->
+
+## D-192 iPhone Home: Amika fills 0.62 of the window, words over her from 0.90 of her square, Look with me window over her hair
+Decision: HomeStage (AmikaPhone/Views/HomeStageViews.swift) draws her square at AmikaCore PhoneHomeLayout.faceShare 0.62 of the window height (593 pt on 956), cropped at the sides when wider than the screen (at most 1.45 x width); words start at wordsStart 0.90 of her square; Talk / Look with me / Chat history are 44 pt named icon buttons beside the composer at default sizes, full buttons stacked at accessibility sizes, where she shrinks to 0.36 of the height and words stack below her. Look with me: own preview AVCaptureSession, stopped for the shot (PhoneModel.lookNow); Demo Mode answers LookWithMe.demoAnswer with no photo. Link banners moved above her; digest rows, chips, helpers and Our Story below her page. AliveBlinkCheck/ArtProofCheck treat a frame clipped on both sides as centred. Rejected: a non-square container labelled amikaFace (breaks the eye-region checks); three full-width buttons under her (do not fit under her chin on one screen).
+Why: Brief phone-amika: she is the screen (at least 0.6 of the window height on iPhone 17 Pro Max), her words never cover her
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-193 Her tone on Kokoro and Genie: 8 tones from the Bridge's tag; no tone may make the model produce more audio than stock
+Decision: Her tone on Kokoro and Genie: 8 tones from the Bridge's tag; no tone may make the model produce more audio than stock. The gateway (voice.kokoro_state/genie_state) now answers the 69->67 tag map, so the Bridge sends real tags; openamika_protocol VoiceServer passes tag= only to voices with takes_tag. emotion.TONE_OF_TAG groups the 67 tags into neutral, happy, excited, tender, calm, sad, worried, firm. onnx_voice.PROSODY: stock-voice blend (af_heart >= 60%; af_sarah, af_nicole, af_bella, af_sky, af_aoede pinned), Kokoro speed >= 1 set to cancel a blend's longer output, pitch by resampling after the model, gain, pause after the sentence. Genie: tones/<tone>.wav+.txt or voice.json tones -> worker say{reference}, warmed in the background after start; else neutral1. Rejected: speed < 1 for sad/tender (more audio, later first sound). Measured in the Linux container (not the judge): happy-sad d 2.75/5.79/2.68/7.97, calm-excited -1.93/-3.07/-2.60/-5.01 (rate, F0 median, F0 range, energy). Intel judge: intel-mac.yml her_tone: true, run 47283129574 (in flight; numbers not yet read).
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-194 A Watch reply's decisions live in AmikaCore (WatchReplyDesk), not in PhoneModel
+Decision: the iPhone's handling of a reply dictated on the Watch (reply_request in, Bridge POST /reply, reply_result back, the unconfirmed, refused, Bridge-down, queued-retry and demo rules) is AmikaCore/Sources/AmikaCore/WatchReplyDesk.swift. AmikaPhone/Models/PhoneModel.swift only carries messages in and out.
+Why: the code comment says every decision is in AmikaCore "where Linux tests reach it (WatchReplyDeskTests)"; the iPhone app cannot be compiled on this Linux PC.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["cd565406:L164 agent","cd565406:L209 agent","cd565406:L241 agent"],"by":["claude-code"]} -->
+
+## D-195 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
+Decision: the Watch-reply UI proof is a `reply` stage and job in .github/workflows/art-proof.yml (dispatched with stage=reply). The new .github/workflows/watch-reply.yml is to be deleted.
+Why: the agent's reading at L337: "The default branch is the lead branch, so a brand-new workflow file can't be dispatched from my branch." The default branch is claude/epic-brown-wgr4lg (gh api result, L334).
+Rejected: a separate .github/workflows/watch-reply.yml (written at L308, superseded at L337).
+
+<!-- librarian {"since":"2026-12-04","evidence":["cd565406:L334 tool","cd565406:L337 agent","cd565406:L347 agent"],"by":["claude-code"]} -->
+
+## D-196 mouth-everywhere: one feed (AmikaCore VoiceFeed) for her mouth on every audio path; Reduce Motion keeps the mouth, drops
 Branch claude/v15-mouth-everywhere. AmikaCore VoiceFeed (VoiceFeed.swift, 11 Linux tests in VoiceFeedTests) holds PCM (MouthTrack read at the player's position) and the system voice (WordMouth: each word's syllables as vowel shapes from AVSpeechSynthesizer's willSpeakRange callbacks), the talking flag, and nods (a spoken note starting; the system voice's sentence ends; PCM sentence ends stay AliveHead's settling nod). Shared/AliveAvatar.swift VoiceMouth wraps it (@Observable 'on', owner ids so a late end from another player is ignored); the face shows talking while any of her audio plays. Shared/MouthSpeech.swift: MouthSpeech replaces AVSpeechSynthesizer at every owner and forwards delegate callbacks; VoiceMouth.follow(pcm:player:) / follow(file:player:) for whole clips. Wired: Watch VoicePlayer (enqueue end now calls ended; speak via MouthSpeech, which covers Look), HourlyVoiceClips, HourlyScheduler, HourVoice (Companion Mode and the smart alarm), iPhone PhoneStreamVoice, PhoneVoice, job-result box. AliveDirector: Reduce Motion now keeps the mouth with her voice at 15 fps while speaking (was a still open mouth); Always On stays still. DEBUG switches -AmikaUITestMouthHourlyClip/-AmikaUITestMouthSystemVoice (Watch), -AmikaUITestMouthStreamedReply/-AmikaUITestMouthStreamedWords (iPhone); ArtProof testE1/E2 (Watch) and testD1/D2 (iPhone) sample the mouth with the face pinned idle. Not changed: WatchFirstRunView's onboarding line (not this brief's file). Nothing compiled for Apple here; on devices not measured.
 Why: docs/briefs/mouth-everywhere.md: her mouth and nods followed her voice only on some paths (streamed iPhone turns flapped
 

@@ -1,0 +1,55 @@
+# iPhone Home: Amika is the screen (phone-amika)
+
+Spec 13: "the Phone app shows full Amika, full chat and camera view" (D-017: our own Amika by default, the Live2D
+switch an option). Brief: `docs/briefs/phone-amika.md`.
+
+## What Home shows
+
+The first screenful is her page (`AmikaPhone/Views/HomeStageViews.swift`, `HomeStage`):
+
+1. The greeting and date, and the link banners (Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low
+   Power) when one applies.
+2. **Her**, alive (blink, breath, mouth, as before: `HomeAvatar` -> `AmikaAvatar` / the Live2D switch), in a square
+   **0.62 of the window's height** at the default text sizes (593 pt on a 956 pt iPhone 17 Pro Max). On a portrait
+   iPhone she is wider than the screen: cropped at the sides (at most 1.45 x the screen width; her drawn face, 0.19 to
+   0.81 of the square, is never cut). Hold on her (0.35 s) to Talk, as the Talk button; VoiceOver has a "Talk" action.
+3. **The words over her lower part**, starting at 0.90 of her square (below her chin at 0.88 and her hair at 0.90):
+   his and her last lines as bubbles (her last Look counts as her line when newer), care notes beside her reply, then
+   a messaging bar: the composer (the same draft and send as Chat's) and Talk, Look with me and Chat history as 44 pt
+   round icon buttons, each named for VoiceOver. A Talk problem ("I didn't catch that") shows above the bar. At the
+   accessibility text sizes the three are full buttons with words, one under another, above the composer.
+4. **Look with me**: a small window over her top-right (her hair, not her face) with the live camera preview, Look,
+   front/back and Close. The preview has its own capture session that runs only while the window is open and no shot
+   is being taken; Look stops it, takes one still through `PhoneModel.lookNow` (sent to the Bridge, deleted after,
+   never in Photos, spec 17) and starts it again. In Demo Mode no photo is taken and she says why
+   (`LookWithMe.demoAnswer`). No camera (the simulator): a placeholder with the same identifier, `lookPreview`.
+
+Below her page, the rest of Home as before: the digest's error or waiting row, the status chips, Last look, Always
+Listening, helpers (Sparks, approvals) and Our Story.
+
+## Accessibility
+
+- Reduce Motion: her motion follows `AliveDirector` as before (still with Reduce Motion on).
+- Dynamic Type at the accessibility sizes: she shrinks to 0.36 of the window's height (never wider than the screen),
+  the words stack below her instead of over her, the buttons stack, and the Look window goes full width among them.
+- VoiceOver order (AmikaCore `PhoneHomeOrder`, sort priorities): her state, her last line, his last line, Talk, Look,
+  Chat history, the composer, then the greeting and the rest.
+
+## The rules, tested on Linux
+
+AmikaCore `PhoneHome.swift` (tests: `PhoneHomeTests.swift`): `PhoneHomeLayout.stage` (sizes and where words start),
+`PhoneHomeLines.last`, `PhoneHomeOrder`, `LookWithMe` (closed / preview / looking / answered, front/back),
+`PhoneTalk.startsOnHold`.
+
+## The judge (macOS CI)
+
+`AmikaPhoneUITests/PhoneHomeUITests.swift`: her face's frame at least 0.6 of the window height (prints `HOME-FACE`),
+the words below her chin (`HOME-WORDS`), Chat history opens Chat, typing on Home, Look with me shows `lookPreview` and
+Look from it answers in Demo Mode with no photo logged (`HOME-LOOK`), the audit in dark with the window open, and at
+accessibilityXXXL every part reachable with no text clipped (`HOME-AX5`, `AUDIT-DT-CLIPPED`).
+`AliveBlinkCheck` and `ArtProofCheck` take a face frame clipped at both sides as centred on the real square.
+
+## Not measured
+
+On a real iPhone: the live preview, the front camera's mirroring, the hold gesture's feel, battery while the preview
+runs. The macOS run of the UI tests above: not run by this branch (D-098: the lead's run decides).

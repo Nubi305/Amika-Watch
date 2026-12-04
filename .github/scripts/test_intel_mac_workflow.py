@@ -27,10 +27,13 @@ def test_nightly_off_the_hour_and_on_demand():
 
 def test_one_intel_runner_free_models_and_no_torch():
     jobs = load()["jobs"]
-    # The main job, and the crisis-guard measurement as a job of its own that runs only when asked (crisis: true).
-    assert list(jobs) == ["intel-mac", "crisis-guard"]
+    # The main job, and the crisis-guard measurement as a job of its own that runs only when asked (crisis: true);
+    # her tone alone when asked (her_tone: true), which skips the main job.
+    assert list(jobs) == ["intel-mac", "crisis-guard", "her-tone"]
     assert all(job["runs-on"] == "macos-15-intel" for job in jobs.values())
-    assert jobs["crisis-guard"]["if"] == "inputs.crisis" and "if" not in jobs["intel-mac"]
+    assert jobs["crisis-guard"]["if"] == "inputs.crisis" and jobs["intel-mac"]["if"] == "${{ !inputs.her_tone }}"
+    assert jobs["her-tone"]["if"] == "inputs.her_tone"
+    assert "ollama" not in str(jobs["her-tone"]).lower()  # Kokoro alone
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "openrouter" not in text.lower() and "API_KEY" not in text and "secrets." not in text  # R-001: free local models
     assert "requirements-voice-intel.txt" in text and "requirements-voice.txt" not in text
