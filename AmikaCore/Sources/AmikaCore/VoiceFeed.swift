@@ -395,16 +395,23 @@ public enum MadeUpSpeech {
     /// takes a screenshot a second still samples it while it plays. The UI tests wait this long plus a margin for it
     /// to end (they cannot import AmikaCore: keep `MouthProof.clipSeconds` in AmikaWatchUITests/AmikaPhoneUITests).
     public static let uiTestSyllables = 38
-    /// Four streamed sentences of 10 syllables (about 22 s).
-    public static let uiTestSentences = 4
     /// The UI tests' audio: long syllables, short gaps, so most screenshots land on an open mouth (the analysed mouth
     /// closes in each 0.2 s gap: VoiceFeedTests).
     public static func uiTestClip(syllables count: Int) -> Data {
         data(syllables(count, on: 0.35, off: 0.2))
     }
     /// The system-voice line for the same tests: made-up words, no names (D-009), about 20 s at the default rate.
-    public static let uiTestLine = Array(repeating: "Mama made a banana pie at nine, and Papa ate a potato at noon.", count: 4)
-        .joined(separator: " ")
+    public static let uiTestLine = line(times: 4)
+
+    /// The iPhone's: its looks are full-screen captures (1,960,956 px), slower than the Watch's, and in art-proof
+    /// run 47307288930 its 10 looks outlasted 4 sentences and the 4-times line (she was idle from look 5 and from
+    /// look 3). Ten sentences (about 56 s) and the line 12 times (about 60 s by WordPlan) cover them with margin.
+    public static let uiTestPhoneSentences = 10
+    public static let uiTestPhoneLine = line(times: 12)
+
+    static func line(times: Int) -> String {
+        Array(repeating: "Mama made a banana pie at nine, and Papa ate a potato at noon.", count: times).joined(separator: " ")
+    }
 
     public static func syllables(_ count: Int, on: TimeInterval = 0.22, off: TimeInterval = 0.3,
                                  lead: TimeInterval = 0.1, level: Double = 0.35) -> [Int16] {

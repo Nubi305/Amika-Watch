@@ -121,3 +121,8 @@ AmikaCore's noPrintInTheApps (ResilienceAuditTests.swift:45) failed on print( in
 ArtProofCheck.wait takes one more look after its condition is met. In run 47284085541 (97f71c06) that extra look fell between syllables on the Watch testE1 and iPhone testD1 and testD2, so each failed with "her mouth never opened while the audio was to play", although the polling looks had seen the vowel layers open. Fixed in e760a70 (pushed [skip ci]): the helper judges the look that saw the mouth open, and takes no extra look after it. Not yet confirmed by a passing run.
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L396 tool","2e57cfcb:L400 tool","2e57cfcb:L411 tool","2e57cfcb:L415 agent","2e57cfcb:L420 agent","2e57cfcb:L421 tool"],"by":["claude-code"]} -->
+
+## F-apps-23 DEBUG mouth trace file: the app only appends; the UI test creates the file, so the app adds no new store
+AmikaCore's Delete All audit (DeleteAllTests.swift:37, everyStoringCallInTheAppsIsAListedStore) failed on the new DEBUG trace in Shared/AliveAvatar.swift: `Expectation failed: (found.subtracting(known).sorted() → ["Shared/AliveAvatar.swift createFile("]) == []`. Fixed by having MouthTrace only append to a file that already exists (FileHandle(forWritingAtPath:)), and having the ArtProof UI tests create the empty trace file before launch with -AmikaUITestMouthTrace. The check_all run after the fix passed 1480 tests.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L708 tool","2e57cfcb:L732 agent","2e57cfcb:L733 agent","2e57cfcb:L751 tool"],"by":["claude-code"]} -->

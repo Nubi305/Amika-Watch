@@ -137,7 +137,11 @@ final class VoiceMouth {
 
     private func cueNods() {
         let now = feed.source != .none
-        if on != now { on = now }
+        if on != now {
+            on = now
+            // Her audio starts or ends: always in the trace, even where the face does not read her mouth then.
+            MouthTrace.note("shape source=\(feed.source) mouth=-")
+        }
         if let last = feed.takeNods().last { AliveCue.nod(at: Date(timeIntervalSinceReferenceDate: last)) }
     }
 }
@@ -350,13 +354,12 @@ enum MouthTrace {
               args[k + 1].hasPrefix("/tmp/") else { return nil }
         return args[k + 1]
     }()
-    private static let start = Date().timeIntervalSinceReferenceDate
     private static var lastClip: TimeInterval = 0
 
     static func note(_ line: String) {
         guard let path else { return }
-        let t = Date().timeIntervalSinceReferenceDate - start
-        let text = String(format: "%8.3f ", t) + line + "\n"
+        // Wall-clock seconds since 1970: the UI test lines its looks up with these (simulator and runner share a clock).
+        let text = String(format: "%.3f ", Date().timeIntervalSince1970) + line + "\n"
         guard let data = text.data(using: .utf8) else { return }
         // Appends only: the UI test makes the empty file; the app never creates one (no store of its own, DeleteAll).
         guard let handle = FileHandle(forWritingAtPath: path) else { return }

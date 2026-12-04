@@ -250,7 +250,7 @@ final class StreamingRelay {
                 try? await Task.sleep(for: .seconds(seconds))
                 guard let self else { return }
                 self.voice.begin()
-                for _ in 0..<MadeUpSpeech.uiTestSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10)) }
+                for _ in 0..<MadeUpSpeech.uiTestPhoneSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10)) }
                 AmikaLog.app.notice("MOUTH-PROOF phone streamed reply queued, speaking: \(self.voice.isSpeaking, privacy: .public)")
             }
         }
@@ -259,7 +259,7 @@ final class StreamingRelay {
                 try? await Task.sleep(for: .seconds(seconds))
                 guard let self else { return }
                 self.voice.begin()
-                self.voice.enqueue(text: MadeUpSpeech.uiTestLine)
+                self.voice.enqueue(text: MadeUpSpeech.uiTestPhoneLine)
                 AmikaLog.app.notice("MOUTH-PROOF phone system voice queued")
             }
         }

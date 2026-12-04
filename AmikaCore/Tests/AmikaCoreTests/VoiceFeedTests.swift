@@ -315,3 +315,16 @@ struct VoiceFeedUITestClipTests {
         #expect(feed.shape(at: 0, played: seconds + 0.2) == .closed)
     }
 }
+
+@Suite("The iPhone's made-up mouth-proof audio")
+struct PhoneMouthProofAudioTests {
+    @Test func outlastsTenSlowIPhoneLooks() {
+        // Run 47307288930: the iPhone's 10 looks outlasted 4 sentences (about 22 s). Each now lasts about 5.6 s.
+        let sentence = Double(MadeUpSpeech.uiTestClip(syllables: 10).count / 2) / LipSyncAnalyzer.sampleRate
+        let reply = sentence * Double(MadeUpSpeech.uiTestPhoneSentences)
+        #expect(reply > 50 && reply < 58, "AmikaPhoneUITests testD1 waits at most 58 s: \(reply)")
+        let line = WordPlan(MadeUpSpeech.uiTestPhoneLine).duration
+        #expect(line > 45 && line < 120, "AmikaPhoneUITests testD2 waits at most 120 s: \(line)")
+        #expect(!MadeUpSpeech.uiTestPhoneLine.contains("Amika"))   // made-up words only (D-009)
+    }
+}

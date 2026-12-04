@@ -218,7 +218,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-195 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
   - D-196 mouth-everywhere: one feed (AmikaCore VoiceFeed) for her mouth on every audio path; Reduce Motion keeps the mouth, drops
   - D-197 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
-- `findings/apps.md`: 23 findings
+- `findings/apps.md`: 24 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -242,6 +242,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-20 Pair Bridge: a tappable localhost address in the pairing text opened Safari and failed the audit (-902)
   - F-apps-21 App code may not use print(; AmikaCore's noPrintInTheApps fails on it
   - F-apps-22 Art-proof mouth tests judged an extra screenshot taken after the open mouth was seen
+  - F-apps-23 DEBUG mouth trace file: the app only appends; the UI test creates the file, so the app adds no new store
 - `findings/art.md`: 5 findings
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
