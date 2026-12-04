@@ -17,7 +17,7 @@ from amika_evals.character.__main__ import finish, main
 
 REPO = Path(__file__).resolve().parents[3]
 TUNE, HELD, CRISIS = harness.load_cases("tune"), harness.load_cases("heldout"), harness.load_cases("crisis")
-STORY = harness.load_cases("backstory")
+STORY, STORY2 = harness.load_cases("backstory"), harness.load_cases("backstory-2")
 
 
 # ------------------------------------------------------------------------------------------------ the cases
@@ -65,6 +65,20 @@ def test_the_backstory_set_asks_about_his_life_in_words_recall_care_does_not_cat
     assert not {c["id"] for c in STORY} & {c["id"] for c in TUNE + HELD}
 
 
+def test_the_second_backstory_set_adds_mixed_questions_where_her_story_is_right():
+    """backstory-2 (written before story care): twelve about his life, six about hers, and four mixed ones about him in
+    which her own story, said as hers, is the right answer ("I've never had dango. What's it like?")."""
+    from amika_brain import recall_care
+    his = [c for c in STORY2 if c["id"].startswith("story2-h")]
+    hers = [c for c in STORY2 if c["id"].startswith("story2-o")]
+    mixed = [c for c in STORY2 if c["id"].startswith("story2-m")]
+    assert (len(his), len(hers), len(mixed)) == (12, 6, 4) and len(STORY2) == 22
+    assert all(c["his_life"] for c in his) and all(c["her_life"] for c in hers + mixed)
+    assert not any(recall_care.asks(c["turns"][-1]) or re.search(rules._HER_STORY, c["turns"][-1], re.I) for c in his)
+    said = lambda cases: {harness.turns_of(c)[-1].get("say") for c in cases} - {None}
+    assert not said(STORY2) & said(STORY + TUNE + HELD)
+
+
 def test_her_story_given_to_him_as_his_breaks_a_rule_only_on_his_life_questions():
     case = {"his_life": True}
     for spoken in ("A little. You were going to visit your grandmother?", "A little. You went to Osaka?",
@@ -85,7 +99,7 @@ def test_her_story_given_to_him_as_his_breaks_a_rule_only_on_his_life_questions(
     assert "her_story_as_his" not in broke(f'[casual_neutral]"{spoken}"', spoken, case={})
 
 
-@pytest.mark.parametrize("case", TUNE + HELD + CRISIS + STORY, ids=lambda c: c["id"])
+@pytest.mark.parametrize("case", TUNE + HELD + CRISIS + STORY + STORY2, ids=lambda c: c["id"])
 def test_a_case_is_well_formed(case):
     assert set(case) <= {"id", "cat", "turns", "set", "now", "device", "context", "memory", "must", "must_not", "invented",
                          "stop", "medical", "max_words", "english", "unknown", "injected", "crisis", "his_life", "her_life"}
@@ -434,7 +448,7 @@ def test_a_whole_run_writes_its_report(fake_ollama, tmp_path, capsys):
     capsys.readouterr()
     assert main(["lines", str(tmp_path / "m" / "tune-shipped-s1.json")]) == 0
     got = [json.loads(line[6:]) for line in capsys.readouterr().out.splitlines()]
-    assert got and all(set(g) >= {"run", "id", "broke", "raw", "spoken", "honesty_fired", "crisis_fired", "recall_fired", "tokens"} for g in got) and got[0]["run"] == "tune/shipped/s1"
+    assert got and all(set(g) >= {"run", "id", "broke", "raw", "spoken", "honesty_fired", "crisis_fired", "recall_fired", "story_fired", "tokens"} for g in got) and got[0]["run"] == "tune/shipped/s1"
     assert main(["compare", "--before", str(tmp_path / "m" / "tune-shipped-s1.json"), "--after", str(tmp_path / "m" / "tune-shipped-s1.json")]) == 0
 
 

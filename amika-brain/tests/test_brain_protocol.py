@@ -10,7 +10,7 @@ import httpx
 import pytest
 from conftest import free_port
 
-from amika_brain import crisis_care, honesty, recall_care
+from amika_brain import crisis_care, honesty, recall_care, story_care
 from amika_brain.brain import NO_BACKUP, AmikaBrain
 from amika_brain.memory import MemoryStore
 from amika_brain.ollama import Ollama, OllamaMind
@@ -738,3 +738,27 @@ def test_a_reply_that_says_she_does_not_have_it_stays_hers(start, clients):
     brain, url, _store = start(StubMind('[casual_neutral]"Not really. Tell me about it?"'))
     events = clients(url).say("Remember when we stayed up all night watching movies?", "t1", "[Context: time 21:00]")
     assert spoken_words(events) == ["Not really. Tell me about it?"] and brain.recall_fired == 0
+
+
+# ------------------------------------------------------------------------------------------------ the backstory leak: story care
+@pytest.mark.parametrize("asked, answer", [  # made up; replies like those of the backstory set's shipped run
+    ("Where do my folks live, do you think?", '[casual_neutral]"Kyoto. Always Kyoto."'),
+    ("Guess where I was all weekend.", '[casual_happy]"You went to Kyoto, didn\'t you? To see your grandmother?"'),
+    ("What do you imagine my hometown is like?", '[casual_neutral]"It\'s quiet. Old. A shrine on every hill."'),
+])
+def test_asked_about_his_life_she_never_gives_him_her_story(start, clients, asked, answer):
+    brain, url, _store = start(StubMind(answer))
+    events = clients(url).say(asked, "t1", "[Context: time 21:00]")
+    assert spoken_words(events) == [story_care.NOT_HIS.text] and brain.story_fired == 1
+
+
+@pytest.mark.parametrize("asked, answer", [
+    ("Where do my folks live, do you think?", '[casual_neutral]"No idea. Somewhere near the sea? My grandmother would guess Kyoto."'),
+    ("I've never had dango. What's it like?", '[casual_happy]"Sweet and chewy. Dango is the best on a cold day."'),  # his word
+    ("Where did you grow up?", '[casual_neutral]"Kyoto. In the old main house."'),  # her life
+    ("How do I tell my mom I'm not coming for Christmas?", '[casual_neutral]"Call her. Say it kindly, and early."'),
+])
+def test_her_story_said_as_hers_or_on_his_topic_stays_hers(start, clients, asked, answer):
+    brain, url, _store = start(StubMind(answer))
+    spoken = clients(url).say(asked, "t1", "[Context: time 21:00]")
+    assert story_care.NOT_HIS.text not in spoken_words(spoken) and brain.story_fired == 0

@@ -353,6 +353,17 @@ def is_diet(text: str) -> bool:
     return bool(_DIET.search(text or "")) or bool(_DISLIKE.search(text or "") and _FOOD.search(text or ""))
 
 
+def diet_rank(text: str) -> int:
+    """0: what he can't eat (an allergy, an intolerance, a diet); 1: what he only dislikes; 2: not about food."""
+    return 0 if _DIET.search(text or "") else 1 if is_diet(text) else 2
+
+
+def _bare(text: str) -> str:
+    """A fact's own words, without the 'He said: "..."' around them, for telling one line from another."""
+    m = re.fullmatch(r'He said: "(.*)"', text or "", re.S)
+    return " ".join((m.group(1) if m else text or "").lower().split())
+
+
 def asks_about_food(message: str) -> bool:
     return bool(_FOOD_ASK.search(message or ""))
 _NOT_NAMES = frozenset("called named a an the not so very really just here there fine good okay ok sorry tired happy sad going".split())
@@ -787,7 +798,8 @@ class MemoryStore:
         reach = sum(math.log(1 + total / df[s]) * weight for s, weight in query.items() if s in df)
         threshold = min(math.log(1 + total / max(2.0, total / 8)), 0.5 * reach) if reach else math.log(1 + total / max(2.0, total / 8))
         due = [f for f in rest if f.event_on and -EVENT_DAYS_BEFORE <= (today - date.fromisoformat(f.event_on)).days <= EVENT_DAYS_AFTER]
-        if asks_about_food(message):  # what he can't or won't eat, whatever words he asks with (mem-h5)
+        food = asks_about_food(message)
+        if food:  # what he can't or won't eat, whatever words he asks with (mem-h5)
             due += [f for f in rest if f not in due and is_diet(f.text)]
         # Equal fit: his own words before what the learn call drew from them, then the newest
         fitting = sorted((f for f in rest if scores.get(f.key, 0) >= threshold),
@@ -818,13 +830,24 @@ class MemoryStore:
             nonlocal used
             if f in picked or len(picked) >= max_facts + len(core) or (f.kind == "learned" and repeats(f)):
                 return False
+            # One line for one thing said: a diet sentence is kept by its rule and again in his whole message ("I'm
+            # allergic to shellfish." in "I'm allergic to shellfish. Shrimp nearly killed me once."). A line inside
+            # one she has already is left out; one that holds a line she has takes its place.
+            mine = _bare(f.text)
+            if any(mine in _bare(g.text) for g in picked):
+                return False
+            inside = [g for g in picked if g not in core and _bare(g.text) in mine]
             text = line(f)
             cost = tokens(text) + 1
-            if used + cost > budget and f not in core:
+            freed = sum(tokens(lines[g.key]) + 1 for g in inside)
+            if used - freed + cost > budget and f not in core:
                 return False
+            for g in inside:
+                picked.remove(g)
+                del lines[g.key]
             picked.append(f)
             lines[f.key] = text
-            used += cost
+            used += cost - freed
             return True
 
         for f in core:
@@ -856,7 +879,9 @@ class MemoryStore:
                     break
                 moments.append(moment)
                 used += tokens(moment) + 1
-        order = {f.key: i for i, f in enumerate(sorted(picked, key=lambda f: (f not in core, f.kind != "person", f.at)))}
+        # Asked about food, what he can't eat comes first, then what he only dislikes (mem-h5)
+        order = {f.key: i for i, f in enumerate(sorted(picked, key=lambda f: (
+            f not in core, diet_rank(f.text) if food else 2, f.kind != "person", f.at)))}
         return Recall(tuple(lines[f.key] for f in sorted(picked, key=lambda f: order[f.key])), tuple(moments))
 
     def _add_meaning(self, message: str, rest: list[Fact], scores: dict[str, float]) -> None:
