@@ -271,7 +271,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
   - F-build-36 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
-- `findings/character.md`: 45 findings
+- `findings/character.md`: 46 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -317,6 +317,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
   - F-character-45 Follow-up eval run 47281690520 (shipped, gemma3:4b, seeds 1 and 2): she raises a due thread too rarely
+  - F-character-46 follow-up run 47285077225 (e7637a9): raised 7/8 on both seeds; inventions from her own day and the Lena example
 - `findings/ci.md`: 58 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused

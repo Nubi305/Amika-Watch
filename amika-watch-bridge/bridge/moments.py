@@ -59,9 +59,11 @@ _ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 # follow-up (docs/FOLLOW_UP.md): her memory adds "Something he told you that a friend would ask about now" when one of
 # his open threads is due (amika-brain memory.py, which listens for FOLLOW_UP_ASK's "ask him about it"). The first
 # sentence keeps her from making his life up when there is none: a conditional alone ("if your memory has something")
-# had her borrow from her persona's examples ("a message from Lena", run 47281690520).
-FOLLOW_UP_ASK = (" Say nothing about his life or his messages that the context and your memory do not give you. Only "
-                 "when your memory gives you something to ask him about, ask him about it, once, in your own words.")
+# had her borrow from her persona's examples ("a message from Lena", runs 47281690520 and 47285077225), and she told
+# him her own day as his ("You walked around the block", run 47285077225), so both are said outright.
+FOLLOW_UP_ASK = (" Say nothing about his life or his messages that the context and your memory do not give you: with "
+                 "messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives "
+                 "you something to ask him about, ask him about it, once, in your own words.")
 MORNING_NOTE = ("It is morning and he just raised his wrist for the first time today. Greet him warmly and give him a "
                 "short morning brief from the context, in two or three sentences." + FOLLOW_UP_ASK)
 BRIEF_NOTE = ("He opened his brief on his Apple Watch. Give him a short brief from the context, in two or three "

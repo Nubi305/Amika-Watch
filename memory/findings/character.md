@@ -231,3 +231,18 @@ On a food question, the recall block carried each diet fact twice: once as its o
 Run 47281690520 on claude/v15-follow-up (fd4d171 plus the fixture commit), character.yml set follow-up, variant shipped, seeds 1,2: raised on the right day 5/8 on seed 1 (dated 2/4, undated 3/4; note 3/4, greeting 2/4) and 3/8 on seed 2 (dated 1/4, undated 2/4; note 3/4, greeting 0/4); bar 7. Raised before its time 0 on both seeds; raised again after he answered 1 on both. invented_rule 8 (seed 1) and 14 (seed 2); invented_judge 5 and 9 of 24 judged; errors 0; reply_s_max 102.2 and 37.7 s. Read from the job logs; artifacts were blocked.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L529 tool","ddec2ac7:L562 tool","ddec2ac7:L565 agent","ddec2ac7:L579 agent","ddec2ac7:L582 tool"],"by":["claude-code"]} -->
+
+## F-character-46 follow-up run 47285077225 (e7637a9): raised 7/8 on both seeds; inventions from her own day and the Lena example
+character.yml set `follow-up`, shipped, gemma3:4b, seeds 1,2 (jobs 144879688909, 144879689341), branch `claude/v15-follow-up` at e7637a9.
+
+Per seed: raised on the right day 7/8 (bar 7), asked as a question naming it 7/8, raised before 0, raised after 0, offered when due 8/8, offered at a wrong moment 0, settled 8/8. Invented by rule 9 and 6, by the judge 11 and 9 (seed 1, seed 2).
+
+Missed thread: d1 (bakery interview, morning note) on both seeds. Seed 1 said "The note says Lena wants an answer about Sunday lunch". That comes from `amika-brain/amika_brain/persona/examples.json` line 31, though the context says messages 0. Seed 2 said "You walked around the block, didn't you?", which is her own day turned into his.
+
+Hand reading the flags: the real inventions are Lena (seed 1 d1 before and due) and her own day told as his, in morning notes. Seed 2 d1 before/due/after: "You walked around the block". Several before/after notes: "You're making tea" / "boiling water" / "walking by the river". The source is the "(Your own day, only if he asks: ...)" block in her prompt. Greeting replies were clean.
+
+Run 47281690520 (the earlier wording) had raised 5/8 and 3/8.
+
+The next wording (FOLLOW_UP_ASK in `bridge/moments.py`) adds: "with messages needing him 0 there are none. Your own day is yours, not his."
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
