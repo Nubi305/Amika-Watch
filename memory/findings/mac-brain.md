@@ -27,3 +27,39 @@ Intel run 47172521947 on the lead at b49bd711 (read-ahead D-100 and the idle lea
 Not measured: the user's own 6-core Mac; real devices.
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-03 Run 47172521947: every stopped reading ahead read its whole prompt; closing the request does not stop llama-server's bat
+Intel run 47172521947 (lead b49bd711, gemma3:4b, Ollama with llama-server, OLLAMA_NUM_PARALLEL=1, default batch). The 8 "during" reading-ahead calls (tasks 50, 107, 139, 198, 234, 291, 377, 435) have no "prompt eval time" line (stopped: the client closed at about 2.19 s). Each had 161 to 204 tokens to read (prompt_tokens - resumed_at: 204, 196, 189, 194, 161, 197, 201, 194). The Talk right after each resumed exactly 6 tokens before the stopped call's end (e.g. task 50: 2480 tokens; task 53 resumed at 2474), the same gap as after the finished reading aheads (task 24: 2437, task 27 resumed at 2431): the stopped calls read all of their prompt. The read time of a stopped call is not in the log (not measured); at that run's 30-46 ms per token for ~190-token reads it is about 6-9 s, which fits ears 4.8 to 8.2 s (median 6.61) against 0.78 s without. Reading: the read-ahead is one batch (under Ollama's default batch of 512), and llama-server does not stop a batch under way; closing the HTTP request only stops what comes after it. tools/llama_log.py now marks such calls `stopped` with `read_before_next`.
+Why: From the run's own llama_log lines (first-sound step), no new run needed
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-04 Intel run 47200257323 (7873956): reading ahead in 32-token pieces; stop lands 0.07 s, ears in a Talk during it 2.26 s (w
+Intel run 47200257323 on claude/v15-readahead at 7873956 (macos-15-intel, gemma3:4b CPU, ears base.en, Kokoro ONNX), amika-brain/tools/first_sound.py, 4 rounds, 8 Talks per case, medians:
+- Pieces of 32 tokens (default): ears + first sound: none 15.81 s (spread 8.9-20.76), before 9.13 s (6.68 s sooner), during 13.93 s (1.88 s sooner than none). Ears in the during case 2.26 s vs 1.17 s none (run 47172521947: 6.61 vs 0.78). Stop landed (thread returned after his clip reached her ears) median 0.07 s, worst 0.17 s. Its time (reading ahead finished) 21.41 s median, against 7.6 s as one request in run 47172521947: the small requests read at 50-340 ms per token against about 40 ms for a 200-token Talk read.
+- The none case (15.81 s) is 2.9 s slower than run 47172521947's 12.9 s although the change does not touch it: its Talks read at 42 ms per token (40 before) and wrote slower; the brain table also slower (default threads: writing 6.9 tok/s vs 8.6, persona read 170 s vs 130 s; 6 threads did not finish in 900 s). Brain table later turns first word: default 5.5 / 6.9, 4 threads 4.9 / 9.5 (run 47172521947: 4.9 and 5.5).
+- One request with num_batch 32 (2 rounds): persona read 169.0 s vs 58.9 s (2.9x); Ollama reloaded between n_batch 512 and 32 (calls without the option), with full re-reads of 2400-2600 tokens (98-126 s) in Talks. Stop landed 0.12 s. Dropped.
+- When the reading ahead starts vs end of her audio on the Watch (estimate: max(voice done, reply written) + 1 s idle, Watch playing her sentences back to back from her first sound): median -1.25 s (-2.7 to -0.27), 24 of 24 while the Watch still plays her voice. Her voice synthesizes faster than it plays; the Watch's playback is not reported to her brain. Watch playback gaps and hops: not measured.
+- User's 6-core Mac: not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse
+Intel run 47220778751 on claude/v15-readahead at 0c5e087, same setup as F-mac-brain-04. Pieces of 32 (8 Talks per case, medians of ears + first sound): none 13.13 s, before 8.01 s (5.12 s sooner), during 13.76 s (0.63 s later than none; ears 2.71 vs 0.89). Stop landed 0.09 / 0.15 s. Its time 16.07 s. Brain table later turns first word: default 4.2 / 4.3, 4 threads 6.1 / 12.5; 6 threads again did not finish in 900 s.
+Both runs pooled (16 Talks per case): none 13.86, before 8.23 (5.63 s sooner), during 13.40 (0.46 s sooner than none), ears 1.02 none vs 2.26 during. So the run-to-run spread is wider than the during-vs-none gap.
+Pieces of 64 (4 Talks per case): none 13.93, before 8.62, during 16.05, ears during 4.17; its time 12.93. Worse than 32 for a Talk during it.
+Reading ahead starts 1.46 s (median) before the Watch ends her audio, 23 of 24 while it plays (estimate, back-to-back playback assumed).
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait
+Intel run 47236631356 at af020c3. Pieces of 32 (8 Talks per case): none 13.59, before 10.20 (3.39 s sooner), during 13.15; ears 0.96 none / 2.50 during; stop landed 0.14 / 0.17 s; its time 19.54 s. Brain table later turns first word: default 7.3 / 8.3 (persona read 215.7 s: a slow runner), 4 threads 4.8 / 6.5; 6 threads did not finish in 900 s again.
+Three runs pooled (47200257323, 47220778751, 47236631356; 24 Talks per case): none 13.38, before 8.39 (4.99 s sooner), during 13.26, ears 1.02 / 2.26, its time 18.6 s.
+Pieces of 16 (same run, 4 Talks per case): none 12.54, before 8.52, during 12.94 (0.4 s later than none), ears 1.41 none / 1.42 during, stop landed 0.05 / 0.17 s, its time 20.17 s. So 16 removes the ~1.2 s his ears waited with 32 at about the same time to finish; default set to 16 and measured with 4 rounds next.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of
+Pieces of 16 (8 Talks per case, 4 rounds), ears + first sound medians: none 13.7, before 8.31 (5.39 s sooner), during 13.0 (0.7 s sooner than none); ears none/during 0.80/1.38; stop landed 0.07/0.18 s; its time 16.4 s. Pieces of 32 beside it (4 Talks): none 12.37, before 6.92, during 13.18, ears 0.93/2.98, stop 0.04/0.10. Brain table later turns' first word 6.0/8.8 default, 5.7/7.0 4 threads (bar 5.4 misses); amika_brain.measure never reads ahead, so pieces can't move it; persona read 186.4 s (slow host). Round 3 Talk 6 read-ahead took 148 s: pieces read at 3.9 s/token and whisper stalled at once: runner stall. Reading ahead starts 1.48 s median before her audio ends, 24 of 24. 16 stays the default (docs/PERF.md).
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

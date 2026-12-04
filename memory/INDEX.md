@@ -23,6 +23,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen (finding, tools, 2026-12-03)
 - F-tools-22 The gh runs listing key is workflow_runs, not runs (finding, tools, 2026-12-03)
 - F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier (finding, tools, 2026-12-03)
+- F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
+- F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
+- F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait (finding, mac-brain, 2026-12-04)
+- F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
+- F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake (finding, ci, 2026-12-04)
+- F-ci-54 ci.yml's log filters ended in head, which kills xcodebuild once its line count is reached (finding, ci, 2026-12-04)
+- F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set (finding, ci, 2026-12-04)
+- F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on (finding, ci, 2026-12-04)
+- D-178 Reading ahead pieces: 16 tokens by default; 32 kept beside it in the Intel run (decision, 2026-12-04)
+- D-177 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead) (decision, 2026-12-04)
+- D-176 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse (decision, 2026-12-04)
+- D-175 Reading ahead goes in 32-token pieces; a stop lands between pieces (decision, 2026-12-04)
+- D-174 Element-less contrast: texts with no ink in the bottom edge band count as covered (decision, 2026-12-04)
+- D-173 Thread Reply field gets a line range (lineLimit 1...6) (decision, 2026-12-04)
+- D-172 Onboarding Test Connection wait is enabled-only at the largest text size (decision, 2026-12-04)
 
 ## Every entry
 
@@ -38,6 +53,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 139 decisions
+- `decisions.md`: 163 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -178,6 +194,35 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-164 Intel crisis-guard job measures only the small guard, with the whole budget
   - D-165 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
 - `findings/apps.md`: 20 findings
+  - D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
+  - D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
+  - D-154 Test variant story-mine: her story in her own first-person voice
+  - D-155 Recall: a learned fact that only adds the day to his own words takes no room
+  - D-156 Recall: a learned fact that says his own words in other words takes no room
+  - D-157 Recall: at equal fit his own words come before what was learned from them
+  - D-158 Recall: everyday synonym groups and food-question words added so his words in other forms reach her prompt
+  - D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
+  - D-160 Pair Bridge instructions are verbatim text, not a link; the Pair test checks Amika is in front
+  - D-161 Thread suggested-reply chip: outlined borderless button, not .glass
+  - D-162 Food limits kept as their own fact (mem-h5)
+  - D-163 Backstory judge: her_story_as_his widened after the first shipped run
+  - D-164 story-mine is not shipped
+  - D-165 Backstory leak: a brain-side story care, measured on a new judge set before any ship
+  - D-166 Recall: one line per thing said; on a food question allergies and can't-eat come before dislikes
+  - D-167 iPhone audits: element-less contrast is measured per text with ContrastMeter, and disabled controls follow WCAG 1.4.3
+  - D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive)
+  - D-169 Debug Info hides the tab bar, as Lab does
+  - D-170 iPhone UI tests retry a failed test once, and every retry is reported
+  - D-171 iPhone UI tests dismiss the keyboard's first-use tip before tapping (KeyboardTip)
+  - D-172 Onboarding Test Connection wait is enabled-only at the largest text size
+  - D-173 Thread Reply field gets a line range (lineLimit 1...6)
+  - D-174 Element-less contrast: texts with no ink in the bottom edge band count as covered
+  - D-143 Her voice speaking counts as activity through a wrapper on her voice speaker
+  - D-175 Reading ahead goes in 32-token pieces; a stop lands between pieces
+  - D-176 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse
+  - D-177 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
+  - D-178 Reading ahead pieces: 16 tokens by default; 32 kept beside it in the Intel run
+- `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -198,6 +243,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-17 Watch Streaming stall: the cause was the system voice lookup on main, not the line wrap
   - F-apps-18 iPhone's system voice lookup sites and the unmeasured nil-voice question
   - F-apps-19 DynamicType Pair case: Settings cannot be scrolled back up from the Lab link to Pair Bridge
+  - F-apps-20 Pair Bridge: a tappable localhost address in the pairing text opened Safari and failed the audit (-902)
 - `findings/art.md`: 5 findings
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
@@ -223,7 +269,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-21 Editing honesty.py or backstop.py needs its Swift copy regenerated
   - F-build-22 Calendar titles now withheld as EVENT_WITHHELD: the old WITHHELD assertions on calendar lines fail
   - F-build-23 Tests that assert order-like injected text reaches her literally fail after trust-care withholding
-  - F-build-25 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
+  - F-build-25 Timing-dependent Bridge and amika-brain tests flaked once in full check_all runs
   - F-build-26 check_all's first run failed on two tests the greeting change touched
   - F-build-27 probe script's Popen fails on a relative venv path
   - F-build-28 Give-up tests must follow TalkMachine.giveUpAfter, not a fixed number
@@ -234,6 +280,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
 - `findings/character.md`: 32 findings
+  - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
+- `findings/character.md`: 44 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -267,6 +315,19 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
   - F-character-32 Recall check harness: offline, no model, made-up case files
 - `findings/ci.md`: 51 findings
+  - F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
+  - F-character-35 The persona's Lite summary finds her story by its section headings
+  - F-character-36 memory-long learn on 16/20: dated learned repeats passed the repeat check and crowded the recall budget
+  - F-character-37 Character runners: two CPU types in memory-long jobs
+  - F-character-38 memory-long learn on meets the bar on c57646b: 19/19 and 19/18, 20/20 in her prompt on every job, both learn outputs
+  - F-character-39 Judge-set lines must not repeat across sets
+  - F-character-40 Tune and memory-long on 19c05c3 (runs 47207080076 and 47206718556)
+  - F-character-41 Backstory leak: a her-story rewrite did not change the leak count
+  - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
+  - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
+  - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
+- `findings/ci.md`: 50 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -319,6 +380,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations
   - F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b
 - `findings/features.md`: 12 findings
+  - F-ci-50 Cancelling a character run that is in progress leaves no result
+  - F-ci-51 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
+  - F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on
+  - F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set
+  - F-ci-54 ci.yml's log filters ended in head, which kills xcodebuild once its line count is reached
+  - F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake
+- `findings/features.md`: 8 findings
+  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
+  - F-journal-01 Journal grounding still keeps recombined count facts
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
@@ -365,9 +435,20 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-31 First sound on Intel (run 47118876145): first token is ~75% of the wait; closing-quote handover saves 2.7 s
   - F-mac-32 Look on the Intel runner: first sound by route and image size (run 47113700359)
   - F-mac-33 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
-- `findings/mac-brain.md`: 2 findings
+- `findings/mac-brain.md`: 7 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
+  - F-mac-brain-03 Run 47172521947: every stopped reading ahead read its whole prompt; closing the request does not stop llama-server's bat
+  - F-mac-brain-04 Intel run 47200257323 (7873956): reading ahead in 32-token pieces; stop lands 0.07 s, ears in a Talk during it 2.26 s (w
+  - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse
+  - F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait
+  - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of
+- `findings/memory-eval.md`: 5 findings
+  - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
+  - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
+  - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
+  - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
+  - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
 - `findings/merge.md`: 7 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -376,6 +457,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
   - F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
+- `findings/safety.md`: 1 finding
+  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
 - `findings/tools.md`: 17 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -394,6 +477,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen
   - F-tools-24 gh api workflow dispatch: one -f field per input
   - F-tools-26 Sleep chained with a tail command is blocked in the foreground
+  - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
@@ -405,3 +489,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
 - `ARCHIVE.md`: 85 superseded or retired entries
+- `ARCHIVE.md`: 70 superseded or retired entries

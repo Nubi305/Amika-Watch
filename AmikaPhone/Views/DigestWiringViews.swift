@@ -105,18 +105,36 @@ struct ThreadScreen: View {
                 Section { Label(note, systemImage: "exclamationmark.shield.fill").accessibilityIdentifier("threadWarning") }
             }
             Section {
+                // A line range, as every other growing field here has (Feedback, Chat, Digest search pass the audit):
+                // the thread was the one screen with an element-less "Text clipped" (CI runs 47230154742,
+                // 47246593839) and this the one vertical field without a limit. Not measured as the cause.
                 TextField("Reply", text: $draft, axis: .vertical)
+                    .lineLimit(1...6)
                     .accessibilityIdentifier("replyField")
                 if let suggestion = ReplySuggestion.shown(for: item) {  // none for a stranger or a suspicious message (D-59)
-                    // A chip, never auto-sent (spec 19.3). Its text wraps: the audit found "Yes, 7 works." clipped at
-                    // larger text sizes with the plain title (CI run 47172303568, wiring-thread).
+                    // A chip, never auto-sent (spec 19.3). Not .glass: with the glass style "Yes, 7 works." was still
+                    // reported "Text clipped" at larger text sizes after the label was made to wrap (CI runs
+                    // 47172303568, 47208824525), and the screenshot showed the row cut off around the chip. A plain
+                    // button with its own outline, in the tint the thread's action rows use on this background.
+                    // An icon and a wrapping text, not a Label: a Label in a Form row is laid out by the list's own
+                    // icon column, and with the outline style it was still "Text clipped" at 167 x 44 pt in CI run
+                    // 47230154742. The chip takes the row's full width, so the text wraps only when the row does.
                     Button { draft = suggestion } label: {
-                        Label(suggestion, systemImage: AmikaSymbol.amika)
-                            .multilineTextAlignment(.leading)
-                            .lineLimit(nil)
-                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Image(systemName: AmikaSymbol.amika).accessibilityHidden(true)
+                            Text(suggestion)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .layoutPriority(1)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.tint, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(suggestion)
                     .accessibilityIdentifier("suggestedReplyChip")
                 }
                 AmikaButton(sending ? "Sending..." : "Send", systemImage: AmikaSymbol.send) { confirming = true }

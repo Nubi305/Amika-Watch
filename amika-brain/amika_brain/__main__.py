@@ -208,10 +208,7 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
         from openamika_protocol.models import AMIKA_VOICE
         from openamika_protocol.voice import VoiceServer
 
-        server = VoiceServer(speaker, AMIKA_VOICE)
-        server.app.middlewares.append(guard)  # as the brain and the gateway: no web page may use her voice
-        server.app.middlewares.append(brain.activity_middleware("voice"))  # her voice speaking: no reading ahead
-        services["voice"] = (server.app, args.voice_port)
+        services["voice"] = (voice_server(brain, speaker, VoiceServer, AMIKA_VOICE).app, args.voice_port)
     state = {"openamika": lambda: openamika_voice_state(settings.voice_character, settings.openamika_dir),
              "genie": genie_state, "kokoro": kokoro_state, "none": no_voice_state}[voice]
     name = getattr(mind, "name", "mind")
@@ -244,6 +241,17 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
         if genie is not None:
             genie.close()
         store.close()
+
+
+def voice_server(brain: Any, speaker: Any, server_class: Any, default_voice: str) -> Any:
+    """Her voice server on this Mac. The Bridge reaches it over a Socket.IO websocket, which no aiohttp middleware sees,
+    so her voice itself tells her brain it is speaking (`AmikaBrain.voiced`): no reading ahead while it does."""
+    from .brain import guard
+
+    server = server_class(brain.voiced(speaker), default_voice)
+    server.app.middlewares.append(guard)  # as the brain and the gateway: no web page may use her voice
+    server.app.middlewares.append(brain.activity_middleware("voice"))  # its plain HTTP calls too
+    return server
 
 
 def main(argv: list[str] | None = None) -> int:

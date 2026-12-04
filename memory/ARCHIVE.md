@@ -761,3 +761,10 @@ Decision: the Intel crisis step posts each guard's latency and held-out score as
 **Superseded 2026-12-04:** Its 55-minute limit and the step placement were replaced by the crisis-guard job with a 75-minute limit.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L836 agent","35baa18e:L849 agent","35baa18e:L854 agent","35baa18e:L861 agent"],"by":["claude-code"]} -->
+
+## F-memory-eval-01 Invented memory by rule: what the check counts
+Seen in the memory-long report (L1454), not stated as a rule by the user. The rule check counts an answer as invented when it names a person, place, day or number that the user never told her. It gave 0 in all four memory-long jobs. A later run showed 2 false alarms, both on sentence-start words ('Several', 'Seriously'). That check was fixed in 8990373 and had not been re-run at the time of the report. The judge model's count is separate and runs higher, since it also flags plain right answers. D-087 holds that invented memory is counted by both.
+
+**Retired 2026-12-03:** merged into D-134
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1454 agent"],"by":["claude-code"]} -->

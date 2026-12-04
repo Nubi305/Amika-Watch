@@ -26,6 +26,37 @@ KEEP = [
     ("gh error", re.compile(r"^##\[error\](.*)$")),
 ]
 NOISE = re.compile(r'print\("AUDIT|◇ Test case passing|grep -E')
+# D-170: the apple job runs xcodebuild with -retry-tests-on-failure. A test's failure message line, and its result.
+TEST_ERROR = re.compile(r"\.swift:\d+: error: -\[(\S+) (\S+)\] : (.*)$")
+TEST_RESULT = re.compile(r"Test Case '-\[(\S+) (\S+)\]' (passed|failed)")
+
+
+def retried(log: str) -> list[str]:
+    """Pure (D-170): each test that failed and then passed on a retry, with its first failure message, in order."""
+    first_error: dict[str, str] = {}
+    failed: set[str] = set()
+    out: list[str] = []
+    for raw in log.splitlines():
+        line = STAMP.sub("", raw).rstrip()
+        if line.startswith("##[group]Run "):
+            # A new step is a new xcodebuild run, not a retry: the Watch job runs DesignUITests on two sizes, and a
+            # failure on one with a pass on the other is a failure (run 47259536886 printed it as "passed on retry").
+            failed.clear()
+            first_error.clear()
+            continue
+        m = TEST_ERROR.search(line)
+        if m:
+            first_error.setdefault(f"{m.group(1)} {m.group(2)}", m.group(3)[:200])
+            continue
+        m = TEST_RESULT.search(line)
+        if not m:
+            continue
+        name = f"{m.group(1)} {m.group(2)}"
+        if m.group(3) == "failed":
+            failed.add(name)
+        elif name in failed and not any(entry.startswith(name + " (") for entry in out):
+            out.append(f"{name} (first failure: {first_error.get(name, 'no message in the log')})")
+    return out
 
 
 def summarize(log: str, limit: int = 40) -> dict:
@@ -46,6 +77,16 @@ def summarize(log: str, limit: int = 40) -> dict:
             if text not in bucket and len(bucket) < limit:
                 bucket.append(text[:300])
             break
+    # D-170: a test that passed on retry is reported as that, not as failed; the run's job still passed.
+    again = retried(log)
+    if again:
+        names = {entry.split(" (first failure: ")[0] for entry in again}
+        failed = [t for t in found.get("failed test", []) if t.rsplit(" (", 1)[0] not in names]
+        if failed:
+            found["failed test"] = failed
+        else:
+            found.pop("failed test", None)
+        found["passed on retry"] = again[:limit]
     return found
 
 
@@ -67,6 +108,16 @@ def report(run_id: int) -> int:
         for step in steps:
             print(f"   failed step: {step['name']}")
         if job.get("conclusion") not in ("failure",) and job["status"] == "completed":
+            # D-170: a job that passed may hold tests that passed only on retry; say which.
+            if job.get("conclusion") == "success" and any(s["name"].endswith("UI tests") for s in job.get("steps", [])):
+                try:
+                    again = summarize(gh(f"repos/{REPO}/actions/jobs/{job['id']}/logs", raw=True)).get("passed on retry", [])
+                except RuntimeError as err:
+                    again = [f"(logs: {err})"]
+                if again:
+                    print("   passed on retry:")
+                    for line in again:
+                        print(f"     {line}")
             continue
         if job["status"] != "completed":
             print("   (still running: logs come when it finishes)")

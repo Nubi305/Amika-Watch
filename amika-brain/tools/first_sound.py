@@ -18,6 +18,16 @@ Before each Talk, one of three ways in turn (`WAYS`), as her brain reads ahead (
           activity hook does that), and his Talk goes to the model at once
 The first sentence spoken is the Bridge's first (bridge/emotion.split_sentences) of what was handed over.
 
+The reading ahead goes in pieces (OllamaMind.preread_piece_tokens; `--piece-tokens 0`: one request, as before Intel
+run 47172521947 showed a stopped request still read its whole prompt) and `--num-batch` sets llama-server's batch
+(a load option: every call carries it, her persona's read too, which `warm_up` times). "stop landed" is when the
+reading ahead's thread returned after the stop (the client's side; llama-server's own end is in its log).
+
+After her first sentence the rest of her reply is voiced too, one sentence after another as her voice server's queue
+does, to tell when the reading ahead begins against the end of her audio on the Watch: her brain starts it once her
+voice has been quiet for `preread_idle_s` (1 s), and the Watch plays her sentences one after another from her first
+sound (the hops and the Watch's own playback are not measured here).
+
 Not measured here: the hops between machines (Watch to iPhone to Bridge, the Bridge's sockets, its WAV resampling
 and the relay back to the Watch). His lines are spoken by Kokoro itself (af_heart) for the clips.
 """
@@ -44,6 +54,7 @@ from slot_check import HISTORY_TALKS, NOW_CONTEXT  # noqa: E402
 
 WAYS = ("none", "before", "during")
 LEAD_S = 2.0
+PREREAD_IDLE_S = 1.0  # AmikaBrain's default: quiet this long after her voice before it reads ahead
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+|(?<=[。！？])")  # bridge/emotion.py _SENTENCE_END_RE
 
 
@@ -73,6 +84,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
         except MindError:
             ahead["failed"] = True
         ahead["took_s"] = round(time.perf_counter() - began, 2)
+        ahead["ended"] = time.perf_counter()
 
     if way == "before":
         read_ahead()
@@ -81,6 +93,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
         reader.start()
         time.sleep(lead_s)
         ahead_stop.set()  # his clip reaches her ears: the gateway's activity hook stops it
+    stopped_at = time.perf_counter()
     started = time.perf_counter()
     heard = ear.transcribe(clip)
     stt_s = time.perf_counter() - started
@@ -122,9 +135,26 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
             thread = hand(fresh[0].text, handed)
     if thread is not None:
         thread.join()
-    reply = tagged(parse_reply("".join(raw))) or '[casual_neutral]"Mm."'
+    said = parse_reply("".join(raw))
+    reply = tagged(said) or '[casual_neutral]"Mm."'
+    # the rest of her reply in her voice, in order (her voice server's queue), after her first sentence
+    sentences = [x.strip() for seg in said for x in SENTENCE_END.split(seg.text) if x and x.strip()]
+    rest = sentences[1:] if sentences and sentences[0] == spoken.get("text") else sentences
+    audio_total = spoken.get("audio_s") or 0.0
+    for sentence in rest:
+        audio_total += len(voice.speak(sentence)) / 24_000
+    voice_done_s = time.perf_counter() - t0
+    first_sound_s = spoken.get("sound_s")
+    # her brain reads ahead once her voice and the turn are done and it has been quiet PREREAD_IDLE_S; the Watch
+    # plays her sentences one after another from her first sound (no gaps assumed): negative means while it plays
+    ahead_at = max(voice_done_s, written_s) + PREREAD_IDLE_S
+    after_audio = None if first_sound_s is None else ahead_at - (first_sound_s + audio_total)
     return {"way": way, "ahead_s": ahead.get("took_s"), "ahead_read_s": _secs(ahead.get("prompt_eval_duration")),
             "ahead_failed": bool(ahead.get("failed")), "ahead_stopped_s": reader_stopped_s,
+            "ahead_pieces": ahead.get("pieces"), "ahead_tokens": ahead.get("prompt_eval_count"),
+            "stop_landed_s": _r(ahead["ended"] - stopped_at) if way == "during" and "ended" in ahead else None,
+            "sentences": len(rest) + (1 if spoken.get("text") else 0), "audio_total_s": _r(audio_total),
+            "voice_done_s": _r(voice_done_s), "ahead_after_audio_s": _r(after_audio),
             "heard": heard, "stt_s": round(stt_s, 2), "first_token_s": _r(first_token), "read_s": _secs(stats.get("prompt_eval_duration")),
             "handed_s": _r(handed), "tts_s": _r(spoken.get("tts_s")), "first_sound_s": _r(spoken.get("sound_s")),
             "written_s": round(written_s, 2), "first_sentence": spoken.get("text", ""), "audio_s": _r(spoken.get("audio_s")),
@@ -177,20 +207,26 @@ def report(out: dict[str, Any]) -> str:
         return "not measured" if v is None else str(v)
 
     rows = out["rows"]
-    lines = ["## Her first sound, with and without reading ahead", "",
-             f"{out['model']}, ears {out['ear']}, voice {out['voice']}; her first segment handed to her voice at its closing "
+    lines = [f"## Her first sound, with and without reading ahead{(' — ' + out['label']) if out.get('label') else ''}", "",
+             f"{out['model']}, ears {out['ear']}, voice {out['voice']}; reading ahead in pieces of "
+             f"{out.get('piece_tokens') or 'one request (no pieces)'}{' tokens' if out.get('piece_tokens') else ''}, "
+             f"num_batch {out.get('num_batch') or 'Ollama default'}; her persona read {n((out.get('warm_up') or {}).get('read_s'))} s "
+             f"for {n((out.get('warm_up') or {}).get('tokens'))} tokens. Her first segment handed to her voice at its closing "
              f"quote. Seconds; her reply's times count from when his words were heard. Reading ahead: none; before (it "
              f"finished before he spoke); during (he spoke {out.get('lead_s', LEAD_S)} s after it started, and it was "
              "stopped as his clip reached her ears). Before all of it the Watch waits 1.5 s of silence and a 0.3 s tail "
              "(not measured here).", "",
-             "| round | Talk | reading ahead | its time | ears | first token | prompt read | first sentence handed | "
-             "voice for it | first sound | reply written | first sentence |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+             "| round | Talk | reading ahead | its time | pieces | stop landed | ears | first token | prompt read | "
+             "first sentence handed | voice for it | first sound | reply written | her audio | voice done | reading ahead "
+             "starts vs her audio's end | first sentence |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        lines.append(f"| {r['round']} | {r['talk']} | {r['way']} | {n(r['ahead_s'])} | {n(r['stt_s'])} | {n(r['first_token_s'])} | "
+        lines.append(f"| {r['round']} | {r['talk']} | {r['way']} | {n(r['ahead_s'])} | {n(r.get('ahead_pieces'))} | "
+                     f"{n(r.get('stop_landed_s'))} | {n(r['stt_s'])} | {n(r['first_token_s'])} | "
                      f"{n(r['read_s'])} | {n(r['handed_s'])} | {n(r['tts_s'])} | {n(r['first_sound_s'])} | {n(r['written_s'])} | "
+                     f"{n(r.get('audio_total_s'))} | {n(r.get('voice_done_s'))} | {n(r.get('ahead_after_audio_s'))} | "
                      f"{r['first_sentence'][:60]} |")
     lines += ["", "| reading ahead | Talks | its time | ears | first token | prompt read | ears + first token | first sound | "
-              "ears + first sound |", "|---|---|---|---|---|---|---|---|---|"]
+              "ears + first sound | spread (min to max) |", "|---|---|---|---|---|---|---|---|---|---|"]
     whole: dict[str, Optional[float]] = {}
     for way in WAYS:
         mine = [r for r in rows if r["way"] == way]
@@ -198,11 +234,25 @@ def report(out: dict[str, Any]) -> str:
         lines.append(f"| {way} | {len(mine)} | {n(_med(mine, lambda r: r.get('ahead_s')))} | {n(_med(mine, lambda r: r['stt_s']))} | "
                      f"{n(_med(mine, lambda r: r['first_token_s']))} | {n(_med(mine, lambda r: r['read_s']))} | "
                      f"{n(_med(mine, lambda r: None if r['first_token_s'] is None else r['stt_s'] + r['first_token_s']))} | "
-                     f"{n(_med(mine, lambda r: r['first_sound_s']))} | {n(whole[way])} |")
+                     f"{n(_med(mine, lambda r: r['first_sound_s']))} | {n(whole[way])} | {_spread(mine)} |")
     if whole["none"] is not None and whole["before"] is not None and whole["during"] is not None:
         lines += ["", f"Ears + first sound, medians: reading ahead finished {round(whole['none'] - whole['before'], 2)} s sooner "
                   f"than none; a Talk during it {round(whole['during'] - whole['none'], 2)} s later than none (negative: sooner)."]
+    landed = [r["stop_landed_s"] for r in rows if r.get("stop_landed_s") is not None]
+    after = [r["ahead_after_audio_s"] for r in rows if r.get("ahead_after_audio_s") is not None]
+    if landed:
+        lines += ["", f"Stop landed (the reading ahead's thread returned after his clip reached her ears): median "
+                  f"{round(statistics.median(landed), 2)} s, worst {max(landed)} s, of {len(landed)}."]
+    if after:
+        lines += ["", f"Her brain would start reading ahead {round(statistics.median(after), 2)} s after the end of her "
+                  f"audio on the Watch, median (from {min(after)} to {max(after)}; negative: while the Watch still plays "
+                  f"her voice), {sum(a < 0 for a in after)} of {len(after)} while it plays."]
     return "\n".join(lines) + "\n"
+
+
+def _spread(rows: list[dict[str, Any]]) -> str:
+    got = sorted(r["stt_s"] + r["first_sound_s"] for r in rows if r.get("first_sound_s") is not None)
+    return f"{round(got[0], 2)} to {round(got[-1], 2)}" if got else "not measured"
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -213,6 +263,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--ear", default="base.en")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--lead", type=float, default=LEAD_S, help="during: seconds from the reading ahead to his clip")
+    parser.add_argument("--piece-tokens", type=int, default=None,
+                        help="the reading ahead's pieces in tokens (default: the brain's); 0: one request")
+    parser.add_argument("--num-batch", type=int, default=None, help="llama-server's batch (a load option; default Ollama's)")
+    parser.add_argument("--label", default="")
     parser.add_argument("--summary")
     parser.add_argument("--json")
     args = parser.parse_args(argv)
@@ -229,9 +283,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     mind = OllamaMind(Ollama(args.ollama, timeout_s=600), args.model, Persona(user_name="Sam", city="Larkhaven"),
                       num_ctx=args.num_ctx, keep_alive="-1", clock=lambda: clock[0])
     mind.num_thread = physical_cores()
+    if args.piece_tokens is not None:
+        mind.preread_piece_tokens = args.piece_tokens or None
+    mind.num_batch = args.num_batch
     mind._warm_now(threading.Event(), lambda _line: None)
     out = {"model": args.model, "ear": args.ear, "voice": "Kokoro " + ("PyTorch" if kokoro_torch_installed() else "ONNX"),
-           "warm_up": dict(mind.persona_read), "lead_s": args.lead,
+           "warm_up": dict(mind.persona_read), "lead_s": args.lead, "label": args.label,
+           "piece_tokens": mind.preread_piece_tokens, "num_batch": mind.num_batch,
            "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead)}
     text = report(out)
     print(text)

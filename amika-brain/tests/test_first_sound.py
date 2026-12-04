@@ -59,11 +59,16 @@ def test_a_run_has_every_way_in_turn_and_times_each_stage(fake_ollama, tmp_path)
         assert (r["ahead_s"] is None) == (r["way"] == "none")
     # reading ahead is one token on the same prompt as the next Talk's, up to its clock line: the settled context in,
     # the clock and his words not
-    ahead = [c for c in fake_ollama.warms if len(c["messages"]) > 2]  # one-token calls: the fake keeps them as warm-ups
-    assert ahead and all("On his Watch; calendar" in c["messages"][-1]["content"] for c in ahead)
+    ahead = [c for c in fake_ollama.warms if c["messages"][-1]["content"] != "..."]  # its pieces (the fake keeps one-token calls as warm-ups)
+    assert ahead and any("On his Watch; calendar" in c["messages"][-1]["content"] for c in ahead)  # the last piece of each
     assert not any("21:0" in c["messages"][-1]["content"] or "[He says:]" in c["messages"][-1]["content"] for c in ahead)
     text = first_sound.report({"model": "gemma3:4b", "ear": "base.en", "voice": "fake", "lead_s": 0.05, "rows": rows})
     assert "| none | 4 |" in text and "| during | 4 |" in text and "s sooner than none" in text
+    assert "Stop landed" in text and "after the end of her audio" in text
+    for r in rows:
+        assert r["sentences"] == 3 and r["audio_total_s"] > r["audio_s"]  # "Welcome home." then "Long day?" "I made tea." voiced too
+        assert (r["stop_landed_s"] is None) == (r["way"] != "during")
+        assert (r["ahead_pieces"] or 0) >= (0 if r["way"] == "none" else 1)
     json.dumps(rows)
     try:
         first_sound.one_talk(FakeEar(), FakeVoice(), mind, wav(1), [], "", way="sometimes")

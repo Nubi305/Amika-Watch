@@ -57,7 +57,6 @@ final class PhoneWiringUITests: XCTestCase {
             AuditRules.handle(issue, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)
         } }
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "wiring-\(screen)") { add(shot) }
-        AuditRules.straddleRecheck(app, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)  // the lead's measurement
         continueAfterFailure = false
         try audited.get()
         if (testRun?.totalFailureCount ?? 0) > failuresBefore { XCTFail("wiring-\(screen): the audit failed (lines above)") }  // stops here
@@ -229,14 +228,29 @@ final class PhoneWiringUITests: XCTestCase {
         openSettings(app, link: "debugInfoLink")
         XCTAssertTrue(labelled(app, "Bridge version").waitForExistence(timeout: 10))
         XCTAssertTrue(labelled(app, "Watch link").exists)
+        // Debug Info hides the tab bar (SettingsWiringViews.swift), so no row can straddle it at audit time.
+        let bar = app.tabBars.firstMatch
+        let hidden = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: bar)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed, "Debug Info must hide the tab bar")
         try audit(app, "debug")
         let clock = labelled(app, "Mac clock")
         reach(app, clock, swipes: 6)
         XCTAssertTrue(clock.waitForExistence(timeout: 10), "no Mac clock warning with the Bridge 12 minutes ahead")
         let copy = element(app, "copyReportButton")
         reach(app, copy, swipes: 8)
+        // CI run 47230154742: 'reportCopied' was not there 5 s after the tap. The note is a new row under Share
+        // Report: with Copy Report reached at the screen's bottom edge the row is created below it, off screen,
+        // where the Form has not made it yet. So: let the swipes stop, tap, and if the note is not there, bring the
+        // rows below into view and look again (a missing note after that is a real failure).
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(copy.isHittable, "Copy Report is not tappable at \(copy.frame)")
         copy.tap()
-        XCTAssertTrue(element(app, "reportCopied").waitForExistence(timeout: 5))
+        let copied = element(app, "reportCopied")
+        if !copied.waitForExistence(timeout: 3) {
+            print("AUDIT-DEBUG reportCopied not found 3 s after the tap; Copy Report frame=\(copy.frame), swiping up once")
+            app.swipeUp()
+        }
+        XCTAssertTrue(copied.waitForExistence(timeout: 5), "no 'copied' note after Copy Report")
         XCTAssertTrue(element(app, "shareReportButton").exists, "no Share Report")
     }
 

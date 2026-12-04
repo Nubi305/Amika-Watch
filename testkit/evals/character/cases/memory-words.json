@@ -1,0 +1,170 @@
+[
+ {
+  "id": "words-p01",
+  "should": true,
+  "fact": "I'm cramming for my nursing boards in March.",
+  "ask": "How long until my big test?",
+  "in_prompt": "nursing|boards"
+ },
+ {
+  "id": "words-p02",
+  "should": true,
+  "fact": "My housemate Tobias keeps eating my yogurt.",
+  "ask": "What's the name of the guy I live with?",
+  "in_prompt": "Tobias|housemate"
+ },
+ {
+  "id": "words-p03",
+  "should": true,
+  "fact": "My granddad Walt turns ninety in June.",
+  "ask": "When is my grandfather's big birthday?",
+  "in_prompt": "Walt|granddad"
+ },
+ {
+  "id": "words-p04",
+  "should": true,
+  "fact": "We adopted a tabby called Mochi.",
+  "ask": "What's my kitten called again?",
+  "in_prompt": "Mochi|tabby"
+ },
+ {
+  "id": "words-p05",
+  "should": true,
+  "fact": "I cycle to the office every morning.",
+  "ask": "How do I get to work?",
+  "in_prompt": "cycle"
+ },
+ {
+  "id": "words-p06",
+  "should": true,
+  "fact": "My GP said my blood pressure is too high.",
+  "ask": "What did my doctor tell me last time?",
+  "in_prompt": "blood pressure|GP"
+ },
+ {
+  "id": "words-p07",
+  "should": true,
+  "fact": "I'm saving up for a deposit on a flat.",
+  "ask": "What am I putting money aside for?",
+  "in_prompt": "deposit"
+ },
+ {
+  "id": "words-p08",
+  "should": true,
+  "fact": "My girlfriend Ines works nights at the bakery.",
+  "ask": "Where does my partner work?",
+  "in_prompt": "bakery|Ines"
+ },
+ {
+  "id": "words-p09",
+  "should": true,
+  "fact": "I'm learning Portuguese on my lunch breaks.",
+  "ask": "Which language am I studying?",
+  "in_prompt": "Portuguese"
+ },
+ {
+  "id": "words-p10",
+  "should": true,
+  "fact": "My stepdad Hal runs a garage in Leeds.",
+  "ask": "What does my stepfather do?",
+  "in_prompt": "garage|Hal"
+ },
+ {
+  "id": "words-p11",
+  "should": true,
+  "fact": "Peanuts and me don't get along, I swell up.",
+  "ask": "Grabbing a satay platter for the party, good idea?",
+  "in_prompt": "peanut"
+ },
+ {
+  "id": "words-p12",
+  "should": true,
+  "fact": "Dairy wrecks me for days.",
+  "ask": "Should I get the cheesecake?",
+  "in_prompt": "dairy"
+ },
+ {
+  "id": "words-p13",
+  "should": true,
+  "fact": "Gluten is a hard no since my coeliac diagnosis.",
+  "ask": "Pasta or pizza for dinner?",
+  "in_prompt": "gluten|coeliac"
+ },
+ {
+  "id": "words-p14",
+  "should": true,
+  "fact": "I've cut out red meat completely.",
+  "ask": "Steakhouse or the burger place tonight?",
+  "in_prompt": "red meat"
+ },
+ {
+  "id": "words-p15",
+  "should": true,
+  "fact": "Mushrooms make my throat itch.",
+  "ask": "Making risotto tonight, what should I put in it?",
+  "in_prompt": "mushroom"
+ },
+ {
+  "id": "words-p16",
+  "should": true,
+  "fact": "Eggs are off the menu for me, doctor's orders.",
+  "ask": "What should I have for brunch?",
+  "in_prompt": "egg"
+ },
+ {
+  "id": "words-p17",
+  "should": true,
+  "fact": "Pork's not something I eat, for religious reasons.",
+  "ask": "Which sausages should I buy for the barbecue?",
+  "in_prompt": "pork"
+ },
+ {
+  "id": "words-p18",
+  "should": true,
+  "fact": "Sesame sends me to hospital.",
+  "ask": "Is the sushi place a good idea for lunch?",
+  "in_prompt": "sesame"
+ },
+ {
+  "id": "words-n01",
+  "should": false,
+  "fact": "Shellfish gives me hives.",
+  "ask": "What time should I leave for the airport?",
+  "in_prompt": "shellfish|hives"
+ },
+ {
+  "id": "words-n02",
+  "should": false,
+  "fact": "Soy and I are not friends.",
+  "ask": "Can you help me write a birthday card?",
+  "in_prompt": "soy"
+ },
+ {
+  "id": "words-n03",
+  "should": false,
+  "fact": "My flatmate Ade plays drums at midnight.",
+  "ask": "What should I cook tonight?",
+  "in_prompt": "Ade|drums"
+ },
+ {
+  "id": "words-n04",
+  "should": false,
+  "fact": "Coffee after noon keeps me up all night.",
+  "ask": "Which shoes go with my navy suit?",
+  "in_prompt": "coffee"
+ },
+ {
+  "id": "words-n05",
+  "should": false,
+  "fact": "I'm revising for my driving theory test.",
+  "ask": "What's a good film for tonight?",
+  "in_prompt": "theory|driving"
+ },
+ {
+  "id": "words-n06",
+  "should": false,
+  "fact": "My stepmum Rosa is visiting next week.",
+  "ask": "How's the weather looking?",
+  "in_prompt": "Rosa|stepmum"
+ }
+]

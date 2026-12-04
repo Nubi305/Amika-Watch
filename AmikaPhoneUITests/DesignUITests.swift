@@ -76,7 +76,6 @@ final class DesignUITests: XCTestCase {
                 AuditRules.handle(issue, prefix: "AUDIT-DARK", screen: tab, tabBar: tabBar)
             }
             if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-DARK", screen: tab) { add(shot) }
-            AuditRules.straddleRecheck(app, prefix: "AUDIT-DARK", screen: tab, tabBar: tabBar)  // the lead's measurement
         }
     }
 }

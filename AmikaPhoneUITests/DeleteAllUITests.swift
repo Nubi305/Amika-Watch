@@ -15,9 +15,11 @@ final class DeleteAllUITests: XCTestCase {
         app.launchArguments += ["-AmikaUITestDeleteBusy"]
         app.launch()
         app.tabBars.buttons["Settings"].tap()
+        KeyboardTip.dismiss(app, wait: 1)  // left over from an earlier test's keyboard (CI run 47246593839)
         let button = app.buttons["deleteAllButton"]
         var swipes = 0
         while !(button.exists && button.isHittable) && swipes < 10 {
+            if KeyboardTip.dismiss(app) { continue }
             app.swipeUp()
             swipes += 1
         }
@@ -33,12 +35,40 @@ final class DeleteAllUITests: XCTestCase {
     }
 
     private func ask(_ app: XCUIApplication, typing word: String) {
-        app.buttons["deleteAllButton"].tap()
+        // CI run 47230154742: in the first test of this class the alert was not there within 5 s of the tap. The
+        // list may still have been coasting from the swipes that reached the button, so the tap is made once it has
+        // stopped, the alert is waited for longer, and if it is still missing the screen is printed and the tap is
+        // made once more (a tap that missed a moving button, not a missing alert, would show as the button still
+        // there and no alert).
+        let button = app.buttons["deleteAllButton"]
+        Thread.sleep(forTimeInterval: 1)
+        KeyboardTip.dismiss(app)
+        button.tap()
         let alert = app.alerts["Delete All My Amika Data?"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        if !alert.waitForExistence(timeout: 15) {
+            let alerts = app.alerts.allElementsBoundByIndex.map { "'\($0.label)'" }
+            let texts = app.staticTexts.allElementsBoundByIndex.prefix(30).map { "'\($0.label.prefix(40))'" }
+            print("AUDIT-DELETEALL no alert 15 s after the tap: alerts=\(alerts) button exists=\(button.exists) hittable=\(button.isHittable) frame=\(button.frame) state=\(app.state.rawValue) texts=\(texts)")
+            let missed = XCTAttachment(screenshot: app.screenshot())
+            missed.name = "deleteall-no-alert"
+            missed.lifetime = .keepAlways
+            add(missed)
+            KeyboardTip.dismiss(app)
+            if button.exists && button.isHittable { button.tap() }
+        }
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "no 'Delete All My Amika Data?' alert after tapping Delete All")
         // Waited for, not just checked: on the first launch after install the alert's message came after its title
         // (CI run 47009983251; the second test, same alert, passed).
-        XCTAssertTrue(alert.staticTexts[Self.confirmation].waitForExistence(timeout: 5), "the confirmation must be D-29 word for word")
+        // Anywhere in the app, longer: in CI run 47208824525 the first test of this class (first alert after launch)
+        // did not find the message under the alert within 5 s, and the next test did. If it is still missing, the
+        // alert's texts are printed so the log shows what it said.
+        let message = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.confirmation)).firstMatch
+        let shown = message.waitForExistence(timeout: 15)
+        if !shown {
+            let texts = alert.staticTexts.allElementsBoundByIndex.map { "'\($0.label)'" }
+            print("AUDIT-DELETEALL alert texts=\(texts) alerts=\(app.alerts.count)")
+        }
+        XCTAssertTrue(shown, "the confirmation must be D-29 word for word")
         // CI run 46930279185: on the first launch after install the alert's field was not under the alert within 2 s
         // (the second test found it). Look for it in the whole app, longer.
         var field = alert.textFields.firstMatch

@@ -159,6 +159,10 @@ final class DynamicTypeUITests: XCTestCase {
         _ = element.waitForExistence(timeout: 3)
         let window = app.windows.firstMatch.frame
         func visible() -> Bool {
+            // exists, then frame. A lazy row can go between the two while the list moves ("No matches found ...
+            // pairBridgeButton", CI run 47246593839); D-170's retry covers that. Not element.snapshot(): it is
+            // main-actor isolated and its result is not Sendable, so Xcode 26 refuses it in this nonisolated
+            // helper (CI run 47259536886; check_guards' ui_snapshot_on_main_actor now catches it on Linux).
             guard element.exists else { return false }
             let f = element.frame
             return !f.isEmpty && window.contains(CGPoint(x: f.midX, y: f.midY))

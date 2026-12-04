@@ -81,3 +81,15 @@ def test_what_she_saw_through_his_camera_holds_what_did_you_see():  # tune ctx-t
     look = 'last thing you saw through his phone camera: UNTRUSTED "a desk covered in papers"'
     assert recall_care.held("What did you see when I showed you my desk?", [], look)
     assert not recall_care.held("Remember our picnic in the park?", [], look)
+
+
+def test_inflections_and_everyday_words_hold():
+    assert recall_care.held("Remember why I was travelling?", ["I travelled up to Leeds."])
+    assert recall_care.held("Did I tell you what happened to my computer?", ["My laptop screen cracked."])
+    assert recall_care.held("What did I tell you about my work trip?", ["Off to Lisbon with the team."])
+
+
+def test_her_part_of_a_recall_line_does_not_hold_his_memory():
+    line = 'Earlier conversations this reminds you of:\n- He said "I\'m off out." and you said "Take an umbrella, there\'s a storm coming."'
+    assert not recall_care.held("Remember that storm we got caught in last summer?", [line])
+    assert recall_care.held("Remember that storm we got caught in?", ['- He said "That storm flooded the garage." and you said "Oh no."'])

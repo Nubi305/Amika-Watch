@@ -448,8 +448,38 @@ def non_goals(root: Path) -> list[str]:
     return problems
 
 
+UI_TEST_DIRS = ["AmikaPhoneUITests", "AmikaWatchUITests", "AmikaMacUITests"]
+_FUNC = re.compile(r"\bfunc\s+\w+")
+
+
+def ui_snapshot_on_main_actor(root: Path) -> list[str]:
+    """XCUIElement / XCUIApplication .snapshot() is main-actor isolated and its result is not Sendable: Xcode 26 (Swift 6)
+    refuses a call to it from a nonisolated function, which a Linux parse does not see (CI run 47259536886 lost its whole
+    iPhone UI test run to one such line). Each .snapshot() call must be inside a function marked @MainActor (the
+    nearest enclosing `func`, nested ones included), or in a type marked @MainActor."""
+    problems = []
+    for f in swift_files(root, UI_TEST_DIRS):
+        code = lex_swift(f.read_text()).code
+        for m in re.finditer(r"\.snapshot\(\s*\)", code):
+            before = code[:m.start()]
+            funcs = list(_FUNC.finditer(before))
+            if funcs:
+                head = before[max(0, funcs[-1].start() - 200):funcs[-1].start()]
+                # The attributes written just before this func (after the previous declaration's end).
+                head = re.split(r"[}{]", head)[-1]
+                if "@MainActor" in head:
+                    continue
+            types = list(re.finditer(r"(@MainActor[^{}]*?)?\b(?:final\s+)?class\s+\w+", before))
+            if types and types[-1].group(1):
+                continue
+            problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: .snapshot() outside a @MainActor function "
+                            "(main-actor isolated, result not Sendable: Xcode 26 refuses it)")
+    return problems
+
+
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
-          no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals]
+          no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
+          ui_snapshot_on_main_actor]
 
 
 def run(root: Path) -> list[str]:

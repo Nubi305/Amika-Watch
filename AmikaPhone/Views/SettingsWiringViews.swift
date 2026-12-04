@@ -200,6 +200,9 @@ struct DebugScreen: View {
         .task { await model.wiring.loadDebug() }
         .amikaScreenBackground()
         .navigationTitle("Debug Info")
+        // A pushed diagnostic page, as Lab: no tab bar, so no row sits under its glass. The audit failed element-less
+        // contrast here with 'Outlook, Connected' across the bar's top edge (CI runs 47172303568, 47208824525).
+        .toolbar(.hidden, for: .tabBar)
     }
 }
 

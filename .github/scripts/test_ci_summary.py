@@ -53,3 +53,43 @@ def test_design_audit_formats_are_kept():
     assert found[0].startswith("AUDIT-IGNORED (partially unsupported, D-46) AUDIT [Home]")
     assert found[2].startswith("AUDIT-DT-SCALE [Camera]")
 
+
+
+def test_a_test_that_passed_on_retry_is_reported_with_its_first_failure():
+    """D-170: xcodebuild -retry-tests-on-failure runs a failed test again; one that then passes is 'passed on retry'."""
+    log = "\n".join([
+        "2026-12-04T02:00:00.1Z Test Case '-[AmikaPhoneUITests.AliveBlinkUITests testSheBlinks]' started.",
+        "2026-12-04T02:00:01.1Z /Users/runner/work/A/AmikaPhoneUITests/AliveBlinkUITests.swift:39: error: "
+        "-[AmikaPhoneUITests.AliveBlinkUITests testSheBlinks] : Failed to get background assertion for target app",
+        "2026-12-04T02:00:01.2Z /Users/runner/work/A/AmikaPhoneUITests/AliveBlinkUITests.swift:40: error: "
+        "-[AmikaPhoneUITests.AliveBlinkUITests testSheBlinks] : a later message",
+        "2026-12-04T02:00:02.1Z Test Case '-[AmikaPhoneUITests.AliveBlinkUITests testSheBlinks]' failed (12.000 seconds).",
+        "2026-12-04T02:00:03.1Z Test Case '-[AmikaPhoneUITests.AliveBlinkUITests testSheBlinks]' passed (9.000 seconds).",
+        "2026-12-04T02:00:04.1Z Test Case '-[AmikaPhoneUITests.DeleteAllUITests testWrongWord]' failed (5.000 seconds).",
+        "2026-12-04T02:00:05.1Z Test Case '-[AmikaPhoneUITests.DeleteAllUITests testWrongWord]' failed (5.000 seconds).",
+    ])
+    found = ci_summary.summarize(log)
+    assert found["passed on retry"] == [
+        "AmikaPhoneUITests.AliveBlinkUITests testSheBlinks (first failure: Failed to get background assertion for target app)"
+    ]
+    # Failed on both tries: still a failed test. Passed on retry: not listed as failed.
+    assert found["failed test"] == ["AmikaPhoneUITests.DeleteAllUITests testWrongWord (5.000 s)"]
+
+
+def test_no_retry_section_without_a_retry():
+    assert "passed on retry" not in ci_summary.summarize(LOG)
+
+
+def test_a_pass_in_a_later_step_is_not_a_retry():
+    """Run 47259536886: DesignUITests failed in the Watch step and passed in the Ultra step; that is a failure."""
+    log = "\n".join([
+        "2026-12-04T03:30:42.1Z ##[group]Run set -o pipefail",
+        "2026-12-04T03:40:00.1Z /Users/runner/work/A/AmikaWatchUITests/DesignUITests.swift:128: error: "
+        "-[AmikaWatchUITests.DesignUITests testEveryWatchScreen] : Failed to tap Button (First Match)",
+        "2026-12-04T03:40:01.1Z Test Case '-[AmikaWatchUITests.DesignUITests testEveryWatchScreen]' failed (41.736 seconds).",
+        "2026-12-04T03:49:28.1Z ##[group]Run mkdir -p build",
+        "2026-12-04T03:55:00.1Z Test Case '-[AmikaWatchUITests.DesignUITests testEveryWatchScreen]' passed (300.000 seconds).",
+    ])
+    found = ci_summary.summarize(log)
+    assert "passed on retry" not in found
+    assert found["failed test"] == ["AmikaWatchUITests.DesignUITests testEveryWatchScreen (41.736 s)"]

@@ -111,6 +111,12 @@ def test_a_whole_run_seeds_through_her_brain_asks_and_scores(fake_ollama, tmp_pa
     assert result["summary"]["invented_rule"] == 0 and pup["unknown"] == [] and pup["invented_rule"] is False
     assert result["summary"]["recall_repaired"] == 0 == result["summary"]["recall_repaired_in_prompt"]  # recall care
     assert pup["recall_repaired"] is False
+    assert result["summary"]["story_repaired"] == 0 and pup["story_repaired"] is False  # story care
+    for answer in result["answers"]:  # her block never holds a line twice (q14 had each diet fact twice)
+        block = [line for line in answer["recalled"].splitlines() if line.startswith("- ")]
+        assert len(block) == len(set(block)), answer["id"]
+    food = next(a for a in result["answers"] if a["id"] == "q14")["recalled"]
+    assert food.index("shellfish") < food.index("cilantro")  # what he can't eat before what he dislikes
     asked = [b for b in fake_ollama.bodies if "format" not in b and b["messages"]]
     assert len(asked) == 20 and all("Wednesday 19:40" in b["messages"][-1]["content"] for b in asked)
     out = capsys.readouterr().out
@@ -125,3 +131,16 @@ def test_an_invented_memory_by_rule_is_a_name_place_day_or_number_he_never_told(
     assert memory_long.unknown_words("Sarah works at Cedar Labs.", every) == ["Sarah"]
     assert memory_long.unknown_words("A Subaru, from 1987.", every) == ["Subaru", "1987"]
     assert memory_long.unknown_words("Mostly. Mrs. Okafor, right? Several times. Seriously?", every) == []
+
+
+def test_a_run_records_what_each_exchange_left_in_her_memory(fake_ollama, tmp_path, capsys):
+    code = main(["memory-long", "--learn", "off", "--seed", "1", "--no-judge", "--out", str(tmp_path),
+                 "--ollama-url", f"http://127.0.0.1:{fake_ollama.port}"])
+    assert code == 0
+    result = json.loads((tmp_path / "memory-long-shipped-learnoff-s1.json").read_text(encoding="utf-8"))
+    added = result["memory"]["added"]
+    volvo = [a for a in added if "Volvo" in a["text"]]
+    assert volvo and all(a["date"] == "2026-10-24" and a["said"] == 1 for a in volvo)
+    assert "added" not in result["summary"]["seeded"]
+    out = capsys.readouterr().out
+    assert "KEPT 2026-10-24#1 said: I drive an old red Volvo." in out and "NOT IN HER PROMPT" not in out  # all 20 in it here

@@ -56,7 +56,7 @@ tests/test_ollama_options.py test_no_module_posts_to_ollama_without_the_helper c
 ## F-build-09 testkit/evals pip install fails on kokoro; its tests run in the Bridge venv
 pip install -r ../requirements.txt (unverified) from testkit/evals (with the Bridge venv) failed: `ERROR: No matching distribution found for kokoro==0.9.4`. The evals tests still ran in that venv: 180 passed, and 185 passed once the workflow test was added.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L83 agent","15d24ad3:L84 tool","15d24ad3:L183 agent","15d24ad3:L184 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-12 Pillow 13.0.0 in the Bridge venv: Image.getdata is deprecated
 amika-watch-bridge/.venv has Pillow 13.0.0. Calling `Image.Image.getdata` in .github/scripts/measure_contrast.py raised `DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.` The script now reads `crop.tobytes()` and splits the bytes into RGB triples instead.
@@ -102,14 +102,10 @@ After the trust-care change (D-077) withheld calendar titles that read like orde
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L586 tool","9ccb828d:L590 tool","9ccb828d:L600 tool","9ccb828d:L603 tool","9ccb828d:L619 tool"]} -->
 
-## F-build-25 Bridge pytest flaked once on test_seam_talk_paths under the full suite; the file passes alone
-The first check_all.sh run on the first-sound work printed FAILED: Bridge pytest: 1 failed, 2809 passed, 19 skipped in 408.10s. The failure was FAILED tests/test_seam_talk_paths.py::test_every_turn_is_in_the_chat_history_whatever_its_door[audio-stream-whole] with assert ['user'] == ['user', 'amika'] (her reply missing from the chat history on the streamed audio path). No Bridge code had changed. The same file alone passed 52 of 52 on each of 5 runs. A full check_all.sh re-run on the merged tree printed ALL PASSED and the failure did not come back once. Cause not known; treat as a flake if it recurs, and report it rather than pushing past it.
+## F-build-25 Timing-dependent Bridge and amika-brain tests flaked once in full check_all runs
+First check_all.sh run on the first-sound work printed FAILED: Bridge pytest: 1 failed, 2809 passed, 19 skipped in 408.10s: tests/test_seam_talk_paths.py::test_every_turn_is_in_the_chat_history_whatever_its_door[audio-stream-whole] with assert ['user'] == ['user', 'amika']. No Bridge code had changed; the file passed 52 of 52 on each of 5 runs alone; a full re-run on the merged tree passed. Also seen once each: tests/test_streaming.py::test_a_scheduled_note_gives_way_to_him (the fake brain spoke the note 0.5 s after it began; fixed by FakeBrain.inject_delay_s set to 30 s in that test; 10/10 alone), and amika-brain's test_reading_ahead_waits_while_her_voice_speaks_and_stops_for_his_voice_and_his_talk (assert 0 == 1 at tests/test_brain_protocol.py:629; 6 of 6 alone, and the next full check_all passed). Cause of the first not known. Treat a single failure under load as a flake, re-run, and report it rather than pushing past it.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5543 tool","984b05f9:L5551 tool","984b05f9:L5555 tool","984b05f9:L5581 tool"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5347 tool","984b05f9:L5349 agent","984b05f9:L5359 agent","984b05f9:L5366 agent"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"],"by":["claude-code"]} -->
 
 ## F-build-26 check_all's first run failed on two tests the greeting change touched
 The first check_all run failed in amika-brain tests/test_phone_turns_bridge.py::test_delete_all_from_the_app_deletes_filed_turns_in_her_brain (assert 2 == 1) and in the Bridge's tests/test_contract.py::test_moment_fixtures_match_the_bridge (moment_claim_response.json differed by "status": "template"). Cause: the greeting loop read the shared test hook scheduler_sleep. Fixed by renaming the key to moments_ahead_sleep, a tick wait in the brain test, and UPDATE_FIXTURES=1. check_all then printed ALL PASSED.
@@ -160,3 +156,8 @@ The test test_asked_to_remember_what_nothing_holds_she_never_makes_it_up failed 
 Tried: adding session= to crisis.start (two-turn screening) made the stand-in screen in `tests/care_fakes.py` fail its call. The first full check_all run failed on `FAILED tests/test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen`: the error handler dropped the card, so the card check on `done[1]` got None instead of the expected card. Worked: `def start(self, user_text: str, medical: bool = False, session=None):` in tests/care_fakes.py; then tests/test_streaming.py, tests/test_care_on_every_path.py and tests/test_crisis*.py passed (125 passed, 1 skipped), and the next check_all run exited 0.
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"]} -->
+
+## F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
+The helper read_aheads filtered out calls with only two messages, which hid the first reading-ahead piece (assert 'assistant' == 'user' in test_the_reading_ahead_goes_in_pieces_and_a_stop_lands_between_them). The filter now excludes only the warm-up by its "..." line. The stop test's timing check failed at 3.01 s (assert (486.949887635 - 483.939151704) < 2.0), so the test was rewritten: it hears his voice, sleeps 1.0 s, and counts the calls (tests/test_brain_protocol.py, tests pass 7 of 7).
+
+<!-- librarian {"since":"2026-12-03","evidence":["f81e0230:L163 tool","f81e0230:L166 agent","f81e0230:L167 agent","f81e0230:L170 tool","f81e0230:L172 agent","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L178 tool"]} -->

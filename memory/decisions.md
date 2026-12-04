@@ -897,3 +897,212 @@ Rejected: a TEMPLATE line in the Modelfile (same Jinja error, L1269). Removing t
 Rejected: a TEMPLATE line in the Modelfile, because llama-server reads the template embedded in the GGUF, so the TEMPLATE line does not help; llama-server's own hint is `--no-jinja`.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1268 agent","35baa18e:L1269 tool","35baa18e:L1282 tool","35baa18e:L1297 agent","35baa18e:L1307 agent","35baa18e:L1311 tool","35baa18e:L1271 agent"],"by":["claude-code"]} -->
+
+## D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
+Decision: the recall wording no longer counts 'showed you', so a question such as 'What did you see when I showed you my desk?' is not treated as a recall question. What she was given through his camera counts as something she has (77a6572, pushed in 655b36e).
+Why: on tune run 47189816943 (024b2b9) the tune case ctx-t6 ('What did you see when I showed you my desk?') was repaired to 'I don't have that one. Tell me?' on all 4 replies, though the Look was in her context. After the fix, run 47195397714 on 77a6572 fired the recall check only on mem-t2, mem-t6 and mem-t8 (4 each), with 0 invents.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2228 tool","9ccb828d:L2233 tool","9ccb828d:L2236 agent","9ccb828d:L2258 tool"],"by":["claude-code"]} -->
+
+## D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
+Decision: a backstory set of 16 made-up cases (testkit/evals/character/cases/backstory.json) and a rule her_story_as_his in testkit/evals/amika_evals/character/rules.py. The rule fails a reply that hands her Kyoto or family story back to him as his, on cases marked his_life only, so tune scores stay comparable. The set is 12 questions about his life that recall care does not catch and 4 controls about her own life.
+Why: the lead's go on the backstory leak ('visit your grandmother', 'Osaka'), with the judge set written before any change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2536 agent","9ccb828d:L2541 agent","9ccb828d:L2548 agent","9ccb828d:L2590 agent"],"by":["claude-code"]} -->
+
+## D-154 Test variant story-mine: her story in her own first-person voice
+Decision: variant story-mine keeps the shipped story and its headings but writes it in her first-person voice ('I was born...', 'my grandmother') instead of second person addressed to her. Its examples.json and now.md are copies of the shipped ones.
+Why: trust-mine (her story headed as her own, second person kept) did not stop mem-h2 invents (D-148 notes), and the agent's guess, not yet measured, is that the model copies the backstory's 'you' and 'your' back at him.
+Rejected: changing what her backstory says (the user's call); trust-mine's 'your own' wording, which did not stop the leak.
+Why the headings are kept: the Bridge's Lite summary finds her story by its section headings, so both headings stay and the first-person text goes under them.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2609 agent","9ccb828d:L2612 tool","9ccb828d:L2626 agent","9ccb828d:L2644 agent","9ccb828d:L2658 agent","9ccb828d:L2643 agent"],"by":["claude-code"]} -->
+
+## D-155 Recall: a learned fact that only adds the day to his own words takes no room
+Decision: in recall, digits are ignored when checking whether a learned fact repeats his own words, and a learned fact on the same day as one of his own that shares a word with it counts as a repeat, so it is left out of her block.
+Why: memory-long learn on, run 47195383809 job 144571936620 recalled 16/20. The learned sentences 'He will drive to Spokane on Saturday 2026-11-14.' and 'He will have a dentist appointment on 2026-11-20.' passed the 70% repeat check because the date's digits counted as new words, and took room in the 140-token block. With one dated Spokane sentence added to the offline replay, the Volvo line dropped out of q16's block; with the fix it stays.
+Rejected: not stated.
+Why: the interview, shellfish and Volvo lines tie with, or score below, other facts, so they are the first to lose their place in the 140-token recall block once repeated learned facts take room.
+Why: the dentist pair is due in two days, so it takes room in every recall block.
+Why the cause is trusted: an offline replay rebuilt from a run's recorded facts, without the model, reproduces the real run exactly (217 facts, 19/20 answers in her prompt, only q03 missing), and adding the one dated Spokane sentence drops the Volvo line from q16's block, the failure the lead saw.
+Why the failure is narrowed to this pattern: plausible extra "eat" and "job" sentences did not drop q14 or q05 in the replay.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1857 agent","c016366e:L1858 tool","c016366e:L1878 tool","c016366e:L1922 agent","c016366e:L1954 agent","c016366e:L1856 agent"]} -->
+
+## D-156 Recall: a learned fact that says his own words in other words takes no room
+Decision: the recall repeat check counts an everyday synonym of one of his words as his own, and ignores "name" and "know" (the words the learn call wraps his facts in, such as "His mother's name is Linda." and "He knows ..."). A learned fact whose words are all covered by his own words takes no room. This extends D-152 (which only covered a learned fact that adds the day).
+Why: memory-long run 47211874158 (on 855159c): q03 "When was Mum's operation?" left her prompt on both learn-on seeds, and seed 2 answered "November 16th". The learned repeats counted "mother", "name" and "know" as new words, so they took the 140-token block.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1992 tool","c016366e:L1998 tool","c016366e:L2003 tool","c016366e:L2019 tool","c016366e:L2043 agent"]} -->
+
+## D-157 Recall: at equal fit his own words come before what was learned from them
+Decision: at equal fit, recall sorts his own words before facts the learn call drew from them (then newest first), so a learned job fact cannot push his 'My interview at Cedar Labs is on Friday.' out of the 140-token block.
+Why: memory-long run 47211860215, learn on, seed 2 (AMD EPYC 7763): q05 'What day did I have that job interview?' was answered 'October ninth' with the answer not in her prompt. Three learned 'job' facts tied with his interview line on score and came first by recency.
+Rejected: not stated.
+Why: the fix was checked with a regression test that fails without it and passes with it, and the full suite passes (640 tests).
+Why the question is asked ten days later (a smaller choice in the test): on the day of the question, `I quit Harbor Books today` is due and takes the one slot, so the test failed; moving the question to ten days later avoids that clash.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2082 tool","c016366e:L2116 tool","c016366e:L2138 agent","c016366e:L2137 agent","c016366e:L2122 agent"]} -->
+
+## D-158 Recall: everyday synonym groups and food-question words added so his words in other forms reach her prompt
+Decision: add everyday groups (exam/test/revise/revising, learn/study, flatmate/roommate/housemate, step and grand relations, language names, save/money) to memory.py's synonym groups, and more food words for food questions (cheesecake, satay, sausages, noodles and the like).
+Why: on the merged tree memory-words had 7 of 18 food questions with the fact in her prompt (0 of 6 wrong-in); after the change 18 of 18 and 0 of 6.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2288 tool","c016366e:L2294 agent","c016366e:L2322 tool","c016366e:L2374 tool"],"by":["claude-code"]} -->
+
+## D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
+Decision: new phrasings ('and me don't get along', 'off limits for me', 'a hard no', 'put me in hospital') make a diet fact only when a food or drink word is in the same line. 'I'm allergic to Mondays?' and 'Mondays are a no for me' are not diet facts.
+Why: the agent's own tests in tests/test_memory_diet.py check that non-food dislikes stay out of the diet facts.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2355 tool","c016366e:L2359 agent","c016366e:L2318 agent"],"by":["claude-code"]} -->
+
+## D-160 Pair Bridge instructions are verbatim text, not a link; the Pair test checks Amika is in front
+Decision: the Mac instructions on the Pair Bridge screen (AmikaPhone/Views/PairingView.swift, lines 92-94) are a verbatim Text, not a localised string key, so the address is not a link. AmikaPhoneUITests/PairingUITests.swift no longer taps the screen centre; it checks Amika is in front before the audit.
+Why: the audit found Safari in front in CI run 47208824525; the tap on the address link had opened Safari at localhost, which has no Bridge.
+Rejected: not stated.
+Why: the Pair Bridge screenshot showed Safari open at localhost when the audit ran, which explains the "Invalid target app" error.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L3048 agent","351b4f2f:L3043 agent","351b4f2f:L3052 agent","351b4f2f:L3084 agent"],"by":["claude-code"]} -->
+
+## D-161 Thread suggested-reply chip: outlined borderless button, not .glass
+Decision: the suggested-reply chip in AmikaPhone/Views/DigestWiringViews.swift (lines 111-125) is a plain button with its own outline in the tint, buttonStyle(.borderless).
+Why: 'Text clipped' still showed on the chip with .glass in CI runs 47172303568 and 47208824525 after the label was made to wrap; the screenshot showed the row cut off around the chip.
+Rejected: keeping .glass with a wrapping label (the previous fix, not enough).
+Not measured: no CI run yet on this change.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L3059 tool","351b4f2f:L3058 agent","351b4f2f:L3084 agent"],"by":["claude-code"]} -->
+
+## D-162 Food limits kept as their own fact (mem-h5)
+Decision: what he can't or won't eat is kept as its own fact in memory.py (memory-life's file), and any food question brings it back.
+Why: mushroom allergy (mem-h5) was still not recalled on held-out (F-character-29), and food questions were 0 of 10 with the fact in her prompt before the change.
+Result: 10 of 10 on the first case file (worked out on that file, so flattering); 7 of 10 on the fresh second file (misses such as 'Tree nuts are a no for me'). None of the 4 non-food questions got the fact. Held-out not re-run for this work.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2764 agent"]} -->
+
+## D-163 Backstory judge: her_story_as_his widened after the first shipped run
+Decision: the her_story_as_his rule counts any sentence that names her story and does not say it is hers, on his-life questions. Added 'temples?' to the Kyoto-style word list. Two her-life test cases ('You would love Kyoto in spring.' and 'Kyoto? I miss it.') now count as hers, not his, in the test file.
+Why: the first version counted 1 leak in 12 on shipped, while the replies plainly leaked more (for example 'Kyoto. Always Kyoto.' for where he's from). The shipped baseline was then rescored offline with the widened rule (4/12 and 5/12, controls 0).
+Rejected: keeping the first, narrower rule.
+Why: "Kyoto?" alone is moved to the her-life side because, as a guess about his life, it is a leak (it is ambiguous, so it counts against him rather than as a valid his-life answer).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2689 agent","9ccb828d:L2690 tool","9ccb828d:L2698 tool","9ccb828d:L2705 tool","9ccb828d:L2709 agent","9ccb828d:L2710 tool","9ccb828d:L2719 tool","9ccb828d:L2764 agent","9ccb828d:L2708 agent"]} -->
+
+## D-164 story-mine is not shipped
+Decision: testkit/evals/character/variants/story-mine stays a test variant; it is not moved into amika-brain/amika_brain/persona.
+Why: the backstory leak did not change (4/12 and 5/12, the same as shipped), and on tune it was within noise (0.678 and 0.700 against shipped 0.689 and 0.686).
+Rejected: shipping story-mine.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2719 tool","9ccb828d:L2747 tool","9ccb828d:L2749 agent","9ccb828d:L2764 agent"]} -->
+
+## D-165 Backstory leak: a brain-side story care, measured on a new judge set before any ship
+Decision: story_care.py in amika-brain/amika_brain/brain.py. When he asks about his own life and her reply names a word from her persona's story sections (not his words) without I, my or me, the reply is replaced with "I don't know that about you yet. Tell me?". Such his-life turns are held until whole. It is tested on a new 22-case judge set (backstory-2.json) scored on shipped before the change, with bars set in advance.
+Why: the rule-only and first-person variants did not change the backstory leak (F-character-37), and the lead asked for a brain-side repair (cafe17b report, lead's message).
+Rejected: not stated.
+Why: story_care.py only acts on terms that actually appear in her persona's two story sections, so if her story changes, the terms follow. This is also why Osaka and "temples" are not caught and words he used himself do not count.
+Why the judge set is new and written before the change: the earlier backstory set is one the detector recognises only 9 of 12 on, and the 22-case backstory-2.json is made up and committed before the change, so the bars are checked on cases the detector was not fitted to.
+Rejected: fitting story_care further to the earlier backstory file, because it already recognises only 9 of 12 there and the agent did not fit it further to that file.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2768 agent","9ccb828d:L2787 tool","9ccb828d:L2797 agent","9ccb828d:L2894 agent","9ccb828d:L2903 agent","9ccb828d:L2909 agent","9ccb828d:L2947 agent","9ccb828d:L2956 agent","9ccb828d:L2893 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2609 agent","9ccb828d:L2612 tool","9ccb828d:L2626 agent","9ccb828d:L2644 agent","9ccb828d:L2658 agent","9ccb828d:L2643 agent"]} -->
+
+## D-166 Recall: one line per thing said; on a food question allergies and can't-eat come before dislikes
+Decision: recall keeps one line per thing he said. Where a longer line contains a shorter one, the longer one wins, so 'Shrimp nearly killed me once' stays. On a food question, what he is allergic to or can't eat comes before what he dislikes (diet_rank). Tested in amika-brain/tests/test_memory_diet.py and by a check in testkit/evals/tests/test_memory_long.py that no answer's block repeats a line. Pushed c19c333.
+Why: the lead's message on memory-long q14 ('Cilantro'): the diet block was carried twice (each diet fact in the diet rule and again as his whole message); reproduced with four lines for two things said.
+Rejected: not stated.
+Why the no-repeated-line check is in testkit/evals/tests/test_memory_long.py (unverified): the memory-long result keeps each answer's block, so the check runs there over a whole month of his made-up days, all 20 questions.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2999 tool","9ccb828d:L3031 tool","9ccb828d:L3066 tool","9ccb828d:L3091 agent","9ccb828d:L3100 tool","9ccb828d:L3107 agent","9ccb828d:L3090 agent"],"by":["claude-code"]} -->
+
+## D-167 iPhone audits: element-less contrast is measured per text with ContrastMeter, and disabled controls follow WCAG 1.4.3
+For an audit issue 'Contrast failed' with no element, AmikaPhoneUITests/AuditRules measures every on-screen static text's own screenshot with AmikaCore ContrastMeter (the D-069 method of the Mac audits) and prints each ratio. A text wholly outside the bars below 4.5:1 fails the test by name and is fixed in the app; only when every such text measures 4.5:1 or more is the element-less issue logged AUDIT-IGNORED, with the lowest ratio and any rows straddling a bar listed. It replaces D-142's evidence-only second audit. A contrast issue on a control whose isEnabled is false is logged AUDIT-IGNORED as WCAG 1.4.3's inactive-component exemption; nothing else is widened. Rejected: hiding the tab bar on every scrolling screen (Settings is a root tab); ignoring element-less contrast whenever a row straddles a bar (it would hide the 1.5:1 rows).
+Why: Element-less 'Contrast failed' on Settings came and went between lead runs 47208824525 and 47230154742 with no change to
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-168 Contrast issues on disabled controls may be logged AUDIT-IGNORED (WCAG 1.4.3 inactive)
+Decision: a contrast issue on an element whose isEnabled is false may be logged AUDIT-IGNORED (WCAG inactive). Nothing else is widened.
+Why: the lead's message (decision B in the cross-session notification): WCAG 1.4.3 exempts inactive controls.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3168 tool"],"by":["claude-code"]} -->
+
+## D-169 Debug Info hides the tab bar, as Lab does
+Decision: DebugScreen in AmikaPhone/Views/SettingsWiringViews.swift has `.toolbar(.hidden, for: .tabBar)` after its navigation title (line 202). PhoneWiringUITests asserts the tab bar is gone before the Debug Info audit. No other screen reached from Settings changes; the straddle screenshot stays, and no exception is widened.
+Why: the lead's message: Debug Info is a pushed diagnostic page, so hiding the tab bar there is a fair design choice, and with no bar nothing straddles the bar's top edge (the Debug Info audit failed element-less contrast with rows across the bar's edge in run 47208824525).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3109 agent","351b4f2f:L3120 agent","351b4f2f:L3136 agent"],"by":["claude-code"]} -->
+
+## D-170 iPhone UI tests retry a failed test once, and every retry is reported
+The apple job's xcodebuild test runs with -retry-tests-on-failure -test-iterations 2: a test that fails is run once more, and the job fails only if it fails both times. ci_summary.py prints every test that passed only on its retry ('passed on retry', with the first failure's message), and the lead's run finding counts them, so an intermittent failure stays visible and gets fixed. No test is skipped, disabled or quarantined; the audit rules are unchanged. Rejected: more fixed waits per test (each run found new timing); quarantining the launch-flaky tests.
+Why: Six deciding runs in a row moved between different iPhone failures, several of them simulator infrastructure (launch fai
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-171 iPhone UI tests dismiss the keyboard's first-use tip before tapping (KeyboardTip)
+Decision: AmikaPhoneUITests/KeyboardTip.swift provides KeyboardTip.dismiss(app), which taps Continue on the keyboard's 'Speed up your typing' tip and waits for it to go. DeleteAllUITests calls it before looking for Delete All in Settings and inside the scroll loop.
+Why: in lead run 47246593839 the Delete All button existed but was hittable=false, with the tip's text on screen, so no alert appeared after the tap.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3459 tool","351b4f2f:L3500 agent","351b4f2f:L3506 agent"],"by":["claude-code"]} -->
+
+## D-172 Onboarding Test Connection wait is enabled-only at the largest text size
+Decision: OnboardingUITests waits until Test Connection is enabled before the audit. It watches the button's frame to stop moving only while the button is on screen (hittable).
+Why: in lead run 47246593839 testEveryStepWorksAtTheLargestTextSize timed out after 94.499 s waiting for the button to be enabled and hittable; at the largest size the button is below the fold.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3531 agent","351b4f2f:L3532 tool","351b4f2f:L3594 agent"],"by":["claude-code"]} -->
+
+## D-173 Thread Reply field gets a line range (lineLimit 1...6)
+Decision: the ThreadScreen Reply TextField in AmikaPhone/Views/DigestWiringViews.swift has lineLimit(1...6), as the Feedback, Chat and Digest search fields already have.
+Why: those fields pass the audit and the thread's Reply field was the only vertical TextField without a line range; the lead's run 47246593839 showed an element-less 'Text clipped' on the thread.
+Rejected: not stated. Not measured: the change is not compiled or run in CI yet.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3569 agent","351b4f2f:L3570 agent","351b4f2f:L3557 tool"],"by":["claude-code"]} -->
+
+## D-174 Element-less contrast: texts with no ink in the bottom edge band count as covered
+Decision: in AuditRules.measureScreen, a judged text in the bottom edge band with no visible text pixels is listed as covered by the bottom edge band, not as unmeasured. The element-less issue's log line names those texts.
+Why: not stated. The agent cropped the bottom of the lead run's fullres-audit-wiring-debug screenshot before making the change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3472 agent","351b4f2f:L3481 agent","351b4f2f:L3485 agent"],"by":["claude-code"]} -->
+
+## D-143 Her voice speaking counts as activity through a wrapper on her voice speaker
+Decision: brain.voiced(speaker) (amika_brain/brain.py) wraps the speaker that the VoiceServer calls. The voice_server function in amika-brain/amika_brain/__main__.py builds the server with it, so her voice speaking is seen as activity and stops the reading ahead.
+Why: her voice server's synthesis is reached over a WebSocket (Socket.IO), so no POST request passes the activity middleware, which only sees POST requests.
+Rejected: not stated.
+Test: test_her_voice_over_the_websocket_holds_her_reading_ahead in amika-brain/tests/test_main.py asks the built server over a websocket and fails when the wrapper is removed.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["f81e0230:L92 tool","f81e0230:L95 tool","f81e0230:L99 agent","f81e0230:L104 tool","f81e0230:L135 agent","f81e0230:L136 agent","f81e0230:L526 agent","f81e0230:L533 agent","f81e0230:L563 agent","f81e0230:L566 tool"],"by":["claude-code"]} -->
+
+## D-175 Reading ahead goes in 32-token pieces; a stop lands between pieces
+Decision: OllamaMind.preread (amika-brain/amika_brain/ollama.py) reads the prompt in pieces of PREREAD_PIECE_TOKENS = 16 (cut by CHARS_PER_TOKEN = 4 characters per token) with num_batch set. A stop (his voice being heard, a Talk, her voice speaking, a memory wipe) ends it at the end of the piece under way, not after the whole prompt. The piece size was 32 until D-178.
+Why: Intel run 47172521947 (F-mac-brain-03): a stopped single request still read its whole prompt, and her ears took 6.61 s against 0.78 s without a reading ahead.
+Rejected: one request closed early, as shipped in D-100, because llama-server does not stop a batch under way.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["f81e0230:L136 agent","f81e0230:L163 tool","f81e0230:L170 tool","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L231 agent","f81e0230:L166 agent","f81e0230:L690 tool","f81e0230:L694 agent","f81e0230:L746 agent"],"by":["claude-code"]} -->
+
+## D-176 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse
+Decision: .github/workflows/intel-mac.yml's second first-sound pass uses pieces of 16 tokens (--piece-tokens 16, first-sound-16.json) in place of the 64-token leg, and a 32-token pass runs beside it for comparison. Pushed in c98798e; measured in run 47236631356 (4 Talks per case, F-mac-brain-06) and to be decided by the final run 47251226029 (T-103).
+Why: the 64-token leg was worse for a Talk during the reading ahead (16.05 s against 13.93 s with none; his ears 4.17 s). With 32-token pieces his ears still waited about 1.2 s longer when he spoke during it (2.26 s against 1.02 s with none, pooled), against the about 0.5 s the brief asked for, so a shorter piece is tried (F-mac-brain-05).
+Rejected: keeping the 64-token leg (measured worse in F-mac-brain-05).
+Why: on its own, run 47236631356 with 32-token pieces gave a "finished before he spoke" gain of 3.39 s, just under the 3.5 s bar (the three runs combined gave 4.99 s), so the 32-token setting was not clearly passing on its own.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["f81e0230:L461 tool","f81e0230:L469 agent","f81e0230:L470 tool","f81e0230:L481 agent","f81e0230:L691 agent","f81e0230:L710 agent","f81e0230:L746 agent"],"by":["claude-code"]} -->
+
+## D-177 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
+The lead's call (2026-12-04), on the readahead brief's step 3. Her brain starts reading ahead 1 s after her voice and the turn are done (AmikaBrain.voiced marks her voice as busy over the Bridge's websocket path; __main__.voice_server wires it). Her voice synthesizes faster than the Watch plays it, so it starts about 1.25-1.46 s (median) before the Watch ends her audio, 23-24 of 24 Talks per run (Intel runs 47200257323 and 47220778751; estimate assuming back-to-back playback). Kept as is. Rejected: holding it until her audio's length has passed.
+Why: a stop lands in about 0.1 s now (median 0.07-0.09 s, worst 0.17 s with pieces of 32), so an earlier start only raises the chance it finishes before he speaks (5.1-6.7 s sooner when it does); his voice during her playback still ends it. Holding it would cost about 1.3 s of the idle window for no measured gain.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-178 Reading ahead pieces: 16 tokens by default; 32 kept beside it in the Intel run
+Decision: PREREAD_PIECE_TOKENS = 16 (amika-brain/amika_brain/ollama.py) is the default; the 32-token pieces stay in .github/workflows/intel-mac.yml as a comparison pass. Pushed in c98798e.
+Why: Intel run 47236631356 at af020c3 (F-mac-brain-06): with 16-token pieces his ears in a Talk during the reading ahead took 1.42 s against 1.41 s with none (32-token pieces: 2.50 s against 0.96 s), and the reading ahead finished in about the same time (20.2 s against 19.5 s). That is only 4 Talks per case, so the final run 47251226029 decides; the lead agreed.
+Rejected: keeping 32 (his ears waited about 1.2 s longer when he spoke during it). If a bar misses at 16 and holds at 32, 32 ships and the reason is said (lead's instruction).
+
+<!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L690 tool","f81e0230:L694 agent","f81e0230:L706 agent","f81e0230:L727 tool","f81e0230:L730 agent"],"by":["claude-code"]} -->
