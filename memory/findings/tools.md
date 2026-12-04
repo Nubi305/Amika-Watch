@@ -102,3 +102,8 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"by":["claude-code"]} -->
+
+## F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
+In the device-truth session, `git push -u origin claude/v15-device-truth 2>&1 | tail -2 && git tag unwired-1 6e72c29 && git push origin refs/tags/unwired-1 2>&1 | tail -2` was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The branch-only push `git push -u origin claude/v15-device-truth` succeeded.
+
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L448 tool","57109e68:L457 tool"],"by":["claude-code"]} -->

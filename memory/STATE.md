@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T06:12:16.132Z"
+through: "2026-12-04T06:24:17.092Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,8 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The check suite is still running; I'll continue when the monitor reports.
-- **Next action** (the librarian's reading at 2026-12-04 06:12): [in progress] Waiting for the background `check_all.sh` run to finish. Done so far: `lint_core_access` and `check_guards` (11 guards) pass, and the `scripts pytest` run is still going. Remaining: that pytest run, then the rest of `check_all.sh`. After it reports, the agent reviews the result and answers the lead on the Outskirts choice.
+- **Last step**: I've built and pushed all three parts. The Swift app code hasn't been compiled yet, and the Outskirts run hasn't started because I couldn't push the tag that starts it. The branch is `claude/v15-device-truth`, head `cc761c3`. **1. Crash and hang reports kept on the iPhone** - **Watch:** Apple's MetricKit is iOS-only (its docs list no watchOS), so the Watch gets no part of this. Its crash reports come to the Mac through the iPhone instead (part 2). - **What the iPhone app does:** it now receives crash, freeze, slow-start, CPU and disk-write reports from Apple's MetricKit and keeps the newest…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -32,10 +31,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-095 [in progress] device-truth on claude/v15-device-truth (from origin/claude/epic-brown-wgr4lg 6843e63): background `.github/scripts/check_all.sh` (task b004p64j0) writes /tmp/claude-0/s/582799045988/scratchpad/check_all.log, ending with an exit line; monitor bhbbttyzh waits for it. Do not start a second copy. When the log shows ALL PASSED (read with grep -a) and exit 0, run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own (F-ci-23), then commit the device-truth files and push with [skip ci] (R-011); do not push while a macOS run is in progress (R-010). Then tell the…
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
-- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-096 [blocked] Outskirts workflow (.github/workflows/unwired.yml): waits on the lead's answer to the open question on Outskirts at f4f9fbc versus upstream Periphery 3.8.0; if the lead picks Periphery, switch the workflow and re-run the workflow tests.
+- [ ] T-044 [as of 2026-12-03] [in progress] Presence: poll Mac run 47027933453 on claude/v15-presence-c at 2167990 (dispatched by hand; background task bop7sstsg waits for it). Read its result, send the lead one report; the merge is the lead's call (R-004).
+- [ ] T-072 [as of 2026-12-03] [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-055 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-054 [as of 2026-12-03] [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
 - [ ] T-060 [as of 2026-12-03] [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
@@ -44,15 +42,15 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-023 [as of 2026-12-02] Review and merge: desktop (after its UI run and art pack on Mac), ci-guards (after it merges the lead), new workers art-proof, seams, character, presence, motion
 - [ ] T-064 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
 - [ ] T-067 [as of 2026-12-03] [in progress, other session] Background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
-- [ ] T-072 [as of 2026-12-03] [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
-- [ ] T-044 [as of 2026-12-03] [in progress] Presence: poll Mac run 47027933453 on claude/v15-presence-c at 2167990 (dispatched by hand; background task bop7sstsg waits for it). Read its result, send the lead one report; the merge is the lead's call (R-004).
+- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
+- [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-065 [as of 2026-12-03] [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do…
 - [ ] T-059 [as of 2026-12-03] [in progress] Wait for character cost run 47046196478 (background wait b7x1rqa7z, output at /tmp/claude-0/-home-user-Amika-Watch/15d24ad3-5cd1-5ea0-9240-b5757207b5ed/tasks/b7x1rqa7z.output). When it ends, read the cost rows, add one cost line to docs/CHARACTER.md on claude/v15-character-c (gate the push on .github/scripts/check_all.sh's own exit code, not a pipe), then report to the lead: prompt…
 - [ ] T-071 [as of 2026-12-03] [in progress] Intel run 47042377851 on 3bf868a (intel-mac.yml, gemma3:4b, threads 4) was still in_progress at the last check; watcher bih2422ru, output /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/bih2422ru.output. When it ends, read the three first-word times (after a plain Talk, after learn with the old opening, after learn with persona first) and the…
 - [ ] T-027 [as of 2026-12-03] [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
 - [ ] T-025 [as of 2026-12-03] Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-031 [as of 2026-12-03] Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS; the macOS swift test job is skipped on the mac-brain branch, so it is not compiled yet.
-- [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
+- [ ] T-113 Older open items T-001 to T-013 (M1 Bridge push, M2 Swift app, M3 complication, streaming, avatar, round 3 reviews, phone wiring) remain open until the notes show each finished or called off.
 - [ ] T-057 [as of 2026-12-03] [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
 - [ ] T-037 [as of 2026-12-03] [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-066 [as of 2026-12-03] [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
@@ -93,40 +91,36 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `.github/workflows/unwired.yml`: new, tag-triggered (`unwired-*`) Outskirts scan of the app targets on macos-15, built from source at a pinned commit; read-only permissions; report-include is "$d/**/*.swift".
-- `tools/device_logs.py`: new; reads Amika's crash reports and syslog lines from the iPhone (and its Watch) with pymobiledevice3 (`crash flush`, `crash pull`, `syslog live`) through an allowlist; writes to a folder on the Mac only.
-- `amika-watch-bridge/tests/test_device_logs.py`: new; 8 tests against a fake pymobiledevice3; pass.
+- `docs/UNWIRED.md`: new first pass (commit cc761c3, `[skip ci]`, pushed). Lists 5 AmikaCore types no app reaches, each checked by hand; 191 more candidates wait for the Outskirts raw count.
+- `memory/findings/device.md`: F-device-01 (MetricKit iOS only) and F-device-02 (Outskirts verified) saved; committed b1a5d87 `[skip ci]`, pushed.
+- `.github/workflows/unwired.yml`: tag-triggered Outskirts scan built from source at f4f9fbcaa2a4695edf21d6951d9a30df0463b56c; read-only; kept as the lead decided. Not yet run. (checked 2026-12-04: `.github/workflows/unwired.yml` exists on disk)
+- `tools/device_logs.py` and `amika-watch-bridge/tests/test_device_logs.py`: pull Amika crash reports and follow syslog via pymobiledevice3 to the Mac only; 8 tests pass against a stand-in (code commit 6e72c29).
 - `docs/INSTALL.md`: device-logs section added before Alternatives; checked only with a stand-in, not on a device.
-- `AmikaCore/Sources/AmikaCore/DeviceDiagnostics.swift`: new; keeps the MetricKit payload JSON as it came, with the words for the Debug screen.
-- `AmikaCore/Tests/AmikaCoreTests/DiagnosticsTests.swift`: new; 12 tests pass on Linux; fixtures in AmikaCore/Tests/AmikaCoreTests/Fixtures/metrickit/.
-- `AmikaPhone/Services/DeviceDiagnostics.swift`: new; MetricKit subscriber, saves payloads to Application Support/Diagnostics, excluded from backups; not compiled here.
-- `AmikaPhoneUITests/DiagnosticsUITests.swift`: new; opens Debug Info and checks the diagnostics row; not compiled here.
-- `AmikaPhone/Views/SettingsWiringViews.swift`: DebugScreen shows the diagnostics row and a Share Diagnostics action.
-- `AmikaPhone/AmikaPhoneApp.swift`: one line in init to start diagnostics (lead-approved).
-- `AmikaPhone/Models/PhoneModel.swift`: one line in wipeThisPhone for the diagnostics wipe (lead-approved; watch-reply owns the rest of that file).
-- `AmikaCore/Sources/AmikaCore/DeleteAll.swift`: new Store case .diagnostics and knownStoringCalls entries (lead-approved).
-- `memory/findings/device.md`: F-device-01 saved; memory/.records.jsonl and memory/INDEX.md are modified and not committed.
-- `objc_and_watchdog.json`: written (L139)
-- `launch_cpu_disk.json`: written (L139)
+- `AmikaCore/Sources/AmikaCore/DeviceDiagnostics.swift` and `AmikaCore/Tests/AmikaCoreTests/DiagnosticsTests.swift`: MetricKit payloads into plain words, newest 30 kept; 12 tests pass on Linux.
+- `AmikaCore/Sources/AmikaCore/DeleteAll.swift`: Store case .diagnostics and knownStoringCalls entries (lead-approved edit).
+- `AmikaPhone/Services/DeviceDiagnostics.swift`: MetricKit subscriber, saves payloads to Application Support/Diagnostics, excluded from backups; not compiled here.
+- `AmikaPhoneUITests/DiagnosticsUITests.swift`: opens Debug Info and checks the diagnostics row; not compiled here.
+- `AmikaPhone/Views/SettingsWiringViews.swift`: DebugScreen shows the diagnostics row, a Share Diagnostics action, and Delete Diagnostics.
+- `AmikaPhone/AmikaPhoneApp.swift` and `AmikaPhone/Models/PhoneModel.swift`: one lead-approved line each (diagnostics start, diagnostics wipe).
 
 ## Done (recent)
+- [x] T-096 Called off: The lead answered the Outskirts question: keep Outskirts built from source at f4f9fbc, not upstream Periphery 3.8.0. The conditional switch to Periphery is therefore not needed, so this item is called off. (L417)
+- [x] T-095 device-truth: pushed claude/v15-device-truth at cc761c3 (code 6e72c29; notes b1a5d87 `[skip ci]`). check_all.sh exited 0 on the code; lead got the report (L510) (also F-ci-23, R-011, R-010)
+- [x] check_all.sh exit 0 on 6e72c29 (log /tmp/claude-0/s/582799045988/scratchpad/check_all.log): Bridge pytest 3569 passed, 19 skipped; AmikaCore swift test 1442 tests in 232 suites; scripts pytest 216; amika-brain 714 passed, 1 skipped; evals 306; check_guards 11 guards clean.
+- [x] Outskirts question answered by the lead (L417): keep it, built from source at f4f9fbc with read-only permissions. The lead's cross-session message also allowed tags `unwired-1` and `unwired-2`, each on a commit of its own branch.
+- [x] F-device-02 saved: Outskirts is MIT, keeps Periphery's full history, release 3.32.0 at f4f9fbc, and the upstream repo was archived in August 2026.
 - [x] device-truth code written: AmikaCore DeviceDiagnostics.swift and DiagnosticsTests.swift (12 tests pass: `swift test --filter "DiagnosticsTests|DeleteAllTests"` with PATH=/opt/swift/usr/bin:$PATH), AmikaPhone DeviceDiagnostics.swift, DiagnosticsUITests.swift (not compiled here; macOS CI is the check).
 - [x] tools/device_logs.py with amika-watch-bridge/tests/test_device_logs.py: 8 passed (`.venv/bin/python -m pytest tests/test_device_logs.py -q -p no:cacheprovider`), against a fake pymobiledevice3.
 - [x] Lead approved three small edits outside the owned list (L383): DeleteAll Store .diagnostics, one line in PhoneModel.wipeThisPhone, one line in AmikaPhoneApp init. Made.
 - [x] Saved F-device-01: MetricKit is iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27 (memory/findings/device.md).
-- [x] Checked tiny-earth-moon/outskirts: MIT, tags to 3.32.0 at f4f9fbc, full Periphery history; told the lead (L388).
-- [x] docs/INSTALL.md: device-logs section added before Alternatives; marked as checked only with a stand-in for pymobiledevice3.
-- [x] [as of 2026-12-03] Answered: Lead: after T-085's numbers, does the reading-ahead ship? It depends on the Talk-mid-read-ahead timing and the held-out being within 0.04 of D-081. Measured: it ships (D-087 mac-brain, reported to the lead). The reading-ahead question is answered: the now-settled order and idle reading ahead were measured (Intel run 47140042458, character run 47140047956, held-out 0.667/0.663 within 0.04 of D-081) and shipped as D-087 in memory/decisions.md, committed in 1a33dca8. (L6175)
-- [x] [as of 2026-12-03] Filled the measured numbers into amika-brain/amika_brain/persona/README.md and docs/CHARACTER.md (1a33dca8, local).
 
 ## Open questions
-- Lead: for the unwired workflow, build Outskirts from source at f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0; what the agent set up after verifying the repo) or use upstream Periphery 3.8.0 (the lead's fallback)?
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - [as of 2026-12-03] User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
 - [as of 2026-12-03] Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not decided (T-057).
 
 ## Key context
-- Branch claude/v15-device-truth is based on origin/claude/epic-brown-wgr4lg at 6843e63; nothing pushed yet.
+- Branch claude/v15-device-truth: based on origin/claude/epic-brown-wgr4lg at 6843e63; pushed at cc761c3. Code commit 6e72c29; notes commit b1a5d87 `[skip ci]`.
 - [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).

@@ -1140,11 +1140,11 @@ Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
 <!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
 
 ## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
-Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag unwired-*, so ci.yml (branch pushes only) never starts; permissions are read-only; no binary or Homebrew tap.
-Why: the agent verified the repo (MIT licence, Periphery's full history kept, tags to 3.32.0), and the lead's rule was: if you can't verify it, don't run it, and use upstream Periphery otherwise.
-Rejected: upstream Periphery 3.8.0 (the lead's fallback), pending the lead's answer.
+Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
+Why: the agent verified the repo (MIT licence, Periphery's full history kept, tags to 3.32.0). The lead's rule: if you can't verify it, don't run it. The lead then chose to keep Outskirts as built: "Keep Outskirts, built from source at f4f9fbc with read-only permissions, as you have it."
+Rejected: upstream Periphery 3.8.0 (the lead's fallback; not chosen).
 
-<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L277 agent","57109e68:L284 agent","57109e68:L383 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["57109e68:L277 agent","57109e68:L284 agent","57109e68:L383 agent","57109e68:L417 tool"],"by":["claude-code"]} -->
 
 ## D-190 Diagnostics store wiped by Delete All: one store case and one line in each of two files
 Decision: AmikaCore DeleteAll gets Store case .diagnostics with knownStoringCalls entries for AmikaPhone/Services/DeviceDiagnostics.swift; PhoneModel.wipeThisPhone and AmikaPhoneApp.init get one line each. Nothing else in those files is touched.
@@ -1152,3 +1152,10 @@ Why: the lead approved these three edits outside the owned list (cross-session m
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["57109e68:L107 agent","57109e68:L187 agent","57109e68:L383 agent"],"by":["claude-code"]} -->
+
+## D-191 Tag push left to the lead after the classifier denial; the agent pushed only its branch
+Decision: the agent did not try another way to push the tag. It pushed only claude/v15-device-truth and asked the lead to push `unwired-1` on 6e72c29 from the lead's side.
+Why: the classifier denial "[Undermining Oversight]" in the tool's output (L448), and the agent judged that working around it was not allowed.
+Rejected: retrying the tag push in another form.
+
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L448 tool","57109e68:L455 agent","57109e68:L461 agent"],"by":["claude-code"]} -->
