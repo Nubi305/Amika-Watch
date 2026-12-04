@@ -274,6 +274,7 @@ final class PhoneHomeUITests: XCTestCase {
             let f = item.frame
             print("AUDIT-HOME-ONSCREEN (\(place)) type=\(item.elementType.rawValue) label='\(item.label.prefix(60))' id='\(item.identifier)' frame=(\(Int(f.minX)), \(Int(f.minY)), \(Int(f.width)), \(Int(f.height))) hittable=\(item.isHittable)")
         }
+        AuditRules.describeSystem(prefix: "AUDIT-HOME", screen: place)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "fullres-home-ax5-\(place.replacingOccurrences(of: " ", with: "-").lowercased())"
         shot.lifetime = .keepAlways

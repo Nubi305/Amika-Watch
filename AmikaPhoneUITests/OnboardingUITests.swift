@@ -31,9 +31,12 @@ final class OnboardingUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         AuditRules.settle(app, timeout: 5)
         add(AuditRules.evidence(app, "onboarding-\(screen)"))
-        try app.performAccessibilityAudit { issue in
+        let audited = Result { try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT-ONBOARDING", screen: screen, tabBar: .zero)
-        }
+        } }
+        // Right after the audit: springboard and a full screenshot when an issue failed (AuditRules).
+        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-ONBOARDING", screen: screen) { add(shot) }
+        try audited.get()
     }
 
     /// At the largest text size: nothing clipped on this step (no ignore rules for this one).
