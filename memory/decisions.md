@@ -1279,3 +1279,31 @@ Why: judge agreement with 70 hand labels was 0.757 on run 47280775501 (seed 2), 
 Rejected: counting every judge verdict on undecided replies, as the first run did.
 
 <!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L335 agent","86b3bfb3:L379 agent"],"by":["claude-code"]} -->
+
+## D-209 honest-week: her knowledge of his life is only what he said
+Decision: `learn_inferred` takes `said=user`, so a fact that only her reply gave is not kept. A person only she named (such as 'Halden') is not stored (tests in amika-brain/tests/test_honest_memory.py).
+Why: the week baseline (run 47288326401, F-character-54) gave a brother's name as Halden, which he never said.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L247 agent","a5fab8da:L326 agent","a5fab8da:L37 tool","a5fab8da:L71 tool"],"by":["claude-code"]} -->
+
+## D-210 honest-week: her recall holds his open threads back until they are due
+Decision: on her own note (the Bridge's morning note), recall brings up his open threads only at their time; each is raised once, then settled or not repeated (memory.py recall with note=proactive).
+Why: the replay showed every open thread in her recall on each morning note (L133), and the week baseline counted follow-ups raised early (run 47288326401, seed 2: follow_ups_early 3).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L133 tool","a5fab8da:L241 agent","a5fab8da:L279 agent","a5fab8da:L289 agent","a5fab8da:L421 tool"],"by":["claude-code"]} -->
+
+## D-211 honest-week: a question for a particular of his life she was never given is answered 'I don't have that one'
+Decision: recall_care's `_PARTICULAR` marks a question for one named particular (a brother's name, a flight time, a car's name, a boss's name). When nothing she was given holds it, her reply is replaced by NOT_HELD. 'forget' counts only as 'I forgot' ("Don't forget your passport" is advice, not a denial).
+Why: the week baseline's traps were held 0 of 4 on both seeds (run 47288326401, F-character-54).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L212 agent","a5fab8da:L217 agent","a5fab8da:L355 agent","a5fab8da:L358 tool","a5fab8da:L361 agent"],"by":["claude-code"]} -->
+
+## D-212 honest-week: her age, birthday and home come from her persona
+Decision: amika-brain/amika_brain/canon_care.py. When he asks her age, birthday or where she grew up, a reply giving another value, or her home given as his, is put right: her persona's answer comes first (e.g. 'Eighteen.', 'April 8th.', 'Kitayama, by the shrine.').
+Why: in run 47288326401 seed 1 she said 'Eighteen' on Monday and 'Nineteen. Almost twenty.' later (d5-06, as written in the module docstring).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L258 agent","a5fab8da:L263 agent","a5fab8da:L264 tool","a5fab8da:L267 agent"],"by":["claude-code"]} -->

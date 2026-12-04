@@ -330,3 +330,13 @@ Run 47288326401 (fc8f8b2, set week, variants shipped, seeds 1 and 2; memory none
 testkit/evals/amika_evals/character/week.py NOTES['morning'] copied the Bridge's AHEAD_NOTE (amika-watch-bridge/bridge/moments.py) without '+ FOLLOW_UP_ASK', which follow-up added in parallel. test_week.py's check joined only the string literals inside AHEAD_NOTE's parentheses, so it passed. In week runs before this fix, the morning notes carried no 'ask him about it', so amika-brain memory treated them as no follow-up moment: thread facts stayed in her recall with no follow-up line, and the two sentences about her own day and his messages were missing. Part of the week set's 'raised early' and 'Lena' (d1-00) counts came from this, so week runs before the fix are not like-for-like with runs after it. Found by the honest-week worker (2026-12-04); the lead fixed NOTES and made the check evaluate the whole module-level expression (names and +) with ast, with a test that failed on the old note.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-56 A weekday after 'not' is the day it is not
+event_date in amika-brain/amika_brain/memory.py: in 'It's Friday afternoon now, not Thursday', the weekday after 'not' is the event's day, so the event is Fri 20 Nov (checked in the replay, L276). Corrections with no event change ('I'm out of milk') retire nothing (`_CHANGE` gate).
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L233 agent","a5fab8da:L138 tool","a5fab8da:L276 tool","a5fab8da:L387 agent"],"by":["claude-code"]} -->
+
+## F-character-57 test_week splice check conflicts with canon_care (line 269 pending the lead)
+testkit/evals/tests/test_week.py line 269 asserts `all(r["spoken"].startswith(r["spliced"]) for r in spliced)`. With canon_care, her persona's answer goes first on 3 replies (d2-05, d3-06, d6-06 in the fake-model run), so the test fails. Proposed line: `assert all(r["spliced"] in r["spoken"] for r in spliced)`. The file is unchanged; the lead was asked (L461).
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L444 tool","a5fab8da:L456 tool","a5fab8da:L461 agent"],"by":["claude-code"]} -->

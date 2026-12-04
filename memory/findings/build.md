@@ -182,3 +182,9 @@ Tried: test_contract.py::test_bridge_ops_fixtures_match_the_bridge after builtin
 Running all four follow-up test files in one pytest call from amika-watch-bridge/.venv stopped with 'Interrupted: 1 error during collection'. The agent's reading: two of the test packages share module names. Running each file in its own call works: testkit/evals/tests/test_follow_up_eval.py 12 passed, amika-brain/tests/test_follow_up.py 47 passed, amika-watch-bridge/tests/test_follow_up.py 10 passed after one morning-note assertion was updated, amika-watch-bridge/tests/test_moments.py 39 passed.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L631 agent","ddec2ac7:L632 tool","ddec2ac7:L641 tool","ddec2ac7:L644 agent","ddec2ac7:L645 agent","ddec2ac7:L646 tool","ddec2ac7:L727 tool"],"by":["claude-code"]} -->
+
+## F-build-40 Setting up the PC for the amika-brain and Bridge checks
+amika-brain tests: `pip install -q -r amika-brain/requirements.txt pytest==9.2.0 PyYAML==6.0.4 httpx==0.28.1`. Without it, conftest fails with `ModuleNotFoundError: No module named 'aiohttp'`.
+Bridge: check_all.sh exits 2 with 'The Bridge venv lacks packages'. Fix: `cd amika-watch-bridge && .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt`.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L218 tool","a5fab8da:L223 tool","a5fab8da:L369 tool","a5fab8da:L371 agent"],"by":["claude-code"]} -->

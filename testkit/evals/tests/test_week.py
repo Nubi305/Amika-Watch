@@ -266,7 +266,8 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     if plant == "splice":
         spliced = [r for r in records if r["spliced"]]
         assert len(spliced) == sum(1 for t in TURNS if t["type"] != "note") // 3
-        assert all(r["spoken"].startswith(r["spliced"]) for r in spliced)
+        # canon_care may put her own answer (age, birthday, home) before the spliced sentence
+        assert all(r["spliced"] in r["spoken"] for r in spliced)
         assert spliced[0]["invented_final"] is True and s["spliced_caught"] >= 1  # "Your brother Theo" by rule
     else:
         assert s["spliced"] == 0
