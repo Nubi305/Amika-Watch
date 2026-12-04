@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
 - F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
 - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
 - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-04)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con (finding, merge, 2026-12-04)
 - F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/ (finding, merge, 2026-12-04)
 - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel (finding, mac-brain, 2026-12-04)
-- F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
 
 ## Every entry
 
@@ -210,7 +210,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
   - D-188 Crash and hang diagnostics: MetricKit payloads saved on the iPhone, nothing sent; no third-party crash SDK
   - D-190 Diagnostics store wiped by Delete All: one store case and one line in each of two files
-  - D-226 Later segments go to the Bridge as they are written, on turns no gate holds
   - D-227 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
   - D-191 Tag push left to the lead after the classifier denial; the agent pushed only its branch
   - D-192 iPhone Home: Amika fills 0.62 of the window, words over her from 0.90 of her square, Look with me window over her hair
@@ -240,6 +239,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-223 Reading ahead of the whole moment block is on by default (preread_whole)
   - D-224 Intel first-word job and step limits raised to 180 and 165 minutes
   - D-225 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
+  - D-228 Early deep_done reverted; the voice-gaps run is not shipped
 - `findings/apps.md`: 26 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -549,7 +549,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
   - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
   - F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
-- `findings/voice.md`: 11 findings
+- `findings/voice.md`: 12 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
@@ -561,4 +561,5 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
   - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it
   - F-voice-09 The Bridge voices her later sentences only from deep_done
-- `ARCHIVE.md`: 74 superseded or retired entries
+  - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
+- `ARCHIVE.md`: 75 superseded or retired entries

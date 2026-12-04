@@ -111,7 +111,7 @@ In the device-truth session, `git push -u origin claude/v15-device-truth 2>&1 | 
 ## F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work
 Tried: gh api for the run's artifact zip (follow-up-s1 and follow-up-s2). Error: 'Get "https://productionresultssa19.blob.core.windows.net/...": Forbidden (agent proxy: no rule or network setting allows this host)', with connect_rejected HTTP 403 from the proxy. Worked: gh api repos/nubi305/amika-watch/actions/jobs/$J/logs with the job id, then grep the FOLLOW-UP line and the per-thread rows.
 
-<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L557 tool","ddec2ac7:L560 agent","ddec2ac7:L561 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L557 tool","ddec2ac7:L560 agent","ddec2ac7:L561 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-28 ollama.com is blocked here, so no model can run on this PC
 Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. Error: 'curl: (56) CONNECT tunnel failed, response 403'; the code was 000. The PC has 4 cores and 15 GB RAM. Model evals run only on the GitHub runner.

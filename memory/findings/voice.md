@@ -60,3 +60,8 @@ Tried: voiced_sentences split the raw text on sentence ends. test_the_bridges_cl
 bridge/openamika_live.py: _on_brain handles deep_done (about line 728, turn.deep = data) and _stream_segments (line 621) voices each segment's sentences. Before 27e5cec amika-brain sent one deep_done per turn, so the Bridge had nothing of the later sentences until the reply was whole. docs/OPENAMIKA_API.md lines 228-229 describe deep_done.segments.
 
 <!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L867 tool","7b272c4d:L870 tool","7b272c4d:L877 tool"],"by":["claude-code"]} -->
+
+## F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
+Measured on the Intel runner (i7-8700B, 4 cores; gemma3:4b; Kokoro ONNX; 24 Talks each way, old and new in turn; medians), head f142a40. Old vs new: Talks with a gap over 0.1 s 13 vs 16 of 24 (bar at most 1); worst gap 2.06 vs 2.36 s (bar at most 0.3); first sound 16.5 vs 17.0 s (+0.49, bar at most +0.2); model 3.23 vs 2.71 tokens/s. All bars failed. Why it fails, per the agent: her model writes about as fast as Kokoro speaks, and her voice competes for the CPU, so early segments arrive later. Numbers read from the job log because artifact download is refused. Not measured: his ears, the device hops, the Watch's playback.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1378 agent","7b272c4d:L1379 tool","7b272c4d:L1399 agent"],"by":["claude-code"]} -->

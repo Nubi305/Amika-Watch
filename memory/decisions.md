@@ -1138,14 +1138,6 @@ Why: the timing reading is clean for turn 1, where her first word took 5.9 s wit
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->
 
-## D-226 Later segments go to the Bridge as they are written, on turns no gate holds
-Decision: amika-brain sends each later segment of her reply to the Bridge as its own deep_done as soon as it is written, on a turn no gate holds (brain.py _run, flag `early`). A held turn (asked, crisis, unheld, story; canon too once honest-week is merged) goes out whole through its gate, once. A stopped turn sends nothing after the stop. The Bridge voices each deep_done as it comes, in order.
-Why: AheadVoice (local e972319, which made each sentence in amika-brain ahead of the Bridge's request) could not remove the wait, because the Bridge learns the later sentences only at deep_done, which came once the whole reply was written. Fake-run worst gap with AheadVoice: old 0.599 s, new 0.57 s (L862). The lead approved the first approach with four conditions (L739) and this one with three (L974).
-Rejected: AheadVoice (superseded; reverted in 27e5cec).
-Status: merged with the lead's 5fa551c8 (local merge 63b675d; the lead's `early` flag was already there). Fake tests only; the voice-gaps Intel job is added to intel-mac.yml (local commit) and not yet run, so not measured on Intel.
-
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["7b272c4d:L877 tool","7b272c4d:L881 agent","7b272c4d:L888 agent","7b272c4d:L974 agent","7b272c4d:L1110 tool","7b272c4d:L1115 agent","7b272c4d:L975 agent","7b272c4d:L1194 agent","7b272c4d:L1206 agent","7b272c4d:L1245 agent"],"by":["claude-code"]} -->
-
 ## D-188 Crash and hang diagnostics: MetricKit payloads saved on the iPhone, nothing sent; no third-party crash SDK
 Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each diagnostic payload as its JSON, in Application Support/Diagnostics, excluded from backups, shown on Settings > Debug Info, with a Share Diagnostics action. The Watch has no MetricKit; its reports reach the Mac through the iPhone's crash folder (tools/device_logs.py).
 Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
@@ -1359,3 +1351,10 @@ Why: the agent verified the repo (MIT licence, Periphery's full history kept, ta
 Rejected: upstream Periphery 3.8.0 (the lead's fallback; not chosen).
 
 <!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## D-228 Early deep_done reverted; the voice-gaps run is not shipped
+Decision: revert the early deep_done change in amika-brain/amika_brain/brain.py (later segments go out whole again). Keep the tests that show several deep_done per turn, the gate test, voice_gaps.py and the voice-gaps Intel job, and keep run 47347853827's numbers in docs/VOICE.md 2e marked 'not shipped'.
+Why: Intel run 47347853827 was worse than the old way on every bar (gaps, worst gap, first sound, model speed). The lead's reason: model speed is about speech speed on the 4-core Intel, and overlap slows both by 16-19%.
+Rejected: option (b), wait for the whole reply and measure one more Intel run (not taken now).
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1407 tool","7b272c4d:L1410 agent"],"by":["claude-code"]} -->
