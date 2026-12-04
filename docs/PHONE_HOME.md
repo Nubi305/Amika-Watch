@@ -19,7 +19,7 @@ The first screenful is her page (`AmikaPhone/Views/HomeStageViews.swift`, `HomeS
    his and her last lines as bubbles (her last Look counts as her line when newer), care notes beside her reply, then
    a messaging bar: the composer (the same draft and send as Chat's) and Talk, Look with me and Chat history as 44 pt
    round icon buttons, each named for VoiceOver. The composer's placeholder is a wrapping Text under the field, not the
-   field's prompt, so it never clips at accessibilityXXXL (run 47296620287). A Talk problem ("I didn't catch that") shows above the bar. At the
+   field's prompt, so it never clips at accessibilityXXXL (run 47296620287); the field reserves as many lines as the placeholder wraps to (measured), since run 47385559777 showed a one-line field (63 pt) under a two-line placeholder (125 pt). A Talk problem ("I didn't catch that") shows above the bar. At the
    accessibility text sizes the three are full buttons with words, one under another, above the composer.
 4. **Look with me**: a small window over her top-right (her hair, not her face) with the live camera preview, Look,
    front/back and Close. The preview has its own capture session that runs only while the window is open and no shot

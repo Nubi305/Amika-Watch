@@ -254,7 +254,18 @@ private struct HomeComposer: View {
     @Environment(\.amikaPalette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var focused: Bool
+    /// The placeholder's wrapped height and one line's, measured: the field reserves that many lines.
+    @State private var placeholderHeight: CGFloat = 0
+    @State private var lineHeight: CGFloat = 0
     private static let placeholder = "Message Amika"
+
+    /// Lines the placeholder wraps to at this width and text size (1 before the first measure). CI run 47385559777
+    /// showed the field one line tall (63 pt) under a two-line placeholder text (125 pt) at accessibilityXXXL, the
+    /// element-less clip at homeInput; the field now keeps at least these lines.
+    private var placeholderLines: Int {
+        guard lineHeight > 0 else { return 1 }
+        return max(1, Int((placeholderHeight / lineHeight).rounded()))
+    }
 
     var body: some View {
         @Bindable var streaming = model.streaming
@@ -264,14 +275,21 @@ private struct HomeComposer: View {
             // grow the field, and at accessibilityXXXL Apple's audit found it clipped (CI run 47296620287, an element
             // with no label at the field). It sizes the field; the field lies over it; a tap anywhere focuses it.
             ZStack(alignment: .topLeading) {
+                Text(verbatim: "M")
+                    .amikaFont(AmikaType.phoneBody)
+                    .lineLimit(1)
+                    .hidden()
+                    .accessibilityHidden(true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lineHeight = $0 }
                 Text(Self.placeholder)
                     .amikaFont(AmikaType.phoneBody)
                     .foregroundStyle(colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .opacity(streaming.input.isEmpty ? 1 : 0)
                     .accessibilityHidden(true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { placeholderHeight = $0 }
                 TextField(Self.placeholder, text: $streaming.input, prompt: Text(""), axis: .vertical)
-                    .lineLimit(1...(typeSize.isAccessibilitySize ? 12 : 4))
+                    .lineLimit(placeholderLines...max(placeholderLines, typeSize.isAccessibilitySize ? 12 : 4))
                     .fixedSize(horizontal: false, vertical: true)
                     .amikaFont(AmikaType.phoneBody)
                     .foregroundStyle(colors.text)
