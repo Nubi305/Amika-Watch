@@ -371,12 +371,12 @@ The first-word job of Intel run 47284277246 (on claude/v15-first-word at 288f39e
 ## F-ci-73 Lead run 47329011475 (12aa76fe): apple 40 passed, 1 failed; one element-less Text clipped at AX5 left
 Deciding run 47329011475 on 12aa76fe (phone-amika's three Home fixes and mouth-everywhere): bridge, apple-watch, install-macos, install-windows, install-lint, latency and silero-vad succeeded; wc-pair printed not measured as before. apple: 40 passed, 1 failed on both tries: PhoneHomeUITests testEverythingReachableAndNothingClippedAtTheLargestTextSize (PhoneHomeUITests.swift:231), 'AUDIT-DT-CLIPPED [Home] (homeInput) Text clipped' with no element (label '', frame zero), the same line as run 47296620287 before phone-amika's composer change, so the clipped text is not shown to be the composer. The empty 40x4 node, the chip contrast and the dark, look-window and wiring-home audits passed. Passed on retry: DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning (iPhone) and FirstRunUITests testFirstRunThenDemoMode (Watch). The test's HOME-AX5 frame prints are dropped by ci.yml's grep (it keeps error:, Test Case, TEST, BUILD, AUDIT, ALIVE). main stays at 2ed4045e; sent to phone-amika.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L832 tool","01e77706:L878 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
 
 ## F-ci-74 ci.yml's log grep drops Home test prints that do not start with AUDIT-
 ci.yml pipes each iOS test step through `grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE"` then `awk 'NR<=2500'` (ci.yml line 136). A print such as HOME-AX5 ... (unverified) is dropped, so the CI log shows no frames for it. Any Home evidence print must start with `AUDIT-` to reach the log.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L832 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
 
 ## F-ci-75 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
 Dispatching intel-mac.yml with `inputs[her_tone]=true` skips the main job and crisis-guard, and the her-tone job alone (job 144873308659) finished success in about 15 minutes on the Intel runner (run 47283129574, head c156949). Use it for a Kokoro-only Intel measurement instead of the roughly 100-minute full run.
@@ -400,5 +400,10 @@ ci.yml concurrency: group `ci-${{ github.ref }}` and cancel-in-progress only whe
 
 ## F-ci-79 Lead run 47385559777 (3b468817): only PhoneHome AX5 left; the audit scrolls Home to the top; placeholder 125 pt in a 63
 Run 47385559777 on 3b468817 (D-236 notification isolation plus audit evidence). Green: apple-watch, bridge, installers, latency, silero-vad. wc-pair: experiment, not measured. apple failed one test on both iterations: PhoneHomeUITests AX5, element-less 'Text clipped' at homeInput. The Onboarding and wiring-thread contrast failures of 47352586384 did not recur; Onboarding fresh-install failed contrast once and passed on retry (AUDIT-EVIDENCE-SHIFT: Test Connection 557 at evidence, 577 at audit). Evidence: AUDIT-HOME-MOVED shows Apple's audit itself scrolls Home back to the top (homeInput 223 before, 1563 after). AUDIT-SYSTEM shows no banner, only the status-bar clock. AUDIT-HOME-BEFORE: staticText 'Message Amika' (32,223,217,125) inside the homeInput field (32,223,338,63), so the placeholder is taller than its field; the field's top (223) is under the Demo Mode banner, whose bottom is at 234. main not moved.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-80 Lead run 47417221050 (7ac16341): PhoneHome AX5 still fails after the composer holds its placeholder
+Run 47417221050 on 7ac16341 (honest-week, her-tone, phone-amika D-244/D-245). Green: apple-watch, bridge, installers, latency, silero-vad. wc-pair: experiment, not measured (watch_app=false). apple failed one test on both iterations: PhoneHomeUITests AX5, the element-less 'Text clipped' at homeInput. Both of D-244/D-245 took effect (AUDIT-HOME-COMPOSER: field (32,237,338,125), placeholder 125 pt tall, field top 237 under band top 234.7), so neither was the cause. AUDIT-HOME-MOVED again shows Home going from 237 to 1563 during the audit; AUDIT-SYSTEM shows the clock only. Onboarding bridge-failed contrast failed once and passed on retry. main not moved. Next: test whether Home drifts to the top by itself, and bisect Home's sections.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
