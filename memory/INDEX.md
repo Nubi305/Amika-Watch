@@ -15,6 +15,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
 - F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait (finding, mac-brain, 2026-12-04)
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
+- F-mac-39 First word Intel run 47320800498: the thread split did not hold (before 6.91, none 16.19, during 17.12); neither half al (finding, mac, 2026-12-04)
 - F-mac-38 First word Intel run 47312254431 (new tail, 8 Talks per way per pass): threads 3 + voice threads 1 meets both bars (befo (finding, mac, 2026-12-04)
 - F-mac-37 First word Intel run 47305470034 read: now-tail's gain is the read, not the first sentence (finding, mac, 2026-12-04)
 - F-mac-36 First word Intel run 47305470034 (old and new tails in turn, 8 Talks each): new before 8.2 s, none 15.5 s, during 14.62 (finding, mac, 2026-12-04)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-34 First word on Intel, where the wait goes (run 47251226029): the Talk after a finished reading ahead still reads ~55 toke (finding, mac, 2026-12-04)
 - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait (finding, features, 2026-12-04)
 - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
-- F-ci-65 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes (finding, ci, 2026-12-04)
 
 ## Every entry
 
@@ -398,7 +398,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 32 findings
+- `findings/mac.md`: 33 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -431,6 +431,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-36 First word Intel run 47305470034 (old and new tails in turn, 8 Talks each): new before 8.2 s, none 15.5 s, during 14.62
   - F-mac-37 First word Intel run 47305470034 read: now-tail's gain is the read, not the first sentence
   - F-mac-38 First word Intel run 47312254431 (new tail, 8 Talks per way per pass): threads 3 + voice threads 1 meets both bars (befo
+  - F-mac-39 First word Intel run 47320800498: the thread split did not hold (before 6.91, none 16.19, during 17.12); neither half al
 - `findings/mac-brain.md`: 8 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it

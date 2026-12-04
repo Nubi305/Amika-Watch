@@ -182,3 +182,12 @@ Run 47312254431 on 8771166 (now-tail shipped), macos-15-intel, first_sound.py ro
 Only pass 2 meets the brief's bars (before <= 5.0, none <= 11.0, during not above none), one run so far. Passes are sequential, so runner drift between passes is not controlled; the decode speed gain with 3 threads is the largest and most consistent difference.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-39 First word Intel run 47320800498: the thread split did not hold (before 6.91, none 16.19, during 17.12); neither half al
+Confirmation run 47320800498 on c9bbe8b (now-tail shipped), macos-15-intel, rounds 4, 8 Talks per way, three passes one after the other; a slower runner than 47312254431 (persona read 42.2 / 54.9 / 43.3 ms/token; none Talk reads 48-56 ms/token against 30-38). Ears + first sound medians (none / before / during; spread none, before, during):
+- --threads 3 --voice-threads 1: 16.19 / 6.91 / 17.12 (12.33-39.04, 4.78-48.69, 11.51-21.24); decode 5.1-5.9 tokens/s; voice during 1.8-2.0 s, alone 1.4-1.6.
+- --threads 3: 18.52 / 8.13 / 16.63 (12.59-27.13, 4.95-10.55, 11.94-25.54); decode 4.0-4.5.
+- --voice-threads 1: 17.35 / 8.32 / 16.74 (15.65-32.32, 6.72-18.63, 16.03-19.73); decode 3.2-3.5.
+The split met the brief's bars in 47312254431 (4.68 / 10.72 / 9.77) and missed all three here (during above none too). Per the lead's terms (ship only if it meets both bars again; neither half alone does the work), config.py, bridge/ollama_options.py and onnx_voice.py are unchanged. The split is still the fastest of the three in this run on before and decode speed, but none is dominated by reading about 244 tokens (11.7-13.9 s here), which no thread setting brings under 11 s on a slow runner.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
