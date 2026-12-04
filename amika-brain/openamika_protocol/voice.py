@@ -25,6 +25,11 @@ def sentence_of(text: str) -> str:
     return text.split("】", 1)[-1].lstrip(".").strip()
 
 
+def tag_of(text: str) -> str:
+    """"【neutral1】.Hello there." -> "neutral1"; no tag -> ""."""
+    return text[1:].split("】", 1)[0].strip() if text.startswith("【") and "】" in text else ""
+
+
 class VoiceServer:
     def __init__(self, voice: VoiceLike, default_voice: str):
         self.voice, self.default_voice = voice, default_voice
@@ -60,11 +65,13 @@ class VoiceServer:
             sid, data = await self.queue.get()
             ids = {"task_id": data.get("task_id"), "turn_id": data.get("turn_id")}
             sentence = sentence_of(str(data.get("text") or ""))
+            # a voice with tones (amika-brain's Kokoro and Genie: `takes_tag`) is given the tag; others are not
+            tone = {"tag": tag_of(str(data.get("text") or ""))} if getattr(self.voice, "takes_tag", False) else {}
             voice = str(data.get("character_id") or self.default_voice)
             try:
                 if not sentence:
                     raise ValueError("nothing to say")
-                audio = await asyncio.to_thread(self.voice.speak, sentence, voice)
+                audio = await asyncio.to_thread(self.voice.speak, sentence, voice, **tone)
                 rate = int(getattr(self.voice, "rate", VOICE_RATE))  # a voice with another rate says so (Genie: 32 kHz)
                 wav = wav_bytes(audio, rate)
             except Exception as exc:

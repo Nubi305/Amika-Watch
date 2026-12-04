@@ -10,6 +10,10 @@ never in the Bridge's, so the Bridge gains no onnxruntime/torch dependency and a
     {"id": "2", "cmd": "embed", "wav_base64": ...}              -> {"id": "2", "ok": true, "embedding": [...]}
     {"id": "3", "cmd": "ping"}                                   -> {"id": "3", "ok": true}
 It writes {"ready": true} once the model is loaded. Logs go to stderr only.
+`say` may name another reference clip of hers for that line (amika-brain's tones, docs/VOICE.md):
+    {"id": "4", "cmd": "say", "text": "...", "reference": {"audio": "tones/happy.wav", "text": "<its line>"}}
+The clip must be a file inside the voice folder; the next `say` without one goes back to voice.json's reference.
+Genie keeps each clip it has encoded (ReferenceAudio's cache), so switching back and forth costs nothing after the first.
 
 GENIE_DATA_DIR is set to the pinned resource pack BEFORE genie_tts is imported: unset, genie_tts asks on stdin whether
 to download an unpinned copy from Hugging Face (Core/Resources.py), which a worker must never do.
@@ -67,8 +71,9 @@ async def serve(args: argparse.Namespace) -> int:
     # `text_language` (studio/lines.py): what she is to say, when it is not the language of her reference clip.
     genie.load_character(character_name=name, onnx_model_dir=str(base / voice["onnx_dir"]),
                          language=voice.get("text_language") or voice["language"])
-    genie.set_reference_audio(character_name=name, audio_path=str(base / voice["reference_audio"]),
-                              audio_text=voice["reference_text"], language=voice["language"])
+    neutral = (str(base / voice["reference_audio"]), voice["reference_text"])
+    current = neutral
+    genie.set_reference_audio(character_name=name, audio_path=neutral[0], audio_text=neutral[1], language=voice["language"])
     print(json.dumps({"ready": True}), flush=True)
     loop = asyncio.get_running_loop()
     while True:
@@ -85,6 +90,11 @@ async def serve(args: argparse.Namespace) -> int:
             if req.get("cmd") == "ping":
                 answer = {"ok": True}
             elif req.get("cmd") == "say":
+                wanted = _reference(base, req.get("reference")) or neutral
+                if wanted != current:
+                    genie.set_reference_audio(character_name=name, audio_path=wanted[0], audio_text=wanted[1],
+                                              language=voice["language"])
+                    current = wanted
                 answer = await _say(genie, name, str(req.get("text") or ""))
             elif req.get("cmd") == "embed":
                 answer = _embed(base64.b64decode(req["wav_base64"]))
@@ -93,6 +103,22 @@ async def serve(args: argparse.Namespace) -> int:
         except Exception as exc:  # noqa: BLE001 - one bad line must not end the worker
             answer = {"ok": False, "error": type(exc).__name__}
         print(json.dumps({"id": rid, **answer}), flush=True)
+
+
+def _reference(base: Path, ref: object) -> "tuple[str, str] | None":
+    """A `say` request's own reference clip as (path, line), or None for voice.json's (no `reference` field). Only a
+    relative path with no `..`, to a file that is inside the voice folder once links are followed; else ValueError."""
+    if ref is None:
+        return None
+    if not isinstance(ref, dict):
+        raise ValueError("bad_reference")
+    audio, text = str(ref.get("audio") or ""), " ".join(str(ref.get("text") or "").split())
+    if not audio or not text or Path(audio).is_absolute() or ".." in Path(audio).parts:
+        raise ValueError("bad_reference")
+    path = (base / audio).resolve()  # follows links
+    if not path.is_file() or not path.is_relative_to(base.resolve()):
+        raise ValueError("bad_reference")
+    return str(path), text
 
 
 async def _say(genie, name: str, text: str) -> dict:

@@ -8,7 +8,10 @@ Two voices (docs/OPENAMIKA_ON_MAC.md):
   69-key -> voice-tag map (emotion.VOICE_MAP; the user's own config/voice_map.json in their OpenAmika clone is laid
   over it when `openamika_dir` is set). Her exact voice.
 - "kokoro" (B-lite): amika-brain serves the voice protocol on :8002 itself with Kokoro-82M (the stand-in's voice
-  server, `af_heart`). Not her voice. The map is empty: Kokoro has one tone.
+  server, `af_heart`). Not her voice. Her tone (docs/VOICE.md): the gateway answers the same 69 -> 67 tag map, so
+  the Bridge sends `【happy2】` and not always `【neutral1】`; the voice server hands the tag to Kokoro, which voices
+  it as one of a few tones (emotion.TONES: speed, a blend of stock voices, pitch, loudness, a pause; onnx_voice.PROSODY).
+  Genie ("genie", her own voice on the CPU) does the same with a reference clip per tone when the voice folder has one.
 
 "auto" looks once at start: if something answers GET :8002/ping, that is OpenAmika's voice server -> "openamika",
 else "kokoro" (and "none" when Kokoro is not installed: the Bridge then falls back to the device's system voice).
@@ -28,7 +31,7 @@ from openamika_protocol.gateway import EarLike, Gateway
 
 from . import genie_voice
 from .brain import guard
-from .emotion import OPENAMIKA_VOICE, V1_IDS, VOICE_MAP, merged_voice_map
+from .emotion import OPENAMIKA_VOICE, V1_IDS, VOICE_MAP, merged_voice_map, tone_of
 
 KOKORO_VOICE = "af_heart"
 
@@ -68,10 +71,28 @@ def load_kokoro():
     if kokoro_torch_installed():
         from openamika_protocol.models import Voice
 
-        return Voice()
+        return TonedVoice(Voice())
     from .onnx_voice import OnnxVoice
 
     return OnnxVoice()
+
+
+class TonedVoice:
+    """The PyTorch Kokoro (Apple Silicon) with her tone after the model: pitch, loudness, pause (onnx_voice.shape).
+    The blend and Kokoro's speed are the ONNX voice's only: this one picks its voice file by name."""
+
+    takes_tag = True
+
+    def __init__(self, voice) -> None:
+        self.voice = voice
+
+    def __getattr__(self, name):
+        return getattr(self.voice, name)
+
+    def speak(self, text: str, voice: str = KOKORO_VOICE, tag: str = ""):
+        from .onnx_voice import PROSODY, shape
+
+        return shape(self.voice.speak(text, voice), PROSODY[tone_of(tag)])
 
 
 def choose_voice(wanted: str, voice_url: str, own_voice_live: bool = True) -> str:
@@ -144,14 +165,15 @@ class MacGateway(Gateway):
 
 
 def genie_state() -> dict:
-    """Her own voice from one reference clip: one tone, so no map."""
-    return {"ok": True, "enabled": True, "voice": OPENAMIKA_VOICE, "map": {}, "defaults": {}, "v1_ids": [],
-            "native_character": OPENAMIKA_VOICE, "engine": "genie"}
+    """Her own voice through Genie: the tag map, so each sentence's tag reaches it (a reference clip per tone, or neutral1)."""
+    return {"ok": True, "enabled": True, "voice": OPENAMIKA_VOICE, "map": dict(VOICE_MAP), "defaults": dict(VOICE_MAP),
+            "v1_ids": list(V1_IDS), "native_character": OPENAMIKA_VOICE, "engine": "genie"}
 
 
 def kokoro_state() -> dict:
-    return {"ok": True, "enabled": True, "voice": KOKORO_VOICE, "map": {}, "defaults": {}, "v1_ids": [],
-            "native_character": KOKORO_VOICE, "engine": "kokoro"}
+    """Kokoro with her tone: the tag map, so the Bridge sends `【happy2】` and the voice picks a tone from it."""
+    return {"ok": True, "enabled": True, "voice": KOKORO_VOICE, "map": dict(VOICE_MAP), "defaults": dict(VOICE_MAP),
+            "v1_ids": list(V1_IDS), "native_character": KOKORO_VOICE, "engine": "kokoro"}
 
 
 def no_voice_state() -> dict:
