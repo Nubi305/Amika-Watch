@@ -994,3 +994,9 @@ Rejected: not stated.
 Why the no-repeated-line check is in testkit/evals/tests/test_memory_long.py (unverified): the memory-long result keeps each answer's block, so the check runs there over a whole month of his made-up days, all 20 questions.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2999 tool","9ccb828d:L3031 tool","9ccb828d:L3066 tool","9ccb828d:L3091 agent","9ccb828d:L3100 tool","9ccb828d:L3107 agent","9ccb828d:L3090 agent"],"by":["claude-code"]} -->
+
+## D-167 iPhone audits: element-less contrast is measured per text with ContrastMeter, and disabled controls follow WCAG 1.4.3
+For an audit issue 'Contrast failed' with no element, AmikaPhoneUITests/AuditRules measures every on-screen static text's own screenshot with AmikaCore ContrastMeter (the D-069 method of the Mac audits) and prints each ratio. A text wholly outside the bars below 4.5:1 fails the test by name and is fixed in the app; only when every such text measures 4.5:1 or more is the element-less issue logged AUDIT-IGNORED, with the lowest ratio and any rows straddling a bar listed. It replaces D-142's evidence-only second audit. A contrast issue on a control whose isEnabled is false is logged AUDIT-IGNORED as WCAG 1.4.3's inactive-component exemption; nothing else is widened. Rejected: hiding the tab bar on every scrolling screen (Settings is a root tab); ignoring element-less contrast whenever a row straddles a bar (it would hide the 1.5:1 rows).
+Why: Element-less 'Contrast failed' on Settings came and went between lead runs 47208824525 and 47230154742 with no change to
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
