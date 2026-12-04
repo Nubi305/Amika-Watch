@@ -404,7 +404,7 @@ Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -1143,7 +1143,7 @@ Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each di
 Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
 Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
 
-<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
 
 ## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
 Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
@@ -1356,14 +1356,14 @@ Why the model thread count is physical cores minus one on Intel: 3 is the measur
 Decision: the first-word worker ships the now-tail variant and the first-sentence handover on claude/v15-first-word, merged with the lead's 850715c, check_all exit 0, head 333f371.
 Why: not stated in the transcript beyond the final report. Bars still missed: before 8.2 s against the 5.0 s bar, none 15.5 s against the 11.0 s bar. Reported to the lead as the final first-word report.
 
-<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L871 tool","01e77706:L883 agent"],"by":["claude-code"]} -->
 
 ## D-227 First word: test reading ahead from when her reply is written (`next` way)
 Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, --start (unverified)). Run it one Intel run at a time, with old and new in turn in one pass. Condition: if her voice gets choppy, the change fails whatever the first-word numbers say.
 Why: the lead's message: 'start the reading ahead as soon as her reply is written, not after her voice ends, so "none" and "he spoke into it" read less.' and 'If her voice gets choppy, that's a fail, whatever the first-word numbers say.'
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
 
 ## D-228 Intel first word: thread split not shipped
 Decision: the model-thread and voice-thread split (planned in amika_brain/config.py, hardware.py, onnx_voice.py and ollama_options.py) is not shipped.
@@ -1487,3 +1487,15 @@ Why: the lead's emphasis item; week run 47369928706 spoke 'You have *taste*.' as
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2020 tool","a5fab8da:L2026 agent","a5fab8da:L2027 agent","a5fab8da:L2030 tool","a5fab8da:L2034 agent","a5fab8da:L2044 agent","a5fab8da:L2047 tool"],"by":["claude-code"]} -->
+
+## D-244 iPhone Home composer: the field reserves the placeholder's wrapped height at AX5
+Decision: the composer's TextField in AmikaPhone/Views/HomeStageViews.swift reserves as many lines as its own placeholder Text wraps to (measured height of the placeholder, one line's height), with the field's prompt left empty and the field over the wrapped Text. The AX5 UI test asserts the field is at least as tall as the placeholder and starts below the Demo Mode banner.
+Why: lead run 47385559777 (apple job, AUDIT-HOME-BEFORE): staticText 'Message Amika' (32,223,217,125) inside homeInput (32,223,338,63); the placeholder was taller than its field, so the element-less 'Text clipped' failed at homeInput. Banner bottom at y 234 overlapped the field top at 223.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1433 tool","01e77706:L1455 agent","01e77706:L1478 agent","01e77706:L1483 agent"],"by":["claude-code"]} -->
+
+## D-245 Home UI test reach() reveals the target fully between the banner and the tab bar
+Decision: reach() in AmikaPhoneUITests/PhoneHomeUITests.swift, after its swipes, also reveals the target so it is fully visible between the Demo Mode banner and the tab bar, instead of only hittable. Guess, not measured: that this stops a field from sitting under the banner in the audit.
+Why: run 47385559777 showed the field top (223) under the Demo Mode banner (bottom 234) when the audit ran; the agent's reach() only checked exists and isHittable.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1446 tool","01e77706:L1457 tool","01e77706:L1493 tool"],"by":["claude-code"]} -->
