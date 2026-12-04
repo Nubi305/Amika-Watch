@@ -134,4 +134,5 @@ def test_the_user_can_turn_it_off(tmp_path):
 def test_the_morning_notes_ask_for_a_follow_up():
     for note in (moments.MORNING_NOTE, moments.BRIEF_NOTE, moments.AHEAD_NOTE):
         assert note.endswith(moments.FOLLOW_UP_ASK) and FOLLOW_UP_MARK in note
-    assert "do not ask about anything" in moments.FOLLOW_UP_ASK  # with none due, nothing from before is made up
+    assert "Say nothing about his life" in moments.FOLLOW_UP_ASK  # nothing made up (run 47281690520: "Lena")
+    assert "Only when your memory gives you something" in moments.FOLLOW_UP_ASK

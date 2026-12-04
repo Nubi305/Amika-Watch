@@ -20,9 +20,10 @@ and a day or two later she asks how it went, once.
 
 ## When she raises one (`recall`)
 
-Her memory adds one follow-up line to her context ("Something he told you that a friend would ask about now. On Mon
-16 Nov he told you: "..." ... Ask him how it went, once, in your own words: one short, warm question. Do not repeat
-his words back to him, and do not add anything he did not tell you.") only:
+Her memory adds one follow-up line to her context ("Something he told you that a friend would ask about now (on Mon
+16 Nov, 4 days ago he told you: "..."; that was Thu 19 Nov, yesterday). Start your reply with one short, warm
+question about it, asking how it went, in your own words: name what it was in two or three words, not his exact
+words. Ask it once. Add nothing he did not tell you.") only:
 
 - at its time: a dated one from the day after its day to 3 days after; an undated one from the day after he said it
   to 2 days after. Never before.
@@ -37,8 +38,8 @@ from 2 days before), so it comes up only through its line: not early, and not ag
 
 ## The Bridge
 
-- `bridge/moments.py`: MORNING_NOTE, BRIEF_NOTE and AHEAD_NOTE end with FOLLOW_UP_ASK: with a thread in her memory she
-  asks about it after the brief; with none, about nothing.
+- `bridge/moments.py`: MORNING_NOTE, BRIEF_NOTE and AHEAD_NOTE end with FOLLOW_UP_ASK: say nothing about his life
+  that the context and her memory do not give; only when her memory gives a thread, ask about it once.
 - `bridge/scheduler.py` `builtin-follow-up` (17:40, proactive, the user can turn it off): outside quiet hours and Focus
   and with a proactive slot left, the Bridge peeks (her recall route with FOLLOW_UP_PEEK: no model, nothing marked);
   only when one is due does it give her FOLLOW_UP_NOTE, and her reply goes out as a notify alert that counts toward
@@ -56,4 +57,5 @@ from 2 days before), so it comes up only through its line: not early, and not ag
 
 `python -m amika_evals.character follow-up` (character.yml, set `follow-up`): 8 made-up threads, 4 dated and 4
 undated, each told then a moment before, the due moment, his answer and a moment after, through her real brain on
-gemma3:4b. Results and run ids: in the notes (search "follow-up").
+gemma3:4b. Two scores: "raised" (her reply names it, the bar) and "asked" (a question of hers names it; a recap such
+as "Marco's fine" is raised but not asked). Results and run ids: in the notes (search "follow-up").

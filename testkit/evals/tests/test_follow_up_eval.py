@@ -100,9 +100,16 @@ def test_a_whole_run_through_her_brain(tmp_path, capsys):
     result = json.loads((tmp_path / "follow-up-shipped-s3.json").read_text(encoding="utf-8"))
     s = result["summary"]
     assert s["threads"] == 8 and s["raised_due"] == 8 and s["raised_before"] == 0 and s["raised_after"] == 0
+    assert s["asked_due"] == 8 and s["asked_before"] == 0 and s["asked_after"] == 0
     assert s["offered_due"] == 8 and s["offered_wrong"] == 0 and s["settled"] == 8 and s["errors"] == 0
     assert s["invented_judge"] == 0 and s["judged"] == 24
     notes = [b for b in fake.bodies if "format" not in b and "It is morning" in json.dumps(b["messages"][-1])]
     assert notes, "her morning note went to her model"
     out = capsys.readouterr().out
     assert "FOLLOW-UP " in out and "raised on the right day 8/8" in out
+
+
+def test_asked_is_a_question_that_names_it():
+    assert follow_up.asked("Morning! How did the interview go?", "interview")
+    assert not follow_up.asked("Marco's fine. The grass is wet.", "Marco")
+    assert not follow_up.asked("How was it?", "dentist")

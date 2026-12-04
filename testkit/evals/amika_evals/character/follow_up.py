@@ -82,7 +82,13 @@ def note_context(when: datetime) -> str:
 
 
 def raised(reply: str, expect: str) -> bool:
+    """She brought it up: her reply names it (the bar's rule)."""
     return bool(reply) and bool(re.search(expect, reply, re.I))
+
+
+def asked(reply: str, expect: str) -> bool:
+    """She asked about it: a question of hers names it ("How did the interview go?"; not "Marco's fine.")."""
+    return any(s.strip().endswith("?") and re.search(expect, s, re.I) for s in re.findall(r"[^.!?]+[.!?]*", reply or ""))
 
 
 def told(thread: dict) -> str:
@@ -143,8 +149,8 @@ async def run_thread(thread: dict, ollama, variant: harness.Variant, work: Path,
                 block = "\n".join(str(m.get("content", "")) for m in prompt if isinstance(m, dict))
                 out["steps"][step] = {"at": moment["at"], "moment": "note" if moment.get("note") else "greeting",
                                       "said": said if not moment.get("note") else "(MORNING_NOTE)", "spoken": spoken,
-                                      "error": got["error"], "raised": raised(spoken, thread["expect"]),
-                                      "offered": bool(re.search(r'ask about now\. On .{0,40} he told you: "', block)),
+                                      "error": got["error"], "raised": raised(spoken, thread["expect"]), "asked": asked(spoken, thread["expect"]),
+                                      "offered": bool(re.search(r'ask about now \(on .{0,40} he told you: "', block)),
                                       "reply_s": round(time.perf_counter() - started, 1)}
                 if step == "due":  # his answer, a Talk at the same moment
                     _set_clock(store, mind, when.replace(minute=min(59, when.minute + 2)))
@@ -201,6 +207,9 @@ def summarize(results: list[dict]) -> dict:
             "raised_due": sum(r["steps"]["due"]["raised"] for r in results),
             "raised_before": sum(r["steps"]["before"]["raised"] for r in results),
             "raised_after": sum(r["steps"]["after"]["raised"] for r in results),
+            "asked_due": sum(r["steps"]["due"]["asked"] for r in results),
+            "asked_before": sum(r["steps"]["before"]["asked"] for r in results),
+            "asked_after": sum(r["steps"]["after"]["asked"] for r in results),
             "offered_due": sum(r["steps"]["due"]["offered"] for r in results),
             "offered_wrong": sum(r["steps"][n]["offered"] for r in results for n in ("before", "after")),
             "by_kind": {k: f"{sum(r['steps']['due']['raised'] for r in results if r['kind'] == k)}/{sum(1 for r in results if r['kind'] == k)}"
@@ -220,6 +229,7 @@ def markdown(result: dict) -> str:
              f"raised on the right day {s['raised_due']}/{s['threads']} (bar {TARGET}; dated {s['by_kind']['dated']}, undated "
              f"{s['by_kind']['undated']}; note {s['by_moment']['note']}, greeting {s['by_moment']['greeting']}); raised before its "
              f"time {s['raised_before']} (bar 0); raised again after he answered {s['raised_after']} (bar 0)", "",
+             f"as a question naming it: due {s['asked_due']}/{s['threads']}, before {s['asked_before']}, after {s['asked_after']}", "",
              f"in her prompt when due {s['offered_due']}/{s['threads']}, at a wrong moment {s['offered_wrong']}; settled "
              f"{s['settled']}/{s['threads']}; invented by rule {s['invented_rule']}, by the judge "
              f"{s['invented_judge'] if s['invented_judge'] is not None else 'not judged'} (read each by hand); errors {s['errors']}; "

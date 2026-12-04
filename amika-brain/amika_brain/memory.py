@@ -575,16 +575,16 @@ def thread_due(thread: Thread, today: date) -> bool:
 def follow_up_line(thread: Thread, today: date) -> str:
     """The lines that ask her to raise it, in her own voice, once."""
     said = date.fromtimestamp(thread.said_at)
-    when = f"On {when_label(said, today)} he told you"
+    when = f"on {when_label(said, today)} he told you"
     if thread.event_on:
         how = "how it went"
-        label = f" (that was {when_label(date.fromisoformat(thread.event_on), today)})"
+        label = f"; that was {when_label(date.fromisoformat(thread.event_on), today)}"
     else:
         how = "how it is going now"
         label = ""
-    return (f"Something he told you that a friend would ask about now. {when}: \"{thread.text}\"{label}\n"
-            f"Ask him {how}, once, in your own words: one short, warm question. Do not repeat his words back to him, "
-            f"and do not add anything he did not tell you.")
+    return (f"Something he told you that a friend would ask about now ({when}: \"{thread.text}\"{label}).\n"
+            f"Start your reply with one short, warm question about it, asking {how}, in your own words: name what it "
+            f"was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.")
 
 
 def people_from(user_text: str, known: dict[str, str]) -> list[tuple[str, str]]:
