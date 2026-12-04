@@ -73,11 +73,20 @@ struct PairingView: View {
         onThisWiFi
         Section {
             if let problem {
-                Label(problem == .denied ? "Camera not allowed - enable it in iPhone Settings > Amika"
-                                         : "No camera on this device",
-                      systemImage: "camera.fill")
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("pairingCameraProblem")
+                // An icon and a wrapping text, not a Label: as a Label in this Form row, "No camera on this device"
+                // was reported "Text clipped" (frame height 52, CI run 47230154742).
+                let text = problem == .denied ? "Camera not allowed - enable it in iPhone Settings > Amika"
+                                              : "No camera on this device"
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: "camera.fill").accessibilityHidden(true)
+                    Text(text)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("pairingCameraProblem")
             } else {
                 PairingScanner(onCode: { step = step.next(.scanned($0)) }, onProblem: { problem = $0 })
                     .id(scannerID)

@@ -63,6 +63,8 @@ targets:
     sources: [AmikaPhoneUITests]
     dependencies:
       - target: AmikaPhone
+      # ContrastMeter: an element-less contrast issue is measured from each text's own pixels (AuditRules.swift, D-167).
+      - package: AmikaCore
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

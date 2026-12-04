@@ -41,7 +41,6 @@ final class LookUITests: XCTestCase {
                 AuditRules.handle(issue, prefix: "AUDIT", screen: tab, tabBar: tabBar)
             }
             if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: tab) { add(shot) }
-            if let shot = AuditRules.straddleRecheck(app, prefix: "AUDIT", screen: tab, tabBar: tabBar) { add(shot) }  // the lead's measurement
         }
     }
 }

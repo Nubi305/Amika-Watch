@@ -135,6 +135,19 @@ final class OnboardingUITests: XCTestCase {
         waitForTitle(app, "Connect the Bridge")
         XCTAssertTrue(labelled(app, "find devices on your local network").exists, "local network, asked in context")
         XCTAssertFalse(app.buttons["onboardingNext"].exists, "Continue needs a passing test")
+        // CI run 47230154742 (and 47019368397 before the settle grew): the audit reported "Contrast failed" on Test
+        // Connection here although the screenshot shows it enabled at full colour. The step had just slid in: wait
+        // for the button to be enabled and to stop moving before the audit, and print its state.
+        let test = app.buttons["onboardingTest"]
+        let ready = expectation(for: NSPredicate(format: "isEnabled == true AND isHittable == true"), evaluatedWith: test)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "Test Connection is not ready on the Bridge step")
+        var last = test.frame
+        for _ in 0..<12 {
+            Thread.sleep(forTimeInterval: 0.25)
+            if test.frame == last { break }
+            last = test.frame
+        }
+        print("AUDIT-ONBOARDING [bridge] onboardingTest enabled=\(test.isEnabled) frame=\(test.frame)")
         try check("bridge")
         tap(app, "onboardingTest")
         XCTAssertTrue(labelled(app, "Connected").waitForExistence(timeout: 10))
