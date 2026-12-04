@@ -105,7 +105,7 @@ After the trust-care change (D-077) withheld calendar titles that read like orde
 ## F-build-25 Timing-dependent Bridge and amika-brain tests flaked once in full check_all runs
 First check_all.sh run on the first-sound work printed FAILED: Bridge pytest: 1 failed, 2809 passed, 19 skipped in 408.10s: tests/test_seam_talk_paths.py::test_every_turn_is_in_the_chat_history_whatever_its_door[audio-stream-whole] with assert ['user'] == ['user', 'amika']. No Bridge code had changed; the file passed 52 of 52 on each of 5 runs alone; a full re-run on the merged tree passed. Also seen once each: tests/test_streaming.py::test_a_scheduled_note_gives_way_to_him (the fake brain spoke the note 0.5 s after it began; fixed by FakeBrain.inject_delay_s set to 30 s in that test; 10/10 alone), and amika-brain's test_reading_ahead_waits_while_her_voice_speaks_and_stops_for_his_voice_and_his_talk (assert 0 == 1 at tests/test_brain_protocol.py:629; 6 of 6 alone, and the next full check_all passed). Cause of the first not known. Treat a single failure under load as a flake, re-run, and report it rather than pushing past it.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["4d9f4d9c:L587 tool","4d9f4d9c:L592 tool","4d9f4d9c:L605 agent","4d9f4d9c:L606 tool"],"by":["claude-code"]} -->
 
 ## F-build-26 check_all's first run failed on two tests the greeting change touched
 The first check_all run failed in amika-brain tests/test_phone_turns_bridge.py::test_delete_all_from_the_app_deletes_filed_turns_in_her_brain (assert 2 == 1) and in the Bridge's tests/test_contract.py::test_moment_fixtures_match_the_bridge (moment_claim_response.json differed by "status": "template"). Cause: the greeting loop read the shared test hook scheduler_sleep. Fixed by renaming the key to moments_ahead_sleep, a tick wait in the brain test, and UPDATE_FIXTURES=1. check_all then printed ALL PASSED.
@@ -157,7 +157,7 @@ Tried: adding session= to crisis.start (two-turn screening) made the stand-in sc
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"]} -->
 
-## F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
+## F-build-36 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
 The helper read_aheads filtered out calls with only two messages, which hid the first reading-ahead piece (assert 'assistant' == 'user' in test_the_reading_ahead_goes_in_pieces_and_a_stop_lands_between_them). The filter now excludes only the warm-up by its "..." line. The stop test's timing check failed at 3.01 s (assert (486.949887635 - 483.939151704) < 2.0), so the test was rewritten: it hears his voice, sleeps 1.0 s, and counts the calls (tests/test_brain_protocol.py, tests pass 7 of 7).
 
-<!-- librarian {"since":"2026-12-03","evidence":["f81e0230:L163 tool","f81e0230:L166 agent","f81e0230:L167 agent","f81e0230:L170 tool","f81e0230:L172 agent","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L178 tool"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[]} -->

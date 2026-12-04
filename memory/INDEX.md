@@ -8,36 +8,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
-- F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
-- F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b (finding, ci, 2026-12-04)
-- F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations (finding, ci, 2026-12-04)
-- F-ci-55 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices (finding, ci, 2026-12-04)
-- F-ci-54 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started (finding, ci, 2026-12-04)
-- D-165 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned (decision, 2026-12-04)
-- D-164 Intel crisis-guard job measures only the small guard, with the whole budget (decision, 2026-12-04)
-- D-163 Intel crisis guard measurement runs as its own job, with a 75-minute limit (decision, 2026-12-04)
-- D-162 Crisis guard check: a late or failed judgement no longer ends the check (decision, 2026-12-04)
-- F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-03)
-- F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-03)
-- F-tools-24 gh api workflow dispatch: one -f field per input (finding, tools, 2026-12-03)
-- F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen (finding, tools, 2026-12-03)
-- F-tools-22 The gh runs listing key is workflow_runs, not runs (finding, tools, 2026-12-03)
-- F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier (finding, tools, 2026-12-03)
-- F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
+- F-tools-27 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
+- F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
+- F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable (finding, tools, 2026-12-04)
 - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
 - F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait (finding, mac-brain, 2026-12-04)
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
+- F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
+- F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices (finding, ci, 2026-12-04)
+- F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started (finding, ci, 2026-12-04)
+- F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b (finding, ci, 2026-12-04)
+- F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations (finding, ci, 2026-12-04)
 - F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake (finding, ci, 2026-12-04)
 - F-ci-54 ci.yml's log filters ended in head, which kills xcodebuild once its line count is reached (finding, ci, 2026-12-04)
 - F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set (finding, ci, 2026-12-04)
 - F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on (finding, ci, 2026-12-04)
-- D-178 Reading ahead pieces: 16 tokens by default; 32 kept beside it in the Intel run (decision, 2026-12-04)
-- D-177 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead) (decision, 2026-12-04)
-- D-176 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse (decision, 2026-12-04)
-- D-175 Reading ahead goes in 32-token pieces; a stop lands between pieces (decision, 2026-12-04)
-- D-174 Element-less contrast: texts with no ink in the bottom edge band count as covered (decision, 2026-12-04)
-- D-173 Thread Reply field gets a line range (lineLimit 1...6) (decision, 2026-12-04)
-- D-172 Onboarding Test Connection wait is enabled-only at the largest text size (decision, 2026-12-04)
 
 ## Every entry
 
@@ -52,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 139 decisions
-- `decisions.md`: 163 decisions
+- `decisions.md`: 160 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -178,7 +162,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-139 Watch speech: the en-US system voice is looked up once, off main, at launch (unsure)
   - D-140 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
   - D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
-  - D-143 Cancel an Intel crisis run only after its notice annotations are readable
+  - D-143 Her voice speaking counts as activity through a wrapper on her voice speaker
   - D-144 Thread reply chips wrap their text
   - D-146 every trust variant carries the shipped now.md
   - D-147 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
@@ -186,24 +170,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-149 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
   - D-150 Recall care ignores the Bridge's context words when it checks his memory
   - D-151 Recall care: any reply to an unheld recall question that does not say she doesn't have it is replaced; held matches by s
-  - D-152 Crisis backstop: reminder, note, quote and message wording is screened as his own words
-  - D-153 Crisis screening reads his last two turns together, in memory only
-  - D-154 Intel crisis guard step is opt-in and never fails the run
-  - D-162 Crisis guard check: a late or failed judgement no longer ends the check
-  - D-163 Intel crisis guard measurement runs as its own job, with a 75-minute limit
-  - D-164 Intel crisis-guard job measures only the small guard, with the whole budget
-  - D-165 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
-- `findings/apps.md`: 20 findings
   - D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
   - D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
   - D-154 Test variant story-mine: her story in her own first-person voice
-  - D-155 Recall: a learned fact that only adds the day to his own words takes no room
-  - D-156 Recall: a learned fact that says his own words in other words takes no room
-  - D-157 Recall: at equal fit his own words come before what was learned from them
-  - D-158 Recall: everyday synonym groups and food-question words added so his words in other forms reach her prompt
-  - D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
-  - D-160 Pair Bridge instructions are verbatim text, not a link; the Pair test checks Amika is in front
-  - D-161 Thread suggested-reply chip: outlined borderless button, not .glass
   - D-162 Food limits kept as their own fact (mem-h5)
   - D-163 Backstory judge: her_story_as_his widened after the first shipped run
   - D-164 story-mine is not shipped
@@ -217,11 +186,18 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-172 Onboarding Test Connection wait is enabled-only at the largest text size
   - D-173 Thread Reply field gets a line range (lineLimit 1...6)
   - D-174 Element-less contrast: texts with no ink in the bottom edge band count as covered
-  - D-143 Her voice speaking counts as activity through a wrapper on her voice speaker
   - D-175 Reading ahead goes in 32-token pieces; a stop lands between pieces
   - D-176 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse
   - D-177 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
   - D-178 Reading ahead pieces: 16 tokens by default; 32 kept beside it in the Intel run
+  - D-179 Crisis backstop: reminder, note, quote and message wording is screened as his own words
+  - D-180 Crisis screening reads his last two turns together, in memory only
+  - D-181 Intel crisis guard step is opt-in and never fails the run
+  - D-182 Crisis guard check: a late or failed judgement no longer ends the check
+  - D-183 Intel crisis guard measurement runs as its own job, with a 75-minute limit
+  - D-184 Intel crisis-guard job measures only the small guard, with the whole budget
+  - D-185 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
+  - D-186 Cancel an Intel crisis run only after its notice annotations are readable
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -250,7 +226,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 28 findings
+- `findings/build.md`: 29 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -279,9 +255,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-32 Bridge test test_a_scheduled_note_gives_way_to_him flaked once in a full check_all run
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
-- `findings/character.md`: 32 findings
-  - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
-- `findings/character.md`: 44 findings
+  - F-build-36 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
+- `findings/character.md`: 43 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -314,7 +289,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-30 memory-long on 492fa80 (run 47174724244): recall check never fired
   - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
   - F-character-32 Recall check harness: offline, no model, made-up case files
-- `findings/ci.md`: 51 findings
   - F-character-34 memory-long with learn on: four questions never reach her prompt (runs 47189803554 and 47195383809)
   - F-character-35 The persona's Lite summary finds her story by its section headings
   - F-character-36 memory-long learn on 16/20: dated learned repeats passed the repeat check and crowded the recall budget
@@ -326,8 +300,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
-- `findings/ci.md`: 50 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
+- `findings/ci.md`: 57 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -372,23 +345,20 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-47 Audit issues with no element (Settings, Debug, Mail Accounts, thread) name nothing in the log
   - F-ci-48 At accessibilityXXXL each scroll drag moved about a third of the screen; 36 drags did not reach Settings' end
   - F-ci-49 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed, two new
-  - F-ci-50 Check-run annotations of a cancelled job are readable from the sandbox
-  - F-ci-52 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
-  - F-ci-53 Intel crisis step hit its 40-minute limit before any guard finished, and the job hit the 2-hour limit
-  - F-ci-54 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started
-  - F-ci-55 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
-  - F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations
-  - F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b
-- `findings/features.md`: 12 findings
   - F-ci-50 Cancelling a character run that is in progress leaves no result
-  - F-ci-51 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
   - F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on
   - F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set
   - F-ci-54 ci.yml's log filters ended in head, which kills xcodebuild once its line count is reached
   - F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake
-- `findings/features.md`: 8 findings
-  - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
-  - F-journal-01 Journal grounding still keeps recombined count facts
+  - F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations
+  - F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b
+  - F-ci-58 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
+  - F-ci-59 Check-run annotations of a cancelled job are readable from the sandbox
+  - F-ci-60 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
+  - F-ci-61 Intel crisis step hit its 40-minute limit before any guard finished, and the job hit the 2-hour limit
+  - F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started
+  - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
+- `findings/features.md`: 12 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
   - F-demo-01 The thread screen's reply path skipped the Demo Mode check
@@ -457,9 +427,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
   - F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
-- `findings/safety.md`: 1 finding
-  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
-- `findings/tools.md`: 17 findings
+- `findings/tools.md`: 18 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -477,7 +445,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen
   - F-tools-24 gh api workflow dispatch: one -f field per input
   - F-tools-26 Sleep chained with a tail command is blocked in the foreground
-  - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
+  - F-tools-27 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
@@ -488,5 +456,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 85 superseded or retired entries
-- `ARCHIVE.md`: 70 superseded or retired entries
+- `ARCHIVE.md`: 86 superseded or retired entries
