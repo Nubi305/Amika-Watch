@@ -243,6 +243,6 @@ Hand reading the flags: the real inventions are Lena (seed 1 d1 before and due) 
 
 Run 47281690520 (the earlier wording) had raised 5/8 and 3/8.
 
-The next wording (FOLLOW_UP_ASK in `bridge/moments.py`) adds: "with messages needing him 0 there are none. Your own day is yours, not his."
+The next wording (FOLLOW_UP_ASK in `bridge/moments.py`) was pushed as 976f47f and says that with messages needing him 0 there are none, and that her own day is hers, not his. Run 47287614215 on 976f47f was queued (L742); its numbers are not read yet.
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ddec2ac7:L691 tool","ddec2ac7:L739 agent","ddec2ac7:L742 tool"],"by":["agent","claude-code"]} -->

@@ -1151,12 +1151,12 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L336 agent","ddec2ac7:L342 agent","ddec2ac7:L344 tool","ddec2ac7:L347 agent","ddec2ac7:L348 tool"],"by":["claude-code"]} -->
 
 ## D-190 Follow-up: the ask in moments.py no longer lets her invent details about his life
-Decision: FOLLOW_UP_ASK in amika-watch-bridge/bridge/moments.py now says to say nothing about his life or messages that the context and memory do not give, and to ask about a remembered thing once, in her own words. follow_up_line (amika-brain memory) asks how it went and names the thing in two or three words, not his exact words. Not yet measured after the change.
-Why: run 47281690520 showed invented_rule 8 (seed 1) and 14 (seed 2), and the invented Lena and knee came from the persona examples, which she repeated as his.
+Decision: FOLLOW_UP_ASK in amika-watch-bridge/bridge/moments.py now says to say nothing about his life or messages that the context and memory do not give, and to ask about a remembered thing once, in her own words. follow_up_line (amika-brain memory) asks how it went and names the thing in two or three words, not his exact words.
+Measured: run 47285077225 (e7637a9) raised 7/8 on both seeds, with 0 early and 0 after. Invented Lena and her own day remained, so a second wording followed (the decision 'Follow-up morning note: 0 messages means none').
+Why: run 47281690520 showed invented_rule 8 (seed 1) and 14 (seed 2), and the invented Lena and knee came from the persona examples, which she repeated as his. She raised the thread 5/8 (seed 1) and 3/8 (seed 2) against a bar of 7.
 Rejected: not stated.
-Why: the thread was in her prompt 8/8 times when due and never early, but she raised it only 5/8 (seed 1) and 3/8 (seed 2) against a bar of 7, so the follow-up ask needed fixing.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ddec2ac7:L562 tool","ddec2ac7:L564 agent","ddec2ac7:L579 agent","ddec2ac7:L586 agent","ddec2ac7:L587 tool","ddec2ac7:L591 agent","ddec2ac7:L594 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ddec2ac7:L564 agent","ddec2ac7:L579 agent","ddec2ac7:L586 agent","ddec2ac7:L587 tool","ddec2ac7:L591 agent","ddec2ac7:L594 tool","ddec2ac7:L650 agent","ddec2ac7:L682 agent","ddec2ac7:L691 tool","ddec2ac7:L739 agent"],"by":["claude-code"]} -->
 
 ## D-191 Follow-up eval: a stricter 'asked' score beside the mention bar
 Decision: the follow-up eval reports a second score, 'asked': a question sentence that names the thing. It is reported with the mention rule (bar 7 of 8), not in place of it.
@@ -1164,3 +1164,10 @@ Why: not stated; the agent added it as a stricter check beside the mention rule 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L598 agent","ddec2ac7:L599 agent"],"by":["claude-code"]} -->
+
+## D-192 Follow-up morning note: 0 messages means none; her own day is hers, not his
+Decision: the note in FOLLOW_UP_ASK (amika-watch-bridge/bridge/moments.py, pushed in 976f47f) now says that with messages needing him 0 there are none, and that her own day is hers, not his.
+Why: run 47285077225 (e7637a9) raised 7/8 on both seeds, but her morning notes still invented 'Lena wants an answer about Sunday lunch' while the context said messages needing him 0 (the Lena line comes from amika-brain/amika_brain/persona/examples.json), and told her own day as his ('You walked around the block').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L682 agent","ddec2ac7:L686 tool","ddec2ac7:L691 tool","ddec2ac7:L726 agent","ddec2ac7:L739 agent"],"by":["claude-code"]} -->

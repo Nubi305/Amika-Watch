@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 174 decisions
+- `decisions.md`: 175 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -212,6 +212,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-189 Follow-up: the forget words match whole phrases, not after a negation or in 'drop it off'
   - D-190 Follow-up: the ask in moments.py no longer lets her invent details about his life
   - D-191 Follow-up eval: a stricter 'asked' score beside the mention bar
+  - D-192 Follow-up morning note: 0 messages means none; her own day is hers, not his
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -240,7 +241,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 30 findings
+- `findings/build.md`: 31 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -271,6 +272,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
   - F-build-36 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
+  - F-build-37 Four follow-up test files in one pytest call stop at collection; run one file per call
 - `findings/character.md`: 46 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly

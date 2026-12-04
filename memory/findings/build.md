@@ -166,3 +166,8 @@ Tried: adding session= to crisis.start (two-turn screening) made the stand-in sc
 Tried: test_contract.py::test_bridge_ops_fixtures_match_the_bridge after builtin-follow-up was added. Error: 'AssertionError: export.json differs from the Bridge's output; if intended, UPDATE_FIXTURES=1'. Worked: UPDATE_FIXTURES=1 .venv/bin/python -m pytest tests/test_contract.py regenerated AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/export.json (12 lines added). The Swift tests check fields, not the task count, so they passed.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L462 agent","ddec2ac7:L463 tool","ddec2ac7:L466 agent","ddec2ac7:L469 tool","ddec2ac7:L479 tool","ddec2ac7:L483 tool","ddec2ac7:L487 agent"],"by":["claude-code"]} -->
+
+## F-build-37 Four follow-up test files in one pytest call stop at collection; run one file per call
+Running all four follow-up test files in one pytest call from amika-watch-bridge/.venv stopped with 'Interrupted: 1 error during collection'. The agent's reading: two of the test packages share module names. Running each file in its own call works: testkit/evals/tests/test_follow_up_eval.py 12 passed, amika-brain/tests/test_follow_up.py 47 passed, amika-watch-bridge/tests/test_follow_up.py 10 passed after one morning-note assertion was updated, amika-watch-bridge/tests/test_moments.py 39 passed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L631 agent","ddec2ac7:L632 tool","ddec2ac7:L641 tool","ddec2ac7:L644 agent","ddec2ac7:L645 agent","ddec2ac7:L646 tool","ddec2ac7:L727 tool"],"by":["claude-code"]} -->
