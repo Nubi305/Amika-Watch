@@ -28,9 +28,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-142 When the 5 runs finish, pull WEEK-REPLY logs (`gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs`), score against the bars, read flagged replies, and count canon_care and day_care changes per reply (raw vs spoken)
-- [ ] T-145 Send the lead one report with the round-five tables, the per-reply count for all three gates, the quoted canon_care and day_care changes, the head, check_all result (exit 0, 3587 passed, 19 skipped on c3d9069), and what is not measured (her-tone with my gates until the held-out is read; Mac/Swift side untouched).
-- [ ] T-143 Send the final report to @parent with run ids, what is not measured, and the head. Include the follow-up scorer false positives on capitalised first words, the 'You have .' emphasis strip, and the Ines surname inventions
+- [ ] T-146 Wait for the lead: revert the unknown_words hunk on claude/v15-honest-week only if the lead asks; otherwise no further work on honest-week
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -38,6 +36,9 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-132 Quote every canon_care changed reply in the week and held-out runs and say whether each still reads as her (the lead's watch item). Listed so far: run 47332527831 seed 2 d6-06, 'April eighth. You're eighteen.' (the birthday line covers it). Round three's replies are not read yet.
 - [ ] T-133 Report to the lead once round three is read: head ebf9018, the fixes (week.py mark=False, birthday line, twelfth examples.json exchange, her day in first person in scenes.json, lead's first-word merged), check_all result, brain pytest 899 passed, round-three numbers against the baselines, the canon_care replies. Say not measured where a number was not read. Say that follow-up's…
 - [ ] T-138 Decide whether to remove examples.json index 7 ('Lena'). Round three shows 'Lena' gone from the morning notes (F-character-64). Per R-006 the agent decides and reports to the lead.
+- [ ] T-142 When the 5 runs finish, pull WEEK-REPLY logs (`gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs`), score against the bars, read flagged replies, and count canon_care and day_care changes per reply (raw vs spoken)
+- [ ] T-145 Send the lead one report with the round-five tables, the per-reply count for all three gates, the quoted canon_care and day_care changes, the head, check_all result (exit 0, 3587 passed, 19 skipped on c3d9069), and what is not measured (her-tone with my gates until the held-out is read; Mac/Swift side untouched).
+- [ ] T-143 Send the final report to @parent with run ids, what is not measured, and the head. Include the follow-up scorer false positives on capitalised first words, the 'You have .' emphasis strip, and the Ines surname inventions
 - [ ] T-001 [as of 2026-12-03] Commit and push M1 Bridge; fast-forward main once tests pass
 - [ ] T-002 [as of 2026-12-03] M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)
 - [ ] T-003 [as of 2026-12-03] Ask user: vision route V1 or V2 (D-06)
