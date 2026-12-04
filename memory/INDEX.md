@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 217 decisions
+- `decisions.md`: 218 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -255,6 +255,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-236 Follow-up invention rule: a sentence-start ordinary word is not a name
   - D-237 Her inbox example names no one its own moment does not give
   - D-238 Starred word inside a sentence is said; stage directions are still dropped
+  - D-239 Note ids that collide with the lead's are not renumbered by the agent
 - `findings/apps.md`: 26 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -328,7 +329,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-44 Setting up the PC for the amika-brain and Bridge checks
   - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
   - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
-- `findings/character.md`: 70 findings
+- `findings/character.md`: 72 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -399,6 +400,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-69 Lena example comes back into morning notes
   - F-character-70 day_care misses a follow-up note that repeats her own day
   - F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
+  - F-character-72 Round five on c3d9069: week, follow-up and held-out numbers
+  - F-character-73 Round five gate changes: canon_care, day_care and honesty on c3d9069
 - `findings/ci.md`: 71 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused

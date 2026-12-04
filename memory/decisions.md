@@ -1466,3 +1466,10 @@ Why: the lead's emphasis item; week run 47369928706 spoke 'You have *taste*.' as
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2020 tool","a5fab8da:L2026 agent","a5fab8da:L2027 agent","a5fab8da:L2030 tool","a5fab8da:L2034 agent","a5fab8da:L2044 agent","a5fab8da:L2047 tool"],"by":["claude-code"]} -->
+
+## D-239 Note ids that collide with the lead's are not renumbered by the agent
+Decision: the agent does not renumber its note ids when they collide with the lead's. It lists its new ids with their titles in the final report, and the lead renumbers at merge.
+Why: the lead's message: "Don't renumber them: I renumber at merge, so just list your new ids with their titles in the final report."
+Rejected: renaming the colliding ids again.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2150 tool","a5fab8da:L2154 agent"],"by":["claude-code"]} -->
