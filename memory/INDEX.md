@@ -8,6 +8,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-28 ollama.com is blocked here, so no model can run on this PC (finding, tools, 2026-12-04)
+- F-tools-27 GitHub artifact zip download is blocked by the agent proxy; job logs work (finding, tools, 2026-12-04)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
 - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b (finding, ci, 2026-12-04)
 - F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations (finding, ci, 2026-12-04)
 - F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake (finding, ci, 2026-12-04)
-- F-ci-54 ci.yml's log filters ended in head, which kills xcodebuild once its line count is reached (finding, ci, 2026-12-04)
-- F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set (finding, ci, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 172 decisions
+- `decisions.md`: 174 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -210,6 +210,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
   - D-188 Follow-up: open threads in memory.py, raised once via a marked note, a greeting, or the Bridge's peeked follow-up task
   - D-189 Follow-up: the forget words match whole phrases, not after a negation or in 'drop it off'
+  - D-190 Follow-up: the ask in moments.py no longer lets her invent details about his life
+  - D-191 Follow-up eval: a stricter 'asked' score beside the mention bar
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -238,7 +240,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 29 findings
+- `findings/build.md`: 30 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -268,7 +270,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
-- `findings/character.md`: 44 findings
+  - F-build-36 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
+- `findings/character.md`: 45 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -313,6 +316,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
+  - F-character-45 Follow-up eval run 47281690520 (shipped, gemma3:4b, seeds 1 and 2): she raises a due thread too rarely
 - `findings/ci.md`: 58 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -443,7 +447,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 18 findings
+- `findings/tools.md`: 20 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -462,6 +466,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-24 gh api workflow dispatch: one -f field per input
   - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
   - F-tools-26 Sleep chained with a tail command is blocked in the foreground
+  - F-tools-27 GitHub artifact zip download is blocked by the agent proxy; job logs work
+  - F-tools-28 ollama.com is blocked here, so no model can run on this PC
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

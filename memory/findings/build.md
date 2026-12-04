@@ -161,3 +161,8 @@ The helper read_aheads filtered out calls with only two messages, which hid the 
 Tried: adding session= to crisis.start (two-turn screening) made the stand-in screen in `tests/care_fakes.py` fail its call. The first full check_all run failed on `FAILED tests/test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen`: the error handler dropped the card, so the card check on `done[1]` got None instead of the expected card. Worked: `def start(self, user_text: str, medical: bool = False, session=None):` in tests/care_fakes.py; then tests/test_streaming.py, tests/test_care_on_every_path.py and tests/test_crisis*.py passed (125 passed, 1 skipped), and the next check_all run exited 0.
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"]} -->
+
+## F-build-36 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
+Tried: test_contract.py::test_bridge_ops_fixtures_match_the_bridge after builtin-follow-up was added. Error: 'AssertionError: export.json differs from the Bridge's output; if intended, UPDATE_FIXTURES=1'. Worked: UPDATE_FIXTURES=1 .venv/bin/python -m pytest tests/test_contract.py regenerated AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/export.json (12 lines added). The Swift tests check fields, not the task count, so they passed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L462 agent","ddec2ac7:L463 tool","ddec2ac7:L466 agent","ddec2ac7:L469 tool","ddec2ac7:L479 tool","ddec2ac7:L483 tool","ddec2ac7:L487 agent"],"by":["claude-code"]} -->

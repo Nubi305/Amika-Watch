@@ -226,3 +226,8 @@ Backstory-2 (22 made-up cases) on 6332f62, story care on: his-life leaks 0 of 12
 On a food question, the recall block carried each diet fact twice: once as its own diet fact ('He said: "I hate cilantro."') and once as his whole message (the fact key starts with `life:`, stored as the full message 'I hate cilantro. It tastes like soap to me.'). Reproduced with a seeded store: four lines for two things said. memory-long q14 ('Cilantro') had 'I hate cilantro' and 'I'm allergic to shellfish' twice each. Found in amika-brain/amika_brain/memory.py (recall, the `life:` text rule at line 800).
 
 <!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L3031 tool","9ccb828d:L3034 agent","9ccb828d:L3038 tool","9ccb828d:L3041 tool"],"by":["claude-code"]} -->
+
+## F-character-45 Follow-up eval run 47281690520 (shipped, gemma3:4b, seeds 1 and 2): she raises a due thread too rarely
+Run 47281690520 on claude/v15-follow-up (fd4d171 plus the fixture commit), character.yml set follow-up, variant shipped, seeds 1,2: raised on the right day 5/8 on seed 1 (dated 2/4, undated 3/4; note 3/4, greeting 2/4) and 3/8 on seed 2 (dated 1/4, undated 2/4; note 3/4, greeting 0/4); bar 7. Raised before its time 0 on both seeds; raised again after he answered 1 on both. invented_rule 8 (seed 1) and 14 (seed 2); invented_judge 5 and 9 of 24 judged; errors 0; reply_s_max 102.2 and 37.7 s. Read from the job logs; artifacts were blocked.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L529 tool","ddec2ac7:L562 tool","ddec2ac7:L565 agent","ddec2ac7:L579 agent","ddec2ac7:L582 tool"],"by":["claude-code"]} -->

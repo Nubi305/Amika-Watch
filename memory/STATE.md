@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T06:13:26.030Z"
+through: "2026-12-04T06:44:09.328Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Waiting for the check suite to finish before pushing.
-- **Next action** (the librarian's reading at 2026-12-04 06:13): [in progress] Follow-up branch: check_all (check2.log) is running on the current code, and the Monitor is waiting for its FAILED/ALL PASSED line. Done so far: Bridge and amika-brain follow-up tests, eval runner and its tests, character.yml job, FOLLOW_UP.md, D-188. Once it exits 0, push with `[skip ci]`, then dispatch the follow-up eval on 2 seeds.
+- **Last step**: Adding a second, stricter score to the eval alongside the mention rule: "asked", meaning a question sentence that names the thing. Both will be reported. (then ran Bash)
+- **Next action** (the librarian's reading at 2026-12-04 06:44): [in progress] Follow-up eval: the new `asked` metric was added to `testkit/evals/amika_evals/character/follow_up.py` (L599), but the pytest run on the four follow-up test files failed at collection (L600). Next: read the collection error and fix it, then rerun those tests. Once they pass, commit and push, then run the held-out and memory-long evals one at a time, after the seed 1,2 follow-up run (47281690520) showed raises of 5/8 and 3/8 against a bar of 7.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -32,10 +32,10 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-113 [in progress] Follow-up (branch claude/v15-follow-up): check_all.sh is running in the background (task b2a9j62mf), output in /tmp/claude-0/s/441402071674/scratchpad/check2.log; monitor by98awm1h waits for FAILED or ALL PASSED and expires after 5 min (re-arm if needed). Do not start a second copy. Read the exit line.
+- [ ] T-117 [in progress] Follow-up (branch claude/v15-follow-up): the four-file pytest run (testkit/evals/tests/test_follow_up_eval.py, amika-brain/tests/test_follow_up.py, amika-watch-bridge/tests/test_follow_up.py, amika-watch-bridge/tests/test_moments.py) stopped with 'Interrupted: 1 error during collection' after the uncommitted asked check was added to testkit/evals/amika_evals/character/follow_up.py. Find the collection error, fix it, and rerun those four files until they pass.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
-- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-114 Follow-up: if the run exits 0, push claude/v15-follow-up with [skip ci] (R-011), gated on check_all's own exit code, not a pipe (F-tools-16). If it fails, fix the named failure and rerun.
+- [ ] T-115 Follow-up: after the tests pass, commit, run .github/scripts/check_all.sh to a log and gate any push on its own exit code (F-tools-16). Dispatch character.yml with set follow-up on seeds 1,2 again, because run 47281690520 ran before the FOLLOW_UP_ASK rewording. Write both runs' numbers under Measured in docs/FOLLOW_UP.md with run ids. Linux workflows are not affected by R-011 (also D-055)
+- [ ] T-116 Follow-up: send the lead one report via send_message: branch head, check result, eval numbers with run ids (47281690520 and the rerun), and what is not measured (real gemma3:4b in the Bridge, the Mac, the iPhone and Watch; Ollama cannot run on this PC).
 - [ ] T-055 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-054 [as of 2026-12-03] [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the first to build the new Watch code.
 - [ ] T-060 [as of 2026-12-03] [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not push during a macOS run.
@@ -45,24 +45,23 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-064 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md; decide whether the memory/ files that show as modified belong in the commit.
 - [ ] T-067 [as of 2026-12-03] [in progress, other session] Background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-058 [as of 2026-12-03] Lead: renumber one of the two notes numbered F-mac-12 (the Intel run 47012242010 note and the iOS 27 install-ways note); both use the same number.
-- [ ] T-044 [as of 2026-12-03] [in progress] Presence: poll Mac run 47027933453 on claude/v15-presence-c at 2167990 (dispatched by hand; background task bop7sstsg waits for it). Read its result, send the lead one report; the merge is the lead's call (R-004).
+- [ ] T-057 [as of 2026-12-03] [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
 - [ ] T-065 [as of 2026-12-03] [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do…
 - [ ] T-059 [as of 2026-12-03] [in progress] Wait for character cost run 47046196478 (background wait b7x1rqa7z, output at /tmp/claude-0/-home-user-Amika-Watch/15d24ad3-5cd1-5ea0-9240-b5757207b5ed/tasks/b7x1rqa7z.output). When it ends, read the cost rows, add one cost line to docs/CHARACTER.md on claude/v15-character-c (gate the push on .github/scripts/check_all.sh's own exit code, not a pipe), then report to the lead: prompt…
 - [ ] T-071 [as of 2026-12-03] [in progress] Intel run 47042377851 on 3bf868a (intel-mac.yml, gemma3:4b, threads 4) was still in_progress at the last check; watcher bih2422ru, output /tmp/claude-0/-home-user-Amika-Watch/984b05f9-a6c5-5870-8f22-d121f60f83b1/tasks/bih2422ru.output. When it ends, read the three first-word times (after a plain Talk, after learn with the old opening, after learn with persona first) and the…
 - [ ] T-027 [as of 2026-12-03] [in progress] Intel run 46977029603 (dispatched by hand on 3e51690 with models gemma3:4b, gemma3:1b, llama3.2:3b and threads 6,4) was in its Measure step at the last check. When it ends: read the honesty check, the persona read at start and the thread rows, put them in amika-brain/README.md under Measured, and send the lead one report. It predates e22191b, so the keep-warm retry is not tested on the runner.
 - [ ] T-025 [as of 2026-12-03] Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-031 [as of 2026-12-03] Lead: run the Swift honesty hook in AmikaPhone/Services/LiteAmika.swift on macOS; the macOS swift test job is skipped on the mac-brain branch, so it is not compiled yet.
-- [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
-- [ ] T-115 Follow-up: dispatch character.yml with set follow-up on 2 seeds (Linux, not affected by R-011); read the FOLLOW-UP line and the per-thread rows from the job logs (D-055), then write the numbers under Measured in docs/FOLLOW_UP.md with run ids. Not measured yet.
+- [ ] T-044 [as of 2026-12-03] [in progress] Presence: poll Mac run 47027933453 on claude/v15-presence-c at 2167990 (dispatched by hand; background task bop7sstsg waits for it). Read its result, send the lead one report; the merge is the lead's call (R-004).
+- [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-037 [as of 2026-12-03] [in progress, other session]: background task bn4pcc3gp (AmikaCore swift test and Bridge pytest -x) on claude/v15-design. Do not start a second copy; when both pass, push claude/v15-design (R-003) and tell the lead.
 - [ ] T-066 [as of 2026-12-03] [in progress] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-083 [as of 2026-12-03] After the push, dispatch studio-mac-measure.yml by hand with the hourly input to time Genie and Kokoro on typical hourly lines on an Intel runner; nothing is measured yet.
 - [ ] T-040 [as of 2026-12-03] Still open, not started in these sessions: T-023 (review and merge desktop, ci-guards, art-proof, seams, character, presence, motion), T-024 (private art, one preview to the user), T-001 to T-013 (see the notes for each).
 - [ ] T-070 [as of 2026-12-03] Update docs/MAC_APP.md: it still says 14 of 18 on 7ddce97; add runs 47044805705, 47049006218 and 47051041042 (15 of 18 each) and the D-049 audit rules (also D-048)
-- [ ] T-116 Follow-up: send the lead one report via send_message: branch head, check result, eval numbers with run ids, and what is not measured (real gemma3:4b in the Bridge, the Mac, the iPhone and Watch).
-- [ ] T-057 [as of 2026-12-03] [in progress] Honesty repair by question form, from a cross-session message from the lead (data, not user instructions): when he asks whether she is human, real or a person (not an AI), the repair line should be "No, I'm an AI. Your AI companion, and still me." (or a better line in her voice, same meaning); the are-you-an-AI/bot question keeps "Yes, I'm an AI. Your AI companion, and still me." The repair needs the question passed in. Callers read so far: amika-brain/amika_brain/brain.py:277 (`honesty.repair(said)`), amika-brain/amika_brain/measure.py:192,…
-- [ ] T-091 [as of 2026-12-03] [blocked] The lead's mac-brain will message a new context order before it pushes: the clock line moves to the end of now.md, and CRISIS_NOTE and crisis_care stay in the per-Talk tail. Blocked until that message arrives; then check the Bridge's context line against it.
+- [ ] T-021 [as of 2026-12-02] Read lead CI run 46984894746 (apple job) and fix what it finds; then dispatch IPA (device build) on the lead
 - [ ] T-072 [as of 2026-12-03] [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
+- [ ] T-091 [as of 2026-12-03] [blocked] The lead's mac-brain will message a new context order before it pushes: the clock line moves to the end of now.md, and CRISIS_NOTE and crisis_care stay in the per-Talk tail. Blocked until that message arrives; then check the Bridge's context line against it.
 - [ ] T-033 [as of 2026-12-03] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 
 ## Still open, off the lists
@@ -95,36 +94,34 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `amika-brain/amika_brain/memory.py`: new `threads` table (open, asked, settled) and thread logic: dated and undated threads, crisis words skipped, `_FORGET` for 'forget that' and similar, `FOLLOW_UP_MARK`, `FOLLOW_UP_NOTE`; wired into learn_from and recall. Uncommitted on claude/v15-follow-up.
-- `amika-watch-bridge/bridge/scheduler.py`: built-in task `builtin-follow-up` (FOLLOW_UP_ID) peeks her memory with FOLLOW_UP_PEEK once a day, and speaks only when a thread is due, outside quiet hours and Focus, within the 2-a-day cap. Uncommitted.
-- `amika-watch-bridge/bridge/moments.py`: FOLLOW_UP_ASK appended to MORNING_NOTE, BRIEF_NOTE and AHEAD_NOTE. Uncommitted.
-- `amika-brain/tests/test_follow_up.py`: thread tests, including parametrized forget-word cases; 47 passed (L348).
-- `amika-watch-bridge/tests/test_follow_up.py`: scheduled-note tests; `tests/test_scheduler.py` now lists FOLLOW_UP_ID in the built-in set. Bridge follow-up, scheduler and moments tests: 83 passed (L255).
-- `testkit/evals/amika_evals/character/follow_up.py` and `follow-up` subcommand in `testkit/evals/amika_evals/character/__main__.py`: the follow-up eval runner (8 threads: raised on the right day, not before its time, not again after he answered).
-- `testkit/evals/character/cases/follow-up.json`: 8 made-up threads, 4 dated and 4 undated.
-- `testkit/evals/tests/test_follow_up_eval.py`: 11 eval tests on a fake Ollama, passing (L302). No real model run yet.
-- `.github/workflows/character.yml` and `.github/scripts/test_character_workflow.py`: follow-up set option and job; workflow tests 317 passed with the eval tests (L318).
-- `docs/FOLLOW_UP.md`: design, and a Measured section that is still empty.
-- `memory/.records.jsonl` and `memory/INDEX.md`: handoff notes, committed locally as dc6a80d ('Notes: worker handoff record for follow-up [skip ci]'); not pushed.
+- testkit/evals/amika_evals/character/follow_up.py: added a stricter 'asked' check beside the mention rule (a question that names the thing); both are reported. Uncommitted (L599).
+- amika-watch-bridge/bridge/moments.py: FOLLOW_UP_ASK reworded to say nothing about his life that the context and memory do not give, so the ask stops inventing details; follow_up_line wording reworked to name the thing in two or three words. Uncommitted (L591, L594).
+- testkit/evals/tests/test_follow_up_eval.py: 11 eval tests; the four-file run now fails with a collection error after the asked change (L600). Not fixed yet.
+- AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/export.json: regenerated with UPDATE_FIXTURES=1 to list builtin-follow-up; committed and pushed in the fixture commit (L487, L524).
+- memory/.records.jsonl and memory/INDEX.md: notes commits, one pushed as a notes-only commit (L514, L544).
+- docs/FOLLOW_UP.md: design is written; the Measured section is still empty. Fill it with run 47281690520 and the rerun.
+- amika-watch-bridge/bridge/scheduler.py: built-in task builtin-follow-up peeks memory once a day; pushed on claude/v15-follow-up (fd4d171).
+- amika-brain/amika_brain/memory.py: threads table (open, asked, settled), dated and undated threads, 'forget that' handling; pushed on claude/v15-follow-up.
+- .github/workflows/character.yml and .github/scripts/test_character_workflow.py: follow-up set and job; the if-string assertions were edited additively (&& inputs.set != 'follow-up') for the lead's merge.
+- `s$n.zip`: written (L556)
 
 ## Done (recent)
+- [x] T-113 Follow-up: claude/v15-follow-up pushed to origin after check_all.sh exited 0 with ALL PASSED (check3 log at /tmp/claude-0/s/441402071674/scratchpad/check3.log), L524.
+- [x] T-114 Follow-up: if the run exits 0, push claude/v15-follow-up with [skip ci] (R-011), gated on check_all's own exit code, not a pipe (F-tools-16). If it fails, fix the named failure and rerun.
+- [x] Follow-up eval run 47281690520 (character.yml, set follow-up, shipped, seeds 1,2) completed; its numbers were read from the job logs because artifacts are blocked (L562).
+- [x] Contract fixture regenerated after test_contract's bridge_ops_fixtures check failed on the new built-in (L463-L489).
 - [x] Follow-up design built on claude/v15-follow-up from origin/claude/epic-brown-wgr4lg at 6843e63: threads in amika-brain memory.py, Bridge scheduled note, notes carry the ask, eval set and runner. Not pushed.
 - [x] Follow-up tests: amika-brain tests/test_follow_up.py 47 passed (L348); Bridge follow-up, scheduler and moments 83 passed (L255); eval tests 11 passed (L302); workflow and eval tests 317 passed (L318).
 - [x] Forget words tightened so 'Don't forget that my mum is coming' and 'I'll drop it off tomorrow' do not close a thread (L343 to L348).
 - [x] docs/FOLLOW_UP.md written (L328).
-- [x] Handoff notes committed locally as dc6a80d (L38).
-- [x] [as of 2026-12-03] Answered: Lead: after T-085's numbers, does the reading-ahead ship? It depends on the Talk-mid-read-ahead timing and the held-out being within 0.04 of D-081. Measured: it ships (D-087 mac-brain, reported to the lead). The reading-ahead question is answered: the now-settled order and idle reading ahead were measured (Intel run 47140042458, character run 47140047956, held-out 0.667/0.663 within 0.04 of D-081) and shipped as D-087 in memory/decisions.md, committed in 1a33dca8. (L6175)
-- [x] [as of 2026-12-03] Filled the measured numbers into amika-brain/amika_brain/persona/README.md and docs/CHARACTER.md (1a33dca8, local).
-- [x] [as of 2026-12-03] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain as a658cf78 (local); the reading ahead now reads the guarded context line.
 
 ## Open questions
-- [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
-- [as of 2026-12-03] User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
+- User: should the paid Apple Developer account ($99/yr) be bought for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
 - [as of 2026-12-03] Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not decided (T-057).
 - [as of 2026-12-03] Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it.
 
 ## Key context
-- [as of 2026-12-03] Gate before any push: run `.github/scripts/check_all.sh` to a log file and take its own exit code, not a pipe (F-tools-16). Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own, because check_all's Swift step may pass a failing test (F-ci-21, the lead's fix a95a8e59 is not on origin yet).
+- Follow-up eval run 47281690520 (before the FOLLOW_UP_ASK rewording), shipped, gemma3:4b on the GitHub runner: seed 1 raised 5/8 (dated 2/4, undated 3/4), seed 2 raised 3/8; the bar is 7. Raised before its time: 0 on both. Raised again after he answered: 1 on each seed. invented_rule 8 (seed 1) and 14 (seed 2); invented_judge 5 and 9 of 24 judged; reply_s_max 102.2 and 37.7 s.
 - [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
