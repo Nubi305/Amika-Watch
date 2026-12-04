@@ -101,7 +101,8 @@ def test_the_old_tail_and_a_recall_that_changes_every_talk(fake_ollama):
     fake_ollama.script = lambda body: REPLY
     clock = [datetime(2026, 12, 2, 21, 0)]
     mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1", clock=lambda: clock[0])
-    assert mind.persona.now_template == first_sound.OLD_NOW.strip() and not mind.preread_whole  # as shipped: --tail old
+    assert mind.persona.now_template == first_sound.NEW_NOW.strip() and mind.preread_whole  # as shipped: --tail new
+    first_sound.set_tail(mind, "old")
     rows = first_sound.run(FakeEar(), FakeVoice(), mind, clock, rounds=1, clip_of=lambda text: wav(1.0), lead_s=0.05,
                            split_first=False, recall_each_talk=True)
     ahead = [c["messages"][-1]["content"] for c in fake_ollama.warms if c["messages"][-1]["content"] != "..."]

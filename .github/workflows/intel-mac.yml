@@ -253,7 +253,7 @@ jobs:
   first-word:
     if: inputs.first_word
     runs-on: macos-15-intel
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       HF_HOME: ${{ github.workspace }}/.cache/hf
       PASSES: ${{ inputs.first_word_passes }}
@@ -296,7 +296,7 @@ jobs:
           ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 || { tail -c 400 "$RUNNER_TEMP/pull.log"; exit 1; }
           pkill -x ollama || true
       - name: Her first sound, each pass
-        timeout-minutes: 105
+        timeout-minutes: 165   # run 47284277246 ran out at 105 on a slow runner with 5 passes
         working-directory: amika-brain
         run: |
           i=0

@@ -617,20 +617,28 @@ def whole_read(fake, brain, wait_s: float = 5.0) -> list[dict]:
 
 
 def test_after_her_reply_the_model_reads_ahead_what_the_next_talk_begins_with(start, clients, fake_ollama):
-    """As shipped: the moment block up to its clock line."""
-    brain, url, _store = start(ollama_mind(fake_ollama), preread_idle_s=0.05)
+    """The order before the first-word brief (OLD_NOW, preread_whole False): the moment block up to its clock line."""
+    mind = ollama_mind(fake_ollama)
+    mind.persona.now_template, mind.preread_whole = OLD_NOW, False
+    brain, url, _store = start(mind, preread_idle_s=0.05)
     client = clients(url)
     client.say("Hello", "t1", BRIDGE)
     said = whole_read(fake_ollama, brain)
     assert conversation(said)[1:3] == [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": '[casual_happy]"Hi there."'}]
     head = said[-1]["content"]
-    assert head == brain.persona.now_block(NOW, BRIDGE, upto_clock=True) and "On his Watch; weather: light rain, 7C." in head
+    assert head == mind.persona.now_block(NOW, BRIDGE, upto_clock=True) and "On his Watch; weather: light rain, 7C." in head
     assert "15:00" not in head and "eart rate" not in head and "[He says:]" not in head
     client.say("What's for dinner?", "t2", BRIDGE.replace("T15:00", "T15:02").replace("rate 80", "rate 84"))
     talk = [c for c in fake_ollama.chats if c["messages"][-1]["content"].endswith("What's for dinner?")][-1]["messages"]
     assert talk[:-1] == said[:-1] and talk[-1]["content"].startswith(head + "\n")  # all of it was read already
     assert "Monday 15:02. Heart rate 84." in talk[-1]["content"]
 
+
+OLD_NOW = """[Known now, not said by him; use it only if it answers him]
+(Your own day, only if he asks: {today} {scene})
+{context_settled}
+{clock_short} {context_fresh}
+[He says:]"""
 
 TAIL_NOW = """[Known now, not said by him; use it only if it answers him]
 (Your own day, only if he asks: {today} {scene})
@@ -641,9 +649,9 @@ TAIL_NOW = """[Known now, not said by him; use it only if it answers him]
 
 
 def test_reading_ahead_the_whole_block_leaves_the_next_talk_only_his_words(start, clients, fake_ollama):
-    """preread_whole with the changing parts before the clock (tools/first_sound.py NEW_NOW)."""
+    """As shipped (D-191): preread_whole with the changing parts before the clock."""
     mind = ollama_mind(fake_ollama)
-    mind.persona.now_template, mind.preread_whole = TAIL_NOW, True
+    assert mind.persona.now_template == TAIL_NOW and mind.preread_whole
     brain, url, _store = start(mind, preread_idle_s=0.05)
     client = clients(url)
     client.say("Hello", "t1", BRIDGE)

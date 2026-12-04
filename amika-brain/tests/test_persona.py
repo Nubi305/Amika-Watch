@@ -199,7 +199,7 @@ def test_what_never_changes_is_read_once_and_the_moment_block_carries_only_what_
     persona = Persona(user_name="Sam", city="Larkhaven")
     stable, block = persona.stable_prompt(), persona.now_block(MONDAY_3PM, "[Context: Time 3pm]")
     assert "[THESE MONTHS]" in stable and "Lately you are steadier" in stable and "Larkhaven" in stable
-    assert "Lately you are steadier" not in block and "Monday 15:00. Time 3pm." in block
+    assert "Lately you are steadier" not in block and "Time 3pm.\nMonday 15:00.\n[He says:]" in block
     assert stable == persona.stable_prompt()  # no clock in it
     assert "Lately you are steadier" in persona.moment(MONDAY_3PM)  # the one-message prompt still has it
 

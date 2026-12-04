@@ -55,14 +55,14 @@ from slot_check import HISTORY_TALKS, NOW_CONTEXT, NOW_RECALL  # noqa: E402
 WAYS = ("none", "before", "during")
 LEAD_S = 2.0
 PREREAD_IDLE_S = 1.0  # AmikaBrain's default: quiet this long after her voice before it reads ahead
-# persona/now.md as shipped (--tail old): what changes and what she remembers after her clock, the reading ahead only
+# persona/now.md before the first-word brief (--tail old): what changes and what she remembers after her clock, the reading ahead only
 # up to the clock line (OllamaMind.preread_whole False), her first segment at its closing quote
 OLD_NOW = """[Known now, not said by him; use it only if it answers him]
 (Your own day, only if he asks: {today} {scene})
 {context_settled}
 {clock_short} {context_fresh}
 [He says:]"""
-# --tail new (the first-word brief): what changes and what she remembers before her clock, on lines of their own, so
+# --tail new (the first-word brief; persona/now.md as shipped since D-191): what changes and what she remembers before her clock, on lines of their own, so
 # the reading ahead reads the whole block up to "[He says:]" (OllamaMind.preread_whole), her first sentence handed over
 # as soon as the next one starts (SegmentStream split_first)
 NEW_NOW = """[Known now, not said by him; use it only if it answers him]

@@ -238,9 +238,10 @@ class OllamaMind:
         # What the reading ahead reads of the next Talk's moment block. True: all of it up to "[He says:]", guessed from
         # the last Talk's line (what she remembered, the changing parts) with the clock at this minute, so that the next
         # Talk reads only his words when nothing else changed, and from the first change on when something did; it
-        # pays with the changing parts and what she remembers before the clock (tools/first_sound.py NEW_NOW). False:
-        # only the lines before the clock line (the shipped now.md). Intel runs: docs/PERF.md "Her first word".
-        self.preread_whole = False
+        # pays with the changing parts and what she remembers before the clock (persona/now.md since the first-word
+        # brief, D-191). False: only the lines before the clock line (the order before it, tools/first_sound.py
+        # OLD_NOW). Intel run 47305470034: the next Talk read 23 tokens instead of 55. docs/PERF.md "Her first word".
+        self.preread_whole = True
         self.last_used = 0.0  # time.monotonic() of the last reply or warm-up (to tell a restart from keep_alive running out)
         self.ready = False  # has the model been loaded and has it read her persona? (keep_warm keeps this)
         self.watched = False  # keep_warm is running: only then are Talks held back while she is not ready (`state`)
