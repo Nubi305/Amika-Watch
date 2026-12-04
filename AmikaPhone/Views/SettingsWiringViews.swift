@@ -198,6 +198,11 @@ struct DebugScreen: View {
         }
         .refreshable { await model.wiring.loadDebug() }
         .task { await model.wiring.loadDebug() }
+        // No bottom edge effect: with the tab bar hidden there is nothing for it to separate the list from, and it
+        // faded the last rows into the background. The audit named them ('Outlook' Connected at y 783, 'Health
+        // Context' at 831, 'Off' at 853 on an 874 pt screen, CI run 47269611206). Set before amikaScreenBackground's
+        // hard style, so the closer modifier is this one.
+        .scrollEdgeEffectHidden(true, for: .bottom)
         .amikaScreenBackground()
         .navigationTitle("Debug Info")
         // A pushed diagnostic page, as Lab: no tab bar, so no row sits under its glass. The audit failed element-less
