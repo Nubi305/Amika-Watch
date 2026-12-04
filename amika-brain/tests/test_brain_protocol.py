@@ -168,12 +168,13 @@ def test_her_first_sentence_goes_out_before_her_first_quote_closes_and_is_rememb
     brain, url, _store = start(ollama_mind(fake_ollama))
     client = clients(url)
     events = client.say("I'm tired", "t1")
-    assert [name for name, _ in events] == ["begin", "surface_done", "deep_done", "end"]
+    # each later segment as its own deep_done as soon as written (docs/VOICE.md "No gaps between her sentences")
+    assert [name for name, _ in events] == ["begin", "surface_done", "deep_done", "deep_done", "end"]
     assert events[1][1]["mode"] == "say+think" and events[1][1]["reply"] == "You okay?" and events[1][1]["tone"] == "casual_caring"
     assert client.times["deep_done"] - client.times["surface_done"] > 0.3  # sooner than at the closing quote
-    deep = events[2][1]
-    assert deep["segments"][0] == {"text": " ".join(["You look so pale today."] * 8), "tone": "casual_caring"}
-    assert deep["segments"][1] == {"text": "Sit.", "tone": "casual_smile"}
+    deep = [s for _, data in events[2:4] for s in data["segments"]]
+    assert deep == [{"text": " ".join(["You look so pale today."] * 8), "tone": "casual_caring"},
+                    {"text": "Sit.", "tone": "casual_smile"}]
     # her history holds her reply as she wrote it: one quote, not two
     assert brain.history[-1].raw == '[casual_caring]"You okay? ' + " ".join(["You look so pale today."] * 8) + '"[casual_smile]"Sit."'
 
