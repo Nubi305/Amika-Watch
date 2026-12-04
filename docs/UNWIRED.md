@@ -9,8 +9,9 @@ tested logic that no screen calls is a feature nobody can feel.
 - Tool: Outskirts 3.32.0, the maintained Periphery fork (F-device-02), built from source at f4f9fbc by
   `.github/workflows/unwired.yml`. Only the app targets are built (the iPhone app with its Watch app, widgets and
   complication; the Mac app), so code that only a unit or UI test reaches counts as unused.
-- Run id: **not run yet.** The workflow starts on a pushed `unwired-1` tag, and this session may push only its branch.
-  The tag is with the lead.
+- Run id: **not measured**: not run yet. A new workflow can be dispatched only once the default branch has it, so the
+  lead dispatches it from the lead branch after main fast-forwards to a green run that includes this branch. The tag
+  trigger in the workflow was not used: this session may push only its own branch.
 - Raw count: **not measured** (no run yet).
 
 ## 2. Checked by hand against the code
