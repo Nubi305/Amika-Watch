@@ -29,6 +29,10 @@ struct HomeStage: View {
     let stage: PhoneHomeLayout.Stage
     /// The page's width (the screen's, less nothing: she runs edge to edge).
     let width: CGFloat
+    /// At least this tall (the visible height of Home's scroll view): she owns the first screen, so the status chips
+    /// and cards below start under the tab bar at rest, never in the band above it where the bar's scroll edge effect
+    /// fades them (the audit named the chips at y 769 above a bar at 791, CI run 47296620287).
+    let minHeight: CGFloat
     @Binding var look: LookWithMe
     let camera: LookPreviewCamera
     let lookLine: HomeLine?
@@ -39,27 +43,32 @@ struct HomeStage: View {
         let colors = palette.colors
         let face = CGFloat(stage.face)
         VStack(alignment: .leading, spacing: 0) {
-            TimelineView(.everyMinute) { context in
-                VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
-                    Text(HomeGreeting.text(for: context.date)).amikaFont(AmikaType.phoneHeadline).foregroundStyle(colors.text)
-                    Text(context.date, format: .dateTime.weekday(.wide).month().day().hour().minute())
-                        .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+            // The header: padded as a whole. PetCycleButton and LinkBanners render nothing most of the time, so they
+            // carry no modifier of their own: a padding or sort priority on an empty view still makes a box, which
+            // Apple's audit failed as a 40 x 4 pt element with no description (CI run 47296620287;
+            // check_guards.py no_modifiers_on_views_that_may_be_empty).
+            VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                TimelineView(.everyMinute) { context in
+                    VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
+                        Text(HomeGreeting.text(for: context.date)).amikaFont(AmikaType.phoneHeadline).foregroundStyle(colors.text)
+                        Text(context.date, format: .dateTime.weekday(.wide).month().day().hour().minute())
+                            .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
+                // -AmikaPetCycle only (PetUITests): above her, where the tab bar never covers it.
+                PetCycleButton()
+                // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when
+                // she can't reach anyone, that is the first thing to know. Nothing shows when all is well.
+                LinkBanners()
             }
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.bottom, AmikaSpacing.s)
+            // One group (never empty: the greeting is always there), read after her words, banners included.
+            .accessibilityElement(children: .contain)
             .accessibilitySortPriority(PhoneHomeOrder.header.priority)
-            // -AmikaPetCycle only (PetUITests): above her, where the tab bar never covers it.
-            PetCycleButton().padding(.horizontal, AmikaSpacing.phonePadding)
-            // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when she
-            // can't reach anyone, that is the first thing to know. Nothing shows when all is well.
-            LinkBanners()
-                .padding(.horizontal, AmikaSpacing.phonePadding)
-                .padding(.bottom, AmikaSpacing.xs)
-                .accessibilitySortPriority(PhoneHomeOrder.header.priority)
 
             HomeFace(model: model, size: face)
                 .frame(width: width, height: face)
@@ -80,6 +89,7 @@ struct HomeStage: View {
                 .padding(.top, stage.overlays ? -CGFloat(stage.wordsOverlap) : AmikaSpacing.l)
         }
         .frame(width: width, alignment: .leading)
+        .frame(minHeight: minHeight, alignment: .top)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("homeStage")
     }
@@ -242,24 +252,40 @@ private struct HomeActionButton: View {
 private struct HomeComposer: View {
     let model: PhoneModel
     @Environment(\.amikaPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @FocusState private var focused: Bool
+    private static let placeholder = "Message Amika"
 
     var body: some View {
         @Bindable var streaming = model.streaming
         let colors = palette.colors
         HStack(alignment: .bottom, spacing: AmikaSpacing.s) {
-            TextField("Message Amika", text: $streaming.input,
-                      prompt: Text("Message Amika").foregroundStyle(colors.textSecondary), axis: .vertical)
-                .lineLimit(1...4)
-                .amikaFont(AmikaType.phoneBody)
-                .foregroundStyle(colors.text)
-                .padding(.horizontal, AmikaSpacing.m)
-                .padding(.vertical, AmikaSpacing.s)
-                .frame(minHeight: AmikaSpacing.minTap)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(colors.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .accessibilityLabel("Message Amika")
-                .accessibilityIdentifier("homeInput")
-                .onSubmit { model.sendTyped() }
+            // The placeholder is our own Text, wrapping to as many lines as it needs: a TextField's prompt does not
+            // grow the field, and at accessibilityXXXL Apple's audit found it clipped (CI run 47296620287, an element
+            // with no label at the field). It sizes the field; the field lies over it; a tap anywhere focuses it.
+            ZStack(alignment: .topLeading) {
+                Text(Self.placeholder)
+                    .amikaFont(AmikaType.phoneBody)
+                    .foregroundStyle(colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(streaming.input.isEmpty ? 1 : 0)
+                    .accessibilityHidden(true)
+                TextField(Self.placeholder, text: $streaming.input, prompt: Text(""), axis: .vertical)
+                    .lineLimit(1...(typeSize.isAccessibilitySize ? 12 : 4))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .amikaFont(AmikaType.phoneBody)
+                    .foregroundStyle(colors.text)
+                    .focused($focused)
+                    .accessibilityLabel(Self.placeholder)
+                    .accessibilityIdentifier("homeInput")
+                    .onSubmit { model.sendTyped() }
+            }
+            .padding(.horizontal, AmikaSpacing.m)
+            .padding(.vertical, AmikaSpacing.s)
+            .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap, alignment: .leading)
+            .background(colors.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .onTapGesture { focused = true }
             if ChatQueue.clean(streaming.input) != nil {
                 Button { model.sendTyped() } label: {
                     Image(systemName: "arrow.up")

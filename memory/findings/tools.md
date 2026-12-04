@@ -117,3 +117,13 @@ Tried: gh api for the run's artifact zip (follow-up-s1 and follow-up-s2). Error:
 Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. Error: 'curl: (56) CONNECT tunnel failed, response 403'; the code was 000. The PC has 4 cores and 15 GB RAM. Model evals run only on the GitHub runner.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L571 agent","ddec2ac7:L572 tool"],"by":["claude-code"]} -->
+
+## F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines
+`python3 .github/scripts/ci_summary.py --run 47296620287` lists failed steps and test names but not the AUDIT, AUDIT-DT-CLIPPED or HOME- lines. Those are in the full job log: gh api repos/Nubi305/Amika-Watch/actions/jobs/144917786400/logs > <file> (unverified) (7684 lines), then grep -a. Job ids come from gh api "repos/Nubi305/Amika-Watch/actions/runs/<run>/jobs?per_page=100" --jq '.jobs[] | "\(.id) \(.name) \(.conclusion)"' (unverified). This worked where the artifact zip download did not (see F-tools-29).
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L523 tool","01e77706:L533 agent","01e77706:L534 tool","01e77706:L541 agent","01e77706:L542 agent","01e77706:L546 agent"],"by":["claude-code"]} -->
+
+## F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
+Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"by":["claude-code"]} -->

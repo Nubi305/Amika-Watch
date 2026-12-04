@@ -352,3 +352,13 @@ Deciding run 47296620287 on bee17035 (merges of device-truth, phone-amika, her-t
 Why: A merge's Linux failure reached the macOS-gated deciding run because check_all lacked one of ci.yml's pytest targets
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-70 Lead run 47296620287 (bee1703): the iPhone Home UI tests failed on the apple job
+Apple job (id 144917786400) of run 47296620287 failed in AmikaPhoneUITests.PhoneHomeUITests: testEverythingReachableAndNothingClippedAtTheLargestTextSize (failed twice, 198.9 s and 180.8 s), testHomeAuditPassesInDarkWithTheCameraWindowOpen (twice), and testLookWithMeShowsThePreviewAndLooksFromItInDemoMode at PhoneHomeUITests.swift:223 with 'Element has no description' and 'Hit area is too small'. The Home audit reported 'Contrast failed' on home-look-window for '2 need you' and 'Watch not connected' (both y 768.7); PhoneWiringUITests.swift:56 testDigestShowsBadgesFilterAndMoreLine failed on the same two texts (wiring-home). AUDIT-DT-CLIPPED [Home] (homeInput) reported 'Text clipped' at the largest text size (the composer text field). AUDIT [Amika] 'Hit area is too small' on a 40x4 frame at y 147.7. Not ours in the same run: bridge 'Art tests' had 1 failure; wc-pair failed 'WatchConnectivity round trip'; DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failed.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L534 tool","01e77706:L542 agent","01e77706:L543 tool","01e77706:L546 agent","01e77706:L547 tool"],"by":["claude-code"]} -->
+
+## F-ci-71 A modifier on a view that can render nothing fails Apple's accessibility audit
+Padding and a sort priority on PetCycleButton() and LinkBanners() in AmikaPhone/Views/HomeStageViews.swift made an empty 40 x 4 pt box with no description, which the audit failed as 'Hit area is too small' (AUDIT [Amika] at y 147.7, run 47296620287, 'Element has no description' at PhoneHomeUITests.swift:223). Both views are VStacks of `if`s that render nothing most of the time. Fixed by padding one header container instead, and guarded by `no_modifiers_on_views_that_may_be_empty` in .github/scripts/check_guards.py.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L639 tool","01e77706:L642 agent","01e77706:L651 tool","01e77706:L726 agent"],"by":["claude-code"]} -->

@@ -48,6 +48,11 @@ final class PhoneHomeUITests: XCTestCase {
         return target.exists && target.isHittable
     }
 
+    /// Scrolls Home back to its top.
+    private func top(_ app: XCUIApplication) {
+        for _ in 0..<4 { app.swipeDown() }
+    }
+
     // MARK: - She is the screen
 
     func testHerFaceFillsSixTenthsOfTheWindowAndHerWordsStayBelowHerFace() {
@@ -76,6 +81,15 @@ final class PhoneHomeUITests: XCTestCase {
         }
         // Over her: the first words start inside her square, not below a card.
         XCTAssertLessThan(his.frame.minY, frame.maxY, "the words do not lie over her")
+        // She owns the first screen: what comes after her page (the status chips) starts under the tab bar at rest,
+        // never in the faded band just above it (CI run 47296620287 named a chip at y 769 above a bar at 791).
+        let chip = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Watch not connected' OR label == 'Watch connected'")).firstMatch
+        let bar = app.tabBars.firstMatch.frame
+        print("HOME-CHIP chip=\(chip.frame) tabBar=\(bar)")
+        if chip.exists, bar.height > 0 {
+            XCTAssertGreaterThanOrEqual(chip.frame.minY, bar.minY, "a status chip sits above the tab bar at rest")
+        }
     }
 
     func testChatHistoryOpensTheWholeConversation() {
@@ -124,6 +138,8 @@ final class PhoneHomeUITests: XCTestCase {
         }
         XCTAssertTrue(preview.label.contains("Front camera preview"), "after the switch: '\(preview.label)'")
 
+        // Back to the top (reach may have scrolled): the audit then sees Home as it opens, the chips below the fold.
+        top(app)
         try audit(app, "look-window")
 
         // Look from the window. Demo Mode (no Bridge on the simulator): she answers without taking a photo.
@@ -164,6 +180,7 @@ final class PhoneHomeUITests: XCTestCase {
         XCTAssertTrue(reach(app, open))
         open.tap()
         XCTAssertTrue(element(app, "lookPreview").waitForExistence(timeout: 10))
+        top(app)
         try audit(app, "dark-look-window")
     }
 
