@@ -658,3 +658,15 @@ Rejected: not stated.
 **Retired 2026-12-03:** merged into D-114 (the ETag covering the evening field is already in D-114)
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["d20d5b29:L1137 tool","d20d5b29:L1190 agent","d20d5b29:L1191 tool"],"by":["claude-code"]} -->
+
+## D-144 Second Intel run tests pieces of 64 tokens in place of num_batch 32
+Decision: .github/workflows/intel-mac.yml replaces its num_batch 32 first-sound leg with a leg that reads the reading ahead in pieces of 64 tokens (ollama-sound-64.log, first-sound-64.json). It is measured on the next Intel run. Run 47220778751 on 0c5e087 was dispatched for it.
+Why: Run 47200257323 (F-mac-brain-04): num_batch 32 made the persona read 169.0 s against 58.9 s (2.9x), with Ollama reloads and full re-reads of 2400 to 2600 tokens (98 to 126 s). The 64-token leg tests fewer, larger requests against a slower stop.
+Rejected: num_batch 32 (dropped, as F-mac-brain-04 records).
+Why: with 32-token pieces the reading ahead took 21.4 s to finish, against 7.6 s as one request, because each small request is much slower per token. Larger 64-token pieces are meant to recover some of that cost.
+Why: the 32-token stop was fast (0.07 s median, worst 0.17 s), but when he spoke during reading her ears took 2.26 s against 1.17 s with no reading ahead (6.61 s in run 47172521947). The 64-token leg accepts a slower stop to test this trade.
+Why: the 32-token run (47200257323) gave a stop of 0.07 s and ears during reading of 2.26 s, and first sound came 6.68 s sooner. Its misses (none at 15.81 s against a bar of 12.9±1, and brain default at 5.5 s) were judged likely runner noise.
+
+**Superseded 2026-12-04:** Run 47220778751 (F-mac-brain-05) measured the 64-token pieces: worse for a Talk during the reading ahead (16.05 s agains
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["f81e0230:L391 agent","f81e0230:L392 tool","f81e0230:L381 tool","f81e0230:L415 agent","mcp-2026:C1 agent"],"by":["agent","claude-code"]} -->

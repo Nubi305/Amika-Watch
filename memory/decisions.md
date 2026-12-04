@@ -820,12 +820,16 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["f81e0230:L92 tool","f81e0230:L95 tool","f81e0230:L99 agent","f81e0230:L104 tool","f81e0230:L135 agent","f81e0230:L136 agent"],"by":["claude-code"]} -->
 
-## D-144 Second Intel run tests pieces of 64 tokens in place of num_batch 32
-Decision: .github/workflows/intel-mac.yml replaces its num_batch 32 first-sound leg with a leg that reads the reading ahead in pieces of 64 tokens (ollama-sound-64.log, first-sound-64.json). It is measured on the next Intel run. Run 47220778751 on 0c5e087 was dispatched for it.
-Why: Run 47200257323 (F-mac-brain-04): num_batch 32 made the persona read 169.0 s against 58.9 s (2.9x), with Ollama reloads and full re-reads of 2400 to 2600 tokens (98 to 126 s). The 64-token leg tests fewer, larger requests against a slower stop.
-Rejected: num_batch 32 (dropped, as F-mac-brain-04 records).
-Why: with 32-token pieces the reading ahead took 21.4 s to finish, against 7.6 s as one request, because each small request is much slower per token. Larger 64-token pieces are meant to recover some of that cost.
-Why: the 32-token stop was fast (0.07 s median, worst 0.17 s), but when he spoke during reading her ears took 2.26 s against 1.17 s with no reading ahead (6.61 s in run 47172521947). The 64-token leg accepts a slower stop to test this trade.
-Why: the 32-token run (47200257323) gave a stop of 0.07 s and ears during reading of 2.26 s, and first sound came 6.68 s sooner. Its misses (none at 15.81 s against a bar of 12.9±1, and brain default at 5.5 s) were judged likely runner noise.
+## D-145 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
+The lead's call (2026-12-04), on the readahead brief's step 3. Her brain starts reading ahead 1 s after her voice and the turn are done (AmikaBrain.voiced marks her voice as busy over the Bridge's websocket path; __main__.voice_server wires it). Her voice synthesizes faster than the Watch plays it, so it starts about 1.25-1.46 s (median) before the Watch ends her audio, 23-24 of 24 Talks per run (Intel runs 47200257323 and 47220778751; estimate assuming back-to-back playback). Kept as is. Rejected: holding it until her audio's length has passed.
+Numbers behind it: stop landed median 0.07-0.09 s, worst 0.17 s (pieces of 32); finished-before case 5.1-6.7 s sooner than none.
+Why: A stop lands in about 0.1 s now, so an earlier start only raises the chance it finishes before he speaks; his voice duri
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["f81e0230:L391 agent","f81e0230:L392 tool","f81e0230:L381 tool","f81e0230:L415 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-146 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse
+Decision: .github/workflows/intel-mac.yml's second first-sound pass uses pieces of 16 tokens (--piece-tokens 16, first-sound-16.json) in place of the 64-token leg. It is a local edit, not yet pushed or measured; the run is dispatched after check_all passes.
+Why: the 64-token leg was worse for a Talk during the reading ahead (16.05 s against 13.93 s with none; his ears 4.17 s). With 32-token pieces his ears still waited about 1.2 s longer when he spoke during it (2.26 s against 1.02 s with none, pooled), against the about 0.5 s the brief asked for, so a shorter piece is tried (F-mac-brain-05).
+Rejected: keeping the 64-token leg (measured worse in F-mac-brain-05).
+
+<!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L461 tool","f81e0230:L469 agent","f81e0230:L470 tool","f81e0230:L481 agent"],"by":["claude-code"]} -->

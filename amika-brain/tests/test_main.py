@@ -281,3 +281,57 @@ def test_physical_cores_reads_the_mac_or_proc_cpuinfo(monkeypatch, tmp_path):
     assert hardware.physical_cores() == 6
     monkeypatch.setattr(hardware.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(subprocess.SubprocessError()))
     assert hardware.physical_cores() is None
+
+
+def test_her_voice_over_the_websocket_holds_her_reading_ahead(host, home):
+    """The Bridge reaches her voice over a Socket.IO websocket, which no middleware sees: the server main builds wraps
+    her voice so her brain knows she is speaking (without it, the reading ahead began during her later sentences)."""
+    import asyncio
+    import threading
+
+    import numpy
+    import socketio
+    from conftest import _build
+    from openamika_protocol.voice import VoiceServer
+
+    from amika_brain.__main__ import voice_server
+    from amika_brain.brain import AmikaBrain
+    from amika_brain.memory import MemoryStore
+    from test_brain_protocol import StubMind
+    from amika_brain.persona import Persona
+
+    store = MemoryStore(home / "memory.sqlite3")
+    brain = host.run(_build(lambda: AmikaBrain(StubMind(), store, Persona(user_name="Sam", city="Larkhaven"))))
+    seen: list[int] = []
+    speaking = threading.Event()
+
+    class SlowVoice:  # a fake voice: it takes a while, as Kokoro does, and records whether her brain saw it speaking
+        def speak(self, text, voice=None):
+            speaking.set()
+            time.sleep(0.3)
+            seen.append(brain.busy)
+            return numpy.zeros(2400, dtype=numpy.float32)  # 0.1 s of silence at 24 kHz
+
+    server = host.run(_build(lambda: voice_server(brain, SlowVoice(), VoiceServer, "x")))
+    url = host.start(server.app)
+
+    async def ask() -> dict:
+        client = socketio.AsyncClient(reconnection=False)
+        got: asyncio.Future = asyncio.get_running_loop().create_future()
+        client.on("audio_ready", lambda data: got.done() or got.set_result(data))
+        client.on("error", lambda data: got.done() or got.set_result({"error": data}))
+        await client.connect(url, transports=["websocket"])  # as the Bridge connects (openamika_live.py)
+        try:
+            await client.emit("tts_request_gateway", {"task_id": "k1", "turn_id": "t1", "text": "Hello there."})
+            return await asyncio.wait_for(got, 15)
+        finally:
+            await client.disconnect()
+
+    try:
+        answer = asyncio.run(ask())
+        assert "error" not in answer and answer["audio_duration"] == 0.1, answer
+        assert speaking.is_set() and seen == [1]  # busy while her voice spoke
+        assert brain.busy == 0 and time.monotonic() - brain.quiet_since < 5  # quiet again, counted from her voice's end
+    finally:
+        host.stop(url)
+        store.close()
