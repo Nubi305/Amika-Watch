@@ -571,7 +571,7 @@ class AmikaBrain(Brain):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
             # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
-            early = not proactive and not asked and not crisis and not unheld and not story
+            early = not proactive and not asked and not crisis and not unheld and not story and not canon
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 if day and not crisis:
                     fresh, fired = day_care.repair(fresh, day, his_words, greeting)
