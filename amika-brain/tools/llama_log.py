@@ -1,6 +1,7 @@
 """What llama-server read for each call, from Ollama's log with OLLAMA_DEBUG=1, joined to slot_check's Talks.
 
     python tools/llama_log.py OLLAMA_LOG --json slots-history.json [--summary FILE]
+    python tools/llama_log.py OLLAMA_LOG --first-sound first-sound.json [--summary FILE]
 
 For each llama-server task (one per chat): how the slot was chosen (LRU, LCP similarity), how long the prompt cache
 restore took, where it resumed (the first `cached n_tokens`: tokens it did not read again), the tokens it read and
@@ -68,6 +69,43 @@ def join(talks: list[dict[str, Any]], found: list[dict[str, Any]]) -> list[dict[
     return [{**t, **({"llama": last[i - missing]} if i >= missing else {})} for i, t in enumerate(talks)]
 
 
+def join_calls(data: dict[str, Any], found: list[dict[str, Any]]) -> Optional[str]:
+    """first_sound.py's rows onto llama-server's tasks by the index of each Talk's own request (`talk_call`; the tool
+    counts every request that starts a task, from the warm-up on). When the log's tasks are not as many as the
+    requests counted, nothing is joined: the reason is returned."""
+    if data.get("calls") != len(found):
+        return f"not joined: {len(found)} llama-server tasks in the log, {data.get('calls')} requests counted"
+    for row in data.get("rows") or []:
+        if row.get("talk_call") is not None and row["talk_call"] < len(found):
+            row["llama"] = found[row["talk_call"]]
+    return None
+
+
+def report_first_sound(rows: list[dict[str, Any]]) -> str:
+    """Per Talk and per tail and way: what llama-server read for the Talk's own request (after what its cache held)."""
+    def n(v: Any) -> str:
+        return "not measured" if v is None else str(v)
+
+    groups = list(dict.fromkeys(((r.get("tail") + " ") if r.get("tail") else "") + r["way"] for r in rows))
+    lines = ["## Her Talks' own reads (llama-server's counts)", "",
+             "| round | Talk | tail and way | prompt tokens | resumed at | tokens read | read (ms) | ms per token |",
+             "|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        k = r.get("llama") or {}
+        lines.append(f"| {r['round']} | {r['talk']} | {((r.get('tail') + ' ') if r.get('tail') else '') + r['way']} | "
+                     f"{n(k.get('prompt_tokens'))} | {n(k.get('resumed_at'))} | {n(k.get('read_tokens'))} | "
+                     f"{n(k.get('read_ms'))} | {n(k.get('ms_per_token'))} |")
+    lines += ["", "| tail and way | Talks | tokens read, median (min to max) | read (s), median | ms per token, median |",
+              "|---|---|---|---|---|"]
+    for g in groups:
+        mine = [(r.get("llama") or {}) for r in rows if ((r.get("tail") + " ") if r.get("tail") else "") + r["way"] == g]
+        read = [k["read_tokens"] for k in mine if k.get("read_tokens") is not None]
+        ms = _median(k.get("read_ms") for k in mine)
+        lines.append(f"| {g} | {len(mine)} | {n(_median(read))}{f' ({min(read)} to {max(read)})' if read else ''} | "
+                     f"{n(None if ms is None else round(ms / 1000, 2))} | {n(_median(k.get('ms_per_token') for k in mine))} |")
+    return "\n".join(lines) + "\n"
+
+
 def report(rows: list[dict[str, Any]]) -> str:
     def n(v: Any) -> str:
         return "not measured" if v is None else str(v)
@@ -104,6 +142,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="llama_log")
     parser.add_argument("log")
     parser.add_argument("--json", help="slot_check --history-only's output")
+    parser.add_argument("--first-sound", help="first_sound.py --json's output: each Talk's own read joined to it")
     parser.add_argument("--summary")
     args = parser.parse_args(argv)
     with open(args.log, encoding="utf-8", errors="replace") as f:
@@ -116,6 +155,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=1)
         text = report(rows) + f"\nllama-server tasks in the log: {len(found)}; Talks: {len(rows)}.\n"
+    elif args.first_sound:
+        with open(args.first_sound, encoding="utf-8") as f:
+            data = json.load(f)
+        why = join_calls(data, found)
+        with open(args.first_sound, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1)
+        text = why + "\n" if why else report_first_sound(data.get("rows") or [])
     else:
         text = "\n".join(json.dumps(t) for t in found) + "\n"
     print(text)

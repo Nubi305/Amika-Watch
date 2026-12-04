@@ -25,7 +25,8 @@ final class HourlyScheduler: NSObject {
     private static let runsKey = "amika.hourlyRefreshRuns"
     private static let newsKey = "amika.hourlyDigestNewsAt"
     private let center = UNUserNotificationCenter.current()
-    private let speech = AVSpeechSynthesizer()
+    /// The system voice with her mouth on it (Shared/MouthSpeech.swift): she lip-syncs and nods as she says the hour.
+    private let speech = MouthSpeech()
     private(set) var mute: HourlyMute?
     private(set) var lastPlan: [HourlyNotification] = []
     /// Set by the view model: shows the Digest screen (Open Digest action).
@@ -54,6 +55,9 @@ final class HourlyScheduler: NSObject {
         center.setNotificationCategories([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
                                                                  actions: actions, intentIdentifiers: [])])
         WKInterfaceDevice.current().isBatteryMonitoringEnabled = true  // else batteryState reads .unknown (1d)
+        #if DEBUG
+        uiTestMouth()
+        #endif
         NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { @Sendable _ in
             Task { @MainActor in await HourlyScheduler.shared.replan() }  // spec 16.7: travel moves the hours
         }
@@ -350,6 +354,32 @@ struct HourlyScheduleView: View {
                                            mute: nil, digest: digest)
     }
 }
+
+#if DEBUG
+extension HourlyScheduler {
+    /// UI tests (mouth-everywhere): `-AmikaUITestMouthHourlyClip <seconds>` plays a made-up hourly clip, and
+    /// `-AmikaUITestMouthSystemVoice <seconds>` has this hourly's system voice read a made-up line, after `<seconds>`.
+    fileprivate func uiTestMouth() {
+        let args = ProcessInfo.processInfo.arguments
+        func delay(_ name: String) -> TimeInterval? {
+            guard let i = args.firstIndex(of: name) else { return nil }
+            return i + 1 < args.count ? TimeInterval(args[i + 1]) ?? 4 : 4
+        }
+        if let seconds = delay("-AmikaUITestMouthHourlyClip") { HourlyVoiceClips.uiTestPlayMadeUpClip(after: seconds) }
+        if let seconds = delay("-AmikaUITestMouthSystemVoice") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                guard let self else { return }
+                self.speech.delegate = self
+                let utterance = AVSpeechUtterance(string: MadeUpSpeech.uiTestLine)
+                utterance.voice = SystemVoice.englishIfReady
+                self.speech.speak(utterance)
+                AmikaLog.app.notice("MOUTH-PROOF watch system voice asked to speak")
+            }
+        }
+    }
+}
+#endif
 
 extension HourlyScheduler: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {

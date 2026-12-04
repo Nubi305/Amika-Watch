@@ -339,3 +339,98 @@ def test_shadowing_guards_cases_and_conditions_pass(tmp_path):
         "    }\n"
         "}\n")
     assert g.no_redeclared_locals(tmp_path) == []
+
+
+def test_a_bare_system_voice_in_the_apps_is_caught(tmp_path):
+    bad = tmp_path / "AmikaWatch" / "Views" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text("import AVFoundation\n// AVSpeechSynthesizer() in a comment is fine\nlet note = \"AVSpeechSynthesizer()\"\n"
+                   "final class V {\n    private let speech = AVSpeechSynthesizer( )\n}\n")
+    problems = g.system_voice_moves_her_mouth(tmp_path)
+    assert len(problems) == 1 and problems[0].startswith("AmikaWatch/Views/Bad.swift:5:"), problems
+
+
+def test_mouth_speech_itself_and_mouth_speech_users_pass(tmp_path):
+    inner = tmp_path / "Shared" / "MouthSpeech.swift"
+    inner.parent.mkdir(parents=True)
+    inner.write_text("final class MouthSpeech { let synthesizer = AVSpeechSynthesizer() }\n")
+    user = tmp_path / "AmikaPhone" / "Ok.swift"
+    user.parent.mkdir(parents=True)
+    user.write_text("final class P { private let speech = MouthSpeech()\n var d: AVSpeechSynthesizerDelegate? }\n")
+    assert g.system_voice_moves_her_mouth(tmp_path) == []
+
+
+def test_the_apps_have_no_bare_system_voice():
+    assert g.system_voice_moves_her_mouth(ROOT) == []
+
+
+def test_a_modifier_on_a_view_that_may_render_nothing_is_caught(tmp_path):
+    """CI run 47296620287: LinkBanners() (a VStack of `if`s) with .padding and a sort priority made a 40 x 4 pt
+    element the audit failed when no banner was up."""
+    bad = tmp_path / "AmikaPhone" / "Views" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text(
+        "struct Banners: View {\n"
+        "    var body: some View {\n"
+        "        VStack(spacing: 8) {\n"
+        "            if a { Text(\"A\") }\n"
+        "            if let b { Text(b) }\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+        "struct Cycle: View {\n"
+        "    var body: some View {\n"
+        "        if PetDebug.cycling { Button(\"Next\") {} }\n"
+        "    }\n"
+        "}\n"
+        "struct Home: View {\n"
+        "    var body: some View {\n"
+        "        VStack {\n"
+        "            Banners()\n"
+        "                .padding(.horizontal, 20)\n"
+        "            Cycle().accessibilitySortPriority(2)\n"
+        "        }\n"
+        "    }\n"
+        "}\n")
+    problems = g.no_modifiers_on_views_that_may_be_empty(tmp_path)
+    assert len(problems) == 2, problems
+    assert "Bad.swift:17: .padding on Banners()" in problems[0]
+    assert "Bad.swift:19: .accessibilitySortPriority on Cycle()" in problems[1]
+
+
+def test_views_that_always_render_or_bare_uses_pass(tmp_path):
+    """An if with an else, a view with something outside its ifs, and a may-be-empty view used bare in a container
+    that carries the modifiers."""
+    ok = tmp_path / "AmikaPhone" / "Views" / "Ok.swift"
+    ok.parent.mkdir(parents=True)
+    ok.write_text(
+        "struct Either: View {\n"
+        "    var body: some View {\n"
+        "        if a { Text(\"A\") } else { Text(\"B\") }\n"
+        "    }\n"
+        "}\n"
+        "struct Some: View {\n"
+        "    var body: some View {\n"
+        "        VStack {\n"
+        "            Text(\"Always\")\n"
+        "            if a { Text(\"A\") }\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+        "struct Maybe: View {\n"
+        "    var body: some View {\n"
+        "        Group { if a { Text(\"A\") } }\n"
+        "    }\n"
+        "}\n"
+        "struct Home: View {\n"
+        "    var body: some View {\n"
+        "        VStack {\n"
+        "            Text(\"Hi\")\n"
+        "            Maybe()\n"
+        "            Either().padding()\n"
+        "            Some().padding()\n"
+        "        }\n"
+        "        .padding(.horizontal, 20)\n"
+        "    }\n"
+        "}\n")
+    assert g.no_modifiers_on_views_that_may_be_empty(tmp_path) == []

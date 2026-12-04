@@ -1,0 +1,252 @@
+// Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
+import XCTest
+
+/// phone-amika (docs/briefs/phone-amika.md, spec 13 "the Phone app shows full Amika, full chat and camera view"):
+/// Amika is Home. Her face's frame is at least 0.6 of the window's height; his and her last lines lie over her lower
+/// part, never over her face; "Look with me" opens a camera window over her (a placeholder with the same identifier
+/// on the simulator) and Look works from it in Demo Mode; at the largest text size everything is reachable and no
+/// text is clipped; Apple's audit passes under the shared rules (AuditRules.swift: D-122, D-167, D-168, D-174).
+final class PhoneHomeUITests: XCTestCase {
+    private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
+    /// AmikaCore PhoneHomeLayout.wordsStart less a margin: the chin of the drawn face is at 0.88 of her square.
+    private static let chin: CGFloat = 0.88
+
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"] + extra
+        addUIInterruptionMonitor(withDescription: "Camera or microphone permission") { alert in
+            for label in ["Don’t Allow", "Don't Allow", "Not Now", "OK", "Allow"] where alert.buttons[label].exists {
+                alert.buttons[label].tap()
+                return true
+            }
+            return false
+        }
+        app.launch()
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "phone-home-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Swipes up (then back down) until the element is on screen and can be tapped.
+    @discardableResult
+    private func reach(_ app: XCUIApplication, _ target: XCUIElement, swipes: Int = 8) -> Bool {
+        for _ in 0..<swipes where !(target.exists && target.isHittable) { app.swipeUp() }
+        for _ in 0..<swipes where !(target.exists && target.isHittable) { app.swipeDown() }
+        return target.exists && target.isHittable
+    }
+
+    /// Scrolls Home back to its top.
+    private func top(_ app: XCUIApplication) {
+        for _ in 0..<4 { app.swipeDown() }
+    }
+
+    // MARK: - She is the screen
+
+    func testHerFaceFillsSixTenthsOfTheWindowAndHerWordsStayBelowHerFace() {
+        let app = launch(["-AmikaSeedLite"])
+        let face = element(app, "amikaFace")
+        XCTAssertTrue(face.waitForExistence(timeout: 30), "no face on Home")
+        let window = app.windows.firstMatch.frame
+        let frame = face.frame
+        let ratio = frame.height / max(1, window.height)
+        print("HOME-FACE face=\(frame) window=\(window) heightShare=\(String(format: "%.3f", ratio))")
+        XCTAssertGreaterThanOrEqual(ratio, 0.6, "her face is \(frame.height) pt of a \(window.height) pt window")
+        shot(app, "stage")
+
+        // The chat overlay: his and her last lines (the seeded made-up exchange), over her lower part.
+        let hers = element(app, "homeHerLine")
+        let his = element(app, "homeHisLine")
+        XCTAssertTrue(hers.waitForExistence(timeout: 5), "no her-line bubble on Home")
+        XCTAssertTrue(hers.label.contains("I'm here, the short version of me"), "her line: '\(hers.label)'")
+        XCTAssertTrue(his.exists && his.label.contains("Are you there?"), "his line: '\(his.label)'")
+        let chinY = frame.minY + frame.height * Self.chin
+        for id in ["homeHisLine", "homeHerLine", "phoneTalkButton", "lookWithMeButton", "homeChatHistory", "homeInput"] {
+            let item = element(app, id)
+            XCTAssertTrue(item.exists, "no \(id) on Home")
+            print("HOME-WORDS \(id) frame=\(item.frame) chinY=\(chinY)")
+            XCTAssertGreaterThanOrEqual(item.frame.minY, chinY - 1, "\(id) covers her face")
+        }
+        // Over her: the first words start inside her square, not below a card.
+        XCTAssertLessThan(his.frame.minY, frame.maxY, "the words do not lie over her")
+        // She owns the first screen: what comes after her page (the status chips) starts under the tab bar at rest,
+        // never in the faded band just above it (CI run 47296620287 named a chip at y 769 above a bar at 791).
+        let chip = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Watch not connected' OR label == 'Watch connected'")).firstMatch
+        let bar = app.tabBars.firstMatch.frame
+        print("HOME-CHIP chip=\(chip.frame) tabBar=\(bar)")
+        if chip.exists, bar.height > 0 {
+            XCTAssertGreaterThanOrEqual(chip.frame.minY, bar.minY, "a status chip sits above the tab bar at rest")
+        }
+    }
+
+    func testChatHistoryOpensTheWholeConversation() {
+        let app = launch(["-AmikaSeedLite"])
+        let history = element(app, "homeChatHistory")
+        XCTAssertTrue(history.waitForExistence(timeout: 30))
+        XCTAssertTrue(reach(app, history), "Chat history not reachable")
+        history.tap()
+        XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Chat"].isSelected, "Chat history did not open Chat")
+        XCTAssertTrue(element(app, "chatInput").waitForExistence(timeout: 5), "no Chat composer")
+    }
+
+    func testTypingOnHomeFillsTheComposer() {
+        let app = launch(["-AmikaUITestResetCaches"])
+        let input = element(app, "homeInput")
+        XCTAssertTrue(input.waitForExistence(timeout: 30), "no composer on Home")
+        XCTAssertTrue(reach(app, input))
+        input.tap()
+        input.typeText("Hello")
+        XCTAssertTrue(element(app, "homeSend").waitForExistence(timeout: 5), "no Send once something is typed")
+    }
+
+    // MARK: - Look with me
+
+    func testLookWithMeShowsThePreviewAndLooksFromItInDemoMode() throws {
+        let app = launch(["-AmikaUITestResetCaches"])
+        let open = element(app, "lookWithMeButton")
+        XCTAssertTrue(open.waitForExistence(timeout: 30), "no Look with me on Home")
+        XCTAssertTrue(reach(app, open))
+        open.tap()
+        let preview = element(app, "lookPreview")
+        XCTAssertTrue(preview.waitForExistence(timeout: 10), "no camera preview (or its placeholder) after Look with me")
+        print("HOME-LOOK preview=\(preview.frame) label='\(preview.label)'")
+        XCTAssertTrue(preview.label.contains("Back camera preview"), "preview label: '\(preview.label)'")
+        shot(app, "look-window")
+
+        // Front or back.
+        let flip = element(app, "lookFlipCamera")
+        XCTAssertTrue(flip.exists, "no camera switch")
+        flip.tap()
+        // Polled, no XCTestExpectation (sending self to it is an error under Swift 6 strict concurrency, PetUITests).
+        let flipped = Date().addingTimeInterval(5)
+        while !preview.label.contains("Front camera preview") && Date() < flipped {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertTrue(preview.label.contains("Front camera preview"), "after the switch: '\(preview.label)'")
+
+        // Back to the top (reach may have scrolled): the audit then sees Home as it opens, the chips below the fold.
+        top(app)
+        try audit(app, "look-window")
+
+        // Look from the window. Demo Mode (no Bridge on the simulator): she answers without taking a photo.
+        let demo = element(app, "demoModeBanner").exists
+        let before = element(app, "homeHerLine").label
+        let lookButton = element(app, "lookFromPreview")
+        XCTAssertTrue(lookButton.exists && lookButton.isEnabled, "no Look in the camera window")
+        lookButton.tap()
+        // Lets the interruption monitor answer a permission alert, if one came: a tap on the greeting, which does nothing.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.12)).tap()
+        let hers = element(app, "homeHerLine")
+        let deadline = Date().addingTimeInterval(20)
+        while hers.label == before && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.25)) }
+        print("HOME-LOOK demo=\(demo) answer='\(hers.label)'")
+        XCTAssertNotEqual(hers.label, before, "her line did not change after Look")
+        if demo {
+            XCTAssertTrue(hers.label.contains("Demo Mode: I can't see yet"), "Demo Mode Look answer: '\(hers.label)'")
+            // No photo was taken (spec 17): the Eyes log says so.
+            Tabs.open("Camera", in: app)
+            XCTAssertTrue(app.staticTexts["No photos taken"].waitForExistence(timeout: 5), "a photo was logged in Demo Mode")
+            Tabs.open("Amika", in: app)
+        }
+        shot(app, "look-answered")
+
+        // Close: the window goes.
+        let close = element(app, "lookClose")
+        if close.exists {
+            close.tap()
+            XCTAssertTrue(preview.waitForNonExistence(timeout: 5), "the camera window stayed after Close")
+        }
+    }
+
+    func testHomeAuditPassesInDarkWithTheCameraWindowOpen() throws {
+        let app = launch(["-AmikaSeedLite", "-AmikaScheme", "dark"])
+        let open = element(app, "lookWithMeButton")
+        XCTAssertTrue(open.waitForExistence(timeout: 30))
+        try audit(app, "dark")
+        XCTAssertTrue(reach(app, open))
+        open.tap()
+        XCTAssertTrue(element(app, "lookPreview").waitForExistence(timeout: 10))
+        top(app)
+        try audit(app, "dark-look-window")
+    }
+
+    // MARK: - Largest text size
+
+    func testEverythingReachableAndNothingClippedAtTheLargestTextSize() {
+        let app = launch(["-AmikaSeedLite", "-UIPreferredContentSizeCategoryName", Self.largest])
+        let face = element(app, "amikaFace")
+        XCTAssertTrue(face.waitForExistence(timeout: 30), "no face on Home")
+        let window = app.windows.firstMatch.frame
+        print("HOME-FACE-AX5 face=\(face.frame) window=\(window) heightShare=\(String(format: "%.3f", face.frame.height / max(1, window.height)))")
+        auditClipped(app, at: "top")
+        for id in ["amikaFace", "homeHerLine", "homeHisLine", "phoneTalkButton", "lookWithMeButton", "homeChatHistory", "homeInput"] {
+            let item = element(app, id)
+            let reached = reach(app, item)
+            print("HOME-AX5 \(id) reached=\(reached) frame=\(item.frame)")
+            XCTAssertTrue(reached, "\(id) not reachable at accessibilityXXXL")
+            if reached { auditClipped(app, at: id) }
+        }
+        let open = element(app, "lookWithMeButton")
+        if reach(app, open) {
+            open.tap()
+            for id in ["lookPreview", "lookFromPreview", "lookFlipCamera", "lookClose"] {
+                let item = element(app, id)
+                XCTAssertTrue(item.waitForExistence(timeout: 5) && reach(app, item), "\(id) not reachable at accessibilityXXXL")
+            }
+            auditClipped(app, at: "look window")
+        }
+        shot(app, "ax5")
+    }
+
+    // MARK: - Helpers
+
+    /// Apple's text-clipped audit on what is on screen now; every issue fails (as DynamicTypeUITests).
+    private func auditClipped(_ app: XCUIApplication, at place: String) {
+        AuditRules.settle(app, timeout: 5)
+        let clipped = HomeCollected()
+        do {
+            try app.performAccessibilityAudit(for: .textClipped) { issue in
+                let element = issue.element
+                print("AUDIT-DT-CLIPPED [Home] (\(place)) \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero)")
+                clipped.items.append(element?.label ?? issue.compactDescription)
+                return true
+            }
+        } catch {
+            XCTFail("Home: text-clipped audit could not run at accessibilityXXXL: \(error)")
+        }
+        for text in clipped.items { XCTFail("Home: text clipped at accessibilityXXXL (\(place)): '\(text)'") }
+    }
+
+    /// The full audit under the shared rules (AuditRules.swift), as PhoneWiringUITests' audit.
+    private func audit(_ app: XCUIApplication, _ screen: String) throws {
+        AuditRules.settle(app)
+        let tabBar = AuditRules.tabBarFrame(app)
+        add(AuditRules.evidence(app, "home-\(screen)"))
+        let failuresBefore = testRun?.totalFailureCount ?? 0
+        let audited = Result { try app.performAccessibilityAudit { issue in
+            AuditRules.handle(issue, prefix: "AUDIT", screen: "home-\(screen)", tabBar: tabBar)
+        } }
+        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "home-\(screen)") { add(shot) }
+        try audited.get()
+        if (testRun?.totalFailureCount ?? 0) > failuresBefore { XCTFail("home-\(screen): the audit failed (lines above)") }
+    }
+}
+
+/// Issues collected inside the audit's handler (a class: the handler closure is `sending`, Swift 6).
+private final class HomeCollected: @unchecked Sendable {
+    var items: [String] = []
+}

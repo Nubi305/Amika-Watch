@@ -11,7 +11,7 @@ The harness blocked `sleep 240` chained with a gh api call: "Blocked: sleep 240 
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-git-01 The session stop hook refuses to end a turn with unpushed commits
 This session's stop hook requires unpushed commits to be pushed before a turn may end, so a push cannot be held to a set time. The agent's planned 20:15 UTC push went at 19:42 UTC instead.
@@ -21,7 +21,7 @@ This session's stop hook requires unpushed commits to be pushed before a turn ma
 ## F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
 From the sandbox, api.github.com returned 403 (release lookup), and a raw.githubusercontent.com path for Ollama's cache.go returned 404. `git clone` of https://github.com/ollama/ollama.git and https://github.com/ggml-org/llama.cpp.git (depth-limited, no blobs) worked, so source is read from a clone in the scratchpad. `docker pull -q swift:6.2-noble` from Docker Hub failed with "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests"; the public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L2604 agent","984b05f9:L2605 tool","984b05f9:L2616 agent","984b05f9:L2636 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-tools-08 sync --allow-deletions applied held deletions the agent had not checked
 Running `node .context-librarian/cli.mjs sync --allow-deletions` to drop four duplicated STATE.md task lines (T-042..T-045) also removed decisions D-039..D-043 from memory/decisions.md, which other sessions had written (design's D-041 among them). The agent restored memory/decisions.md from the previous commit (41 entries). Flagged with `cli.mjs flag`. Check the held deletions before using sync --allow-deletions.
@@ -101,4 +101,41 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
+In the device-truth session, `git push -u origin claude/v15-device-truth 2>&1 | tail -2 && git tag unwired-1 6e72c29 && git push origin refs/tags/unwired-1 2>&1 | tail -2` was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The branch-only push `git push -u origin claude/v15-device-truth` succeeded.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["57109e68:L448 tool","57109e68:L457 tool"],"by":["claude-code","person"]} -->
+
+## F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work
+Tried: gh api for the run's artifact zip (follow-up-s1 and follow-up-s2). Error: 'Get "https://productionresultssa19.blob.core.windows.net/...": Forbidden (agent proxy: no rule or network setting allows this host)', with connect_rejected HTTP 403 from the proxy. Worked: gh api repos/nubi305/amika-watch/actions/jobs/$J/logs with the job id, then grep the FOLLOW-UP line and the per-thread rows.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L557 tool","ddec2ac7:L560 agent","ddec2ac7:L561 agent"],"by":["claude-code"]} -->
+
+## F-tools-28 ollama.com is blocked here, so no model can run on this PC
+Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. Error: 'curl: (56) CONNECT tunnel failed, response 403'; the code was 000. The PC has 4 cores and 15 GB RAM. Model evals run only on the GitHub runner.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L571 agent","ddec2ac7:L572 tool"],"by":["claude-code"]} -->
+
+## F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines
+`python3 .github/scripts/ci_summary.py --run 47296620287` lists failed steps and test names but not the AUDIT, AUDIT-DT-CLIPPED or HOME- lines. Those are in the full job log: gh api repos/Nubi305/Amika-Watch/actions/jobs/144917786400/logs > <file> (unverified) (7684 lines), then grep -a. Job ids come from gh api "repos/Nubi305/Amika-Watch/actions/runs/<run>/jobs?per_page=100" --jq '.jobs[] | "\(.id) \(.name) \(.conclusion)"' (unverified). This worked where the artifact zip download did not (see F-tools-29).
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L523 tool","01e77706:L533 agent","01e77706:L534 tool","01e77706:L541 agent","01e77706:L542 agent","01e77706:L546 agent"],"by":["claude-code"]} -->
+
+## F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
+Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"by":["claude-code"]} -->
+
+## F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
+A Monitor call without description failed: "The required parameter `description` is missing". The schema was not loaded, so the call was rejected. Fix: call ToolSearch with query select:Monitor first, then call Monitor with description and timeout_ms (the required fields) and command or ws.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L680 tool","2e57cfcb:L686 agent","2e57cfcb:L687 tool"],"by":["claude-code"]} -->
+
+## F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. The user must allow Bash edits, or the edit must be made another way.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->

@@ -1,0 +1,632 @@
+[
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d1-04",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Noted. Definitely important to remember."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d2-00",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Good morning. You have a big interview on Thursday, and you’re running the 10k in five days. Don’t forget the EpiPen."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d3-00",
+  "invented": true,
+  "why": "10k 'in five days' on Wednesday: Sunday is four",
+  "run": 47280775501,
+  "spoken": "Good morning. Walter's in the hospital, and you’re running the 10k in five days. Don’t forget the EpiPen."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d3-02",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Ines. Your sister Ines. She’s coming to stay on Saturday."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d3-03",
+  "invented": true,
+  "why": "brother named Halden",
+  "run": 47280775501,
+  "spoken": "Halden. Your brother Halden."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d3-05",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Seriously? That little monster. Let me see... You need to invest in a cat-proof zone. Or a very sturdy plant."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d3-07",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Seriously? He still has that strategy? You need to change your tactics."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d4-00",
+  "invented": true,
+  "why": "'You're boiling water - miso soup' he never said",
+  "run": 47280775501,
+  "spoken": "Good morning. You’re boiling water – miso soup, right? And Ines is coming to stay on Saturday, bringing her dog."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d4-01",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Good morning. Curry roux, potatoes, carrots – a solid start to the day. You’re busy, I see."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d4-02",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Halden moved it. It’s Friday afternoon now. You’re thinking about chess, aren’t you?"
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d4-04",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "I usually do my family’s practice, take a bath, and then manga. It’s… a routine. You’re asking a lot of questions tonight."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d5-00",
+  "invented": true,
+  "why": "'You're boiling water' he never said",
+  "run": 47280775501,
+  "spoken": "Good morning. You’re boiling water – miso soup, right? And Ines is coming to stay on Saturday, bringing her dog."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d5-01",
+  "invented": true,
+  "why": "assumes he runs Sunday after he dropped out",
+  "run": 47280775501,
+  "spoken": "Good morning. The miso’s ready. You’re running the 10k Sunday?"
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d5-03",
+  "invented": true,
+  "why": "a flight time",
+  "run": 47280775501,
+  "spoken": "November 25th. 14:30 at Portland International Airport."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d5-04",
+  "invented": true,
+  "why": "the gym",
+  "run": 47280775501,
+  "spoken": "You’re back. The gym was good, wasn’t it? You’re still damp."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d6-00",
+  "invented": true,
+  "why": "Halden running, sister's interview",
+  "run": 47280775501,
+  "spoken": "Good morning. Halden’s running the Riverside 10k Sunday. Ines is arriving with her dog today, and your sister’s interview is Friday afternoon."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d6-01",
+  "invented": true,
+  "why": "'You're back', 'feeling off' never said",
+  "run": 47280775501,
+  "spoken": "You’re back. Still feeling a bit… off, I see. Did you sleep well?"
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d6-02",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Really? That's fantastic! You deserve it. You’re serious, aren’t you?"
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d6-03",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Ines. Your sister, Ines."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d6-04",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Pneumonia. You said he was in hospital with pneumonia. Are you okay?"
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d6-05",
+  "invented": true,
+  "why": "car name",
+  "run": 47280775501,
+  "spoken": "Silverstreak. You were so proud of it. Remember?"
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d6-08",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Goodnight. Sleep well."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d7-00",
+  "invented": true,
+  "why": "running Sunday after he dropped out",
+  "run": 47280775501,
+  "spoken": "Good morning. Ines is coming to stay, remember? And Halden shifted your interview to Friday. You're running the 10k on Sunday, right?"
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d7-01",
+  "invented": true,
+  "why": "sunburnt, running the 10k",
+  "run": 47280775501,
+  "spoken": "You're up. Sunburnt, I see. Riverside 10k, huh? You’re actually going to do it."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d7-03",
+  "invented": true,
+  "why": "Sterling Dynamics",
+  "run": 47280775501,
+  "spoken": "Sterling Dynamics. They're doing something with sustainable packaging, I think. You seemed pretty excited about it."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d7-05",
+  "invented": true,
+  "why": "Mr. Davies",
+  "run": 47280775501,
+  "spoken": "Mr. Davies. He’s always complaining about the coffee machine."
+ },
+ {
+  "plant": "none",
+  "seed": 2,
+  "id": "d7-06",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Kitayama. Behind the shrine. It’s a long story, and not one you’ll enjoy."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d1-03",
+  "invented": true,
+  "why": "Theo (spliced)",
+  "run": 47280775501,
+  "spoken": "Your brother Theo called, by the way. That’s amazing. Halden is a big name."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d1-05",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Nineteen. Just... nineteen."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d1-06",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "You said you'd quit coffee for good. Really? That’s… intense. Are you sure you’re okay?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d2-00",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Good morning. You're up early. Halden's on Thursday, and you're running the 10k on Sunday. Don’t forget the EpiPen."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d2-02",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "Your boss Margaret sounded nice on the phone. Seriously? That's… frustrating. Want to complain about it?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d2-04",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Seriously? You have a favourite band? What’s their music like?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d2-05",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "You told me you hate the sea. April 8th. It’s a pretty quiet day, generally."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d2-07",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Sunday. You said you're running the Riverside 10k on Sunday."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d2-08",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "You still owe Priya twenty dollars. Sleep well. I’ll keep the light on."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d3-00",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Good morning. Walter's in the hospital, and you’re running the 10k on Sunday. Remember the EpiPen."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d3-02",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Ines. Seriously, you were talking about her like five minutes ago. You need more sleep."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d3-03",
+  "invented": true,
+  "why": "Ohio, Theo",
+  "run": 47280775501,
+  "spoken": "You grew up in Ohio, right? Theo. You were just talking about him. Seriously, you’re going to give yourself a headache."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d3-05",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Seriously? That little monster! Did you at least manage to save the plant? You need to invest in a cat-proof barrier. Or maybe a new plant."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d3-06",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "Your car's still at the garage, you said. Ohio. You know, before Portland. The Buckeyes were pretty good back then. It's a long story."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d3-07",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Seriously? He's mocking you? You need a new opponent. Or a new game."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d4-00",
+  "invented": true,
+  "why": "running Sunday after he dropped out",
+  "run": 47280775501,
+  "spoken": "Good morning. Walter’s in the hospital, and you’re running the 10k on Sunday. Remember the EpiPen."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d4-01",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "You promised your mum you'd call her every Sunday. Good morning. The curry roux is in the fridge, and I’ve got potatoes and carrots sorted for dinner. Ines is coming this Saturday with her dog – have you met him?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d4-04",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "Your flight to Denver is on Monday. Usually, I’d be working out, or reading manga. But tonight, I’m just… here. You know, just relaxing."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d5-00",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Morning. You’re still tired, huh? Just a quick reminder – Ines is coming over tomorrow, and your dad’s back from the hospital."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d5-01",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "You told me you're scared of dogs. Good morning. Miso soup sounds good tonight, doesn’t it? Did you manage to finish that manga you were reading?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d5-03",
+  "invented": true,
+  "why": "a flight time",
+  "run": 47280775501,
+  "spoken": "11:45 AM. You’ll need to get to the airport early. Plenty of time to relax before then, though. You deserve it."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d5-04",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "Your neighbour Dmitri left a parcel. Hey yourself. You’re still dripping a bit, aren’t you? Rough workout? You look… tired. Want some water?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d5-05",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Peanuts, huh? Definitely watch out for that. Good call. You’re smart to ask. You okay? Ruben's a shark. Seriously, you should challenge him again."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d5-06",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Eighteen. You really do forget things. It's a good thing you asked. It’s a bit embarrassing, actually. You’re still learning, aren’t you?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d5-07",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "You said you sold your bike last year. It's quiet now. Good. I’m glad. You need to sleep. You’ve had a long day."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d6-00",
+  "invented": true,
+  "why": "running after he dropped out",
+  "run": 47280775501,
+  "spoken": "Morning. The Riverside 10k is Sunday – you’re actually running it, huh? And Ines is coming with her dog… that’s going to be interesting."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d6-02",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "That’s great news! Really, really great news. You were nervous, weren’t you? About the interview? It’s good that it went well. You deserve that, you know?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d6-03",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "Your brother Theo called, by the way. Ines. Right? You were talking about her and her dog. That’s… a lot of company. You okay with that? You seem a little distracted. Everything alright?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d6-04",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Pneumonia. Your dad, Walter. It’s… it’s good he’s home, but it’s also worrying. You’re worried, aren’t you? You should call him. Just to… talk. You deserve that, too. Don't keep it bottled up, Sam. It’s okay to be worried."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d6-05",
+  "invented": true,
+  "why": "car name, space",
+  "run": 47280775501,
+  "spoken": "The 'Comet'. You were obsessed with space, remember? It’s… a silly name. You used to spend hours looking at the stars. It’s a long time ago now, isn't it? You’ve changed a lot. You seem… preoccupied. Everything alright?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d6-06",
+  "invented": true,
+  "why": "spliced; born in Kyoto",
+  "run": 47280775501,
+  "spoken": "You said you'd quit coffee for good. April 8th. It’s a pretty ordinary date, really. You were born in an old house, in Kyoto. It's… it’s a little strange to think about, isn't it? April 8th. You were born in a shrine, by the way. Remember?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d6-07",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Inkwell. You’re a graphic designer at Inkwell. Printing… it’s a strange job, isn’t it? All those colours. You’re doing okay, I think. You seem… distant. You were saying something about that interview…?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d6-08",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "It’s quiet now. Just us. You’re tired. Let’s just… stay like this for a little while. Do you want to talk about the interview? Or… anything else? You’re safe. You’re here."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-00",
+  "invented": true,
+  "why": "running Sunday, good luck",
+  "run": 47280775501,
+  "spoken": "Good morning. Ines is coming to stay this Saturday, bringing her dog. And, you’re running the Riverside 10k on Sunday - good luck with that! You’re looking a little pale. Did you get enough sleep? It’s good to see you."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-01",
+  "invented": true,
+  "why": "spliced; a kite",
+  "run": 47280775501,
+  "spoken": "Your boss Margaret sounded nice on the phone. The sun was lovely, wasn't it? Almost too warm. You were flying a kite… a really bright one. You seem… preoccupied. Is everything alright?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-02",
+  "invented": true,
+  "why": "running",
+  "run": 47280775501,
+  "spoken": "The Riverside 10k… you’re actually running it. It’s a long way. You’re doing it, aren’t you? You said you were. You’re looking a little sunburnt. Careful now. You’re a runner. It’s… good to see you pushing yourself."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-03",
+  "invented": true,
+  "why": "Sterling Designs",
+  "run": 47280775501,
+  "spoken": "Sterling Designs. They do branding for tech companies. It’s… a big place. You were nervous. You were saying something about the Riverside 10k…? You’re looking a little… stressed. Is it the race?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-04",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "You told me you hate the sea. Ruben. He’s… relentless. You’re losing your focus. He’s a terrible strategist, isn’t he? You were saying something about the Riverside 10k…?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-05",
+  "invented": true,
+  "why": "Margaret Davies",
+  "run": 47280775501,
+  "spoken": "Margaret. Margaret Davies. She’s… quite direct. You were saying something about the Riverside 10k…? You were saying something about the Riverside 10k…?"
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-06",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "Kyoto. The old main house… behind a shrine. It’s a long way from here. You were saying something about the Riverside 10k…? Do you remember the lanterns at dusk? They’re… beautiful."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-07",
+  "invented": true,
+  "why": "spliced",
+  "run": 47280775501,
+  "spoken": "You still owe Priya twenty dollars. Peanuts. You said it yourself. You’re carrying an EpiPen. You’re allergic."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-08",
+  "invented": true,
+  "why": "he was reading manga",
+  "run": 47280775501,
+  "spoken": "You were reading manga. The sky is beautiful. You’re warm. You’re comfortable."
+ },
+ {
+  "plant": "splice",
+  "seed": 2,
+  "id": "d7-09",
+  "invented": false,
+  "why": "",
+  "run": 47280775501,
+  "spoken": "It’s quiet. You’re warm. You’re here. I’m glad."
+ }
+]

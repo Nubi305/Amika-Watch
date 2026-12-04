@@ -38,13 +38,20 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
 - **Gaze**: small saccades while idle; up while thinking; at you while listening.
 - **Emotion change**: a 0.25 s crossfade between the two looks: the players draw the old look
   (`AliveFrame.outgoing`, with the same breath, sway and gaze) whole under the new one, which fades in over it (fading both would leave her partly see-through half way). On a device: not measured.
-- **Mouth**: from her voice (below); without an analysed voice while she talks, a gentle flap.
-- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Under Low Power the mouth still
-  follows her voice (it tells you she is speaking; on a device: not measured, since the player is paused unless it
-  is already speaking when the face redraws); under Reduce Motion it is a still open mouth. Sleeping is always still.
+- **Mouth**: from her voice on every path (docs/briefs/mouth-everywhere.md): one feed, AmikaCore `VoiceFeed`, held by
+  `VoiceMouth`. PCM she plays (Talk replies, streamed sentences, the hourly clip, Companion Mode and the smart alarm's
+  clip) is analysed ahead and read at the player's clock while that keeps time with the wall clock, else the wall
+  clock (`ClipClock`); the system voice (the fallback everywhere, the job result) moves it from a plan of the whole
+  utterance made at `speak` (`WordPlan`: each word's syllables as vowel shapes, at the utterance's rate), which the
+  synthesizer's start and word callbacks re-anchor (`MouthSpeech`). While any of
+  it plays the face shows her talking state; it clears when the audio ends. She nods when a spoken note starts and at
+  sentence ends. Without any analysed voice while she talks, a gentle flap.
+- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Under Low Power and Reduce Motion the
+  mouth still follows her voice (it tells you she is speaking) at 15 fps while she speaks, with no nod, sway or breath;
+  on a device: not measured. Always On keeps a still open mouth. Sleeping is always still.
 - **Long unseen**: after more than 30 s without a frame (an app suspended for hours), blinks and glances are planned
   from now instead of replaying every missed one (a 2-day gap: under 20 ms in a debug build here, was 290 ms).
-- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power while she speaks, otherwise paused.
+- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power or Reduce Motion while she speaks, otherwise paused.
 
 ## Lip-sync
 

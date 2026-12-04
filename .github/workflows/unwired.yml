@@ -1,0 +1,106 @@
+# What no screen uses (task device-truth, docs/UNWIRED.md): Outskirts, the community-maintained fork of Periphery
+# (github.com/tiny-earth-moon/outskirts, MIT, Ian Leitch's Periphery history kept), over the apps as they ship.
+# Only the app targets are built (iPhone with its Watch app, widgets and complication; the Mac app), never AmikaCore's
+# unit tests or the UI tests: code that only a test reaches is what we are looking for.
+# Outskirts is built from source at a pinned commit (release 3.32.0), not installed as a binary.
+# On demand only. A workflow file off the default branch cannot be dispatched, so a pushed tag `unwired-*` runs it too
+# (ci.yml runs on branch pushes only, so the tag starts nothing else). Nothing here gets a secret or writes anything.
+name: Unwired
+on:
+  workflow_dispatch:
+  push:
+    tags: ["unwired-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unwired-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  OUTSKIRTS_REPO: https://github.com/tiny-earth-moon/outskirts
+  OUTSKIRTS_COMMIT: f4f9fbcaa2a4695edf21d6951d9a30df0463b56c  # tag 3.32.0, 2026-12-02
+
+jobs:
+  scan:
+    runs-on: macos-15
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          .github/scripts/install_xcodegen.sh
+      - name: Generate project
+        run: xcodegen
+      - name: Build Outskirts from source (pinned)
+        timeout-minutes: 30
+        run: |
+          git clone --filter=blob:none "$OUTSKIRTS_REPO" "$RUNNER_TEMP/outskirts"
+          cd "$RUNNER_TEMP/outskirts"
+          git checkout --detach "$OUTSKIRTS_COMMIT"
+          test "$(git rev-parse HEAD)" = "$OUTSKIRTS_COMMIT"
+          head -3 LICENSE*
+          swift build -c release --product outskirts
+          echo "OUTSKIRTS=$(swift build -c release --show-bin-path)/outskirts" >> "$GITHUB_ENV"
+      - name: Build the apps with an index store (no tests)
+        timeout-minutes: 60
+        run: |
+          mkdir -p build
+          for job in "AmikaPhone|generic/platform=iOS Simulator" "AmikaWatch|generic/platform=watchOS Simulator" "AmikaMac|generic/platform=macOS"; do
+            scheme=${job%%|*}; dest=${job#*|}
+            echo "== $scheme ($dest)"
+            set -o pipefail
+            xcodebuild build -scheme "$scheme" -destination "$dest" -derivedDataPath build/dd \
+              CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=YES 2>&1 | tee "build/$scheme.log" \
+              | grep -E "error:|BUILD|xcodebuild: error" | awk 'NR<=200'
+          done
+      - name: Scan
+        timeout-minutes: 20
+        run: |
+          "$OUTSKIRTS" version || true
+          include=()
+          for d in AmikaCore/Sources AmikaPhone AmikaWatch Shared AmikaWidgets AmikaComplication AmikaMac AmikaVoiceKit/Sources; do
+            include+=(--report-include "$d/**/*.swift")
+          done
+          "$OUTSKIRTS" scan --skip-build --index-store-path build/dd/Index.noindex/DataStore \
+            --project AmikaWatch.xcodeproj --schemes AmikaPhone AmikaWatch AmikaMac \
+            --disable-update-check --relative-results "${include[@]}" \
+            --format json --write-results build/outskirts.json --skip-stdout-results
+          "$OUTSKIRTS" scan --skip-build --index-store-path build/dd/Index.noindex/DataStore \
+            --project AmikaWatch.xcodeproj --schemes AmikaPhone AmikaWatch AmikaMac \
+            --disable-update-check --relative-results "${include[@]}" \
+            --format xcode --write-results build/outskirts.txt --skip-stdout-results
+      - name: Summary
+        if: always()
+        run: |
+          python3 - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import collections, json, os
+          path = "build/outskirts.json"
+          if not os.path.exists(path):
+              print("UNWIRED no results file: the scan did not finish (see the steps above)")
+              raise SystemExit(0)
+          results = json.load(open(path))
+          print(f"UNWIRED raw count: {len(results)}")
+          by_hint = collections.Counter(h for r in results for h in (r.get("hints") or ["?"]))
+          by_dir = collections.Counter(r["location"].split("/")[0] for r in results)
+          by_core = collections.Counter(r["location"].split("/")[-1].split(":")[0] for r in results
+                                        if r["location"].startswith("AmikaCore/"))
+          print("UNWIRED by hint: " + ", ".join(f"{k} {v}" for k, v in by_hint.most_common()))
+          print("UNWIRED by folder: " + ", ".join(f"{k} {v}" for k, v in by_dir.most_common()))
+          print("UNWIRED AmikaCore files: " + ", ".join(f"{k} {v}" for k, v in by_core.most_common(40)))
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unwired
+          path: |
+            build/outskirts.json
+            build/outskirts.txt
+            build/*.log
+          if-no-files-found: warn

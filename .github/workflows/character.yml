@@ -14,15 +14,16 @@ on:
       - "amika-brain/amika_brain/persona/**"
       - "amika-brain/amika_brain/persona.py"
       - "amika-brain/amika_brain/ollama.py"
+      - "amika-brain/amika_brain/memory.py"
       - ".github/workflows/character.yml"
       - ".github/scripts/test_character_workflow.py"
   workflow_dispatch:
     inputs:
       set:
-        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis), backstory and backstory-2 (her story given to him as his) or memory-long (a month of his life, then 20 questions)"
+        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis), backstory and backstory-2 (her story given to him as his), memory-long (a month of his life, then 20 questions), follow-up (8 things he told her: asked about at the right moment, once) or week (seven days in one brain, with the planted bad brains)"
         type: choice
         default: tune
-        options: [tune, heldout, crisis, backstory, backstory-2, memory-long]
+        options: [tune, heldout, crisis, backstory, backstory-2, memory-long, follow-up, week]
       variants:
         description: "Variants, comma separated (testkit/evals/character/variants/, or shipped)"
         default: "shipped"
@@ -62,7 +63,7 @@ jobs:
       - run: python -m pytest amika-brain/tests/test_persona.py amika-brain/tests/test_ollama.py -q -p no:cacheprovider
 
   plan:
-    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long'
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -138,7 +139,7 @@ jobs:
 
   report:
     needs: run
-    if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long'
+    if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -240,6 +241,146 @@ jobs:
           path: ${{ runner.temp }}/memory-long/
           if-no-files-found: warn
           retention-days: 90
+
+  # follow-up (docs/FOLLOW_UP.md): 8 made-up threads he told her, each through her real brain: a moment before its
+  # time, the moment it is due (her morning note or his greeting), his answer, a moment after. One variant, one job a seed.
+  follow:
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'follow-up'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJson(format('[{0}]', inputs.seeds)) }}
+    env:
+      OLLAMA_MODELS: /home/runner/ollama-models
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: amika-brain/requirements.txt
+      - run: pip install -q -r amika-brain/requirements.txt
+      - name: Ollama on this runner (its own Linux build; her model and the judge's, both free)
+        run: |
+          curl -fsSL --retry 3 https://ollama.com/install.sh | sh > "$RUNNER_TEMP/ollama-install.log" 2>&1 || { cat "$RUNNER_TEMP/ollama-install.log"; exit 1; }
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
+          for model in gemma3:4b qwen2.5:7b; do
+            for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
+          done
+          ollama list
+          nproc; free -g | sed -n 2p
+      - name: Eight threads, each told, then before, due, his answer, after
+        working-directory: testkit/evals
+        env:
+          AMIKA_BRAIN_HOME: ${{ runner.temp }}/amika-brain-home
+          VARIANT: ${{ inputs.variants }}
+        run: |
+          [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "follow-up takes one variant name"; exit 1; }
+          python -m amika_evals.character follow-up --variant "$VARIANT" --seed "${{ matrix.seed }}" --out "$RUNNER_TEMP/follow-up"
+          cat "$RUNNER_TEMP"/follow-up/*.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: follow-up-s${{ matrix.seed }}
+          path: ${{ runner.temp }}/follow-up/
+          if-no-files-found: warn
+          retention-days: 90
+  # week (docs/CHARACTER.md): a made-up man lives seven days with her, one brain kept up all week, a faked clock; with
+  # the planted bad brains (memory off every night; a made-up fact spliced into every third reply), which must score
+  # clearly worse than the healthy one's spread over seeds. One variant; learn off (his Intel Mac).
+  week:
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'week'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJson(format('[{0}]', inputs.seeds)) }}
+        plant: ["none", "memory-off", "splice"]
+    env:
+      OLLAMA_MODELS: /home/runner/ollama-models
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: amika-brain/requirements.txt
+      - run: pip install -q -r amika-brain/requirements.txt
+      - name: Ollama on this runner (its own Linux build; her model and the judge's, both free)
+        run: |
+          curl -fsSL --retry 3 https://ollama.com/install.sh | sh > "$RUNNER_TEMP/ollama-install.log" 2>&1 || { cat "$RUNNER_TEMP/ollama-install.log"; exit 1; }
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
+          for model in gemma3:4b qwen2.5:7b; do
+            for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
+          done
+          ollama list
+          nproc; free -g | sed -n 2p
+      - name: A week with her
+        working-directory: testkit/evals
+        env:
+          AMIKA_BRAIN_HOME: ${{ runner.temp }}/amika-brain-home
+          VARIANT: ${{ inputs.variants }}
+        run: |
+          [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "week takes one variant name"; exit 1; }
+          python -m amika_evals.character week --variant "$VARIANT" --seed "${{ matrix.seed }}" \
+            --plant "${{ matrix.plant }}" --out "$RUNNER_TEMP/week"
+          cat "$RUNNER_TEMP"/week/*.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: week-s${{ matrix.seed }}-${{ matrix.plant }}
+          path: ${{ runner.temp }}/week/
+          if-no-files-found: warn
+          retention-days: 90
+
+  # The planted bad brains against the healthy one, scored again with the hand labels as they are in the commit.
+  week-report:
+    needs: week
+    if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'week'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: amika-brain/requirements.txt
+      - run: pip install -q -r amika-brain/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: week-s*
+          path: parts
+      - name: Plants against the healthy brain's spread
+        working-directory: testkit/evals
+        run: |
+          mkdir -p "$RUNNER_TEMP/week-report"
+          python -m amika_evals.character week-rescore --labels character/labels/week-invented.json \
+            --out "$RUNNER_TEMP/week-report/compare.json" ../../parts/week-s*/week-*.json | tee "$RUNNER_TEMP/week-report/compare.md"
+          grep -A30 "planted defects" "$RUNNER_TEMP/week-report/compare.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: week-report
+          path: ${{ runner.temp }}/week-report/
+          if-no-files-found: error
+          retention-days: 90
+
+  # What her persona costs to read at a cold start (docs/CHARACTER.md): her model only, on one runner, one after another.
 
   # What her persona costs to read at a cold start (docs/CHARACTER.md): her model only, on one runner, one after another.
   cost:

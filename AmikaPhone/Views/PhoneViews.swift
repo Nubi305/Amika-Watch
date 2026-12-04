@@ -43,72 +43,90 @@ struct PhoneRootView: View {
     }
 }
 
-/// Screen 1 (spec 4.2). Live2D comes in M4 (renderer chosen then, spec 12); until then a placeholder stage.
+/// Screen 1 (spec 4.2, 13; docs/briefs/phone-amika.md): Amika is the screen. Her page (HomeStage, HomeStageViews.swift)
+/// fills the first screenful: her, at least 0.6 of the window's height, with his and her last lines, a composer and
+/// Talk / Look with me / Chat history over her lower part. Below it, the rest of Home: links, digest, helpers, Our Story.
 struct HomeView: View {
     @Bindable var model: PhoneModel
     @Environment(\.amikaPalette) var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var look = LookWithMe()
+    @State private var camera = LookPreviewCamera()
+    /// A Look answered on this screen that did not reach the model's lastLook (Demo Mode, a camera problem).
+    @State private var lookLine: HomeLine?
 
     var body: some View {
-        let colors = palette.colors
-        ScrollView {
-            VStack(alignment: .leading, spacing: AmikaSpacing.l) {
-                TimelineView(.everyMinute) { context in
-                    VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
-                        Text(HomeGreeting.text(for: context.date)).amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
-                        Text(context.date, format: .dateTime.weekday(.wide).month().day().hour().minute())
-                            .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
+        GeometryReader { geo in
+            let window = PhoneWindow.size(fallback: geo.size)
+            let stage = PhoneHomeLayout.stage(windowWidth: Double(window.width), windowHeight: Double(window.height),
+                                              accessibilityText: typeSize.isAccessibilitySize)
+            ScrollView {
+                VStack(alignment: .leading, spacing: AmikaSpacing.l) {
+                    HomeStage(model: model, stage: stage, width: geo.size.width,
+                              minHeight: max(0, geo.size.height - AmikaSpacing.s), look: $look, camera: camera,
+                              lookLine: lookLine, onLook: lookFromWindow)
+                    more.padding(.horizontal, AmikaSpacing.phonePadding)
                 }
-                Stage(art: nil) {
-                    VStack(spacing: AmikaSpacing.s) {
-                        HomeAvatar(state: model.petState, size: 220, client: { try? model.client() })
-                        Text("Amika").amikaFont(AmikaType.phoneTitle).foregroundStyle(colors.text)
-                    }
-                }
-                .onChange(of: model.petState, initial: true) { model.publishPet() }
-                PetCycleButton()
-                PhoneTalkButton(model: model)  // phone-wiring: Talk on the iPhone (HomeWiringViews.swift)
-                if let line = model.chat.last(where: \.fromAmika) {
-                    ChatBubble(text: line.text, fromAmika: true, time: line.at)
-                    if line.care?.showsMedicalNote == true { MedicalNoteView() }
-                    if let card = CrisisCard.forReply(line.care, settings: model.settings) {
-                        CrisisCardView(card: card)
-                    }
-                } else {
-                    ChatBubble(text: HomeText.chatEmpty, fromAmika: true)
-                }
-                LinkBanners()  // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power
-                if let error = model.digestError {
-                    // Spec 19.4 Home error: what failed, Retry, and how old the last digest is.
-                    Banner(.error, title: error,
-                           message: model.digest.map { "Last digest at \($0.timestamp)" } ?? "No digest yet",
-                           actionTitle: "Retry") {
-                        Task { await model.refreshDigest(force: true) }
-                    }
-                } else if model.shownDigest == nil {
-                    HomeWaiting(model: model)  // Home loading; after 10 s "Tap to retry" (spec 19.4). Not in Demo Mode.
-                }
-                ViewThatFits {
-                    HStack(spacing: AmikaSpacing.s) { homeChips }
-                    VStack(alignment: .leading, spacing: AmikaSpacing.s) { homeChips }
-                }
-                if let look = model.lastLook {
-                    AmikaCard {
-                        AmikaSectionHeader(title: "Last look", symbol: AmikaSymbol.look)
-                        Text(look.text).amikaFont(AmikaType.phoneBody).foregroundStyle(colors.text)
-                        Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
-                    }
-                }
-                ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
-                HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
-                JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
+                .padding(.top, AmikaSpacing.s)
+                .padding(.bottom, AmikaSpacing.l)
             }
-            .padding(.horizontal, AmikaSpacing.phonePadding)
-            .padding(.vertical, AmikaSpacing.l)
+            .scrollDismissesKeyboard(.interactively)
         }
         .amikaScreenBackground()
+        .onDisappear { look.close() }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { look.close() } }
+    }
+
+    /// Look from the camera window: the preview stops, one still goes the usual way (deleted after), she answers.
+    private func lookFromWindow() {
+        guard look.startLook() else { return }
+        let side = look.side
+        let demo = model.isDemoMode
+        Task {
+            await camera.stop()
+            // Demo Mode has no Bridge to see with: no photo is taken, and she says so.
+            let answer: String
+            if demo {
+                answer = LookWithMe.demoAnswer
+            } else {
+                answer = await model.lookNow(camera: side).description
+            }
+            look.finish(answer: answer)
+            if model.lastLook?.text != answer { lookLine = HomeLine(fromAmika: true, text: answer, at: Date()) }
+        }
+    }
+
+    /// Everything else Home had, below her page.
+    @ViewBuilder private var more: some View {
+        let colors = palette.colors
+        VStack(alignment: .leading, spacing: AmikaSpacing.l) {
+            if let error = model.digestError {
+                // Spec 19.4 Home error: what failed, Retry, and how old the last digest is.
+                Banner(.error, title: error,
+                       message: model.digest.map { "Last digest at \($0.timestamp)" } ?? "No digest yet",
+                       actionTitle: "Retry") {
+                    Task { await model.refreshDigest(force: true) }
+                }
+            } else if model.shownDigest == nil {
+                HomeWaiting(model: model)  // Home loading; after 10 s "Tap to retry" (spec 19.4). Not in Demo Mode.
+            }
+            ViewThatFits {
+                HStack(spacing: AmikaSpacing.s) { homeChips }
+                VStack(alignment: .leading, spacing: AmikaSpacing.s) { homeChips }
+            }
+            if let look = model.lastLook {
+                AmikaCard {
+                    AmikaSectionHeader(title: "Last look", symbol: AmikaSymbol.look)
+                    Text(look.text).amikaFont(AmikaType.phoneBody).foregroundStyle(colors.text)
+                    Text(look.at, style: .time).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                }
+            }
+            ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
+            HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
+            JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
+        }
+        .accessibilitySortPriority(PhoneHomeOrder.more.priority)
     }
 
     @ViewBuilder private var homeChips: some View {

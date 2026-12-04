@@ -697,6 +697,38 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | `launchctl could not load` | `--install-agent` only: `launchctl list | grep amika` and `plutil -lint ~/Library/LaunchAgents/com.amika.resideload.plist`; remove it with `--remove-agent` and install again. |
 | `iPhone app expiry: could not read the profile` | The app is installed; only the date could not be read. Xcode > Window > Devices and Simulators shows it. |
 
+### When Amika crashes or freezes on the iPhone or Watch: her logs on the Mac
+
+No crash service is in the apps (no Sentry, Crashlytics or similar: nothing is sent anywhere by itself). Two ways to
+see what happened, both staying on your own devices:
+
+**On the iPhone: Settings > Debug Info > Crashes and Hangs.** Apple's MetricKit hands the iPhone app its crash, freeze
+(hang), slow-start, CPU and disk-write reports, usually within a day. They are listed there in plain words. **Share
+Diagnostics** hands them (the words and Apple's raw reports) to the share sheet, to AirDrop to your Mac for example;
+**Delete Diagnostics** removes them, and Delete All My Data does too. MetricKit has no watchOS version, so the Watch
+shows none: its crash reports come to the Mac through the iPhone, below.
+
+**On the Mac: `tools/device_logs.py`**, with the iPhone plugged in (or paired over Wi-Fi), unlocked and trusting the
+Mac. It uses pymobiledevice3, the installer resideload.sh uses (`python3 -m pip install --user pymobiledevice3`), and
+only reads from the iPhone.
+
+```sh
+cd ~/Amika-Watch
+AMIKA_BUNDLE_PREFIX=com.yourname tools/device_logs.py crashes   # her crash reports, iPhone and Watch
+AMIKA_BUNDLE_PREFIX=com.yourname tools/device_logs.py follow    # her live log lines from the iPhone; Ctrl+C stops
+```
+
+- `crashes` saves Amika's crash reports to `~/AmikaLogs/crashes/<date>/iphone-...ips` and `watch-...ips`. Only hers
+  (her apps' names and bundle ids). The Watch's reach the iPhone when the two sync, so a Watch crash can take a while
+  to show. A report already saved is skipped; `--erase` also removes the pulled reports from the iPhone.
+- `follow` keeps only her lines and appends them to `~/AmikaLogs/logs/amika-<date>.log` (a new file each day).
+  The Watch's live log does not come through the iPhone this way: open Console.app on the Mac and pick the Watch.
+- `--out` picks another folder, `--udid` another iPhone; `--prefix` replaces `AMIKA_BUNDLE_PREFIX`.
+- Open a `.ips` file in Console.app or Xcode to read it. Send one to whoever helps you only if you choose to.
+
+Checked here only with a stand-in for pymobiledevice3 (its 11.69.1 command line accepted every call the tool makes);
+not yet run against a real iPhone or Watch.
+
 ## Alternatives: without a Mac, or with a Windows PC
 
 Everything above is for a Mac. The two sections below are the earlier paths, kept for a Windows PC that runs

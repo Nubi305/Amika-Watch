@@ -158,9 +158,10 @@ def test_the_ui_test_and_the_app_agree_on_the_pairing_switch():
 def test_stage_one_and_stage_two_can_each_run_alone():
     workflow = yaml.safe_load((ROOT / ".github/workflows/art-proof.yml").read_text())
     stage = workflow[True]["workflow_dispatch"]["inputs"]["stage"]
-    assert stage["options"] == ["both", "art", "evening"] and stage["default"] == "both"
-    assert workflow["jobs"]["art-proof"]["if"] == "${{ inputs.stage != 'evening' }}"
-    assert workflow["jobs"]["first-evening"]["if"] == "${{ inputs.stage != 'art' }}"
+    assert stage["options"] == ["both", "art", "evening", "reply"] and stage["default"] == "both"
+    assert workflow["jobs"]["art-proof"]["if"] == "${{ inputs.stage == 'both' || inputs.stage == 'art' }}"
+    assert workflow["jobs"]["first-evening"]["if"] == "${{ inputs.stage == 'both' || inputs.stage == 'evening' }}"
+    assert workflow["jobs"]["watch-reply"]["if"] == "${{ inputs.stage == 'reply' }}"  # the reply stage runs alone
 
 
 def test_the_warming_reply_is_judged():

@@ -6,6 +6,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import UIKit
 import AmikaCore
 
 /// Her voice on the iPhone for a streamed turn: each sentence plays when the one before it has finished.
@@ -19,8 +20,12 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
 
     private var waiting: [Sentence] = []
     private var player: AVAudioPlayer?
-    private let speech = AVSpeechSynthesizer()
+    /// The system voice with her mouth on it (Shared/MouthSpeech.swift).
+    private let speech = MouthSpeech()
     private var reading = false
+    /// The turn's first sentence has started: she nodded as her answer began; later sentences do not nod again (the
+    /// face's own settling nod marks each sentence end).
+    private var noddedThisTurn = false
     /// Bumped by stop(): a sentence whose voice lookup ends after a stop is not read (SystemVoice).
     private var readTurn = 0
     /// Settings: how fast the system voice reads a sentence that came without her voice.
@@ -46,6 +51,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     func begin() {
         stop()
         finishedSeconds = 0
+        noddedThisTurn = false
         // Always Listening's session is left as it is (its mic keeps running), as PhoneTalkVoice does.
         if PhoneListening.shared.isListening { return }
         let session = AVAudioSession.sharedInstance()
@@ -70,6 +76,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
 
     func pause() {
         guard isSpeaking else { return }
+        MouthTrace.note("stream pause")
         paused = true
         player?.pause()
         if reading { speech.pauseSpeaking(at: .immediate) }
@@ -88,8 +95,10 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     func stop() {
+        MouthTrace.note("stream stop")
         readTurn += 1
         waiting.removeAll()
+        if let player { VoiceMouth.shared.stop(owner: ObjectIdentifier(player)) }
         player?.stop()
         player = nil
         if reading {
@@ -113,10 +122,16 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
             case .voice(let pcm):
                 guard let next = try? AVAudioPlayer(data: WAV.wrap(pcm: pcm)) else { continue }
                 next.delegate = self
-                if next.play() {
+                // Her mouth follows each sentence (it was a flap on a timer here; mouth-everywhere).
+                VoiceMouth.shared.follow(pcm: pcm, player: next, nod: !noddedThisTurn)
+                noddedThisTurn = true
+                let played = next.play()
+                MouthTrace.note("stream sentence: \(pcm.count) bytes, play() \(played), \(waiting.count) waiting")
+                if played {
                     player = next
                     return
                 }
+                VoiceMouth.shared.stop(owner: ObjectIdentifier(next))
             case .words(let text):
                 // The voice is looked up off main (SystemVoice; on the Watch the lookup held main for 34 s).
                 // `reading` holds the queue meanwhile; stop() during the lookup cancels the sentence.
@@ -137,6 +152,8 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     private func sentenceEnded() {
+        MouthTrace.note("stream sentence ended: \(waiting.count) waiting, reading \(reading)")
+        if let player { VoiceMouth.shared.ended(owner: ObjectIdentifier(player)) }
         finishedSeconds += player?.duration ?? 0
         player = nil
         reading = false
@@ -151,7 +168,10 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.sentenceEnded() }
+        Task { @MainActor in
+            MouthTrace.note("stream player finished, successfully \(flag)")
+            self.sentenceEnded()
+        }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
@@ -211,7 +231,62 @@ final class StreamingRelay {
             guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
             Task { @MainActor in self?.audioInterrupted() }
         }
+        #if DEBUG
+        uiTestMouth()
+        #endif
     }
+
+    #if DEBUG
+    /// UI tests (mouth-everywhere), after `<seconds>`: `-AmikaUITestMouthStreamedReply` plays a made-up streamed reply
+    /// (MadeUpSpeech sentences, never her voice, D-009) through PhoneStreamVoice, the off-wrist path;
+    /// `-AmikaUITestMouthStreamedWords` has it read a made-up line with the system voice (a sentence without audio).
+    private func uiTestMouth() {
+        let args = ProcessInfo.processInfo.arguments
+        func delay(_ name: String) -> TimeInterval? {
+            guard let i = args.firstIndex(of: name) else { return nil }
+            return i + 1 < args.count ? TimeInterval(args[i + 1]) ?? 4 : 4
+        }
+        if args.contains("-AmikaUITestMouthTrace") {
+            // Whatever could cut her audio short shows in the trace (art-proof run 47317195892: the iPhone's made-up
+            // reply and line went quiet well before their end).
+            let center = NotificationCenter.default
+            let names: [(Notification.Name, String)] = [
+                (AVAudioSession.interruptionNotification, "audio session interruption"),
+                (AVAudioSession.routeChangeNotification, "audio route change"),
+                (AVAudioSession.mediaServicesWereResetNotification, "media services reset"),
+                (UIApplication.willResignActiveNotification, "app will resign active"),
+                (UIApplication.didEnterBackgroundNotification, "app entered background"),
+                (UIApplication.didBecomeActiveNotification, "app became active"),
+            ]
+            for (name, label) in names {
+                center.addObserver(forName: name, object: nil, queue: .main) { @Sendable note in
+                    let info = (note.userInfo ?? [:]).map { "\($0.key)=\($0.value)" }.sorted().joined(separator: " ")
+                    MainActor.assumeIsolated { MouthTrace.note("\(label) \(info)") }
+                }
+            }
+        }
+        if let seconds = delay("-AmikaUITestMouthStreamedReply") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                guard let self else { return }
+                self.voice.begin()
+                for _ in 0..<MadeUpSpeech.uiTestPhoneSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10)) }
+                AmikaLog.app.notice("MOUTH-PROOF phone streamed reply queued, speaking: \(self.voice.isSpeaking, privacy: .public)")
+                MouthTrace.note("made-up streamed reply queued: \(MadeUpSpeech.uiTestPhoneSentences) sentences")
+            }
+        }
+        if let seconds = delay("-AmikaUITestMouthStreamedWords") {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                guard let self else { return }
+                self.voice.begin()
+                self.voice.enqueue(text: MadeUpSpeech.uiTestPhoneLine)
+                AmikaLog.app.notice("MOUTH-PROOF phone system voice queued")
+                MouthTrace.note("made-up line queued for the system voice")
+            }
+        }
+    }
+    #endif
 
     var isBusy: Bool { current != nil }
     /// The session of the running turn, for POST /talk/stop.

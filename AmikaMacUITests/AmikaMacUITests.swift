@@ -275,6 +275,29 @@ final class AmikaMacUITests: XCTestCase {
         XCTAssertTrue(says("You said: Hello Amika", in: app).waitForExistence(timeout: 10), "what was heard is not shown")
     }
 
+    /// Barge-in: while she is still thinking, Talk cuts her off and listens at once; the Bridge is told (its next
+    /// answer says it got the Stop), and the cut turn is not reported as a failure.
+    @MainActor
+    func testTalkCutsHerOffWhileSheIsThinking() {
+        let app = launch()
+        open("home", in: app)
+        let field = text("typeField", in: app)
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.click()
+        field.typeText("slow thinking test\n")
+        XCTAssertTrue(says("Thinking…", in: app).waitForExistence(timeout: 10), "she did not start thinking")
+        XCTAssertTrue(mainWindow(app).buttons["stopHer"].firstMatch.waitForExistence(timeout: 5), "no Stop while she thinks")
+        let talk = mainWindow(app).buttons["talkButton"].firstMatch
+        XCTAssertTrue(talk.isEnabled, "Talk is disabled while she thinks")
+        talk.click()
+        XCTAssertTrue(says("Listening…", in: app).waitForExistence(timeout: 5), "Talk did not cut her off and listen")
+        shoot(mainWindow(app), "mac-home-cut-while-thinking")
+        mainWindow(app).buttons["talkButton"].firstMatch.click()
+        XCTAssertTrue(says("You cut me off. I'm listening.", in: app).waitForExistence(timeout: 10),
+                      "the Stop did not reach the Bridge, or the next turn was not answered")
+        XCTAssertFalse(says("could not answer", in: app).exists, "the cut turn was reported as a failure")
+    }
+
     @MainActor
     func testADeniedMicrophoneIsExplainedInPlainWords() {
         let app = launch(["-AmikaUITestMicDenied"])

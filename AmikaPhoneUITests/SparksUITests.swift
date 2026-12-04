@@ -21,6 +21,8 @@ final class SparksUITests: XCTestCase {
         let app = launch()
         let open = app.buttons["sparksButton"]
         XCTAssertTrue(open.waitForExistence(timeout: 5))
+        // Home is her page first (phone-amika): the helpers row is below it.
+        for _ in 0..<6 where !open.isHittable { app.swipeUp() }
         screenshot(app, "home-helpers")
         open.tap()
         for state in ["running", "waiting", "done", "failed"] {
@@ -35,6 +37,7 @@ final class SparksUITests: XCTestCase {
         let app = launch()
         let open = app.buttons["approvalsButton"]
         XCTAssertTrue(open.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !open.isHittable { app.swipeUp() }  // below her page (phone-amika)
         open.tap()
         let approve = app.buttons["approve-oc-ui1"]
         XCTAssertTrue(approve.waitForExistence(timeout: 5))

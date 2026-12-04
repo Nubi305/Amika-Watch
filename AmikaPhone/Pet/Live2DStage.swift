@@ -45,7 +45,9 @@ struct HomeAvatar: View {
             ZStack {
                 if status != .ready { AmikaAvatar(state: state, size: size) }
                 Live2DStage(client: client, status: $status)
-                    .frame(width: size, height: size * 1.3)
+                    // Her square, as the drawn Amika's: Home's words start below her chin at the same place either way
+                    // (AmikaCore PhoneHomeLayout.wordsStart).
+                    .frame(width: size, height: size)
                     .opacity(status == .ready ? 1 : 0)
                     .accessibilityElement()
                     .accessibilityLabel(state.spokenLabel)

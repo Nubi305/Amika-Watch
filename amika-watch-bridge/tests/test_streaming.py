@@ -407,6 +407,77 @@ def test_stop_while_the_watch_is_still_playing_a_reply_that_already_went_out(oa,
         assert client.post("/talk/stop", json={"session_id": "s3", "played_ms": 60_000}, headers=AUTH).json()["state"] == "none"
 
 
+def interrupts(oa) -> list[dict]:
+    return [d for e, d in oa.brain.events if e == "interrupt"]
+
+
+def test_a_stop_while_she_thinks_tells_her_brain_at_once_so_her_model_stops(oa, log_dir):
+    client, _ = live_client(oa, log_dir)
+    with client:
+        turn = Background(lambda: stream(client, "please stall"))
+        assert wait_for(lambda: oa.brain.names() == ["message"])
+        turn_id = [d for e, d in oa.brain.events if e == "message"][0]["turn_id"]
+        assert client.post("/talk/stop", json={"session_id": "s1", "played_ms": 0}, headers=AUTH).json()["state"] == "in_flight"
+        turn.join()
+        assert wait_for(lambda: interrupts(oa) == [{"turn_id": turn_id}, {"turn_id": turn_id}])  # no `heard`: not protected
+
+
+def test_a_stop_mid_voice_tells_her_brain_what_he_heard(oa, log_dir):
+    oa.voice.serial_s = 0.3
+    client, app = live_client(oa, log_dir)
+    with client:
+        turn = Background(lambda: stream(client, "The quick brown fox jumps over. Two. Three. Four."))
+        live = app.state.ctx.openamika
+        assert wait_for(lambda: live._in_flight is not None and len(live._in_flight.stream.spoken) == 2)
+        played_ms = int((seconds_for("Hi!") + 0.75 * seconds_for("You said: The quick brown fox jumps over.")) * 1000)
+        client.post("/talk/stop", json={"session_id": "s1", "played_ms": played_ms}, headers=AUTH)
+        turn.join()
+        assert wait_for(lambda: any("heard" in d for d in interrupts(oa)))
+        told = [d for d in interrupts(oa) if "heard" in d]
+        assert told[0]["heard"] == "Hi! You said: The quick brown fox" and told[0]["my_partial"] == "The quick brown fox"
+
+
+def test_a_stop_just_after_the_stream_closed_places_the_cut_by_what_was_played(oa, served):
+    """The Mac closes the stream and sends its Stop with played_ms; the close can arrive first."""
+    url, app = served
+    oa.voice.serial_s = 0.3
+    with httpx.Client(base_url=url, headers=AUTH, timeout=10) as http:
+        with http.stream("POST", "/talk/stream", json=body("One. Two. Three. Four. Five.")) as r:
+            sentences = 0
+            for line in r.iter_lines():
+                if line.startswith("event: sentence"):
+                    sentences += 1
+                    if sentences == 2:
+                        break  # closed before the Stop
+        live = app.state.ctx.openamika
+        assert wait_for(lambda: live._in_flight is None, 2.0)
+        assert wait_for(lambda: any("heard" in d for d in interrupts(oa)))
+        played_ms = int((seconds_for("Hi!") + seconds_for("You said: One.")) * 1000) + 50
+        stop = http.post("/talk/stop", json={"session_id": "s1", "played_ms": played_ms}).json()
+        assert stop == {"stopped": True, "state": "placed"}
+        assert wait_for(lambda: [d for d in interrupts(oa) if "heard" in d][-1]["heard"] == "Hi! You said: One.")
+        turns = http.get("/chat/history").json()["turns"]
+        assert turns[-1]["text"] == f"Hi! You said: One. {INTERRUPTED_MARK}"
+        assert http.post("/talk/stop", json={"session_id": "s1", "played_ms": 100}).json()["state"] == "none"  # once
+
+
+def test_an_openamika_brain_without_the_interrupt_event_still_gets_her_last_words_on_the_next_message(oa, log_dir):
+    oa.brain.sio.handlers["/"].pop("interrupt")  # OpenAmika on a PC has no such event: it is ignored there
+    oa.voice.serial_s = 0.3
+    client, app = live_client(oa, log_dir)
+    with client:
+        turn = Background(lambda: stream(client, "The quick brown fox jumps over. Two. Three. Four."))
+        live = app.state.ctx.openamika
+        assert wait_for(lambda: live._in_flight is not None and len(live._in_flight.stream.spoken) == 2)
+        played_ms = int((seconds_for("Hi!") + 0.75 * seconds_for("You said: The quick brown fox jumps over.")) * 1000)
+        assert client.post("/talk/stop", json={"session_id": "s1", "played_ms": played_ms}, headers=AUTH).json()["state"] == "in_flight"
+        assert turn.join()[-1][1]["error"] == "interrupted"
+        assert interrupts(oa) == []
+        answer = client.post("/talk", json=body("Wait"), headers=AUTH).json()
+        assert answer["text"] == "Hi! You said: Wait"  # the link to her brain is unharmed
+        assert [d for e, d in oa.brain.events if e == "message"][-1]["my_partial"] == "The quick brown fox"
+
+
 def test_a_scheduled_note_gives_way_to_him(oa, log_dir):
     from bridge.openamika import OpenAmikaDown
 

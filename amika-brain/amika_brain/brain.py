@@ -17,6 +17,11 @@ What this adds to the protocol code it grows from:
   tell of his life (facts, events with their day, people, corrections); in idle moments the mind may add what it drew
   from the exchange (the learn call, without her persona: D-074). After a restart the newest
   turns are her history again, and each message gets what she remembers that fits it.
+- Barge-in (barge.py): `interrupt` {turn_id, heard?, my_partial?} from the Bridge the moment he cuts her off stops
+  her model at once (and any reading ahead). A turn not yet protected leaves her history; a protected one keeps only
+  what he heard (`heard`, or up to `my_partial`), on disk too, and the next message's context says where she was cut
+  off. Acks {ok, state: "dropped" | "cut" | "stopped" | "none"}. OpenAmika's `my_partial` on the next `message` does
+  the same when no `interrupt` came. `GET /standin/history` (testing only): her history as the next Talk gets it.
 - `POST /api/build_f/wipe` (the Bridge's Delete All; the gateway serves the same handler) deletes all of it. 409 while
   she is answering, unless `force` (or it ends within `wait_s`). No backup is kept.
 - `GET /api/build_f/persona/simple`: her persona for the Bridge's Lite summary.
@@ -37,7 +42,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import context_guard, crisis_care, honesty, phone_turns, recall_care, story_care
+from . import barge, context_guard, crisis_care, honesty, phone_turns, recall_care, story_care
 from .memory import MemoryStore, stated_name
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
@@ -117,6 +122,29 @@ class AmikaBrain(Brain):
         self.app.router.add_get("/api/build_f/persona/simple", self._persona_simple)
         phone_turns.register(self)  # recall and filing for turns the iPhone answers (phone_turns.py)
         self._restore()
+        self._cut_note = ""  # barge-in: where he cut her off, for the next message's context (barge.note)
+        self.cuts = 0  # replies cut to what he heard (a count)
+        self._told = False  # an `interrupt` came since the last message
+        self.app.router.add_get("/standin/history", self._history_seen)
+        base_message = self.sio.handlers["/"]["message"]
+
+        @self.sio.on("message")
+        async def message(sid, data):
+            # OpenAmika's protocol: her last words at a cut ride on the next message (`my_partial`)
+            # (amika-brain was told already by `interrupt`, which placed the cut by what he heard: once is enough)
+            if isinstance(data, dict) and str(data.get("my_partial") or "").strip() and not self._told:
+                self._interrupt(None, "", str(data["my_partial"]))
+            self._told = False
+            return await base_message(sid, data)
+
+        @self.sio.on("interrupt")
+        async def interrupt(sid, data=None):
+            data = data if isinstance(data, dict) else {}
+            self.events.append("interrupt")
+            self._told = True
+            return {"ok": True, "state": self._interrupt(str(data.get("turn_id") or "") or None,
+                                                         str(data.get("heard") or ""), str(data.get("my_partial") or ""),
+                                                         heard_given="heard" in data)}
 
         @self.sio.on("standin_reset")
         async def standin_reset(sid, _data=None):
@@ -193,6 +221,73 @@ class AmikaBrain(Brain):
         self._stop_learning()  # he is talking: the mind is his
         self._stop_preread()
         super()._drop_unprotected()
+
+    # ------------------------------------------------------------------------------------------------ barge-in
+    def _interrupt(self, turn_id: Optional[str], heard: str, my_partial: str, heard_given: bool = False) -> str:
+        """He cut her off (barge.py). Her model stops now (a reply still being written, and any reading ahead); a reply
+        he heard none of leaves her history; one he heard part of is kept only up to where he cut in. "stopped": the
+        turn ends, and where he cut in comes later; "dropped", "cut", or "none" (no such turn, or already placed)."""
+        self._stop_preread()
+        self._stop_learning()
+        if turn_id is not None:
+            turn = next((t for t in reversed(self.history) if t.turn_id == turn_id), None)
+        else:  # `my_partial` names no turn: her latest reply that he heard and that is not cut yet
+            turn = next((t for t in reversed(self.history) if getattr(t, "kind", "talk") == "talk"), None)
+        if turn is None or (getattr(turn, "cut", False) and not heard_given):
+            return "none"
+        turn.stop.set()
+        task = self.tasks.pop(turn.turn_id, None)
+        if task is not None and not task.done():
+            task.cancel()
+        if not turn.protected:  # she had not begun to be heard: the turn is not hers to remember
+            self._forget_turn(turn)
+            log.info("barge-in: a turn he cut off before he heard any of it was dropped")
+            return "dropped"
+        segments = getattr(turn, "said", None) or parse_reply(getattr(turn, "raw", "") or turn.reply)
+        count = barge.cut_point(segments, heard if heard_given else "", my_partial)
+        if heard_given and not heard.strip():
+            count = 0
+        if count is None:
+            return "stopped"
+        kept = barge.cut(segments, count)
+        self._cut_note = barge.note(kept)
+        self.cuts += 1
+        log.info("barge-in: her reply was cut to the %d words he heard (of %d written)", count,
+                 sum(len(segment.text.split()) for segment in segments))  # counts only, never her words
+        if not kept:
+            self._forget_turn(turn)
+            return "dropped"
+        turn.cut = True  # type: ignore[attr-defined]
+        turn.reply = " ".join(segment.text for segment in kept)
+        turn.raw = tagged(kept)  # type: ignore[attr-defined]
+        turn.sent = None  # type: ignore[attr-defined]
+        turn.complete = turn.speech_done = True
+        if turn.archived:
+            try:
+                self.store.cut_turn(turn.turn_id, turn.reply, turn.raw)
+            except Exception as exc:
+                log.warning("memory write failed: %s", type(exc).__name__)
+        else:
+            self._archive(turn)
+        return "cut"
+
+    def _forget_turn(self, turn: Turn) -> None:
+        if turn in self.history:
+            self.history.remove(turn)
+        if turn.archived:
+            try:
+                self.store.drop_turn(turn.turn_id)
+            except Exception as exc:
+                log.warning("memory write failed: %s", type(exc).__name__)
+
+    async def _history_seen(self, _request: web.Request) -> web.Response:
+        """Test helper (testing only): her history as the next Talk gets it, and whether her model is busy."""
+        if not self.testing:
+            raise web.HTTPNotFound()
+        kept = [t for t in self.history if t.protected and t.complete and t.reply]
+        return web.json_response({"turns": [{"turn_id": t.turn_id, "text": t.text, "reply": t.reply,
+                                             "cut": bool(getattr(t, "cut", False))} for t in kept],
+                                  "answering": self._answering(), "cuts": self.cuts})
 
     # ------------------------------------------------------------------------------------------------ reading ahead
     def activity(self, kind: str):
@@ -417,7 +512,9 @@ class AmikaBrain(Brain):
                 images = [turn.image]
             recall = await asyncio.to_thread(self.store.recall, turn.text, self.max_turns)
             # trust-care: an outside field that gives orders is withheld here too, whatever the Bridge did with it
-            full_context = "\n\n".join(part for part in (context_guard.guard(context).strip(), recall.block()) if part)
+            cut_note, self._cut_note = ("", self._cut_note) if proactive else (self._cut_note, "")
+            full_context = "\n\n".join(part for part in (context_guard.guard(context).strip(), cut_note, recall.block())
+                                        if part)
             text = (NOTE_LEAD + turn.text) if proactive else turn.text
             # D-65: asked sincerely whether she is an AI, she never denies it. Her reply to that question is held
             # until it is whole (no first sentence goes out early), and made honest if the model was not.
@@ -440,13 +537,15 @@ class AmikaBrain(Brain):
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
                 sent = self.mind.user_content(text, full_context)
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
-            # No gaps between her sentences (docs/VOICE.md): on a turn no gate holds, each segment after her first goes
-            # to the Bridge as its own `deep_done` as soon as it is written, so her voice makes it while the model
-            # writes on (the Bridge voices each `deep_done` as it comes). A held turn's words go out only once whole.
+            # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held.
+            # No gaps between her sentences (docs/VOICE.md): on such a turn each segment after her first goes to the
+            # Bridge as its own `deep_done` as soon as it is written, so her voice makes it while the model writes on
+            # (the Bridge voices each `deep_done` as it comes). A held turn's words go out only once whole.
             early = not proactive and not asked and not crisis and not unheld and not story
             given = 1  # her segments the Bridge has (her first one, once surfaced)
-            async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images):
+            async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 said += fresh
+                turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
                 if said and (more or len(said) > 1) and not surfaced and early:
                     await surface("say+think")  # her first sentence, while the rest is still being written
                 if surfaced and early and more and len(said) > given and not turn.stop.is_set():
@@ -478,6 +577,7 @@ class AmikaBrain(Brain):
                 raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)
             turn.raw = tagged(said)  # type: ignore[attr-defined]
+            turn.said = list(said)  # type: ignore[attr-defined]
             if proactive:
                 await emit("deep_done", self._deep(said))
             else:
@@ -488,7 +588,8 @@ class AmikaBrain(Brain):
             turn.complete = True
             self._archive(turn)
             await emit("end")
-            self._preread_later(context_guard.guard(context).strip())  # what the next Talk will send: guarded
+            # what the next Talk will most likely send (guarded) and what she remembered for this one: the topic in play
+            self._preread_later(full_context)
         except asyncio.CancelledError:
             turn.stop.set()
             raise
@@ -508,7 +609,7 @@ class AmikaBrain(Brain):
                 "raw": tagged(segments)}
 
     async def _segments(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
-                        sent: Optional[str] = None, images: Optional[list[str]] = None):
+                        sent: Optional[str] = None, images: Optional[list[str]] = None, split_first: bool = False):
         """Her reply as (segments, more is coming), each list as soon as it is complete. A mind that can `stream` is
         read as it writes; any other mind (the stand-in's, a test's) gives its whole reply at once."""
         extra = {**({"sent": sent} if sent else {}), **({"images": images} if images else {})}
@@ -520,7 +621,7 @@ class AmikaBrain(Brain):
         queue: asyncio.Queue = asyncio.Queue()
 
         def read() -> None:
-            reader = SegmentStream()
+            reader = SegmentStream(split_first=split_first)
             try:
                 for delta in self.mind.stream(history, text, context, stop, **extra):
                     fresh = reader.feed(delta)
