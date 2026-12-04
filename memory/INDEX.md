@@ -14,6 +14,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
 - F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait (finding, mac-brain, 2026-12-04)
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
+- F-mac-38 First word Intel run 47312254431 (new tail, 8 Talks per way per pass): threads 3 + voice threads 1 meets both bars (befo (finding, mac, 2026-12-04)
+- F-mac-37 First word Intel run 47305470034 read: now-tail's gain is the read, not the first sentence (finding, mac, 2026-12-04)
 - F-mac-36 First word Intel run 47305470034 (old and new tails in turn, 8 Talks each): new before 8.2 s, none 15.5 s, during 14.62 (finding, mac, 2026-12-04)
 - F-mac-35 First word Intel run 47284277246: runner 2-3x slower than 47251226029 and pass 2 slower again; old vs new not comparable (finding, mac, 2026-12-04)
 - F-mac-34 First word on Intel, where the wait goes (run 47251226029): the Talk after a finished reading ahead still reads ~55 toke (finding, mac, 2026-12-04)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
 - F-ci-65 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes (finding, ci, 2026-12-04)
 - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared (finding, ci, 2026-12-04)
-- F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices (finding, ci, 2026-12-04)
-- F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started (finding, ci, 2026-12-04)
 
 ## Every entry
 
@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Do not push while the macOS run is in progress
-- `decisions.md`: 174 decisions
+- `decisions.md`: 175 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -208,11 +208,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-184 Intel crisis-guard job measures only the small guard, with the whole budget
   - D-185 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
   - D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
-  - D-188 First-word clause split and now-tail order wait for the lead's OK; shipped now.md unchanged
+  - D-188 First-word now-tail order shipped on the lead's terms (D-188 superseded by D-191)
   - D-189 Intel workflow: first_word input runs only the first-word job
-  - D-190 Reading ahead of the whole block (OllamaMind.preread_whole) stays off until the character run decides
   - D-191 now-tail ships only on the lead's terms
   - D-192 Intel first-word runs alternate old and new tails in one pass (--tail both)
+  - D-193 Reading ahead of the whole moment block is on by default (preread_whole)
+  - D-194 Intel first-word job and step limits raised to 180 and 165 minutes
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -271,7 +272,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
-  - F-build-36 testkit/evals/tests/test_character.py:548 pins shipped now.md to the now-settled variant
+  - F-build-36 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
 - `findings/character.md`: 45 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -396,7 +397,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 30 findings
+- `findings/mac.md`: 32 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -427,6 +428,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-34 First word on Intel, where the wait goes (run 47251226029): the Talk after a finished reading ahead still reads ~55 toke
   - F-mac-35 First word Intel run 47284277246: runner 2-3x slower than 47251226029 and pass 2 slower again; old vs new not comparable
   - F-mac-36 First word Intel run 47305470034 (old and new tails in turn, 8 Talks each): new before 8.2 s, none 15.5 s, during 14.62
+  - F-mac-37 First word Intel run 47305470034 read: now-tail's gain is the read, not the first sentence
+  - F-mac-38 First word Intel run 47312254431 (new tail, 8 Talks per way per pass): threads 3 + voice threads 1 meets both bars (befo
 - `findings/mac-brain.md`: 8 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
@@ -482,4 +485,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 73 superseded or retired entries
+- `ARCHIVE.md`: 74 superseded or retired entries

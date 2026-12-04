@@ -162,7 +162,8 @@ Tried: adding session= to crisis.start (two-turn screening) made the stand-in sc
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"]} -->
 
-## F-build-36 testkit/evals/tests/test_character.py:548 pins shipped now.md to the now-settled variant
-`test_the_shipped_moment_block_is_the_now_settled_variant` asserts that amika-brain/amika_brain/persona/now.md equals testkit/evals/character/variants/now-settled/now.md. Changing shipped now.md alone fails it (AssertionError: assert '[Known now, ...n[He says:]\n' == '[Known now, ...n[He says:]\n'). The flip must change both files together.
+## F-build-36 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
+testkit/evals/tests/test_character.py (around line 548) pinned shipped now.md to the now-settled variant until 8771166. It now asserts that amika-brain/amika_brain/persona/now.md equals testkit/evals/character/variants/now-tail/now.md (D-191) and that it contains "{context_settled}\n{context_fresh}\n{clock_short}\n[He says:]". Changing shipped now.md alone would fail it (AssertionError: assert '[Known now, ...' == '[Known now, ...'), so the flip must change both files together.
+Corrected 2026-12-04 by the self-check (L865, L855, L912); it said: "`test_the_shipped_moment_block_is_the_now_settled_variant` (testkit/evals/tests/test_character.py around line 548 to 552) asserts that amika-brain/amika_brain/persona/now.md equals testkit/evals/character/variants/now-tail/now.md (D-191) a…"
 
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L439 tool","fc50b39d:L443 agent","fc50b39d:L449 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L439 tool","fc50b39d:L443 agent","fc50b39d:L449 agent","fc50b39d:L899","fc50b39d:L917 agent","fc50b39d:L865 agent","fc50b39d:L855 agent","fc50b39d:L912 tool"],"by":["claude-code"]} -->

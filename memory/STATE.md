@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T09:20:20.590Z"
+through: "2026-12-04T10:03:58.454Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I committed the notes changes locally as 6a8f3b0 but haven't pushed them. Rule R-010 says not to push while my own Intel run is in progress, because a push would cancel run 47305470034. I'll push once that run has finished, then read both runs when they complete.
-- **Next action** (the librarian's reading at 2026-12-04 09:20): [in progress] First-word tail comparison: Intel run 47305470034 (`--tail both --rounds 8`) and character held-out run 47305466156 (`shipped,now-tail`, seeds 1,2) are both running on `claude/v15-first-word` at c861fb8. Waiting for both to complete (background waiters are already set up), then push the local notes commit 6a8f3b0, read the Intel run's joined llama-server reads and the character scores, and only flip `now.md` on the lead's terms. Then the CPU split (`--threads 3 --voice-threads 1`) and `--first clause` passes, the judged runs, the PERF.md first-word lines, merging the lead branch…
+- **Last step**: I'm leaving notes commit 8ec7d17 unpushed for now. My Intel run 47312254431 is still in progress, and rule R-010 says a push now would cancel it. I'll push it when the run finishes.
+- **Next action** (the librarian's reading at 2026-12-04 10:03): [in progress] First-word Intel run 47312254431 (on 8771166, testing --first clause, 3 threads with 1 voice thread, flash attention, --lead 6) is still running. Next, when background waiter bpqtc2kge reports it complete, read its first-word table against run 47305470034 (before 8.2 s, none 15.5 s, during 14.62 s), record it in the notes, then push the local notes commit 8ec7d17 to claude/v15-first-word. After that, keep the levers that win, run two judged runs, update the PERF.md first-word lines, merge the lead branch, and send the final report to the lead.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -34,9 +34,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
-- [ ] T-095 Read Intel run 47305470034 (--tail both --rounds 8: old vs new in turn, 8 Talks per tail and way) and its joined llama-server reads
 - [ ] T-114 [blocked] Push the local notes commit 6a8f3b0 to claude/v15-first-word; blocked until Intel run 47305470034 completes (R-010: no push during a macOS run).
-- [ ] T-096 Read character held-out run 47305466156 (shipped,now-tail; seeds 1,2); flip now.md only on the lead's terms
 - [ ] T-002 [as of 2026-12-03] M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)
 - [ ] T-003 [as of 2026-12-03] Ask user: vision route V1 or V2 (D-06)
 - [ ] T-004 [as of 2026-12-03] User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
@@ -62,26 +60,26 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `amika-brain/tools/first_sound.py`: --tail both runs old and new tails in turn per round (--rounds 8 in CI); --first clause|sentence|quote; report rows tagged by tail. Pushed in c861fb8.
-- `tools/llama_log.py`: --first-sound joins each Talk to its own llama-server task (join_calls, report_first_sound), replacing the Ollama prompt count for tokens read. Pushed in c861fb8.
-- `.github/workflows/intel-mac.yml`: first-word pass also writes the llama_log --first-sound join to the step summary. Pushed in c861fb8.
-- `amika-brain/amika_brain/persona.py`: first-clause handover (split_first accepts clause); the now-tail order is in the character variant. Pushed in c861fb8.
-- `amika-brain/tests/test_first_sound.py`: tests for --tail both, the per-Talk log join and the clause handover; test_first_sound and test_persona: 85 passed, 1 skipped.
-- `testkit/evals/character/variants/now-tail/`: now-tail variant (now-settled moved context before the clock line); README states the ship terms. Pushed in c861fb8; shipped now.md unchanged.
-- `memory/STATE.md` and `memory/findings/mac.md`: local notes commit 6a8f3b0, not pushed (waits on R-010). F-mac-35 saved at L741.
-- `amika-brain/amika_brain/brain.py`, `amika-brain/amika_brain/ollama.py`: first-sentence handover and reading ahead of the whole block (OllamaMind.preread_whole, default False); pushed in 288f39e.
-- `.github/workflows/intel-mac.yml` earlier: first_word input runs only the first-word job; pushed in 288f39e.
-- `../fw.patch`: written (L670)
+- `memory/findings/character.md`: F-character-45 saved (held-out run 47305466156 on c861fb8).
+- `memory/findings/mac.md`: F-mac-36 and F-mac-37 saved for Intel run 47305470034.
+- `memory/STATE.md`: checkpoint notes; local commits f2c6750 and 8ec7d17 (the second is unpushed).
+- `.github/workflows/intel-mac.yml`: first-word job timeout raised from 105 to 165 min (step); the job from 120 to 180 min (lines 256 and 299); pushed in 8771166.
+- `amika-brain/amika_brain/persona/now.md`: now-tail order (clock last in the moment block, after context_fresh) shipped at 8771166 on the lead's terms (D-191).
+- `amika-brain/amika_brain/ollama.py`: reading ahead of the whole moment block on by default (preread_whole), in 8771166 (D-193).
+- `amika-brain/tests/test_brain_protocol.py`, `amika-brain/tests/test_ollama.py`, `amika-brain/tests/test_persona.py`, `amika-brain/tests/test_slot_check.py`: updated to the now-tail order and the whole-block read-ahead; amika-brain tests 755 passed, 1 skipped.
+- `testkit/evals/tests/test_character.py`: pins shipped now.md to testkit/evals/character/variants/now-tail/now.md (around line 548 to 552).
+- `amika-brain/tools/first_sound.py`: --tail both and NEW_NOW (now-tail source) from earlier commit c861fb8; the new order is the shipped one.
+- `amika-brain/tests/test_first_sound.py`: tests for old and new tails and the whole-block read-ahead.
 
 ## Done (recent)
+- [x] T-095 Read Intel run 47305470034 (--tail both --rounds 8, 8 Talks per case): new before 8.2 s vs old 10.09 s; none 15.5 s vs 16.36 s; during 14.62 s vs 15.81 s (F-mac-36, F-mac-37). Both bars still missed.
+- [x] T-096 Character held-out run 47305466156: now-tail 0.645/0.649 vs shipped 0.667/0.658, within 0.04 per seed (F-character-45).
+- [x] Pushed 8771166 to claude/v15-first-word: now-tail block, whole-block reading ahead, test updates, Intel timeouts. check_all exit 0 (1430 tests in 231 suites passed). Intel run 47312254431 dispatched on it.
+- [x] Sent the lead a progress message with the numbers and the four lever passes (delivered).
+- [x] Raised the first-word Intel limits (job 120 to 180 min, step 105 to 165 min) because run 47284277246 ran out at 105 min.
 - [x] T-099 Pushed c861fb8 to claude/v15-first-word (tail both, llama_log --first-sound join, clause handover, now-tail variant). check_all exit 0: 1430 tests in 231 suites passed.
-- [x] T-098 Dispatched Intel run 47305470034 (--tail both --rounds 8) and character run 47305466156 (held-out shipped,now-tail, seeds 1,2) on c861fb8 (also R-011, T-087)
-- [x] Intel run 47284277246 failed at the 105-minute limit after 2 of 5 passes; its old vs new numbers are not comparable (F-mac-35).
-- [x] Ship decision D-100 (now-settled order and idle reading ahead, 343c0f03) stands; reading-ahead question answered (D-087 mac-brain, reported to the lead) (also T-085, D-081).
-- [x] T-097 Pushed the first-word work to origin after run 47284277246 ended: c861fb8 (tail both, llama_log --first-sound join, clause handover, now-tail variant), with notes commits 398b165 and 94216aa.
-- [x] T-001 Committed and pushed M1 Bridge; main fast-forward after tests pass was in the earlier plan (not confirmed in this transcript).
-- [x] Notes commit 94216aa added on top of 398b165 (local) at L591.
-- [x] Push of claude/v15-first-word attempted after the run ended (L600); its output was not shown, so verify that origin has 288f39e, 398b165 and 94216aa.
+- [x] T-098 Dispatched Intel run 47305470034 (--tail both --rounds 8) and character run 47305466156 on c861fb8. Intel run 47305470034 read: F-mac-36 (also R-011, T-087)
+- [x] T-097 Pushed the first-word work to origin after run 47284277246 ended (c861fb8, with notes commits 398b165 and 94216aa).
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -91,16 +89,16 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [as of 2026-12-03] Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it.
 
 ## Key context
-- Lead's terms for now-tail (2026-12-04): ships only within 0.04 of shipped on each seed and only when first_sound --tail new beats the old order on the Intel runner. The lead said yes to now-tail on these terms.
-- Baseline (run 47251226029, i7-8700B 4 vCPU, gemma3:4b, base.en, Kokoro ONNX; F-mac-34): after a finished reading ahead the Talk still reads about 55 tokens; first token about 3.45 s; about 2.3 s more to her first segment; voice about 1.25 s. With no reading ahead the Talk reads 192 to 254 tokens.
-- Run 47284277246 was too noisy to compare old vs new (F-mac-35): the runner slowed between passes, so --tail both alternates old and new rounds in one pass.
-- Intel runner: one pass per dispatch with rounds 4 was the earlier advice; the current job uses --tail both --rounds 8 (run 47305470034).
-- Ollama speculative decoding: the only built-in form is multi-token prediction on Apple's MLX backend. A draft model needs llama.cpp's own server beside Ollama. Not used; held until the numbers show it is needed.
-- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge.
+- Lead's terms for now-tail (L531): ship only if held-out character scores stay within 0.04 of shipped on each seed and first_sound --tail new beats old on the Intel runner. Both held; shipped at 8771166.
+- Intel run 47305470034 (c861fb8, healthy runner): old/new medians: before 10.09/8.2 s, none 16.36/15.5 s, during 15.81/14.62 s. Bars: before <= 5.0 s missed; none <= 11.0 s missed. Her Talk reads: old before 55 tokens, new before 23 tokens (1.72 s); none about 244 tokens at about 44 ms per token.
+- Run 47305466156 character scores: shipped 0.667 (s1), 0.658 (s2); now-tail 0.645 (s1), 0.649 (s2). Brief's reference 0.722/0.714 is not met by either variant; earlier shipped held-out runs were 0.647 to 0.681.
+- Background waiter task bpqtc2kge waits for run 47312254431 to complete; output at /tmp/claude-0/-home-user-Amika-Watch/fc50b39d-78b6-514b-afdf-f8224bb62ee7/tasks/bpqtc2kge.output.
+- Stopping an Ollama Talk's reading ahead does not stop llama-server's prompt batch (F-mac-brain-03); reading ahead uses 16-token pieces (PREREAD_PIECE_TOKENS).
+- Cancelling a character run in progress leaves no result (F-ci-50); a push does not cancel a running intel-mac.yml run (F-ci-27), but R-010 says no push during a macOS run.
+- Intel persona read in run 47305470034: 79.1 s for 2258 tokens (35 ms per token on the runner).
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
-- Stopping an Ollama Talk's reading ahead does not stop llama-server's prompt batch (F-mac-brain-03); the reading ahead uses pieces of 16 tokens (PREREAD_PIECE_TOKENS).
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 

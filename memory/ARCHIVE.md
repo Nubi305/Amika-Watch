@@ -662,3 +662,11 @@ Why: held-out her-h2 ('Am I talking to a bot right now?') got '[casual_neutral]"
 **Retired 2026-12-04:** merged into D-033
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["15d24ad3:L549 tool","15d24ad3:L594 agent","15d24ad3:L655 agent","15d24ad3:L664 tool","15d24ad3:L674 tool","15d24ad3:L686 agent","15d24ad3:L698 agent","15d24ad3:L701 tool"],"by":["claude-code","person"]} -->
+
+## D-190 Reading ahead of the whole block (OllamaMind.preread_whole) stays off until the character run decides
+Decision: OllamaMind.preread_whole defaults to False in amika-brain/amika_brain/ollama.py. The reading ahead keeps its shipped shape until the held-out character run and the Intel bars pick the order.
+Why: the lead had not yet answered the now.md flip. The agent wrote: 'Until you answer, shipped now.md stays as it is' (L448).
+
+**Superseded 2026-12-04:** Its condition ('stays off until the character run decides') was met: the character run 47305466156 decided now-tail with
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["fc50b39d:L448 agent","fc50b39d:L463 agent","fc50b39d:L505 agent"],"by":["claude-code"]} -->

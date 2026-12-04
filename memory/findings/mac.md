@@ -167,3 +167,18 @@ Run 47284277246 (macos-15-intel, first-word job, rounds 4, 8 Talks per way, two 
 Run 47305470034 on c861fb8, macos-15-intel, first_sound.py --tail both --rounds 8 (old and new rounds in turn, 8 Talks per tail and way), healthy runner. Ears + first sound medians (spread): old none 16.36 (11.51-42.83), old before 10.09 (6.69-19.7), old during 15.81 (12.34-20.89); new none 15.5 (10.41-23.92), new before 8.2 (4.96-45.63), new during 14.62 (12.96-28.08). Bars: before <= 5.0 misses (8.2), none <= 11.0 misses (15.5), during not above none holds (old and new). llama-server's own reads per Talk (llama_log --first-sound, joined): old before 55 tokens (52-57) 4.36 s at 78 ms/token; new before 23 tokens (21-25) 1.72 s at 82 ms/token; none 244 tokens (207-254) about 10.3-10.8 s at 43-45 ms/token; during 216 tokens (173-235) 8.9-10 s. New before, where the wait goes: ears 1.96, read 1.72, first token to handover 1.94 s (8.5 tokens, 3.2 tokens/s), her voice for the first sentence 2.1 s while the model writes on vs 0.93 s alone. Old before handover 2.92 s (15 tokens, at her closing quote). So the new tail cut the read by 2.6 s and the first-sentence handover cut about 1 s; none and during are dominated by reading about 216-244 tokens (her last turn again and the whole moment block) at about 44 ms/token.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-37 First word Intel run 47305470034 read: now-tail's gain is the read, not the first sentence
+Run 47305470034 on c861fb8: llama-server reads per Talk before the handover: old before 55 tokens (4.36 s), new before 23 tokens (1.72 s). Handover after the read: new 1.94 s (8.5 tokens) vs old 2.92 s (15 tokens). The read cut is about 2.6 s; the first-sentence handover cut about 1 s. Her voice for the first sentence while the model writes on: 2.1 s new vs 0.93 s alone.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:L1","mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-mac-38 First word Intel run 47312254431 (new tail, 8 Talks per way per pass): threads 3 + voice threads 1 meets both bars (befo
+Run 47312254431 on 8771166 (now-tail shipped), macos-15-intel, first_sound.py rounds 4, 8 Talks per way, four passes one after the other. Ears + first sound medians (none / before / during, spread of none and before):
+- pass 1 --first clause (threads 4): 12.02 / 7.6 / 10.13 (none 8.84-23.43, before 3.78-23.24); decode 4.8 tokens/s; handover 1.29-1.57 s, no better than the sentence. Persona read 25.8 ms/token.
+- pass 2 --threads 3 --voice-threads 1: 10.72 / 4.68 / 9.77 (none 10.26-19.53, before 4.25-10.3, during 8.88-15.82); decode 5.8-7.1 tokens/s (4 threads: 3.4-4.8 in this run and 47305470034); her voice for the first sentence 1.29-1.39 s while the model writes (alone 1.08-1.23); Talk reads 30 ms/token for none (243.5 tokens, 7.37 s), before 23 tokens 1.2 s. Persona read 50.5 ms/token (the warm-up alone, while nothing else ran).
+- pass 3 OLLAMA_FLASH_ATTENTION=1: 16.2 / 9.02 / 14.92, reads 46-99 ms/token: worse, dropped.
+- pass 4 --lead 6 (he speaks 6 s into the reading ahead): 11.86 / 5.38 / 10.46; during read 147.5 tokens instead of about 197-217.
+Only pass 2 meets the brief's bars (before <= 5.0, none <= 11.0, during not above none), one run so far. Passes are sequential, so runner drift between passes is not controlled; the decode speed gain with 3 threads is the largest and most consistent difference.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
