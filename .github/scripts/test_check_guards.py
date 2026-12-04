@@ -287,3 +287,55 @@ def test_ui_snapshot_in_a_main_actor_function_or_type_passes(tmp_path):
         "@MainActor final class AllMain: XCTestCase {\n"
         "    func testIt() throws { _ = try XCUIApplication().snapshot() }\n}\n")
     assert g.ui_snapshot_on_main_actor(tmp_path) == []
+
+
+def test_a_second_let_of_one_name_in_one_block_is_caught(tmp_path):
+    """CI run 47264856704: a second `let pair` in one UI test stopped the iPhone UI build; a Linux parse passes it."""
+    bad = tmp_path / "AmikaPhoneUITests" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text(
+        "import XCTest\nfinal class Bad: XCTestCase {\n"
+        "    func testPair() {\n"
+        "        let pair = XCUIApplication().buttons[\"pair\"]\n"
+        "        pair.tap()  // let pair in a comment is not a declaration\n"
+        "        print(\"let pair = in a string\")\n"
+        "        let pair = XCUIApplication().buttons[\"pair\"]\n"
+        "    }\n"
+        "    var count = 0\n"
+        "    @MainActor\n"
+        "    var count: Int { 1 }\n"
+        "}\n")
+    problems = g.no_redeclared_locals(tmp_path)
+    assert len(problems) == 2, problems
+    assert "Bad.swift:7: `pair`" in problems[0] and "first at line 4" in problems[0]
+    assert "Bad.swift:11: `count`" in problems[1]
+
+
+def test_shadowing_guards_cases_and_conditions_pass(tmp_path):
+    """What Xcode builds: names in an inner block, a guard shadowing a local (BridgeBrowser.swift), one name in each
+    case of a switch or branch of an #if, a condition going on over several lines, an attribute on its own line."""
+    ok = tmp_path / "AmikaWatch" / "Ok.swift"
+    ok.parent.mkdir(parents=True)
+    ok.write_text(
+        "struct Ok {\n"
+        "    @Parameter(title: \"Idea\")\n"
+        "    var idea: String\n"
+        "    func run(_ state: Int, _ data: Data?) {\n"
+        "        let failure: Bool?\n"
+        "        switch state {\n"
+        "        case 1:\n            let x = 1\n            print(x)\n"
+        "        default:\n            let x = 2\n            print(x)\n"
+        "        }\n"
+        "        failure = nil\n"
+        "        guard let failure else { return }\n"
+        "        guard let data,\n"
+        "              let text = String(data: data, encoding: .utf8),\n"
+        "              let first = text.first else { return }\n"
+        "        if let text = Optional(\"a\"),\n           let first = text.first { print(first) }\n"
+        "        for idea in [1] { let idea = idea + 1; print(idea) }\n"
+        "        #if os(watchOS)\n        let side = 1\n        #else\n        let side = 2\n        #endif\n"
+        "        let total = 1 +\n            2\n"
+        "        print(failure, first, side, total)\n"
+        "    }\n"
+        "}\n")
+    assert g.no_redeclared_locals(tmp_path) == []

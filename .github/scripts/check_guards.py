@@ -477,9 +477,94 @@ def ui_snapshot_on_main_actor(root: Path) -> list[str]:
     return problems
 
 
+# Swift that only Xcode compiles (the app targets and their UI tests): AmikaCore is built and tested on Linux.
+XCODE_ONLY_DIRS = APP_DIRS + UI_TEST_DIRS + ["AmikaMac", "AmikaVoiceKit"]
+_MODIFIERS = r"(?:(?:@\w+(?:\([^()]*\))?|(?:private|fileprivate|public|internal|open)(?:\(set\))?|static|class|lazy|weak|unowned|" \
+             r"final|override|nonisolated|mutating)\s+)*"
+_DECL = re.compile(_MODIFIERS + r"(?:let|var)\s+(\w+)\b")
+_GUARD = re.compile(r"guard\b.*?\belse\s*\{", re.S)
+
+
+def no_redeclared_locals(root: Path) -> list[str]:
+    """Two `let`/`var` of one name in one block is "invalid redeclaration", a type-check error that a Linux parse does
+    not see (CI run 47264856704 lost its whole iPhone UI test run to a second `let pair` in one test). Walks the
+    blocks of the Swift only Xcode compiles: a `let`/`var` that starts a statement belongs to the block it is in;
+    `if let`, `for` and closure names belong to the block they open, so shadowing there passes. `guard let` names
+    are not counted (a guard may shadow a local of its block: `guard let failure else`, which Xcode builds). A line
+    that goes on from a `,` or an operator is not a new statement. Each `case`/`default` of a switch, and each
+    branch of an `#if`, starts afresh."""
+    problems = []
+    for f in swift_files(root, XCODE_ONLY_DIRS):
+        code = lex_swift(f.read_text()).code
+        blocks: list[dict[str, int]] = [{}]
+        branches: list[tuple[int, dict[str, int]]] = []  # (block depth, names before the #if)
+        i, n, start = 0, len(code), True
+        while i < n:
+            c = code[i]
+            if c in " \t\r":
+                i += 1
+                continue
+            if c in "\n;":
+                start = True
+                i += 1
+                continue
+            if c == "{":
+                blocks.append({})
+                start = True
+                i += 1
+                continue
+            if c == "}":
+                if len(blocks) > 1:
+                    blocks.pop()
+                start = True
+                i += 1
+                continue
+            if start:
+                start = False
+                rest = code[i:i + 400]
+                before = code[:i].rstrip()
+                if before and before[-1] in ",([=&|+-*/<>.!?":
+                    i += 1  # a condition or an expression going on from the line before
+                    continue
+                directive = re.match(r"#(if|elseif|else|endif)\b", rest)
+                if directive:
+                    kind = directive.group(1)
+                    if kind == "if":
+                        branches.append((len(blocks), dict(blocks[-1])))
+                    elif branches and branches[-1][0] == len(blocks):
+                        if kind == "endif":
+                            branches.pop()
+                        else:
+                            blocks[-1] = dict(branches[-1][1])
+                    elif kind == "endif" and branches:
+                        branches.pop()
+                    i = code.find("\n", i) if "\n" in code[i:] else n
+                    continue
+                if re.match(r"(?:case\b[^\n]*:|default\s*:)", rest):
+                    blocks[-1] = {}
+                if re.match(r"guard\b", rest):
+                    g = _GUARD.match(code, i)
+                    if g:
+                        i = g.end() - 1  # on to its `else {`: the condition's names are not counted
+                        continue
+                decl = _DECL.match(rest)
+                for name in [decl.group(1)] if decl else []:
+                    line = line_of(code, i + decl.start(1))
+                    if name in blocks[-1] and name != "_":
+                        problems.append(f"{rel(root, f)}:{line}: `{name}` is declared again in the same block "
+                                        f"(first at line {blocks[-1][name]}): Xcode refuses an invalid redeclaration")
+                    else:
+                        blocks[-1][name] = line
+                if decl:
+                    i += decl.end()  # past its attributes and name: an attribute on its own line is not a statement
+                    continue
+            i += 1
+    return problems
+
+
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
-          ui_snapshot_on_main_actor]
+          ui_snapshot_on_main_actor, no_redeclared_locals]
 
 
 def run(root: Path) -> list[str]:

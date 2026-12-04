@@ -34,11 +34,9 @@ Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
-`gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way. The same refusal hit the crisis-guard artifact of run 47185957325 (artifact 15768378197) for productionresultssa11.blob.core.windows.net.
+`gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool","35baa18e:L537 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool","35baa18e:L537 tool"],"missed":["2026-12-03 misled","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"missed":["2026-12-03 misled","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"]} -->
 
 ## F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
 The notes tool's save re-renders memory/STATE.md from the current session's view and can drop sections another session wrote, such as the lead's 'Tasks (the agent's own list)' section (14 lines). That went into commit d116187 unnoticed. Before committing memory/ files, check `git diff HEAD~1 HEAD -- memory/STATE.md`. Restore with `git checkout HEAD~1 -- memory/STATE.md` and commit with [skip ci] (done as 625821b). Flagged with cli.mjs flag.
@@ -91,7 +89,12 @@ Why: The mac-brain merge (343c0f03) shipped the now-settled moment block (D-100)
 ## F-tools-24 gh api workflow dispatch: one -f field per input
 Dispatching character.yml with gh api works with one -f field per input: -f ref=claude/v15-trust-care, -f "inputs[set]=tune", -f "inputs[variants]=shipped,trust", -f "inputs[seeds]=1,2", -f "inputs[shards]=6". Passing the input name through a variable and then the value in a separate -f (inputs[$1 then the value) failed with: unexpected override existing field under "inputs". The one-field-per-input form dispatched runs 47174738708 and 47176565424 and the memory-long run 47174724244.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1998 tool","9ccb828d:L2000 agent","9ccb828d:L2001 tool","9ccb828d:L2037 tool","9ccb828d:L2030 tool"],"by":["claude-code"]} -->
+
+## F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
+After merging origin/claude/epic-brown-wgr4lg at 665b91b, the save command gave the new decision D-145, because this branch's counter was behind. The merge of memory/ARCHIVE.md then dropped the lead's archived note 'D-145 Recall repair: her reply to a made-up shared memory is replaced in her brain'. Worked: flagged the collision with the librarian, re-saved the decision as D-177, and left the lead's entry on the lead's branch (not restored here). Check the highest decision number on the merged branch before saving.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L569 agent","f81e0230:L570 tool","f81e0230:L593 tool","f81e0230:L599 tool","f81e0230:L605 agent","f81e0230:L608 tool"],"by":["claude-code"]} -->
 
 ## F-tools-26 Sleep chained with a tail command is blocked in the foreground
 Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by the harness; the agent then waited for the background task's notification instead. Use the background-task notification or Monitor with an until-loop, not a chained sleep.
@@ -99,8 +102,3 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"by":["claude-code"]} -->
-
-## F-tools-27 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
-After merging origin/claude/epic-brown-wgr4lg at 665b91b, the save command gave the new decision D-145, because this branch's counter was behind. The merge of memory/ARCHIVE.md then dropped the lead's archived note 'D-145 Recall repair: her reply to a made-up shared memory is replaced in her brain'. Worked: flagged the collision with the librarian, re-saved the decision as D-177, and left the lead's entry on the lead's branch (not restored here). Check the highest decision number on the merged branch before saving.
-
-<!-- librarian {"since":"2026-12-04","evidence":[]} -->

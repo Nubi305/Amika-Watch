@@ -45,6 +45,5 @@ On claude/v15-mac-brain at 343c0f03, her first segment is released at its closin
 
 ## F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
 After merging origin/claude/epic-brown-wgr4lg (b49bd71) into claude/v15-trust-care, both branches' librarians had numbered new notes independently. The union merge leaves D-097 to D-101, F-build-25 and F-character-16 to F-character-19 each naming two different notes. The merge kept both sides (88e345f); the ids need renumbering. Flagged with cli.mjs flag.
-Again on 2026-12-03: merging the lead's 2197acc into claude/v15-crisis-guard (merge 5a3c4ee) gave duplicate ids D-138 to D-142, F-build-31, F-ci-49 and F-tools-24. They were kept under the same ids, not renumbered by hand, and flagged with cli.mjs flag.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1939 tool","9ccb828d:L1943 agent","9ccb828d:L1944 tool","35baa18e:L745 tool","35baa18e:L753 agent","35baa18e:L757 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1939 tool","9ccb828d:L1943 agent","9ccb828d:L1944 tool"],"by":["claude-code"]} -->
