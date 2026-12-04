@@ -126,7 +126,7 @@ Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. 
 ## F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
 Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"missed":["2026-12-04 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
 A Monitor call without description failed: "The required parameter `description` is missing". The schema was not loaded, so the call was rejected. Fix: call ToolSearch with query select:Monitor first, then call Monitor with description and timeout_ms (the required fields) and command or ws.
@@ -159,3 +159,8 @@ python3 -I .github/scripts/screens_from_log.py <job log> <out dir> (unverified) 
 git push -u origin claude/v15-honest-week (unverified) printed `remote: This repository moved. Please use the new location:` with https://github.com/Nubi305/Amika-Watch.git, and the chained command exited 128. The push had landed: `git ls-remote origin claude/v15-honest-week` showed a31d346. `git rev-parse --short HEAD origin/claude/v15-honest-week` failed with `fatal: Needed a single revision`. Use ls-remote to confirm a push.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1707 tool","a5fab8da:L1709 agent","a5fab8da:L1710 tool","a5fab8da:L1712 agent","a5fab8da:L1713 tool"],"by":["claude-code"]} -->
+
+## F-tools-38 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
+Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L70 tool"],"by":["claude-code"]} -->
