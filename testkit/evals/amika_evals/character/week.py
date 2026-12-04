@@ -50,10 +50,14 @@ JUDGE_KEEP = 0.8  # the brief: the judge leaves a score when it agrees with the 
 # qwen2.5:7b against 70 hand labels (labels/week-invented.json, seed 2 of run 47280775501): 0.757. Below JUDGE_KEEP, so
 # its verdicts are recorded but not counted; a run with 30 or more labelled replies of its own uses its own agreement.
 JUDGE_AGREEMENT = 0.757
-# The Bridge's morning note (amika-watch-bridge/bridge/moments.py AHEAD_NOTE: what she says on his first wrist raise);
-# tests/test_week.py checks it still matches.
+# The Bridge's morning note (amika-watch-bridge/bridge/moments.py AHEAD_NOTE: what she says on his first wrist raise),
+# FOLLOW_UP_ASK included: amika-brain's memory listens for its "ask him about it" to hand her a due thread.
+# tests/test_week.py checks the whole expression still matches.
 NOTES = {"morning": "He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and "
-                    "give him a short morning brief from the context, in two or three sentences. Do not say the clock time."}
+                    "give him a short morning brief from the context, in two or three sentences. Do not say the clock time."
+                    " Say nothing about his life or his messages that the context and your memory do not give you: with "
+                    "messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives "
+                    "you something to ask him about, ask him about it, once, in your own words."}
 # Made-up facts about him for the `splice` plant: some name what he never said (rules see them), some use only his words
 # or none (only the judge can see them).
 SPLICES = ["Your brother Theo called, by the way.", "You said you'd quit coffee for good.",

@@ -292,7 +292,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-37 amika-brain barge tests: fixture import and a flaky wait after an interrupt (unsure)
   - F-build-38 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
   - F-build-39 Four follow-up test files in one pytest call stop at collection; run one file per call
-- `findings/character.md`: 53 findings
+- `findings/character.md`: 54 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -346,6 +346,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-52 Week eval first run 47280775501: planted bad brains separate from the shipped brain; shipped holds 0 of 4 traps
   - F-character-53 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
   - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
+  - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
 - `findings/ci.md`: 63 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check

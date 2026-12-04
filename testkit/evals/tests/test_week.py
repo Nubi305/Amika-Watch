@@ -1,5 +1,6 @@
 """week (docs/CHARACTER.md, "A week with her"): the script is well formed, the scorer gets recorded replies right, a
 whole week runs through one brain of hers (and the planted bad brains do what they plant). No model: a fake Ollama."""
+import ast
 import asyncio
 import json
 import re
@@ -56,10 +57,40 @@ def test_threads_and_her_story_are_checkable():
     assert re.search(CASE["his_words"], "Ines and Walter", re.I)
 
 
+def _module_strings(path):
+    """The module-level string constants of a Python file, with `+` between them and earlier names worked out."""
+    known = {}
+
+    def value(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, ast.Name):
+            return known[node.id]
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return value(node.left) + value(node.right)
+        raise ValueError(ast.dump(node))
+
+    for stmt in ast.parse(path.read_text(encoding="utf-8")).body:
+        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name):
+            try:
+                known[stmt.targets[0].id] = value(stmt.value)
+            except (ValueError, KeyError):
+                pass
+    return known
+
+
 def test_the_morning_note_is_the_bridges():
-    source = (harness.REPO / "amika-watch-bridge" / "bridge" / "moments.py").read_text(encoding="utf-8")
-    m = re.search(r'AHEAD_NOTE = \((.*?)\)\n', source, re.S)
-    assert "".join(re.findall(r'"([^"]*)"', m.group(1))) == week.NOTES["morning"]
+    # The whole expression, `+ FOLLOW_UP_ASK` included: joining only the quoted pieces passed while the week set sent
+    # her the note without follow-up's "ask him about it" (found by honest-week, 2026-12-04).
+    bridge = _module_strings(harness.REPO / "amika-watch-bridge" / "bridge" / "moments.py")
+    assert bridge["AHEAD_NOTE"] == week.NOTES["morning"]
+    assert bridge["FOLLOW_UP_ASK"] and week.NOTES["morning"].endswith(bridge["FOLLOW_UP_ASK"])
+
+
+def test_the_note_reader_follows_names_and_plus(tmp_path):
+    f = tmp_path / "m.py"
+    f.write_text('A = (" one"\n     " two")\nB = ("zero" + A)\nC = len(B)\n', encoding="utf-8")
+    assert _module_strings(f) == {"A": " one two", "B": "zero one two"}
 
 
 def test_the_script_is_made_up():
