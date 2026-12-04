@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 206 decisions
+- `decisions.md`: 207 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -244,6 +244,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-225 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
   - D-226 Her day and scene lines are told in her own words (first person), not to him as 'you'
   - D-227 a twelfth persona example answers an empty inbox honestly
+  - D-228 Her own day said to him as his is left out by day_care.py before it is said
 - `findings/apps.md`: 26 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -314,7 +315,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-40 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
   - F-build-41 Setting up the PC for the amika-brain and Bridge checks
   - F-build-42 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
-- `findings/character.md`: 62 findings
+- `findings/character.md`: 63 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -377,6 +378,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-61 Week eval's own recall look marks the due thread asked before her turn: week follow-ups 0/4 on every branch
   - F-character-62 A weekday after 'not' is the day it is not
   - F-character-63 follow-up's invented-by-rule hits were the greeting 'Hey', not invented names
+  - F-character-64 honest-week round 3 (ebf9018): week follow-ups 3/4 and 4/4 after the harness fix; Lena gone; her day still said as his,
 - `findings/ci.md`: 67 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused

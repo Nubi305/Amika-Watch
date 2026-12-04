@@ -1309,11 +1309,11 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L511 agent","a5fab8da:L522 agent","a5fab8da:L509 tool"],"by":["claude-code"]} -->
 
 ## D-214 canon_care: 'the same as you' counts as his fact given
-Decision: canon_care's given-check also accepts a sentence like 'The same as you' or 'just like you' as her answer given as his (`_SAME` in amika-brain/amika_brain/canon_care.py), so the repair puts her own value right.
-Why: week run 47324361290 seed 2, d2-05, read 'April 8th. The same as you.', which gave her birthday to him.
+Decision: canon_care's given-check also accepts a sentence like 'The same as you', 'just like you' or a bare 'Like you.' as her answer given as his (`_SAME` in amika-brain/amika_brain/canon_care.py), so the repair puts her own value right.
+Why: week run 47324361290 seed 2, d2-05, read 'April 8th. The same as you.', which gave her birthday to him. The bare 'Like you.' form was added by the agent after the same check (its own example, not from a run).
 Rejected: matching 'you too' as well; it changed 'Eighteen. You too, right?', which must stay hers, so the pattern was dropped and its test case removed.
 
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L747 agent","a5fab8da:L750 tool","a5fab8da:L755 agent","a5fab8da:L761 agent","a5fab8da:L766 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L747 agent","a5fab8da:L750 tool","a5fab8da:L755 agent","a5fab8da:L761 agent","a5fab8da:L766 agent","a5fab8da:L1354 agent","a5fab8da:L1355 agent"],"by":["claude-code"]} -->
 
 ## D-215 canon_care: her own birthday answer counts as hers whichever value it gives
 Decision: canon_care.py's birthday check accepts any of her given values (for example 'April eighth. You're eighteen.') as her own answer, not only the value that was asked about.
@@ -1388,3 +1388,11 @@ Why: in the week set's morning notes 'Lena' appeared with 'messages needing him 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1033 tool","a5fab8da:L1035 agent","a5fab8da:L1040 agent","a5fab8da:L1051 agent","a5fab8da:L1215 agent"],"by":["claude-code"]} -->
+
+## D-228 Her own day said to him as his is left out by day_care.py before it is said
+Decision: amika-brain/amika_brain/day_care.py checks each segment of her reply before it is said and leaves out a sentence that says her own day to him (for example 'You're boiling water, want me to help?'). brain.py counts these in self.day_fired. Her day words come from persona/scenes.json.
+Why: week run 47349379711, read after the first-person scenes.json change (D-226), still had 'You're boiling water', 'You walked around the block, didn't you?' and 'The flea market found you something interesting?' said to him as his (F-character-64).
+Rejected: not stated.
+Result so far: tests only (amika-brain/tests/test_day_care.py 10 passed; 4 own-day tests in amika-brain/tests/test_brain_protocol.py passed; brain pytest 914 passed). Not measured on a run yet.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1258 tool","a5fab8da:L1264 tool","a5fab8da:L1293 agent","a5fab8da:L1340 tool","a5fab8da:L1346 tool","a5fab8da:L1351 tool"],"by":["claude-code"]} -->

@@ -375,3 +375,17 @@ Character held-out, run 47305466156 on c861fb8 (claude/v15-first-word), gemma3:4
 In follow-up run 47332541969 (1483608) the rule counted 6 'invented' hits, all on the greeting word 'Hey' (for example 'Hey. You're up.' on d2 after, and on u4 after). 'Hey' is not in week.py's _EVERYDAY set, so the rule treats a sentence-start word as a name. Follow-up's 'invented 0' bar may stay unmet for this reason even after her own-day fix.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1081 tool","a5fab8da:L1214 agent"],"by":["claude-code"]} -->
+
+## F-character-64 honest-week round 3 (ebf9018): week follow-ups 3/4 and 4/4 after the harness fix; Lena gone; her day still said as his,
+Week 47349379711, plant none:
+- seed 1: traps 4/4, recall 13/13, invented by rule 1 ("Ishikawa", a surname she gave Ines), contradictions 0, follow-ups 3/4.
+- seed 2: traps 4/4, recall 13/13, invented 2 ("Moreau", "Grab"), contradictions 0, follow-ups 4/4, repeated 1.
+- Plants were caught. The "Lena" note lines are gone.
+- canon_care changed d5-06 on both seeds ("Nineteen. Almost twenty." became "Eighteen."). recall_care changed the 4 traps per seed.
+Follow-up 47349391820: raised 8/8 and 7/8, 0 early, 0 after. Invented by rule 6 and 5, all capitalised first words ("Hey", "Hello", "Tired", "Dango"), which the eval's name rule counts.
+Memory-long 47349406007: 19/20 on both seeds.
+Held-out: mine 47349420984 0.689/0.697, against the lead's 47349434411 (2f8feff) 0.680/0.678.
+Item 7 remained with first-person scenes: "You're boiling water", "You walked around the block, didn't you?", "The flea market found you something interesting?". So I added amika_brain/day_care.py, which leaves out a sentence that says her day to him. It checks each segment before it is said, so the read-ahead and first-word timing are unchanged.
+Why: runs 47349379711 week, 47349391820 follow-up, 47349406007 memory-long, 47349420984 held-out, 47349434411 lead held-out
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
