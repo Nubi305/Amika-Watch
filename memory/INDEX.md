@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 222 decisions
+- `decisions.md`: 227 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -260,6 +260,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-238 Starred word inside a sentence is said; stage directions are still dropped
   - D-244 iPhone Home composer: the field reserves the placeholder's wrapped height at AX5
   - D-245 Home UI test reach() reveals the target fully between the banner and the tab bar
+  - D-246 day_care cuts short echoes of her day; offers stay
+  - D-247 Name care: no surname added to a person he named
+  - D-248 Called-off plans carry the day he said them in her recall
+  - D-249 Bridge clean_spoken follows D-238 for starred spans
+  - D-250 canon_care: a replaced answer leaves no lead-in fragment
 - `findings/apps.md`: 29 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -407,9 +412,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-69 Lena example comes back into morning notes
   - F-character-70 day_care misses a follow-up note that repeats her own day
   - F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
-- `findings/ci.md`: 73 findings
 - `findings/ci.md`: 74 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
