@@ -280,8 +280,21 @@ that changes her words after writing is added without holding the turn (tests/te
 sends nothing after the stop. Her own notes still come whole. No Bridge code changed; the Bridge, the eval adapter and
 the character harness each have a test that several `deep_done` in a row are taken in order.
 
-Measured with `tools/voice_gaps.py` on the Intel runner (old and new in turn, her real model and Kokoro sharing the
-CPU): not measured yet.
+Measured with `tools/voice_gaps.py` on the Intel runner, run 47347853827 (head f142a40, 2026-12-04, i7-8700B, 4 cores
+given; gemma3:4b, Kokoro ONNX, 24 Talks each way, old and new in turn; medians):
+
+| way | Talks with a gap over 0.1 s | worst gap (s) | gaps per Talk (s) | first token (s) | model tokens/s | written (s) | first sound (s) | dead time (s) | one sentence made (s) |
+|---|---|---|---|---|---|---|---|---|---|
+| old | 13 of 24 | 2.06 | 0.33 | 11.9 | 3.23 | 16.6 | 16.5 | 16.5 | 1.73 |
+| new | 16 of 24 | 2.36 | 0.84 | 12.5 | 2.71 | 18.5 | 17.0 | 17.9 | 2.06 |
+
+**The new way fails every bar and is worse than the old.** On this CPU her model writes about as fast as she speaks
+(3.2 tokens/s), so a later sentence's text cannot come much before the one before it has played, whichever way it is
+sent; making her voice work beside the model costs the model 16% of its speed (3.23 -> 2.71 tokens/s) and her voice
+19% (1.73 -> 2.06 s a sentence), so everything comes later: first sound +0.49 s, dead time +1.35 s. Not to be merged
+as it stands (the lead decides; docs/VOICE.md keeps the numbers). The tool reads no ahead (first token 12 s is her
+whole prompt read; her brain reads ahead in the quiet, first-word), which shifts both ways alike. Not measured: his
+ears, the hops, the Watch's playback, his 6-core Mac.
 
 ## 3. Lab (docs/LAB.md)
 
