@@ -13,16 +13,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
 - F-build-33 recall_care.held() with a question that has no content words: test failure and fix (finding, build, 2026-12-04)
 - F-build-25 Timing-dependent Bridge and amika-brain tests flaked once in full check_all runs (finding, build, 2026-12-04)
+- D-170 Reading ahead pieces: 16 tokens by default; 32 kept beside it in the Intel run (decision, 2026-12-04)
 - D-169 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead) (decision, 2026-12-04)
 - D-168 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse (decision, 2026-12-04)
+- D-167 Reading ahead goes in 32-token pieces; a stop lands between pieces (decision, 2026-12-04)
 - D-146 every trust variant carries the shipped now.md (decision, 2026-12-04)
 - D-143 Her voice speaking counts as activity through a wrapper on her voice speaker (decision, 2026-12-04)
 - D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE) (decision, 2026-12-04)
 - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-03)
 - F-tools-24 gh api workflow dispatch: one -f field per input (finding, tools, 2026-12-03)
 - F-tools-23 check_all.sh did not run the Character workflow's eval tests, so a merge broke one unseen (finding, tools, 2026-12-03)
-- F-tools-22 The gh runs listing key is workflow_runs, not runs (finding, tools, 2026-12-03)
-- F-tools-21 Restoring memory/STATE.md from a pre-merge commit by shell redirect was refused by the auto-mode classifier (finding, tools, 2026-12-03)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 150 decisions
+- `decisions.md`: 151 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -185,9 +185,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-164 story-mine is not shipped
   - D-165 Backstory leak: a brain-side story care, measured on a new judge set before any ship
   - D-166 Recall: one line per thing said; on a food question allergies and can't-eat come before dislikes
-  - D-167 Reading ahead goes in 32-token pieces; a stop lands between pieces (unsure)
+  - D-167 Reading ahead goes in 32-token pieces; a stop lands between pieces
   - D-168 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse
   - D-169 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
+  - D-170 Reading ahead pieces: 16 tokens by default; 32 kept beside it in the Intel run
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
