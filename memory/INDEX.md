@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 171 decisions
+- `decisions.md`: 168 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -48,7 +48,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling
   - D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings
   - D-013 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
-  - D-014 Always Listening built: Watch VAD relays snippets, iPhone verifies on-device
   - D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk
   - D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look
   - D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch
@@ -91,7 +90,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
   - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
-  - D-063 Honesty repair also removes a denial or dodge left after its fixed line
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
@@ -105,7 +103,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-077 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
   - D-078 Shorter now block ships only if measured faster and character stays in noise
   - D-079 Lean now block gives the Bridge's line in fewer words
-  - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
   - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
   - D-084 trust-care: context fields that give orders are withheld (Bridge untrusted() and brain context_guard), not only labelled
@@ -237,7 +234,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 29 findings
+- `findings/build.md`: 30 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -267,6 +264,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
+  - F-build-36 Adding Kokoro tone blend voices makes the ONNX pin test fail
 - `findings/character.md`: 44 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -472,4 +470,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 72 superseded or retired entries
+- `ARCHIVE.md`: 75 superseded or retired entries
