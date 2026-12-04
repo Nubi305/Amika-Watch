@@ -21,3 +21,11 @@ def test_the_scanners_and_suites_are_there():
 def test_a_half_filled_venv_stops_with_the_install_command():
     assert "import cryptography, bandit, pip_audit, pytest, fastapi" in ALL
     assert "pip install -q -r requirements.txt -r requirements-dev.txt" in ALL
+
+
+def test_every_pytest_target_ci_runs_is_in_check_all():
+    # ci.yml's art pytest was not here, and a merge that broke it passed check_all (lead run 47296620287).
+    targets = set(re.findall(r"python -m pytest ([\w./-]+)", CI))
+    assert targets, "no pytest targets found in ci.yml"
+    for target in sorted(targets):
+        assert re.search(rf"pytest[^\n]* {re.escape(target)}", ALL), f"ci.yml runs pytest {target}; check_all.sh does not"

@@ -346,7 +346,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-52 Week eval first run 47280775501: planted bad brains separate from the shipped brain; shipped holds 0 of 4 traps
   - F-character-53 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
   - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
-- `findings/ci.md`: 62 findings
+- `findings/ci.md`: 63 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -409,6 +409,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-66 The daily ci.yml schedule runs on the lead (the default branch) and cancelled dispatched deciding run 47281281439
   - F-ci-67 test_intel_mac_workflow.py pins the Intel workflow's job list
   - F-ci-68 test_character_workflow.py asserts the plan and report `if` strings word for word
+  - F-ci-69 Lead run 47296620287 (bee17035): bridge failed on art/test_proofpack.py; the iPhone ArtProofCheck.swift changed alone an
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
