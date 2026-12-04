@@ -160,9 +160,9 @@ enum AuditRules {
             print("AUDIT-IGNORED (under the tab bar or below the screen, D-25, D-74, D-75) \(prefix) " + line)
             return true
         }
-        // D-167 (the lead's decision B): WCAG 1.4.3 exempts inactive controls; nothing else is widened.
+        // D-168 (the lead's decision B): WCAG 1.4.3 exempts inactive controls; nothing else is widened.
         if issue.auditType == .contrast, let element, element.exists, !element.isEnabled {
-            print("AUDIT-IGNORED (inactive control, WCAG 1.4.3, D-167) \(prefix) " + line)
+            print("AUDIT-IGNORED (inactive control, WCAG 1.4.3, D-168) \(prefix) " + line)
             return true
         }
         // Evidence only (D-069's measure, not its skip): an element's own contrast failure still fails, with its
