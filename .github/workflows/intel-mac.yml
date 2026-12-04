@@ -380,7 +380,7 @@ jobs:
           curl -fs http://127.0.0.1:5202/api/evo/health; echo
           cd ..
           python testkit/barge_check.py --start-bridge "$RUNNER_TEMP/bridge-venv/bin/python" --home "$RUNNER_TEMP/barge-bridge" \
-            --rounds 8 --label "(macos-15-intel, gemma3:4b, Kokoro)" --summary "$GITHUB_STEP_SUMMARY" \
+            --rounds 8 --think-rounds 3 --label "(macos-15-intel, gemma3:4b, Kokoro)" --summary "$GITHUB_STEP_SUMMARY" \
             --json "$RUNNER_TEMP/barge.json" || echo "not measured: barge_check.py failed"
           echo "--- her brain's log (interrupts, cuts) ---"
           grep -i -E "interrupt|cut|turn failed|warning" "$RUNNER_TEMP/brain-barge.log" | tail -60 || true

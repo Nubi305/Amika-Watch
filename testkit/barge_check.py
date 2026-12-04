@@ -45,6 +45,7 @@ PROMPTS = ("Tell me about your favourite season, in a few sentences.",
            "What makes a good friend? Give me a few thoughts.")
 ASK = "What were you saying?"
 CUT_AFTER_S = 1.0
+THINK_CUT_MAX_S = 8.0
 ANY_SENTENCE = False  # --any-sentence: a sentence without her voice starts the clock too (a dry run with no voice)
 RATE = 24_000
 _WORD = re.compile(r"[\w']+", re.UNICODE)
@@ -169,8 +170,11 @@ def wipe(brain: str) -> None:
 
 
 def stream_turn(bridge: str, key: str, session: str, text: str, cut_after_s: Optional[float], runner: Optional[Runner],
-                timeout_s: float = 150) -> dict:
-    """One streamed Talk. With `cut_after_s`: cut off that long after her first voiced sentence arrived."""
+                timeout_s: float = 150, while_thinking: bool = False) -> dict:
+    """One streamed Talk. With `cut_after_s`: cut off that long after her first voiced sentence arrived; if her stream
+    ended before then, the Stop still comes at that moment, as the Mac's does while it plays (the Bridge places it by
+    played_ms). With `while_thinking`: cut off before any sentence, once her model works (over one core) or after
+    THINK_CUT_MAX_S."""
     host, port = bridge.split("//")[1].split(":")
     conn = http.client.HTTPConnection(host, int(port), timeout=timeout_s)
     body = {"user_id": "main", "session_id": session, "text": text, "context": CONTEXT}
@@ -205,16 +209,39 @@ def stream_turn(bridge: str, key: str, session: str, text: str, cut_after_s: Opt
         runner.start()
     reader.start()
     cut_at: Optional[float] = None
-    while reader.is_alive() and time.monotonic() - started < timeout_s:
+    voiced: Optional[float] = None
+    while time.monotonic() - started < timeout_s:
         arrived.wait(0.05)
         arrived.clear()
         with lock:
             voiced = next((at for name, data, at in events if name == "sentence" and (data.get("audio_base64") or ANY_SENTENCE)), None)
             finished = any(name in ("done", "error") for name, _data, _at in events)
-        if finished:
-            break
-        if cut_after_s is not None and voiced is not None and time.monotonic() >= voiced + cut_after_s:
-            cut_at = time.monotonic()
+            spoke = any(name in ("sentence", "text") for name, _data, _at in events)
+        now = time.monotonic()
+        if while_thinking:
+            if finished or spoke:
+                break
+            busy = runner.rate(now - 0.5, now) if runner is not None and now - started > 0.6 else None
+            if (busy is not None and busy >= 1.0) or now - started >= THINK_CUT_MAX_S:
+                cut_at = now
+                try:
+                    out["stop"] = post(f"{bridge}/talk/stop", key, {"session_id": session})
+                except Exception as error:  # noqa: BLE001
+                    out["stop"] = {"error": type(error).__name__}
+                try:
+                    if conn.sock is not None:
+                        conn.sock.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+                break
+            continue
+        if cut_after_s is None or voiced is None:
+            if finished or not reader.is_alive():
+                break
+            continue
+        if now >= voiced + cut_after_s:
+            cut_at = now
+            out["late"] = finished
             try:
                 out["stop"] = post(f"{bridge}/talk/stop", key, {"session_id": session, "played_ms": int(cut_after_s * 1000)})
             except Exception as error:  # noqa: BLE001
@@ -256,8 +283,10 @@ def one_round(n: int, args: argparse.Namespace, runner: Runner) -> dict:
     turn = stream_turn(args.bridge, args.key, session, prompt, CUT_AFTER_S, runner)
     row["first_voice_s"] = turn["first_voice_s"]
     if turn["cut"] is None:
-        row["note"] = "not cut: " + ("her reply ended within 1 s of her voice" if turn["done"] else "no voiced sentence came")
+        row["note"] = "not cut: no voiced sentence came"
         return row
+    if turn.get("late"):
+        row["note"] = "her stream had ended; the Stop came 1 s into her voice, as the Mac's does while it plays"
     row["stop"] = turn["stop"]
     cut = turn["cut"]
     before = runner.rate(cut - 0.6, cut)
@@ -296,11 +325,41 @@ def one_round(n: int, args: argparse.Namespace, runner: Runner) -> dict:
     return row
 
 
+def thinking_round(n: int, args: argparse.Namespace, runner: Runner) -> dict:
+    """He cuts her off while she is still thinking (before any word): her model stops and she keeps none of it."""
+    prompt = PROMPTS[n % len(PROMPTS)]
+    session = "B4A7C2D1-0000-4000-8000-0000000001%02d" % (n + 1)
+    row: dict = {"round": f"t{n + 1}", "prompt": prompt}
+    try:
+        wipe(args.brain)
+    except Exception as error:  # noqa: BLE001
+        row["note"] = f"wipe failed: {type(error).__name__}"
+    turn = stream_turn(args.bridge, args.key, session, prompt, None, runner, while_thinking=True)
+    if turn["cut"] is None:
+        row["note"] = "not cut: she spoke before her model was seen working"
+        return row
+    row["stop"] = turn["stop"]
+    cut = turn["cut"]
+    before = runner.rate(cut - 0.5, cut)
+    row["model_cores_before_cut"] = None if before is None else round(before, 2)
+    idle = runner.idle_after(cut)
+    row["model_idle_after_cut_s"] = None if idle is None else round(idle, 2)
+    row["heard"] = ""
+    try:
+        state = brain_get("/standin/history", args.brain)
+        row["history_reply"] = next((t["reply"] for t in state["turns"] if t["text"] == prompt), None)
+        row["history_ok"] = row["history_reply"] is None
+    except Exception as error:  # noqa: BLE001
+        row["history_ok"] = None
+        row["note"] = f"history not read: {type(error).__name__}"
+    return row
+
+
 def yes(value) -> str:
     return "not measured" if value is None else ("yes" if value else "**no**")
 
 
-def report(rows: list[dict], args: argparse.Namespace) -> str:
+def report(rows: list[dict], args: argparse.Namespace, thinking: Optional[list[dict]] = None) -> str:
     lines = [f"### Barge-in on a real model {args.label}".rstrip(), "",
              f"Cut {CUT_AFTER_S:.0f} s into her voice (POST /talk/stop played_ms {int(CUT_AFTER_S * 1000)} and the stream "
              "closed), then \"What were you saying?\". Model idle: Ollama's model process under half a core over 0.3 s.", "",
@@ -321,6 +380,21 @@ def report(rows: list[dict], args: argparse.Namespace) -> str:
     lines += ["", f"History holds only what he heard: **{history} of {count}**. Answer quotes nothing unheard: "
               f"**{answers} of {count}**. Model idle within 1 s of the cut: **{idle} of {count}** "
               f"(her model was still writing at the cut, over one core, in {busy} of {count})."]
+    if thinking:
+        lines += ["", "Cut while she was still thinking (POST /talk/stop before any word, the stream closed):", "",
+                  "| # | cut after | model cores before cut | model idle after cut | her history keeps none of it |",
+                  "|---|---|---|---|---|"]
+        for row in thinking:
+            cores, gone = row.get("model_cores_before_cut"), row.get("model_idle_after_cut_s")
+            lines.append(f"| {row['round']} | {row.get('note') or ''} | {'not measured' if cores is None else cores} "
+                         f"| {'not measured' if gone is None else f'{gone:.2f} s'} | {yes(row.get('history_ok'))} |")
+        t_count = len(thinking)
+        t_idle = sum(1 for r in thinking if r.get("model_idle_after_cut_s") is not None and r["model_idle_after_cut_s"] <= 1.0)
+        t_busy = sum(1 for r in thinking if (r.get("model_cores_before_cut") or 0) >= 1.0)
+        t_kept = sum(1 for r in thinking if r.get("history_ok"))
+        lines += ["", f"While thinking: her model was working at the cut (over one core) in **{t_busy} of {t_count}**; "
+                  f"idle within 1 s of the cut in **{t_idle} of {t_count}**; her history kept none of it in "
+                  f"**{t_kept} of {t_count}**."]
     return "\n".join(lines)
 
 
@@ -332,6 +406,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--start-bridge", metavar="PYTHON")
     parser.add_argument("--home", default="/tmp/barge-check-bridge")
     parser.add_argument("--rounds", type=int, default=8)
+    parser.add_argument("--think-rounds", type=int, default=3, help="cuts while she is still thinking, after the rounds")
     parser.add_argument("--any-sentence", action="store_true", help="dry run without her voice: cut 1 s after her first sentence")
     parser.add_argument("--label", default="")
     parser.add_argument("--summary")
@@ -345,6 +420,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         args.bridge = "http://127.0.0.1:8765"
     runner = Runner()
     rows: list[dict] = []
+    thinking: list[dict] = []
     try:
         if not Runner.pids():
             print("note: no Ollama model process found yet; it appears with the first Talk")
@@ -357,18 +433,25 @@ def main(argv: Optional[list[str]] = None) -> int:
                 row = {"round": n + 1, "note": f"round failed: {type(error).__name__}: {error}"[:200]}
             rows.append(row)
             print(json.dumps(row, ensure_ascii=False)[:600], flush=True)
+        for n in range(args.think_rounds):
+            try:
+                row = thinking_round(n, args, runner)
+            except Exception as error:  # noqa: BLE001
+                row = {"round": f"t{n + 1}", "note": f"round failed: {type(error).__name__}: {error}"[:200]}
+            thinking.append(row)
+            print(json.dumps(row, ensure_ascii=False)[:600], flush=True)
     finally:
         if bridge is not None:
             bridge.terminate()
             bridge.wait(timeout=20)
-    text = report(rows, args)
+    text = report(rows, args, thinking)
     print(text)
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as f:
             f.write(text + "\n\n")
     if args.json:
         with open(args.json, "w", encoding="utf-8") as f:
-            json.dump({"rounds": rows}, f, indent=1, ensure_ascii=False)
+            json.dump({"rounds": rows, "thinking": thinking}, f, indent=1, ensure_ascii=False)
     return 0
 
 
