@@ -159,8 +159,10 @@ final class DynamicTypeUITests: XCTestCase {
         _ = element.waitForExistence(timeout: 3)
         let window = app.windows.firstMatch.frame
         func visible() -> Bool {
-            guard element.exists else { return false }
-            let f = element.frame
+            // A snapshot, not exists then frame: a lazy row can go between the two while the list moves, and
+            // reading .frame of a gone element fails the test ("No matches found ... pairBridgeButton", CI run
+            // 47246593839, this line).
+            guard let f = try? element.snapshot().frame else { return false }
             return !f.isEmpty && window.contains(CGPoint(x: f.midX, y: f.midY))
         }
         // Down the list first, then back up: Settings stays scrolled where the last screen left it (the Lab link

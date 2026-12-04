@@ -1019,3 +1019,31 @@ The apple job's xcodebuild test runs with -retry-tests-on-failure -test-iteratio
 Why: Six deciding runs in a row moved between different iPhone failures, several of them simulator infrastructure (launch fai
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-171 iPhone UI tests dismiss the keyboard's first-use tip before tapping (KeyboardTip)
+Decision: AmikaPhoneUITests/KeyboardTip.swift provides KeyboardTip.dismiss(app), which taps Continue on the keyboard's 'Speed up your typing' tip and waits for it to go. DeleteAllUITests calls it before looking for Delete All in Settings and inside the scroll loop.
+Why: in lead run 47246593839 the Delete All button existed but was hittable=false, with the tip's text on screen, so no alert appeared after the tap.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3459 tool","351b4f2f:L3500 agent","351b4f2f:L3506 agent"],"by":["claude-code"]} -->
+
+## D-172 Onboarding Test Connection wait is enabled-only at the largest text size
+Decision: OnboardingUITests waits until Test Connection is enabled before the audit. It watches the button's frame to stop moving only while the button is on screen (hittable).
+Why: in lead run 47246593839 testEveryStepWorksAtTheLargestTextSize timed out after 94.499 s waiting for the button to be enabled and hittable; at the largest size the button is below the fold.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3531 agent","351b4f2f:L3532 tool","351b4f2f:L3594 agent"],"by":["claude-code"]} -->
+
+## D-173 Thread Reply field gets a line range (lineLimit 1...6)
+Decision: the ThreadScreen Reply TextField in AmikaPhone/Views/DigestWiringViews.swift has lineLimit(1...6), as the Feedback, Chat and Digest search fields already have.
+Why: those fields pass the audit and the thread's Reply field was the only vertical TextField without a line range; the lead's run 47246593839 showed an element-less 'Text clipped' on the thread.
+Rejected: not stated. Not measured: the change is not compiled or run in CI yet.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3569 agent","351b4f2f:L3570 agent","351b4f2f:L3557 tool"],"by":["claude-code"]} -->
+
+## D-174 Element-less contrast: texts with no ink in the bottom edge band count as covered
+Decision: in AuditRules.measureScreen, a judged text in the bottom edge band with no visible text pixels is listed as covered by the bottom edge band, not as unmeasured. The element-less issue's log line names those texts.
+Why: not stated. The agent cropped the bottom of the lead run's fullres-audit-wiring-debug screenshot before making the change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["351b4f2f:L3472 agent","351b4f2f:L3481 agent","351b4f2f:L3485 agent"],"by":["claude-code"]} -->

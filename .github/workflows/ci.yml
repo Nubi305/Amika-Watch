@@ -93,8 +93,8 @@ jobs:
     # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
     # This job: AmikaCore on macOS and the iPhone app with its UI tests (it builds the Watch app too: it is embedded).
     runs-on: macos-15
-    # 125: the iOS step is 100 (see there), plus about 15 for checkout, AmikaCore and the screenshot export.
-    timeout-minutes: 125
+    # 140: the iOS step is 115 (see there), plus about 15 for checkout, AmikaCore and the screenshot export.
+    timeout-minutes: 140
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -116,12 +116,22 @@ jobs:
         # 100, was 75: with the Dynamic Type test reaching every screen (1243 s) the suite no longer fit; CI run
         # 47106182574 was stopped at 75 min in PairingUITests with 25 tests (about 930 s in run 47091853132) still to
         # run, and a stopped xcodebuild leaves no result bundle, so no screenshots either.
-        timeout-minutes: 100
+        # D-170: a failed test is run once more (-retry-tests-on-failure -test-iterations 2), for the simulator's own
+        # launch failures ("Failed to get background assertion", CI run 47246593839); ci_summary.py reports each test
+        # that passed only on retry with its first failure. Nothing is skipped. Time, from run 47246593839's log: the
+        # tests took 3552 s in all (job 73 min); its 8 failed tests took 767 s, so retrying all of them adds about
+        # 13 min (about 86 min, under 100). A Dynamic Type test that runs in full and fails twice (about 1250 s
+        # each) would not fit with many other retries (not measured), so 115 (the job 140).
+        # The log filter ends in awk, not head: head exits after its last line, and with pipefail the next write
+        # kills grep, then tee, then xcodebuild itself (SIGPIPE), mid-run and without a result bundle. Run 47246593839
+        # printed about 410 matching lines; retries and the D-167 AUDIT-MEASURED lines add more.
+        timeout-minutes: 115
         run: |
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -600
+            -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | awk 'NR<=2500'
       - name: Export screenshots
         if: always()
         run: |
@@ -190,7 +200,7 @@ jobs:
           .github/scripts/watch_stall_sampler.sh "$WATCH" build/stall-40mm & SAMPLER=$!
           trap 'kill $SAMPLER 2>/dev/null || true' EXIT  # also when the tests fail and the step stops
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | head -600
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | awk 'NR<=1500'
       - name: Watch main-thread stalls (WATCH-STALL)
         if: always()
         timeout-minutes: 5
@@ -218,7 +228,7 @@ jobs:
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
             -only-testing:AmikaWatchUITests/StreamingUITests \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
-            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | head -500
+            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | awk 'NR<=1500'
           xcrun simctl spawn "$WATCH_ULTRA" log show --last 30m --style compact --info \
             --predicate 'eventMessage CONTAINS "WATCH-STALL" AND process == "Amika"' 2>&1 | tail -60 || true
           for f in build/stall-ultra/stall-sample-*.txt; do
@@ -235,7 +245,7 @@ jobs:
             xcrun simctl bootstatus "$udid" -b
             xcodebuild test -scheme AmikaWatch -destination "id=$udid" -only-testing:AmikaWatchUITests/PetUITests \
               -resultBundlePath build/watch-pet-$udid.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build/watch-pet.log \
-              | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | head -100
+              | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | awk 'NR<=500'
           done
       - name: Export screenshots
         if: always()
@@ -319,7 +329,7 @@ jobs:
           set -o pipefail
           mkdir -p build
           xcodebuild build -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/wc \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/wc-build.log | grep -E "error:|BUILD" | head -50
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/wc-build.log | grep -E "error:|BUILD" | awk 'NR<=200'
       - name: WatchConnectivity round trip
         run: |
           PHONE_APP=$(find build/wc/Build/Products -maxdepth 2 -path "*iphonesimulator/*.app" | head -1)
