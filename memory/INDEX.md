@@ -15,6 +15,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
 - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait (finding, features, 2026-12-04)
 - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
+- F-ci-66 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes (finding, ci, 2026-12-04)
 - F-ci-65 Lead run 47269611206 (d0ac0f16): apple-watch and bridge green; apple compiled, one failure left: Debug Info's bottom row (finding, ci, 2026-12-04)
 - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared (finding, ci, 2026-12-04)
 - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices (finding, ci, 2026-12-04)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b (finding, ci, 2026-12-04)
 - F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations (finding, ci, 2026-12-04)
 - F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake (finding, ci, 2026-12-04)
-- F-ci-54 ci.yml's log filters ended in head, which kills xcodebuild once its line count is reached (finding, ci, 2026-12-04)
 
 ## Every entry
 
@@ -310,7 +310,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
-- `findings/ci.md`: 59 findings
+- `findings/ci.md`: 60 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -370,6 +370,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
   - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared
   - F-ci-65 Lead run 47269611206 (d0ac0f16): apple-watch and bridge green; apple compiled, one failure left: Debug Info's bottom row
+  - F-ci-66 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
 - `findings/features.md`: 11 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts

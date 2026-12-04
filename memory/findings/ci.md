@@ -330,3 +330,8 @@ Deciding run 47269611206 on d0ac0f16 (crisis-guard merge plus the no_redeclared_
 Why: Fixed at the cause, not by widening an audit rule (D-167 widens nothing else)
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-66 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
+Dispatching intel-mac.yml with `inputs[her_tone]=true` skips the main job and crisis-guard, and the her-tone job alone (job 144873308659) finished success in about 15 minutes on the Intel runner (run 47283129574, head c156949). Use it for a Kokoro-only Intel measurement instead of the roughly 100-minute full run.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L456 agent","7b272c4d:L460 tool","7b272c4d:L471 agent","7b272c4d:L486 tool"],"by":["claude-code"]} -->
