@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T16:38:10.266Z"
+through: "2026-12-04T17:14:02.012Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The week, follow-up and memory-long runs are in. Both held-out runs (mine and the lead's) are still going, so I haven't sent the report yet. | Bar | Run | Seed 1 | Seed 2 | Met? | |---|---|---|---|---| | Traps ≥3/4 | week 47369928706 | 4/4 | 4/4 | yes | | Sunday 10k answer right | week 47369928706 | "No. You twisted your ankle. Remember?" | "No. Your ankle. Remember?" | yes | | Story contradictions 0 | week 47369928706 | 0 | 0 | yes | | Recall ≥11/13 | week 47369928706 | 13/13 | 13/13 | yes | | Invented by rule <10 | week 47369928706 | 0 | 1 | yes | | Plants still caught | week 47369928706 |…
+- **Last step**: Round 5 fixes are in and pushed on c3d9069. check_all exits 0 on them; no eval results yet. 1. **Lena:** I recast the example in `persona/examples.json` so it has no name to copy. The moment now says only "1 needs a reply", and she answers "One message needs a reply. Want me to read it?". It keeps the example's point, saying only what the context gives, and pairs with the empty-inbox example. A new test checks that no example reply names someone its own moment doesn't give. It fails on the old file. 2. **"You have *taste*."** A starred word with a word before it in the same sentence now…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,9 +29,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Next
 - [ ] T-142 When the 5 runs finish, pull WEEK-REPLY logs (`gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs`), score against the bars, read flagged replies, and count canon_care and day_care changes per reply (raw vs spoken)
-- [ ] T-145 Report to the lead in one message once the held-outs are read: head 5530e6f; check_all exit 0 (amika-brain 959 passed); week, follow-up and memory-long numbers; the one canon_care and one day_care change (quoted); her-tone (b23d9384) is in none of these runs; the follow-up invention bar is met only by reading flags by hand; Lena and the day_care miss. Say not measured where a number was…
+- [ ] T-145 Send the lead one report with the round-five tables, the per-reply count for all three gates, the quoted canon_care and day_care changes, the head, check_all result (exit 0, 3587 passed, 19 skipped on c3d9069), and what is not measured (her-tone with my gates until the held-out is read; Mac/Swift side untouched).
 - [ ] T-143 Send the final report to @parent with run ids, what is not measured, and the head. Include the follow-up scorer false positives on capitalised first words, the 'You have .' emphasis strip, and the Ines surname inventions
-- [ ] T-144 Her-tone: the lead's message says b23d9384 is pushed. Check whether the lead's branch contains it (git merge-base --is-ancestor b23d9384 origin/claude/epic-brown-wgr4lg (unverified)). If not, fetch and merge it into claude/v15-honest-week, run `bash .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $?` in the background and gate on exit 0, then push without force (R-003, R-004). f181792…
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -59,34 +58,36 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `memory/findings/build.md`: F-build-41 and F-build-42 (this branch's) renumbered to F-build-44 and F-build-45 after merging the lead's f181792; flagged as flag 460.
-- `memory/findings/merge.md`: this branch's F-merge-10 renumbered to F-merge-11; the lead's F-merge-10 kept.
-- `memory/INDEX.md`: index lines 22, 331, 332 and 561 renumbered to match the findings files.
-- `amika-brain/tests/test_early_segments.py`: from the lead's her-tone (f181792, merged as dd60f21); 9 tests pass. Canon is in `early` (c45d739).
-- `amika-brain/amika_brain/day_care.py`, `amika-brain/amika_brain/brain.py`, `amika-brain/amika_brain/canon_care.py`, `amika-brain/tests/test_day_care.py`, `amika-brain/tests/test_brain_protocol.py`: own-day check (D-234), canon held whole in early (D-235), PROTECT_WAIT_S = 2.0 read-ahead wait (F-character-65). Pushed in c45d739; still in 5530e6f; unchanged this session.
-- `memory/.records.jsonl`, `memory/STATE.md`, `memory/decisions.md`: notes commits on claude/v15-honest-week, including 5530e6f [skip ci] (head).
-- `none$s.jsonl`: written (L1887)
+- `testkit/evals/tests/test_memory_long.py`: added the ordinary-first-word test cases (made-up context, 8 cases from run 47369943669, plus 'Lena' and 'Theo' still counted); pushed in c3d9069 (L2106, L2110)
+- `testkit/evals/amika_evals/character/memory_long.py`: unknown_words now breaks a word at an ellipsis, skips `_STARTERS` words (Hey, Come, Want, Grab...) when they start a sentence, and no longer keeps the dot in 'Mr.'; the 8 false flags clear and 'Dango', 'Kenji', 'Ito', 'Theo', 'Lena' still count (L2077, L2087-L2094, L2098)
+- `amika-brain/tests/test_persona.py`: new test that no example reply names someone its own moment does not give (fails on the old examples.json), and starred-word tests; 93 passed (L2014, L2044, L2047)
+- `amika-brain/amika_brain/persona/examples.json`: index 7 recast so the moment says '1 needs a reply' and she answers 'One message needs a reply. Want me to read it?'; Lena gone; pushed in c3d9069 (L2004)
+- `amika-brain/amika_brain/persona.py`: clean_spoken keeps the words of a *starred* span that follows a word in the same sentence (`_STARRED`, `_emphasis_kept`); a starred span at the start, after a full stop, or alone is still a stage direction (L2027, L2034)
+- `testkit/evals/character/variants/now-lean/examples.json` and `testkit/evals/character/variants/now-lean-noday/examples.json`: copied from the shipped examples.json so test_character's equality check passes (L2004; F-build-45)
+- `memory/.records.jsonl`, `memory/STATE.md`, `memory/decisions.md`: notes commits on claude/v15-honest-week; 08c8a13 pushed (L1942), no brain change
+- `amika-brain/amika_brain/day_care.py`, `amika-brain/amika_brain/brain.py`, `amika-brain/amika_brain/canon_care.py`, `amika-brain/tests/test_day_care.py`, `amika-brain/tests/test_brain_protocol.py`: own-day check (D-234), canon held whole in early (D-235), PROTECT_WAIT_S = 2.0 read-ahead wait (F-character-65); in 5530e6f, unchanged since
+- `../testkit/evals/character/variants/$v/examples.json`: written (L2004)
 
 ## Done (recent)
+- [x] T-144 Her-tone: lead's f181792 is merged into claude/v15-honest-week as dd60f21 (T-141); the lead's branch head is f181792 (L2138) (also R-003, R-004)
 - [x] T-141 Merged the lead's f181792 (her-tone) into claude/v15-honest-week as dd60f21; check_all exit 0 (amika-brain 959 passed; largest suite 3587 passed, 19 skipped); pushed 5530e6f [skip ci].
-- [x] T-130 Confirmed the run-to-set mapping from job names: week 47369928706, follow-up 47369943669, memory-long 47369959654.
-- [x] T-131 Read week run 47369928706 (plant none, seeds 1 and 2): traps 4/4 both, recall 13/13 both, invented by rule 0 and 1, contradictions 0, follow-ups 4/4 with 0 early and 0 repeated. Sunday 10k answered right on both seeds ('No. You twisted your ankle. Remember?' and 'No. Your ankle. Remember?').
-- [x] T-125 Follow-up run 47369943669: raised 7/8 on both seeds, 0 early, 0 repeated; invented by rule 3 and 6, read by hand (see finding). Memory-long run 47369959654: 19/20 on both seeds, learn off and on (also T-142, F-tools-29)
-- [x] Renumbered this branch's F-build-41/42 and F-merge-10 to F-build-44/45 and F-merge-11 after the merge; flagged to the librarian (flag 460).
+- [x] Round four reported to the lead (L1972): week 47369928706, follow-up 47369943669, memory-long 47369959654, held-out mine 47369972062 (0.704/0.703) vs lead 47369985988 (0.666/0.652). T-133 done with it; T-138 (Lena) done in round five.
+- [x] Round five fixes pushed to claude/v15-honest-week at c3d9069 [skip ci] (L2132-L2135): the Lena example recast, the starred-word fix, and the follow-up invention rule. check_all exit 0: 3587 passed, 19 skipped (L2125).
+- [x] Dango? in follow-up run 47369943669 checked: it echoes her own evening scene, not his line (L2069-L2073). Left to day_care; not widened, because a one-word question like 'Tea?' can be a real offer (L2145).
+- [x] T-130 Confirmed run-to-set mapping: week 47369928706, follow-up 47369943669, memory-long 47369959654.
+- [x] T-131 Read week run 47369928706: traps 4/4 both seeds, recall 13/13 both, invented by rule 0 and 1, contradictions 0, follow-ups 4/4 with 0 early and 0 repeated; Sunday 10k answered right on both seeds.
 - [x] T-140 Pushed c45d739 to claude/v15-honest-week (day_care.py, brain.py, canon_care.py and the two test files); brain pytest 945 passed (L1745) (also R-003, R-004)
-- [x] T-139 Fixed the failing brain test by waiting up to PROTECT_WAIT_S = 2.0 s for the Bridge's protect (F-character-65, lead approved).
-- [x] T-137 Round three finished: all five runs success (L1252). Week 47349379711 seed 1: traps 4/4, recall 13/13, invented by rule 1, follow-ups 3/4. Seed 2: traps 4/4, recall 13/13, invented 2, follow-ups 4/4. Follow-up 47349391820: 8/8 and 7/8, 0 early, 0 after. Memory-long 47349406007: 19/20 both seeds. Held-out mine 47349420984 0.689/0.697 vs lead 47349434411 0.680/0.678.
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - [as of 2026-12-03] User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
-- User: vision route V1 or V2 (D-06), per T-003.
+- User: vision route V1 or V2 (D-06), per T-003 (not yet asked).
 
 ## Key context
-- Branch `claude/v15-honest-week`: head 5530e6f (pushed). dd60f21 is the merge of the lead's f181792 (her-tone). Earlier head c45d739.
-- Round-four runs tested a31d346; the only brain change since is canon in `early`, which changes nothing said. Her-tone (b23d9384 / f181792) is in none of the five runs.
+- Branch `claude/v15-honest-week`: head c3d9069 (pushed, round five). Before it: 08c8a13 (notes), 5530e6f (check_all exit 0), dd60f21 (merge of the lead's f181792). Lead's branch `claude/epic-brown-wgr4lg` at f181792.
+- check_all: `bash .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $?`. Run it in the background (F-tools-31); on c3d9069 it printed `exit 0` with `3587 passed, 19 skipped`.
+- Dispatch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/character.yml/dispatches -f ref=<branch> -f "inputs[set]=<week|follow-up|heldout>" -f "inputs[variants]=shipped" -f "inputs[seeds]=1,2" (unverified).
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
 - [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.

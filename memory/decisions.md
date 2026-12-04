@@ -1445,3 +1445,24 @@ Rejected: not stated.
 Pushed as c45d739 on claude/v15-honest-week (per C1).
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L1722 agent","a5fab8da:L1737 tool","a5fab8da:L1742 agent","a5fab8da:L1745 tool","a5fab8da:L1749 agent","a5fab8da:L1656 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-236 Follow-up invention rule: a sentence-start ordinary word is not a name
+Decision: in testkit/evals/amika_evals/character/memory_long.py, unknown_words skips a word in `_STARTERS` (hey, come, want, grab, tired, show and similar) when it starts a sentence (nothing before it, or after . ! ? or an ellipsis). A word now ends at an ellipsis, so 'Just...tired' is two words. A capitalised name at the start of a sentence still counts when it is not in `_STARTERS`.
+Why: the lead's item 3. Follow-up run 47369943669 flagged 8 capitalised first words ('Hey', 'Come', and others) as invented; all 8 were ordinary words. 'Dango?' was not cleared: it is a real echo of her own day.
+Rejected: widening day_care to catch 'Dango?' (a one-word question like 'Tea?' can be a real offer, so a rule would cut good lines).
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2052 tool","a5fab8da:L2069 agent","a5fab8da:L2077 agent","a5fab8da:L2087 agent","a5fab8da:L2089 agent","a5fab8da:L2095 agent","a5fab8da:L2098 tool","a5fab8da:L2145 agent"],"by":["claude-code"]} -->
+
+## D-237 Her inbox example names no one its own moment does not give
+Decision: examples.json index 7 no longer names Lena. The moment now says '1 needs a reply' and she answers 'One message needs a reply. Want me to read it?'. A test in amika-brain/tests/test_persona.py (test_her_examples_name_no_one_their_own_moment_does_not_give) fails on the old file. The same file is copied into testkit/evals/character/variants/now-lean and now-lean-noday so the equality check in test_character passes.
+Why: week run 47369928706 had 'Lena' in a morning with messages needing him 0; she copied the name from her example.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1990 agent","a5fab8da:L1992 tool","a5fab8da:L2000 tool","a5fab8da:L2004 agent","a5fab8da:L2014 agent","a5fab8da:L2015 tool","a5fab8da:L2018 agent"],"by":["claude-code"]} -->
+
+## D-238 Starred word inside a sentence is said; stage directions are still dropped
+Decision: clean_spoken in amika-brain/amika_brain/persona.py keeps the words of a *starred* span that follows a word in the same sentence ('You have *taste*.' is said 'You have taste.'). A starred span at the start, after a full stop, or alone is still a stage direction ('*smiles* Hi.' is said 'Hi.'; 'Okay. *laughs*' is said 'Okay.').
+Why: the lead's emphasis item; week run 47369928706 spoke 'You have *taste*.' as 'You have .'.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2020 tool","a5fab8da:L2026 agent","a5fab8da:L2027 agent","a5fab8da:L2030 tool","a5fab8da:L2034 agent","a5fab8da:L2044 agent","a5fab8da:L2047 tool"],"by":["claude-code"]} -->

@@ -8,10 +8,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-11 Bridge clean_spoken fallback reads starred words as plain words (finding, voice, 2026-12-04)
 - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
 - F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
 - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
 - F-tools-34 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote (finding, tools, 2026-12-04)
+- F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check (finding, tools, 2026-12-04)
 - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first (finding, tools, 2026-12-04)
 - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-04)
 - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines (finding, tools, 2026-12-04)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
 - F-merge-11 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md (finding, merge, 2026-12-04)
-- F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con (finding, merge, 2026-12-04)
-- F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/ (finding, merge, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 214 decisions
+- `decisions.md`: 217 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -252,6 +252,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-230 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
   - D-234 Her own day said to him as his is left out by day_care.py before it is said
   - D-235 Canon question holds her reply whole in early too (c45d739, local)
+  - D-236 Follow-up invention rule: a sentence-start ordinary word is not a name
+  - D-237 Her inbox example names no one its own moment does not give
+  - D-238 Starred word inside a sentence is said; stage directions are still dropped
 - `findings/apps.md`: 26 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -325,7 +328,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-44 Setting up the PC for the amika-brain and Bridge checks
   - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
   - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
-- `findings/character.md`: 69 findings
+- `findings/character.md`: 70 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -395,6 +398,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-68 Follow-up scorer's invented-by-rule flags are mostly capitalised first words
   - F-character-69 Lena example comes back into morning notes
   - F-character-70 day_care misses a follow-up note that repeats her own day
+  - F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
 - `findings/ci.md`: 71 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -585,7 +589,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
   - F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
   - F-tools-34 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote
-- `findings/voice.md`: 12 findings
+- `findings/voice.md`: 13 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
@@ -598,4 +602,5 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it
   - F-voice-09 The Bridge voices her later sentences only from deep_done
   - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
+  - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
 - `ARCHIVE.md`: 74 superseded or retired entries

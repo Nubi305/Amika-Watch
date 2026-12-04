@@ -134,11 +134,9 @@ A Monitor call without description failed: "The required parameter `description`
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L680 tool","2e57cfcb:L686 agent","2e57cfcb:L687 tool"],"by":["claude-code"]} -->
 
 ## F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
-Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. The user must allow Bash edits, or the edit must be made another way.
+Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. The user must allow Bash edits, or the edit must be made another way. A Python heredoc to amika_brain/persona.py went through (L2027), and a sed -i on it too (L2034). The same heredoc style on testkit/evals/amika_evals/character/memory_long.py was refused with the same text (L2078); the Read and Edit tools made that edit (L2084-L2094).
 
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent","a5fab8da:L2027 agent","a5fab8da:L2034 agent","a5fab8da:L2077 agent","a5fab8da:L2078 tool","a5fab8da:L2084 agent","a5fab8da:L2087 agent"],"by":["claude-code"]} -->
 
 ## F-tools-34 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote
 git push -u origin claude/v15-honest-week (unverified) printed `remote: This repository moved. Please use the new location:` with https://github.com/Nubi305/Amika-Watch.git, and the chained command exited 128. The push had landed: `git ls-remote origin claude/v15-honest-week` showed a31d346. `git rev-parse --short HEAD origin/claude/v15-honest-week` failed with `fatal: Needed a single revision`. Use ls-remote to confirm a push.

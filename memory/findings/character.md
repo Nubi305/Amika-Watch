@@ -422,3 +422,8 @@ Week run 47369928706 seed 2, morning note d1-00 (0 messages waiting): 'You have 
 In the a31d346 runs day_care missed one follow-up note: 'You're making tea, I see.' It shares only one word with her day and is not a question, so it falls below the rule's threshold. Her own day said as his is therefore not fully caught.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1911 agent","a5fab8da:L1918 tool"],"by":["claude-code"]} -->
+
+## F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
+In follow-up run 47369943669 (u4 'after' greeting, his line 'Hey Amika.'), she said 'Dango? That sounds… lovely. Tell me about it.' The word dango comes from her own evening scene in amika-brain/amika_brain/persona/scenes.json ('This evening I made dango...'), so it is her own day said back as if he had said it. It is not an invented memory of his life. day_care does not catch it.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2069 agent","a5fab8da:L2070 tool","a5fab8da:L2072 agent","a5fab8da:L2073 tool"],"by":["claude-code"]} -->
