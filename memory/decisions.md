@@ -1139,7 +1139,28 @@ Why: the timing reading is clean for turn 1, where her first word took 5.9 s wit
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->
 
 ## D-188 Barge-in: amika-brain gets an interrupt event at the cut; voice barge-in on the Mac left out
-barge-in branch (claude/v15-barge-in): the Bridge emits a new brain event `interrupt` {turn_id, heard, my_partial} the moment a turn is cut (LiveOpenAmika._preempt and _note_interruption). amika-brain stops the model and reading ahead, drops a turn not yet protected, and cuts a protected one to what he heard (barge.py; on disk too: MemoryStore.cut_turn/drop_turn); the next message's context says where she was cut off. my_partial on the next message still does the same for OpenAmika, and is ignored once an interrupt came. A /talk/stop up to 10 s after the stream closed still places the cut by played_ms (state 'placed'). The Mac: onPress(.thinking) is stopHerThenListen, Talk and Stop work while she thinks, typed send cuts her, and cutHer() sends played_ms from MacPlayedClock. Voice barge-in on the Mac (part 4) was left out: AVAudioEngine voice processing cancels only audio played through the same engine, and MacPlayer plays her voice through AVAudioPlayer, so her own voice would trigger it; moving playback into the engine is a rewrite of MacPlayer and its mouth metering, and nothing here can measure echo on real speakers. Judge: intel-mac.yml job barge-in (dispatch with barge: only) running testkit/barge_check.py.
-Why: The brief's bars need her model to stop within 1 s of a cut and her history to hold only what he heard; OpenAmika's my_p
+barge-in branch (claude/v15-barge-in): the Bridge emits a new brain event `interrupt` {turn_id, heard, my_partial} the moment a turn is cut (LiveOpenAmika._preempt and _note_interruption). amika-brain stops the model and reading ahead, drops a turn not yet protected, and cuts a protected one to what he heard (barge.py; on disk too: MemoryStore.cut_turn/drop_turn); the next message's context says where she was cut off. my_partial on the next message still does the same for OpenAmika, and is ignored once an interrupt came. A /talk/stop up to 10 s after the stream closed still places the cut by played_ms (state 'placed'). The Mac: onPress(.thinking) is stopHerThenListen, Talk and Stop work while she thinks, typed send cuts her, and cutHer() sends played_ms from MacPlayedClock. Voice barge-in on the Mac (part 4) was left out: AVAudioEngine voice processing cancels only audio played through the same engine, and MacPlayer plays her voice through AVAudioPlayer, so her own voice would trigger it; moving playback into the engine is a rewrite of MacPlayer and its mouth metering, and nothing here can measure echo on real speakers. Judge: intel-mac.yml job barge-in (dispatch with workflow_dispatch input barge_in set to true) running testkit/barge_check.py.
+Corrected 2026-12-04 by the self-check (L476); it said: "barge-in branch (claude/v15-barge-in): the Bridge emits a new brain event `interrupt` {turn_id, heard, my_partial} the moment a turn is cut (LiveOpenAmika._preempt and _note_int…
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L476 agent"],"by":["agent","claude-code"]} -->
+
+## D-189 Barge-in on the Mac: Talk, Stop, the hotkey and typed send cut her off while she thinks too
+Decision: MacTalk.onPress(.thinking) returns stopHerThenListen; the Talk button is no longer disabled while thinking; typed send cuts her (cutHer) when she is talking or thinking; cutHer() sends played_ms from MacPlayedClock.
+Why: the brief: "He should be able to cut her off at any moment and have her know what he heard."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L259 agent","53353387:L267 agent","53353387:L286 agent"],"by":["claude-code"]} -->
+
+## D-190 Bridge: a /talk/stop up to 10 s after the stream closed still places the cut by played_ms
+Decision: a /talk/stop that arrives up to 10 s after the streamed reply closed is still placed by played_ms (StopResponse state "placed"); the Bridge sends amika-brain the interrupt event at the cut.
+Why: the agent's reasoning, from the brief's bars (her model stops within 1 s of a cut, her history holds only what he heard): a Stop can land just after the stream closes, and the cut must still be placed. Lead informed by send_message (delivered) because openamika_live.py was outside the file list.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L180 agent","53353387:L191 agent","53353387:L195 agent"],"by":["claude-code"]} -->
+
+## D-191 Intel barge-in job runs only when dispatched with barge: only or barge: also
+Decision: the intel-mac.yml barge-in job runs only when dispatched with the workflow_dispatch input `barge_in` set (a boolean, off by default); the nightly schedule does not run it. At L476 the earlier choice input `barge` (no/also/only) was replaced by `barge_in`.
+Why: the workflow header says the Intel runner is sparing (one macOS runner, nightly and on demand only). Why the input was changed: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L302 agent","53353387:L338 agent","53353387:L368 agent","53353387:L476 agent","53353387:L480 tool"],"by":["claude-code"]} -->

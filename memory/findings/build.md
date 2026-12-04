@@ -161,3 +161,9 @@ The helper read_aheads filtered out calls with only two messages, which hid the 
 Tried: adding session= to crisis.start (two-turn screening) made the stand-in screen in `tests/care_fakes.py` fail its call. The first full check_all run failed on `FAILED tests/test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen`: the error handler dropped the card, so the card check on `done[1]` got None instead of the expected card. Worked: `def start(self, user_text: str, medical: bool = False, session=None):` in tests/care_fakes.py; then tests/test_streaming.py, tests/test_care_on_every_path.py and tests/test_crisis*.py passed (125 passed, 1 skipped), and the next check_all run exited 0.
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L374 tool","35baa18e:L380 agent","35baa18e:L381 tool","35baa18e:L384 agent","35baa18e:L405 tool"]} -->
+
+## F-build-36 amika-brain barge tests: fixture import and a flaky wait after an interrupt
+ERROR at setup: fixture 'start' not found in tests/test_barge.py, fixed by importing start from test_brain_protocol with noqa. A test that sends a second message after an interrupt failed 2 of 6 runs until client.ended.clear() was added before the second message's emit (tests/test_barge.py). After the fixes, 9/9 then 10/10 passed in repeat runs.
+Unsure (self-check): The repeat loop was five runs (L168), with two failing, so it was 2 of 5, not 2 of 6; and the 10/10 figure is a single run of the file (L233), not repeat runs, while the repeat runs that passed were 9/9 (L175). The transcript: "1 failed, 8 passed in 1.04s" (L168, L171, L175, L233).
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["53353387:L158 tool","53353387:L166 tool","53353387:L171 tool","53353387:L174 agent","53353387:L175 tool","53353387:L168 agent","53353387:L233 tool"],"by":["claude-code"]} -->

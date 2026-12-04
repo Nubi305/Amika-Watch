@@ -63,3 +63,8 @@ Pieces of 16 (same run, 4 Talks per case): none 12.54, before 8.52, during 12.94
 Pieces of 16 (8 Talks per case, 4 rounds), ears + first sound medians: none 13.7, before 8.31 (5.39 s sooner), during 13.0 (0.7 s sooner than none); ears none/during 0.80/1.38; stop landed 0.07/0.18 s; its time 16.4 s. Pieces of 32 beside it (4 Talks): none 12.37, before 6.92, during 13.18, ears 0.93/2.98, stop 0.04/0.10. Brain table later turns' first word 6.0/8.8 default, 5.7/7.0 4 threads (bar 5.4 misses); amika_brain.measure never reads ahead, so pieces can't move it; persona read 186.4 s (slow host). Round 3 Talk 6 read-ahead took 148 s: pieces read at 3.9 s/token and whisper stalled at once: runner stall. Reading ahead starts 1.48 s median before her audio ends, 24 of 24. 16 stays the default (docs/PERF.md).
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-brain-08 Barge-in judge: Ollama reports no slot state, so 'model idle' is CPU-based
+Ollama 0.40.19 has no slot-state readout. testkit/barge_check.py measures the model as idle when Ollama's model process uses under half a core over 0.3 s. Dry run on this PC with the tests' fake model: the idle reading was not a real model's CPU, so it is not measured.
+
+<!-- librarian {"since":"2026-12-04","evidence":["53353387:L333 agent"],"by":["claude-code"]} -->
