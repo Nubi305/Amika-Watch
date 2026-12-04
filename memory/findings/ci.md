@@ -325,7 +325,13 @@ Why: Two macOS runs in a row (47259536886, 47264856704) were lost to a type-chec
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent","person"]} -->
 
-## F-ci-65 test_character_workflow.py asserts the plan and report `if` strings word for word
+## F-ci-65 Lead run 47269611206 (d0ac0f16): apple-watch and bridge green; apple compiled, one failure left: Debug Info's bottom row
+Deciding run 47269611206 on d0ac0f16 (crisis-guard merge plus the no_redeclared_locals guard): apple-watch and bridge green; the apple job compiled (the second let pair fix held) and its unique Test Case lines read 57 passed, 3 failed. Two of the three passed on retry (-test-iterations 2, D-170): OnboardingUITests.testAFailedBridgeTestSaysWhyAndHowToFix and PhoneWiringUITests.testMarkDoneFromTheThreadScreen. The one that failed in both iterations: PhoneWiringUITests.testDebugInfoShowsStatusesAndCopiesAReport, its audit naming three elements, 'Connected' (Outlook's row) at y 783, 'Health Context' at 831 and 'Off' at 853 on an 874 pt screen, type 48 (static text). The element measure printed 16.15:1 for 'Connected' (text L 0.012 on 0.946) and nothing for the other two (no text pixels); the audit screenshot shows the last rows fading into the background: the bottom scroll edge effect, with no tab bar since D-169. D-174 covers only the element-less case, so a named element there fails. Fix: DebugScreen in AmikaPhone/Views/SettingsWiringViews.swift hides the bottom scroll edge effect (scrollEdgeEffectHidden(true, for: .bottom), iOS 26.0 per Apple's docs JSON), set closer to the Form than amikaScreenBackground's hard style. No audit rule widened. Judge: the same test on the next deciding run; not measured until then.
+Why: Fixed at the cause, not by widening an audit rule (D-167 widens nothing else)
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["86b3bfb3:L126 agent","86b3bfb3:L190 agent","86b3bfb3:L193 tool"],"by":["agent"]} -->
+
+## F-ci-66 test_character_workflow.py asserts the plan and report `if` strings word for word
 Adding a set option to .github/workflows/character.yml (here `week`) means the plan and report job `if` strings change, and .github/scripts/test_character_workflow.py asserts them exactly (for example `inputs.set != 'memory-long'`). Edit those assertions when a set is added; the file is outside the week-eval brief's list, so the lead was asked (L126).
 
-<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L126 agent","86b3bfb3:L190 agent","86b3bfb3:L193 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L126 agent","86b3bfb3:L190 agent","86b3bfb3:L193 tool"]} -->
