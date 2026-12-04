@@ -367,3 +367,13 @@ Padding and a sort priority on PetCycleButton() and LinkBanners() in AmikaPhone/
 The first-word job of Intel run 47284277246 (on claude/v15-first-word at 288f39e) started its runner at 07:12 UTC. Its step 'Her first sound, each pass' timed out after 105 minutes at 09:03:51Z and the job concluded failure. The pass with --tail old finished at 07:50 UTC and the pass base at 08:39 UTC. The third pass header never appeared in the job log, so the --recall-each-talk, --threads 3 and OLLAMA_FLASH_ATTENTION=1 passes were not measured. Why: the five passes together need more than the step's 105-minute limit on this runner (about 95 minutes were used by the second pass). Not measured: the numbers of the two finished passes, which are in the job log and not yet read into the notes.
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L575 tool","fc50b39d:L600 agent","fc50b39d:L601 tool"]} -->
+
+## F-ci-73 ci.yml's log grep drops Home test prints that do not start with AUDIT-
+ci.yml pipes each iOS test step through `grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE"` then `awk 'NR<=2500'` (ci.yml line 136). A print such as HOME-AX5 ... (unverified) is dropped, so the CI log shows no frames for it. Any Home evidence print must start with `AUDIT-` to reach the log.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L832 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
+
+## F-ci-74 Lead run 47329011475 (12aa76fe): iPhone 'Text clipped' still unnamed at the largest size
+Lead run 47329011475 on 12aa76fe: apple 40 passed, 1 failed; apple-watch and bridge green. The failure is a 'Text clipped' at the largest text size that names no element, so the audit does not say which text. The empty-box and chip-contrast failures from run 47296620287 are green in that run.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool"],"by":["claude-code"]} -->
