@@ -330,3 +330,9 @@ Deciding run 47269611206 on d0ac0f16 (crisis-guard merge plus the no_redeclared_
 Why: Fixed at the cause, not by widening an audit rule (D-167 widens nothing else)
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-66 The daily ci.yml schedule runs on the lead (the default branch) and cancelled dispatched deciding run 47281281439
+The repository's default branch is claude/epic-brown-wgr4lg, so ci.yml's daily schedule (cron 17 6 * * *, fired 06:42 UTC on 2026-12-04) runs on the lead in the group ci-refs/heads/claude/epic-brown-wgr4lg. With cancel-in-progress true it cancelled dispatched deciding run 47281281439 on 2ed4045e: apple cut off after 18 minutes, apple-watch after 21; bridge and the other Linux jobs had passed. The scheduled run 47283470805 runs the full set (apple and apple-watch run for every event but a push to another branch) on the same commit 2ed4045e, so it was kept as the deciding run and nothing was dispatched over it. Fix (with the next lead push): ci.yml cancel-in-progress is `${{ github.event_name == 'push' }}`, so a schedule or a dispatch waits for the run in progress instead of cancelling it; a push still replaces it (F-ci-12). Test: .github/scripts/test_ci_concurrency.py. Until it lands: don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
+Why: Lost a deciding run; the rule that a dispatch is safe from cancellation held only for pushes
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
