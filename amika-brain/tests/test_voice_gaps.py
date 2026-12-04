@@ -79,3 +79,27 @@ def test_the_bridges_requests_are_its_own_sentences():
 def test_an_unknown_way_is_refused():
     with pytest.raises(ValueError):
         voice_gaps.one_talk(None, None, [], "Hi", "", "sometimes")
+
+
+def test_old_only_gives_every_talk_as_shipped_and_no_bars(fake_ollama):
+    # the fast-mind bake-off (docs/briefs/fast-mind.md): each model's gaps as her brain is shipped, no new way
+    from amika_brain.ollama import Ollama, OllamaMind
+    from amika_brain.persona import Persona
+
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.script = lambda body: REPLY
+    fake_ollama.delay_s = 0.02
+    clock = [datetime(2026, 12, 2, 21, 0)]
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1",
+                      clock=lambda: clock[0])
+    rows = voice_gaps.run(FakeVoice(), mind, clock, rounds=1, ways=("old",))
+    assert [r["way"] for r in rows] == ["old"] * 6
+    judged = voice_gaps.judge(rows)
+    assert set(judged) == {"old"} and judged["old"]["talks"] == 6 and judged["old"]["talks_with_gap"] == 6
+    text = voice_gaps.report({"model": "gemma3:4b", "voice": "fake", "label": "", "rows": rows, "judged": judged})
+    assert "| old | 6 |" in text and "| new |" not in text and "no bars" in text and "old in turn" not in text
+
+
+def test_the_ways_argument_takes_old_or_both_only():
+    with pytest.raises(SystemExit):
+        voice_gaps.main(["--ways", "new"])
