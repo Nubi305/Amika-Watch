@@ -1351,3 +1351,23 @@ Why the confirmation run 47320800498 is needed: the four settings in run 4731225
 Why the model thread count is physical cores minus one on Intel: 3 is the measured value on the 4-core runner; the 6-core Intel Mac would give 5, which is not measured.
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L970 agent","fc50b39d:L987 tool","fc50b39d:L1011 agent","fc50b39d:L1031 agent"]} -->
+
+## D-226 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
+Decision: the first-word worker ships the now-tail variant and the first-sentence handover on claude/v15-first-word, merged with the lead's 850715c, check_all exit 0, head 333f371.
+Why: not stated in the transcript beyond the final report. Bars still missed: before 8.2 s against the 5.0 s bar, none 15.5 s against the 11.0 s bar. Reported to the lead as the final first-word report.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
+
+## D-227 First word: test reading ahead from when her reply is written (`next` way)
+Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, --start (unverified)). Run it one Intel run at a time, with old and new in turn in one pass. Condition: if her voice gets choppy, the change fails whatever the first-word numbers say.
+Why: the lead's message: 'start the reading ahead as soon as her reply is written, not after her voice ends, so "none" and "he spoke into it" read less.' and 'If her voice gets choppy, that's a fail, whatever the first-word numbers say.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"]} -->
+
+## D-228 Intel first word: thread split not shipped
+Decision: the model-thread and voice-thread split (planned in amika_brain/config.py, hardware.py, onnx_voice.py and ollama_options.py) is not shipped.
+Why: confirmation run 47320800498 did not hold the split (before 6.91 s, none 16.19 s, during 17.12 s), so the first-word worker reported neither half as proven.
+Rejected: shipping the voice-thread half alone; the run did not show it helps on its own.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
