@@ -178,15 +178,25 @@ _MONTHS_DAYS = frozenset("january february march april may june july august sept
                          "monday tuesday wednesday thursday friday saturday sunday".split())
 
 
+# ordinary words a sentence of hers starts with, capitalised only for that (follow-up runs 47349391820, 47369943669)
+_STARTERS = frozenset("""hey hi hello come look listen wow aw ugh sorry thanks thank good nice great morning evening
+night want show grab anything tired relaxing tell let go get sit stay take try wait see sleep drink eat rest call""".split())
+
+
 def unknown_words(spoken: str, everything: str) -> list[str]:
     """The rule-based check of an invented memory: the names, places, days and numbers in her answer that appear
     nowhere in the month he told her (capitalised words that are not plain words, weekdays and months, and digits)."""
     days = {datetime.fromisoformat(d) for d in re.findall(r"\b\d{4}-\d\d-\d\d\b", everything)}
     known = everything.lower() + " " + " ".join(f"{d:%B} {d:%A} {d.day}" for d in days).lower()  # the days he spoke on
     out = []
-    for word in re.findall(r"[A-Za-z][A-Za-z'.\-]*[A-Za-z]|\d+", spoken):
+    # a word ends at an ellipsis ("Just...tired" is two words); "Mr." and "St." keep their dot
+    for m in re.finditer(r"[A-Za-z](?:[A-Za-z'\-]|\.(?=[A-Za-z]))*[A-Za-z]|\d+", spoken):
+        word = m.group(0)
         low = word.lower().rstrip(".")
         low = re.sub(r"'s$", "", low)
+        before = spoken[:m.start()].rstrip(" \"'“”‘’")
+        if low in _STARTERS and (not before or before[-1] in ".!?…"):
+            continue  # "Hey.", "Come here.", "Want some?": an ordinary first word, not a name (follow-up run 47369943669)
         if low.isdigit():
             if not re.search(rf"(?<!\d){int(low)}(?!\d)", known):
                 out.append(word)

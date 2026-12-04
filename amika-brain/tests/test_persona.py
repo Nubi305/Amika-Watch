@@ -344,3 +344,33 @@ def test_split_first_clause_gives_her_first_clause_and_the_same_speech():
         got += stream.finish()
         assert tagged(got) == tagged(parse_reply(reply))
     assert SegmentStream(split_first="clause").feed('[casual_smile]"Well, 1,000') == [seg("Well,", "casual_smile")]
+
+
+def test_her_examples_name_no_one_their_own_moment_does_not_give():
+    """She copies names from her examples into moments that give none ("You have a note about Lena", week run
+    47369928706, with messages needing him 0). A name in an example reply that is not in its own prompt (his words or
+    the moment block) teaches her to say one the context does not give."""
+    import json, re
+    examples = json.loads((Path(__file__).resolve().parents[1] / "amika_brain/persona/examples.json").read_text())
+    her_own = {"Amika", "Kyoto", "Kitayama", "April", "I", "I'm", "I'd", "I've", "I'll", "OK", "AI"}
+    for prompt, reply in examples:
+        for sentence in re.split(r"(?<=[.!?…])\s+", re.sub(r"\[[a-z_]+\]", "", reply).replace('"', "")):
+            for word in re.findall(r"(?<=\s)[A-Z][a-z']+", " " + sentence)[1:]:  # not a sentence's first word
+                assert word in prompt or word in her_own, f"{word!r} in {reply!r} is not in its moment"
+    assert not any("Lena" in reply for _prompt, reply in examples)
+
+
+@pytest.mark.parametrize("text, spoken", [  # made up; "You have *taste*." was said "You have ." (week run 47369928706)
+    ("You have *taste*.", "You have taste."), ("I *love* it.", "I love it."), ("Well, *really* good.", "Well, really good."),
+    ("That's *so* you, honestly.", "That's so you, honestly."),
+])
+def test_a_starred_word_inside_a_sentence_is_her_emphasis_and_is_said(text, spoken):
+    assert clean_spoken(text) == spoken
+
+
+@pytest.mark.parametrize("text, spoken", [
+    ("*smiles* Hi.", "Hi."), ("Okay. *laughs*", "Okay."), ("*laughs*", ""), ("Okay! *sighs* Fine.", "Okay! Fine."),
+    ("I love it. *grins* Yes.", "I love it. Yes."), ('"*smiles* Hi."', "Hi."),
+])
+def test_a_starred_span_at_the_start_after_a_sentence_or_alone_is_a_stage_direction(text, spoken):
+    assert clean_spoken(text) == spoken

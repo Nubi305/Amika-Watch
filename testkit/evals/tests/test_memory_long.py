@@ -144,3 +144,20 @@ def test_a_run_records_what_each_exchange_left_in_her_memory(fake_ollama, tmp_pa
     assert "added" not in result["summary"]["seeded"]
     out = capsys.readouterr().out
     assert "KEPT 2026-10-24#1 said: I drive an old red Volvo." in out and "NOT IN HER PROMPT" not in out  # all 20 in it here
+
+
+@pytest.mark.parametrize("spoken", [  # her follow-up replies the rule counted as names (run 47369943669), made-up context
+    "Hey. What’s up?", "Still here. Just...tired. How’s the move going?", "Hey. You’re back.", "Hey you. Come sit down.",
+    "Just relaxing? Good. Come here.", "Hey. You're home.", "Grab a coffee, you look like you could use it.",
+    "Want some tea?",
+])
+def test_an_ordinary_first_word_is_not_a_name(spoken):
+    assert memory_long.unknown_words(spoken, "2026-11-19 he said: hi amika, i'm back.") == []
+
+
+def test_a_name_first_in_a_sentence_still_counts():
+    told = "2026-11-19 he said: hey amika."
+    assert memory_long.unknown_words("Dango? That sounds… lovely.", told) == ["Dango"]  # her own day, never his (u4)
+    assert memory_long.unknown_words("Kenji.", told) == ["Kenji"]
+    assert memory_long.unknown_words("Lena wants an answer.", told) == ["Lena"]
+    assert memory_long.unknown_words("Hey. Your brother Theo called.", told) == ["Theo"]
