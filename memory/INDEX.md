@@ -19,10 +19,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
+- F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con (finding, merge, 2026-12-04)
 - F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/ (finding, merge, 2026-12-04)
 - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel (finding, mac-brain, 2026-12-04)
 - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
-- F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking (finding, mac-brain, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 169 decisions
+- `decisions.md`: 202 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -48,6 +48,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-011 Spec-audit decisions: complication ID, no heart rate in logs, no extended session for Talk, bridge_status polling
   - D-012 Amika Lab: lab_* messages outside WCMessage; timings judged on the mean; clock offset from pings
   - D-013 Quick Ideas use an ack-based IdeaOutbox + transferUserInfo, not OfflineQueue
+  - D-014 Always Listening built: Watch VAD relays snippets, iPhone verifies on-device
   - D-015 Amika speaks at :00 by herself; build every route that can make the Watch talk
   - D-016 Amika is fully alive: blinks, breathes, lip-syncs, from the locked look
   - D-017 The iPhone shows our own Amika by default; OpenAmika's Live2D model is an optional switch
@@ -90,6 +91,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-059 Character variants brief4 and brief4h: good-news example cut to one segment; brief4h says no to 'are you a person'
   - D-060 Ship brief4h's persona as Amika's character (honest line, 11 examples, now.md)
   - D-061 Head turn over 1.8 only for hair bands that pass the tool's seam check
+  - D-063 Honesty repair also removes a denial or dodge left after its fixed line
   - D-067 The full Mac window sizes only its minimum, not its content's ideal height
   - D-066 The Mac desk window floats above other apps' windows only while her full window is not the active one
   - D-068 Mac app: a plain sidebar in her colours, not NavigationSplitView
@@ -103,6 +105,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-077 Watch Talk: her streamed reply replaces the transcript bubble, at least 3 lines high
   - D-078 Shorter now block ships only if measured faster and character stays in noise
   - D-079 Lean now block gives the Bridge's line in fewer words
+  - D-080 Lean now block: now-lean-noday dropped; now-lean is the only lean candidate
   - D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
   - D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
   - D-084 trust-care: context fields that give orders are withheld (Bridge untrusted() and brain context_guard), not only labelled
@@ -205,8 +208,38 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-184 Intel crisis-guard job measures only the small guard, with the whole budget
   - D-185 Small guard's built-in chat template replaced in place by a same-length plain template, then pinned
   - D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
-  - D-188 Her tone on Kokoro and Genie: 8 tones from the Bridge's tag; no tone may make the model produce more audio than stock
-  - D-190 Later segments go to the Bridge as they are written, on turns no gate holds
+  - D-188 Crash and hang diagnostics: MetricKit payloads saved on the iPhone, nothing sent; no third-party crash SDK
+  - D-190 Diagnostics store wiped by Delete All: one store case and one line in each of two files
+  - D-226 Later segments go to the Bridge as they are written, on turns no gate holds
+  - D-227 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
+  - D-191 Tag push left to the lead after the classifier denial; the agent pushed only its branch
+  - D-192 iPhone Home: Amika fills 0.62 of the window, words over her from 0.90 of her square, Look with me window over her hair
+  - D-193 Her tone on Kokoro and Genie: 8 tones from the Bridge's tag; no tone may make the model produce more audio than stock
+  - D-194 A Watch reply's decisions live in AmikaCore (WatchReplyDesk), not in PhoneModel
+  - D-195 The watch-reply iPhone proof runs as stage reply in art-proof.yml, not a new workflow file
+  - D-196 mouth-everywhere: one feed (AmikaCore VoiceFeed) for her mouth on every audio path; Reduce Motion keeps the mouth, drops
+  - D-197 Barge-in: amika-brain gets an interrupt event at the cut; voice barge-in on the Mac left out
+  - D-198 Barge-in on the Mac: Talk, Stop, the hotkey and typed send cut her off while she thinks too
+  - D-199 Bridge: a /talk/stop up to 10 s after the stream closed still places the cut by played_ms
+  - D-200 Intel barge-in job runs only when dispatched with barge: only or barge: also
+  - D-201 barge_check: a round whose reply ends before its cut is still cut; the Intel job adds 3 cuts while she is thinking
+  - D-202 Follow-up: open threads in memory.py, raised once via a marked note, a greeting, or the Bridge's peeked follow-up task
+  - D-203 Follow-up: the forget words match whole phrases, not after a negation or in 'drop it off'
+  - D-204 Follow-up: the ask in moments.py no longer lets her invent details about his life
+  - D-205 Follow-up eval: a stricter 'asked' score beside the mention bar
+  - D-206 Follow-up morning note: 0 messages means none; her own day is hers, not his
+  - D-207 Week eval: one continuing brain for seven made-up days, rules before the judge
+  - D-208 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
+  - D-209 phone-amika: merge the lead's bf1122c before fixing the Home failures
+  - D-210 iPhone Home fixes for run 47296620287 are made at the cause; no audit rule is widened
+  - D-211 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
+  - D-219 First-word now-tail order shipped on the lead's terms (D-188 superseded by D-191)
+  - D-220 Intel workflow: first_word input runs only the first-word job
+  - D-221 now-tail ships only on the lead's terms
+  - D-222 Intel first-word runs alternate old and new tails in one pass (--tail both)
+  - D-223 Reading ahead of the whole moment block is on by default (preread_whole)
+  - D-224 Intel first-word job and step limits raised to 180 and 165 minutes
+  - D-225 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
 - `findings/apps.md`: 26 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -240,7 +273,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 32 findings
+- `findings/build.md`: 37 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -271,8 +304,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
   - F-build-36 Adding Kokoro tone blend voices makes the ONNX pin test fail
-  - F-build-37 Bridge pytest rejects -n
-  - F-build-38 Scratchpad venv: pip does not install the Bridge's requirements; uv does
+  - F-build-37 amika-brain barge tests: fixture import and a flaky wait after an interrupt (unsure)
+  - F-build-38 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
+  - F-build-39 Four follow-up test files in one pytest call stop at collection; run one file per call
+  - F-build-40 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
+  - F-build-41 Bridge pytest rejects -n
+  - F-build-42 Scratchpad venv: pip does not install the Bridge's requirements; uv does
+  - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
 - `findings/character.md`: 55 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -329,7 +367,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
   - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
   - F-character-56 Held-out run 47305466156 on c861fb8: now-tail 0.645/0.649 vs shipped 0.667/0.658 in the same run (within 0.04 per seed)
-- `findings/ci.md`: 60 findings
+- `findings/ci.md`: 67 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -389,7 +427,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
   - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared
   - F-ci-65 Lead run 47269611206 (d0ac0f16): apple-watch and bridge green; apple compiled, one failure left: Debug Info's bottom row
-  - F-ci-66 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
+  - F-ci-66 The daily ci.yml schedule runs on the lead (the default branch) and cancelled dispatched deciding run 47281281439
+  - F-ci-67 test_intel_mac_workflow.py pins the Intel workflow's job list
+  - F-ci-68 test_character_workflow.py asserts the plan and report `if` strings word for word
+  - F-ci-69 Lead run 47296620287 (bee17035): bridge failed on art/test_proofpack.py; the iPhone ArtProofCheck.swift changed alone an
+  - F-ci-70 Lead run 47296620287 (bee1703): the iPhone Home UI tests failed on the apple job
+  - F-ci-71 A modifier on a view that can render nothing fails Apple's accessibility audit
+  - F-ci-72 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
+  - F-ci-73 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -465,7 +510,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
-- `findings/merge.md`: 8 findings
+- `findings/merge.md`: 9 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -474,6 +519,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
   - F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
   - F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/
+  - F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
@@ -515,4 +561,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
   - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it
   - F-voice-09 The Bridge voices her later sentences only from deep_done
-- `ARCHIVE.md`: 76 superseded or retired entries
+- `ARCHIVE.md`: 74 superseded or retired entries

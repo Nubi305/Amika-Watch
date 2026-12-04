@@ -167,12 +167,39 @@ tests/test_measure.py asserted onnx_voice.PINS held only the model, tokenizer.js
 
 <!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L375 tool","7b272c4d:L381 tool","7b272c4d:L384 agent"],"by":["claude-code"]} -->
 
-## F-build-37 Bridge pytest rejects -n
+## F-build-37 amika-brain barge tests: fixture import and a flaky wait after an interrupt
+ERROR at setup: fixture 'start' not found in tests/test_barge.py, fixed by importing start from test_brain_protocol with noqa. A test that sends a second message after an interrupt failed 2 of 6 runs until client.ended.clear() was added before the second message's emit (tests/test_barge.py). After the fixes, 9/9 then 10/10 passed in repeat runs.
+Unsure (self-check): The repeat loop was five runs (L168), with two failing, so it was 2 of 5, not 2 of 6; and the 10/10 figure is a single run of the file (L233), not repeat runs, while the repeat runs that passed were 9/9 (L175). The transcript: "1 failed, 8 passed in 1.04s" (L168, L171, L175, L233).
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["7b272c4d:L1129 tool","7b272c4d:L1131 agent"],"by":["claude-code","person"]} -->
+
+## F-build-38 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
+Tried: test_contract.py::test_bridge_ops_fixtures_match_the_bridge after builtin-follow-up was added. Error: 'AssertionError: export.json differs from the Bridge's output; if intended, UPDATE_FIXTURES=1'. Worked: UPDATE_FIXTURES=1 .venv/bin/python -m pytest tests/test_contract.py regenerated AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/export.json (12 lines added). The Swift tests check fields, not the task count, so they passed.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["7b272c4d:L949 tool","7b272c4d:L952 tool","7b272c4d:L955 tool","7b272c4d:L959 agent","7b272c4d:L960 tool"],"by":["claude-code","person"]} -->
+
+## F-build-39 Four follow-up test files in one pytest call stop at collection; run one file per call
+Running all four follow-up test files in one pytest call from amika-watch-bridge/.venv stopped with 'Interrupted: 1 error during collection'. The agent's reading: two of the test packages share module names. Running each file in its own call works: testkit/evals/tests/test_follow_up_eval.py 12 passed, amika-brain/tests/test_follow_up.py 47 passed, amika-watch-bridge/tests/test_follow_up.py 10 passed after one morning-note assertion was updated, amika-watch-bridge/tests/test_moments.py 39 passed.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["7b272c4d:L1206 agent","7b272c4d:L1207 tool","7b272c4d:L1218 agent","7b272c4d:L1222 tool"],"by":["claude-code","person"]} -->
+
+## F-build-40 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
+testkit/evals/tests/test_character.py (around line 548) pinned shipped now.md to the now-settled variant until 8771166. It now asserts that amika-brain/amika_brain/persona/now.md equals testkit/evals/character/variants/now-tail/now.md (D-191) and that it contains "{context_settled}\n{context_fresh}\n{clock_short}\n[He says:]". Changing shipped now.md alone would fail it (AssertionError: assert '[Known now, ...' == '[Known now, ...'), so the flip must change both files together.
+Corrected 2026-12-04 by the self-check (L865, L855, L912); it said: "`test_the_shipped_moment_block_is_the_now_settled_variant` (testkit/evals/tests/test_character.py around line 548 to 552) asserts that amika-brain/amika_brain/persona/now.md equals testkit/evals/character/variants/now-tail/now.md (D-191) a…"
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L439 tool","fc50b39d:L443 agent","fc50b39d:L449 agent","fc50b39d:L899","fc50b39d:L917 agent","fc50b39d:L865 agent","fc50b39d:L855 agent","fc50b39d:L912 tool"]} -->
+
+## F-build-41 Bridge pytest rejects -n
 python -m pytest tests/ -q -p no:cacheprovider -n 4 (unverified) in amika-watch-bridge fails with `python -m pytest: error: unrecognized arguments: -n 4`. Run the suite without -n, in the background.
 
-<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1129 tool","7b272c4d:L1131 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1129 tool","7b272c4d:L1131 agent"]} -->
 
-## F-build-38 Scratchpad venv: pip does not install the Bridge's requirements; uv does
+## F-build-42 Scratchpad venv: pip does not install the Bridge's requirements; uv does
 In the session scratchpad venv, `pip install -q -r ../amika-watch-bridge/requirements.txt` left fastapi missing (SKIPPED [1] tests/test_bridge_live.py:15: could not import 'fastapi': No module named 'fastapi') and `python -m pip` says No module named pip. Worked: `uv pip install -q --python /tmp/claude-0/s/622558895517/scratchpad/venv/bin/python -r ../amika-watch-bridge/requirements.txt`; then tests/test_bridge_live.py: 11 passed.
 
-<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L949 tool","7b272c4d:L952 tool","7b272c4d:L955 tool","7b272c4d:L959 agent","7b272c4d:L960 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L949 tool","7b272c4d:L952 tool","7b272c4d:L955 tool","7b272c4d:L959 agent","7b272c4d:L960 tool"]} -->
+
+## F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
+tests/test_brain_protocol.py::test_her_first_sentence_goes_out_before_her_first_quote_closes_and_is_remembered_as_one_quote failed after the merge with `assert ['begin', 'su..._done', 'end'] == ['begin', 'su..._done', 'end']` / `At index 3 diff: 'deep_done' != 'end'`, because the rest of her reply now comes as its own deep_done. The test was changed to expect begin, surface_done, deep_done, deep_done, end, and the file's full run then gave 871 passed, 1 skipped.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1206 agent","7b272c4d:L1207 tool","7b272c4d:L1218 agent","7b272c4d:L1222 tool"]} -->
