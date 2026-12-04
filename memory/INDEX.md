@@ -14,15 +14,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
 - F-mac-brain-06 Intel run 47236631356 (af020c3): 32-token pieces over three runs meet the bars; 16-token pieces take away his ears' wait (finding, mac-brain, 2026-12-04)
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
+- F-mac-35 First word Intel run 47284277246: runner 2-3x slower than 47251226029 and pass 2 slower again; old vs new not comparable (finding, mac, 2026-12-04)
 - F-mac-34 First word on Intel, where the wait goes (run 47251226029): the Talk after a finished reading ahead still reads ~55 toke (finding, mac, 2026-12-04)
 - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait (finding, features, 2026-12-04)
 - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template (finding, features, 2026-12-04)
+- F-ci-65 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes (finding, ci, 2026-12-04)
 - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared (finding, ci, 2026-12-04)
 - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices (finding, ci, 2026-12-04)
 - F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started (finding, ci, 2026-12-04)
 - F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b (finding, ci, 2026-12-04)
-- F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations (finding, ci, 2026-12-04)
-- F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake (finding, ci, 2026-12-04)
 
 ## Every entry
 
@@ -315,7 +315,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-42 Recall care on recall-heldout-3 (6002422): before and after the two fixes
   - F-character-43 Story care on backstory-2 (6332f62): his-life leaks 0 of 12, wrong repairs 0, tune within noise
   - F-character-44 Recall repeated each diet fact: the whole message and the diet sentence both went in
-- `findings/ci.md`: 58 findings
+- `findings/ci.md`: 59 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -374,6 +374,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started
   - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
   - F-ci-64 Lead run 47264856704 (e0396f47): iPhone UI tests did not compile, a second let pair in one test; new guard no_redeclared
+  - F-ci-65 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
 - `findings/features.md`: 11 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -392,7 +393,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 28 findings
+- `findings/mac.md`: 29 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -421,6 +422,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-32 Look on the Intel runner: first sound by route and image size (run 47113700359)
   - F-mac-33 Learn call and recall on the Intel runner with the new memory (run 47148217937, on 8990373)
   - F-mac-34 First word on Intel, where the wait goes (run 47251226029): the Talk after a finished reading ahead still reads ~55 toke
+  - F-mac-35 First word Intel run 47284277246: runner 2-3x slower than 47251226029 and pass 2 slower again; old vs new not comparable
 - `findings/mac-brain.md`: 8 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it

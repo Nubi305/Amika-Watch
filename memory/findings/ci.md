@@ -324,3 +324,8 @@ Guard: .github/scripts/check_guards.py no_redeclared_locals walks the blocks of 
 Why: Two macOS runs in a row (47259536886, 47264856704) were lost to a type-check error that the Linux swiftc -parse step can
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent","person"]} -->
+
+## F-ci-65 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
+The first-word job of Intel run 47284277246 (on claude/v15-first-word at 288f39e) started its runner at 07:12 UTC. Its step 'Her first sound, each pass' timed out after 105 minutes at 09:03:51Z and the job concluded failure. The pass with --tail old finished at 07:50 UTC and the pass base at 08:39 UTC. The third pass header never appeared in the job log, so the --recall-each-talk, --threads 3 and OLLAMA_FLASH_ATTENTION=1 passes were not measured. Why: the five passes together need more than the step's 105-minute limit on this runner (about 95 minutes were used by the second pass). Not measured: the numbers of the two finished passes, which are in the job log and not yet read into the notes.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L575 tool","fc50b39d:L600 agent","fc50b39d:L601 tool"],"by":["claude-code"]} -->
