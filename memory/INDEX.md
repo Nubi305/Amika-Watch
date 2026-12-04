@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Do not push while the macOS run is in progress
-- `decisions.md`: 200 decisions
+- `decisions.md`: 201 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -239,6 +239,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-217 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
   - D-218 Intel first word: thread split not shipped
   - D-219 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
+  - D-220 First word: test reading ahead from when her reply is written (`next` way)
 - `findings/apps.md`: 22 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -448,7 +449,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 33 findings
+- `findings/mac.md`: 34 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -482,6 +483,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-37 First word Intel run 47305470034 read: now-tail's gain is the read, not the first sentence
   - F-mac-38 First word Intel run 47312254431 (new tail, 8 Talks per way per pass): threads 3 + voice threads 1 meets both bars (befo
   - F-mac-39 First word Intel run 47320800498: the thread split did not hold (before 6.91, none 16.19, during 17.12); neither half al
+  - F-mac-40 Intel first-word reads come from llama-server's log: Ollama's prompt_eval_count counts the whole prompt, cache included
 - `findings/mac-brain.md`: 12 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it

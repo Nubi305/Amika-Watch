@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T12:06:27.082Z"
+through: "2026-12-04T12:10:19.285Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: first-word done: final report sent to lead; branch claude/v15-first-word at 333f371 (lead 850715c merged, check_all 0). Bars missed (before 8.2, none 15.5); now-tail + first-sentence handover shipped; thread split not shipped (47320800498).
+- **Last step**: The tool change and its test pass; check_all is running. Once it's green I'll push and dispatch one Intel run that compares reading ahead from reply-written against today's start, round by round.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,17 +20,21 @@ newest: 2026-12-04
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-130 Lead: say when deciding run 47329011475 ends and merge claude/v15-first-word (merged locally at f2c4d93b); the push and the next Intel run wait on it.
 - [ ] T-069 [as of 2026-12-03] Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
+- [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
-- [ ] T-052 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
+- [ ] T-052 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-128 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379),…
+- [ ] T-131 [in progress] Background check_all (task b8cnj91ir, started at L1216) runs on claude/v15-first-word with the new `--ways next` tool; its output is /tmp/claude-0/s/389057359786/scratchpad/check6.log and ends with rc=. Do not start a second copy. Gate on its own rc, not a pipe (F-tools-16). Commit amika-brain/tools/first_sound.py, amika-brain/tools/llama_log.py and amika-brain/tests/test_first_sound.py only on rc=0.
+- [ ] T-132 [blocked] Push claude/v15-first-word, then dispatch one Intel first-word run that compares reading ahead from when her reply is written (`next`) with today's start, old and new in turn, one run at a time. Blocked until run 47329011475 ends (R-010) and the lead says go.
+- [ ] T-133 Judge the change by her voice too: measure the time her first sentence takes to speak while the model writes on, and any gap between sentences. The lead's rule: if her voice gets choppy, that is a fail, whatever the first-word numbers say.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
-- [ ] T-124 Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? on the fixed code and gate on that exit code, not a pipe (F-tools-16).
+- [ ] T-128 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379),…
+- [ ] T-121 Say in docs/PERF.md that the user's 6-core Intel Mac would get 5 model threads plus 1 voice thread, not measured.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -39,7 +43,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-125 Push claude/v15-phone-amika with `[skip ci]` once check_all exits 0. Do not dispatch ci.yml (R-011; the lead's deciding run decides).
 - [ ] T-129 Before committing memory/ files, check git diff HEAD~1 HEAD -- memory/STATE.md (F-tools-14).
 - [ ] T-126 Send the lead the fix commit as the final message, as the lead asked; the lead puts it in the next deciding run. Say the three causes are not measured until that run.
-- [ ] T-121 Say in docs/PERF.md that the user's 6-core Intel Mac would get 5 model threads plus 1 voice thread, not measured.
+- [ ] T-124 Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? on the fixed code and gate on that exit code, not a pipe (F-tools-16).
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-035 [as of 2026-12-03] watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
@@ -60,38 +64,43 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `memory/findings/mac.md`: F-mac-38 saved for Intel run 47312254431 (threads 3 plus voice threads 1 meets both bars; first clause and flash attention do not help); F-mac-39 saved for run 47320800498 (thread split did not hold).
-- `memory/STATE.md`: checkpoint notes; notes commit c9bbe8b is pushed.
-- `amika-brain/amika_brain/config.py`, `amika_brain/hardware.py`, `amika_brain/onnx_voice.py`, `amika-watch-bridge/bridge/ollama_options.py`: thread-split edits were planned and never made; the split was not shipped after run 47320800498.
-- `.github/workflows/intel-mac.yml`: first-word job timeout raised from 105 to 165 min (step); the job from 120 to 180 min; pushed in 8771166.
-- `amika-brain/amika_brain/persona/now.md`: now-tail order (clock last in the moment block) shipped at 8771166 on the lead's terms (D-191).
-- `amika-brain/amika_brain/ollama.py`: reading ahead of the whole moment block on by default (preread_whole), in 8771166 (D-193).
+- amika-brain/tools/first_sound.py: added `--ways next` (reading ahead from when her last reply is written) and --start (unverified); `next` joins none, before and during in the rounds. Uncommitted; check_all running (L1196 to L1202).
+- amika-brain/tools/llama_log.py: `_label` shows the way and the start of a `next` Talk in its tables. Uncommitted (L1208).
+- amika-brain/tests/test_first_sound.py: new test for `next` with both starts, and an unknown start is refused; 6 passed in 30.16s (L1212). Uncommitted.
+- memory/STATE.md: notes commit 208010d pushed on claude/v15-first-word; closed T-113, T-116, T-117, T-119, T-120; config.py and onnx_voice.py recorded as unchanged (L1162 to L1166).
+- docs/PERF.md: first-word section with the Intel run numbers and the not-shipped thread split; committed in 333f371.
+- memory/findings/mac.md: F-mac-38 (run 47312254431) and F-mac-39 (run 47320800498) saved.
+- .github/workflows/intel-mac.yml: merged lead 850715c; main job skips when first_word, her_tone or barge_in is asked; first-word job and step limits 180 and 165 min (8771166).
+- .github/scripts/test_intel_mac_workflow.py: merge conflict resolved in 850715c; pins all five jobs.
+- amika-brain/amika_brain/persona/now.md: clock last in the moment block (D-191), shipped in 8771166.
+- amika-brain/amika_brain/ollama.py: reading ahead of the whole moment block on by default (preread_whole), in 8771166 (D-193).
+- amika-watch-bridge/bridge/ollama_options.py, amika-brain/amika_brain/config.py, hardware.py, onnx_voice.py: thread split never made; unchanged.
 
 ## Done (recent)
-- [x] T-122 Merged the lead (850715c) into claude/v15-first-word, ran check_all (exit 0), pushed; branch head 333f371.
+- [x] T-113 First-word work finished: lead 850715c merged into claude/v15-first-word, check_all exit 0, pushed 333f371; final report sent to the lead; notes pushed c225bed.
+- [x] T-118 Thread split not shipped: confirmation run 47320800498 gave before 6.91, none 16.19, during 17.12 (F-mac-39). T-116, T-117, T-119, T-120 closed on that.
+- [x] Notes commit 208010d pushed on claude/v15-first-word with the stale tasks removed.
+- [x] Now-tail and first-sentence handover shipped at 333f371 (D-219). Bars still missed: before 8.2 s (bar 5.0), none 15.5 s (bar 11.0).
+- [x] Lead accepted the first-word work and assigned the next lever: reading ahead from when her reply is written (L1172).
+- [x] `--ways next` added to amika-brain/tools/first_sound.py with a passing test (6 of 6 in tests/test_first_sound.py), not yet committed (L1212).
 - [x] T-119 Model-thread half (physical cores minus one, in amika_brain/hardware.py and amika_brain/config.py, minimum 1 on Intel): blocked on T-117 (the Bridge file must match, or her model reloads between calls) and on T-116 (edits permitted). (closed: the thread split did not hold in run 47320800498 and was not shipped; final report sent at 333f371)
 - [x] T-120 Voice-thread half: default 1 Kokoro ONNX thread on Intel in amika_brain/onnx_voice.py when AMIKA_BRAIN_VOICE_THREADS is unset (env var still wins), with a test; keep her-tone's tests passing. Only if run 47320800498 shows it helps; blocked on T-116. (closed: the thread split did not hold in run 47320800498 and was not shipped; final report sent at 333f371)
-- [x] T-118 Confirmation run 47320800498 read: the thread split did not hold (before 6.91, none 16.19, during 17.12) (F-mac-39).
-- [x] T-113 Keep the levers that win; 2 judged runs; PERF.md first-word lines; merge lead branch; final report to lead (closed: the thread split did not hold in run 47320800498 and was not shipped; final report sent at 333f371)
-- [x] T-116 User: allow Bash file edits again (the auto-mode check denied the Python heredoc edit at L1024), or the Intel thread-split edits to amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py cannot be made; this waits on the confirmation run result. (closed: the thread split did not hold in run 47320800498 and was not shipped; final report sent at 333f371)
-- [x] T-117 Lead: may the Bridge file amika-watch-bridge/bridge/ollama_options.py change (physical cores minus one on Intel, same as her brain)? Not answered in the transcript; without it only the voice-thread half can ship, if the run shows it helps. (closed: the thread split did not hold in run 47320800498 and was not shipped; final report sent at 333f371)
-- [x] T-115 Read Intel run 47312254431 (on 8771166) and saved F-mac-38: pass 2 (--threads 3 --voice-threads 1) met all bars (before 4.68 s, none 10.72 s, during 9.77 s); first clause and flash attention did not help; --lead 6 helped the during case a little.
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - [as of 2026-12-03] User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
-- [as of 2026-12-03] Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not decided (T-057).
+- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Not decided (T-057).
 - User: vision route V1 or V2 (D-06) for the Look feature? (T-003)
-- [as of 2026-12-03] Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it.
+- Lead: should the reading ahead start 6 s before he speaks? Measured once in run 47305470034 (none 11.86 s, before 5.38 s); needs its own measurement since it competes with her voice for CPU.
 
 ## Key context
-- Lead's terms for now-tail (L531): ship only if held-out character scores stay within 0.04 of shipped on each seed and first_sound --tail new beats old on the Intel runner. Shipped at 8771166.
-- First-word final state: branch claude/v15-first-word at 333f371 (lead 850715c merged, check_all exit 0). Bars missed: before 8.2 s (bar 5.0 s), none 15.5 s (bar 11.0 s). Thread split not shipped.
-- Intel run 47312254431 (8771166) passes: 1 --first clause 12.02/7.6/10.13; 2 threads 3 + voice threads 1 10.72/4.68/9.77; 3 flash attention 16.2/9.02/14.92 (dropped); 4 --lead 6 11.86/5.38/10.46. Columns are none/before/during. Persona read 50.5 ms/token in pass 2 (alone).
-- Stopping an Ollama Talk's reading ahead does not stop llama-server's prompt batch (F-mac-brain-03); reading ahead uses 16-token pieces (PREREAD_PIECE_TOKENS).
-- Cancelling a character run in progress leaves no result (F-ci-50); a push does not cancel a running intel-mac.yml run (F-ci-27), but R-010 says no push during a macOS run.
-- Other branches: claude/v15-design at af0b2bb0; lead branch claude/epic-brown-wgr4lg at 53eb4f0d; claude/v15-art-proof at a56191f; claude/v15-mac-brain at 3ababe6; claude/v15-phone-brain at 3d74b75.
-- Background waiter tasks for the Home fixes: bu1puo67y (check_all on claude/v15-phone-amika), blysg3acv (check_all on the Home fixes); Monitor bervxengz waits on the first.
+- Branch claude/v15-first-word: notes head 208010d (pushed); code at 333f371 with lead 850715c. The lead's branch is merged locally at f2c4d93b and goes up only after deciding run 47329011475 ends (R-010).
+- First-word bars (Intel runner, medians of ears + first sound): before at most 5.0 s, none at most 11.0 s, during not above none. Run 47305470034 (c861fb8, old and new tails in turn): new before 8.2, none 15.5, during 14.62.
+- Measure with amika-brain/tools/first_sound.py; llama_log.py --first-sound joins each Talk to its own llama-server read. On the Intel runner Ollama's prompt_eval_count counts the whole prompt (F-mac-40).
+- Reading ahead: OllamaMind.preread in amika-brain/amika_brain/ollama.py (pieces of 16 tokens); brain.py starts it once her voice and ears have been quiet for preread_idle_s.
+- Intel first-word runs: `.github/workflows/intel-mac.yml`, first_word input runs only the first-word job. Judge runs by the medians in the table above, one run at a time.
+- R-010: no push during a macOS run, since a push cancels the running job (F-ci-27). R-011: while the runner jam lasts, `[skip ci]` on intermediate pushes.
+- Check: `.github/scripts/check_all.sh` gives ALL PASSED and rc=0 when clean. It runs past the Bash 600 s limit, so run it in the background (F-tools-31) and gate on its own exit code (F-tools-16).
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.

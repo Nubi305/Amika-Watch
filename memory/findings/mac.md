@@ -191,3 +191,8 @@ Confirmation run 47320800498 on c9bbe8b (now-tail shipped), macos-15-intel, roun
 The split met the brief's bars in 47312254431 (4.68 / 10.72 / 9.77) and missed all three here (during above none too). Per the lead's terms (ship only if it meets both bars again; neither half alone does the work), config.py, bridge/ollama_options.py and onnx_voice.py are unchanged. The split is still the fastest of the three in this run on before and decode speed, but none is dominated by reading about 244 tokens (11.7-13.9 s here), which no thread setting brings under 11 s on a slow runner.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-40 Intel first-word reads come from llama-server's log: Ollama's prompt_eval_count counts the whole prompt, cache included
+On the Intel runner Ollama's prompt_eval_count reported the whole prompt, cache included, not only the tokens read again (run 47284277246, too noisy to use). tools/llama_log.py --first-sound takes each Talk's own read from llama-server's log instead.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1118 agent"],"by":["claude-code"]} -->
