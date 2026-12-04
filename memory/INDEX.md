@@ -264,7 +264,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-33 recall_care.held() with a question that has no content words: test failure and fix
   - F-build-34 A test that waits for a stop by timing fails: the helper that reads the pieces hid the first piece
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
-- `findings/character.md`: 48 findings
+- `findings/character.md`: 49 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -313,6 +313,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-46 Week eval rules misread sentence-start words and curly apostrophes as invented names
   - F-character-47 Week eval first run 47280775501: planted bad brains separate from the shipped brain; shipped holds 0 of 4 traps
   - F-character-48 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
+  - F-character-49 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
 - `findings/ci.md`: 60 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused

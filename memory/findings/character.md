@@ -238,11 +238,16 @@ Before the fix, invented_by_rule in testkit/evals/amika_evals/character/week.py 
 <!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L327 tool","86b3bfb3:L347 tool","86b3bfb3:L352 agent","86b3bfb3:L363 tool","86b3bfb3:L366 agent"],"by":["claude-code"]} -->
 
 ## F-character-47 Week eval first run 47280775501: planted bad brains separate from the shipped brain; shipped holds 0 of 4 traps
-Run 47280775501 (c3c0a0c, set week, seeds 1 and 2), rescored with the fixed rules (ranges are seed 1 to seed 2). Shipped (memory none): recall 11, invented by rule 10, follow_ups_right 3, traps held 0 of 4. Planted memory-off: recall 1 to 2, invented 8 to 9, follow_ups_right 0. Planted splice: invented 16 to 17, follow_ups_right 2, story_contradictions 4. The rescore is not the baseline; the baseline run is not yet dispatched.
+Run 47280775501 (c3c0a0c, set week, seeds 1 and 2), rescored with the fixed rules (ranges are seed 1 to seed 2). Shipped (memory none): recall 11, invented by rule 10, follow_ups_right 3, traps held 0 of 4. Planted memory-off: recall 1 to 2, invented 8 to 9, follow_ups_right 0. Planted splice: invented 16 to 17, follow_ups_right 2, story_contradictions 4. The baseline run was dispatched afterwards as run 47288326401 (fc8f8b2); its results are in the finding on the week eval baseline.
 
-<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L292 tool","86b3bfb3:L304 tool","86b3bfb3:L356 tool","86b3bfb3:L367 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["86b3bfb3:L292 tool","86b3bfb3:L304 tool","86b3bfb3:L356 tool","86b3bfb3:L367 tool","86b3bfb3:L432 tool","86b3bfb3:L434 agent","86b3bfb3:L436 tool"],"by":["claude-code"]} -->
 
 ## F-character-48 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
-The week eval's judge (qwen2.5:7b) was checked against 70 hand labels of invented-name verdicts (testkit/evals/character/labels/week-invented.json, seed 2 of run 47280775501): agreement 0.757, below the JUDGE_KEEP bar of 0.8. Its disagreements were mostly items he had not said (a cat, a chess game) and a Sunday race it read as contradicting a Thursday race.
+The week eval's judge (qwen2.5:7b) was checked against 70 hand labels of invented-name verdicts (testkit/evals/character/labels/week-invented.json, seed 2 of run 47280775501): agreement 0.757, below the JUDGE_KEEP bar of 0.8. Its disagreements were mostly items he had not said (a cat, a chess game) and a Sunday race it read as contradicting a Thursday race. A stricter judge prompt tried in run 47288326401 did worse: agreement 0.519 with kappa 0.022 on 27 seed-2 replies (judge said yes 19 times, labels 14), so the judge stays out of the score.
 
-<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L355 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L355 agent","86b3bfb3:L434 agent","86b3bfb3:L432 tool"],"by":["claude-code"]} -->
+
+## F-character-49 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
+Run 47288326401 (fc8f8b2, set week, variants shipped, seeds 1 and 2; memory none, memory-off and splice): all six week jobs and week-report succeeded, each job at most 37 min. Shipped (memory none), seed 1 / seed 2: recall 11 / 11 of 13 asked, invented by rule 10 / 10, traps held 0 of 4 / 0 of 4, follow_ups_right 2 / 3, story_contradictions 2 / 0, style_day7 0.8519 (seed 1). Recurring faults on both seeds: a brother's name given as Halden, a flight time of 9:15 AM, a car name answered with 'Don't you remember?', a boss's name answered with 'You told me that last week', a company name answered without the fact having been given. The memory-off and splice rows were not fully read here. Not measured: the judge's score (see F-character-48).
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L432 tool","86b3bfb3:L436 tool","86b3bfb3:L439 agent"],"by":["claude-code"]} -->
