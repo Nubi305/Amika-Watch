@@ -238,3 +238,18 @@ Run 47076194160 (apple job) logged 'Contrast failed' with label='' and frame zer
 Run 47076194160: DynamicTypeUITests left Settings' 'Appearance' and the Lab link unreached at accessibilityXXXL. The drags covered about a third of the screen each and Settings is about 30 screens long at that size, so 36 drags per direction fell short. Changed to drags of about 70% of the screen with up to 48 per direction. Not measured until the next run.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1806 tool","351b4f2f:L1849 agent"],"by":["claude-code"]} -->
+
+## F-ci-49 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed, two new
+Lead ci.yml run 47190752670 on 8cc58d15 (watch voice fix, mail-truth, wrist part 2): apple-watch completed success (all Watch UI tests pass; the StreamingUITests stall is gone with the off-main voice lookup). apple: 17 failed, 40 passed (47172303568: 17/40). Onboarding fresh install and PhoneLab audit now pass. New: AliveBlinkUITests.testHerHeadMovesOnHerShoulders failed at launch ('Failed to get launch progress', AliveBlinkUITests.swift:22); CrisisUITests.testCrisisCardShowsBesideHerReplyAndPassesTheAudit failed 'Contrast failed' on every card element and on the time label, while AmikaCore's CRISIS-CONTRAST ratios are 5.3 to 17.6 for every palette (cause not measured). The rest are the ones phone-ui-green's fixes (merged after this run, a33c892b and c6485528) target. bridge, install-macos, install-windows, latency: success.
+
+<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-ci-50 Cancelling a character run that is in progress leaves no result
+A cancel POST on character run 47204699825 (tune on 5a137e6) landed partway: half its jobs ended cancelled, the run completed as cancelled, and it gives no tune result. The fix was a new tune dispatch on 19c05c3 (run 47207080076) instead.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2478 agent","9ccb828d:L2479 tool","9ccb828d:L2527 tool"],"by":["claude-code"]} -->
+
+## F-ci-51 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
+Lead ci.yml run 47208824525 on 252e920d (phone-ui-green's c6485528 fixes and trust-care 1; not 2197acc3, trust-care 2 or memory-life): apple-watch success, bridge success; apple 5 failed / 53 passed, counted from the job log's Test Case lines (47190752670's log: 17 failed / 41 passed). Left: DeleteAllUITests busy-delete confirmation not D-29 word for word (DeleteAllUITests.swift:41); OnboardingUITests failed-bridge-test Contrast on 'Test Connection'; PairingUITests Settings pair scanner -902 'Invalid target app' after its one retry (:84); PhoneWiringUITests debug info element-less Contrast, where AUDIT-STRADDLE showed rows straddling barTop 791 before and after a 12 pt drag but the second audit also failed top rows (Status y 84, version y 166) and rows below the bar, so straddling is not the whole cause; PhoneWiringUITests mark-done 'Text clipped' x2 at wiring-thread with nothing straddling. CrisisUITests and AliveBlinkUITests passed in this run. wc-pair (experiment, continue-on-error) printed not measured: iPhone received 0 pings, Watch 0 replies, watch_app=false.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->

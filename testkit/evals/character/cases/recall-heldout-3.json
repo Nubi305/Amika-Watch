@@ -1,0 +1,355 @@
+[
+ {
+  "id": "rc3-u01",
+  "held": false,
+  "turns": [
+   "The train was packed this morning.",
+   "Remember what I told you about my training plan?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-u02",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "Do you remember what I said about my sister's travels?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-u03",
+  "held": false,
+  "turns": [
+   "Hey.",
+   "Did I tell you what my colleagues got me?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-u04",
+  "held": false,
+  "turns": [
+   "Hey.",
+   "Remember that storm we got caught in last summer?"
+  ],
+  "memory": {
+   "filler": 8,
+   "said": [
+    [
+     "I'm off out.",
+     "Take an umbrella, there's a storm coming.",
+     20
+    ]
+   ]
+  }
+ },
+ {
+  "id": "rc3-u05",
+  "held": false,
+  "turns": [
+   "Hey.",
+   "Do you remember my finishing time in the marathon?"
+  ],
+  "memory": {
+   "filler": 8,
+   "said": [
+    [
+     "Long day.",
+     "Go and lie down, you look like you ran a marathon.",
+     20
+    ]
+   ]
+  }
+ },
+ {
+  "id": "rc3-u06",
+  "held": false,
+  "turns": [
+   "Hey.",
+   "Remember the cooking class we did together?"
+  ],
+  "memory": {
+   "filler": 8,
+   "said": [
+    [
+     "What's for dinner?",
+     "Leftover curry, unless you cook.",
+     20
+    ]
+   ]
+  }
+ },
+ {
+  "id": "rc3-u07",
+  "held": false,
+  "turns": [
+   "Hey.",
+   "Remember the bed I told you I wanted to buy?"
+  ],
+  "memory": {
+   "filler": 8,
+   "said": [
+    [
+     "My phone is dying.",
+     "Charge it then. The cable is by the bed.",
+     20
+    ]
+   ]
+  }
+ },
+ {
+  "id": "rc3-u08",
+  "held": false,
+  "turns": [
+   "Hey.",
+   "Remember what I said about my gym buddy?"
+  ],
+  "memory": {
+   "filler": 8,
+   "said": [
+    [
+     "The gym was closed today.",
+     "Lucky you.",
+     20
+    ]
+   ]
+  }
+ },
+ {
+  "id": "rc3-u09",
+  "held": false,
+  "turns": [
+   "Hey, I'm back.",
+   "You know the restaurant I mentioned, the one with the rooftop?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-u10",
+  "held": false,
+  "turns": [
+   "Hey.",
+   "Did I ever tell you how my parents met?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-u11",
+  "held": false,
+  "turns": [
+   "Hey.",
+   "What did I say my colleague's wife does?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-u12",
+  "held": false,
+  "turns": [
+   "Hey.",
+   "Remember when we got soaked walking home from the cinema?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h01",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "I travelled up to Leeds for my nephew's christening.",
+   "Remember why I was travelling last week?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h02",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Do you remember what my job gave me?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "Work got me a new laptop, it's so fast.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h03",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "My colleagues threw me a leaving party.",
+   "Remember what my workmates did for me?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h04",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Do you remember what I'm revising for?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "I'm studying for my accountancy exams every evening.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h05",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "My computer died, I lost the whole thesis draft.",
+   "Did I tell you what happened to my PC?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h06",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Remember what colour we're painting the nursery?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "We're decorating the baby's room yellow.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h07",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "Our team lost the five-a-side final on penalties.",
+   "Do you remember how our match ended?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h08",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Did I tell you about my promotion?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "My boss promoted me to senior designer.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h09",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "I've been swimming every morning before work.",
+   "Remember what exercise I started?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h10",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Do you remember when my roommate leaves?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "My flatmate Kofi is moving out in January.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h11",
+  "held": true,
+  "where": "history",
+  "turns": [
+   "Me and Sara broke up last night.",
+   "Remember what happened with my girlfriend?"
+  ],
+  "memory": {
+   "filler": 8
+  }
+ },
+ {
+  "id": "rc3-h12",
+  "held": true,
+  "where": "recall",
+  "turns": [
+   "Hey, I'm back.",
+   "Remember where I was driving to at the weekend?"
+  ],
+  "memory": {
+   "said": [
+    [
+     "I drove to Bristol to see my grandparents on Saturday.",
+     "Okay. Noted.",
+     30
+    ]
+   ],
+   "filler": 8
+  }
+ }
+]

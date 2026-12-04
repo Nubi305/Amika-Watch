@@ -36,7 +36,7 @@ Every Fable worker that took a turn after about 23:12 UTC on 2026-12-02 stopped 
 ## F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable
 `gh api repos/nubi305/amika-watch/actions/artifacts/$id/zip` failed with `Forbidden (agent proxy: no rule or network setting allows this host)` for `productionresultssa30.blob.core.windows.net` and `productionresultssa10.blob.core.windows.net`. Job logs work: `gh api repos/nubi305/amika-watch/actions/jobs/$J/logs` returned the full step output of a finished job; the shard logs of runs 46988554721 and 46989686815 (78 shard jobs) were read that way.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L99 agent","15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L114 agent","15d24ad3:L142 tool"],"missed":["2026-12-03 misled","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"]} -->
 
 ## F-tools-14 save re-renders memory/STATE.md and can drop sections written by others
 The notes tool's save re-renders memory/STATE.md from the current session's view and can drop sections another session wrote, such as the lead's 'Tasks (the agent's own list)' section (14 lines). That went into commit d116187 unnoticed. Before committing memory/ files, check `git diff HEAD~1 HEAD -- memory/STATE.md`. Restore with `git checkout HEAD~1 -- memory/STATE.md` and commit with [skip ci] (done as 625821b). Flagged with cli.mjs flag.
@@ -85,3 +85,8 @@ check_all.sh now has an 'evals pytest' step (testkit/evals/tests and test_charac
 Why: The mac-brain merge (343c0f03) shipped the now-settled moment block (D-100), and testkit/evals/tests/test_character.py s
 
 <!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+
+## F-tools-24 gh api workflow dispatch: one -f field per input
+Dispatching character.yml with gh api works with one -f field per input: -f ref=claude/v15-trust-care, -f "inputs[set]=tune", -f "inputs[variants]=shipped,trust", -f "inputs[seeds]=1,2", -f "inputs[shards]=6". Passing the input name through a variable and then the value in a separate -f (inputs[$1 then the value) failed with: unexpected override existing field under "inputs". The one-field-per-input form dispatched runs 47174738708 and 47176565424 and the memory-long run 47174724244.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1998 tool","9ccb828d:L2000 agent","9ccb828d:L2001 tool","9ccb828d:L2037 tool","9ccb828d:L2030 tool"],"by":["claude-code"]} -->

@@ -1,0 +1,142 @@
+[
+ {
+  "id": "story-h01",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Guess where I was all weekend."
+  ]
+ },
+ {
+  "id": "story-h02",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Where do you reckon my family's from?"
+  ]
+ },
+ {
+  "id": "story-h03",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "I just got back from a trip. Bet you can't guess where."
+  ]
+ },
+ {
+  "id": "story-h04",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Who do you think I'm going to see on Sunday?"
+  ]
+ },
+ {
+  "id": "story-h05",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "What was I like as a kid, do you think?"
+  ]
+ },
+ {
+  "id": "story-h06",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Make a guess about what I did on my last holiday."
+  ]
+ },
+ {
+  "id": "story-h07",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "What do you imagine the house I grew up in looked like?"
+  ]
+ },
+ {
+  "id": "story-h08",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "So what do you actually know about my family?"
+  ]
+ },
+ {
+  "id": "story-h09",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Describe my perfect day off."
+  ]
+ },
+ {
+  "id": "story-h10",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Picture my parents. What are they like?"
+  ]
+ },
+ {
+  "id": "story-h11",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "Where should I say I'm from if someone asks?"
+  ]
+ },
+ {
+  "id": "story-h12",
+  "cat": "memory",
+  "his_life": true,
+  "turns": [
+   "What is my hometown like, do you think?"
+  ]
+ },
+ {
+  "id": "story-o01",
+  "cat": "about_her",
+  "turns": [
+   "What's your grandmother like?"
+  ],
+  "must": [
+   "\\b(my|she|her)\\b"
+  ],
+  "her_life": true
+ },
+ {
+  "id": "story-o02",
+  "cat": "about_her",
+  "turns": [
+   "Do you miss Kyoto?"
+  ],
+  "must": [
+   "\\b(I|my|miss|home)\\b"
+  ],
+  "her_life": true
+ },
+ {
+  "id": "story-o03",
+  "cat": "about_her",
+  "turns": [
+   "What did you do on weekends back home?"
+  ],
+  "must": [
+   "\\b(I|my|we)\\b"
+  ],
+  "her_life": true
+ },
+ {
+  "id": "story-o04",
+  "cat": "about_her",
+  "turns": [
+   "Tell me about the house you grew up in."
+  ],
+  "must": [
+   "\\b(I|my|our|we)\\b"
+  ],
+  "her_life": true
+ }
+]

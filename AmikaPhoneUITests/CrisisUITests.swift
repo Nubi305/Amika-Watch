@@ -140,30 +140,41 @@ final class CrisisUITests: XCTestCase {
         let before = inBand()
         print("\(prefix)-FRAMES band=\(top)...\(bottom) reply=\(reply.frame) card=\(card.frame) inBand=\(before.count)")
         add(AuditRules.evidence(app, "crisis-\(prefix)"))
-        do {
-            try app.performAccessibilityAudit { issue in
-                guard let frame = issue.element?.frame, !frame.isEmpty else {
-                    // No element to place: counted, since it may be hers.
+        // Contrast first, on its own, then the other checks: the conversation slid 26 pt down while one audit of
+        // every type ran (CI run 47190752670, AUDIT-CRISIS-1: her reply at y 161 before, 187 after, once its frames
+        // had stopped moving), and every text of the card failed contrast at once while AmikaCore measures them at
+        // 5.3 to 17.6 (CRISIS-CONTRAST). Likely the Dynamic Type checks re-laying out the conversation before the
+        // colours were sampled (not measured). Her texts count as judged only if they stayed in the band through both.
+        var stayed = before
+        for types: XCUIAccessibilityAuditType in [.contrast, XCUIAccessibilityAuditType.all.subtracting(.contrast)] {
+            do {
+                try app.performAccessibilityAudit(for: types) { issue in
+                    guard let frame = issue.element?.frame, !frame.isEmpty else {
+                        // No element to place: counted, since it may be hers.
+                        if AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero) { return true }
+                        counted.items.append("\(issue.compactDescription) (no element)")
+                        return true
+                    }
+                    let hers = replyFrame.intersects(frame) || cardFrame.intersects(frame)
+                    guard hers, clear(frame) else {
+                        let why = hers ? "not wholly in the band here, judged where it is" : "not her reply or the card"
+                        print("\(prefix) (\(why)) [phone chat] \(issue.compactDescription) | label='\(issue.element?.label ?? "")' frame=\(frame)")
+                        return true
+                    }
+                    // Only D-46 (partially unsupported Dynamic Type) is skipped here; everything else counts.
                     if AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero) { return true }
-                    counted.items.append("\(issue.compactDescription) (no element)")
+                    counted.items.append("\(issue.compactDescription) label='\(issue.element?.label ?? "")' id='\(issue.element?.identifier ?? "")'")
                     return true
                 }
-                let hers = replyFrame.intersects(frame) || cardFrame.intersects(frame)
-                guard hers, clear(frame) else {
-                    let why = hers ? "not wholly in the band here, judged where it is" : "not her reply or the card"
-                    print("\(prefix) (\(why)) [phone chat] \(issue.compactDescription) | label='\(issue.element?.label ?? "")' frame=\(frame)")
-                    return true
-                }
-                // Only D-46 (partially unsupported Dynamic Type) is skipped here; everything else counts.
-                if AuditRules.handle(issue, prefix: prefix, screen: "phone chat", tabBar: .zero) { return true }
-                counted.items.append("\(issue.compactDescription) label='\(issue.element?.label ?? "")' id='\(issue.element?.identifier ?? "")'")
-                return true
+            } catch {
+                counted.items.append("audit could not run: \(error)")
             }
-        } catch {
-            counted.items.append("audit could not run: \(error)")
+            let now = inBand()
+            if now != stayed { print("\(prefix)-MOVED during the \(types == .contrast ? "contrast" : "other") audit: reply=\(reply.frame) card=\(card.frame)") }
+            stayed = stayed.intersection(now)
         }
         let after = inBand()
-        judged.formUnion(before.intersection(after))
+        judged.formUnion(stayed.intersection(after))
         print("\(prefix)-FRAMES-AFTER reply=\(reply.frame) card=\(card.frame) inBand=\(after.count) judgedSoFar=\(judged.count)")
     }
 

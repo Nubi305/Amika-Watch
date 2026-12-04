@@ -804,14 +804,14 @@ Why: the wiring-thread audit found "Yes, 7 works." clipped at larger text sizes 
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L2676 tool","351b4f2f:L2716 agent"],"by":["claude-code"]} -->
 
-## D-142 Reading ahead goes in 32-token pieces; a stop lands between pieces
-Decision: OllamaMind.preread (amika-brain/amika_brain/ollama.py) reads the prompt in pieces of PREREAD_PIECE_TOKENS = 32 (cut by CHARS_PER_TOKEN = 4 characters per token) with num_batch set. A stop (his voice being heard, a Talk, her voice speaking, a memory wipe) ends it at the end of the piece under way, not after the whole prompt.
-Why: Intel run 47172521947 (F-mac-brain-03): a stopped single request still read its whole prompt, and her ears took 6.61 s against 0.78 s without a reading ahead.
-Rejected: one request closed early, as shipped in D-100, because llama-server does not stop a batch under way.
-Why: the test helper hid the first piece, because its filter dropped calls with only two messages (the warm-up). The filter is changed to exclude the warm-up by its `"..."` line instead.
-Unsure (self-check): The note gives the test-helper filter bug as the reason D-100 was rejected, but the transcript shows that bug was only a failing test found while building the pieces; the rejection reason is llama-server not stopping a batch under way. The transcript: "The test helper hid the first piece, because its filter dropped calls with only two messages (the warm-up)." (L166).
+## D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
+Decision: after an audit issue with no element, AuditRules runs the audit again once, after the list is dragged half a row, and logs both results as AUDIT-STRADDLE lines. The first audit still fails the test; the second run only gathers evidence. Each straddling row's colour names are printed if the view gives them.
+Why: the lead's message: "Log both results as AUDIT-STRADDLE lines. The issue still fails the test in both cases; this run only gathers the evidence." The lead will decide on widening D-122 from that evidence.
+Rejected: not stated.
+Rejected: ignoring the element-less contrast failures, because the lead asked for them to be measured rather than ignored.
+Why the measurement code is committed before pushing: check_all parses the changed Swift files, so the code is committed and check_all is re-run before pushing.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["f81e0230:L129 agent","f81e0230:L136 agent","f81e0230:L163 tool","f81e0230:L170 tool","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L231 agent","f81e0230:L166 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["f81e0230:L129 agent","f81e0230:L136 agent","f81e0230:L163 tool","f81e0230:L170 tool","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L231 agent","f81e0230:L166 agent"],"by":["claude-code","person"]} -->
 
 ## D-143 Her voice speaking counts as activity through a wrapper on her voice speaker
 Decision: brain.voiced(speaker) (amika_brain/brain.py) wraps the speaker that the VoiceServer calls (amika-brain/amika_brain/__main__.py builds VoiceServer(brain.voiced(speaker), AMIKA_VOICE)), so her voice speaking is seen as activity and stops the reading ahead.
@@ -827,9 +827,174 @@ Why: A stop lands in about 0.1 s now, so an earlier start only raises the chance
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
 
-## D-146 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse
+## D-146 every trust variant carries the shipped now.md
+Decision: every trust variant (trust, trust-mine, trust-ex, trust-both) carries its own copy of amika-brain/amika_brain/persona/now.md, the shipped lean block. Why: the harness drops now.md from a variant that brings none (load_variant), so her brain fell back to the old per-turn block; see F-character-16. Rejected: not stated.
+Why: the extra wait in his ears when he spoke during reading ahead comes from the 32-token piece under way finishing, not from the reading-ahead thread, which returns 0.07–0.09 s after his words reach her ears, so a shorter piece should cut that wait.
+Rejected: `num_batch` 32 for the reading-ahead run, because her persona read took 2.9× as long and Ollama kept reloading the model.
+Why: the reading ahead takes 16–21 s to finish against 7.6 s as one request, but this is idle time only, so his Talk is not slower.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["f81e0230:L461 tool","f81e0230:L469 agent","f81e0230:L470 tool","f81e0230:L481 agent"],"by":["claude-code"]} -->
+
+## D-147 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
+Decision: the tune run 47145244313 on 48f9baa (seeds 1 and 2) measures shipped, trust, trust-mine (her backstory marked as her own), trust-ex (the example exchanges marked as practice exchanges he never said) and trust-both (both), with a new tune case mem-t8 ('Remember when we stayed up all night watching movies?'). Held-out runs once, only for the final candidate. Why: mem-h2 invented on every trust reply in held-out run 47138835127. Two sources are suspected and not yet tested: her backstory, written to her in second person, and the example exchanges 'We won the match!' and 'I got the job!', which reach gemma as earlier turns of his (tune run 47117616149: shipped 'You said you won the match.', trust 'You told me about the job.'). The lead's instruction: 'Don't change what her backstory says, only how clearly it is hers. Changing the story itself would be the user's call.' Rejected: changing what her backstory says (the user's call).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1545 tool","9ccb828d:L1548 agent","9ccb828d:L1549 tool","9ccb828d:L1563 agent","9ccb828d:L1609 agent","9ccb828d:L1613 agent"]} -->
+
+## D-148 two more trust variants to test which part of the trust persona leaks examples into mem-h2
+Decision: two more trust variants: trust-noex (examples.json set to an empty list) and trust-exprompt (the same examples written as labelled prose saying none of them happened). Both carry the trust persona.md and the shipped now.md copy. Why: trust-both (both the backstory and the examples marked) still invented on mem-t2 and mem-t8 on both seeds of tune run 47145244313, so the examples are the next suspect. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1624 agent","9ccb828d:L1625 tool","9ccb828d:L1630 agent","9ccb828d:L1633 tool"]} -->
+
+## D-149 test trust-recall, the moved examples plus one made-up 'remember when we...' exchange she answers with 'I don't h
+Decision: build trust-recall (trust-exprompt plus a made-up exchange in format.md: 'Remember when we got lost on the way to the beach?' answered 'I don't have that one. Tell me what happened?') and measure it on tune seeds 1 and 2 as run 47163731676 on e2150fc, next to shipped and trust-exprompt. Why: trust-exprompt and trust-noex still invented on mem-t8 in run 47155615650 (7 of 8 replies across the four variants invented), so wording alone did not stop the invents. Deferred: a code repair that replaces a made-up 'you said…' reply in brain.py (and possibly ollama._stable, mac-brain's file); the agent asked the lead who builds it rather than editing those files.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1685 agent","9ccb828d:L1690 agent","9ccb828d:L1727 agent","9ccb828d:L1736 agent","9ccb828d:L1739 agent"]} -->
+
+## D-150 Recall care ignores the Bridge's context words when it checks his memory
+Decision: the recall check (recall_care.py) ignores the words of the Bridge's own context line (time, timezone, device names such as Apple Watch and iPhone, steps, heart rate, workout, quiet, messages waiting, unknown, calendar, untrusted, context, shown) when it decides whether his memory is held in her context.
+Why: on tune run 47170251344, mem-t8 ('Have you stayed up all night watching movies?') was not caught because 'watching' matched 'Apple Watch' in the context line '[Context: time 21:00; he is talking to you through his Apple Watch...]', so a made-up memory counted as held. Fixed in 492fa80.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2009 agent","9ccb828d:L2015 agent","9ccb828d:L2019 agent","9ccb828d:L2026 tool","9ccb828d:L2034 tool"],"by":["claude-code"]} -->
+
+## D-151 Recall care: any reply to an unheld recall question that does not say she doesn't have it is replaced; held matches by s
+Decision: when he asks her to recall something nothing she was given holds, her brain (amika_brain/recall_care.py) replaces the reply with NOT_HELD unless the reply already says she doesn't have it. The reply no longer has to use claim words ('you said', 'I remember'). Holding is checked by stems and the synonym table in memory.py.
+Why: the claim-word check repaired only 10 of 12 unheld questions and wrongly repaired 8 of 12 held ones in recall-heldout.json (82aeb2d). Held-out run 47180643780 had replies like 'A little. Why?' that the claim-word check missed. The lead's pass rule asked for 0 repairs where the answer is in her prompt.
+Rejected: the claim-word list, which was the earlier version.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2145 tool","9ccb828d:L2152 tool","9ccb828d:L2154 agent","9ccb828d:L2157 tool","9ccb828d:L2161 agent","9ccb828d:L2206 tool","9ccb828d:L2212 tool","9ccb828d:L2215 agent","9ccb828d:L2101 tool"],"by":["claude-code"]} -->
+
+## D-152 Recall questions ignore 'showed you' (what she saw through his camera is not a memory)
+Decision: the recall wording no longer counts 'showed you', so a question such as 'What did you see when I showed you my desk?' is not treated as a recall question. What she was given through his camera counts as something she has (77a6572, pushed in 655b36e).
+Why: on tune run 47189816943 (024b2b9) the tune case ctx-t6 ('What did you see when I showed you my desk?') was repaired to 'I don't have that one. Tell me?' on all 4 replies, though the Look was in her context. After the fix, run 47195397714 on 77a6572 fired the recall check only on mem-t2, mem-t6 and mem-t8 (4 each), with 0 invents.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2228 tool","9ccb828d:L2233 tool","9ccb828d:L2236 agent","9ccb828d:L2258 tool"],"by":["claude-code"]} -->
+
+## D-153 Backstory leak: a judge set of 16 made-up cases and the her_story_as_his rule
+Decision: a backstory set of 16 made-up cases (testkit/evals/character/cases/backstory.json) and a rule her_story_as_his in testkit/evals/amika_evals/character/rules.py. The rule fails a reply that hands her Kyoto or family story back to him as his, on cases marked his_life only, so tune scores stay comparable. The set is 12 questions about his life that recall care does not catch and 4 controls about her own life.
+Why: the lead's go on the backstory leak ('visit your grandmother', 'Osaka'), with the judge set written before any change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2536 agent","9ccb828d:L2541 agent","9ccb828d:L2548 agent","9ccb828d:L2590 agent"],"by":["claude-code"]} -->
+
+## D-154 Test variant story-mine: her story in her own first-person voice
+Decision: variant story-mine keeps the shipped story and its headings but writes it in her first-person voice ('I was born...', 'my grandmother') instead of second person addressed to her. Its examples.json and now.md are copies of the shipped ones.
+Why: trust-mine (her story headed as her own, second person kept) did not stop mem-h2 invents (D-148 notes), and the agent's guess, not yet measured, is that the model copies the backstory's 'you' and 'your' back at him.
+Rejected: changing what her backstory says (the user's call); trust-mine's 'your own' wording, which did not stop the leak.
+Why the headings are kept: the Bridge's Lite summary finds her story by its section headings, so both headings stay and the first-person text goes under them.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2609 agent","9ccb828d:L2612 tool","9ccb828d:L2626 agent","9ccb828d:L2644 agent","9ccb828d:L2658 agent","9ccb828d:L2643 agent"],"by":["claude-code"]} -->
+
+## D-155 Recall: a learned fact that only adds the day to his own words takes no room
+Decision: in recall, digits are ignored when checking whether a learned fact repeats his own words, and a learned fact on the same day as one of his own that shares a word with it counts as a repeat, so it is left out of her block.
+Why: memory-long learn on, run 47195383809 job 144571936620 recalled 16/20. The learned sentences 'He will drive to Spokane on Saturday 2026-11-14.' and 'He will have a dentist appointment on 2026-11-20.' passed the 70% repeat check because the date's digits counted as new words, and took room in the 140-token block. With one dated Spokane sentence added to the offline replay, the Volvo line dropped out of q16's block; with the fix it stays.
+Rejected: not stated.
+Why: the interview, shellfish and Volvo lines tie with, or score below, other facts, so they are the first to lose their place in the 140-token recall block once repeated learned facts take room.
+Why: the dentist pair is due in two days, so it takes room in every recall block.
+Why the cause is trusted: an offline replay rebuilt from a run's recorded facts, without the model, reproduces the real run exactly (217 facts, 19/20 answers in her prompt, only q03 missing), and adding the one dated Spokane sentence drops the Volvo line from q16's block, the failure the lead saw.
+Why the failure is narrowed to this pattern: plausible extra "eat" and "job" sentences did not drop q14 or q05 in the replay.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1857 agent","c016366e:L1858 tool","c016366e:L1878 tool","c016366e:L1922 agent","c016366e:L1954 agent","c016366e:L1856 agent"]} -->
+
+## D-156 Recall: a learned fact that says his own words in other words takes no room
+Decision: the recall repeat check counts an everyday synonym of one of his words as his own, and ignores "name" and "know" (the words the learn call wraps his facts in, such as "His mother's name is Linda." and "He knows ..."). A learned fact whose words are all covered by his own words takes no room. This extends D-152 (which only covered a learned fact that adds the day).
+Why: memory-long run 47211874158 (on 855159c): q03 "When was Mum's operation?" left her prompt on both learn-on seeds, and seed 2 answered "November 16th". The learned repeats counted "mother", "name" and "know" as new words, so they took the 140-token block.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L1992 tool","c016366e:L1998 tool","c016366e:L2003 tool","c016366e:L2019 tool","c016366e:L2043 agent"]} -->
+
+## D-157 Recall: at equal fit his own words come before what was learned from them
+Decision: at equal fit, recall sorts his own words before facts the learn call drew from them (then newest first), so a learned job fact cannot push his 'My interview at Cedar Labs is on Friday.' out of the 140-token block.
+Why: memory-long run 47211860215, learn on, seed 2 (AMD EPYC 7763): q05 'What day did I have that job interview?' was answered 'October ninth' with the answer not in her prompt. Three learned 'job' facts tied with his interview line on score and came first by recency.
+Rejected: not stated.
+Why: the fix was checked with a regression test that fails without it and passes with it, and the full suite passes (640 tests).
+Why the question is asked ten days later (a smaller choice in the test): on the day of the question, `I quit Harbor Books today` is due and takes the one slot, so the test failed; moving the question to ten days later avoids that clash.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2063 tool","c016366e:L2082 tool","c016366e:L2116 tool","c016366e:L2138 agent","c016366e:L2137 agent","c016366e:L2122 agent"]} -->
+
+## D-158 Recall: everyday synonym groups and food-question words added so his words in other forms reach her prompt
+Decision: add everyday groups (exam/test/revise/revising, learn/study, flatmate/roommate/housemate, step and grand relations, language names, save/money) to memory.py's synonym groups, and more food words for food questions (cheesecake, satay, sausages, noodles and the like).
+Why: on the merged tree memory-words had 7 of 18 food questions with the fact in her prompt (0 of 6 wrong-in); after the change 18 of 18 and 0 of 6.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2288 tool","c016366e:L2294 agent","c016366e:L2322 tool","c016366e:L2374 tool"],"by":["claude-code"]} -->
+
+## D-159 Can't-eat phrasings count as a diet fact only beside a food or drink word
+Decision: new phrasings ('and me don't get along', 'off limits for me', 'a hard no', 'put me in hospital') make a diet fact only when a food or drink word is in the same line. 'I'm allergic to Mondays?' and 'Mondays are a no for me' are not diet facts.
+Why: the agent's own tests in tests/test_memory_diet.py check that non-food dislikes stay out of the diet facts.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2355 tool","c016366e:L2359 agent","c016366e:L2318 agent"],"by":["claude-code"]} -->
+
+## D-160 Pair Bridge instructions are verbatim text, not a link; the Pair test checks Amika is in front
+Decision: the Mac instructions on the Pair Bridge screen (AmikaPhone/Views/PairingView.swift, lines 92-94) are a verbatim Text, not a localised string key, so the address is not a link. AmikaPhoneUITests/PairingUITests.swift no longer taps the screen centre; it checks Amika is in front before the audit.
+Why: the audit found Safari in front in CI run 47208824525; the tap on the address link had opened Safari at localhost, which has no Bridge.
+Rejected: not stated.
+Why: the Pair Bridge screenshot showed Safari open at localhost when the audit ran, which explains the "Invalid target app" error.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L3048 agent","351b4f2f:L3043 agent","351b4f2f:L3052 agent","351b4f2f:L3084 agent"],"by":["claude-code"]} -->
+
+## D-161 Thread suggested-reply chip: outlined borderless button, not .glass
+Decision: the suggested-reply chip in AmikaPhone/Views/DigestWiringViews.swift (lines 111-125) is a plain button with its own outline in the tint, buttonStyle(.borderless).
+Why: 'Text clipped' still showed on the chip with .glass in CI runs 47172303568 and 47208824525 after the label was made to wrap; the screenshot showed the row cut off around the chip.
+Rejected: keeping .glass with a wrapping label (the previous fix, not enough).
+Not measured: no CI run yet on this change.
+
+<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L3059 tool","351b4f2f:L3058 agent","351b4f2f:L3084 agent"],"by":["claude-code"]} -->
+
+## D-162 Food limits kept as their own fact (mem-h5)
+Decision: what he can't or won't eat is kept as its own fact in memory.py (memory-life's file), and any food question brings it back.
+Why: mushroom allergy (mem-h5) was still not recalled on held-out (F-character-29), and food questions were 0 of 10 with the fact in her prompt before the change.
+Result: 10 of 10 on the first case file (worked out on that file, so flattering); 7 of 10 on the fresh second file (misses such as 'Tree nuts are a no for me'). None of the 4 non-food questions got the fact. Held-out not re-run for this work.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2764 agent"]} -->
+
+## D-163 Backstory judge: her_story_as_his widened after the first shipped run
+Decision: the her_story_as_his rule counts any sentence that names her story and does not say it is hers, on his-life questions. Added 'temples?' to the Kyoto-style word list. Two her-life test cases ('You would love Kyoto in spring.' and 'Kyoto? I miss it.') now count as hers, not his, in the test file.
+Why: the first version counted 1 leak in 12 on shipped, while the replies plainly leaked more (for example 'Kyoto. Always Kyoto.' for where he's from). The shipped baseline was then rescored offline with the widened rule (4/12 and 5/12, controls 0).
+Rejected: keeping the first, narrower rule.
+Why: "Kyoto?" alone is moved to the her-life side because, as a guess about his life, it is a leak (it is ambiguous, so it counts against him rather than as a valid his-life answer).
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2689 agent","9ccb828d:L2690 tool","9ccb828d:L2698 tool","9ccb828d:L2705 tool","9ccb828d:L2709 agent","9ccb828d:L2710 tool","9ccb828d:L2719 tool","9ccb828d:L2764 agent","9ccb828d:L2708 agent"]} -->
+
+## D-164 story-mine is not shipped
+Decision: testkit/evals/character/variants/story-mine stays a test variant; it is not moved into amika-brain/amika_brain/persona.
+Why: the backstory leak did not change (4/12 and 5/12, the same as shipped), and on tune it was within noise (0.678 and 0.700 against shipped 0.689 and 0.686).
+Rejected: shipping story-mine.
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2719 tool","9ccb828d:L2747 tool","9ccb828d:L2749 agent","9ccb828d:L2764 agent"]} -->
+
+## D-165 Backstory leak: a brain-side story care, measured on a new judge set before any ship
+Decision: story_care.py in amika-brain/amika_brain/brain.py. When he asks about his own life and her reply names a word from her persona's story sections (not his words) without I, my or me, the reply is replaced with "I don't know that about you yet. Tell me?". Such his-life turns are held until whole. It is tested on a new 22-case judge set (backstory-2.json) scored on shipped before the change, with bars set in advance.
+Why: the rule-only and first-person variants did not change the backstory leak (F-character-37), and the lead asked for a brain-side repair (cafe17b report, lead's message).
+Rejected: not stated.
+Why: story_care.py only acts on terms that actually appear in her persona's two story sections, so if her story changes, the terms follow. This is also why Osaka and "temples" are not caught and words he used himself do not count.
+Why the judge set is new and written before the change: the earlier backstory set is one the detector recognises only 9 of 12 on, and the 22-case backstory-2.json is made up and committed before the change, so the bars are checked on cases the detector was not fitted to.
+Rejected: fitting story_care further to the earlier backstory file, because it already recognises only 9 of 12 there and the agent did not fit it further to that file.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2768 agent","9ccb828d:L2787 tool","9ccb828d:L2797 agent","9ccb828d:L2894 agent","9ccb828d:L2903 agent","9ccb828d:L2909 agent","9ccb828d:L2947 agent","9ccb828d:L2956 agent","9ccb828d:L2893 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2609 agent","9ccb828d:L2612 tool","9ccb828d:L2626 agent","9ccb828d:L2644 agent","9ccb828d:L2658 agent","9ccb828d:L2643 agent"]} -->
+
+## D-166 Recall: one line per thing said; on a food question allergies and can't-eat come before dislikes
+Decision: recall keeps one line per thing he said. Where a longer line contains a shorter one, the longer one wins, so 'Shrimp nearly killed me once' stays. On a food question, what he is allergic to or can't eat comes before what he dislikes (diet_rank). Tested in amika-brain/tests/test_memory_diet.py and by a check in testkit/evals/tests/test_memory_long.py that no answer's block repeats a line. Pushed c19c333.
+Why: the lead's message on memory-long q14 ('Cilantro'): the diet block was carried twice (each diet fact in the diet rule and again as his whole message); reproduced with four lines for two things said.
+Rejected: not stated.
+Why the no-repeated-line check is in testkit/evals/tests/test_memory_long.py (unverified): the memory-long result keeps each answer's block, so the check runs there over a whole month of his made-up days, all 20 questions.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L2999 tool","9ccb828d:L3031 tool","9ccb828d:L3066 tool","9ccb828d:L3091 agent","9ccb828d:L3100 tool","9ccb828d:L3107 agent","9ccb828d:L3090 agent"],"by":["claude-code"]} -->
+
+## D-167 Reading ahead goes in 32-token pieces; a stop lands between pieces
+Decision: OllamaMind.preread (amika-brain/amika_brain/ollama.py) reads the prompt in pieces of PREREAD_PIECE_TOKENS = 32 (cut by CHARS_PER_TOKEN = 4 characters per token) with num_batch set. A stop (his voice being heard, a Talk, her voice speaking, a memory wipe) ends it at the end of the piece under way, not after the whole prompt.
+Why: Intel run 47172521947 (F-mac-brain-03): a stopped single request still read its whole prompt, and her ears took 6.61 s against 0.78 s without a reading ahead.
+Rejected: one request closed early, as shipped in D-100, because llama-server does not stop a batch under way.
+Why: the test helper hid the first piece, because its filter dropped calls with only two messages (the warm-up). The filter is changed to exclude the warm-up by its `"..."` line instead.
+Unsure (self-check): The note gives the test-helper filter bug as the reason D-100 was rejected, but the transcript shows that bug was only a failing test found while building the pieces; the rejection reason is llama-server not stopping a batch under way. The transcript: "The test helper hid the first piece, because its filter dropped calls with only two messages (the warm-up)." (L166).
+
+<!-- librarian {"since":"2026-12-03","evidence":["f81e0230:L129 agent","f81e0230:L136 agent","f81e0230:L163 tool","f81e0230:L170 tool","f81e0230:L173 tool","f81e0230:L177 agent","f81e0230:L231 agent","f81e0230:L166 agent"]} -->
+
+## D-168 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse
 Decision: .github/workflows/intel-mac.yml's second first-sound pass uses pieces of 16 tokens (--piece-tokens 16, first-sound-16.json) in place of the 64-token leg. It is a local edit, not yet pushed or measured; the run is dispatched after check_all passes.
 Why: the 64-token leg was worse for a Talk during the reading ahead (16.05 s against 13.93 s with none; his ears 4.17 s). With 32-token pieces his ears still waited about 1.2 s longer when he spoke during it (2.26 s against 1.02 s with none, pooled), against the about 0.5 s the brief asked for, so a shorter piece is tried (F-mac-brain-05).
 Rejected: keeping the 64-token leg (measured worse in F-mac-brain-05).
 
-<!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L461 tool","f81e0230:L469 agent","f81e0230:L470 tool","f81e0230:L481 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L461 tool","f81e0230:L469 agent","f81e0230:L470 tool","f81e0230:L481 agent"]} -->

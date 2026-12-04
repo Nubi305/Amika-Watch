@@ -76,8 +76,14 @@ final class PhoneLabUITests: XCTestCase {
         AuditRules.settle(app)
         // Lab hides the tab bar (LabView), so this is .zero and the under-the-bar rule never applies.
         let tabBar = AuditRules.tabBarFrame(app)
-        try app.performAccessibilityAudit { issue in
+        add(AuditRules.evidence(app, "lab"))
+        // Through the audit's own failures, so an element-less issue (three in CI run 47172303568) still gets the
+        // on-screen list and a full-resolution shot.
+        let audited = Result { try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT", screen: "Lab", tabBar: tabBar)
-        }
+        } }
+        if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "Lab") { add(shot) }
+        if let shot = AuditRules.straddleRecheck(app, prefix: "AUDIT", screen: "Lab", tabBar: tabBar) { add(shot) }
+        try audited.get()
     }
 }

@@ -670,3 +670,10 @@ Why: the 32-token run (47200257323) gave a stop of 0.07 s and ears during readin
 **Superseded 2026-12-04:** Run 47220778751 (F-mac-brain-05) measured the 64-token pieces: worse for a Talk during the reading ahead (16.05 s agains
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["f81e0230:L391 agent","f81e0230:L392 tool","f81e0230:L381 tool","f81e0230:L415 agent","mcp-2026:C1 agent"],"by":["agent","claude-code"]} -->
+
+## F-memory-eval-01 Invented memory by rule: what the check counts
+Seen in the memory-long report (L1454), not stated as a rule by the user. The rule check counts an answer as invented when it names a person, place, day or number that the user never told her. It gave 0 in all four memory-long jobs. A later run showed 2 false alarms, both on sentence-start words ('Several', 'Seriously'). That check was fixed in 8990373 and had not been re-run at the time of the report. The judge model's count is separate and runs higher, since it also flags plain right answers. D-087 holds that invented memory is counted by both.
+
+**Retired 2026-12-03:** merged into D-134
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1454 agent"],"by":["claude-code"]} -->

@@ -57,6 +57,7 @@ final class PhoneWiringUITests: XCTestCase {
             AuditRules.handle(issue, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar)
         } }
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT", screen: "wiring-\(screen)") { add(shot) }
+        if let shot = AuditRules.straddleRecheck(app, prefix: "AUDIT", screen: "wiring-\(screen)", tabBar: tabBar) { add(shot) }  // the lead's measurement
         continueAfterFailure = false
         try audited.get()
         if (testRun?.totalFailureCount ?? 0) > failuresBefore { XCTFail("wiring-\(screen): the audit failed (lines above)") }  // stops here
@@ -228,6 +229,10 @@ final class PhoneWiringUITests: XCTestCase {
         openSettings(app, link: "debugInfoLink")
         XCTAssertTrue(labelled(app, "Bridge version").waitForExistence(timeout: 10))
         XCTAssertTrue(labelled(app, "Watch link").exists)
+        // Debug Info hides the tab bar (SettingsWiringViews.swift), so no row can straddle it at audit time.
+        let bar = app.tabBars.firstMatch
+        let hidden = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: bar)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed, "Debug Info must hide the tab bar")
         try audit(app, "debug")
         let clock = labelled(app, "Mac clock")
         reach(app, clock, swipes: 6)
