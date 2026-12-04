@@ -437,3 +437,8 @@ Week 47436135505 (plant none, seeds 1 and 2): traps 4 of 4 and recall 13 of 13 o
 Round 1 (`claude/v15-her-day` at 4169e3fc): week 47436135505, plant none: traps 4/4 and recall 13/13 on both seeds, contradictions 0, and the Sunday 'Am I running today?' answer was right on both seeds. Follow-up 47436139023: raised 6/8 on seed 1 and 7/8 on seed 2. Held-out mine 47436142454 scored 0.715/0.703 against the lead's 47436145678 at 0.678/0.677. Memory-long 19/20 on three runs; its job (2,on) failed at the Ollama download (see F-ci-81) and the rerun was pending in 47436148662.
 
 <!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-character-74 Her-day round 2 (e95aec5): follow-up 47444111341 and memory-long re-run 47436148662
+Follow-up run 47444111341 on claude/v15-her-day at e95aec5 (persona line removed, run-stem fix): one seed raised 7 of 8, the other 6 of 8 (bar 7). The misses were the Marco thread ('Still a bit sore, I think.') and the university thread ('Still waiting?') on both seeds. Round 1 (47436139023) was 6/8 and 7/8. Removing the persona line did not change the result. Memory-long re-run 47436148662 (seed 2, learn on, the job that failed at the Ollama download in round 1): recalled 18 of 20 (bar 16), right 12, invented 7, corrections answered with the new fact 1 of 2. The other three jobs of that run recalled 19 of 20.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L586 tool","3ac173c4:L622 agent"],"by":["claude-code"]} -->

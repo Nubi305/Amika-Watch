@@ -12,7 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
 - F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
 - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
-- F-tools-38 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check (finding, tools, 2026-12-04)
+- F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check (finding, tools, 2026-12-04)
 - F-tools-39 Bash tool moves commands past 120 s to background (finding, tools, 2026-12-04)
 - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-04)
 - F-tools-37 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote (finding, tools, 2026-12-04)
@@ -23,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-04)
 - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines (finding, tools, 2026-12-04)
 - F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work (finding, tools, 2026-12-04)
-- F-tools-28 ollama.com is blocked here, so no model can run on this PC (finding, tools, 2026-12-04)
-- F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
 
 ## Every entry
 
@@ -39,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 228 decisions
-- `decisions.md`: 223 decisions
+- `decisions.md`: 229 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -263,13 +260,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-238 Starred word inside a sentence is said; stage directions are still dropped
   - D-244 iPhone Home composer: the field reserves the placeholder's wrapped height at AX5
   - D-245 Home UI test reach() reveals the target fully between the banner and the tab bar
-  - D-246 day_care cuts short echoes of her day; offers stay
+  - D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints)
   - D-247 Name care: no surname added to a person he named
   - D-248 Called-off plans carry the day he said them in her recall
   - D-249 Bridge clean_spoken follows D-238 for starred spans
   - D-250 canon_care: a replaced answer leaves no lead-in fragment
   - D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
-  - D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints)
+  - D-252 day_care cuts short echoes of her day; offers stay
 - `findings/apps.md`: 29 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -346,7 +343,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
   - F-build-44 Setting up the PC for the amika-brain and Bridge checks
   - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
-- `findings/character.md`: 72 findings
+- `findings/character.md`: 73 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -419,6 +416,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
   - F-character-72 Her-day runs 47436135505, 47436139023, 47436142454, 47436148662 (4169e3fc, claude/v15-her-day) and lead baseline 4743614
   - F-character-73 Her-day round 1 numbers on claude/v15-her-day at 4169e3fc
+  - F-character-74 Her-day round 2 (e95aec5): follow-up 47444111341 and memory-long re-run 47436148662
 - `findings/ci.md`: 75 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -572,7 +570,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
-- `findings/merge.md`: 11 findings
+- `findings/merge.md`: 12 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -584,11 +582,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
   - F-merge-11 After merging the lead's notes, check memory/ for conflict markers before any push
   - F-merge-12 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
+  - F-merge-13 Merging the lead's notes into a branch can give two decisions one number
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 30 findings
-- `findings/tools.md`: 31 findings
+- `findings/tools.md`: 32 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -618,9 +616,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-35 screens_from_log.py turns a job log's screenshots into files
   - F-tools-36 git fetch with a short commit id fails; use the full hash from git log
   - F-tools-37 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote
-  - F-tools-38 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
   - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once
   - F-tools-39 Bash tool moves commands past 120 s to background
+  - F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
 - `findings/voice.md`: 13 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

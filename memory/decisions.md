@@ -1500,11 +1500,12 @@ Why: run 47385559777 showed the field top (223) under the Demo Mode banner (bott
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1446 tool","01e77706:L1457 tool","01e77706:L1493 tool"],"by":["claude-code"]} -->
 
-## D-246 day_care cuts short echoes of her day; offers stay
-day_care.given: a sentence of 2 words or fewer (fillers aside) that shares a word of her day, has no you, and is asked back ('?') or noted ('I see') is cut, unless an offer: an offer word (want, some, more, ready...), a one-word drink ('Tea?'), her reply already speaking of her day as hers, or he asked her something (asks_her). A 'You're/You were/You look' line sharing one day word is cut. Three-letter day words count (bed, tea), not three-letter stems of longer words. scenes.json weekday early morning now says 'boiling water for tea'. Replayed over all 576 replies of runs 47384609642, 47384627380, 47384643859: 11 cuts on spoken text, all read as real echoes; the earlier false cut 'Do you want me to dim the lamp?' now stays. Miss: 'Damp hair.' (no question mark). Rejected: cutting every short day-word question (cut 'Curry tonight?', 'Miso soup?' offers and 'Scroll. Mostly.' answers).
-Why: her-day item 1: 'You're home. Dango?', 'Hello. Sunburnt?', 'You're making tea.' (follow-up 47384627380, week 47384609642
+## D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints)
+Decision: the element-less clipped text on iPhone Home at accessibilityXXXL is hunted with probes, not an app change. (1) Drift watch: after reaching the composer, Home is watched 10 s with no audit running and must not move by itself (AUDIT-HOME-DRIFT). (2) One test, testBisectTheElementlessClippedTextAtTheLargestTextSize, relaunches once per Home section hidden with -AmikaHideHomeSection <section> (header, approvals, sparks, helpers, composer) and prints AUDIT-HOME-BISECT with issues and elementless counts; the section whose removal clears it holds the text. The switch (AmikaCore HomeBisect) is honoured only with -AmikaUITest. (3) Element-less AUDIT-DT-CLIPPED lines print issue.auditType and issue.detailedDescription. No audit rule is widened and nothing is ignored.
+Why: the lead's cross-session message: "Lead: run 47417221050 (7ac16341). Everything is green except PhoneHome AX5." and the lead asked for the probes: "Keep it to one test so the run stays affordable."
+Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
 
 ## D-247 Name care: no surname added to a person he named
 recall_care.trim_names runs on every turn in the stream (brain.name_fired counts it): a capitalised word right after a person or pet he named ('my sister Ines', 'a cat called Pepper') is left out, and a sentence giving a 'full name/surname/last name' with a word nothing she was given holds is left out. Replay over 576 replies: 2 cuts, both 'Ines. Her full name is Ines Ishikawa.' (week 47384609642 seed 2). Rejected: any unknown capital after any known name ('Kyoto Station', 'Riverside Park' would lose words).
@@ -1532,9 +1533,9 @@ Why: the failure was the Ollama download (tar "premature end"), before the eval,
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L496 agent","3ac173c4:L497 agent"],"by":["claude-code"]} -->
-## D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints)
-Decision: the element-less clipped text on iPhone Home at accessibilityXXXL is hunted with probes, not an app change. (1) Drift watch: after reaching the composer, Home is watched 10 s with no audit running and must not move by itself (AUDIT-HOME-DRIFT). (2) One test, testBisectTheElementlessClippedTextAtTheLargestTextSize, relaunches once per Home section hidden with -AmikaHideHomeSection <section> (header, approvals, sparks, helpers, composer) and prints AUDIT-HOME-BISECT with issues and elementless counts; the section whose removal clears it holds the text. The switch (AmikaCore HomeBisect) is honoured only with -AmikaUITest. (3) Element-less AUDIT-DT-CLIPPED lines print issue.auditType and issue.detailedDescription. No audit rule is widened and nothing is ignored.
-Why: the lead's cross-session message: "Lead: run 47417221050 (7ac16341). Everything is green except PhoneHome AX5." and the lead asked for the probes: "Keep it to one test so the run stays affordable."
-Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1658 tool","01e77706:L1660 agent","01e77706:L1701 agent","01e77706:L1705 agent","01e77706:L1736 agent","01e77706:L1752 agent","01e77706:L1753 tool"],"by":["claude-code"]} -->
+## D-252 day_care cuts short echoes of her day; offers stay
+day_care.given: a sentence of 2 words or fewer (fillers aside) that shares a word of her day, has no you, and is asked back ('?') or noted ('I see') is cut, unless an offer: an offer word (want, some, more, ready...), a one-word drink ('Tea?'), her reply already speaking of her day as hers, or he asked her something (asks_her). A 'You're/You were/You look' line sharing one day word is cut. Three-letter day words count (bed, tea), not three-letter stems of longer words. scenes.json weekday early morning now says 'boiling water for tea'. Replayed over all 576 replies of runs 47384609642, 47384627380, 47384643859: 11 cuts on spoken text, all read as real echoes; the earlier false cut 'Do you want me to dim the lamp?' now stays. Miss: 'Damp hair.' (no question mark). Rejected: cutting every short day-word question (cut 'Curry tonight?', 'Miso soup?' offers and 'Scroll. Mostly.' answers).
+Why: her-day item 1: 'You're home. Dango?', 'Hello. Sunburnt?', 'You're making tea.' (follow-up 47384627380, week 47384609642
+
+<!-- librarian {"since":"2026-12-04","evidence":[]} -->

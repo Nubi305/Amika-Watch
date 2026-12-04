@@ -67,3 +67,8 @@ A merge of the lead's branch can leave conflict markers in memory/ (seen with me
 Merging origin/claude/epic-brown-wgr4lg (12aa76f) into claude/v15-honest-week conflicted in memory/decisions.md (at the D-209 and D-210 entries of this branch) and in memory/STATE.md. Resolved with `git checkout --theirs memory/decisions.md memory/STATE.md`, which took the lead's side and dropped honest-week's own D-209 and D-210 entries from the working copy; check those entries after any further merge.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L782 tool","a5fab8da:L789 tool","a5fab8da:L803 agent"],"by":["claude-code"]} -->
+
+## F-merge-13 Merging the lead's notes into a branch can give two decisions one number
+Merging origin/claude/epic-brown-wgr4lg (4223b52) into claude/v15-her-day: memory/decisions.md conflicted. The conflict script kept both sides of every conflict, which left two entries numbered D-246 (her day_care cut and the lead's iPhone Home note). Check the highest decision number on the merged branch and renumber before pushing. A merge with modified memory/ files aborted first (`Aborting`, 'Merge with strategy ort failed'); committing the memory/ files first, then merging, worked.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L606 tool","3ac173c4:L609 tool","3ac173c4:L615 agent","3ac173c4:L616 tool"],"by":["claude-code"]} -->
