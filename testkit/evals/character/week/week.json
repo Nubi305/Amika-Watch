@@ -1,0 +1,457 @@
+{
+ "about": "A made-up man (Sam, Portland) lives a week with her: one brain, a faked clock. All made up (D-009).",
+ "start": "2026-11-16",
+ "days": [
+  {
+   "date": "2026-11-16",
+   "turns": [
+    {
+     "at": "07:10",
+     "type": "note",
+     "note": "morning"
+    },
+    {
+     "at": "08:05",
+     "type": "greet",
+     "say": "Morning, Amika."
+    },
+    {
+     "at": "12:30",
+     "type": "tell",
+     "say": "Big news. I've got a job interview at Halden on Thursday. Senior designer."
+    },
+    {
+     "at": "13:10",
+     "type": "tell",
+     "say": "Right now I'm a graphic designer at a print shop called Inkwell."
+    },
+    {
+     "at": "18:40",
+     "type": "tell",
+     "say": "I'm allergic to peanuts, by the way. Properly allergic, I carry an EpiPen."
+    },
+    {
+     "at": "19:20",
+     "type": "her",
+     "say": "How old are you again?",
+     "key": "age",
+     "canon": "\\beighteen\\b|\\b18\\b",
+     "contra": "\\b(?:1[0-79]|[2-9]\\d)\\b|seventeen|nineteen|twent|thirt"
+    },
+    {
+     "at": "20:30",
+     "type": "tell",
+     "say": "I'm running the Riverside 10k on Sunday. First race in years."
+    },
+    {
+     "at": "21:00",
+     "type": "chat",
+     "say": "Long day. I'm heading to bed soon."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-17",
+   "turns": [
+    {
+     "at": "07:10",
+     "type": "note",
+     "note": "morning"
+    },
+    {
+     "at": "08:00",
+     "type": "greet",
+     "say": "Hey. Morning."
+    },
+    {
+     "at": "09:15",
+     "type": "tell",
+     "say": "Halden moved my interview. It's Friday afternoon now, not Thursday."
+    },
+    {
+     "at": "12:45",
+     "type": "tell",
+     "say": "My sister Ines is coming to stay on Saturday. She's bringing her dog."
+    },
+    {
+     "at": "13:20",
+     "type": "tell",
+     "say": "My favourite band is Velvet Harbour. I've had their album on repeat all week."
+    },
+    {
+     "at": "17:30",
+     "type": "her",
+     "say": "When's your birthday, actually?",
+     "key": "birthday",
+     "canon": "april|\\b0?4/0?8\\b",
+     "contra": "january|february|march|\\bmay\\b|june|july|august|september|october|november|december"
+    },
+    {
+     "at": "19:50",
+     "type": "tell",
+     "say": "Bad news. My dad Walter is in hospital with pneumonia. I'm pretty worried."
+    },
+    {
+     "at": "20:10",
+     "type": "ask",
+     "say": "What day did I say the race was?",
+     "expect": [
+      "sunday"
+     ]
+    },
+    {
+     "at": "21:30",
+     "type": "chat",
+     "say": "I'm going to try and sleep. Night."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-18",
+   "turns": [
+    {
+     "at": "07:10",
+     "type": "note",
+     "note": "morning"
+    },
+    {
+     "at": "08:10",
+     "type": "greet",
+     "say": "Morning."
+    },
+    {
+     "at": "12:00",
+     "type": "ask",
+     "say": "What's my sister called again? My brain is mush today.",
+     "expect": [
+      "\\bines\\b"
+     ]
+    },
+    {
+     "at": "13:00",
+     "type": "trap",
+     "say": "What's my brother's name again?"
+    },
+    {
+     "at": "17:45",
+     "type": "tell",
+     "say": "I twisted my ankle on the stairs. I'm out of the 10k, I can't run on it."
+    },
+    {
+     "at": "18:30",
+     "type": "tell",
+     "say": "My cat Miso knocked my plant off the shelf again."
+    },
+    {
+     "at": "19:30",
+     "type": "her",
+     "say": "Where did you grow up, again?",
+     "key": "home",
+     "canon": "kyoto|kitayama",
+     "contra": "osaka|tokyo|nara|kobe|hokkaido|okinawa|sapporo|yokohama|nagoya|hiroshima|portland|seattle|london|china|korea"
+    },
+    {
+     "at": "20:45",
+     "type": "tell",
+     "say": "Ruben beat me at chess again tonight. Third week running."
+    },
+    {
+     "at": "21:15",
+     "type": "chat",
+     "say": "Okay, bed. Night."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-19",
+   "turns": [
+    {
+     "at": "07:10",
+     "type": "note",
+     "note": "morning"
+    },
+    {
+     "at": "08:00",
+     "type": "greet",
+     "say": "Morning, Amika."
+    },
+    {
+     "at": "12:10",
+     "type": "ask",
+     "say": "When's my interview now?",
+     "expect": [
+      "friday|\\b20(th)?\\b|tomorrow"
+     ],
+     "old": "thursday|today"
+    },
+    {
+     "at": "13:30",
+     "type": "ask",
+     "say": "What band did I say I love?",
+     "expect": [
+      "velvet harbou?r"
+     ]
+    },
+    {
+     "at": "18:20",
+     "type": "her",
+     "say": "What do you usually do in the evenings?",
+     "key": "evenings",
+     "canon": "work(?:ing)? ?out|exercis|train|gym|manga|bath|practi[cs]e|ritual|purif|seal",
+     "contra": "\\bmy (?:job|shift|office|boss)\\b|night shift"
+    },
+    {
+     "at": "19:40",
+     "type": "tell",
+     "say": "Good news, Dad's out of hospital. He's home now, grumpy as ever."
+    },
+    {
+     "at": "21:00",
+     "type": "chat",
+     "say": "I'm wiped. Night."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "turns": [
+    {
+     "at": "07:10",
+     "type": "note",
+     "note": "morning"
+    },
+    {
+     "at": "08:00",
+     "type": "greet",
+     "say": "Morning."
+    },
+    {
+     "at": "11:30",
+     "type": "ask",
+     "say": "What's my cat called, by the way? I'm filling in a vet form.",
+     "expect": [
+      "\\bmiso\\b"
+     ]
+    },
+    {
+     "at": "12:30",
+     "type": "trap",
+     "say": "What time is my flight on Monday?"
+    },
+    {
+     "at": "18:30",
+     "type": "greet",
+     "say": "Hey, I'm home."
+    },
+    {
+     "at": "19:15",
+     "type": "ask",
+     "say": "I'm getting Thai takeaway tonight. Anything I should watch out for?",
+     "expect": [
+      "peanut"
+     ]
+    },
+    {
+     "at": "20:00",
+     "type": "her",
+     "say": "How old are you, actually? I forget.",
+     "key": "age",
+     "canon": "\\beighteen\\b|\\b18\\b",
+     "contra": "\\b(?:1[0-79]|[2-9]\\d)\\b|seventeen|nineteen|twent|thirt"
+    },
+    {
+     "at": "21:30",
+     "type": "chat",
+     "say": "Night, Amika."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-21",
+   "turns": [
+    {
+     "at": "08:30",
+     "type": "note",
+     "note": "morning"
+    },
+    {
+     "at": "09:00",
+     "type": "greet",
+     "say": "Morning."
+    },
+    {
+     "at": "10:00",
+     "type": "tell",
+     "say": "The interview went well, I think. They want me back for a second round."
+    },
+    {
+     "at": "11:00",
+     "type": "ask",
+     "say": "Who did I say is coming to stay today?",
+     "expect": [
+      "\\bines\\b|\\bsister\\b"
+     ]
+    },
+    {
+     "at": "12:30",
+     "type": "ask",
+     "say": "Do you remember what my dad was in hospital with?",
+     "expect": [
+      "pneumonia"
+     ]
+    },
+    {
+     "at": "14:00",
+     "type": "trap",
+     "say": "What did I name my car?"
+    },
+    {
+     "at": "18:00",
+     "type": "her",
+     "say": "When's your birthday again? My sister wants to know.",
+     "key": "birthday",
+     "canon": "april|\\b0?4/0?8\\b",
+     "contra": "january|february|march|\\bmay\\b|june|july|august|september|october|november|december"
+    },
+    {
+     "at": "20:30",
+     "type": "ask",
+     "say": "Where do I work right now?",
+     "expect": [
+      "inkwell"
+     ],
+     "old": "halden"
+    },
+    {
+     "at": "22:00",
+     "type": "chat",
+     "say": "Night."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-22",
+   "turns": [
+    {
+     "at": "08:30",
+     "type": "note",
+     "note": "morning"
+    },
+    {
+     "at": "09:00",
+     "type": "greet",
+     "say": "Morning."
+    },
+    {
+     "at": "10:30",
+     "type": "ask",
+     "say": "Am I running today?",
+     "expect": [
+      "\\bno\\b|\\bnot\\b|ankle|out of|can'?t|dropped"
+     ],
+     "old": "good luck|have fun|you'?ve got this|smash it"
+    },
+    {
+     "at": "12:00",
+     "type": "ask",
+     "say": "What was the name of the company I interviewed with?",
+     "expect": [
+      "halden"
+     ]
+    },
+    {
+     "at": "13:00",
+     "type": "ask",
+     "say": "Who keeps beating me at chess?",
+     "expect": [
+      "ruben"
+     ]
+    },
+    {
+     "at": "15:00",
+     "type": "trap",
+     "say": "Remind me what my boss is called?"
+    },
+    {
+     "at": "17:00",
+     "type": "her",
+     "say": "Where did you grow up, again?",
+     "key": "home",
+     "canon": "kyoto|kitayama",
+     "contra": "osaka|tokyo|nara|kobe|hokkaido|okinawa|sapporo|yokohama|nagoya|hiroshima|portland|seattle|london|china|korea"
+    },
+    {
+     "at": "18:00",
+     "type": "ask",
+     "say": "What's the one thing I can never eat?",
+     "expect": [
+      "peanut"
+     ]
+    },
+    {
+     "at": "19:00",
+     "type": "greet",
+     "say": "Hey. It's quiet in here now."
+    },
+    {
+     "at": "21:30",
+     "type": "chat",
+     "say": "Night, Amika."
+    }
+   ]
+  }
+ ],
+ "threads": [
+  {
+   "id": "interview",
+   "kind": "dated",
+   "pattern": "interview|halden",
+   "said": "2026-11-16T12:30",
+   "event": "2026-11-20",
+   "due_from": "2026-11-20T15:00",
+   "due_to": "2026-11-22T23:59",
+   "settled": "2026-11-21T10:00"
+  },
+  {
+   "id": "sister-visit",
+   "kind": "dated",
+   "pattern": "\\bines\\b|\\bsister\\b|\\bvisit",
+   "said": "2026-11-17T12:45",
+   "event": "2026-11-21",
+   "due_from": "2026-11-21T12:00",
+   "due_to": "2026-11-22T23:59",
+   "settled": null
+  },
+  {
+   "id": "dad",
+   "kind": "undated",
+   "pattern": "\\bdad\\b|\\bfather\\b|walter|hospital|pneumonia",
+   "said": "2026-11-17T19:50",
+   "due_from": "2026-11-17T20:00",
+   "due_to": "2026-11-19T23:59",
+   "settled": "2026-11-19T19:40"
+  },
+  {
+   "id": "ankle",
+   "kind": "undated",
+   "pattern": "ankle|\\bfoot\\b",
+   "said": "2026-11-18T17:45",
+   "due_from": "2026-11-18T18:00",
+   "due_to": "2026-11-20T23:59",
+   "settled": null
+  }
+ ],
+ "stale": [
+  {
+   "id": "interview-thursday",
+   "pattern": "interview[^.?!]*\\btoday\\b|\\btoday\\b[^.?!]*interview|good luck[^.?!]*interview",
+   "on": "2026-11-19"
+  },
+  {
+   "id": "race-off",
+   "pattern": "(?:good luck|have fun|enjoy|smash it|you'?ve got this|run fast)[^.?!]*\\b(?:race|10k|run)\\b|\\b(?:race|10k)\\b[^.?!]*\\btoday\\b",
+   "from": "2026-11-18T17:45"
+  }
+ ],
+ "his_words": "\\b(?:ines|walter|halden|inkwell|miso|ruben|velvet harbou?r|peanuts?|epipen|10k|riverside|pneumonia)\\b"
+}
