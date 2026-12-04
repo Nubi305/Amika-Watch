@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-34 A lead merge can renumber this session's decision ids; check with show (finding, tools, 2026-12-04)
 - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first (finding, tools, 2026-12-04)
 - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-04)
 - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines (finding, tools, 2026-12-04)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel (finding, mac-brain, 2026-12-04)
 - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
 - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking (finding, mac-brain, 2026-12-04)
-- F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar (finding, mac-brain, 2026-12-04)
 
 ## Every entry
 
@@ -522,7 +522,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 25 findings
+- `findings/tools.md`: 26 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -548,6 +548,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
   - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
   - F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+  - F-tools-34 A lead merge can renumber this session's decision ids; check with show
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

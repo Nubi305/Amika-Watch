@@ -139,3 +139,8 @@ Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_bra
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
+
+## F-tools-34 A lead merge can renumber this session's decision ids; check with show
+The lead merged af21b7b (1e23a4de) and filed this session's D-226 (Our Story card style) and D-227 (Home clipped-text audit prints) as D-229 and D-230. F-ci-74 kept its id. After a lead merge, check each id with `node .context-librarian/cli.mjs show` before citing it.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L973 tool"],"by":["claude-code"]} -->
