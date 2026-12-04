@@ -139,3 +139,8 @@ Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_bra
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
+
+## F-tools-34 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote
+git push -u origin claude/v15-honest-week (unverified) printed `remote: This repository moved. Please use the new location:` with https://github.com/Nubi305/Amika-Watch.git, and the chained command exited 128. The push had landed: `git ls-remote origin claude/v15-honest-week` showed a31d346. `git rev-parse --short HEAD origin/claude/v15-honest-week` failed with `fatal: Needed a single revision`. Use ls-remote to confirm a push.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1707 tool","a5fab8da:L1709 agent","a5fab8da:L1710 tool","a5fab8da:L1712 agent","a5fab8da:L1713 tool"],"by":["claude-code"]} -->

@@ -387,3 +387,8 @@ Dispatching intel-mac.yml with `inputs[her_tone]=true` skips the main job and cr
 Run 47352586384 on 1e23a4de (phone-amika's AX5 evidence and the Our Story card style; first-word final; mouth-everywhere 5fa551c8). apple-watch, bridge, installers, latency and silero-vad passed. wc-pair failed as an experiment: not measured, 0 of 20 pings, pair 'active, disconnected'. apple failed 3 tests on both iterations: (1) PhoneHomeUITests AX5, the same element-less 'Text clipped' at homeInput; the AUDIT-HOME-ONSCREEN dump printed, but its frames disagree with the AX5 line (homeInput y=1625 against 305), and the 234 pt Demo Mode banner covers the greeting (y=-90) and the date (y=37); (2) OnboardingUITests.testAFailedBridgeTestSaysWhyAndHowToFix, Apple's contrast audit failed 'Test Connection' though our measure gives 17.00:1; (3) PhoneWiringUITests.testMarkDoneFromTheThreadScreen, contrast failed on 'Yes, 7 works.', measured 6.66:1. (2) and (3) passed in 47329011475 (12aa76fe) on the same runner image, macos-15-arm64 20261130.0572.1. main not moved; phone-amika has the three.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-77 ci.yml's concurrency group is per ref, so a push to one claude branch cannot cancel another branch's run
+ci.yml concurrency: group `ci-${{ github.ref }}` and cancel-in-progress only when the event is push. A push to claude/v15-honest-week cannot cancel a run on claude/epic-brown-wgr4lg. Checked before pushing a31d346 while the lead's run 47352586384 was in progress.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1699 agent","a5fab8da:L1700 tool","a5fab8da:L1704 agent"],"by":["claude-code"]} -->

@@ -1389,13 +1389,12 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1033 tool","a5fab8da:L1035 agent","a5fab8da:L1040 agent","a5fab8da:L1051 agent","a5fab8da:L1215 agent"],"by":["claude-code"]} -->
 
-## D-233 Her own day said to him as his is left out by day_care.py before it is said
-Decision: amika-brain/amika_brain/day_care.py checks each segment of her reply before it is said and leaves out a sentence that says her own day to him (for example 'You're boiling water, want me to help?'). brain.py counts these in self.day_fired. Her day words come from persona/scenes.json.
-Why: week run 47349379711, read after the first-person scenes.json change (D-231), still had 'You're boiling water', 'You walked around the block, didn't you?' and 'The flea market found you something interesting?' said to him as his (F-character-64).
-Rejected: not stated.
-Result so far: tests only (amika-brain/tests/test_day_care.py 10 passed; 4 own-day tests in amika-brain/tests/test_brain_protocol.py passed; brain pytest 914 passed). Not measured on a run yet.
+## D-233 Early deep_done reverted; the voice-gaps run is not shipped
+Decision: revert the early deep_done change in amika-brain/amika_brain/brain.py (later segments go out whole again). Keep the tests that show several deep_done per turn, the gate test, voice_gaps.py and the voice-gaps Intel job, and keep run 47347853827's numbers in docs/VOICE.md 2e marked 'not shipped'.
+Why: Intel run 47347853827 was worse than the old way on every bar (gaps, worst gap, first sound, model speed). The lead's reason: model speed is about speech speed on the 4-core Intel, and overlap slows both by 16-19%.
+Rejected: option (b), wait for the whole reply and measure one more Intel run (not taken now).
 
-<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1258 tool","a5fab8da:L1264 tool","a5fab8da:L1293 agent","a5fab8da:L1340 tool","a5fab8da:L1346 tool","a5fab8da:L1351 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L1258 tool","a5fab8da:L1264 tool","a5fab8da:L1293 agent","a5fab8da:L1340 tool","a5fab8da:L1346 tool","a5fab8da:L1351 tool"],"by":["claude-code","person"]} -->
 
 ## D-226 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
 Decision: the first-word worker ships the now-tail variant and the first-sentence handover on claude/v15-first-word, merged with the lead's 850715c, check_all exit 0, head 333f371.
@@ -1431,9 +1430,17 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
 
-## D-233 Early deep_done reverted; the voice-gaps run is not shipped
-Decision: revert the early deep_done change in amika-brain/amika_brain/brain.py (later segments go out whole again). Keep the tests that show several deep_done per turn, the gate test, voice_gaps.py and the voice-gaps Intel job, and keep run 47347853827's numbers in docs/VOICE.md 2e marked 'not shipped'.
-Why: Intel run 47347853827 was worse than the old way on every bar (gaps, worst gap, first sound, model speed). The lead's reason: model speed is about speech speed on the 4-core Intel, and overlap slows both by 16-19%.
-Rejected: option (b), wait for the whole reply and measure one more Intel run (not taken now).
+## D-234 Her own day said to him as his is left out by day_care.py before it is said
+Decision: amika-brain/amika_brain/day_care.py checks each segment of her reply before it is said and leaves out a sentence that says her own day to him (for example 'You're boiling water, want me to help?'). brain.py counts these in self.day_fired. Her day words come from persona/scenes.json.
+Why: week run 47349379711, read after the first-person scenes.json change (D-231), still had 'You're boiling water', 'You walked around the block, didn't you?' and 'The flea market found you something interesting?' said to him as his (F-character-64).
+Rejected: not stated.
+Result so far: tests only (amika-brain/tests/test_day_care.py 10 passed; 4 own-day tests in amika-brain/tests/test_brain_protocol.py passed; brain pytest 914 passed). Not measured on a run yet.
 
-<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1407 tool","7b272c4d:L1410 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1258 tool","a5fab8da:L1264 tool","a5fab8da:L1293 agent","a5fab8da:L1340 tool","a5fab8da:L1346 tool","a5fab8da:L1351 tool"]} -->
+
+## D-235 Canon question holds her reply whole in early too (c45d739, local)
+Decision: amika-brain/amika_brain/brain.py line 574: `early` is also false when `canon` is set, so a canon question's reply is held whole, as it already was in surfacing.
+Why: the lead's pending her-tone merge (b23d9384) has test_early_segments, which checks that every gate flag is in `early`; the canon flag was missing (lead message L1656; the test fix passed 945 at L1745).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1722 agent","a5fab8da:L1737 tool","a5fab8da:L1742 agent","a5fab8da:L1745 tool","a5fab8da:L1749 agent","a5fab8da:L1656 tool"],"by":["claude-code"]} -->
