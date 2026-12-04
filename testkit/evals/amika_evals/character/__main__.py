@@ -170,6 +170,18 @@ def follow_up(args: argparse.Namespace) -> int:
     return following.run(args)
 
 
+def week(args: argparse.Namespace) -> int:
+    from . import week as the_week
+
+    return the_week.run(args)
+
+
+def week_rescore(args: argparse.Namespace) -> int:
+    from . import week as the_week
+
+    return the_week.rescore(args)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="amika_evals.character")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -237,6 +249,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     p.add_argument("--out", required=True)
     p.set_defaults(func=follow_up)
+    p = sub.add_parser("week")
+    p.add_argument("--variant", default="shipped")
+    p.add_argument("--plant", choices=("none", "memory-off", "splice"), default="none")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--model", default=harness.HER_MODEL)
+    p.add_argument("--num-ctx", type=int, default=4096)
+    p.add_argument("--judge-model", default=judging.JUDGE_MODEL)
+    p.add_argument("--no-judge", action="store_true")
+    p.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=week)
+    p = sub.add_parser("week-rescore")
+    p.add_argument("--labels", default="")
+    p.add_argument("--out", default="")
+    p.add_argument("reports", nargs="+")
+    p.set_defaults(func=week_rescore)
     p = sub.add_parser("lines")
     p.add_argument("report")
     p.set_defaults(func=lines)

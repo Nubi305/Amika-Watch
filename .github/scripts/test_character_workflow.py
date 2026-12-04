@@ -21,9 +21,10 @@ def test_the_measure_is_started_by_hand_only_and_a_push_runs_only_the_tests():
     jobs = load()["jobs"]
     assert jobs["tests"]["if"] == "github.event_name == 'push'"
     assert "ollama" not in str(jobs["tests"]["steps"]).replace("test_ollama.py", "").lower()
-    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up'"
+    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'"
     assert jobs["run"]["needs"] == "plan"
-    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up'")
+    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'")
+    assert jobs["week"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'week'"
     assert jobs["memory"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'memory-long'"
     assert jobs["follow"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'follow-up'"
     assert "follow-up" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
@@ -69,3 +70,13 @@ def test_memory_long_runs_one_plain_variant_on_each_seed_with_learning_off_and_o
     assert job["strategy"]["matrix"]["learn"] == ["off", "on"] and job["strategy"]["fail-fast"] is False
     step = [s for s in job["steps"] if "memory-long" in str(s.get("run", ""))][0]["run"]
     assert "^[a-z0-9][a-z0-9_-]{0,40}$" in step and '--learn "${{ matrix.learn }}"' in step
+
+
+def test_week_runs_one_plain_variant_on_each_seed_with_the_healthy_brain_and_both_plants():
+    job = load()["jobs"]["week"]
+    assert job["strategy"]["matrix"]["plant"] == ["none", "memory-off", "splice"] and job["strategy"]["fail-fast"] is False
+    assert job["timeout-minutes"] <= 75
+    step = [s for s in job["steps"] if "character week" in str(s.get("run", ""))][0]["run"]
+    assert "^[a-z0-9][a-z0-9_-]{0,40}$" in step and '--plant "${{ matrix.plant }}"' in step
+    report = load()["jobs"]["week-report"]
+    assert report["needs"] == "week" and report["if"].startswith("always()") and "week-rescore" in str(report["steps"])

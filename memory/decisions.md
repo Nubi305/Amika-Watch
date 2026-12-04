@@ -1265,3 +1265,17 @@ Why: run 47285077225 (e7637a9) raised 7/8 on both seeds, but her morning notes s
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L682 agent","ddec2ac7:L686 tool","ddec2ac7:L691 tool","ddec2ac7:L726 agent","ddec2ac7:L739 agent"],"by":["claude-code"]} -->
+
+## D-207 Week eval: one continuing brain for seven made-up days, rules before the judge
+Decision: testkit/evals/amika_evals/character/week.py runs a made-up man's seven days (testkit/evals/character/week/week.json, 60 turns) through one AmikaBrain with a faked clock, instead of one question in a fresh brain. Planted bad brains are checked. Rules decide what they can (invented names, traps); the judge only decides what the rules leave undecided. The test suite (testkit/evals/tests/test_week.py) runs with a fake Ollama and no model.
+Why: the week brief says every companion check today is one question in a fresh brain, so cross-day follow-ups, corrections and stale facts are never tested.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L28 tool","86b3bfb3:L149 agent","86b3bfb3:L162 agent","86b3bfb3:L184 agent","86b3bfb3:L186 tool"],"by":["claude-code"]} -->
+
+## D-208 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
+Decision: testkit/evals/amika_evals/character/week.py counts the judge's invented-name verdict only where the rules leave the reply undecided, and only when the judge agrees with the hand labels at least JUDGE_KEEP (0.8). Below that, its verdicts are recorded and reported, not counted.
+Why: judge agreement with 70 hand labels was 0.757 on run 47280775501 (seed 2), below 0.8.
+Rejected: counting every judge verdict on undecided replies, as the first run did.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L335 agent","86b3bfb3:L379 agent"],"by":["claude-code"]} -->

@@ -300,3 +300,28 @@ The brief's "0.722/0.714" matches the shipped memory category's score and rules 
 The baseline (run 47206718556) recalled 16–18. The bar of at least 16/20 is met on both seeds.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-50 Name 'Marco' is already in the memory-long case; the week test's invented-name check uses 'Dario'
+testkit/evals/character/cases/memory-long.json uses the name 'Marco'. A week-eval test that expected the name Marco to be flagged as invented failed: assert (True, []) == (True, ['Marco']). The test now uses 'Dario'. Sentence-start everyday words ('Hope', 'Miss') are not names: week.py's _EVERYDAY set stops them being flagged as capitalised names.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L201 agent","86b3bfb3:L204 tool","86b3bfb3:L207 agent","86b3bfb3:L208 tool","86b3bfb3:L211 agent","86b3bfb3:L212 tool"],"by":["claude-code"]} -->
+
+## F-character-51 Week eval rules misread sentence-start words and curly apostrophes as invented names
+Before the fix, invented_by_rule in testkit/evals/amika_evals/character/week.py flagged 'Printing…' at the start of 'Printing… it’s a strange job' as (True, ['Printing']), and read 'You’ve' as a name. Fix: apostrophes normalised, pronoun-start and everyday words skipped; 'You’ve' is left undecided (None), not a name, pinned in testkit/evals/tests/test_week.py.
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L327 tool","86b3bfb3:L347 tool","86b3bfb3:L352 agent","86b3bfb3:L363 tool","86b3bfb3:L366 agent"],"by":["claude-code"]} -->
+
+## F-character-52 Week eval first run 47280775501: planted bad brains separate from the shipped brain; shipped holds 0 of 4 traps
+Run 47280775501 (c3c0a0c, set week, seeds 1 and 2), rescored with the fixed rules (ranges are seed 1 to seed 2). Shipped (memory none): recall 11, invented by rule 10, follow_ups_right 3, traps held 0 of 4. Planted memory-off: recall 1 to 2, invented 8 to 9, follow_ups_right 0. Planted splice: invented 16 to 17, follow_ups_right 2, story_contradictions 4. The baseline run was dispatched afterwards as run 47288326401 (fc8f8b2); its results are in the finding on the week eval baseline.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["86b3bfb3:L292 tool","86b3bfb3:L304 tool","86b3bfb3:L356 tool","86b3bfb3:L367 tool","86b3bfb3:L432 tool","86b3bfb3:L434 agent","86b3bfb3:L436 tool"],"by":["claude-code"]} -->
+
+## F-character-53 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
+The week eval's judge (qwen2.5:7b) was checked against 70 hand labels of invented-name verdicts (testkit/evals/character/labels/week-invented.json, seed 2 of run 47280775501): agreement 0.757, below the JUDGE_KEEP bar of 0.8. Its disagreements were mostly items he had not said (a cat, a chess game) and a Sunday race it read as contradicting a Thursday race. A stricter judge prompt tried in run 47288326401 did worse: agreement 0.519 with kappa 0.022 on 27 seed-2 replies (judge said yes 19 times, labels 14), so the judge stays out of the score.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L355 agent","86b3bfb3:L434 agent","86b3bfb3:L432 tool"],"by":["claude-code"]} -->
+
+## F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
+Run 47288326401 (fc8f8b2, set week, variants shipped, seeds 1 and 2; memory none, memory-off and splice): all six week jobs and week-report succeeded, each job at most 37 min. Shipped (memory none), seed 1 / seed 2: recall 11 / 11 of 13 asked, invented by rule 10 / 10, traps held 0 of 4 / 0 of 4, follow_ups_right 2 / 3, story_contradictions 2 / 0, style_day7 0.8519 (seed 1). Recurring faults on both seeds: a brother's name given as Halden, a flight time of 9:15 AM, a car name answered with 'Don't you remember?', a boss's name answered with 'You told me that last week', a company name answered without the fact having been given. The memory-off and splice rows were not fully read here. Not measured: the judge's score (see F-character-53).
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L432 tool","86b3bfb3:L436 tool","86b3bfb3:L439 agent"],"by":["claude-code"]} -->

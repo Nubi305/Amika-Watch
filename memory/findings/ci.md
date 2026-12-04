@@ -341,3 +341,8 @@ Why: Lost a deciding run; the rule that a dispatch is safe from cancellation hel
 The test asserts list(jobs) == ["intel-mac", "crisis-guard"]; adding the barge-in job fails it with AssertionError: assert ['intel-mac',...', 'barge-in'] == ['intel-mac', 'crisis-guard']. Any new job in .github/workflows/intel-mac.yml needs that test updated in .github/scripts/test_intel_mac_workflow.py.
 
 <!-- librarian {"since":"2026-12-04","evidence":["53353387:L361 tool","53353387:L364 agent","53353387:L368 agent"],"by":["claude-code"]} -->
+
+## F-ci-68 test_character_workflow.py asserts the plan and report `if` strings word for word
+Adding a set option to .github/workflows/character.yml (here `week`) means the plan and report job `if` strings change, and .github/scripts/test_character_workflow.py asserts them exactly (for example `inputs.set != 'memory-long'`). Edit those assertions when a set is added; the file is outside the week-eval brief's list, so the lead was asked (L126).
+
+<!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L126 agent","86b3bfb3:L190 agent","86b3bfb3:L193 tool"]} -->

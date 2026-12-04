@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 189 decisions
+- `decisions.md`: 191 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -227,6 +227,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-204 Follow-up: the ask in moments.py no longer lets her invent details about his life
   - D-205 Follow-up eval: a stricter 'asked' score beside the mention bar
   - D-206 Follow-up morning note: 0 messages means none; her own day is hers, not his
+  - D-207 Week eval: one continuing brain for seven made-up days, rules before the judge
+  - D-208 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
 - `findings/apps.md`: 22 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -290,7 +292,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-37 amika-brain barge tests: fixture import and a flaky wait after an interrupt (unsure)
   - F-build-38 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
   - F-build-39 Four follow-up test files in one pytest call stop at collection; run one file per call
-- `findings/character.md`: 48 findings
+- `findings/character.md`: 53 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -339,7 +341,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-46 follow-up run 47285077225 (e7637a9): raised 7/8 on both seeds; inventions from her own day and the Lena example
   - F-character-47 follow-up run 47287614215 (976f47f): raised 8/8 on both seeds, 0 before, 0 after; left: her own day said as his
   - F-character-48 follow-up branch: held-out 47289029263 and memory-long 47291094122 against the brief's bars
-- `findings/ci.md`: 61 findings
+  - F-character-50 Name 'Marco' is already in the memory-long case; the week test's invented-name check uses 'Dario'
+  - F-character-51 Week eval rules misread sentence-start words and curly apostrophes as invented names
+  - F-character-52 Week eval first run 47280775501: planted bad brains separate from the shipped brain; shipped holds 0 of 4 traps
+  - F-character-53 qwen2.5:7b judge agrees with 70 hand labels on invented names only 0.757
+  - F-character-54 Week eval baseline run 47288326401: the healthy shipped brain invents or misremembers on both seeds
+- `findings/ci.md`: 62 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -401,6 +408,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-65 Lead run 47269611206 (d0ac0f16): apple-watch and bridge green; apple compiled, one failure left: Debug Info's bottom row
   - F-ci-66 The daily ci.yml schedule runs on the lead (the default branch) and cancelled dispatched deciding run 47281281439
   - F-ci-67 test_intel_mac_workflow.py pins the Intel workflow's job list
+  - F-ci-68 test_character_workflow.py asserts the plan and report `if` strings word for word
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
