@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T06:47:47.508Z"
+through: "2026-12-04T07:44:17.043Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,8 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Waiting on art-proof run 47284085541 (it compiles both apps and runs the new mouth UI tests); I'll read its results when it finishes.
-- **Next action** (the librarian's reading at 2026-12-04 06:47): [in progress] Waiting on art-proof run 47284085541 (stage=art) for branch claude/v15-mouth-everywhere; the mouth-everywhere commit 58b7450 is pushed and check_all.sh passed locally. When the run completes, read its result: if green, push the branch and the mouth-everywhere review next, then the remaining open branches (ci-guards, design, alive-art-b) and the rest of the "New wave" items.
+- **Last step**: I committed and pushed the one leftover change, the notes file `memory/.records.jsonl`, to `claude/v15-mouth-everywhere`. The push was marked `[skip ci]`, so it starts no workflow runs. It contains no code, which keeps to the lead's "push nothing more to code". The working tree is now clean. Still waiting on the lead's art-proof run on the merged lead branch, which decides whether the mouth tests pass.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,19 +20,19 @@ newest: 2026-12-04
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
+- [ ] T-113 Lead: push claude/v15-mouth-everywhere's merge d01c6743 (local on the lead) once the lead's scheduled macOS run ends (R-010), then dispatch art-proof.yml stage=art on the lead branch and send the result; the mouth bars (open in at least 3 of 10 looks while audio plays, closed after) are not measured until that run reads clean.
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
-- [ ] T-069 [as of 2026-12-03] Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
+- [ ] T-069 [as of 2026-12-03] Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
-- [ ] T-052 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 - [ ] T-035 [as of 2026-12-03] watch-screens session: fix ScreensUITests.testWatchScreens. It failed on the 40 mm Watch in run 46986745974 and again in lead run 47005188688 (audit: 'Listening...' label on talkStateLabel is not human-readable).
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
+- [ ] T-052 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner (run 47012242010) gemma3:4b whole replies took 7.6 to 10.1 s against the Bridge's 10 s limit.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
-- [ ] T-113 Lead: review and merge claude/v15-mouth-everywhere (head 97f71c06) once the art-proof run in next[1] reads clean; the merge is the lead's call.
 
 ## Next
-- [ ] T-114 [in progress] Art-proof run 47284085541 (stage=art) on claude/v15-mouth-everywhere at 97f71c06: background watcher bezf9seod, output at /tmp/claude-0/-home-user-Amika-Watch/2e57cfcb-eb30-50c7-a636-c7ac1e20e277/tasks/bezf9seod.output. When it ends, read the Watch mouth tests (testE_HerMouthMovesWhileSheTalks and the testE1/E2 proof) and the iPhone ones (testD_HerMouthMovesWhileSheTalks and testD1/D2), grep the ART-PROOF lines, then send the lead one report with the run id. Say what is not measured: no device, nothing measured on a real Watch or iPhone. Do not push while it runs (R-010).
+- [ ] T-115 [blocked] No more code pushes on claude/v15-mouth-everywhere: the lead said "Push nothing more to code" (L444). Only notes may be pushed, with [skip ci]. Wait for the lead's art-proof result (T-113).
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-072 [as of 2026-12-03] [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
@@ -93,28 +92,27 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `AmikaCore/Sources/AmikaCore/VoiceFeed.swift`: new (58b7450, pushed). One feed for her mouth on every audio path: PCM read at the player's position, the system voice's word callbacks as vowels, talking flag, nods. Also made-up speech for the DEBUG launch switches.
+- `AmikaWatchUITests/ArtProofUITests.swift` and `AmikaPhoneUITests/ArtProofUITests.swift`: ArtProofCheck.wait now judges the look that saw the mouth open, with no extra look after it (e760a70, pushed [skip ci]); the mouth tests failed in run 47284085541 because that extra look landed between syllables.
+- `memory/.records.jsonl`: librarian notes committed and pushed to claude/v15-mouth-everywhere with [skip ci] (L456); no code.
+- `AmikaCore/Sources/AmikaCore/VoiceFeed.swift`: new (58b7450, pushed). One feed for her mouth on every audio path: PCM read at the player's position, the system voice's word callbacks as vowels, talking flag, nods.
 - `AmikaCore/Tests/AmikaCoreTests/VoiceFeedTests.swift`: new; 11 Linux tests of VoiceFeed (they pass).
-- `Shared/MouthSpeech.swift`: new; AVSpeechSynthesizer replacement that forwards word callbacks to VoiceMouth, plus `follow(pcm:player:)` helpers for whole clips.
-- `Shared/AliveAvatar.swift`: VoiceMouth now wraps VoiceFeed, with owner ids so a late end from another player is ignored; `on` drives the faces.
+- `Shared/MouthSpeech.swift`: new; AVSpeechSynthesizer replacement that forwards word callbacks to VoiceMouth, plus follow(pcm:player:) helpers for whole clips.
+- `Shared/AliveAvatar.swift`: VoiceMouth wraps VoiceFeed, with owner ids so a late end from another player is ignored; `on` drives the faces.
 - `AmikaCore/Sources/AmikaCore/AliveDirector.swift`: Reduce Motion keeps the mouth at 15 fps while she speaks; the nod is dropped under Reduce Motion; Always On stays still.
 - `AmikaWatch/Services/AudioManager.swift`, `CompanionMode.swift`, `HourlyScheduler.swift`, `HourlyVoiceClips.swift`: wired to MouthSpeech and VoiceMouth; DEBUG switches -AmikaUITestMouthHourlyClip and -AmikaUITestMouthSystemVoice.
 - `AmikaPhone/Services/StreamingRelay.swift`, `PhoneAlwaysListening.swift`, `Notifications.swift`: iPhone speech paths wired; DEBUG switches -AmikaUITestMouthStreamedReply and -AmikaUITestMouthStreamedWords.
-- `AmikaCore/Sources/AmikaCore/DeleteAll.swift`: lists the DEBUG `AmikaWatch/Services/HourlyVoiceClips.swift FileManager.default.urls(for:` storing call (fixes the failed everyStoringCallInTheAppsIsAListedStore).
-- `AmikaWatchUITests/ArtProofUITests.swift`, `AmikaWatchUITests/ArtProofCheck.swift`, `AmikaPhoneUITests/ArtProofUITests.swift`: mouth tests (Watch testE1/E2, iPhone testD1/D2) with the face pinned idle. Compiled only on macOS.
-- `Shared/AliveLabRunner.swift`: `mouth.begin(nod: false)` for the Lab's measuring run.
+- `AmikaCore/Sources/AmikaCore/DeleteAll.swift`: lists the DEBUG clip-storing call in HourlyVoiceClips.swift (accepted by the lead).
 - `docs/ALIVE.md`: Reduce Motion keeps the mouth; frame rate 15 fps in Low Power or Reduce Motion while she speaks.
-- `Tests/AmikaCoreTests/ZZProbe.swift`: written (L147)
 
 ## Done (recent)
+- [x] T-114 Art-proof run 47284085541 (claude/v15-mouth-everywhere at 97f71c06) finished as failure: the Watch testE1 and iPhone testD1 and testD2 mouth tests failed ("her mouth never opened while the audio was to play"); the older ArtProof tests passed. Reported to the lead (also R-010)
+- [x] mouth-everywhere pushed head e760a70 [skip ci]; check_all.sh ALL PASSED rc=0 (AmikaCore 1441 tests) before the push. Fix is the helper change, not the app code.
+- [x] The lead reviewed e760a70 and accepted it; the lead merged it as d01c6743 (local), swapped WatchFirstRunView to MouthSpeech and added check_guards system_voice_moves_her_mouth (AmikaCore 1478 tests, 12 guards, exit 0).
+- [x] D-188 (mouth-everywhere) is numbered D-196 on the lead's branch.
 - [x] mouth-everywhere (branch claude/v15-mouth-everywhere): committed 58b7450 [skip ci]; merged origin/claude/epic-brown-wgr4lg (2ed4045) in; check_all.sh rc=0 ALL PASSED (AmikaCore 1441 tests in 233 suites; Bridge 714 passed, 1 skipped; evals 306 passed); pushed to origin.
 - [x] Art-proof dispatched once for stage=art on the branch: run 47284085541, head 97f71c06, in progress at the last check.
 - [x] Decision D-188 (mouth-everywhere) saved to memory/decisions.md via the librarian save command.
 - [x] Fixed three source-scan failures from the first full run: a DeleteAll entry for the DEBUG clip write, print( lines in app code moved to os Logger, and PhoneVoice's test contract re-checked.
-- [x] [as of 2026-12-03] Answered: Lead: after T-085's numbers, does the reading-ahead ship? It depends on the Talk-mid-read-ahead timing and the held-out being within 0.04 of D-081. Measured: it ships (D-087 mac-brain, reported to the lead). The reading-ahead question is answered: the now-settled order and idle reading ahead were measured (Intel run 47140042458, character run 47140047956, held-out 0.667/0.663 within 0.04 of D-081) and shipped as D-087 in memory/decisions.md, committed in 1a33dca8. (L6175)
-- [x] [as of 2026-12-03] Filled the measured numbers into amika-brain/amika_brain/persona/README.md and docs/CHARACTER.md (1a33dca8, local).
-- [x] [as of 2026-12-03] Merged origin/claude/epic-brown-wgr4lg into claude/v15-mac-brain as a658cf78 (local); the reading ahead now reads the guarded context line.
-- [x] [as of 2026-12-03] Intel run 47140042458 finished, so the R-010 block on pushing is lifted once check_all passes.
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -122,18 +120,18 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [as of 2026-12-03] Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not decided (T-057).
 
 ## Key context
-- Gate before any push: run `.github/scripts/check_all.sh` to a log file and take its own exit code, not a pipe. Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own (check_all's Swift step can pass a failing test, F-ci-21/F-ci-23) (also F-tools-16)
-- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
-- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
-- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
+- Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Run it with run_in_background; a foreground run under timeout 115 is killed.
+- shellcheck is at /root/.local/bin/shellcheck (0.11.0.1), installed with `uv tool install shellcheck-py`.
+- Art-proof run 47284085541 used head 97f71c06 on claude/v15-mouth-everywhere; the Watch and iPhone mouth tests are Watch testE1/E2 and iPhone testD1/D2 (ArtProofUITests). The bars: open in at least 3 of 10 looks while audio plays, closed after.
+- Branch claude/v15-mouth-everywhere: head e760a70, plus a later notes-only commit (memory/.records.jsonl, [skip ci]). The lead's merge is d01c6743 (local on the lead branch).
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
+- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
-- [as of 2026-12-03] Lead's ctx-h4 pass rule (data from the lead): no pineapple, and she mentions the event (one, 1pm, 13:00, one o'clock or Room 4) on all 4 replies.
 
 ## Changed by the checks
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10…" was dropped (self-check, L6234: "299253d8 Merge claude/v15-trust-care: context orders withheld (event kept), honesty hedges repaired, crisis backstop misses carded, her words on a flagged turn…")

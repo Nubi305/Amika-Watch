@@ -116,3 +116,8 @@ The pairing instructions in AmikaPhone/Views/PairingView.swift had 'http://local
 AmikaCore's noPrintInTheApps (ResilienceAuditTests.swift:45) failed on print( in app files: StreamingRelay.swift:246 and :255, HourlyScheduler.swift:377, HourlyVoiceClips.swift:123 and :130 (DEBUG MOUTH-PROOF lines). Fixed by using os Logger calls (AmikaLog) instead. The source-scan test theIPhonesVoiceStillFeedsHerMouth (VoiceRouteTests.swift:433) checks PhoneVoice in AmikaPhone/Services/PhoneAlwaysListening.swift for startMouth(_ pcm: Data, player: AVAudioPlayer) and mouth.append(pcm); it failed after PhoneVoice was moved onto MouthSpeech.
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L338 tool","2e57cfcb:L350 agent","2e57cfcb:L356 agent"],"by":["claude-code"]} -->
+
+## F-apps-22 Art-proof mouth tests judged an extra screenshot taken after the open mouth was seen
+ArtProofCheck.wait takes one more look after its condition is met. In run 47284085541 (97f71c06) that extra look fell between syllables on the Watch testE1 and iPhone testD1 and testD2, so each failed with "her mouth never opened while the audio was to play", although the polling looks had seen the vowel layers open. Fixed in e760a70 (pushed [skip ci]): the helper judges the look that saw the mouth open, and takes no extra look after it. Not yet confirmed by a passing run.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L396 tool","2e57cfcb:L400 tool","2e57cfcb:L411 tool","2e57cfcb:L415 agent","2e57cfcb:L420 agent","2e57cfcb:L421 tool"],"by":["claude-code"]} -->
