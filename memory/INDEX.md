@@ -342,7 +342,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
   - F-build-44 Setting up the PC for the amika-brain and Bridge checks
   - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
-- `findings/character.md`: 71 findings
+- `findings/character.md`: 72 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -414,6 +414,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-70 day_care misses a follow-up note that repeats her own day
   - F-character-71 Dango? in follow-up run 47369943669 is her own day echoed
   - F-character-72 Her-day runs 47436135505, 47436139023, 47436142454, 47436148662 (4169e3fc, claude/v15-her-day) and lead baseline 4743614
+  - F-character-73 Her-day round 1 numbers on claude/v15-her-day at 4169e3fc
 - `findings/ci.md`: 75 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
