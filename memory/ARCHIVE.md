@@ -677,3 +677,12 @@ Seen in the memory-long report (L1454), not stated as a rule by the user. The ru
 **Retired 2026-12-03:** merged into D-134
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["c016366e:L1454 agent"],"by":["claude-code"]} -->
+
+## D-145 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
+The lead's call (2026-12-04), on the readahead brief's step 3. Her brain starts reading ahead 1 s after her voice and the turn are done (AmikaBrain.voiced marks her voice as busy over the Bridge's websocket path; __main__.voice_server wires it). Her voice synthesizes faster than the Watch plays it, so it starts about 1.25-1.46 s (median) before the Watch ends her audio, 23-24 of 24 Talks per run (Intel runs 47200257323 and 47220778751; estimate assuming back-to-back playback). Kept as is. Rejected: holding it until her audio's length has passed.
+Numbers behind it: stop landed median 0.07-0.09 s, worst 0.17 s (pieces of 32); finished-before case 5.1-6.7 s sooner than none.
+Why: A stop lands in about 0.1 s now, so an earlier start only raises the chance it finishes before he speaks; his voice duri
+
+**Superseded 2026-12-04:** Same decision; D-145 collided with the lead's archived D-145 (recall repair) at the merge; replaced by D-169
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent"]} -->

@@ -11,9 +11,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-brain-05 Intel run 47220778751 (0c5e087): 32-token pieces again; both runs pooled meet the bars; 64-token pieces worse (finding, mac-brain, 2026-12-04)
 - F-build-33 recall_care.held() with a question that has no content words: test failure and fix (finding, build, 2026-12-04)
 - F-build-25 Timing-dependent Bridge and amika-brain tests flaked once in full check_all runs (finding, build, 2026-12-04)
+- D-169 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead) (decision, 2026-12-04)
 - D-168 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse (decision, 2026-12-04)
 - D-146 every trust variant carries the shipped now.md (decision, 2026-12-04)
-- D-145 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead) (decision, 2026-12-04)
 - D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE) (decision, 2026-12-04)
 - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-03)
 - F-tools-24 gh api workflow dispatch: one -f field per input (finding, tools, 2026-12-03)
@@ -164,7 +164,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-141 Thread reply chips wrap their text
   - D-142 Element-less contrast failures are measured before any ignore rule (AUDIT-STRADDLE)
   - D-143 Her voice speaking counts as activity through a wrapper on her voice speaker
-  - D-145 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
   - D-146 every trust variant carries the shipped now.md
   - D-147 trust variants to test why mem-h2 invents (trust-mine, trust-ex, trust-both; tune case mem-t8)
   - D-148 two more trust variants to test which part of the trust persona leaks examples into mem-h2
@@ -188,6 +187,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-166 Recall: one line per thing said; on a food question allergies and can't-eat come before dislikes
   - D-167 Reading ahead goes in 32-token pieces; a stop lands between pieces (unsure)
   - D-168 Third Intel run tests pieces of 16 tokens in place of 64; 64-token pieces were worse
+  - D-169 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -428,4 +428,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
-- `ARCHIVE.md`: 74 superseded or retired entries
+- `ARCHIVE.md`: 75 superseded or retired entries

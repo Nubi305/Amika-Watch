@@ -820,13 +820,6 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-03","evidence":["f81e0230:L92 tool","f81e0230:L95 tool","f81e0230:L99 agent","f81e0230:L104 tool","f81e0230:L135 agent","f81e0230:L136 agent"],"by":["claude-code"]} -->
 
-## D-145 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
-The lead's call (2026-12-04), on the readahead brief's step 3. Her brain starts reading ahead 1 s after her voice and the turn are done (AmikaBrain.voiced marks her voice as busy over the Bridge's websocket path; __main__.voice_server wires it). Her voice synthesizes faster than the Watch plays it, so it starts about 1.25-1.46 s (median) before the Watch ends her audio, 23-24 of 24 Talks per run (Intel runs 47200257323 and 47220778751; estimate assuming back-to-back playback). Kept as is. Rejected: holding it until her audio's length has passed.
-Numbers behind it: stop landed median 0.07-0.09 s, worst 0.17 s (pieces of 32); finished-before case 5.1-6.7 s sooner than none.
-Why: A stop lands in about 0.1 s now, so an earlier start only raises the chance it finishes before he speaks; his voice duri
-
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
-
 ## D-146 every trust variant carries the shipped now.md
 Decision: every trust variant (trust, trust-mine, trust-ex, trust-both) carries its own copy of amika-brain/amika_brain/persona/now.md, the shipped lean block. Why: the harness drops now.md from a variant that brings none (load_variant), so her brain fell back to the old per-turn block; see F-character-16. Rejected: not stated.
 Why: the extra wait in his ears when he spoke during reading ahead comes from the 32-token piece under way finishing, not from the reading-ahead thread, which returns 0.07–0.09 s after his words reach her ears, so a shorter piece should cut that wait.
@@ -998,3 +991,9 @@ Why: the 64-token leg was worse for a Talk during the reading ahead (16.05 s aga
 Rejected: keeping the 64-token leg (measured worse in F-mac-brain-05).
 
 <!-- librarian {"since":"2026-12-04","evidence":["f81e0230:L461 tool","f81e0230:L469 agent","f81e0230:L470 tool","f81e0230:L481 agent"]} -->
+
+## D-169 Reading ahead may start once her voice is synthesized, while the Watch still plays it (lead)
+The lead's call (2026-12-04), on the readahead brief's step 3. Her brain starts reading ahead 1 s after her voice and the turn are done (AmikaBrain.voiced marks her voice as busy over the Bridge's websocket path; __main__.voice_server wires it). Her voice synthesizes faster than the Watch plays it, so it starts about 1.25-1.46 s (median) before the Watch ends her audio, 23-24 of 24 Talks per run (Intel runs 47200257323 and 47220778751; estimate assuming back-to-back playback). Kept as is. Rejected: holding it until her audio's length has passed.
+Why: a stop lands in about 0.1 s now (median 0.07-0.09 s, worst 0.17 s with pieces of 32), so an earlier start only raises the chance it finishes before he speaks (5.1-6.7 s sooner when it does); his voice during her playback still ends it. Holding it would cost about 1.3 s of the idle window for no measured gain.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

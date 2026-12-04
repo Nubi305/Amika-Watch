@@ -30,7 +30,7 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Next
 - [ ] T-103 [in progress] background check (.github/scripts/check_all.sh, task blunyxoqj, log at /tmp/claude-0/-home-user-amika-watch/f81e0230-4e05-5aa7-8d79-46b1317f1917/scratchpad/check_all3.log). Read its EXIT line and take its own exit code, not a pipe. If it passes, run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own, then commit docs/PERF.md and the .github/workflows/intel-mac.yml change, push with [skip ci], and dispatch the Intel run on claude/v15-readahead for the 16-token leg.
-- [ ] T-101 [as of 2026-12-03] Write the reading-ahead section at the end of docs/PERF.md; save a finding; push [skip ci] after check_all
+- [ ] T-101 Push docs/PERF.md (reading-ahead section already written) and the 16-token workflow change with [skip ci] after check_all; the finding is already saved.
 - [ ] T-102 [as of 2026-12-03] Report to the lead (send_message @parent): numbers, run ids 47172521947/47200257323/47220778751, not measured, the __main__.py line outside owned files, branch head
 
 ## Still open, off the lists
@@ -74,7 +74,7 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 
 ## Done (recent)
 - [x] T-100 Intel run 47220778751 (0c5e087) finished. Pooled with run 47200257323 the 32-token pieces meet the bars (none 13.86 s, before 8.23 s, during 13.40 s); the 64-token pieces were worse. Saved as F-mac-brain-05 (L461, L471) (also F-mac-brain-04)
-- [x] T-093 [as of 2026-12-03] Reading ahead in pieces pushed to claude/v15-readahead as 7873956 with [skip ci], after check_all.sh printed ALL PASSED (Bridge pytest 3452 passed, 19 skipped; AmikaCore swift test 1429 tests in 231 suites passed; amika-brain pieces tests passed) (also R-011, F-tools-16)
+- [x] T-093 Reading ahead in pieces pushed to claude/v15-readahead as 0c5e087 (code at 7873956) with [skip ci], after check_all.sh printed ALL PASSED (Bridge pytest 3452 passed, 19 skipped; AmikaCore swift test 1429 tests in 231 suites passed; amika-brain pieces tests passed) (also R-011, F-tools-16)
 - [x] Interim report sent to the lead (send_message @parent) at head 0c5e087; it says a third run with 16-token pieces follows (L477).
 - [x] docs/PERF.md reading-ahead section written (L469); not committed yet.
 - [x] Notes checkpoint saved locally; not pushed, because run 47220778751 was in progress then (L451, L454).
@@ -103,6 +103,8 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 
 ## Changed by the checks
+- 2026-12-04: "Write the reading-ahead section at the end of docs/PERF.md; save a finding; push [skip ci] after check_all" became "Push docs/PERF.md (reading-ahead section already written) and the 16-token workflow change with [skip ci] after check_all; the finding is already saved." (self-check, L469, L471: "cat >> docs/PERF.md")
+- 2026-12-04: "Reading ahead in pieces pushed to claude/v15-readahead as 7873956 with [skip ci], after check_all.sh printed ALL PASSED (Bridge pytest 3452 passed, 19 skipped; AmikaCore swift test 1429 tests in 231 suites passed; amika-brain pieces tests …" became "Reading ahead in pieces pushed to claude/v15-readahead as 0c5e087 (code at 7873956) with [skip ci], after check_all.sh printed ALL PASSED (Bridge pytest 3452 passed, 19 skipped; AmikaCore swift test 1429 tests in 231 suites passed; amika-b…" (self-check, L435, L477: "pushed head 0c5e087 (code at 7873956)")
 - 2026-12-03: "Intel run 47200257323 dispatched on claude/v15-readahead at 7873956 (gemma3:4b), in progress (also T-093, R-010)" became "Intel run 47200257323 dispatched on claude/v15-readahead at 7873956 (gemma3:4b); finished, results in F-mac-brain-04 (also T-093, R-010)" (self-check, C1: "Run 47200257323: stop 0.07 s")
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10…" was dropped (self-check, L6234: "299253d8 Merge claude/v15-trust-care: context orders withheld (event kept), honesty hedges repaired, crisis backstop misses carded, her words on a flagged turn…")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
