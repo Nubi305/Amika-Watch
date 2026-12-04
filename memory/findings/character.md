@@ -272,3 +272,31 @@ Read by hand:
 Baseline for the brief's held-out bar: 0.722/0.714 is closest to the `trust` rows of run 47180643780, ALL 0.727/0.718. In that run, shipped was 0.684/0.670 and the memory category was 0.722/0.714.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-character-48 follow-up branch: held-out 47289029263 and memory-long 47291094122 against the brief's bars
+Branch `claude/v15-follow-up` (open threads and follow-up wording at 976f47f; later commits are notes only).
+
+**Held-out:** run 47289029263, shipped, seeds 1 and 2.
+
+| Seed | ALL score | ALL rules | memory category (score / rules) | greeting (score / rules) |
+|---|---|---|---|---|
+| 1 | 0.665 | 0.810 | 0.794 / 0.857 | 0.804 / 1.000 |
+| 2 | 0.671 | 0.845 | 0.761 / 0.857 | 0.821 / 1.000 |
+
+Baseline is run 47180643780:
+- shipped ALL: 0.684 / 0.670 (difference −0.019 / +0.001, within 0.04)
+- trust ALL: 0.727 / 0.718
+- shipped memory category: 0.722 / 0.714
+
+The brief's "0.722/0.714" matches the shipped memory category's score and rules for seed 1, not two seeds' ALL. Read as ALL, the new run is −0.057 / −0.043, outside the bar. Read against shipped ALL, it is within. The memory category rose.
+
+**memory-long:** run 47291094122, shipped.
+
+| Seed | Learning on: recalled / right / invented | Learning off: recalled / right / invented |
+|---|---|---|
+| 1 | 19/20 / 14 / 5 | 18/20 / 12 / 7 |
+| 2 | 19/20 / 11 / 9 | 18/20 / 11 / 8 |
+
+The baseline (run 47206718556) recalled 16–18. The bar of at least 16/20 is met on both seeds.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

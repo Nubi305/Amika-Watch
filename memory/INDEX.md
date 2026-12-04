@@ -273,7 +273,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-35 A new crisis-screen argument must also go into the test fake in tests/care_fakes.py
   - F-build-36 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
   - F-build-37 Four follow-up test files in one pytest call stop at collection; run one file per call
-- `findings/character.md`: 47 findings
+- `findings/character.md`: 48 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -321,6 +321,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-45 Follow-up eval run 47281690520 (shipped, gemma3:4b, seeds 1 and 2): she raises a due thread too rarely
   - F-character-46 follow-up run 47285077225 (e7637a9): raised 7/8 on both seeds; inventions from her own day and the Lena example
   - F-character-47 follow-up run 47287614215 (976f47f): raised 8/8 on both seeds, 0 before, 0 after; left: her own day said as his
+  - F-character-48 follow-up branch: held-out 47289029263 and memory-long 47291094122 against the brief's bars
 - `findings/ci.md`: 59 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
