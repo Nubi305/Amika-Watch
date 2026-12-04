@@ -1512,11 +1512,6 @@ recall_care.trim_names runs on every turn in the stream (brain.name_fired counts
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
 
-## D-248 Called-off plans carry the day he said them in her recall
-memory.recall line(): a 'He said' fact with no event day, said before today, that calls off a plan (out of, can't, cancelled, no longer...) reads 'He told you on Wed: "..."'. Persona adds: 'What he told you before, you already know: say it as something you know, never as news you are just hearing.' Rejected: a day on every life fact (pushed the ankle fact out of her recall budget in a local replay of week seed 2).
-
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
-
 ## D-249 Bridge clean_spoken follows D-238 for starred spans
 amika-watch-bridge/bridge/emotion.py: **bold** keeps its words; a single *starred* span after a word in the same sentence is said, one at the start, after sentence punctuation or alone is dropped ('*smiles* Hi.' says 'Hi.'). Fixes F-voice-11.
 
@@ -1539,3 +1534,8 @@ day_care.given: a sentence of 2 words or fewer (fillers aside) that shares a wor
 Why: her-day item 1: 'You're home. Dango?', 'Hello. Sunburnt?', 'You're making tea.' (follow-up 47384627380, week 47384609642
 
 <!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## D-253 Called-off plans carry the day he said them in her recall (no persona line)
+memory.recall line(): a 'He said' fact with no event day, said before today, that calls off a plan (out of, can't, cancelled, no longer...) reads 'He told you on Wed: "..."'. No persona line (tried in round 1, removed in round 2). Rejected: a day on every life fact (pushed the ankle fact out of her recall budget in a local replay of week seed 2).
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

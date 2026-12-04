@@ -262,11 +262,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-245 Home UI test reach() reveals the target fully between the banner and the tab bar
   - D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints)
   - D-247 Name care: no surname added to a person he named
-  - D-248 Called-off plans carry the day he said them in her recall
   - D-249 Bridge clean_spoken follows D-238 for starred spans
   - D-250 canon_care: a replaced answer leaves no lead-in fragment
   - D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
   - D-252 day_care cuts short echoes of her day; offers stay
+  - D-253 Called-off plans carry the day he said them in her recall (no persona line)
 - `findings/apps.md`: 29 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -510,6 +510,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-08 Crisis held-out set: backstop-only score after the framing rules (tools/score_heldout.py)
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
+- `findings/general.md`: 1 finding
+  - F-general-01 Follow-up replies drift when any earlier prompt in the run differs
 - `findings/install-and-setup.md`: 5 findings
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
@@ -634,4 +636,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-09 The Bridge voices her later sentences only from deep_done
   - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
   - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
-- `ARCHIVE.md`: 76 superseded or retired entries
+- `ARCHIVE.md`: 77 superseded or retired entries

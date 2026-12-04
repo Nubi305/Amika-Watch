@@ -688,3 +688,10 @@ Rejected: not stated.
 **Removed 2026-12-04:** deleted from decisions.md by hand
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L258 agent","a5fab8da:L263 agent","a5fab8da:L264 tool","a5fab8da:L267 agent"],"by":["claude-code"]} -->
+
+## D-248 Called-off plans carry the day he said them in her recall
+memory.recall line(): a 'He said' fact with no event day, said before today, that calls off a plan (out of, can't, cancelled, no longer...) reads 'He told you on Wed: "..."'. Persona adds: 'What he told you before, you already know: say it as something you know, never as news you are just hearing.' Rejected: a day on every life fact (pushed the ankle fact out of her recall budget in a local replay of week seed 2).
+
+**Superseded 2026-12-04:** Round 2 removed the persona line; it changed every prompt; replaced by D-253
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent"]} -->
