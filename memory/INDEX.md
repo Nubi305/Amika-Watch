@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 209 decisions
+- `decisions.md`: 210 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -247,6 +247,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-233 Early deep_done reverted; the voice-gaps run is not shipped
   - D-234 Home clipped audit at AX5: no app change until the evidence names the element
   - D-235 Element-less iPhone audit issues print shift, system overlay and a full-size screenshot (evidence only)
+  - D-236 iPhone UI tests: an -AmikaUITest launch clears all notifications and shows no foreground banner (test isolation)
 - `findings/apps.md`: 29 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

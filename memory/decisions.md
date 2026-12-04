@@ -1405,3 +1405,9 @@ Why: the lead's cross-session message after run 47352586384 asked for the elemen
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1189 tool","01e77706:L1284 agent"],"by":["claude-code"]} -->
+
+## D-236 iPhone UI tests: an -AmikaUITest launch clears all notifications and shows no foreground banner (test isolation)
+Under -AmikaUITest (exact match), AmikaNotifications.attach at launch calls removeAllPendingNotificationRequests and removeAllDeliveredNotifications, and both willPresent delegates (Notifications.swift, HourlyClipRenderer.swift) return no presentation options. Real launches are unchanged. The rule is AmikaCore UITestIsolation (tested: UITestIsolationTests); check_guards.py ui_tests_show_no_notification_banners checks every willPresent in AmikaPhone asks it and a launch path clears. Rejected: changing the exact-match check or the four launches that go without -AmikaUITest (the lead: leave them). Not measured: no CI run on it yet.
+Why: The lead's call after run 47352586384: tests launched without -AmikaUITest (ArtProof, Design, Pet, FirstEvening) book ho
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
