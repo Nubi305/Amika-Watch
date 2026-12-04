@@ -1314,3 +1314,10 @@ Why: week run 47324361290 seed 2, d2-05, read 'April 8th. The same as you.', whi
 Rejected: matching 'you too' as well; it changed 'Eighteen. You too, right?', which must stay hers, so the pattern was dropped and its test case removed.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L747 agent","a5fab8da:L750 tool","a5fab8da:L755 agent","a5fab8da:L761 agent","a5fab8da:L766 agent"],"by":["claude-code"]} -->
+
+## D-215 canon_care: her own birthday answer counts as hers whichever value it gives
+Decision: canon_care.py's birthday check accepts any of her given values (for example 'April eighth. You're eighteen.') as her own answer, not only the value that was asked about.
+Why: week run 47332527831, seed 2, d6-06 ('When's your birthday again?') got 'April eighth. You're eighteen.', which the earlier check did not count.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L930 agent","a5fab8da:L934 agent","a5fab8da:L935 tool"],"by":["claude-code"]} -->

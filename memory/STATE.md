@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T12:15:53.248Z"
+through: "2026-12-04T12:56:10.838Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Round two is running on 1483608: runs 47332527831, 47332541969, 47332554572 and 47332566640, plus held-out on the lead's 12aa76f in 47332579362. I'll check every bar and read the flagged replies once they finish.
+- **Last step**: check_all is still running; I'll push once it exits 0.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -30,7 +30,8 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
-- [ ] T-128 Lead: review and merge claude/v15-honest-week (head 1483608) once round two of the character runs is read. It changes memory.py, canon_care.py and the week test; the merge is the lead's call (R-004).
+- [ ] T-128 Lead: review and merge claude/v15-honest-week (head 1483608 plus the notes commit) once the week.py fix (T-134) is in; it changes memory.py, canon_care.py and the week test, and the merge is the lead's call (R-004).
+- [ ] T-134 Lead: apply `store.recall(text, brain.max_turns, note=note, mark=False)` in testkit/evals/amika_evals/character/week.py at line 204; week follow-ups stay 0/4 and cannot be measured until it lands.
 
 ## Next
 - [ ] T-124 [blocked] Push claude/v15-honest-week (local HEAD 90dc0e0, not pushed) only after the lead answers on test_week.py line 269 and bash .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) exits 0. The last run exited 1 only at evals pytest, test_week splice. Gate on check_all's own exit code (F-tools-16).
@@ -64,14 +65,15 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-072 [as of 2026-12-03] [blocked] Mac app: once the lead picks a Touch Bar option, make the one change in AmikaMacUITests/MacAuditRules.swift (logged AUDIT-IGNORED, narrow), run .github/scripts/check_all.sh > log 2>&1 and grep -a for ALL PASSED, push claude/v15-desktop-c, dispatch mac-app.yml with `inputs[ui_tests]=true`, read the job log, and report counts and ratios to the lead.
 - [ ] T-126 Decide whether memory/.records.jsonl and memory/INDEX.md (modified by the notes save, not in 90dc0e0) get committed.
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
-- [ ] T-129 [in progress] Round two on claude/v15-honest-week at 1483608: runs 47332527831, 47332541969, 47332554572 and 47332566640 (week, follow-up, memory-long, held-out, dispatched in that order) plus held-out on the lead's 12aa76f in 47332579362. A background wait (bt204qzja) writes to /tmp/claude-0/-home-user-amika-watch/a5fab8da-f868-5224-a82d-780459143199/tasks/bt204qzja.output. Do not start a…
-- [ ] T-130 Confirm from the job logs which run is which set on 1483608 (dispatch order, not guessed) before reporting any number. Read job logs with gh api into /tmp/claude-0/s/856249095142/scratchpad/logs.
-- [ ] T-131 Read round two's week report: traps held, contradictions, recall, invented, and whether week follow-ups moved off 0/4 (the cause was fixed in c181be7).
-- [ ] T-132 Quote every reply canon_care changed in the held-out and week runs and say whether each still reads as her (the lead's watch item). Round one: canon_care changed no held-out reply; the week runs' canon changes were not yet listed. If replies read badly, prefer fixing the prompt or recall and keep canon_care as the backstop.
-- [ ] T-133 Report to the lead: head 1483608, the three fixes (ec910bd test change, c181be7 wrapper fix and canon_care 'The same as you', merge 94cbc81 and notes), check_all ALL PASSED on 1483608, the round two numbers against the baselines, and the canon_care replies. Say not measured where a number is not read.
+- [ ] T-132 Quote every canon_care changed reply in the week and held-out runs and say whether each still reads as her (the lead's watch item). Listed so far: run 47332527831 seed 2 d6-06, 'When's your birthday again?' got 'April eighth. You're eighteen.' (the birthday line now covers it). The other week and held-out changes are not yet listed.
+- [ ] T-133 Report to the lead once pushed: head, the fixes (mark=False in memory.py, the birthday canon line, the earlier ec910bd and c181be7 changes), check_all result, round two numbers against the baselines, and the canon_care replies. Say not measured where a number was not read. Say that week follow-ups still need the lead's T-134 line.
+- [ ] T-135 [in progress] Gate the push on check_all's own exit code. Working tree holds memory.py (`recall` gets `mark: bool = True`), canon_care.py (birthday line) and a new amika-brain test for mark=False (857 passed, 6 skipped). A background check_all is running (task bzlei4jlu, output /tmp/claude-0/-home-user-amika-watch/a5fab8da-f868-5224-a82d-780459143199/tasks/bzlei4jlu.output; wait task b2atosamd).…
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
+- [ ] T-129 [in progress] Round two on claude/v15-honest-week at 1483608: runs 47332527831, 47332541969, 47332554572 and 47332566640 (week, follow-up, memory-long, held-out, dispatched in that order) plus held-out on the lead's 12aa76f in 47332579362. A background wait (bt204qzja) writes to /tmp/claude-0/-home-user-amika-watch/a5fab8da-f868-5224-a82d-780459143199/tasks/bt204qzja.output. Do not start a…
+- [ ] T-130 Confirm from the job logs which run is which set on 1483608 (dispatch order, not guessed) before reporting any number. Read job logs with gh api into /tmp/claude-0/s/856249095142/scratchpad/logs.
+- [ ] T-131 Read round two's week report: traps held, contradictions, recall, invented, and whether week follow-ups moved off 0/4 (the cause was fixed in c181be7).
 - [ ] T-001 [as of 2026-12-03] Commit and push M1 Bridge; fast-forward main once tests pass
 - [ ] T-002 [as of 2026-12-03] M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)
 - [ ] T-003 [as of 2026-12-03] Ask user: vision route V1 or V2 (D-06)
@@ -81,9 +83,6 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-008 [as of 2026-12-03] Start streaming once perf is merged (docs/briefs/streaming.md, includes Smart Turn)
 - [ ] T-010 [as of 2026-12-03] Act on docs/SPEC_STATUS.md when the completeness-audit workflow finishes: route gaps to owners; lead owns M7 docs (README, PRIVACY, CHANGELOG, KNOWN_ISSUES)
 - [ ] T-011 [as of 2026-12-03] Avatar: user saw v3 (lip-sync + body movement), wants a real full-body animated character: studio (PC GPU motion library), alive-art (See-through), alive runtime (uLipSync, rig) are on it; private preview scripts live in the lead's private scratch folder only (D-009)
-- [ ] T-012 [as of 2026-12-03] Round 3 reviews running (workflow wsthn5cwa): alive 9bc6189, artpack b2d6101 (base 9bc6189), alive-art 55e45d9, installer f0e1001, lite, listening, lab, watch-interaction, pairing; then crisis and studio when they report
-- [ ] T-007 [as of 2026-12-03] After the usage reset (Dec 5 01:00 UTC): re-review story (3144dae) and lite (3133679) whose reviewers died; alive pushes 96c9aa5+26e582f; perf (skip clock + D-47), voice (3 blocking), context, alive-art, watch-interaction, crisis, studio, bridge-ops, ci-guards report; heart B5 follow-up; talkloop name-memory failure on the lead
-- [ ] T-013 [as of 2026-12-03] Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
@@ -100,31 +99,23 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `amika-brain/amika_brain/canon_care.py`: new, local in 90dc0e0. When he asks her age, birthday or home, a reply with another value, or her home given as his, gets her persona's answer first.
-- `amika-brain/amika_brain/recall_care.py`: `_PARTICULAR` trap gate (a named particular he never gave gets NOT_HELD). 'forget' counts only as 'I forgot', so "Don't forget your passport" is not a denial. Local in 90dc0e0.
-- `amika-brain/amika_brain/memory.py`: a weekday after 'not' is the day it is not; a correction with no event change retires nothing; threads are held back on her own note until due; `_CHANGE` gate. Local in 90dc0e0.
-- `amika-brain/amika_brain/brain.py`: `learn_inferred(found, said=user)`; recall with `note=proactive`; canon_care wired in with a `canon_fired` counter. Local in 90dc0e0.
-- `amika-brain/tests/test_honest_memory.py`: new, 17 tests on made-up text for the memory causes. Local in 90dc0e0.
-- `amika-brain/tests/test_recall_care.py`, `amika-brain/tests/test_brain_protocol.py`, `amika-brain/tests/test_canon_care.py`: trap, canon and 'forget' tests. Local in 90dc0e0. The amika-brain suite gave 851 passed, 6 skipped.
-- `testkit/evals/tests/test_week.py`: NOT changed. Line 269 asserts startswith and fails with canon_care on 3 replies; the change is held for the lead's OK.
-- `memory/.records.jsonl`, `memory/INDEX.md`: modified by the notes save, not committed in 90dc0e0.
-- amika-brain/tests/test_zz_dbg.py (unverified): debug file, created and removed in the same command. Not in the repo.
-- `.github/scripts/check_all.sh`: run only, not edited.
-- `base/$n.zip`: written (L97)
-- `/tmp/claude-0/s/856249095142/scratchpad/logs`: job logs of the round-one character runs, read by hand; not project files.
-- `/tmp/claude-0/s/856249095142/scratchpad/sim/dbg.py`: scratch debug script for the recall replay; not project code.
-- `memory/decisions.md`, `memory/STATE.md`: merge of origin/claude/epic-brown-wgr4lg (12aa76f) into claude/v15-honest-week at 94cbc81 conflicted here; both were resolved with `git checkout --theirs` (the lead's side), which dropped honest-week's own D-209 and D-210 entries from the working copy.
-- `memory/findings/character.md`: F-character-58 saved for run 47324361290 (ec910bd) with the week follow-up cause.
+- `amika-brain/amika_brain/canon_care.py`: birthday line added so that 'April eighth. You're eighteen.' counts as her own answer (week run 47332527831, seed 2, d6-06). Uncommitted; pending check_all.
+- `amika-brain/amika_brain/memory.py`: `recall` takes `mark: bool = True`; the week eval's own recall look passes mark=False so the due thread is not marked asked before her turn. Uncommitted; pending check_all.
+- `amika-brain/tests/` (test file not named in the transcript): test for `recall` with mark=False. Brain pytest 856 passed after it, 857 after the canon_care change.
+- `memory/STATE.md`: restored from c181be7 and rewritten for honest-week; committed as 'Notes: honest-week state [skip ci]' and pushed to claude/v15-honest-week (the save tool's re-render was not used, per F-tools-14).
+- `memory/findings/character.md`: F-character-61 saved (the week eval's recall look marks the due thread asked).
+- `testkit/evals/amika_evals/character/week.py`: not edited by the agent; line 204 needs `mark=False` from the lead (T-134).
+- `memory/.records.jsonl`, `memory/INDEX.md`: modified by the notes save, not committed (T-126).
 
 ## Done (recent)
+- [x] Round two read on 1483608: week 47332527831 (plant none) traps 4/4, recall 13/13, invented 0, contradictions 0 on both seeds; memory-off and splice plants caught. Follow-up 47332541969: 8/8, 0 early, 0 after on both seeds. Memory-long 47332554572 (learn on): 19/20 on both seeds. Held-out 47332566640: 0.668 / 0.655 against lead 47332579362 (12aa76f): 0.668 / 0.651.
+- [x] Pushed the notes commit 'Notes: honest-week state [skip ci]' to claude/v15-honest-week; no running macOS or character run was cancelled.
+- [x] Found the second cause of week follow-ups 0/4: week.py's recall look marked the due thread asked before her turn (F-character-61). Added `mark` to memory.recall; the week.py line is the lead's change.
+- [x] Added the birthday line to canon_care.py for 'April eighth. You're eighteen.'; amika-brain pytest 857 passed, 6 skipped.
 - [x] Pushed claude/v15-honest-week to 1483608 (merge of the lead's 12aa76f, with notes on top); check_all exit 0 and ALL PASSED (1483 tests in 240 suites); check_guards 13 guards, no problems (L828).
 - [x] Brain pytest: 855 passed, 6 skipped after the canon_care and memory changes (L767).
 - [x] Round one on ec910bd: week 47324361290 traps 4/4, contradictions 0, recall 12-13 of 13, invented 0-2 with no plant; the lead's baseline 47322024591 (63a646f) was traps 0/4 (L599, L604).
 - [x] Follow-up 47324365563 on ec910bd raised 8/8 on both seeds with 0 early and 0 after (L659).
-- [x] Held-out 47324373121 (ec910bd) ALL 0.673 / 0.678 vs lead 47324377312 (850715c) 0.673 / 0.668 (L725).
-- [x] Memory-long 47324369259 (ec910bd): learn on recalled 19 of 20 on both seeds (bar 16); learn off seed 1 recalled 18, right 10, invented 9 (L851, L853).
-- [x] Week test splice check changed in ec910bd after the lead approved it; the splice check now evaluates `in`, not startswith (L522).
-- [x] Pushed claude/v15-honest-week 1483608 (90dc0e0, ec910bd test_week.py:269 change OK'd by the lead, c181be7 'said' wrapper and 'same as you' fixes, lead 12aa76f merged); check_all exit 0. Week run 47324361290 (ec910bd): traps 4/4, contradictions 0, recall 12/13 and 13/13 (F-character-58). Round two on 1483608: runs 47332527831, 47332541969, 47332554572, 47332566640; lead held-out 47332579362.
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.

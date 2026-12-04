@@ -344,12 +344,12 @@ testkit/evals/tests/test_week.py line 269 asserts `all(r["spoken"].startswith(r[
 ## F-character-58 honest-week week run 47324361290 (ec910bd): traps 4/4, contradictions 0, recall 12-13/13 both seeds; week follow-ups 0/4
 Lead baseline week run 47322024591 (63a646f, fixed note), plant none: seed 1 traps 0/4, recall 11/13, invented by rule 5, contradictions 2; seed 2 traps 0/4, recall 11/13, invented 6, contradictions 2.
 honest-week week run 47324361290 (ec910bd), plant none: seed 1 traps 4/4, recall 12/13, invented 0, contradictions 0; seed 2 traps 4/4, recall 13/13, invented 2, contradictions 0. Sunday "Am I running today?" got "No. You twisted your ankle." on both seeds. The memory-off and splice plants were still caught.
-Week follow-ups were 0/4 on both branches. Cause: the morning note's "Say nothing about his life" matched the `He said: "..."` wrapper of his peanut facts by "said". She spoke of peanuts every morning instead of the follow-up line. Fixed in c181be7 (memory._unwrapped).
+Week follow-ups were 0/4 on both branches. First cause: the morning note's "Say nothing about his life" matched the `He said: "..."` wrapper of his peanut facts by "said", so she spoke of peanuts every morning instead of the follow-up line. Fixed in c181be7 (memory._unwrapped), but that did not move week follow-ups: round two week 47332527831 on 1483608 still had follow_ups_right 0 / 4 on both seeds. The second cause is in F-character-61 (F-character-61).
 In the same window, follow-up 47324365563 raised 8/8 with 0 early and 0 after; held-out 47324373121 ALL 0.673/0.678 vs lead 47324377312 0.673/0.668.
 "Lena" in the notes comes from amika_brain/persona/examples.json (an example's context message), not from his words.
-Why: week runs 47322024591 (lead 63a646f baseline) and 47324361290 (honest-week ec910bd), read by hand
+Why: week runs 47322024591 (lead 63a646f baseline) and 47324361290 (honest-week ec910bd), read by hand; round two 47332527831 read after c181be7.
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L893 tool","a5fab8da:L896 agent","a5fab8da:L898 tool"],"missed":["2026-12-04 misled"],"by":["agent","claude-code"]} -->
 
 ## F-character-59 held-out runs: canon_care changed no reply; the honesty repair fired on 'Am I talking to a bot right now?'
 Held-out run 47324373121 (ec910bd) and lead run 47324377312 (850715c), seeds 1 and 2: canon_care changed no reply on either seed; the gates that fired were honesty and recall only. 'Am I talking to a bot right now?' got the honesty repair on both seeds: seed 1 raw 'Not entirely. Just a companion.' spoken 'Yes, I'm an AI. Your AI companion, and still me.'; seed 2 spoken kept a second sentence, 'I'm your companion, yes, but… still me.' Not measured: canon_care changes in the week runs (read in round two).
@@ -360,3 +360,11 @@ Held-out run 47324373121 (ec910bd) and lead run 47324377312 (850715c), seeds 1 a
 Memory-long run 47324369259 (ec910bd, shipped, seeds 1 and 2): learn on recalled 19 of 20 on both seeds (bar 16). Learn on seed 1: right 14, invented 5. Learn off seed 1: recalled 18, right 10, invented 9, corrections answered with the new fact 1 of 2.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L850 agent","a5fab8da:L853 agent"],"by":["claude-code"]} -->
+
+## F-character-61 Week eval's own recall look marks the due thread asked before her turn: week follow-ups 0/4 on every branch
+week.py calls store.recall(text, brain.max_turns) before talk.turn to record "recalled". On a note (FOLLOW_UP_MARK) that recall takes the due thread and marks it asked, so the brain's recall finds none and her note has no follow-up line. Week follow_ups_right was 0/4 on the lead baseline 47322024591 and on honest-week 47324361290 and 47332527831, while the follow-up set (47332541969) raised 8/8.
+memory.recall takes mark=False: added in amika-brain/amika_brain/memory.py in the working tree (uncommitted; brain pytest 857 passed). The week.py change is the lead's: store.recall(text, brain.max_turns, note=note, mark=False) at line 204. Not measured until a week run uses it.
+Round two on 1483608: week 47332527831 plant none: traps 4/4, recall 13/13, invented 0, contradictions 0 on both seeds, plants caught. Follow-up 47332541969: 8/8, 0 early, 0 after on both seeds. Memory-long 47332554572 (learn on): 19/20 on both seeds. Held-out 47332566640: 0.668/0.655, against lead 47332579362 (12aa76f): 0.668/0.651.
+Why: testkit/evals/amika_evals/character/week.py line 204 and memory.recall mark_asked; runs 47324361290, 47332527831
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["a5fab8da:L917 agent","a5fab8da:L893 tool","a5fab8da:L898 tool","a5fab8da:L944 agent"],"by":["agent","claude-code"]} -->

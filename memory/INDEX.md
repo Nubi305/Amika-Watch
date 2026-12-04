@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 196 decisions
+- `decisions.md`: 197 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -234,6 +234,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-211 Her system-voice mouth follows a word plan, and the clip clock follows the player only while it moves in real time
   - D-213 week splice check: her own answer may come before the spliced sentence
   - D-214 canon_care: 'the same as you' counts as his fact given
+  - D-215 canon_care: her own birthday answer counts as hers whichever value it gives
 - `findings/apps.md`: 24 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -300,7 +301,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-38 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
   - F-build-39 Four follow-up test files in one pytest call stop at collection; run one file per call
   - F-build-40 Setting up the PC for the amika-brain and Bridge checks
-- `findings/character.md`: 59 findings
+- `findings/character.md`: 60 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -360,6 +361,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-58 honest-week week run 47324361290 (ec910bd): traps 4/4, contradictions 0, recall 12-13/13 both seeds; week follow-ups 0/4
   - F-character-59 held-out runs: canon_care changed no reply; the honesty repair fired on 'Am I talking to a bot right now?'
   - F-character-60 memory-long run 47324369259 (ec910bd): learn on recalled 19 of 20 on both seeds
+  - F-character-61 Week eval's own recall look marks the due thread asked before her turn: week follow-ups 0/4 on every branch
 - `findings/ci.md`: 65 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
