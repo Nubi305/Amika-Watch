@@ -1375,24 +1375,57 @@ Why the model thread count is physical cores minus one on Intel: 3 is the measur
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L970 agent","fc50b39d:L987 tool","fc50b39d:L1011 agent","fc50b39d:L1031 agent"]} -->
 
-## D-226 Her day and scene lines are told in her own words (first person), not to him as 'you'
+## D-231 Her day and scene lines are told in her own words (first person), not to him as 'you'
 Decision: amika-brain/amika_brain/persona/scenes.json lines for her day ('today') and scene are written as she would tell them: 'I' and 'my', not 'you' and 'your'. A test (test_her_day_is_told_as_hers in amika-brain/tests/test_persona.py) fails on the old lines and passes on the new ones. The _about text records the reason.
 Why: week run 47324361290 (honest-week) showed her saying her own day to him as his, e.g. 'You found a little cup at the flea market'; the lines were written to her as 'you', so she repeated them to him.
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1113 tool","a5fab8da:L1120 agent","a5fab8da:L1124 agent","a5fab8da:L1127 tool","a5fab8da:L1142 agent"],"by":["claude-code"]} -->
 
-## D-227 a twelfth persona example answers an empty inbox honestly
+## D-232 a twelfth persona example answers an empty inbox honestly
 Decision: amika-brain/amika_brain/persona/examples.json gets a twelfth exchange: the moment 'messages needing him 0' with 'Anything I should deal with?' is answered '[casual_smile]"Nothing's waiting on you. Quiet inbox."'. The earlier 'Lena wants an answer about Sunday lunch' exchange (index 7) is still in the file; its removal has not been done or measured. Persona README says twelve; docs/CHARACTER.md still says eleven (not the agent's file).
 Why: in the week set's morning notes 'Lena' appeared with 'messages needing him 0'; the lead's cross-session message asked for an honest empty-inbox answer. Week follow-ups and morning notes are not yet re-measured.
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1033 tool","a5fab8da:L1035 agent","a5fab8da:L1040 agent","a5fab8da:L1051 agent","a5fab8da:L1215 agent"],"by":["claude-code"]} -->
 
-## D-228 Her own day said to him as his is left out by day_care.py before it is said
+## D-233 Her own day said to him as his is left out by day_care.py before it is said
 Decision: amika-brain/amika_brain/day_care.py checks each segment of her reply before it is said and leaves out a sentence that says her own day to him (for example 'You're boiling water, want me to help?'). brain.py counts these in self.day_fired. Her day words come from persona/scenes.json.
-Why: week run 47349379711, read after the first-person scenes.json change (D-226), still had 'You're boiling water', 'You walked around the block, didn't you?' and 'The flea market found you something interesting?' said to him as his (F-character-64).
+Why: week run 47349379711, read after the first-person scenes.json change (D-231), still had 'You're boiling water', 'You walked around the block, didn't you?' and 'The flea market found you something interesting?' said to him as his (F-character-64).
 Rejected: not stated.
 Result so far: tests only (amika-brain/tests/test_day_care.py 10 passed; 4 own-day tests in amika-brain/tests/test_brain_protocol.py passed; brain pytest 914 passed). Not measured on a run yet.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1258 tool","a5fab8da:L1264 tool","a5fab8da:L1293 agent","a5fab8da:L1340 tool","a5fab8da:L1346 tool","a5fab8da:L1351 tool"],"by":["claude-code"]} -->
+## D-226 First-sentence handover and now-tail shipped to claude/v15-first-word at 333f371
+Decision: the first-word worker ships the now-tail variant and the first-sentence handover on claude/v15-first-word, merged with the lead's 850715c, check_all exit 0, head 333f371.
+Why: not stated in the transcript beyond the final report. Bars still missed: before 8.2 s against the 5.0 s bar, none 15.5 s against the 11.0 s bar. Reported to the lead as the final first-word report.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
+
+## D-227 First word: test reading ahead from when her reply is written (`next` way)
+Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, --start (unverified)). Run it one Intel run at a time, with old and new in turn in one pass. Condition: if her voice gets choppy, the change fails whatever the first-word numbers say.
+Why: the lead's message: 'start the reading ahead as soon as her reply is written, not after her voice ends, so "none" and "he spoke into it" read less.' and 'If her voice gets choppy, that's a fail, whatever the first-word numbers say.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"]} -->
+
+## D-228 Intel first word: thread split not shipped
+Decision: the model-thread and voice-thread split (planned in amika_brain/config.py, hardware.py, onnx_voice.py and ollama_options.py) is not shipped.
+Why: confirmation run 47320800498 did not hold the split (before 6.91 s, none 16.19 s, during 17.12 s), so the first-word worker reported neither half as proven.
+Rejected: shipping the voice-thread half alone; the run did not show it helps on its own.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-229 Our Story button uses the card style, not the system bordered style (guess, not measured)
+Decision: the Our Story button in AmikaPhone/Views/JournalView.swift uses the card style (palette text on palette surface, as the approvals and Sparks buttons above it do), not .bordered with .tint(.primary).
+Why: the lead's message in run 47329011475 asked for the likeliest cause the agent could show on Linux, without widening an audit rule. The agent's guess was the system button style, which D-161 found clipping chip text at large sizes. Not measured: the next deciding run is the test.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L871 tool","01e77706:L883 agent"],"by":["claude-code"]} -->
+
+## D-230 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
+Decision: in AmikaPhoneUITests/PhoneHomeUITests.swift, when Apple's text-clipped audit gives no element, the test prints every staticText, textField and button on screen with frame and label, the tab bar frame, and a fullres screenshot. All Home prints start with AUDIT- so ci.yml's grep keeps them. The HOME-AX5 frame prints get the same prefix.
+Why: the lead's message in run 47329011475: the test's HOME-AX5 prints were dropped by ci.yml's grep, so the log showed no frames and the clipped text could not be named.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L878 agent"],"by":["claude-code"]} -->

@@ -191,3 +191,17 @@ Confirmation run 47320800498 on c9bbe8b (now-tail shipped), macos-15-intel, roun
 The split met the brief's bars in 47312254431 (4.68 / 10.72 / 9.77) and missed all three here (during above none too). Per the lead's terms (ship only if it meets both bars again; neither half alone does the work), config.py, bridge/ollama_options.py and onnx_voice.py are unchanged. The split is still the fastest of the three in this run on before and decode speed, but none is dominated by reading about 244 tokens (11.7-13.9 s here), which no thread setting brings under 11 s on a slow runner.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-40 Intel first-word reads come from llama-server's log: Ollama's prompt_eval_count counts the whole prompt, cache included
+On the Intel runner Ollama's prompt_eval_count reported the whole prompt, cache included, not only the tokens read again (run 47284277246, too noisy to use). tools/llama_log.py --first-sound takes each Talk's own read from llama-server's log instead.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1118 agent"],"by":["claude-code"]} -->
+
+## F-mac-41 First word Intel run 47334186157: reading ahead from when her reply is written makes her voice choppy (18 of 24 Talks) a
+Run 47334186157 on f7b1651, macos-15-intel, first_sound.py --ways next --start both --rounds 8 (he answers as soon as her audio ends; her last reply's later sentences made again in her voice while the Watch plays them; start voice (her brain today: after her voice is quiet 1 s) and start written (beside her voice) in turn by round, 24 Talks each; persona read 37.9 ms/token).
+- Ears + first sound median (spread): voice 17.14 s (11.97-27.43), written 17.77 s (12.14-46.55); first token 10.46 vs 11.09 s.
+- The Talk's own read (llama-server): voice 186 tokens (148-217) 10.36 s at 56 ms/token; written 178 tokens (161-229) 11.03 s at 60.5 ms/token. Reading ahead had 5.31 s (voice) vs 8.77 s (written) before his words, but sharing the CPU with her voice it read little more.
+- Her voice: one later sentence took 1.57 s to make (voice) vs 2.69 s (written); gaps where the Watch waits for her next sentence: median total 0.0 vs 0.92 s, worst gap 0.0-1.17 vs 0.0-3.11 s; Talks with a gap over 0.1 s: 6 of 24 vs 18 of 24.
+Verdict: choppy voice is a fail (the lead's rule) and the first word is no sooner, so brain.py's reading-ahead start is unchanged. Even today's start leaves a gap in 6 of 24 Talks (up to 1.17 s): her voice alone is sometimes slower than her audio on this runner.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

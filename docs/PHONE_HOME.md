@@ -29,7 +29,8 @@ The first screenful is her page (`AmikaPhone/Views/HomeStageViews.swift`, `HomeS
 
 Her page is at least as tall as Home's visible area, so what follows starts under the tab bar at rest, never in the
 faded band just above it (run 47296620287 named a status chip at y 769 over a bar at 791). Below her page, the rest
-of Home as before: the digest's error or waiting row, the status chips, Last look, Always
+of Home as before (Our Story now in the card style of the approvals and Sparks buttons, not the system bordered
+style, the likeliest cause of run 47329011475's unnamed clipped text at the largest size; not measured): the digest's error or waiting row, the status chips, Last look, Always
 Listening, helpers (Sparks, approvals) and Our Story.
 
 ## Accessibility
@@ -51,7 +52,9 @@ AmikaCore `PhoneHome.swift` (tests: `PhoneHomeTests.swift`): `PhoneHomeLayout.st
 `AmikaPhoneUITests/PhoneHomeUITests.swift`: her face's frame at least 0.6 of the window height (prints `HOME-FACE`),
 the words below her chin (`HOME-WORDS`), the status chips under the tab bar at rest (`HOME-CHIP`), Chat history opens Chat, typing on Home, Look with me shows `lookPreview` and
 Look from it answers in Demo Mode with no photo logged (`HOME-LOOK`), the audit in dark with the window open, and at
-accessibilityXXXL every part reachable with no text clipped (`HOME-AX5`, `AUDIT-DT-CLIPPED`).
+accessibilityXXXL every part reachable with no text clipped (`AUDIT-HOME-AX5`, `AUDIT-DT-CLIPPED`). A clipped issue with no element
+prints every text, field and button on screen with its frame (`AUDIT-HOME-ONSCREEN`) and a `fullres-home-ax5-` screenshot.
+The test's prints start with `AUDIT-` so ci.yml's log grep keeps them.
 `AliveBlinkCheck` and `ArtProofCheck` take a face frame clipped at both sides as centred on the real square.
 
 ## Not measured

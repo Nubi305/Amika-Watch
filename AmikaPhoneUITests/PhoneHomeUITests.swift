@@ -62,7 +62,7 @@ final class PhoneHomeUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         let frame = face.frame
         let ratio = frame.height / max(1, window.height)
-        print("HOME-FACE face=\(frame) window=\(window) heightShare=\(String(format: "%.3f", ratio))")
+        print("AUDIT-HOME-FACE face=\(frame) window=\(window) heightShare=\(String(format: "%.3f", ratio))")
         XCTAssertGreaterThanOrEqual(ratio, 0.6, "her face is \(frame.height) pt of a \(window.height) pt window")
         shot(app, "stage")
 
@@ -76,7 +76,7 @@ final class PhoneHomeUITests: XCTestCase {
         for id in ["homeHisLine", "homeHerLine", "phoneTalkButton", "lookWithMeButton", "homeChatHistory", "homeInput"] {
             let item = element(app, id)
             XCTAssertTrue(item.exists, "no \(id) on Home")
-            print("HOME-WORDS \(id) frame=\(item.frame) chinY=\(chinY)")
+            print("AUDIT-HOME-WORDS \(id) frame=\(item.frame) chinY=\(chinY)")
             XCTAssertGreaterThanOrEqual(item.frame.minY, chinY - 1, "\(id) covers her face")
         }
         // Over her: the first words start inside her square, not below a card.
@@ -86,7 +86,7 @@ final class PhoneHomeUITests: XCTestCase {
         let chip = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == 'Watch not connected' OR label == 'Watch connected'")).firstMatch
         let bar = app.tabBars.firstMatch.frame
-        print("HOME-CHIP chip=\(chip.frame) tabBar=\(bar)")
+        print("AUDIT-HOME-CHIP chip=\(chip.frame) tabBar=\(bar)")
         if chip.exists, bar.height > 0 {
             XCTAssertGreaterThanOrEqual(chip.frame.minY, bar.minY, "a status chip sits above the tab bar at rest")
         }
@@ -123,7 +123,7 @@ final class PhoneHomeUITests: XCTestCase {
         open.tap()
         let preview = element(app, "lookPreview")
         XCTAssertTrue(preview.waitForExistence(timeout: 10), "no camera preview (or its placeholder) after Look with me")
-        print("HOME-LOOK preview=\(preview.frame) label='\(preview.label)'")
+        print("AUDIT-HOME-LOOK preview=\(preview.frame) label='\(preview.label)'")
         XCTAssertTrue(preview.label.contains("Back camera preview"), "preview label: '\(preview.label)'")
         shot(app, "look-window")
 
@@ -153,7 +153,7 @@ final class PhoneHomeUITests: XCTestCase {
         let hers = element(app, "homeHerLine")
         let deadline = Date().addingTimeInterval(20)
         while hers.label == before && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.25)) }
-        print("HOME-LOOK demo=\(demo) answer='\(hers.label)'")
+        print("AUDIT-HOME-LOOK demo=\(demo) answer='\(hers.label)'")
         XCTAssertNotEqual(hers.label, before, "her line did not change after Look")
         if demo {
             XCTAssertTrue(hers.label.contains("Demo Mode: I can't see yet"), "Demo Mode Look answer: '\(hers.label)'")
@@ -191,12 +191,12 @@ final class PhoneHomeUITests: XCTestCase {
         let face = element(app, "amikaFace")
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face on Home")
         let window = app.windows.firstMatch.frame
-        print("HOME-FACE-AX5 face=\(face.frame) window=\(window) heightShare=\(String(format: "%.3f", face.frame.height / max(1, window.height)))")
+        print("AUDIT-HOME-FACE-AX5 face=\(face.frame) window=\(window) heightShare=\(String(format: "%.3f", face.frame.height / max(1, window.height)))")
         auditClipped(app, at: "top")
         for id in ["amikaFace", "homeHerLine", "homeHisLine", "phoneTalkButton", "lookWithMeButton", "homeChatHistory", "homeInput"] {
             let item = element(app, id)
             let reached = reach(app, item)
-            print("HOME-AX5 \(id) reached=\(reached) frame=\(item.frame)")
+            print("AUDIT-HOME-AX5 \(id) reached=\(reached) frame=\(item.frame)")
             XCTAssertTrue(reached, "\(id) not reachable at accessibilityXXXL")
             if reached { auditClipped(app, at: id) }
         }
@@ -214,7 +214,10 @@ final class PhoneHomeUITests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Apple's text-clipped audit on what is on screen now; every issue fails (as DynamicTypeUITests).
+    /// Apple's text-clipped audit on what is on screen now; every issue fails (as DynamicTypeUITests). An issue with no
+    /// element (run 47329011475: label '', frame zero, at homeInput) names nothing, so every text, field and button on
+    /// screen is printed with its frame (AUDIT- lines: ci.yml's log grep keeps them) with a full-resolution screenshot
+    /// ("fullres-", printed by ci.yml) to find the clipped text in.
     private func auditClipped(_ app: XCUIApplication, at place: String) {
         AuditRules.settle(app, timeout: 5)
         let clipped = HomeCollected()
@@ -223,12 +226,30 @@ final class PhoneHomeUITests: XCTestCase {
                 let element = issue.element
                 print("AUDIT-DT-CLIPPED [Home] (\(place)) \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero)")
                 clipped.items.append(element?.label ?? issue.compactDescription)
+                if element == nil || element?.frame == .zero { clipped.elementless = true }
                 return true
             }
         } catch {
             XCTFail("Home: text-clipped audit could not run at accessibilityXXXL: \(error)")
         }
+        if clipped.elementless { describeScreen(app, at: place) }
         for text in clipped.items { XCTFail("Home: text clipped at accessibilityXXXL (\(place)): '\(text)'") }
+    }
+
+    /// Every text, field and button on screen with its frame, the tab bar's, and a full-resolution screenshot.
+    private func describeScreen(_ app: XCUIApplication, at place: String) {
+        let bar = app.tabBars.firstMatch
+        print("AUDIT-HOME-ONSCREEN (\(place)) tabBar exists=\(bar.exists) frame=\(bar.exists ? bar.frame : .zero) window=\(app.windows.firstMatch.frame)")
+        let items = app.staticTexts.allElementsBoundByIndex + app.textFields.allElementsBoundByIndex
+            + app.textViews.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+        for item in items where item.exists {
+            let f = item.frame
+            print("AUDIT-HOME-ONSCREEN (\(place)) type=\(item.elementType.rawValue) label='\(item.label.prefix(60))' id='\(item.identifier)' frame=(\(Int(f.minX)), \(Int(f.minY)), \(Int(f.width)), \(Int(f.height))) hittable=\(item.isHittable)")
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "fullres-home-ax5-\(place.replacingOccurrences(of: " ", with: "-").lowercased())"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// The full audit under the shared rules (AuditRules.swift), as PhoneWiringUITests' audit.
@@ -249,4 +270,5 @@ final class PhoneHomeUITests: XCTestCase {
 /// Issues collected inside the audit's handler (a class: the handler closure is `sending`, Swift 6).
 private final class HomeCollected: @unchecked Sendable {
     var items: [String] = []
+    var elementless = false
 }

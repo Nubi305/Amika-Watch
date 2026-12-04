@@ -103,7 +103,7 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - amika-brain/tests/test_day_care.py (unverified): new, 10 tests pass (L1346, L1351).
 - amika-brain/tests/test_brain_protocol.py (unverified): new block 'honest-week: her day stays hers' (4 tests pass, L1340).
 - `memory/.records.jsonl` and `memory/findings/character.md`: committed and pushed in 'Notes [skip ci]' on claude/v15-honest-week (L1243).
-- `amika-brain/amika_brain/persona/scenes.json`: her day and scene lines in first person (D-226); still said to him as his in round three, which day_care.py now covers.
+- `amika-brain/amika_brain/persona/scenes.json`: her day and scene lines in first person (D-231); still said to him as his in round three, which day_care.py now covers.
 - `testkit/evals/amika_evals/character/week.py`: line 204 recall uses mark=False; WEEK-REPLY line carries her raw `spoken` text (in ebf9018).
 
 ## Done (recent)
