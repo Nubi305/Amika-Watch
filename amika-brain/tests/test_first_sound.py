@@ -125,3 +125,41 @@ def test_her_first_sentence_is_handed_over_before_her_first_quote_closes(fake_ol
     old = first_sound.one_talk(FakeEar(), FakeVoice(), mind, wav(1), [], "", split_first=False)
     assert new["first_sentence"] == old["first_sentence"] == "Welcome home." and new["sentences"] == old["sentences"] == 3
     assert new["tokens_to_hand"] < old["tokens_to_hand"]  # at "Long", not at the closing quote after "day?"
+    clause = first_sound.one_talk(FakeEar(), FakeVoice(), mind, wav(1), [], "", split_first="clause")
+    assert clause["first_sentence"] == "Welcome home."  # no clause before it
+
+
+def test_both_tails_take_rounds_in_turn_and_each_talk_is_joined_to_its_own_read(fake_ollama):
+    from datetime import datetime
+
+    import llama_log
+    from amika_brain.ollama import Ollama, OllamaMind
+    from amika_brain.persona import Persona
+
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.script = lambda body: REPLY
+    clock = [datetime(2026, 12, 2, 21, 0)]
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1", clock=lambda: clock[0])
+    calls = first_sound.count_calls(mind)
+    mind.ollama.load("gemma3:4b")  # a load with no messages starts no llama-server task: not counted
+    assert calls == []
+    rows = first_sound.run(FakeEar(), FakeVoice(), mind, clock, rounds=2, clip_of=lambda text: wav(1.0), lead_s=0.05,
+                           tails=("old", "new"), calls=calls)
+    assert [r["tail"] for r in rows] == ["old"] * 6 + ["new"] * 6
+    assert mind.preread_whole and mind.persona.now_template == first_sound.NEW_NOW.strip()
+    talks = [c["messages"][-1]["content"] for c in fake_ollama.chats]
+    assert all(c == "chat" for c in calls) and len(calls) == len(fake_ollama.chats) + len(fake_ollama.warms)
+    assert all(r["talk_call"] is not None for r in rows) and len({r["talk_call"] for r in rows}) == 12
+    assert len(talks) == 12
+    text = first_sound.report({"model": "m", "ear": "e", "voice": "v", "lead_s": 0.05, "tail": "both", "first": "sentence",
+                               "rows": rows})
+    assert "| old none | 2 |" in text and "| new before | 2 |" in text and "tail old: reading ahead finished" in text
+    assert "(old rounds: her closing quote)" in text
+    found = [{"task": i, "prompt_tokens": 100 + i, "resumed_at": 90, "read_tokens": i, "read_ms": 50.0 * i,
+              "ms_per_token": 50.0} for i in range(len(calls))]
+    data = {"calls": len(calls), "rows": rows}
+    assert llama_log.join_calls(data, found) is None
+    assert all(r["llama"]["read_tokens"] == r["talk_call"] for r in rows)
+    out = llama_log.report_first_sound(rows)
+    assert "| old during | 2 |" in out and "| new none | 2 |" in out
+    assert llama_log.join_calls({"calls": 3, "rows": []}, found).startswith("not joined")

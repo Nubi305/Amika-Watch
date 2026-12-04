@@ -88,7 +88,8 @@ def _secs(ns: Any) -> Optional[float]:
 
 def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[tuple[str, str]], context: str,
              way: str = "none", last_context: str = "", lead_s: float = LEAD_S, clock: Optional[list] = None,
-             ahead_at: Optional[datetime] = None, split_first: bool = True) -> dict[str, Any]:
+             ahead_at: Optional[datetime] = None, split_first: "bool | str" = True,
+             calls: Optional[list] = None) -> dict[str, Any]:
     """Reading ahead (`way`), then his clip heard, her reply written, her first sentence spoken; seconds from the
     start of each stage. `ahead_at`: her clock while she reads ahead (the last Talk's minute: the reading ahead
     follows her last reply, so its clock line is the next Talk's only when he speaks within that minute)."""
@@ -147,6 +148,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
     stats: dict[str, Any] = {}
     deltas_to_hand = None
     gap_s = time.perf_counter() - started - stt_s  # after his ears, before her model is asked (the reader's join)
+    talk_call = None if calls is None else len(calls)
     t0 = time.perf_counter()
     for delta in mind.stream(history, heard or "Hello.", context, threading.Event(), stats):
         now = time.perf_counter() - t0
@@ -192,7 +194,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
             "heard": heard, "stt_s": round(stt_s, 2), "first_token_s": _r(first_token), "read_s": _secs(stats.get("prompt_eval_duration")),
             "handed_s": _r(handed), "tts_s": _r(spoken.get("tts_s")), "first_sound_s": _r(spoken.get("sound_s")),
             "written_s": round(written_s, 2), "first_sentence": spoken.get("text", ""), "audio_s": _r(spoken.get("audio_s")),
-            "reply": reply, "reply_tokens": stats.get("eval_count"), **breakdown(stats, first_token, handed, deltas_to_hand),
+            "reply": reply, "reply_tokens": stats.get("eval_count"), "talk_call": talk_call, **breakdown(stats, first_token, handed, deltas_to_hand),
             "gap_s": _r(gap_s), "tts_alone_s": _r(tts_alone)}
 
 
@@ -201,6 +203,8 @@ def breakdown(stats: dict[str, Any], first_token: Optional[float], handed: Optio
     """Where her first word's wait goes, from Ollama's own counts: the tokens this Talk read (what the cache did not
     hold) and their time per token; the tokens she wrote before her first segment was handed over (one streamed
     piece is one token) and her writing speed."""
+    # Ollama's prompt_eval_count was the whole prompt, cache included, on the Intel runner's Ollama (run 47284277246:
+    # 2541 for a Talk that read 20); what llama-server read comes from its log (llama_log.py --first-sound)
     tokens, read_ns = stats.get("prompt_eval_count"), stats.get("prompt_eval_duration")
     out_tokens, eval_ns = stats.get("eval_count"), stats.get("eval_duration")
     return {"talk_read_tokens": tokens,
@@ -226,17 +230,24 @@ def _r(v: Optional[float]) -> Optional[float]:
 
 
 def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
-        clip_of: Callable[[str], bytes] = lambda text: b"", lead_s: float = LEAD_S, split_first: bool = True,
-        recall_each_talk: bool = False) -> list[dict[str, Any]]:
+        clip_of: Callable[[str], bytes] = lambda text: b"", lead_s: float = LEAD_S, split_first: "bool | str" = True,
+        recall_each_talk: bool = False, tails: Optional[tuple[str, ...]] = None,
+        calls: Optional[list] = None) -> list[dict[str, Any]]:
     """`rounds` rounds of HISTORY_TALKS; within a round each Talk has one way (`WAYS`) in turn, and the next round
     starts one way on, so every way meets every place in the conversation once in three rounds. The reading ahead
-    before a Talk is at the last Talk's minute (the Talks are a minute apart)."""
+    before a Talk is at the last Talk's minute (the Talks are a minute apart). `tails`: the round's tail in turn
+    (`set_tail`; old hands over at her closing quote), so a slow or noisy runner falls on both alike (Intel run
+    47284277246: two passes one after the other differed by up to 8x per token read). `calls`: the mind's Ollama
+    requests so far (`count_calls`); each row keeps the index of its Talk's own request, for llama_log.py's join."""
     rows = []
     clips = {text: clip_of(text) for text in HISTORY_TALKS}
     for r in range(rounds):
         history: list[tuple[str, str]] = []
         base = datetime(2026, 12, 2, 21, 0) + timedelta(minutes=10 * r)
         last = ""
+        tail = tails[r % len(tails)] if tails else None
+        if tail:
+            set_tail(mind, tail)
         for i, text in enumerate(HISTORY_TALKS):
             clock[0] = base + timedelta(minutes=i)
             context = NOW_CONTEXT.replace("2026-12-02T21:00", clock[0].strftime("%Y-%m-%dT%H:%M"))
@@ -244,11 +255,37 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
                 context = context.replace(NOW_RECALL, OTHER_RECALL)
             way = WAYS[(i + r) % len(WAYS)]
             row = one_talk(ear, voice, mind, clips[text], history, context, way, last, lead_s, clock,
-                           clock[0] - timedelta(minutes=1), split_first)
+                           clock[0] - timedelta(minutes=1), split_first if tail != "old" else False, calls)
             history.append((row["heard"] or text, row["reply"]))
             last = context
-            rows.append({"round": r + 1, "talk": i + 1, "said": text, "clip_s": _seconds(clips[text]), **row})
+            rows.append({"round": r + 1, "talk": i + 1, "said": text, "clip_s": _seconds(clips[text]),
+                         **({"tail": tail} if tail else {}), **row})
     return rows
+
+
+def set_tail(mind: OllamaMind, tail: str) -> None:
+    """new: NEW_NOW with the whole block read ahead; old: as shipped before the first-word brief."""
+    mind.persona.now_template, mind.preread_whole = (NEW_NOW, True) if tail == "new" else (OLD_NOW, False)
+
+
+def count_calls(mind: OllamaMind) -> list:
+    """Counts the mind's requests that reach llama-server as a task of their own (a chat with messages), in the order
+    sent; one_talk keeps the index of its Talk's own. A load with no messages starts no task."""
+    calls: list = []
+    client = mind.ollama
+    chat, post = client.chat, client._json
+
+    def counted_chat(body: dict, *a: Any, **k: Any) -> Any:
+        calls.append("chat")
+        return chat(body, *a, **k)
+
+    def counted_json(method: str, path: str, body: Optional[dict] = None, *a: Any, **k: Any) -> Any:
+        if path == "/api/chat" and body and body.get("messages"):
+            calls.append("json")
+        return post(method, path, body, *a, **k)
+
+    client.chat, client._json = counted_chat, counted_json
+    return calls
 
 
 def _med(rows: list[dict[str, Any]], key: Callable[[dict[str, Any]], Any]) -> Optional[float]:
@@ -263,12 +300,14 @@ def report(out: dict[str, Any]) -> str:
     rows = out["rows"]
     lines = [f"## Her first sound, with and without reading ahead{(' — ' + out['label']) if out.get('label') else ''}", "",
              f"{out['model']}, ears {out['ear']}, voice {out['voice']}; threads {out.get('threads') or 'Ollama default'}, "
-             f"voice threads {out.get('voice_threads') or 'default'}; tail {out.get('tail') or 'old'}"
+             f"voice threads {out.get('voice_threads') or 'default'}; tail {out.get('tail') or 'old'}, first segment at "
+             f"{ {'sentence': 'her first sentence', 'clause': 'her first clause'}.get(out.get('first'), 'her closing quote') }"
+             f"{' (old rounds: her closing quote)' if out.get('tail') == 'both' else ''}"
              f"{', what she remembers changes every Talk' if out.get('recall_each_talk') else ''}; reading ahead in pieces of "
              f"{out.get('piece_tokens') or 'one request (no pieces)'}{' tokens' if out.get('piece_tokens') else ''}, "
              f"num_batch {out.get('num_batch') or 'Ollama default'}; her persona read {n((out.get('warm_up') or {}).get('read_s'))} s "
-             f"for {n((out.get('warm_up') or {}).get('tokens'))} tokens. Her first segment handed to her voice at its closing "
-             f"quote. Seconds; her reply's times count from when his words were heard. Reading ahead: none; before (it "
+             f"for {n((out.get('warm_up') or {}).get('tokens'))} tokens ({n((out.get('warm_up') or {}).get('ms_per_token'))} ms per "
+             "token: the runner's speed). Seconds; her reply's times count from when his words were heard. Reading ahead: none; before (it "
              f"finished before he spoke); during (he spoke {out.get('lead_s', LEAD_S)} s after it started, and it was "
              "stopped as his clip reached her ears). Before all of it the Watch waits 1.5 s of silence and a 0.3 s tail "
              "(not measured here).", "",
@@ -276,7 +315,7 @@ def report(out: dict[str, Any]) -> str:
              "first sentence handed | voice for it | first sound | reply written | her audio | voice done | reading ahead "
              "starts vs her audio's end | first sentence |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        lines.append(f"| {r['round']} | {r['talk']} | {r['way']} | {n(r['ahead_s'])} | {n(r.get('ahead_pieces'))} | "
+        lines.append(f"| {r['round']} | {r['talk']} | {(r['tail'] + ' ') if r.get('tail') else ''}{r['way']} | {n(r['ahead_s'])} | {n(r.get('ahead_pieces'))} | "
                      f"{n(r.get('stop_landed_s'))} | {n(r['stt_s'])} | {n(r['first_token_s'])} | "
                      f"{n(r['read_s'])} | {n(r['handed_s'])} | {n(r['tts_s'])} | {n(r['first_sound_s'])} | {n(r['written_s'])} | "
                      f"{n(r.get('audio_total_s'))} | {n(r.get('voice_done_s'))} | {n(r.get('ahead_after_audio_s'))} | "
@@ -284,8 +323,7 @@ def report(out: dict[str, Any]) -> str:
     lines += ["", "| reading ahead | Talks | its time | ears | first token | prompt read | ears + first token | first sound | "
               "ears + first sound | spread (min to max) |", "|---|---|---|---|---|---|---|---|---|---|"]
     whole: dict[str, Optional[float]] = {}
-    for way in WAYS:
-        mine = [r for r in rows if r["way"] == way]
+    for way, mine in _groups(rows):
         whole[way] = _med(mine, lambda r: None if r.get("first_sound_s") is None else r["stt_s"] + r["first_sound_s"])
         lines.append(f"| {way} | {len(mine)} | {n(_med(mine, lambda r: r.get('ahead_s')))} | {n(_med(mine, lambda r: r['stt_s']))} | "
                      f"{n(_med(mine, lambda r: r['first_token_s']))} | {n(_med(mine, lambda r: r['read_s']))} | "
@@ -296,14 +334,17 @@ def report(out: dict[str, Any]) -> str:
               "speed; her voice for the first sentence while the model writes on, and alone after.", "",
               "| reading ahead | ears | tokens read | read s | ms/token | tokens to handover | first token to handover | "
               "tokens/s | voice (during) | voice (alone) | between ears and model |", "|---|---|---|---|---|---|---|---|---|---|---|"]
-    for way in WAYS:
-        mine = [r for r in rows if r["way"] == way]
+    for way, mine in _groups(rows):
         lines.append("| " + " | ".join([way] + [n(_med(mine, lambda r, k=k: r.get(k))) for k in (
             "stt_s", "talk_read_tokens", "read_s", "read_ms_per_token", "tokens_to_hand", "decode_to_hand_s", "decode_tps",
             "tts_s", "tts_alone_s", "gap_s")]) + " |")
-    if whole["none"] is not None and whole["before"] is not None and whole["during"] is not None:
-        lines += ["", f"Ears + first sound, medians: reading ahead finished {round(whole['none'] - whole['before'], 2)} s sooner "
-                  f"than none; a Talk during it {round(whole['during'] - whole['none'], 2)} s later than none (negative: sooner)."]
+    for tail in _tails(rows):
+        at = (tail + " ") if tail else ""
+        none, before, during = (whole.get(at + w) for w in WAYS)
+        if none is not None and before is not None and during is not None:
+            lines += ["", f"Ears + first sound, medians{', tail ' + tail if tail else ''}: reading ahead finished "
+                      f"{round(none - before, 2)} s sooner than none; a Talk during it {round(during - none, 2)} s later "
+                      "than none (negative: sooner)."]
     landed = [r["stop_landed_s"] for r in rows if r.get("stop_landed_s") is not None]
     after = [r["ahead_after_audio_s"] for r in rows if r.get("ahead_after_audio_s") is not None]
     if landed:
@@ -314,6 +355,17 @@ def report(out: dict[str, Any]) -> str:
                   f"audio on the Watch, median (from {min(after)} to {max(after)}; negative: while the Watch still plays "
                   f"her voice), {sum(a < 0 for a in after)} of {len(after)} while it plays."]
     return "\n".join(lines) + "\n"
+
+
+def _tails(rows: list[dict[str, Any]]) -> list[Optional[str]]:
+    found = list(dict.fromkeys(r.get("tail") for r in rows))
+    return found if len(found) > 1 else [None]
+
+
+def _groups(rows: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
+    """One group per way, or per tail and way when the rounds took tails in turn (`--tail both`)."""
+    return [((tail + " " if tail else "") + way, [r for r in rows if r["way"] == way and (tail is None or r.get("tail") == tail)])
+            for tail in _tails(rows) for way in WAYS]
 
 
 def _spread(rows: list[dict[str, Any]]) -> str:
@@ -335,9 +387,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--threads", type=int, default=None, help="her model's num_thread (default: physical cores)")
     parser.add_argument("--voice-threads", type=int, default=None,
                         help="Kokoro ONNX's threads (AMIKA_BRAIN_VOICE_THREADS; default: onnxruntime's own)")
-    parser.add_argument("--tail", choices=("new", "old"), default="new",
+    parser.add_argument("--tail", choices=("new", "old", "both"), default="new",
                         help="new: NEW_NOW, the whole block read ahead, her first sentence handed over when whole; "
-                             "old: as shipped before the first-word brief (OLD_NOW)")
+                             "old: as shipped before the first-word brief (OLD_NOW); both: old and new rounds in turn")
+    parser.add_argument("--first", choices=("sentence", "clause", "quote"), default="sentence",
+                        help="--tail new: her first segment handed over at the end of her first sentence (default), of "
+                             "her first clause, or at her closing quote")
     parser.add_argument("--recall-each-talk", action="store_true",
                         help="what she remembers changes every Talk (the reading ahead's guess is always wrong)")
     parser.add_argument("--label", default="")
@@ -361,17 +416,23 @@ def main(argv: Optional[list[str]] = None) -> int:
     mind = OllamaMind(Ollama(args.ollama, timeout_s=600), args.model, Persona(user_name="Sam", city="Larkhaven"),
                       num_ctx=args.num_ctx, keep_alive="-1", clock=lambda: clock[0])
     mind.num_thread = args.threads or physical_cores()
-    mind.persona.now_template, mind.preread_whole = (NEW_NOW, True) if args.tail == "new" else (OLD_NOW, False)
+    tails = ("old", "new") if args.tail == "both" else (args.tail,)
+    set_tail(mind, tails[0])
     if args.piece_tokens is not None:
         mind.preread_piece_tokens = args.piece_tokens or None
     mind.num_batch = args.num_batch
+    calls = count_calls(mind)
     mind._warm_now(threading.Event(), lambda _line: None)
     out = {"model": args.model, "ear": args.ear, "voice": "Kokoro " + ("PyTorch" if kokoro_torch_installed() else "ONNX"),
            "warm_up": dict(mind.persona_read), "lead_s": args.lead, "label": args.label,
            "piece_tokens": mind.preread_piece_tokens, "num_batch": mind.num_batch, "threads": mind.num_thread,
            "voice_threads": args.voice_threads,
            "tail": args.tail, "recall_each_talk": args.recall_each_talk,
-           "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead, args.tail == "new", args.recall_each_talk)}
+           "first": args.first if args.tail != "old" else "quote",
+           "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead,
+                       {"sentence": True, "clause": "clause", "quote": False}[args.first],
+                       args.recall_each_talk, tails, calls)}
+    out["calls"] = len(calls)
     text = report(out)
     print(text)
     if args.summary:

@@ -43,7 +43,7 @@ def tagged(segments: list[Segment]) -> str:
     out: list[str] = []
     for segment in segments:
         if segment.joined and out and out[-1].endswith('"'):
-            gap = "" if out[-1][-2:-1] in "。！？" else " "
+            gap = "" if out[-1][-2:-1] in "。！？、，" else " "
             out[-1] = out[-1][:-1] + gap + segment.text + '"'
         else:
             out.append(segment.tagged())
@@ -373,9 +373,12 @@ class SegmentStream:
     `split_first`: her first sentence is complete as soon as the next one starts inside her first quote (the Bridge
     speaks a sentence at a time): it is given out then, and the rest of that quote later as a segment of its own,
     marked `joined` (`tagged` writes them back as one quote). Her first sound comes that many tokens sooner when her
-    first quote holds more than one sentence."""
+    first quote holds more than one sentence. `split_first="clause"`: at the end of her first clause (a comma, a
+    semicolon, a colon or a dash and the next word begun), as the first-word brief proposed.
 
-    def __init__(self, split_first: bool = False) -> None:
+    Measured on the Intel runner: docs/PERF.md "Her first word"."""
+
+    def __init__(self, split_first: "bool | str" = False) -> None:
         self.raw = ""
         self.done = 0  # how much of `raw` has been given out (or skipped: words outside quotes after a quote)
         self.tag: Optional[str] = None  # the tag the next quote belongs to
@@ -410,7 +413,7 @@ class SegmentStream:
                 if after[:1] and after[0] in _OPEN:
                     close = next((i for i, ch in enumerate(after[1:], 1) if ch in _CLOSE), None)
                     if close is None:
-                        cut = self._first_sentence(after[1:]) if self.split_first and not self.split \
+                        cut = self._first_sentence(after[1:], self.split_first == "clause") if self.split_first and not self.split \
                             and self.count + len(out) == 0 else None
                         if cut is None:
                             break
@@ -456,10 +459,11 @@ class SegmentStream:
         return self._give(out)
 
     @staticmethod
-    def _first_sentence(inner: str) -> Optional[int]:
+    def _first_sentence(inner: str, clause: bool = False) -> Optional[int]:
         """Where her first sentence ends in an open quote, once the next one has started (as the Bridge splits
         sentences: bridge/emotion.split_sentences); None while it may still go on, or when a stage direction is open."""
-        for m in re.finditer(r"[.!?…]+(?=\s+\S)|[。！？]+(?=\S)", inner):
+        ends = r"[.!?…]+(?=\s+\S)|[。！？]+(?=\S)" + (r"|[,;:—–]+(?=\s+\S)|[、，]+(?=\S)" if clause else "")
+        for m in re.finditer(ends, inner):
             head = inner[:m.end()]
             if head.count("(") != head.count(")") or head.count("*") % 2 or head.count("（") != head.count("）"):
                 continue

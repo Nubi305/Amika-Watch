@@ -320,3 +320,16 @@ def test_split_first_takes_none_of_her_four_segments_and_only_the_first_quote_is
     got += stream.finish()
     assert [s.text for s in got] == ["One.", "Two.", "Three. Four.", "Five.", "Six."]
     assert [s.text for s in SegmentStream().feed(reply)] == ["One. Two.", "Three. Four.", "Five.", "Six."]
+
+
+def test_split_first_clause_gives_her_first_clause_and_the_same_speech():
+    stream = SegmentStream(split_first="clause")
+    assert stream.feed('[casual_happy]"Hey, you') == [seg("Hey,", "casual_happy")]
+    assert stream.feed('\'re home."') == [seg("you're home.", "casual_happy")]
+    for reply in REPLIES + ['[casual_smile]"Well, 1,000 of them: maybe. Ok."', '[casual_sad]"うん、そうだね。"']:
+        stream, got = SegmentStream(split_first="clause"), []
+        for ch in reply:
+            got += stream.feed(ch)
+        got += stream.finish()
+        assert tagged(got) == tagged(parse_reply(reply))
+    assert SegmentStream(split_first="clause").feed('[casual_smile]"Well, 1,000') == [seg("Well,", "casual_smile")]

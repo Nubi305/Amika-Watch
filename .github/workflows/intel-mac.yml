@@ -319,6 +319,8 @@ jobs:
             pkill -x ollama || true; sleep 2
             echo "--- llama-server's calls, pass $i ($pass) ---"
             python tools/llama_log.py "$RUNNER_TEMP/ollama-fw$i.log" | tail -200 || true
+            python tools/llama_log.py "$RUNNER_TEMP/ollama-fw$i.log" --first-sound "$RUNNER_TEMP/first-word-$i.json" \
+              --summary "$GITHUB_STEP_SUMMARY" || echo "not measured: pass $i's reads not joined"
           done
       - name: Keep the numbers (an artifact)
         if: always()
