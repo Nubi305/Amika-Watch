@@ -6,6 +6,11 @@ found you something interesting?" (week run 47349379711, follow-up run 473493918
 "my") it still happened, so her brain makes sure of it: a sentence that says to him ("you", no "I" or "my") what her
 day holds and his own words don't is left out of her reply. When nothing is left, a short greeting stands in.
 
+Short forms too (her-day, follow-up run 47384627380, week run 47384609642): a few words that are only her day, with
+nothing of his ("Dango?", "Hello. Sunburnt?", "Sunburnt, I see."), and a "You're ..." line about him that shares one
+word with her day ("You're making tea.", "You're still in bed."). An offer stays: "Want some dango?", "Tea?", "Do you
+want me to dim the lamp?", or a word she has just made hers ("I made dango. Dango?").
+
 What her day holds is read from her persona's scenes for this moment (`day_words`), so the rule follows the persona.
 """
 from __future__ import annotations
@@ -21,6 +26,19 @@ _I = re.IGNORECASE
 _SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
 _HERS = re.compile(r"\b(?:i|i'm|i've|i'd|i'll|my|mine|we|we're|our)\b", _I)  # "want me to help?" is still his
 _HIS = re.compile(r"\b(?:you|your|you're|you've|you'd|yours)\b", _I)
+# "I see", "I bet": a word of hers that does not make the sentence hers ("Sunburnt, I see.")
+_ASIDE = re.compile(r"\bi (?:see|bet|guess|suppose|think|hope|take it)\b", _I)
+# a sentence about him as he is now: "You're making tea.", "You look a little warm.", "You were buying groceries?"
+_ABOUT_HIM = re.compile(r"^\W*(?:(?:and|so|oh|ah|hey|look)\W+)*(?:you(?:'re| are| were|'ve been| have been| look| seem| smell| got)|"
+                        r"(?:still|already|just)\s+(?:in|at|out|up|back))\b", _I)
+# an offer: she gives, he is not told what he did ("Want some dango?", "Shall I make tea?", "More tea?")
+_OFFER = re.compile(r"\b(?:want|wanna|some|more|another|fancy|like a|have one|try one|shall i|should i|i'll make|"
+                    r"can i get|cup of|ready)\b", _I)
+# a drink said alone and asked is an offer in English ("Tea?", "Coffee?"); "Dango?" or "Sunburnt?" is not
+_DRINKS = frozenset("tea coffee water cocoa juice milk".split())
+_WORD = re.compile(r"[a-z']+", _I)
+_FILLER = frozenset("the a an huh eh oh ah so then right again yet".split())
+_READY = re.compile(r"\b\w+(?:'s|’s| is) (?:ready|hot|on)\b", _I)
 # words too common to show that a sentence retells her day
 _COMMON = frozenset("""around away back come done find found good great help just keep know like little look made make
 need nice okay really right some someth still sure take thing think time today want well what when where which while
@@ -35,29 +53,64 @@ def day_words(scenes: dict, now: datetime) -> frozenset[str]:
                    if start <= now.hour < end or start <= now.hour + 24 < end), "")
     key = f"{'weekend' if now.weekday() >= 5 else 'weekday'}/{period}"
     text = " ".join([*scenes["today"].get(key, []), scenes["scene"].get(key, "")])
-    return frozenset(s for s in stems(text) if len(s) >= 4 and s not in _COMMON)
+    # a three-letter word counts ("bed", "tea"), not a three-letter stem of a longer one ("ear" of "early")
+    short = {w.lower().rstrip("s") for w in re.findall(r"\b(?:[a-zA-Z]{3}|[a-zA-Z]{3}s)\b", text)}
+    return frozenset(s for s in stems(text) if (len(s) >= 4 or s in short) and s not in _COMMON)
 
 
-def given(sentence: str, day: frozenset[str], his: frozenset[str]) -> bool:
-    """Does this sentence say her day to him as his?"""
-    if not _HIS.search(sentence) or _HERS.search(sentence):
+def _short(sentence: str) -> bool:
+    """A few words and no more: "Dango?", "The gym, huh?", "Sunburnt, I see."."""
+    return len([w for w in _WORD.findall(_ASIDE.sub(" ", sentence)) if w.lower() not in _FILLER]) <= 2
+
+
+def _echo(sentence: str) -> bool:
+    """Asked back or noted, as one notes his news: "Dango?", "Sunburnt, I see." ("Just scrolling." is hers)."""
+    return "?" in sentence or bool(_ASIDE.search(sentence))
+
+
+def given(sentence: str, day: frozenset[str], his: frozenset[str], own: bool = False) -> bool:
+    """Does this sentence say her day to him as his? `own`: her reply already speaks of her day as hers ("Tea's
+    ready.", "The shopping's still on the counter."), so a short question after it is an offer ("Curry tonight?")."""
+    sentence = sentence.replace("’", "'")
+    if _HERS.search(_ASIDE.sub(" ", sentence)):
         return False
     shared = (stems(sentence) & day) - his
-    # two of her day's words, or one in a question ("Did you see the kite?"): "Drink some water, you look pale."
-    # shares only "water" with her kitchen and is his advice, not her day
-    return len(shared) >= 2 or (len(shared) == 1 and "?" in sentence)
+    if not shared:
+        return False
+    if _OFFER.search(sentence) and not _ABOUT_HIM.search(sentence):
+        return False  # "Want some dango?", "Do you want me to dim the lamp?"
+    if _short(sentence) and not _HIS.search(sentence):
+        # a short echo of her day, said as if it were his news ("Dango?", "Sunburnt, I see."), not an offer ("Tea?")
+        words = [w.lower() for w in _WORD.findall(sentence) if w.lower() not in _FILLER]
+        return _echo(sentence) and not own and not (len(words) == 1 and words[0] in _DRINKS)
+    if not _HIS.search(sentence):
+        return False
+    # two of her day's words, or one in a question ("Did you see the kite?") or in a line about him as he is now
+    # ("You're making tea."): "Drink some water, you look pale." shares only "water" with her kitchen and is his advice
+    return len(shared) >= 2 or (len(shared) == 1 and ("?" in sentence or bool(_ABOUT_HIM.search(sentence))))
 
 
-def repair(segments: list[Segment], day: frozenset[str], his_words: Iterable[str], greeting: str = "Hey."
-           ) -> tuple[list[Segment], bool]:
-    """Her reply without a sentence that gives her day to him as his: (segments, did the rule act)."""
+def _own(sentence: str, day: frozenset[str]) -> bool:
+    """A sentence that speaks of her day as hers: "I made dango.", "Tea's ready.", "The shopping's on the counter."."""
+    sentence = sentence.replace("’", "'")
+    if _HERS.search(_ASIDE.sub(" ", sentence)) or _OFFER.search(sentence) or _READY.search(sentence):
+        return True
+    return bool(stems(sentence) & day) and not _HIS.search(sentence) and not _short(sentence)
+
+
+def repair(segments: list[Segment], day: frozenset[str], his_words: Iterable[str], greeting: str = "Hey.",
+           asked: bool = False, earlier: Iterable[Segment] = ()) -> tuple[list[Segment], bool]:
+    """Her reply without a sentence that gives her day to him as his: (segments, did the rule act). `asked`: he asked
+    her something (`asks_her`). `earlier`: what she has said of this reply already (it streams in parts)."""
     his = frozenset().union(*(stems(w) for w in his_words if w)) if his_words else frozenset()
+    # asked something by him, a short answer is hers ("Scroll. Mostly." to "What do you do at night?")
+    own = asked or any(_own(x, day) for segment in [*earlier, *segments] for x in _SENTENCE.findall(segment.text))
     kept: list[Segment] = []
     fired = False
     for segment in segments:
         parts = []
         for sentence in _SENTENCE.findall(segment.text):
-            if given(sentence, day, his):
+            if given(sentence, day, his, own):
                 fired = True
                 continue
             if sentence.strip():
@@ -67,6 +120,11 @@ def repair(segments: list[Segment], day: frozenset[str], his_words: Iterable[str
     if not fired:
         return segments, False
     return (kept or [Segment(greeting, "casual_smile")]), True
+
+
+def asks_her(text: str) -> bool:
+    """Does he ask her something ("What do you do at night?")? Then a short answer of her day is hers."""
+    return "?" in (text or "") and bool(_HIS.search(text or ""))
 
 
 def greeting_for(text: str, now: datetime) -> str:

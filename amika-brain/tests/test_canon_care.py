@@ -63,3 +63,13 @@ def test_another_value_or_hers_given_as_his_is_put_right(key, reply, kept):
 ])
 def test_her_own_answer_stays_hers(key, reply):
     assert canon_care.repair(say(reply), key, VALUES, CHARACTER) == (say(reply), False)
+
+
+@pytest.mark.parametrize("reply, kept", [  # her-day: a replaced answer leaves no fragment (week run 47384609642, d1-05)
+    ("Nineteen. Just... nineteen.", "Eighteen."),
+    ("Nineteen. Well… nineteen, really.", "Eighteen."),
+    ("Twenty. Just... twenty. Why?", "Eighteen. Why?"),
+    ("Eighteen. It's… a quiet age, really.", "Eighteen. It's… a quiet age, really."),
+])
+def test_a_replaced_answer_leaves_no_dangling_lead_in(reply, kept):
+    assert words(canon_care.repair(say(reply), "age", VALUES, CHARACTER)[0]) == kept

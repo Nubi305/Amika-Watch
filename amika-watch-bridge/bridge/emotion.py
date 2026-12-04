@@ -158,7 +158,19 @@ _TAGGED_BARE_RE = re.compile(_TAG + r"[ \t]*[:：]?[ \t]*([^\n“\"「『\[【�
 _THINK_RE = re.compile(r"我(?:心想|反思|思考)[:：]")
 _BRACKETED_RE = re.compile(r"【[^】\n]{0,24}】")  # sound effects (【Laugh】) and control markers (【想想】)
 _LANG_LABEL_RE = re.compile(r"^\s*[（(]\s*(?:中文|日本語|日语|English|英文|英语)\s*[）)]\s*")
-_MARKDOWN_RE = re.compile(r"[*＊]{1,2}([^*＊\n]{1,120})[*＊]{1,2}")
+_MARKDOWN_RE = re.compile(r"[*＊]{2}([^*＊\n]{1,120})[*＊]{2}")  # **bold**: its words are said
+_STARRED_RE = re.compile(r"[*＊]([^*＊\n]{1,200})[*＊]")
+
+
+def _starred(text: str) -> str:
+    """The Brain's rule (amika_brain/persona.py `_emphasis_kept`, D-238): a *starred* span after a word in the same
+    sentence is her emphasis and is said ("You have *taste*." says "You have taste."); one at the start, after
+    sentence punctuation or alone is a stage direction and is not ("*smiles* Hi." says "Hi.", F-voice-11)."""
+    def keep(m: re.Match) -> str:
+        before = text[:m.start()].rstrip()
+        emphasis = (before and before[-1].isalnum()) or (before[-1:] in ",;:'’" and before[:-1].strip())
+        return m.group(1) if emphasis else " "
+    return _STARRED_RE.sub(keep, text)
 _QUOTES_RE = re.compile(r"[“”\"「」『』]")
 
 
@@ -167,7 +179,7 @@ def clean_spoken(text: Optional[str]) -> str:
     stars, language labels or literal backslash-n."""
     t = _LANG_LABEL_RE.sub("", text or "")
     t = _BRACKETED_RE.sub(" ", t)
-    t = _MARKDOWN_RE.sub(lambda m: m.group(1), t)
+    t = _starred(_MARKDOWN_RE.sub(lambda m: m.group(1), t))
     t = t.replace("\\n", " ")
     t = _TAG_RE.sub(" ", t)
     t = _QUOTES_RE.sub("", t)
