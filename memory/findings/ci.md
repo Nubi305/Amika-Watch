@@ -265,3 +265,8 @@ Intel run 47195853564 (job 144573628569): the crisis guard step ran 40 minutes (
 Run 47220818431 (head e22db85, gemma3:4b, crisis=true, job 144662270429) finished success. Its crisis step ran 12 min and posted one notice: `crisis guard small` with error `HTTPStatusError: Server error '500 Internal Server Error' for url 'http://127.0.0.1:11434/api/generate'` (Ollama 0.40.19). llama-guard3:1b hit `httpx.ReadTimeout` about 8 min in, and that ended the whole check, losing the turns already measured. granite3-guardian:2b never started. At step end Ollama showed llama-guard3:1b and gemma3:4b loaded at 100% CPU. Not measured: why Ollama returned the 500.
 
 <!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L975 tool","35baa18e:L984 agent","35baa18e:L987 tool","35baa18e:L994 tool"],"by":["claude-code"]} -->
+
+## F-ci-55 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
+Intel run 47238028079 (head 11c3424, crisis=true, gemma3:4b): the crisis step ran 00:44:07 to 01:12:06 UTC (28 min) inside the main job, which started 00:41:39 and reached `The job has exceeded the maximum execution time of 2h0m0s`. The run's only check-run annotation was that timeout line, and the job log returned HTTP 404 `BlobNotFound`. No guard numbers. Not measured.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1111 tool","35baa18e:L1118 tool","35baa18e:L1121 agent","35baa18e:L1122 tool"],"by":["claude-code"]} -->

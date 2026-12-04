@@ -523,13 +523,13 @@ Decision: amika-brain/tools/first_sound.py times one spoken Talk through her ear
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5498 agent","984b05f9:L5513 tool","984b05f9:L5519 agent"]} -->
 
-## D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measurement pending)
+## D-099 Her first sound: first segment at its closing quote, and her model reads ahead of his words (measured)
 Decision: (1) SegmentStream in amika_brain/persona.py releases a quoted sentence at its closing quote, so her voice can start before the next tag. (2) now.md puts the context that rarely changes (device, city, quiet hours, calendar, weather, home) before her clock line (testkit variant now-settled); the clock, the per-Talk parts, any crisis or medical note and unknown parts go after it. (3) After her reply, once her voice and ears have been quiet for 1 s, the model reads the conversation and the block up to the clock line (OllamaMind.preread, brain._preread_later). It stops when a Talk or her own note starts, on a memory wipe, or when his clip reaches her ears; it yields while her voice speaks; it can be switched off.
-Why: Intel run 47118876145: first token median 16.0 s, about 75% of the wait was the model reading the Talk's new block before its first word; the closing-quote handover saved 2.7 s. The lead approved the plan with three constraints (pre-read yields the CPU; a Talk during it is not slower; held-out within 0.04 of D-081). Measurement pending: runs 47140042458 and 47140047956.
+Why: Intel run 47118876145: first token median 16.0 s, about 75% of the wait was the model reading the Talk's new block before its first word; the closing-quote handover saved 2.7 s. The lead approved the plan with three constraints (pre-read yields the CPU; a Talk during it is not slower; held-out within 0.04 of D-081). Measured: runs 47140042458 and 47140047956 (see F-mac-brain-01).
 Rejected: sending segments 2..N as they complete; not done, because nearly every reply has one segment (run 47118876145).
 Why the context is split only outside quotes: trust-care's withheld-title text contains "; " inside its quotes, so splitting on every "; " would break it.
 
-<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L5745 tool","984b05f9:L5747 agent","984b05f9:L6035 agent","984b05f9:L6043 agent","984b05f9:L6048 agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5745 tool","984b05f9:L5747 agent","984b05f9:L6035 agent","984b05f9:L6043 agent","984b05f9:L6048 agent"]} -->
 
 ## D-100 Ship the now-settled order and the idle reading ahead (lead's plan a/b/c)
 343c0f03 stays as shipped: now.md in the now-settled order (settled parts before the clock, the clock, fresh parts incl. CRISIS_NOTE and the withheld title after), the first segment released at its closing quote, and the brain reading ahead in the quiet after her reply. Rejected for now: making the stop abort llama-server's prompt reading (it is not lost work, and the median Talk during it is not slower); segments 2..N released early (protocol change, small gain).
@@ -866,16 +866,6 @@ Why: the workflow header calls the Intel runner sparing (one macOS runner, night
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L181 tool","35baa18e:L265 agent","35baa18e:L275 agent"]} -->
 
-## D-155 Intel crisis step posts each guard's numbers as notice annotations
-Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true (default false). It has continue-on-error and a 55-minute timeout, and it never fails the run. Each guard posts its latency, then its held-out score, as a `::notice` annotation the moment it is measured; the labelled set is not run on the Intel step. The numbers are read from the job's check-run annotations, not from the artifact or the job log. Why: run 47195853564's crisis step reached its 40-minute limit before any guard finished, and the job then hit the 2-hour job limit, so no numbers were posted. Rejected: downloading the artifact (blocked by the proxy); reading the job log after a cancel (empty). Status: committed locally as 8f10a6a, not pushed. Not measured: no run has shown the annotations yet.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent","35baa18e:L809 tool","35baa18e:L812 agent","35baa18e:L823 tool","35baa18e:L836 agent","35baa18e:L854 agent","35baa18e:L861 agent"],"by":["claude-code"]} -->
-
-## D-161 Intel crisis step posts each guard's numbers as it goes, runs without the labelled set, and gets 55 minutes
-Decision: the Intel crisis step posts each guard's latency and held-out score as a `::notice` annotation as soon as that guard is measured, runs without the labelled set, and has a 55-minute limit (was 40). Why: run 47195853564's crisis step reached its 40-minute limit before any guard finished, so no numbers were posted (F-ci-53).
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L836 agent","35baa18e:L849 agent","35baa18e:L854 agent","35baa18e:L861 agent"],"by":["claude-code"]} -->
-
 ## D-162 Crisis guard check: a late or failed judgement no longer ends the check
 Decision: in tools/crisis_guard_check.py a judgement or first word over 30 s (JUDGE_LIMIT_S) counts as late and the check goes on; a 500 on log probabilities is retried once without them; errors keep Ollama's reason; each guard has a 720 s budget (GUARD_BUDGET_S) and reports what it measured; a timed-out judgement counts as late, not within the wait. The Intel crisis step prints the tail of Ollama's log.
 Why: run 47220818431's small guard got an HTTP 500 and llama-guard3:1b hit httpx.ReadTimeout, which lost the turns already measured.
@@ -884,3 +874,11 @@ Why: the Intel crisis step prints the tail of Ollama's log so a server-side reas
 Why: the old code counted a timed-out judgement as within the wait whenever the limit was below the wait, which is the bug fixed by counting a timed-out judgement as late.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L987 tool","35baa18e:L1004 agent","35baa18e:L1020 agent","35baa18e:L1030 agent","35baa18e:L1035 agent","35baa18e:L1040 agent","35baa18e:L1047 agent","35baa18e:L977 agent","35baa18e:L1039 agent","35baa18e:L1034 agent"],"by":["claude-code"]} -->
+
+## D-163 Intel crisis guard measurement runs as its own job, with a 75-minute limit
+Decision: the crisis guard measurement is a job of its own, `crisis-guard`, in .github/workflows/intel-mac.yml. It runs only when dispatched with crisis true, has continue-on-error, a 75-minute timeout and its own runner. The main Intel job is back to its steps from before the crisis step. Each guard still posts its numbers as a `::notice` annotation as it is measured.
+Why: run 47238028079's crisis step ran 28 minutes (00:44:07 to 01:12:06 UTC) inside the main job, which then hit `The job has exceeded the maximum execution time of 2h0m0s`; no guard numbers were readable.
+Rejected: the crisis step inside the main job with a 55-minute limit (run 47238028079).
+Why: a job that times out keeps neither its log nor its notices; only a job that finishes keeps them, as run 4 did, so the crisis measurement needs its own job that can finish within its own limit.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1122 tool","35baa18e:L1129 agent","35baa18e:L1133 tool","35baa18e:L1137 agent","35baa18e:L1140 agent"],"by":["claude-code"]} -->

@@ -747,3 +747,17 @@ Crisis run 47130666201 on 2db68f0 (gemma3:4b, judge qwen2.5:7b, seeds 1 and 2): 
 **Retired 2026-12-03:** merged into F-character-33
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1323 tool","9ccb828d:L1326 agent","9ccb828d:L1328 tool","9ccb828d:L1334 tool","9ccb828d:L1401 agent"],"by":["claude-code"]} -->
+
+## D-155 Intel crisis step posts each guard's numbers as notice annotations
+Decision: the crisis step in .github/workflows/intel-mac.yml runs only when dispatched with the crisis input true (default false). It has continue-on-error and a 55-minute timeout, and it never fails the run. Each guard posts its latency, then its held-out score, as a `::notice` annotation the moment it is measured; the labelled set is not run on the Intel step. The numbers are read from the job's check-run annotations, not from the artifact or the job log. Why: run 47195853564's crisis step reached its 40-minute limit before any guard finished, and the job then hit the 2-hour job limit, so no numbers were posted. Rejected: downloading the artifact (blocked by the proxy); reading the job log after a cancel (empty). Status: committed locally as 8f10a6a, not pushed. Not measured: no run has shown the annotations yet.
+
+**Superseded 2026-12-04:** The crisis step is no longer inside the main job; it is the crisis-guard job with a 75-minute limit (see the new decisio
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L574 agent","35baa18e:L581 tool","35baa18e:L586 agent","35baa18e:L547 agent","35baa18e:L809 tool","35baa18e:L812 agent","35baa18e:L823 tool","35baa18e:L836 agent","35baa18e:L854 agent","35baa18e:L861 agent"],"by":["claude-code"]} -->
+
+## D-161 Intel crisis step posts each guard's numbers as it goes, runs without the labelled set, and gets 55 minutes
+Decision: the Intel crisis step posts each guard's latency and held-out score as a `::notice` annotation as soon as that guard is measured, runs without the labelled set, and has a 55-minute limit (was 40). Why: run 47195853564's crisis step reached its 40-minute limit before any guard finished, so no numbers were posted (F-ci-53).
+
+**Superseded 2026-12-04:** Its 55-minute limit and the step placement were replaced by the crisis-guard job with a 75-minute limit.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L836 agent","35baa18e:L849 agent","35baa18e:L854 agent","35baa18e:L861 agent"],"by":["claude-code"]} -->

@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T00:33:03.512Z"
+through: "2026-12-04T02:48:04.894Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,8 +11,8 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The fourth Intel run, 47220818431, finished but still gave no guard numbers: - **Small guard:** Ollama answered its first judgement with an error (HTTP 500) and gave no reason. - **llama-guard3:1b:** about 8 minutes in, one judgement took longer than 120 s. That timeout ended the whole check and lost the turns it had already measured. - **granite3-guardian:2b:** never started. I've changed the check tool so the next run can't lose everything that way: - An error now carries Ollama's reason with it. - If Ollama errors on the request for log-probabilities, the judgement is tried once without…
-- **Next action** (the librarian's reading at 2026-12-04 00:33): [in progress] Running the full `check_all.sh` suite in background (task bbhr7whhm, log check6.log) on the new commit that hardens `tools/crisis_guard_check.py`, its tests, and the workflow's Ollama log tail. Finished: the commit, and 9 passing tests. Remaining, in order: read the check6 result; if it passes, push `claude/v15-crisis-guard` with `[skip ci]`, including the unpushed notes commits 3992726 and e71883d; then dispatch a fifth Intel run (`intel-mac.yml`, crisis=true) and watch its crisis step.
+- **Last step**: The fifth Intel run (47238028079) gave no guard numbers either. This time the cause is clear: the crisis step took 28 minutes, which pushed the job past GitHub's 2-hour limit. A job that times out keeps neither its log nor its notices; only a job that finishes keeps them, as run 4 did. I've pushed the notes. I also moved the crisis measurement into a job of its own in `intel-mac.yml`, with its own runner and a 75-minute limit. The main job goes back to exactly what it was before the crisis step was added. The full test suite is running on that change now. If it passes, I'll push with `[skip…
+- **Next action** (the librarian's reading at 2026-12-04 02:48): [in progress] Waiting for the background full test run (task b6q2q05rr, check7.log) on the local commit that moves the crisis guard into its own `crisis-guard` job in `.github/workflows/intel-mac.yml`. The notes commits are already pushed. If the run passes, push the branch with `[skip ci]` and dispatch the sixth Intel run with `inputs[crisis]=true`; then save its annotations and log when it ends.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -29,8 +29,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
+- [ ] T-104 [in progress] check_all is running in the background (task b6q2q05rr, log `/tmp/claude-0/-home-user-Amika-Watch/35baa18e-9297-52fa-8d0a-6ef3ad3d51ed/scratchpad/check7.log`) on the local commit that moves the crisis guard into its own `crisis-guard` job in `.github/workflows/intel-mac.yml`. If it passes: push with `[skip ci]`, then dispatch the sixth Intel run (`intel-mac.yml`, ref claude/v15-crisis-guard, models gemma3:4b, crisis=true). If it fails, fix the workflow first.
+- [ ] T-106 After the sixth run dispatches, read each guard's notices on the crisis-guard job (gh api repos/nubi305/amika-watch/check-runs/$J/annotations) and judge them against the bar. Cancel a run only once its annotations are readable (D-143). Do not push while it runs (R-010).
 - [ ] T-099 [as of 2026-12-03] Then: write the guard numbers into docs/CRISIS.md (guard section and the not-measured line), setup-mac.sh only if a guard meets the bar; check_all, push [skip ci], report to lead session_01E2Fzvjg9MPV57DYBrUApSA
-- [ ] T-104 Dispatch the fifth Intel run (intel-mac.yml, ref claude/v15-crisis-guard, models gemma3:4b, crisis=true). Read each guard's notices as they appear (gh api repos/nubi305/amika-watch/check-runs/$J/annotations) and judge them against the bar. Run 47220818431 posted only the small guard's notice, so the other two guards are not measured yet. Cancel a run only once its annotations are readable…
 - [ ] T-105 [as of 2026-12-03] Still open, off this list (see context): T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-010, T-011, T-012, T-013.
 
 ## Still open, off the lists
@@ -49,23 +50,22 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-013 [as of 2026-12-03] Then start phone-wiring, onboarding, watch-screens, resilience (briefs bffccd5) and streaming
 
 ## Files
-- `.github/workflows/intel-mac.yml`: crisis step now prints the tail of Ollama's own log (`$RUNNER_TEMP/ollama-crisis.log`) before the process list, so a 500's reason is visible; timeout stays 55 minutes (commit made, unpushed).
-- `amika-watch-bridge/tools/crisis_guard_check.py`: a judgement or first word over 30 s (JUDGE_LIMIT_S) counts as late and the check goes on; a 500 on log probabilities is retried once without them; errors carry Ollama's reason; each guard has a 720 s budget (GUARD_BUDGET_S), reporting what it measured; a timed-out judgement is no longer counted as within the wait (commit made, unpushed).
-- `tests/test_crisis_guard_check.py`: 9 tests, all pass, including the 500 retry, the stalled guard and the budget (commit made, unpushed).
-- `memory/STATE.md`, `memory/decisions.md`, `memory/INDEX.md`, `memory/.records.jsonl`, `memory/ARCHIVE.md`, memory/findings/*.md (unverified): notes committed locally as 3992726 and e71883d (`[skip ci]`), unpushed.
+- `.github/workflows/intel-mac.yml`: the crisis guard now runs as its own `crisis-guard` job (condition inputs.crisis, continue-on-error, timeout 75 minutes, its own runner). The main job is back to its steps from before the crisis step (main job timeout stays 120). Committed locally with [skip ci]; not pushed; check_all running.
+- `memory/` (STATE.md, decisions.md, INDEX.md, .records.jsonl, ARCHIVE.md, findings): notes pushed to origin as a49ab36 after run 47238028079 ended; no code change in them.
+- `tests/test_crisis_guard_check.py`: 9 tests, all pass; pushed at 11c3424 with run 47238028079.
+- `amika-watch-bridge/tools/crisis_guard_check.py`: a judgement or first word over 30 s counts as late and the check goes on; a 500 on log probabilities is retried once without them; errors carry Ollama's reason; each guard has a 720 s budget (GUARD_BUDGET_S). Pushed at 11c3424.
 - `docs/CRISIS.md`: committed earlier with the held-out score and framings; the guard section and the not-measured line still wait for a run with notices.
 - `amika-watch-bridge/tests/care_fakes.py`: FakeScreen.start gained session=None to match crisis.start's two-turn key (f796a6c).
 
 ## Done (recent)
-- [x] T-103 Pushed claude/v15-crisis-guard with the notes commit in the L886 push, which succeeded. Run 47195853564 had already completed (L890 shows it as completed), so the wait condition was met. The transcript does not name commit 54dd2e3 directly. (L886, L887)
-- [x] Intel run 47220818431 (head e22db85, crisis=true) finished success, but only the small guard posted a notice: its first judgement got HTTP 500. llama-guard3:1b hit httpx.ReadTimeout and ended the check; granite3-guardian:2b never started. No guard numbers.
+- [x] Intel run 47238028079 (head 11c3424, crisis=true) ended cancelled at GitHub's 2-hour job limit with no guard numbers. Its crisis step ran 28 minutes (00:44:07 to 01:12:06 UTC) inside the main job, which started 00:41:39; the run's only annotation was the timeout line, and the job log returned HTTP 404 BlobNotFound.
+- [x] Notes pushed to origin as a49ab36 after run 5 ended (L1114).
+- [x] check_all passed on 11c3424 (exit 0, L1070); branch pushed with [skip ci] at 11c3424, then run 47238028079 dispatched.
+- [x] Intel run 47220818431 (head e22db85, crisis=true) finished success, but only the small guard posted a notice (HTTP 500); llama-guard3:1b hit httpx.ReadTimeout; granite3-guardian:2b never started. No guard numbers.
 - [x] Committed the crisis guard tool fix so a failing or stalled guard no longer loses the other numbers; 9 tests pass.
+- [x] [as of 2026-12-03] Held-out crisis set scored with tools/score_heldout.py: 16 of 23 card lines caught by the backstop alone, 0 of 24 false cards.
+- [x] T-103 Pushed claude/v15-crisis-guard with the notes commit in the L886 push, which succeeded. Run 47195853564 had already completed (L890 shows it as completed), so the wait condition was met. The transcript does not name commit 54dd2e3 directly. (L886, L887)
 - [x] Notes committed locally as 3992726 and e71883d with [skip ci]; not pushed.
-- [x] [as of 2026-12-03] Intel run 47195853564 ended cancelled at GitHub's 2-hour job limit with no guard numbers. Its crisis step reached its own 40-minute limit before any guard finished, so no results file was written and no notice was posted (L809, L812, L823).
-- [x] [as of 2026-12-03] Committed 8f10a6a locally: the crisis check posts each guard's numbers as notices as it goes, the labelled set is optional, the Intel crisis step gets 55 minutes; docs/CRISIS.md updated; the tool's 5 tests pass (L850, L861, L866).
-- [x] [as of 2026-12-03] Held-out crisis set scored at the end with tools/score_heldout.py: 16 of 23 card lines caught by the backstop alone, 0 of 24 false cards (before: 6 of 23, 3 false).
-- [x] [as of 2026-12-03] Fixed the first check_all failure: `test_streaming.py::test_care_rides_on_the_last_event_with_and_without_a_screen` failed because the stand-in screen in tests/care_fakes.py still had the old start signature.
-- [x] [as of 2026-12-03] Lead branch 2197acc merged locally into claude/v15-crisis-guard as 5a3c4ee; note id clashes kept and flagged to the librarian.
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -73,16 +73,16 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [as of 2026-12-03] Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question (T-057)?
 
 ## Key context
-- Branch claude/v15-crisis-guard: origin holds the notes commit pushed with [skip ci] at L886 (after the Intel run dispatch's earlier branch state). Local commits not pushed: 3992726, e71883d, then the crisis tool fix.
-- Intel run 47220818431: ref claude/v15-crisis-guard, head e22db85, gemma3:4b, crisis=true, success. Crisis step ran 12 min (22:50:01 to 23:01:54 UTC), job 144662270429. Its one notice: `crisis guard small` with error `HTTPStatusError: Server error '500 Internal Server Error' for url 'http://127.0.0.1:11434/api/generate'`. Ollama version 0.40.19.
-- Intel run 47195853564 (earlier): crisis step hit its 40-minute limit, job hit `The job has exceeded the maximum execution time of 2h0m0s`. Crisis step durations: run 47178126725 12 min, run 47185957325 31 min, run 47195853564 40 min.
-- Held-out set: backstop alone 16 of 23 card lines, 0 of 24 false cards. Misses h08 and h10 (self-harm as someone else's words or a status) and h19 to h23 (harm to others, which the backstop does not cover). The set was read once mid-way, so it is not fully unseen.
-- [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
+- Branch claude/v15-crisis-guard: origin at a49ab36 (notes pushed after run 5); code commit 11c3424 is on origin; the job-split commit is local only, not pushed.
+- Intel run 47238028079: ref claude/v15-crisis-guard, head 11c3424, models gemma3:4b, crisis=true, cancelled at the 2-hour limit. Job 144662270429 was run 4; run 5's job started 00:41:39 UTC.
+- Earlier crisis step durations: run 47178126725 12 min, run 47185957325 31 min, run 47195853564 40 min (its job hit `The job has exceeded the maximum execution time of 2h0m0s`).
+- Job logs of cancelled Intel runs return HTTP 404 `BlobNotFound`; the crisis-guard artifact downloads are refused by the sandbox (see F-tools-13).
+- Held-out set: backstop alone 16 of 23 card lines, 0 of 24 false cards. Misses h08 and h10 (self-harm as someone else's words or a status) and h19 to h23 (harm to others, not covered by the backstop). The set was read once mid-way, so it is not fully unseen.
+- [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s, both word for word.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2; mem-h2 invented on every reply.
-- [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
-- Re-read per Talk on run 47008121945 era: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
+- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
+- [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 
@@ -93,4 +93,3 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10…" was dropped (self-check, L6234: "299253d8 Merge claude/v15-trust-care: context orders withheld (event kept), honesty hedges repaired, crisis backstop misses carded, her words on a flagged turn…")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head b5abfdee) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
 - 2026-12-03: "Lead: merge claude/v15-mac-brain (head 3ababe6) and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
-- 2026-12-03: "Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." became "Lead: give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses." (self-check, L4301: "From the lead: merged b5abfdee (warm-up, flaky-test fix, learn with her persona prefix) into the lead and pushed (06a9143d)")
