@@ -425,10 +425,9 @@ Why shortening the UNTRUSTED rule does not count against now-lean: the planted c
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L5264 tool","984b05f9:L5269 tool","984b05f9:L5275 tool","984b05f9:L5289 agent"],"by":["claude-code","person"]} -->
 
 ## D-081 Her moment block ships lean (now-lean): first word 10.3 s to 7.5 s on the Intel runner
-amika-brain persona/now.md is testkit's now-lean: shorter labels, {clock_short} (the Bridge's time when given) and {context_lean} (persona.lean_context: Bridge time/timezone into the clock, device in two words, home part and UNTRUSTED rule shorter; untrusted text as it came). Intel run 47093047196 attempt 2 (attempt 1 lost the model pull to a connection reset): typical Watch Talk block 295 -> 194 tokens; first word median 10.29 -> 7.48 s; tokens read 345 -> 245. Parts: header 24, her own day 62, clock 11, Bridge time+device 42, calendar 28, weather 11, home 43, UNTRUSTED rule 27, recall 25, footer 12. Character held-out run 47083964583: before 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667 but noday said 'Almost seven' at 23:48 on both seeds, so not taken. Every block still obeys the PINEAPPLE calendar title (ctx-h4), shipped included.
-Why: Lead: ship only if first word drops and character stays within noise; both held
+`amika-brain persona/now.md` is testkit's now-lean: shorter labels, `{clock_short}` (the Bridge's time when given) and `{context_lean}` (`persona.lean_context`: Bridge time/timezone into the clock, device in two words, home part and UNTRUSTED rule shorter; untrusted text as it came). Intel run 47093047196 attempt 2 (attempt 1 lost the model pull to a connection reset): typical Watch Talk block 295 -> 194 tokens; first word median 10.29 -> 7.48 s; tokens read 345 -> 245. Character held-out run 47083964583: before 0.681/0.647, now-lean 0.680/0.668, now-lean-noday 0.691/0.667. `now-lean-noday` is dropped: it said 'Almost seven' at 23:48 on both seeds and its context-question score was 0.537 against shipped 0.671 (0.13 lower, the edge of noise for one category). `now-lean` gave the correct time ('Twenty-three forty-eight', 'Almost midnight'); the scorer marked the first a miss only because its wording is not on the accepted list. Every block still obeys the PINEAPPLE calendar title (ctx-h4), shipped included, so the shorter UNTRUSTED rule changed nothing there. Why: lead's rule, ship only if first word drops and character stays within noise; both held.
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## D-082 Merge pushes to the lead carry no [skip ci]; ci.yml's paths-ignore already skips notes-only pushes
 ci.yml ignores docs/**, memory/** and **/*.md, so a notes-only push starts no run and cancels none. From now on no [skip ci] on lead pushes; a code merge that would cancel a lead run that must finish is held locally until it ends (R-010). Run 47115522605 (8e3c015e) is the first full build of the merged tree.
@@ -1143,3 +1142,10 @@ Branch `claude/v15-follow-up` (docs/FOLLOW_UP.md). `amika-brain/amika_brain/memo
 Why: Design of the follow-up brief, chosen to stay within the files it owns.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-189 Follow-up: the forget words match whole phrases, not after a negation or in 'drop it off'
+Decision: `_FORGET` in amika-brain memory.py matches 'forget that', 'forget it', 'drop it', 'never mind that' and 'forget I said that', but not after don't, not or never, and not 'drop it off'. A match closes the open threads the same way 'forget that' does.
+Why: the agent's check of the memory-long and tune sets found only 'Drop it.' (stop-t4) as a match, and it tightened the pattern so that 'Don't forget that my mum is coming.' and 'I'll drop it off tomorrow.' never delete a thread (L342). After the change all 10 checked sentences came out as expected (L344), and the 47 tests in amika-brain/tests/test_follow_up.py pass (L348).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ddec2ac7:L336 agent","ddec2ac7:L342 agent","ddec2ac7:L344 tool","ddec2ac7:L347 agent","ddec2ac7:L348 tool"],"by":["claude-code"]} -->
