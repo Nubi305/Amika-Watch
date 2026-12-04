@@ -19,10 +19,17 @@ Start OpenAmika's voice server before amika-brain, or set `voice: openamika` so 
 """
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
+import queue
+import re
+import threading
+import time
+from collections import deque
+from concurrent.futures import Future
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, ContextManager, Optional
 from urllib.parse import urlsplit
 
 from aiohttp import web
@@ -93,6 +100,118 @@ class TonedVoice:
         from .onnx_voice import PROSODY, shape
 
         return shape(self.voice.speak(text, voice), PROSODY[tone_of(tag)])
+
+
+# The Bridge's own split (bridge/emotion.py split_sentences, openamika_live._voiced): one voice request per sentence.
+_SENTENCE_END = re.compile(r"(?<=[.!?…])\s+|(?<=[。！？])")
+_READABLE = re.compile(r"[^\W_]")
+
+
+_CLEAN = (re.compile(r"【[^】\n]{0,24}】"), re.compile(r"[*＊]{1,2}([^*＊\n]{1,120})[*＊]{1,2}"), re.compile(r"[“”\"「」『』]"))
+
+
+def voiced_sentences(text: str) -> list[str]:
+    """`text` as the Bridge asks her voice for it (bridge/emotion.py clean_spoken, then split_sentences and
+    openamika_live._voiced): sound markers, markdown stars and quote marks out, one sentence per request, fragments
+    with nothing to say left out."""
+    bracketed, markdown, quotes = _CLEAN
+    t = quotes.sub("", markdown.sub(lambda m: m.group(1), bracketed.sub(" ", text or "")).replace("\\n", " "))
+    t = " ".join(t.split())
+    return [s.strip() for s in _SENTENCE_END.split(t) if s and s.strip() and _READABLE.search(s)]
+
+
+def sentence_key(text: str, tag: str = "") -> tuple[str, str]:
+    """The same sentence however the Bridge cleaned it (quotes, stars, spacing, case), in the same tone."""
+    return " ".join(re.findall(r"[^\W_]+", (text or "").lower())), tone_of(tag)
+
+
+class AheadVoice:
+    """Her voice making each sentence as soon as its text is whole, not when the Bridge asks for it (docs/VOICE.md,
+    "No gaps between her sentences").
+
+    Her brain calls `prepare(segment, tone, stop)` as each segment of her reply is written; its sentences are made one
+    after another in the background, in the order she says them. The Bridge's request for a sentence (`speak`) takes
+    what was made, or waits for it while it is being made, so no sentence is made twice and none overtakes another;
+    one that was never prepared is made at once, as before. A stopped turn's sentences not yet begun are dropped.
+    What was made and not asked for within `keep_s` is forgotten."""
+
+    def __init__(self, voice, busy: Optional[Callable[[], ContextManager]] = None, keep_s: float = 120.0,
+                 wait_s: float = 60.0) -> None:
+        self.voice, self.busy, self.keep_s, self.wait_s = voice, busy, keep_s, wait_s
+        self.takes_tag = bool(getattr(voice, "takes_tag", False))
+        self.made: dict[tuple[str, str], deque] = {}
+        self.jobs: "queue.Queue[tuple]" = queue.Queue()
+        self.lock = threading.Lock()
+        self.hits = self.misses = self.dropped = 0
+        threading.Thread(target=self._work, daemon=True, name="amika-voice-ahead").start()
+
+    def __getattr__(self, name):
+        return getattr(self.voice, name)
+
+    def prepare(self, text: str, tag: str = "", stop: Optional[threading.Event] = None) -> int:
+        """Queue `text`'s sentences (in `tag`'s tone: a voice tag or an emotion key) to be made now. Returns how many."""
+        now, queued = time.monotonic(), 0
+        with self.lock:
+            for key in [k for k, futures in self.made.items() if all(now - f.at > self.keep_s for f in futures)]:
+                del self.made[key]
+            for sentence in voiced_sentences(text):
+                future: Future = Future()
+                future.at = now  # type: ignore[attr-defined]
+                key = self._key(sentence, tag)
+                self.made.setdefault(key, deque()).append(future)
+                self.jobs.put((sentence, tag, stop, future))
+                queued += 1
+        return queued
+
+    def _work(self) -> None:
+        while True:
+            sentence, tag, stop, future = self.jobs.get()
+            if (stop is not None and stop.is_set()) or not future.set_running_or_notify_cancel():
+                with self.lock:
+                    self.dropped += 1
+                    self._forget(sentence, tag, future)
+                if not future.done():
+                    future.set_exception(RuntimeError("dropped"))
+                continue
+            try:
+                with self.busy() if self.busy is not None else contextlib.nullcontext():
+                    future.set_result(self._speak(sentence, tag))
+            except BaseException as exc:  # noqa: BLE001 - the Bridge's own request makes it again
+                with self.lock:
+                    self._forget(sentence, tag, future)
+                future.set_exception(exc)
+
+    def _key(self, text: str, tag: str) -> tuple[str, str]:
+        # a voice without tones is asked with no tag (openamika_protocol/voice.py): the tone is not part of its key
+        return sentence_key(text, tag if self.takes_tag else "")
+
+    def _forget(self, sentence: str, tag: str, future: Future) -> None:
+        key = self._key(sentence, tag)
+        futures = self.made.get(key)
+        if futures is not None and future in futures:
+            futures.remove(future)
+            if not futures:
+                del self.made[key]
+
+    def _speak(self, text: str, tag: str):
+        return self.voice.speak(text, KOKORO_VOICE, tag) if self.takes_tag else self.voice.speak(text)
+
+    def speak(self, text: str, voice: str = KOKORO_VOICE, tag: str = ""):
+        with self.lock:
+            key = self._key(text, tag)
+            futures = self.made.get(key)
+            future = futures.popleft() if futures else None
+            if futures is not None and not futures:
+                del self.made[key]
+        if future is not None:
+            try:
+                audio = future.result(timeout=self.wait_s)
+                self.hits += 1
+                return audio
+            except Exception:  # dropped, failed or too slow: made now, as before
+                pass
+        self.misses += 1
+        return self.voice.speak(text, voice, tag) if self.takes_tag else self.voice.speak(text, voice)
 
 
 def choose_voice(wanted: str, voice_url: str, own_voice_live: bool = True) -> str:
