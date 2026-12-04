@@ -78,3 +78,18 @@ def test_a_test_that_passed_on_retry_is_reported_with_its_first_failure():
 
 def test_no_retry_section_without_a_retry():
     assert "passed on retry" not in ci_summary.summarize(LOG)
+
+
+def test_a_pass_in_a_later_step_is_not_a_retry():
+    """Run 47259536886: DesignUITests failed in the Watch step and passed in the Ultra step; that is a failure."""
+    log = "\n".join([
+        "2026-12-04T03:30:42.1Z ##[group]Run set -o pipefail",
+        "2026-12-04T03:40:00.1Z /Users/runner/work/A/AmikaWatchUITests/DesignUITests.swift:128: error: "
+        "-[AmikaWatchUITests.DesignUITests testEveryWatchScreen] : Failed to tap Button (First Match)",
+        "2026-12-04T03:40:01.1Z Test Case '-[AmikaWatchUITests.DesignUITests testEveryWatchScreen]' failed (41.736 seconds).",
+        "2026-12-04T03:49:28.1Z ##[group]Run mkdir -p build",
+        "2026-12-04T03:55:00.1Z Test Case '-[AmikaWatchUITests.DesignUITests testEveryWatchScreen]' passed (300.000 seconds).",
+    ])
+    found = ci_summary.summarize(log)
+    assert "passed on retry" not in found
+    assert found["failed test"] == ["AmikaWatchUITests.DesignUITests testEveryWatchScreen (41.736 s)"]

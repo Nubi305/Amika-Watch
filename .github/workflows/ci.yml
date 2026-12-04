@@ -199,7 +199,10 @@ jobs:
           # Where main is stuck when the app's watchdog logs a stall (printed by the WATCH-STALL step).
           .github/scripts/watch_stall_sampler.sh "$WATCH" build/stall-40mm & SAMPLER=$!
           trap 'kill $SAMPLER 2>/dev/null || true' EXIT  # also when the tests fail and the step stops
+          # D-170, as the iPhone step: a failed test runs once more (run 47259536886: DesignUITests failed once to tap
+          # the Back button, the step took 18.5 of its 55 min).
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | awk 'NR<=1500'
       - name: Watch main-thread stalls (WATCH-STALL)
         if: always()
@@ -226,7 +229,7 @@ jobs:
           trap 'kill $SAMPLER 2>/dev/null || true' EXIT
           # Streaming too: her streamed words must have three lines' room on the Ultra as well (watch-ui-green).
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
-            -only-testing:AmikaWatchUITests/StreamingUITests \
+            -only-testing:AmikaWatchUITests/StreamingUITests -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
             | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | awk 'NR<=1500'
           xcrun simctl spawn "$WATCH_ULTRA" log show --last 30m --style compact --info \

@@ -261,3 +261,29 @@ def test_the_iphone_mind_is_the_other_documented_exception(repo):
     assert g.non_goals(repo) == []
     plant(repo, "AmikaPhone/Services/OtherBrain.swift", "let s = LanguageModelSession(instructions: x)")
     assert any("OtherBrain.swift" in p and "outside Lite" in p for p in g.non_goals(repo))
+
+
+def test_ui_snapshot_needs_a_main_actor_function(tmp_path):
+    """CI run 47259536886: `try? element.snapshot().frame` in a nested nonisolated func stopped the iPhone UI build."""
+    bad = tmp_path / "AmikaPhoneUITests" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text(
+        "import XCTest\nfinal class Bad: XCTestCase {\n"
+        "    private func reach(_ element: XCUIElement) -> Bool {\n"
+        "        func visible() -> Bool {\n"
+        "            guard let f = try? element.snapshot().frame else { return false }  // .snapshot() in a comment\n"
+        "            return !f.isEmpty\n        }\n        return visible()\n    }\n}\n")
+    problems = g.ui_snapshot_on_main_actor(tmp_path)
+    assert len(problems) == 1 and "Bad.swift:5" in problems[0]
+
+
+def test_ui_snapshot_in_a_main_actor_function_or_type_passes(tmp_path):
+    ok = tmp_path / "AmikaWatchUITests" / "Ok.swift"
+    ok.parent.mkdir(parents=True)
+    ok.write_text(
+        "import XCTest\nfinal class Ok: XCTestCase {\n"
+        "    @MainActor  // snapshot() is main-actor\n"
+        "    func testOrder() throws {\n        let labels = try XCUIApplication().snapshot().label\n    }\n}\n"
+        "@MainActor final class AllMain: XCTestCase {\n"
+        "    func testIt() throws { _ = try XCUIApplication().snapshot() }\n}\n")
+    assert g.ui_snapshot_on_main_actor(tmp_path) == []

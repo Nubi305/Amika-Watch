@@ -38,6 +38,12 @@ def retried(log: str) -> list[str]:
     out: list[str] = []
     for raw in log.splitlines():
         line = STAMP.sub("", raw).rstrip()
+        if line.startswith("##[group]Run "):
+            # A new step is a new xcodebuild run, not a retry: the Watch job runs DesignUITests on two sizes, and a
+            # failure on one with a pass on the other is a failure (run 47259536886 printed it as "passed on retry").
+            failed.clear()
+            first_error.clear()
+            continue
         m = TEST_ERROR.search(line)
         if m:
             first_error.setdefault(f"{m.group(1)} {m.group(2)}", m.group(3)[:200])
