@@ -339,3 +339,26 @@ def test_shadowing_guards_cases_and_conditions_pass(tmp_path):
         "    }\n"
         "}\n")
     assert g.no_redeclared_locals(tmp_path) == []
+
+
+def test_a_bare_system_voice_in_the_apps_is_caught(tmp_path):
+    bad = tmp_path / "AmikaWatch" / "Views" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text("import AVFoundation\n// AVSpeechSynthesizer() in a comment is fine\nlet note = \"AVSpeechSynthesizer()\"\n"
+                   "final class V {\n    private let speech = AVSpeechSynthesizer( )\n}\n")
+    problems = g.system_voice_moves_her_mouth(tmp_path)
+    assert len(problems) == 1 and problems[0].startswith("AmikaWatch/Views/Bad.swift:5:"), problems
+
+
+def test_mouth_speech_itself_and_mouth_speech_users_pass(tmp_path):
+    inner = tmp_path / "Shared" / "MouthSpeech.swift"
+    inner.parent.mkdir(parents=True)
+    inner.write_text("final class MouthSpeech { let synthesizer = AVSpeechSynthesizer() }\n")
+    user = tmp_path / "AmikaPhone" / "Ok.swift"
+    user.parent.mkdir(parents=True)
+    user.write_text("final class P { private let speech = MouthSpeech()\n var d: AVSpeechSynthesizerDelegate? }\n")
+    assert g.system_voice_moves_her_mouth(tmp_path) == []
+
+
+def test_the_apps_have_no_bare_system_voice():
+    assert g.system_voice_moves_her_mouth(ROOT) == []
