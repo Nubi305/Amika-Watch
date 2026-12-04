@@ -269,7 +269,7 @@ AmikaCore test noPrintInTheApps (ResilienceAuditTests.swift:45) failed: the chec
 
 **Retired 2026-12-03:** obsolete: the lead already fixed the test to check per job, as the finding itself records
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1095 tool","e2f266b5:L1098 tool","e2f266b5:L1137 tool","e2f266b5:L1139 agent","e2f266b5:L1143 agent","e2f266b5:L1276 tool","e2f266b5:L1303 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L212 agent","351b4f2f:L224 agent"],"by":["claude-code"]} -->
 
 ## F-install-02 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
 docs/INSTALL.md's tested path needs a Mac; AltStore/SideStore can't install a Watch app (altstoreio/AltStore#229); WatchBridge on Windows is an untested candidate. A CI-built app can't contain the private art (D-009). The user does have a Mac laptop (F-setup-01, F-mac-01), so this is a fallback; CI counts as the Mac gate (D-010). Routed 2026-12-02: installer session builds an unsigned .ipa in .github/workflows/ipa.yml + Windows-first INSTALL.md; alive session serves the art pack from the Bridge (/art/manifest, /art/file) and the apps download it at runtime.
@@ -384,7 +384,7 @@ In check_all's full run on claude/v15-character-c (2026-12-03), amika-brain pyte
 
 **Retired 2026-12-03:** merged into F-build-10
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["a6386375:L2644 tool","a6386375:L2646 agent"],"by":["person"]} -->
 
 ## D-062 Her persona ships tuned on gemma3:4b: eleven short examples, the moment block, the honest line to 'are you a person'
 Shipped in `amika-brain/amika_brain/persona` (`examples.json`, `now.md`, the honesty line in `persona.md`), chosen on the tune set only (docs/CHARACTER.md). Held-out (run 47039993570, run once): baseline 0.505/0.463, shipped 0.668/0.665; every category up; tokens 18.5 to 16.9 mean, worst 123 to 48. Rejected: temperature 0.6, a shorter persona, a persona of rules (no change beyond noise); long examples (25 tokens a reply); a format line naming invented tags. Lead merged 0759bdb.
@@ -410,7 +410,7 @@ Run 47020459526 (0cbb94d, stage=evening) stopped at the iPhone build: AmikaPhone
 
 **Retired 2026-12-03:** merged into F-ci-02 (same class of Xcode-only error; item (4) added there)
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L1870 tool","e2f266b5:L1880 tool","e2f266b5:L1898 tool","e2f266b5:L1963 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L674 tool","351b4f2f:L678 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-mac-04 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
 The user's iPhone: iPhone 17 Pro Max, iOS 27 (his words: iOS 27.2.1 (24B156)); it has Apple's on-device model (D-70 in docs/DECISIONS.md). His Mac runs Xcode 26.3 at most (F-mac-01). Whether Xcode 26.3 can install onto iOS 27: not known, not measured (Apple's requirements table gives no upper device version; one report seen only as a search summary says Xcode 26.2 had no developer services for an iOS 27.2 beta phone; devicectl install fails when the developer disk image cannot be mounted). If refused: Sideloadly strips Watch apps on a free Apple ID and AltStore does not sign them, so the Watch app has no free route found yet; being checked: sign on the Mac, install with Apple Configurator, ideviceinstaller or pymobiledevice3. A paid Apple Developer account with TestFlight does not depend on the Mac (the user's decision). The Watch's OS version was not restated (26.1 was said earlier that day). Sources: docs/INSTALL.md once the device-day branch merges.
@@ -507,7 +507,7 @@ Why the test no longer flips the forgot flag itself: flipping it from the test's
 
 **Retired 2026-12-03:** Duplicate of D-074 (E72): same learn-call choice, same numbers and reasons; merged into E72.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1112 agent","351b4f2f:L1143 agent","351b4f2f:L1149 agent","351b4f2f:L1157 agent","351b4f2f:L1210 agent","351b4f2f:L1147 tool","351b4f2f:L1419 agent","351b4f2f:L1425 agent","351b4f2f:L1431 agent","351b4f2f:L1433 agent"],"by":["claude-code"]} -->
 
 ## F-mac-23 keep_warm lost a Talk's nudge as its wait ran out (fixed in 070d532b)
 Symptom: Intel run 47050625025 (on b5abfde) failed amika-brain's tests on macOS x86_64 at test_where_a_warm_up_is_slow_a_model_unloaded_after_keep_alive_waits_for_the_next_talk (assert False: after mind.nudge.set(), she never became ready within 5 s). Cause: keep_warm cleared the nudge at the top of each loop pass, so a Talk that set it just after the wait timed out was erased, and she stayed cold until the next Talk. Fix: the nudge is cleared only where it is read (070d532b). The new test makes that moment happen every time: it fails on the old code and passes on the fix; amika-brain 358 passed, 1 skipped. Not reproduced under CPU load here: 0 of 60 runs failed, so this is a real way to get the CI failure but not proven to be its only cause.
@@ -563,14 +563,14 @@ Her persona ships tuned on gemma3:4b in `amika-brain/amika_brain/persona`: `exam
 
 **Retired 2026-12-03:** merged into D-064
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["4d9f4d9c:L177 agent","4d9f4d9c:L229 agent","4d9f4d9c:L230 agent","4d9f4d9c:L461 agent","4d9f4d9c:L469 agent","4d9f4d9c:L474 agent"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2415 tool","351b4f2f:L2418 agent","351b4f2f:L2421 tool","351b4f2f:L2428 tool"],"by":["person"]} -->
 
 ## F-tools-06 the Swift image cannot be pulled in this sandbox
 `docker pull -q swift:6.2-noble` from Docker Hub failed: "request to https://registry-1.docker.io/v2/library/swift/manifests/6.2-noble: 429 Too Many Requests". The public.ecr.aws mirror's layer download returned "Forbidden (agent proxy: no rule or network setting allows this host)". Swift code therefore runs only in CI (amika-brain.yml honesty-swift job), not in the sandbox.
 
 **Removed 2026-12-03:** deleted from findings/tools.md by hand
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["984b05f9:L1889 tool","984b05f9:L1903 tool","984b05f9:L1906 agent","984b05f9:L1933 tool"],"by":["claude-code"]} -->
 
 ## F-build-14 A new RAM store changes the /debug contract fixture
 Adding the presence_clips RAM store made tests/test_contract.py bridge_ops_fixtures fail with: assert path.read_text(encoding="utf-8") == text, f"{name} differs from the Bridge's output; if intended, UPDATE_FIXTURES=1". When the change is intended, run from amika-watch-bridge/: UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q tests/test_contract.py (34 passed).
@@ -619,7 +619,7 @@ Why: At 15:35 UTC on 2026-12-03 only 2 macOS jobs ran (both macos-15-intel) whil
 
 **Retired 2026-12-03:** merged into R-011: same macOS runner jam rule, already stated there with the lead's message
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L139 tool","351b4f2f:L149 agent","351b4f2f:L831 tool","351b4f2f:L865 agent","351b4f2f:L868 agent"],"by":["agent","person"]} -->
 
 ## D-145 Recall repair: her reply to a made-up shared memory is replaced in her brain
 Decision: amika-brain/amika_brain/recall_care.py. When he asks her to remember something of his or theirs ('remember when we...', 'what did I tell you...') and nothing she was given holds it (his words in the earlier turns, the recalled memories or the moment's context), her reply is held until it is whole and replaced by `I don't have that one. Tell me?` if it claims the memory. A reply that already says she doesn't have it stays in her own words ('You did not.', 'You haven't told me' count as that; the pattern was widened in 56d770a). Questions about her own life (Kyoto, her grandmother's garden) are left alone. It is counted in recall_fired (a count only), like crisis_fired.

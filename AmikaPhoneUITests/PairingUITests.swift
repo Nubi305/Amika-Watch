@@ -92,7 +92,16 @@ final class PairingUITests: XCTestCase {
 
         // Manual entry goes back to Settings, where the address and key fields are.
         app.buttons["pairingManualButton"].tap()
-        XCTAssertTrue(app.buttons["pairBridgeButton"].waitForExistence(timeout: 5))
+        // Settings is longer while the connection hints show (CI run 47246593839), and List rows off screen may
+        // not exist: back on Settings, scroll to Pair Bridge rather than wait for it.
+        XCTAssertTrue(app.navigationBars["Pair Bridge"].waitForNonExistence(timeout: 5), "manual entry did not leave Pair Bridge")
+        let pair = app.buttons["pairBridgeButton"]
+        var swipes = 0
+        while !pair.waitForExistence(timeout: 1) && swipes < 16 {
+            if swipes < 8 { app.swipeDown() } else { app.swipeUp() }  // near the top of Settings: look above first
+            swipes += 1
+        }
+        XCTAssertTrue(pair.exists, "Pair Bridge is not on Settings after manual entry (\(swipes) swipes)")
     }
 
     func testFaceIDLockToggleIsInSettings() {

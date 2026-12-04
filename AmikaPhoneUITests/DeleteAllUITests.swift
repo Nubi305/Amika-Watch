@@ -15,9 +15,11 @@ final class DeleteAllUITests: XCTestCase {
         app.launchArguments += ["-AmikaUITestDeleteBusy"]
         app.launch()
         app.tabBars.buttons["Settings"].tap()
+        KeyboardTip.dismiss(app, wait: 1)  // left over from an earlier test's keyboard (CI run 47246593839)
         let button = app.buttons["deleteAllButton"]
         var swipes = 0
         while !(button.exists && button.isHittable) && swipes < 10 {
+            if KeyboardTip.dismiss(app) { continue }
             app.swipeUp()
             swipes += 1
         }
@@ -40,6 +42,7 @@ final class DeleteAllUITests: XCTestCase {
         // there and no alert).
         let button = app.buttons["deleteAllButton"]
         Thread.sleep(forTimeInterval: 1)
+        KeyboardTip.dismiss(app)
         button.tap()
         let alert = app.alerts["Delete All My Amika Data?"]
         if !alert.waitForExistence(timeout: 15) {
@@ -50,6 +53,7 @@ final class DeleteAllUITests: XCTestCase {
             missed.name = "deleteall-no-alert"
             missed.lifetime = .keepAlways
             add(missed)
+            KeyboardTip.dismiss(app)
             if button.exists && button.isHittable { button.tap() }
         }
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "no 'Delete All My Amika Data?' alert after tapping Delete All")

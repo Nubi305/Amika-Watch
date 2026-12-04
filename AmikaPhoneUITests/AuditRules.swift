@@ -73,8 +73,13 @@ enum AuditRules {
         var lowest: (label: String, ratio: Double)?  // the lowest judged ratio
         var straddlers: [String] = []
         var unmeasured: [String] = []  // judged texts whose screenshot could not be measured
+        var covered: [String] = []  // texts in the bottom edge band with no visible text pixels (see bottomEdgeBand)
         var judged = 0
     }
+
+    /// The bottom of the screen where the list fades out under the scroll edge effect: the floating tab bar's
+    /// height (tab=(0, 791, 402, 83) on an 874 pt screen in CI run 47246593839), also on screens that hide the bar.
+    static let bottomEdgeBand: CGFloat = 83
 
     static func measureScreen(_ app: XCUIApplication, prefix: String, screen: String, tabBar: CGRect) -> Measured {
         if let done = flag.screen { return done }
@@ -95,6 +100,17 @@ enum AuditRules {
             }
             result.judged += 1
             guard let m = measure(text) else {
+                // In the bottom edge band, a text with no pixel at 1.5:1 from its background is covered, not faint:
+                // the screen's scroll edge effect fades the list into the background there (CI run 47246593839,
+                // Debug Info with the tab bar hidden: 'Health Context' at y 831 and 'Off' at y 853 drawn blurred
+                // under the band in the full-resolution shot). It is listed like a straddler, as off screen. Above
+                // the band, or with any ink found, the text is judged as before.
+                if f.maxY > window.maxY - bottomEdgeBand {
+                    result.judged -= 1
+                    result.covered.append("'\(label)' \(where_)")
+                    print("AUDIT-MEASURED \(prefix) [\(screen)] covered by the bottom edge band (no text pixels), not judged: '\(label)' \(where_)")
+                    continue
+                }
                 result.unmeasured.append("'\(label)'")
                 print("AUDIT-MEASURED \(prefix) [\(screen)] could not be measured: '\(label)' \(where_)")
                 continue
@@ -174,7 +190,8 @@ enum AuditRules {
         if issue.auditType == .contrast, element == nil {
             let m = measureScreen(XCUIApplication(), prefix: prefix, screen: screen, tabBar: tabBar)
             let lowest = m.lowest.map { String(format: "'%@' at %.2f:1", $0.label, $0.ratio) } ?? "nothing measured"
-            let straddlers = m.straddlers.isEmpty ? "none" : m.straddlers.joined(separator: "; ")
+            let straddlers = (m.straddlers.isEmpty ? "none" : m.straddlers.joined(separator: "; "))
+                + (m.covered.isEmpty ? "" : "; covered by the bottom edge band: " + m.covered.joined(separator: "; "))
             if !m.low.isEmpty {
                 let names = m.low.map { String(format: "'%@' %.2f:1", $0.label, $0.ratio) }.joined(separator: "; ")
                 print("\(prefix) (contrast measured under 4.5:1: \(names)) " + line)

@@ -116,11 +116,18 @@ jobs:
         # 100, was 75: with the Dynamic Type test reaching every screen (1243 s) the suite no longer fit; CI run
         # 47106182574 was stopped at 75 min in PairingUITests with 25 tests (about 930 s in run 47091853132) still to
         # run, and a stopped xcodebuild leaves no result bundle, so no screenshots either.
+        # D-170: a failed test is run once more (-retry-tests-on-failure -test-iterations 2), for the simulator's own
+        # launch failures ("Failed to get background assertion", CI run 47246593839); ci_summary.py reports each test
+        # that passed only on retry with its first failure. Nothing is skipped. Time, from run 47246593839's log: the
+        # tests took 3552 s in all (job 73 min); its 8 failed tests took 767 s, so retrying all of them adds about
+        # 13 min (about 86 min, under 100). A Dynamic Type test that runs in full and fails twice (about 1250 s
+        # each) would not fit with many other retries (not measured).
         timeout-minutes: 100
         run: |
           set -o pipefail
           mkdir -p build
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | head -600
       - name: Export screenshots
         if: always()

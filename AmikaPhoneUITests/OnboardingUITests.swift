@@ -138,11 +138,14 @@ final class OnboardingUITests: XCTestCase {
         // CI run 47230154742 (and 47019368397 before the settle grew): the audit reported "Contrast failed" on Test
         // Connection here although the screenshot shows it enabled at full colour. The step had just slid in: wait
         // for the button to be enabled and to stop moving before the audit, and print its state.
+        // Enabled is waited for; hittable is not: at the largest text size the button is below the fold (CI run
+        // 47246593839 timed out here in testEveryStepWorksAtTheLargestTextSize), and the audit is of the screen as
+        // it opens. Only when it is on screen is its frame watched until it stops moving.
         let test = app.buttons["onboardingTest"]
-        let ready = expectation(for: NSPredicate(format: "isEnabled == true AND isHittable == true"), evaluatedWith: test)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "Test Connection is not ready on the Bridge step")
+        let ready = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: test)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "Test Connection is not enabled on the Bridge step")
         var last = test.frame
-        for _ in 0..<12 {
+        for _ in 0..<12 where test.isHittable {
             Thread.sleep(forTimeInterval: 0.25)
             if test.frame == last { break }
             last = test.frame

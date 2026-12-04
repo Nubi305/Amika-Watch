@@ -105,7 +105,11 @@ struct ThreadScreen: View {
                 Section { Label(note, systemImage: "exclamationmark.shield.fill").accessibilityIdentifier("threadWarning") }
             }
             Section {
+                // A line range, as every other growing field here has (Feedback, Chat, Digest search pass the audit):
+                // the thread was the one screen with an element-less "Text clipped" (CI runs 47230154742,
+                // 47246593839) and this the one vertical field without a limit. Not measured as the cause.
                 TextField("Reply", text: $draft, axis: .vertical)
+                    .lineLimit(1...6)
                     .accessibilityIdentifier("replyField")
                 if let suggestion = ReplySuggestion.shown(for: item) {  // none for a stranger or a suspicious message (D-59)
                     // A chip, never auto-sent (spec 19.3). Not .glass: with the glass style "Yes, 7 works." was still

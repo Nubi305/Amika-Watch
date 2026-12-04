@@ -7,7 +7,7 @@ type: findings
 ## F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
 Swift 6.2 on Linux with AmikaCore does not compile the app or UI test targets, so these reached the macOS run: (1) `Shared/AmikaFace.swift`: CGFloat and Double mixed in one CGRect, 'ambiguous use of operator -' (fixed by moving the geometry to AmikaCore DrawnMouth); (2) `AmikaWatch/Services/WatchResilience.swift`: self?. after guard let self (lint_unwrapped_self.py); (3) `AmikaPhoneUITests/OnboardingUITests.swift`: a predicate held in a local and used inside XCTAssertTrue's autoclosure, 'sending predicate risks causing data races' (test_ui_test_shapes.py); (4) `AmikaPhoneUITests/FirstEveningUITests.swift:59`: a key path to an XCUIElement property (`.map(\.label)`), 'cannot form key path to main actor-isolated property 'label'' (run 47020459526); fixed with `.map { $0.label }`, and test_ui_tests_use_no_key_paths_to_element_properties in .github/scripts/test_art_proof.py fails if it happens again. The iPhone app embeds the Watch app, so a Watch compile error fails the iPhone build step too. When a new Xcode-only error appears: fix it, then add a Linux check for its shape.
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 known_failure","2026-12-02 known_failure"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["351b4f2f:L623 tool","351b4f2f:L630 tool","351b4f2f:L664 agent","351b4f2f:L678 tool"],"missed":["2026-12-03 known_failure","2026-12-02 known_failure"],"by":["agent","person"]} -->
 
 ## F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
 On run 46951518192 (head 0d88981) the bridge job failed tests/test_moments.py::test_the_log_holds_no_text_and_no_health with AssertionError: 433. The test passed 3 of 3 local runs. The agent's guess: a chance match on the string 433 in a log line; not diagnosed. `gh api -X POST repos/nubi305/amika-watch/actions/runs/46951518192/rerun-failed-jobs` returned 403 with "This workflow is already running"; the run was later cancelled.
@@ -45,22 +45,22 @@ ci.yml runs on push with paths-ignore (docs, memory, *.md), so some pushes start
 ## F-ci-11 Before pushing the lead, run .github/scripts/check_all.sh (every Linux check CI runs)
 The lead missed checks twice on 2026-12-03: the Bridge suite after changing ci.yml (test_ci_tooling failed on CI), and bandit after merging mac-brain (B404/B603 in bridge/ollama_options.py, caught by art-proof). .github/scripts/check_all.sh runs lints, guards, script tests, bandit, pip-audit, amika-brain, swiftc -parse on changed app files, the Bridge suite and AmikaCore ('quick' skips the two long suites); test_check_all.py keeps it in step with ci.yml.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 misled"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":[],"missed":["2026-12-03 misled"],"by":["claude-code","person"]} -->
 
 ## F-ci-14 iPhone build failed on a non-public AmikaCore name (rolePlayTurns)
 In art-proof run 47010327710 (549b3ee) the iPhone build failed at AmikaPhone/Services/PhoneBrain.swift:109 with `'rolePlayTurns' is inaccessible due to 'internal' protection level`, so the first-evening steps after the build were skipped. The lead fixed it in 76682f6: Honesty.rolePlayTurns is public, and .github/scripts/lint_core_access.py flags app code that uses non-public AmikaCore names.
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1370 tool","e2f266b5:L1377 tool","e2f266b5:L1382 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L199 agent","351b4f2f:L317 agent","351b4f2f:L362 agent"],"by":["claude-code"]} -->
 
 ## F-ci-15 art-proof stage 2: the pairing code expired before the UI test took it
 Run 47012074203 (06055dc), stage 2: the iPhone app's pairing reported "That code was already used or has expired - make a new one on the Mac" (AmikaCore/Sources/AmikaCore/Pairing.swift:130), and no /pair/verify reached the Bridge. A pairing code is valid for PAIRING_TTL_S (5 minutes, bridge/pairing.py), and the UI test started 7 minutes after the code was read. Fixed in 72e6e27 by a background pair-refresh step (see the decision on the refresher).
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1566 tool","e2f266b5:L1584 tool","e2f266b5:L1602 tool","e2f266b5:L1729 agent","e2f266b5:L1699 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L492 tool","351b4f2f:L495 tool","351b4f2f:L544 agent","351b4f2f:L595 agent"],"by":["claude-code"]} -->
 
 ## F-ci-16 The Bridge writes each event to two log files: a judge that reads both counts every turn twice
 The Bridge writes the same JSON line to two log files under the AmikaBridge logs folder. evening.py judge counted each event from both, so run 47012074203 reported 4 finished turns and 2 waking lines where there were 2 and 1. Fixed in 72e6e27: bridge_events counts each line once (lines are keyed by their time to the second).
 
-<!-- librarian {"since":"2026-12-03","evidence":["e2f266b5:L1686 agent","e2f266b5:L1690 agent","e2f266b5:L1566 tool"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent","351b4f2f:L768 agent","351b4f2f:L769 tool","351b4f2f:L772 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-18 The art-proof brain-tier line ran from the repo root and could not import amika_brain
 In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "ModuleNotFoundError: No module named 'amika_brain'". Worked: the line now runs inside amika-brain (cd amika-brain, then .venv/bin/python). The test test_the_brain_tier_line_runs_where_amika_brain_can_be_imported in .github/scripts/test_ollama_tap.py fails before the fix (1 failed, 4 passed) and passes after (5 passed).
@@ -69,14 +69,14 @@ In run 47033987450 (982d006) the evening verdict's brain-tier line failed with "
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L648 agent","351b4f2f:L693 tool","351b4f2f:L701 agent","351b4f2f:L729 tool"],"by":["claude-code","person"]} -->
 
 ## F-ci-19 Push runs skip the macOS jobs; dispatch the workflow to run them
 On a push, CI's apple, apple-watch, install-macos, install-windows, silero-vad and wc-pair jobs are skipped; push run 47025592574 on 012d736 ran only install-lint, changes, bridge and latency (all green). To run the macOS jobs on a branch: gh api -X POST repos/nubi305/amika-watch/actions/workflows/437830293/dispatches -f ref=claude/v15-presence-c (run 47027933453 started on 2167990).
 
 <!-- librarian {"since":"2026-12-03","evidence":["fc17cccc:L685 tool","fc17cccc:L689 agent","fc17cccc:L690 tool"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L837 tool","351b4f2f:L1029 agent","351b4f2f:L1033 agent"],"by":["claude-code"]} -->
 
 ## F-art-02 The art-proof Ollama tap needs a HEAD handler, because `ollama pull` starts with HEAD /
 Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handler. In run 47029648006 (0f208ac) the step 'Ollama and gemma3:4b, as setup-mac.sh expects them' failed with `Error: something went wrong` from `ollama pull gemma3:4b`. Worked: HEAD now passes through with no body (commit 982d006); test_head_passes_through_with_no_body in .github/scripts/test_ollama_tap.py fails without the fix and passes with it. A failed pull now prints the tap's and Ollama's logs.
@@ -89,67 +89,67 @@ Tried: the tap (.github/scripts/ollama_tap.py, on port 11434) had no HEAD handle
 shellcheck is not installed in the session containers (installing it was refused for install-week), so tests/test_setup_mac_sh.py::test_shellcheck_clean skips locally and passes check_all. A shell change to setup-mac.sh, resideload.sh or install scripts is only linted by CI's bridge/install-lint jobs; a failure there skips the macOS jobs. Before dispatching macOS CI on a branch that changed a shell script, wait for the bridge job, or read the script for SC2015-style A && B || C.
 Why: mail-truth pushed 90b9dfe after check_all exit 0, and CI run 47123461781 failed test_setup_mac_sh.py::test_shellcheck_cl
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1043 agent","351b4f2f:L1047 tool","351b4f2f:L1066 agent"],"by":["agent"]} -->
 
 ## F-ci-21 check_all.sh's old Swift step could pass a failing swift test
 The step was 'swift test | tail -3 | grep -q passed after': a failed run's last lines can still hold a suite that passed after, so any branch's 'check_all green' before the fix may hide a Swift failure. Since the fix the step passes only on swift test's exit code 0, a passing summary and no failing summary; checked both ways: 1394 tests passed rc=0, and with one deliberately failing test rc=1.
 Why: intel-waits' e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoes
 
-<!-- librarian {"since":"2026-12-03","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent"]} -->
 
 ## F-ci-23 check_all's Swift step can pass a failing swift test (reported by the lead, F-ci-21)
 Reported by the lead to all workers (cross-session, 2026-12-03): check_all.sh's Swift step grepped only the last 3 lines, so it could report a pass on a failing swift test. The fix (a95a8e59) was on the lead's side until its macOS run ends. Until it is on origin, after check_all also run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report its exit code. Standalone run after the lead merge (4fd6f9b): rc=0, 1394 tests in 220 suites passed.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L1248 tool","9ccb828d:L1253 tool","9ccb828d:L1284 tool"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L199 agent","351b4f2f:L317 agent","351b4f2f:L362 agent"],"by":["person"]} -->
 
 ## F-ci-24 A push to a branch cancels the run already going on it
 A push to a branch cancels the run already going on it. Pushing claude/v15-watch-ui-green at 6d4d166 while run 47045202376 was still running cancelled that run's last job, `apple` (iPhone), with conclusion `cancelled`. Its apple-watch job had already finished. The push run 47060999515 skipped apple-watch, so ci.yml was dispatched by hand (run 47061241966) to run the Watch UI job. On 2026-12-03 a dispatch (run 47078930649 on 58c7801, created 09:43:56Z) was cancelled by the push runs of 58c7801 (from 09:44:03Z), and every job ended `cancelled`. Re-dispatching after those push runs had started gave run 47079040702, which kept running. Check that a run is finished before pushing (the watch-ui-green brief says the same), and dispatch only once the branch's push runs have started.
 
-<!-- librarian {"since":"2026-12-03","evidence":[]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L492 tool","351b4f2f:L495 tool","351b4f2f:L544 agent","351b4f2f:L595 agent"],"by":["person"]} -->
 
 ## F-ci-12 A push cancels the dispatched CI run on the same branch
 ci.yml has concurrency: group: ci-${{ github.ref }} with cancel-in-progress: true (.github/workflows/ci.yml lines 12-14, checked 2026-12-03). A push to a branch cancels the run still going there, including a run started by workflow_dispatch: pushing cc73250 cancelled dispatched run 47005966724 before its apple job began (it ended cancelled). Dispatch again after the last push, and wait for that run.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"missed":["2026-12-03 known_failure","2026-12-03 misled","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L139 tool","351b4f2f:L149 agent","351b4f2f:L831 tool","351b4f2f:L865 agent","351b4f2f:L868 agent"],"missed":["2026-12-03 known_failure","2026-12-03 misled","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-ci-25 test_intel_mac_workflow forbids some words in intel-mac.yml
 .github/scripts/test_intel_mac_workflow.py asserts that intel-mac.yml contains no `openrouter`, no `API_KEY` and no `secrets.` (R-001). A new probe step with BRIDGE_API_KEY failed it: 'API_KEY' is contained here. Fixed by rewording the step.
 
-<!-- librarian {"since":"2026-12-03","evidence":["a80d0bf1:L311 tool","a80d0bf1:L314 tool","a80d0bf1:L317 agent","a80d0bf1:L320 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L480 agent","351b4f2f:L572 tool","351b4f2f:L589 tool","351b4f2f:L594 agent","351b4f2f:L768 agent","351b4f2f:L769 tool","351b4f2f:L772 agent"],"by":["claude-code"]} -->
 
 ## F-ci-26 Run 47125971976 apple job: 20 failures against baseline 19; two new 'Contrast failed' audit failures
 Run 47125971976 (claude/v15-wrist, dispatched at eda20e8) apple job failed with 20 failed tests; baseline lead run 47031428070 had 19 known iPhone failures. Two are new, both failing only on a 'Contrast failed' accessibility audit: OnboardingUITests testAFailedBridgeTestSaysWhyAndHowToFix (OnboardingUITests.swift:33, 'Test Connection' glass button) and PhoneWiringUITests testChatSurvivesRelaunchAndSearches (PhoneWiringUITests.swift:48, chat timestamp '2:33 PM'). LiteChatUITests testSettingsOffersHerVoiceAndBargeIn passed in this run (fixed). Neither element is touched by the branch's diff. Not rerun: the macOS runners were jammed and D-098 bars dispatching ci.yml.
 
-<!-- librarian {"since":"2026-12-03","evidence":["d20d5b29:L1255 tool","d20d5b29:L1266 agent","d20d5b29:L1267 tool","d20d5b29:L1270 agent","d20d5b29:L1271 tool","d20d5b29:L1294 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L674 tool","351b4f2f:L678 tool"],"by":["claude-code"]} -->
 
 ## F-ci-27 A push does not cancel a running intel-mac.yml run
 intel-mac.yml has its own concurrency group `intel-mac-${{ github.ref }}` (cancel-in-progress true) and runs only on schedule and workflow_dispatch. ci.yml's group is `ci-${{ github.ref }}`. So a push to a branch does not cancel a running Intel run: run 47113700359 was still in progress after the push at L692 (seen at L721).
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L837 tool","351b4f2f:L1029 agent","351b4f2f:L1033 agent"],"by":["claude-code"]} -->
 
 ## F-ci-28 StreamCareTests counts crisisCard call sites in PhoneModel.swift
 Swift coverage run 47116913829 (ff9193f) failed in StreamCareTests: theIPhonePutsTheCardOnTheStreamedLineAndHandsHisWordsToTheRelay counted `crisisCard: settings.crisisCard` in AmikaPhone/Models/PhoneModel.swift as 6 where it expected 4, after two Look calls were added. The test reads the source, so each new call site changes the count. Fixed by setting the expected count to 6 with a comment; local `swift test` passed 1391 tests in 219 suites.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1158 tool","351b4f2f:L1166 tool","351b4f2f:L1173 tool","351b4f2f:L1175 agent","351b4f2f:L1183 agent","351b4f2f:L1185 tool"],"by":["claude-code"]} -->
 
 ## F-ci-29 intel-look.yml also runs on a push to a Look branch
 intel-look.yml is on demand only and runs on the GitHub macos-15-intel runner. A workflow file off the default branch cannot be dispatched, so the workflow also runs on a push to a Look branch that changes its own tools. .github/scripts/test_intel_mac_workflow.py asserts this trigger.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["9ccb828d:L1248 tool","9ccb828d:L1253 tool","9ccb828d:L1284 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1590 agent"],"by":["claude-code"]} -->
 
 ## F-ci-30 Intel look install: httpx pins clash on the Intel runner
 The eyes run 47132470036 (`.github/workflows/intel-look.yml`) failed at the amika-brain install step: `ERROR: Cannot install httpx==0.28.1 and httpx==0.29.0 because these package versions have conflicting dependencies.` followed by `ResolutionImpossible`. `amika-brain/requirements-voice-intel.txt` pins httpx==0.29.0 (line 44). The fix is to install only the Bridge's Pillow in that step.
 
-<!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1034 tool","5104b33b:L1037 tool","5104b33b:L1040 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1727 tool","351b4f2f:L1826 agent","351b4f2f:L1865 agent","351b4f2f:L1871 agent","351b4f2f:L1982 tool","351b4f2f:L2031 agent","351b4f2f:L1962 agent"],"by":["claude-code"]} -->
 
 ## F-ci-31 Editing files while check_all.sh runs can fail it
 check8 (run for the httpx fix) ended `2 failed, 2825 passed, 19 skipped, 4 warnings in 314.76s (0:05:14)` with FAILED tests/test_presence.py::test_delete_all_forgets_rendered_clips and tests/test_studio_lines.py::test_cli_lines_job_and_dry_run. The cause was edits to the clip list and tests that landed while its Bridge pytest was running. Make all edits first, then run check_all.sh once on a stable tree.
 
 <!-- librarian {"since":"2026-12-03","evidence":["5104b33b:L1093 agent","5104b33b:L1120 agent","5104b33b:L1142 tool","5104b33b:L1144 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e2f266b5:L2028 tool","e2f266b5:L2037 tool","e2f266b5:L2041 agent","e2f266b5:L2052 tool","e2f266b5:L2100 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1806 tool","351b4f2f:L1849 agent"],"by":["claude-code","person"]} -->
 
 ## F-ci-32 The crisis two-audit test passes on CI (run 47076194160)
 In run 47076194160 (468a028) apple job: CrisisUITests testCrisisCardShowsBesideHerReplyAndPassesTheAudit passed (audit 1 reply y 360, card from y 415; audit 2 card 184 to 720 inside the band 148 to 745), 15 of 15 texts judged and no issue counted; testALowContrastLineInTheCardIsCounted passed (only the seeded 'Contrast probe' counted); testSettingsHasTheCrisisSupportRows passed. The rows' restyle (5f1f61f) was not in this run.
@@ -159,7 +159,7 @@ In run 47076194160 (468a028) apple job: CrisisUITests testCrisisCardShowsBesideH
 ## F-ci-33 PhoneWiringUITests stops at its first audit failure, so the element-less evidence after the audit never prints
 PhoneWiringUITests.setUp sets continueAfterFailure = false, so when the audit on Debug Info or the thread screen failed, the test stopped inside performAccessibilityAudit and the AuditRules.describeElementless evidence after it never ran (run 47091853132: no evidence for those two screens). b0737e4 sets continueAfterFailure = true inside the audit, then resets it, and fails the test after the evidence prints. Not measured until run 47106182574 ends.
 
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1972 agent","351b4f2f:L2005 agent","351b4f2f:L2008 agent","351b4f2f:L2031 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1972 agent","351b4f2f:L2005 agent","351b4f2f:L2008 agent","351b4f2f:L2031 agent","351b4f2f:L2607 tool","351b4f2f:L2610 tool","351b4f2f:L2618 tool","351b4f2f:L2693 agent","351b4f2f:L2735 agent","351b4f2f:L2749 tool"],"by":["claude-code"]} -->
 
 ## F-ci-34 At accessibilityXXXL, a 70 % scroll drag pushes a reached row out of the lazy list before the tap
 In run 47091853132 the largest-text test reached Pair Bridge, then the 70 % drag used to clear the tab bar pushed its row out of the lazy list: 'Failed to tap "pairBridgeButton" Button: No matches found for Elements matching predicate '"pairBridgeButton" IN identifiers''. b0737e4 uses a 20 % nudge (scroll span 0.2 in tapAfterScrolling) and looks again if the element is gone. Not measured until run 47106182574 ends.
@@ -169,7 +169,7 @@ In run 47091853132 the largest-text test reached Pair Bridge, then the 70 % drag
 ## F-ci-35 Mail Accounts' 'Contrast nearly passed' cleared after the Disconnect buttons changed to the palette's danger co
 Run 47091853132 (ca82afa) passed the Mail Accounts audit after the Disconnect buttons in AmikaPhone/Views/SettingsWiringViews.swift changed from system red to the palette's danger colour (D-128). Run 47076194160 had failed that audit with 'Contrast nearly passed' and no element named.
 
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1962 agent","351b4f2f:L2031 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1962 agent","351b4f2f:L2031 agent"],"by":["claude-code"]} -->
 
 ## F-ci-36 A stopped iOS test run leaves no result bundle, so no screenshots
 When the iOS step is stopped at its time limit, xcodebuild leaves no result bundle, so the screenshot export has nothing to read. Run 47106182574 printed no screenshots and no Debug or thread evidence after its 75-minute stop.
@@ -185,14 +185,14 @@ Unsure (self-check): The claim says the wasted drags cost most of the 1243 s, bu
 ## F-ci-38 On iOS 26 a confirmationDialog from a Send button hides its Cancel button
 In CI run 47009983251 the reply confirmation (confirmationDialog in AmikaPhone/Views/DigestWiringViews.swift) showed as a popover from the Send button with no visible Cancel. Changed to .alert, which keeps Cancel visible (spec 18.3).
 
-<!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L212 agent","351b4f2f:L224 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2338 tool","351b4f2f:L2381 agent","351b4f2f:L2382 tool","351b4f2f:L2384 agent","351b4f2f:L2385 tool","351b4f2f:L2399 tool","351b4f2f:L2428 tool","351b4f2f:L2421 tool"],"by":["claude-code"]} -->
 
 ## F-ci-39 at accessibilityXXXL, Settings, Lab and Pair Bridge read zero height in run 47040633621; cause not found
 AUDIT-DT-SCALE in the apple job of run 47040633621 logged Settings, Lab and Pair at accessibilityXXXL=0.0 (default 44.0, 52.0 and 61.67). DynamicTypeUITests testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize failed at DynamicTypeUITests.swift:65, :68 and :82. Cause not found. 73bbcf6 prints AUDIT-DT-UNREACHED and a screenshot when a key text is unreachable; not measured.
 
 <!-- librarian {"since":"2026-12-03","evidence":["351b4f2f:L1043 agent","351b4f2f:L1047 tool","351b4f2f:L1066 agent"],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L1043 agent","351b4f2f:L1047 tool","351b4f2f:L1066 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2294 tool","351b4f2f:L2299 agent","351b4f2f:L2306 agent","351b4f2f:L2310 tool","351b4f2f:L2317 agent"],"by":["claude-code","person"]} -->
 
 ## F-ci-40 Apple's accessibility audit checks decorative text too
 Apple's accessibility audit checks decorative text too. The sleeping "z" letters drawn as Text in Shared/AmikaFace.swift failed contrast and text size in CI run 47009983251. Hiding them with .accessibilityHidden(true) (522110e) did not stop it: run 47040633621 on 260bb41 still logged AUDIT [Amika] Contrast failed | label='z'. 73bbcf6 draws the letters as stroked paths, not Text. Not measured until run 47058656717 ends.
@@ -247,12 +247,12 @@ Lead ci.yml run 47190752670 on 8cc58d15 (watch voice fix, mail-truth, wrist part
 ## F-ci-50 Cancelling a character run that is in progress leaves no result
 A cancel POST on character run 47204699825 (tune on 5a137e6) landed partway: half its jobs ended cancelled, the run completed as cancelled, and it gives no tune result. The fix was a new tune dispatch on 19c05c3 (run 47207080076) instead.
 
-<!-- librarian {"since":"2026-12-03","evidence":["9ccb828d:L2478 agent","9ccb828d:L2479 tool","9ccb828d:L2527 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2912 tool","351b4f2f:L2932 agent"],"by":["claude-code"]} -->
 
 ## F-ci-51 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
 Lead ci.yml run 47208824525 on 252e920d (phone-ui-green's c6485528 fixes and trust-care 1; not 2197acc3, trust-care 2 or memory-life): apple-watch success, bridge success; apple 5 failed / 53 passed, counted from the job log's Test Case lines (47190752670's log: 17 failed / 41 passed). Left: DeleteAllUITests busy-delete confirmation not D-29 word for word (DeleteAllUITests.swift:41); OnboardingUITests failed-bridge-test Contrast on 'Test Connection'; PairingUITests Settings pair scanner -902 'Invalid target app' after its one retry (:84); PhoneWiringUITests debug info element-less Contrast, where AUDIT-STRADDLE showed rows straddling barTop 791 before and after a 12 pt drag but the second audit also failed top rows (Status y 84, version y 166) and rows below the bar, so straddling is not the whole cause; PhoneWiringUITests mark-done 'Text clipped' x2 at wiring-thread with nothing straddling. CrisisUITests and AliveBlinkUITests passed in this run. wc-pair (experiment, continue-on-error) printed not measured: iPhone received 0 pings, Watch 0 replies, watch_app=false.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["351b4f2f:L2934 tool","351b4f2f:L2912 tool"],"by":["agent","person"]} -->
 
 ## F-ci-52 Lead run 47230154742 (75100890): apple-watch and bridge green; apple 7 failed / 51 passed, Settings contrast depends on
 Lead ci.yml run 47230154742 on 75100890 (phone-ui-green's Pair link, thread chip, onboarding and delete-all waits; not the Debug Info tab bar): apple-watch, bridge, install-macos/windows success; apple 7 failed / 51 passed (job log Test Case lines). Fixed: Pair Bridge -902 (the audit now runs; it finds Text clipped on 'No camera on this device'); onboarding failed-bridge test passes. Still failing: the thread chip 'Yes, 7 works.' Text clipped with the outlined borderless chip; DeleteAll, now at the alert's own wait (:38). Debug Info's audit passed this run and the test failed later, 'reportCopied' not seen 5 s after the copy tap (:239). New: Settings element-less Contrast failed in light and dark (DesignUITests dark, LookUITests x3), with 'Bridge offline - Check Mac is on' and the five connection hints on screen, which appear only once the connection test has failed: so whether Settings passes depends on timing. F-ci-47 had measured two of those rows at about 1.5:1 in dark mode, far above the tab bar. The fresh-install onboarding walk failed Contrast on 'Test Connection' at the bridge step. wc-pair failed again (0 pings, watch_app=false). The lead's answer: measure element-less contrast with ContrastMeter on every text before judging (as D-069 on the Mac), and WCAG 1.4.3's inactive-control exemption for disabled controls.
@@ -262,4 +262,4 @@ Lead ci.yml run 47230154742 on 75100890 (phone-ui-green's Pair link, thread chip
 ## F-ci-53 Lead run 47246593839 (206ee959): D-167 settles Settings; apple 8 failed / 50 passed, new causes found (keyboard tip, Set
 Lead ci.yml run 47246593839 on 206ee959: apple-watch, bridge, install-macos/windows success; apple 8 failed / 50 passed (job log Test Case lines; apple job 73 min). D-167 worked on Settings: every text measured 13.9:1 or more (the hint rows 17.0:1, so F-ci-47's 1.5:1 readings were not borne out) and the element-less issue was logged AUDIT-IGNORED. Failures and their evidence: AliveBlink x2 failed at launch ('Failed to launch', 'Failed to get background assertion'), simulator infrastructure; DeleteAll: no alert 15 s after the tap, the Delete All button not hittable, and the screen's texts held the keyboard's 'Speed up your typing by sliding your finger' tip with 'Continue', which covered it; Pairing :95 and DynamicType :163: pairBridgeButton not found on Settings, which is longer while the five connection hints show; Onboarding at the largest text size: the new wait for Test Connection to be hittable and still timed out; Debug Info: element-less contrast not settled because 'Health Context' and 'Off' (the bottom rows, y 831 and 853, with the tab bar hidden) could not be measured, while the other 27 texts measured 13.87:1 or more; the thread chip still Text clipped. wc-pair failed again.
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["351b4f2f:L3319 tool","351b4f2f:L3316 tool","351b4f2f:L3333 tool","351b4f2f:L3336 tool","351b4f2f:L3222 tool"],"by":["agent"]} -->
