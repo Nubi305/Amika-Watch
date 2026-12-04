@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-04T21:56:15.969Z"
+through: "2026-12-04T22:16:23.576Z"
 newest: 2026-12-04
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-04
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The check is still running; I'll be notified when it ends.
+- **Last step**: fast-mind worker, branch claude/v15-fast-mind. Built: character.yml `models` + `week_plants` inputs (pick job, model in every matrix and artifact name, per-model reports with compare against the first model); intel-mac.yml `fast_mind` input + fast-mind-plan/fast-mind jobs (paired baseline vs candidate on one Intel runner: measure.py, early drop via mind_bakeoff --screen, first_sound 2 blocks each in turn, voice_gaps --ways old); tools/voice_gaps.py --ways old; tools/mind_bakeoff.py; tests for all. Committed locally (merged lead 6b4f1d6), not pushed: check_all.sh re-running (first run was…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -31,11 +31,12 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-128 [in progress] fast-mind on claude/v15-fast-mind: the full `.github/scripts/check_all.sh` is running in the background (task bgxbt8hif, output /tmp/claude-0/-home-user-Amika-Watch/f42112dc-773c-561d-8163-26ce5ed3265d/tasks/bgxbt8hif.output); watcher bpm1y0kz6 waits for ALL PASSED or FAILED. Do not start a second copy. On ALL PASSED push claude/v15-fast-mind (R-003, R-010: not during a macOS run), then tell the lead.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
+- [ ] T-131 After the T-128 push: dispatch character.yml as the fast-mind character screen: set=heldout seeds=1 shards=6 models=gemma3:4b,gemma3n:e2b,gemma3n:e4b,gemma3:1b,llama3.2:3b,qwen2.5:3b,granite3.3:2b,phi4-mini,qwen3:1.7b,qwen3:4b. Linux workflow, so R-011 does not block it. Then seed 2 plus week, follow-up, memory-long and crisis only for survivors; record a docs/PERF.md section with run ids.
 - [ ] T-129 [blocked] fast-mind bake-off: screening the candidate models on this PC is blocked because ollama.com is blocked (F-tools-28), so the screen has to run on the GitHub runner. Dispatch intel-mac.yml with fast_mind only after the push, and only within R-011 (Intel runner only for a measurement needed now).
 - [ ] T-055 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-054 [as of 2026-12-03] [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the…
-- [ ] T-060 [as of 2026-12-03] [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not…
 - [ ] T-038 [as of 2026-12-03] T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
+- [ ] T-060 [as of 2026-12-03] [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not…
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -67,24 +68,23 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `.github/workflows/character.yml`: committed locally on claude/v15-fast-mind (not pushed): a `models` input and a `pick` job; every matrix runs per model; reports per model with a compare against the first model.
-- `.github/workflows/intel-mac.yml`: committed locally: new fast-mind job and `fast_mind` input; the `ps` line now ends `|| true`.
-- `.github/scripts/test_character_workflow.py`: assertions updated: plan needs pick, week-report needs [pick, week], week_plants default `none,memory-off,splice`. 10 passed.
-- `.github/scripts/test_intel_mac_workflow.py`: job list now includes fast-mind; `fast_mind` input asserted. `.github/scripts` pytest: 238 passed.
-- amika-brain/tools/voice_gaps.py (unverified): --ways old|both (unverified) (old is the shipped way only, so the bake-off does not spend Talks on the unshipped way); report header names the ways run.
-- `tests/test_voice_gaps.py`: tests for `--ways old` and refusal of an unknown way. 6 passed.
-- `amika-brain/tools/mind_bakeoff.py`: new; pools each model's first-sound blocks, gaps and load/memory numbers; `screen` drops a candidate on format or writing speed; judges the 30% speed bar against the baseline.
-- `tests/test_mind_bakeoff.py`: new. 6 passed.
-- `AmikaPhone/Views/HomeStageViews.swift`, `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhoneUITests/PhoneHomeUITests.swift`, `docs/PHONE_HOME.md`, `.github/scripts/check_guards.py`, `.github/scripts/test_check_guards.py`: the iPhone Home fixes on claude/v15-phone-amika (local, not pushed; see Done).
+- `.github/workflows/character.yml`: committed locally on claude/v15-fast-mind (not pushed): `models` input and `pick` job; every matrix runs per model; per-model reports with compare against the first model.
+- `.github/workflows/intel-mac.yml`: committed locally: fast-mind job and `fast_mind` input; the `ps` line ends `|| true`.
+- `.github/scripts/test_character_workflow.py`: plan needs pick, week-report needs [pick, week], week_plants default `none,memory-off,splice`; 10 passed.
+- `.github/scripts/test_intel_mac_workflow.py`: job list includes fast-mind; `fast_mind` input asserted; `.github/scripts` pytest 238 passed.
+- `amika-brain/tools/voice_gaps.py` (unverified): `--ways old|both` (unverified); `old` is the shipped way only, so the bake-off does not spend Talks on the unshipped way; `tests/test_voice_gaps.py`: 6 passed.
+- `amika-brain/tools/mind_bakeoff.py` (new): pools each model's first-sound blocks, gaps and load/memory numbers; `screen` drops a candidate on format or writing speed; judges the 30% speed bar against the baseline. `tests/test_mind_bakeoff.py`: 6 passed.
+- `AmikaPhone/Views/HomeStageViews.swift`, `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhoneUITests/PhoneHomeUITests.swift`, `docs/PHONE_HOME.md`, `.github/scripts/check_guards.py`, `.github/scripts/test_check_guards.py`: iPhone Home fixes on claude/v15-phone-amika (local, not pushed; see Done).
+- `memory/.records.jsonl` and `memory/INDEX.md`: showed as modified at L38; keep them out of the fast-mind commit unless they are part of the work (T-130).
 
 ## Done (recent)
-- [x] fast-mind code committed locally on claude/v15-fast-mind, merged with origin/claude/epic-brown-wgr4lg (merge commit 6b4f1d6 brought in notes). Tests run: .github/scripts 238 passed; test_voice_gaps 6 passed; test_mind_bakeoff 6 passed; both workflow YAMLs parse.
+- [x] fast-mind code committed locally on claude/v15-fast-mind, merged with origin/claude/epic-brown-wgr4lg (merge commit 6b4f1d6). Tests: .github/scripts 238 passed; test_voice_gaps 6 passed; test_mind_bakeoff 6 passed; both workflow YAMLs parse. Nothing measured yet.
 - [x] Fixed the three causes of lead run 47296620287's iPhone Home failures locally (not pushed): empty-element padding, chips under the bar, composer clipping (T-123, in progress for the gate).
-- [x] Added the guard `no_modifiers_on_views_that_may_be_empty`: check_guards reports 13 guards, no problems; test_check_guards.py 63 passed.
+- [x] Added guard `no_modifiers_on_views_that_may_be_empty`: check_guards reports 13 guards, no problems; test_check_guards.py 63 passed.
 - [x] Earlier: pushed claude/v15-phone-amika head a4ee68a and notes 0f65adc; check_all exit 0 on 54c9124 and on the merged head (run bky38ganj, ALL PASSED); lead's bf1122c merged locally as 2e03ab0 (not pushed).
-- [x] Ran `/opt/swift/usr/bin/swiftc -parse` OK on AmikaPhone/Views/HomeStageViews.swift, AmikaPhone/Views/PhoneViews.swift and AmikaPhoneUITests/PhoneHomeUITests.swift.
 - [x] T-114 done: check_all.sh exit 0 on 54c9124 (run bjdy0us45: AmikaCore 1444 tests in 235 suites, Bridge 3561 passed) and again on the merged head (run bky38ganj, ALL PASSED). The standalone `/opt/swift/usr/bin/swift test` run was not in this session (also F-ci-23, R-003)
-- [x] T-115 done: lead run 47296620287 compiled the iPhone Home code and ran its UI tests; they failed (see next, first item) (also D-098)
+- [x] T-115 done: lead run 47296620287 compiled the iPhone Home code and ran its UI tests; they failed (D-098).
+- [x] Ran `/opt/swift/usr/bin/swiftc -parse` OK on AmikaPhone/Views/HomeStageViews.swift, AmikaPhone/Views/PhoneViews.swift and AmikaPhoneUITests/PhoneHomeUITests.swift.
 - [x] Pushed claude/v15-phone-amika head a4ee68a (Home code, merged epic-brown at 2ed4045) and notes 0f65adc; reported to the lead, no ci.yml dispatched.
 
 ## Open questions
@@ -96,12 +96,12 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 ## Key context
 - [as of 2026-12-03] Gate before any push: run `.github/scripts/check_all.sh` to a log file and take its own exit code, not a pipe (F-tools-16). Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own, because check_all's Swift step may pass a failing test (F-ci-21, the lead's fix a95a8e59 is not on origin yet).
 - [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
+- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
-- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
-- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).

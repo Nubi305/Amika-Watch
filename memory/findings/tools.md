@@ -124,9 +124,9 @@ Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L523 tool","01e77706:L533 agent","01e77706:L534 tool","01e77706:L541 agent","01e77706:L542 agent","01e77706:L546 agent"],"by":["claude-code"]} -->
 
 ## F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
-Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run.
+check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background. Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run. A run wrapped in the agent's own 900 s timeout was also killed before it finished, so give check_all.sh no short timeout.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
 A Monitor call without description failed: "The required parameter `description` is missing". The schema was not loaded, so the call was rejected. Fix: call ToolSearch with query select:Monitor first, then call Monitor with description and timeout_ms (the required fields) and command or ws.
