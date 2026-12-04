@@ -366,6 +366,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-55 The week set's morning note lacked follow-up's ask; its check joined only the quoted pieces
   - F-character-56 Held-out run 47305466156 on c861fb8: now-tail 0.645/0.649 vs shipped 0.667/0.658 in the same run (within 0.04 per seed)
 - `findings/ci.md`: 68 findings
+- `findings/ci.md`: 67 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -434,6 +436,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-72 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
   - F-ci-73 ci.yml's log grep drops Home test prints that do not start with AUDIT-
   - F-ci-74 Lead run 47329011475 (12aa76fe): iPhone 'Text clipped' still unnamed at the largest size
+  - F-ci-73 Lead run 47329011475 (12aa76fe): apple 40 passed, 1 failed; one element-less Text clipped at AX5 left
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
