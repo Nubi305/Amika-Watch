@@ -8,6 +8,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-ci-54 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started (finding, ci, 2026-12-04)
+- D-162 Crisis guard check: a late or failed judgement no longer ends the check (decision, 2026-12-04)
 - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured) (finding, voice, 2026-12-03)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-03)
 - F-tools-24 gh api workflow dispatch: one -f field per input (finding, tools, 2026-12-03)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
 - F-tools-14 save re-renders memory/STATE.md and can drop sections written by others (finding, tools, 2026-12-03)
 - F-tools-13 GitHub artifact downloads are refused in this sandbox; job logs are readable (finding, tools, 2026-12-03)
-- F-tools-09 Fable usage limit reached 2026-12-02 ~23:12 UTC (resets Dec 5 01:00 UTC); workers continued on Opus (finding, tools, 2026-12-03)
-- F-tools-08 sync --allow-deletions applied held deletions the agent had not checked (finding, tools, 2026-12-03)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 137 decisions
+- `decisions.md`: 138 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -175,6 +175,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-154 Intel crisis guard step is opt-in and never fails the run
   - D-155 Intel crisis step posts each guard's numbers as notice annotations
   - D-161 Intel crisis step posts each guard's numbers as it goes, runs without the labelled set, and gets 55 minutes
+  - D-162 Crisis guard check: a late or failed judgement no longer ends the check
 - `findings/apps.md`: 20 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -264,7 +265,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-30 memory-long on 492fa80 (run 47174724244): recall check never fired
   - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
   - F-character-32 Recall check harness: offline, no model, made-up case files
-- `findings/ci.md`: 47 findings
+- `findings/ci.md`: 48 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -312,6 +313,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-50 Check-run annotations of a cancelled job are readable from the sandbox
   - F-ci-52 Cancelling an Intel run loses the cancelled job's log: HTTP 404 BlobNotFound
   - F-ci-53 Intel crisis step hit its 40-minute limit before any guard finished, and the job hit the 2-hour limit
+  - F-ci-54 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started
 - `findings/features.md`: 11 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts

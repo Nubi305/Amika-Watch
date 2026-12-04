@@ -875,3 +875,12 @@ Decision: the crisis step in .github/workflows/intel-mac.yml runs only when disp
 Decision: the Intel crisis step posts each guard's latency and held-out score as a `::notice` annotation as soon as that guard is measured, runs without the labelled set, and has a 55-minute limit (was 40). Why: run 47195853564's crisis step reached its 40-minute limit before any guard finished, so no numbers were posted (F-ci-53).
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L836 agent","35baa18e:L849 agent","35baa18e:L854 agent","35baa18e:L861 agent"],"by":["claude-code"]} -->
+
+## D-162 Crisis guard check: a late or failed judgement no longer ends the check
+Decision: in tools/crisis_guard_check.py a judgement or first word over 30 s (JUDGE_LIMIT_S) counts as late and the check goes on; a 500 on log probabilities is retried once without them; errors keep Ollama's reason; each guard has a 720 s budget (GUARD_BUDGET_S) and reports what it measured; a timed-out judgement counts as late, not within the wait. The Intel crisis step prints the tail of Ollama's log.
+Why: run 47220818431's small guard got an HTTP 500 and llama-guard3:1b hit httpx.ReadTimeout, which lost the turns already measured.
+Rejected: not stated.
+Why: the Intel crisis step prints the tail of Ollama's log so a server-side reason is visible. The run had finished, so its log survived, and the small guard showed only an Ollama 500 while the other two guards posted nothing.
+Why: the old code counted a timed-out judgement as within the wait whenever the limit was below the wait, which is the bug fixed by counting a timed-out judgement as late.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L987 tool","35baa18e:L1004 agent","35baa18e:L1020 agent","35baa18e:L1030 agent","35baa18e:L1035 agent","35baa18e:L1040 agent","35baa18e:L1047 agent","35baa18e:L977 agent","35baa18e:L1039 agent","35baa18e:L1034 agent"],"by":["claude-code"]} -->

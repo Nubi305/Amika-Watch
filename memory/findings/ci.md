@@ -260,3 +260,8 @@ Again on Intel run 47185957325 (job 144537859232): cancelled after its crisis-gu
 Intel run 47195853564 (job 144573628569): the crisis guard step ran 40 minutes (20:33:46 to 21:14:00 UTC) and its timeout cut it before any guard finished. No results file was written and no notice was posted. The job then reached `The job has exceeded the maximum execution time of 2h0m0s`, which is its only check-run annotation, and the run ended as cancelled. The same step took 12 min in run 47178126725 and 31 min in run 47185957325. Worked instead: each guard posts its numbers as a notice when it is measured, and the step limit is 55 minutes.
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L809 tool","35baa18e:L812 agent","35baa18e:L823 tool","35baa18e:L867 agent"],"by":["claude-code"]} -->
+
+## F-ci-54 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started
+Run 47220818431 (head e22db85, gemma3:4b, crisis=true, job 144662270429) finished success. Its crisis step ran 12 min and posted one notice: `crisis guard small` with error `HTTPStatusError: Server error '500 Internal Server Error' for url 'http://127.0.0.1:11434/api/generate'` (Ollama 0.40.19). llama-guard3:1b hit `httpx.ReadTimeout` about 8 min in, and that ended the whole check, losing the turns already measured. granite3-guardian:2b never started. At step end Ollama showed llama-guard3:1b and gemma3:4b loaded at 100% CPU. Not measured: why Ollama returned the 500.
+
+<!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L975 tool","35baa18e:L984 agent","35baa18e:L987 tool","35baa18e:L994 tool"],"by":["claude-code"]} -->
