@@ -1137,3 +1137,9 @@ Why: on the Intel runner, granite3-guardian:2b missed 7 of 23 card lines with th
 Why: the timing reading is clean for turn 1, where her first word took 5.9 s with her model alone and over 30 s with the guard running. Later turns are not clean, because Ollama keeps working on a request after it is dropped at 30 s, so later turns wait behind it.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->
+
+## D-188 iPhone Home: Amika fills 0.62 of the window, words over her from 0.90 of her square, Look with me window over her hair
+Decision: HomeStage (AmikaPhone/Views/HomeStageViews.swift) draws her square at AmikaCore PhoneHomeLayout.faceShare 0.62 of the window height (593 pt on 956), cropped at the sides when wider than the screen (at most 1.45 x width); words start at wordsStart 0.90 of her square; Talk / Look with me / Chat history are 44 pt named icon buttons beside the composer at default sizes, full buttons stacked at accessibility sizes, where she shrinks to 0.36 of the height and words stack below her. Look with me: own preview AVCaptureSession, stopped for the shot (PhoneModel.lookNow); Demo Mode answers LookWithMe.demoAnswer with no photo. Link banners moved above her; digest rows, chips, helpers and Our Story below her page. AliveBlinkCheck/ArtProofCheck treat a frame clipped on both sides as centred. Rejected: a non-square container labelled amikaFace (breaks the eye-region checks); three full-width buttons under her (do not fit under her chin on one screen).
+Why: Brief phone-amika: she is the screen (at least 0.6 of the window height on iPhone 17 Pro Max), her words never cover her
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
