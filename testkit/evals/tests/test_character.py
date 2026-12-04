@@ -551,3 +551,19 @@ def test_the_shipped_moment_block_is_the_now_settled_variant():
     shipped = (PERSONA_DIR / "now.md").read_text()
     assert (REPO / "testkit/evals/character/variants/now-settled/now.md").read_text() == shipped  # D-100
     assert "{context_settled}\n{clock_short} {context_fresh}" in shipped
+
+
+def test_the_harness_takes_a_turn_in_pieces_in_order():
+    """amika-brain sends a turn no gate holds in pieces: each later segment its own deep_done (docs/VOICE.md)."""
+    async def run():
+        talk = harness.Talk("http://127.0.0.1:1")
+        turn = {"id": "t1", "segments": [], "done": asyncio.Event(), "error": ""}
+        talk._turn = turn
+        talk._on("surface_done", {"turn_id": "t1", "reply": "Oh.", "tone": "casual_surprise"})
+        for said, tone in (("One.", "casual_happy"), ("Two.", "casual_sad")):
+            talk._on("deep_done", {"turn_id": "t1", "segments": [{"text": said, "tone": tone}]})
+        talk._on("end", {"turn_id": "t1"})
+        return turn
+    turn = asyncio.run(run())
+    assert turn["segments"] == [{"text": "Oh.", "tone": "casual_surprise"}, {"text": "One.", "tone": "casual_happy"},
+                                {"text": "Two.", "tone": "casual_sad"}] and turn["done"].is_set()

@@ -263,6 +263,26 @@ measured: Genie with her real clips (on his Mac only), the PyTorch Kokoro's tone
 hears the tones as her feelings. To hear one pair: `docs/samples/her-tone/` (the same sentence, happy and sad).
 Run the Intel judge: dispatch `intel-mac.yml` with `her_tone: true` (the her-tone job alone, no Ollama).
 
+## 2e. No gaps between her sentences
+
+The Watch plays her sentences one after another as they arrive; a sentence that is not made when the one before has
+played leaves silence. Her brain used to give the Bridge her first segment early (`surface_done`) and the rest only
+once her whole reply was written (one `deep_done`), so when her first sentence was short the Watch went quiet until
+the model finished, and then waited again while her voice made the next sentence. Making the later sentences early in
+her voice alone (tried first) cannot help: the Bridge only learns them at `deep_done` (tests/test_voice_gaps.py, fakes:
+old worst gap 0.60 s, voice-ahead 0.57 s).
+
+Now (brain.py `_run`): on a turn no gate holds, each segment after her first goes to the Bridge as its own
+`deep_done` as soon as it is written, and the Bridge asks her voice for its sentences at once (it already voiced each
+`deep_done` as it came; docs/OPENAMIKA_API.md). A turn held for a gate (asked whether she is an AI, crisis, a recall
+nothing holds, his life asked about) goes out only once whole and through its gate, as before; a test fails if a gate
+that changes her words after writing is added without holding the turn (tests/test_early_segments.py). A stopped turn
+sends nothing after the stop. Her own notes still come whole. No Bridge code changed; the Bridge, the eval adapter and
+the character harness each have a test that several `deep_done` in a row are taken in order.
+
+Measured with `tools/voice_gaps.py` on the Intel runner (old and new in turn, her real model and Kokoro sharing the
+CPU): not measured yet.
+
 ## 3. Lab (docs/LAB.md)
 
 | Check | What | Where |

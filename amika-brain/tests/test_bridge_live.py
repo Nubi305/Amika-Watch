@@ -126,6 +126,20 @@ def test_talk_speaks_every_segment_in_her_voice_with_its_tag(mac):
     assert "[Context: time 2026-12-01T15:00:00-05:00" in env.mind.calls[0][2]
 
 
+def test_each_deep_done_is_voiced_as_it_comes_in_order(mac):
+    """Her later segments, each its own `deep_done` as soon as written (docs/VOICE.md \"No gaps between her sentences\")."""
+    from test_early_segments import StreamMind
+
+    env = mac()
+    env.brain.mind = StreamMind(pause_s=0.03)
+    with env.client as client:
+        reply = talk(client, "I'm tired.").json()
+    assert reply["text"] == "You okay? You look kind of pale. Sit with me." and not reply["fallback"]
+    assert [text for text, _ in env.voice.said] == ["You okay?", "You look kind of pale.", "Sit with me."]
+    assert env.asked == [f"【{VOICE_MAP['casual_caring']}】.You okay?", f"【{VOICE_MAP['casual_worried']}】.You look kind of pale.",
+                         f"【{VOICE_MAP['casual_smile']}】.Sit with me."]
+
+
 def test_one_sentence_and_the_kokoro_map(mac):
     env = mac(kokoro_state)
     with env.client as client:
