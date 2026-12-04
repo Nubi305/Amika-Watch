@@ -270,3 +270,8 @@ Run 47220818431 (head e22db85, gemma3:4b, crisis=true, job 144662270429) finishe
 Intel run 47238028079 (head 11c3424, crisis=true, gemma3:4b): the crisis step ran 00:44:07 to 01:12:06 UTC (28 min) inside the main job, which started 00:41:39 and reached `The job has exceeded the maximum execution time of 2h0m0s`. The run's only check-run annotation was that timeout line, and the job log returned HTTP 404 `BlobNotFound`. No guard numbers. Not measured.
 
 <!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1111 tool","35baa18e:L1118 tool","35baa18e:L1121 agent","35baa18e:L1122 tool"],"by":["claude-code"]} -->
+
+## F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations
+Intel runs 47195853564 and 47238028079 timed out at 2 h: the only annotation left was the timeout, and the job log was BlobNotFound, although the crisis step had printed ::notice lines. Run 47220818431, which finished, kept its crisis notice. Notices are not readable while the job runs. So numbers that must survive go in a job of their own that finishes in time (intel-mac.yml crisis-guard job). Also: a push command chained after 'tail check_all.log' runs even when check_all failed; test the exit line itself (c78389c went out with a failing test).
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

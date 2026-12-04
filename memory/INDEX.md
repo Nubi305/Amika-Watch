@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations (finding, ci, 2026-12-04)
 - F-ci-55 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices (finding, ci, 2026-12-04)
 - F-ci-54 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started (finding, ci, 2026-12-04)
 - D-163 Intel crisis guard measurement runs as its own job, with a 75-minute limit (decision, 2026-12-04)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-19 A sandbox container restart stops background watchers; the git commits survive (finding, tools, 2026-12-03)
 - F-tools-18 Two similar IDs: --replaces D-041 superseded the wrong note (finding, tools, 2026-12-03)
 - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup (finding, tools, 2026-12-03)
-- F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
 
 ## Every entry
 
@@ -264,7 +264,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-30 memory-long on 492fa80 (run 47174724244): recall check never fired
   - F-character-31 recall_care held() counts a stem match through the synonym table, so 'driver' holds 'car'
   - F-character-32 Recall check harness: offline, no model, made-up case files
-- `findings/ci.md`: 49 findings
+- `findings/ci.md`: 50 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -314,6 +314,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-53 Intel crisis step hit its 40-minute limit before any guard finished, and the job hit the 2-hour limit
   - F-ci-54 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started
   - F-ci-55 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices
+  - F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations
 - `findings/features.md`: 11 findings
   - F-heart-01 Heart B5 holds with a steady clock; clock set-back gaps
   - F-journal-01 Journal grounding still keeps recombined count facts
