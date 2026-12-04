@@ -1137,3 +1137,9 @@ Why: on the Intel runner, granite3-guardian:2b missed 7 of 23 card lines with th
 Why: the timing reading is clean for turn 1, where her first word took 5.9 s with her model alone and over 30 s with the guard running. Later turns are not clean, because Ollama keeps working on a request after it is dropped at 30 s, so later turns wait behind it.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["35baa18e:L1426 tool","35baa18e:L1433 agent","35baa18e:L1472 agent"],"by":["claude-code"]} -->
+
+## D-188 Her tone on Kokoro and Genie: 8 tones from the Bridge's tag; no tone may make the model produce more audio than stock
+The gateway (voice.kokoro_state/genie_state) now answers the 69->67 tag map, so the Bridge sends real tags; openamika_protocol VoiceServer passes tag= only to voices with takes_tag. emotion.TONE_OF_TAG groups the 67 tags into neutral, happy, excited, tender, calm, sad, worried, firm. onnx_voice.PROSODY: stock-voice blend (af_heart >= 60%; af_sarah, af_nicole, af_bella, af_sky, af_aoede pinned), Kokoro speed >= 1 set to cancel a blend's longer output, pitch by resampling after the model, gain, pause after the sentence. Genie: tones/<tone>.wav+.txt or voice.json tones -> worker say{reference}, warmed in the background after start; else neutral1. Rejected: speed < 1 for sad/tender (more audio, later first sound). Measured in the Linux container (not the judge): happy-sad d 2.75/5.79/2.68/7.97, calm-excited -1.93/-3.07/-2.60/-5.01 (rate, F0 median, F0 range, energy); Intel judge via intel-mac.yml her_tone: true.
+Why: Brief her-tone: Kokoro had one tone; first sound must not get later
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
