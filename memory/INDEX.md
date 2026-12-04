@@ -8,6 +8,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
+- F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
+- F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
 - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first (finding, tools, 2026-12-04)
 - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-04)
 - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines (finding, tools, 2026-12-04)
@@ -16,13 +19,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call (finding, tools, 2026-12-04)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
-- F-merge-10 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md (finding, merge, 2026-12-04)
+- F-merge-11 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md (finding, merge, 2026-12-04)
 - F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/ (finding, merge, 2026-12-04)
 - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel (finding, mac-brain, 2026-12-04)
 - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
 - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking (finding, mac-brain, 2026-12-04)
 - F-mac-brain-09 Intel barge-in run 47281991485 (8a4a831, barge_in only): 7 of 8 on each bar (finding, mac-brain, 2026-12-04)
 - F-mac-brain-08 Barge-in judge: Ollama reports no slot state, so 'model idle' is CPU-based (finding, mac-brain, 2026-12-04)
+- F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con (finding, merge, 2026-12-04)
+- F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/ (finding, merge, 2026-12-04)
+- F-mac-brain-12 Ollama has no built-in speculative decoding for Intel (finding, mac-brain, 2026-12-04)
+- F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3 (finding, mac-brain, 2026-12-04)
 
 ## Every entry
 
@@ -38,6 +45,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 212 decisions
+- `decisions.md`: 207 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -250,6 +258,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-233 Her own day said to him as his is left out by day_care.py before it is said
   - D-229 Our Story button uses the card style, not the system bordered style (guess, not measured)
   - D-230 Home clipped-text audit: print every on-screen element and a full-resolution screenshot when the issue names none
+  - D-233 Early deep_done reverted; the voice-gaps run is not shipped
 - `findings/apps.md`: 26 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -284,6 +293,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/build.md`: 36 findings
+- `findings/build.md`: 37 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -318,9 +328,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-38 Adding a built-in scheduled task breaks the contract fixture; regenerate with UPDATE_FIXTURES=1
   - F-build-39 Four follow-up test files in one pytest call stop at collection; run one file per call
   - F-build-40 testkit/evals/tests/test_character.py pins shipped now.md to the now-tail variant
-  - F-build-41 Setting up the PC for the amika-brain and Bridge checks
-  - F-build-42 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
+  - F-build-44 Setting up the PC for the amika-brain and Bridge checks
+  - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
 - `findings/character.md`: 64 findings
+  - F-build-41 Bridge pytest rejects -n
+  - F-build-42 Scratchpad venv: pip does not install the Bridge's requirements; uv does
+  - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
+- `findings/character.md`: 55 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -386,6 +400,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-64 honest-week round 3 (ebf9018): week follow-ups 3/4 and 4/4 after the harness fix; Lena gone; her day still said as his,
   - F-character-65 Reading ahead raced the Bridge's protect; it now waits up to PROTECT_WAIT_S = 2.0 s for the turn to be kept
 - `findings/ci.md`: 68 findings
+- `findings/ci.md`: 70 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -454,6 +470,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-72 Intel first-word job on run 47284277246 hit the 105-minute step limit after two of five passes
   - F-ci-73 Lead run 47329011475 (12aa76fe): apple 40 passed, 1 failed; one element-less Text clipped at AX5 left
   - F-ci-74 ci.yml's log grep drops Home test prints that do not start with AUDIT-
+  - F-ci-75 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
+  - F-ci-76 Lead run 47352586384 (1e23a4de): apple failed 3 iPhone tests, apple-watch and bridge green
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -540,7 +558,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-07 trust-care's crisis hold must join mac-brain's early-surface condition on merge
   - F-merge-08 Merging a lead branch that also numbered notes gives duplicate note ids
   - F-merge-09 Merging the lead's branch into claude/v15-mouth-everywhere: the first merge aborted and the second conflicted in memory/
-  - F-merge-10 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
+  - F-merge-11 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
+  - F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
@@ -570,7 +589,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
   - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
   - F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
-- `findings/voice.md`: 9 findings
+- `findings/voice.md`: 12 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
@@ -581,3 +600,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO
   - F-voice-07 Talk audio chain on B-lite: where the first sound waits (from code, not measured)
 - `ARCHIVE.md`: 74 superseded or retired entries
+  - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it
+  - F-voice-09 The Bridge voices her later sentences only from deep_done
+  - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
+- `ARCHIVE.md`: 75 superseded or retired entries

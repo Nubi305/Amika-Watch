@@ -1430,3 +1430,10 @@ Why: the lead's message in run 47329011475: the test's HOME-AX5 prints were drop
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
+
+## D-233 Early deep_done reverted; the voice-gaps run is not shipped
+Decision: revert the early deep_done change in amika-brain/amika_brain/brain.py (later segments go out whole again). Keep the tests that show several deep_done per turn, the gate test, voice_gaps.py and the voice-gaps Intel job, and keep run 47347853827's numbers in docs/VOICE.md 2e marked 'not shipped'.
+Why: Intel run 47347853827 was worse than the old way on every bar (gaps, worst gap, first sound, model speed). The lead's reason: model speed is about speech speed on the 4-core Intel, and overlap slows both by 16-19%.
+Rejected: option (b), wait for the whole reply and measure one more Intel run (not taken now).
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1407 tool","7b272c4d:L1410 agent"],"by":["claude-code"]} -->

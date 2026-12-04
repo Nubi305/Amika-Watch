@@ -377,3 +377,13 @@ Deciding run 47329011475 on 12aa76fe (phone-amika's three Home fixes and mouth-e
 ci.yml pipes each iOS test step through `grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE"` then `awk 'NR<=2500'` (ci.yml line 136). A print such as HOME-AX5 ... (unverified) is dropped, so the CI log shows no frames for it. Any Home evidence print must start with `AUDIT-` to reach the log.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L832 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
+
+## F-ci-75 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
+Dispatching intel-mac.yml with `inputs[her_tone]=true` skips the main job and crisis-guard, and the her-tone job alone (job 144873308659) finished success in about 15 minutes on the Intel runner (run 47283129574, head c156949). Use it for a Kokoro-only Intel measurement instead of the roughly 100-minute full run.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L456 agent","7b272c4d:L460 tool","7b272c4d:L471 agent","7b272c4d:L486 tool"]} -->
+
+## F-ci-76 Lead run 47352586384 (1e23a4de): apple failed 3 iPhone tests, apple-watch and bridge green
+Run 47352586384 on 1e23a4de (phone-amika's AX5 evidence and the Our Story card style; first-word final; mouth-everywhere 5fa551c8). apple-watch, bridge, installers, latency and silero-vad passed. wc-pair failed as an experiment: not measured, 0 of 20 pings, pair 'active, disconnected'. apple failed 3 tests on both iterations: (1) PhoneHomeUITests AX5, the same element-less 'Text clipped' at homeInput; the AUDIT-HOME-ONSCREEN dump printed, but its frames disagree with the AX5 line (homeInput y=1625 against 305), and the 234 pt Demo Mode banner covers the greeting (y=-90) and the date (y=37); (2) OnboardingUITests.testAFailedBridgeTestSaysWhyAndHowToFix, Apple's contrast audit failed 'Test Connection' though our measure gives 17.00:1; (3) PhoneWiringUITests.testMarkDoneFromTheThreadScreen, contrast failed on 'Yes, 7 works.', measured 6.66:1. (2) and (3) passed in 47329011475 (12aa76fe) on the same runner image, macos-15-arm64 20261130.0572.1. main not moved; phone-amika has the three.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->

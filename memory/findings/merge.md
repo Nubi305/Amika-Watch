@@ -53,7 +53,11 @@ Tried: `git merge -q --no-edit FETCH_HEAD` printed `Merge with strategy ort fail
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L472 tool","2e57cfcb:L494 tool","2e57cfcb:L496 agent","2e57cfcb:L497 tool"],"by":["claude-code"]} -->
 
-## F-merge-10 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
+## F-merge-11 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
 Merging origin/claude/epic-brown-wgr4lg (12aa76f) into claude/v15-honest-week conflicted in memory/decisions.md (at the D-209 and D-210 entries of this branch) and in memory/STATE.md. Resolved with `git checkout --theirs memory/decisions.md memory/STATE.md`, which took the lead's side and dropped honest-week's own D-209 and D-210 entries from the working copy; check those entries after any further merge.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L782 tool","a5fab8da:L789 tool","a5fab8da:L803 agent"],"by":["claude-code"]} -->
+## F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
+Merge of origin/claude/epic-brown-wgr4lg at 5fa551c8 was run with memory/ modified: `Please commit your changes or stash them before you merge.` / `Aborting` / `Merge with strategy ort failed.` After `git add memory && git commit`, the merge conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md, memory/findings/build.md and memory/findings/ci.md, and in brain.py and testkit/evals/tests/test_character.py. What worked for the notes: `git merge-file --union` on each file, keeping both sides, then check for duplicate lines. Code conflicts were resolved by hand.
+
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1166 agent","7b272c4d:L1169 tool","7b272c4d:L1178 agent","7b272c4d:L1179 tool","7b272c4d:L1200 agent"],"by":["claude-code"]} -->
