@@ -126,3 +126,13 @@ ArtProofCheck.wait takes one more look after its condition is met. In run 472840
 AmikaCore's Delete All audit (DeleteAllTests.swift:37, everyStoringCallInTheAppsIsAListedStore) failed on the new DEBUG trace in Shared/AliveAvatar.swift: `Expectation failed: (found.subtracting(known).sorted() → ["Shared/AliveAvatar.swift createFile("]) == []`. Fixed by having MouthTrace only append to a file that already exists (FileHandle(forWritingAtPath:)), and having the ArtProof UI tests create the empty trace file before launch with -AmikaUITestMouthTrace. The check_all run after the fix passed 1480 tests.
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L708 tool","2e57cfcb:L732 agent","2e57cfcb:L733 agent","2e57cfcb:L751 tool"],"by":["claude-code"]} -->
+
+## F-apps-24 Art-proof test steps' grep | head -400 dropped the mouth trace lines
+In art-proof run 47307288930 (58966305) the test steps piped xcodebuild through `tee` and grep -E ... | head -400 (unverified), so the MOUTH-PROOF verdict lines and MOUTH-TRACE blocks never reached the log; the iPhone D1/D2 failures could not be read from the log. Fixed in 03a6b7b: art-proof.yml has an always() step that prints both logs' MOUTH-PROOF lines and MOUTH-TRACE blocks whole, and test_art_proof.py checks for it.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L879 agent","2e57cfcb:L882 agent","2e57cfcb:L871 tool"],"by":["claude-code"]} -->
+
+## F-apps-25 Blocks passed to addObserver from @MainActor code must be @Sendable (lint_isolation)
+The `.github/scripts/test_lint_isolation.py::test_the_repository_passes` check failed with `AmikaPhone/Services/StreamingRelay.swift:262: closure passed to addObserver from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`)`. Fixed by writing `{ @Sendable note in`. Run this test after adding any NotificationCenter observer in app code.
+
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L1012 tool","2e57cfcb:L1019 tool","2e57cfcb:L1021 agent"],"by":["claude-code"]} -->

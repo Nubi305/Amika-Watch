@@ -6,6 +6,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import UIKit
 import AmikaCore
 
 /// Her voice on the iPhone for a streamed turn: each sentence plays when the one before it has finished.
@@ -245,6 +246,25 @@ final class StreamingRelay {
             guard let i = args.firstIndex(of: name) else { return nil }
             return i + 1 < args.count ? TimeInterval(args[i + 1]) ?? 4 : 4
         }
+        if args.contains("-AmikaUITestMouthTrace") {
+            // Whatever could cut her audio short shows in the trace (art-proof run 47317195892: the iPhone's made-up
+            // reply and line went quiet well before their end).
+            let center = NotificationCenter.default
+            let names: [(Notification.Name, String)] = [
+                (AVAudioSession.interruptionNotification, "audio session interruption"),
+                (AVAudioSession.routeChangeNotification, "audio route change"),
+                (AVAudioSession.mediaServicesWereResetNotification, "media services reset"),
+                (UIApplication.willResignActiveNotification, "app will resign active"),
+                (UIApplication.didEnterBackgroundNotification, "app entered background"),
+                (UIApplication.didBecomeActiveNotification, "app became active"),
+            ]
+            for (name, label) in names {
+                center.addObserver(forName: name, object: nil, queue: .main) { @Sendable note in
+                    let info = (note.userInfo ?? [:]).map { "\($0.key)=\($0.value)" }.sorted().joined(separator: " ")
+                    MainActor.assumeIsolated { MouthTrace.note("\(label) \(info)") }
+                }
+            }
+        }
         if let seconds = delay("-AmikaUITestMouthStreamedReply") {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(seconds))
@@ -252,6 +272,7 @@ final class StreamingRelay {
                 self.voice.begin()
                 for _ in 0..<MadeUpSpeech.uiTestPhoneSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10)) }
                 AmikaLog.app.notice("MOUTH-PROOF phone streamed reply queued, speaking: \(self.voice.isSpeaking, privacy: .public)")
+                MouthTrace.note("made-up streamed reply queued: \(MadeUpSpeech.uiTestPhoneSentences) sentences")
             }
         }
         if let seconds = delay("-AmikaUITestMouthStreamedWords") {
@@ -261,6 +282,7 @@ final class StreamingRelay {
                 self.voice.begin()
                 self.voice.enqueue(text: MadeUpSpeech.uiTestPhoneLine)
                 AmikaLog.app.notice("MOUTH-PROOF phone system voice queued")
+                MouthTrace.note("made-up line queued for the system voice")
             }
         }
     }

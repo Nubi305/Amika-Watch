@@ -239,7 +239,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-223 Reading ahead of the whole moment block is on by default (preread_whole)
   - D-224 Intel first-word job and step limits raised to 180 and 165 minutes
   - D-225 Intel first word: thread split ships only if the confirmation run proves it, and only with the lead's approval of each f
-- `findings/apps.md`: 24 findings
+- `findings/apps.md`: 26 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -264,6 +264,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-21 App code may not use print(; AmikaCore's noPrintInTheApps fails on it
   - F-apps-22 Art-proof mouth tests judged an extra screenshot taken after the open mouth was seen
   - F-apps-23 DEBUG mouth trace file: the app only appends; the UI test creates the file, so the app adds no new store
+  - F-apps-24 Art-proof test steps' grep | head -400 dropped the mouth trace lines
+  - F-apps-25 Blocks passed to addObserver from @MainActor code must be @Sendable (lint_isolation)
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
