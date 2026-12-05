@@ -286,3 +286,13 @@ The first recording (207 turns) fired the gates honesty 2, crisis 6, recall 4, s
 record_turns.py first left `kept` None on every turn: the Bridge's protect and speech_done run after the turn's run returns, so current['turn'] (unverified) was already cleared. Fix: kept is recorded from current['runs'] (unverified) by turn_id. After the fix, the 13 turns with no kept record were all error turns ('turn failed: EmptyReply'), which is correct: the Python does not keep a turn that has nothing to say aloud.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L441 agent","722d2df1:L460 agent","722d2df1:L469 tool","722d2df1:L474 agent"],"by":["claude-code"]} -->
+
+## F-build-60 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
+Writing BrainMindModel over phone-mind's MindGovernor, `swift test` on Linux (Swift 6.2.4) failed with `error: capture of 'request' with non-Sendable type 'Backend.Request' in a '@Sendable' closure` and `capture of 'backend' with non-Sendable type 'Backend' in a '@Sendable' closure`. Fixed by making BrainMindBackend and its associated types Sendable (`Request: Sendable`, `Counts: Sendable`, `Stop: Sendable`) and capturing `backend = self.backend` in onTermination.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1088 tool","722d2df1:L1091 agent","722d2df1:L1092 tool"],"by":["claude-code"]} -->
+
+## F-build-61 Phone turn adapters pass on the real MemoryStore and MindGovernor (local integration worktree)
+In a local, unpushed worktree merging phone-memory 074fe1c, claude/v15-phone-turn and phone-mind 9348a6a, with the conformances as empty extensions (MemoryStore: BrainMemoryBackend, MemoryRecall: BrainRecallShape, MemoryTurn: BrainStoredTurnShape, MindGovernor: BrainMindBackend): BrainStoreMemory kept, recalled and restored a turn on a real MemoryStore in a temp dir, and BrainMindModel ran her turn on a real MindGovernor over RecordingMindEngine; cancelling the turn's task while the reply is in the engine records engine .cancel and ends with MindStop.stopped. 22 tests in 5 suites passed (BrainMindReal, BrainStoreReal, BrainParity, BrainMindModel, MindGovernor). A break after reading a few tokens from a 10,000-token engine with no delay can see .end: the stream buffers and the engine finishes first; barge-in cancel is the path that stops the engine. Real llama.cpp and iOS build: not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

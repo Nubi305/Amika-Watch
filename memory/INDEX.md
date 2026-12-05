@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 246 decisions
+- `decisions.md`: 247 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -284,6 +284,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-272 Parity for her turn is checked on recorded replays, not on CI artifacts
   - D-273 Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors
   - D-274 Phone crisis screen: one BrainCrisisScreen protocol for the whole phone
+  - D-275 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -324,7 +325,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 53 findings
+- `findings/build.md`: 55 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -378,6 +379,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-57 record_turns.py output was not deterministic until warm-up calls were fixed
   - F-build-58 Gate coverage in the first recording was too thin; a gates set fixed it
   - F-build-59 record_turns.py: kept turns are found by turn_id after the run
+  - F-build-60 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
+  - F-build-61 Phone turn adapters pass on the real MemoryStore and MindGovernor (local integration worktree)
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
