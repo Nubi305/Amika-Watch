@@ -254,3 +254,10 @@ def test_ipa_workflow_builds_the_crisis_screen_and_fetches_llama_before_the_arch
     assert screen < WORKFLOW.index("phone_models.py fetch PhoneModels/voice") < archive
     assert WORKFLOW.index("fetch_llama_xcframework.sh --official") < archive
     assert "!PhoneModels/voice/crisis" in WORKFLOW  # the voice cache never holds the screen
+
+
+def test_ci_apple_job_bundles_the_crisis_screen_before_it_builds():
+    ci = (ROOT / ".github/workflows/ci.yml").read_text()
+    apple = ci[ci.index("\n  apple:"):ci.index("\n  apple-watch:")]
+    assert SCREEN_KEY in apple
+    assert apple.index("build_crisis_screen.sh PhoneModels/voice") < apple.index("run: xcodegen")
