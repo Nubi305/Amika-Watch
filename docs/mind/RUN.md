@@ -4,6 +4,6 @@
 (`ollama-ids`, `linux`, `proxy`, `app`). A change to this file alone does not start ci.yml (its paths-ignore
 skips docs). At most one macOS job (`proxy`, `app`) at a time (R-010, R-011).
 
-jobs: app
+jobs: proxy
 
-Run: app on the lead's 0578bd7 (PhonePocket changes): launch and device build.
+Run: proxy (macOS CPU, 2 threads, 250 tokens, 5 runs; a proxy for the phone).
