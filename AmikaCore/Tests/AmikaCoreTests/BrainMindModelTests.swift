@@ -9,7 +9,7 @@ struct FakeMindRequest { var messages: [BrainMessage]; var prefixCount: Int }
 enum FakeMindStop: Equatable { case end, stopped }
 struct FakeMindFailure: Error {}
 
-final class FakeMind: BrainMindBackend, @unchecked Sendable {
+final class BrainFakeMind: BrainMindBackend, @unchecked Sendable {
     var tokens: [String]
     var fail = false
     var delay: TimeInterval = 0
@@ -47,13 +47,13 @@ final class FakeMind: BrainMindBackend, @unchecked Sendable {
     func stop() { lock.lock(); _stops += 1; _cancelled = true; lock.unlock() }
 }
 
-private func model(_ mind: FakeMind) -> BrainMindModel<FakeMind> {
+private func model(_ mind: BrainFakeMind) -> BrainMindModel<BrainFakeMind> {
     BrainMindModel(mind, prefixCount: 5) { FakeMindRequest(messages: $0, prefixCount: $1) }
 }
 
 @Suite("Her model on a MindGovernor") struct BrainMindModelTests {
     @Test func tokensComeThroughAsWritten() async throws {
-        let mind = FakeMind(["[casual_happy]", "\"Hi", " there", ".\""])
+        let mind = BrainFakeMind(["[casual_happy]", "\"Hi", " there", ".\""])
         let brainModel = model(mind)
         var got: [String] = []
         for try await token in brainModel.stream([BrainMessage(role: "system", content: "s"), BrainMessage(role: "user", content: "hi")]) {
@@ -66,7 +66,7 @@ private func model(_ mind: FakeMind) -> BrainMindModel<FakeMind> {
     }
 
     @Test func aStreamEndedEarlyStopsTheReply() async throws {
-        let mind = FakeMind(Array(repeating: "la ", count: 200))
+        let mind = BrainFakeMind(Array(repeating: "la ", count: 200))
         mind.holdAfter = 3
         let brainModel = model(mind)
         var taken = 0
@@ -80,7 +80,7 @@ private func model(_ mind: FakeMind) -> BrainMindModel<FakeMind> {
     }
 
     @Test func anErrorEndsTheStream() async {
-        let mind = FakeMind(["x"])
+        let mind = BrainFakeMind(["x"])
         mind.fail = true
         await #expect(throws: FakeMindFailure.self) {
             for try await _ in model(mind).stream([BrainMessage(role: "user", content: "hi")]) {}
@@ -90,7 +90,7 @@ private func model(_ mind: FakeMind) -> BrainMindModel<FakeMind> {
     /// Her whole turn on the adapter: the prompt goes as messages with her fixed prefix counted, her reply is read.
     @Test func herTurnRunsOnIt() async throws {
         let persona = try BrainPersona(folder: BrainVectors.personaFolder)
-        let mind = FakeMind(["[casual_smile]", "\"Morning", ". Coffee", " first?\""])
+        let mind = BrainFakeMind(["[casual_smile]", "\"Morning", ". Coffee", " first?\""])
         let brainModel = BrainMindModel(mind, prefixCount: persona.prefixMessages) { FakeMindRequest(messages: $0, prefixCount: $1) }
         let session = BrainSession(persona: persona, memory: ReplayMemory(restored: []), model: brainModel, maxTurns: 12) {
             BrainClock(year: 2026, month: 12, day: 3, hour: 8)
