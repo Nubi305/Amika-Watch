@@ -444,3 +444,8 @@ check_all on c644e1bd/32b9dd4c failed test_brains.py::test_the_swift_brain_answe
 Why: check_all on the phone-turn round 3 merge failed evals pytest on an artifact, not on code
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-90 check_all evals test test_the_swift_brain_answers_the_harness_on_every_flow failed once, then passed after a rebuild
+A full check_all run on claude/v15-phone-amika failed once at the evals pytest step: `FAILED testkit/evals/tests/test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow`, with `FAILED: evals pytest`; the Swift tests before it passed (1700 tests in 280 suites). `swift build --product amika-phone-turn` reported the product up to date, and then `python -m pytest -q testkit/evals/tests/test_brains.py -k swift_brain` gave 3 passed. The cause is not settled. The test is skipped when amika-phone-turn is not built (SWIFT_BUILT in test_brains.py:204).
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3197 tool","01e77706:L3200 tool","01e77706:L3209 tool","01e77706:L3217 tool"],"by":["claude-code"]} -->
