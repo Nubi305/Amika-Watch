@@ -13,17 +13,27 @@ struct BrainLearnTests {
         private var _maxTokens: [Int] = []
         let answer: @Sendable (String) throws -> String
         let holds: Bool
-        let started = DispatchSemaphore(value: 0)
 
-        init(holds: Bool = false, answer: @escaping @Sendable (String) throws -> String) { (self.holds, self.answer) = (holds, answer) }
+        /// Only the first call holds until it is stopped (`holds` makes every call hold).
+        let holdsFirst: Bool
+
+        init(holds: Bool = false, holdsFirst: Bool = false, answer: @escaping @Sendable (String) throws -> String) {
+            (self.holds, self.holdsFirst, self.answer) = (holds, holdsFirst, answer)
+        }
 
         var prompts: [String] { lock.lock(); defer { lock.unlock() }; return _prompts }
+
+        /// Waits without holding a thread (a blocked thread can starve the pool the learner runs on, under load).
+        func waitStarted(within seconds: Double = 60) async -> Bool {
+            let end = Date().addingTimeInterval(seconds)
+            while prompts.isEmpty, Date() < end { try? await Task.sleep(for: .milliseconds(10)) }
+            return !prompts.isEmpty
+        }
         var maxTokens: [Int] { lock.lock(); defer { lock.unlock() }; return _maxTokens }
 
         func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
-            lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); lock.unlock()
-            started.signal()
-            if holds {
+            lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1; lock.unlock()
+            if holds || (holdsFirst && first) {
                 let end = Date().addingTimeInterval(30)
                 while keepGoing(), Date() < end { usleep(2000) }
             }
@@ -112,7 +122,7 @@ struct BrainLearnTests {
         let mind = FakeLearnMind(holds: true) { Self.answer($0) }
         let learner = Self.learner(mind, store)
         await Self.talk(Self.sister, store, learner)
-        #expect(mind.started.wait(timeout: .now() + 10) == .success)
+        #expect(await mind.waitStarted(), "the learn call started")
         let before = try store.facts()  // what the rules kept from his words; the learn call is in flight
         await learner.turnStarted()  // he talks
         await learner.settled()
@@ -124,14 +134,10 @@ struct BrainLearnTests {
     @Test("After a stop, the same learner asks the waiting exchange again when the next turn ends")
     func askedAgainAfterTheNextTurn() async throws {
         let store = try BrainMemoryStoreTests.store()
-        let gate = Gate()
-        let mind = FakeLearnMind(holds: false) { prompt in
-            if gate.first() { Thread.sleep(forTimeInterval: 0.2) }
-            return Self.answer(prompt)
-        }
+        let mind = FakeLearnMind(holdsFirst: true) { Self.answer($0) }
         let learner = Self.learner(mind, store)
         await Self.talk(Self.sister, store, learner)
-        #expect(mind.started.wait(timeout: .now() + 10) == .success)
+        #expect(await mind.waitStarted(), "the learn call started")
         await learner.turnStarted()
         await learner.settled()
         #expect(await learner.queued == 1)
