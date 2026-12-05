@@ -27,7 +27,14 @@ targets:
   AmikaPhone:
     type: application
     platform: iOS
-    sources: [AmikaPhone, Shared]
+    sources:
+      - AmikaPhone
+      - Shared
+      # Her persona as amika-brain reads it (docs/briefs/phone-turn.md): the same files, copied whole into the app's
+      # resources at build time as the folder "persona" (AmikaCore BrainPersona.bundled), never retyped.
+      - path: amika-brain/amika_brain/persona
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - package: AmikaVoiceKit

@@ -1630,3 +1630,17 @@ Why: the lead's two musts on the listen-ahead design: 'The crisis screen still r
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
+
+## D-271 Her turn in Swift is generated from amika-brain's rule files, not retyped
+Decision: `amika-brain/tools/gen_brain_swift.py` writes the rule tables and patterns from amika-brain's Python modules (persona.py, emotion.py, context_guard.py, crisis_care.py, memory.py, recall_care.py, story_care.py, canon_care.py, day_care.py) and the Bridge's openamika.py, sanitize.py and moments.py into `AmikaCore/Sources/AmikaCore/BrainRules.swift`. The hand-written Brain*.swift files read those tables.
+Why: the iPhone must run her turn with the same words as amika-brain (the generator's own docstring; docs/briefs/phone-turn.md).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L220 agent","722d2df1:L227 tool","722d2df1:L237 tool"],"by":["claude-code"]} -->
+
+## D-272 Parity for her turn is checked on recorded replays, not on CI artifacts
+Decision: `amika-brain/tools/record_turns.py` runs the character eval's held-out, crisis, week, follow-up and memory-long sets, plus a made-up 'gates' set, through amika-brain's own AmikaBrain with her model replaced by recorded raw output. It writes `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json`, which `BrainParityTests.swift` replays through the Swift turn.
+Why: fetching the raw model outputs from the CI artifacts was refused by the agent proxy (F-tools-46): the zip download failed with Forbidden (agent proxy: no rule or network setting a... (unverified).
+Rejected: downloading the CI artifacts (refused by the proxy).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L150 agent","722d2df1:L151 tool","722d2df1:L345 agent","722d2df1:L390 agent","722d2df1:L392 agent"],"by":["claude-code"]} -->

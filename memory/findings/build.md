@@ -266,3 +266,18 @@ cd AmikaCore && PAUSE_SET_DIR=DIR /opt/swift/usr/bin/swift test --filter PauseSe
 Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in tests/test_seam_routes.py::test_the_talk_doors_the_iphone_uses_are_the_ones_the_talk_path_tests_cover (1 failed, 3598 passed, 19 skipped). Fix: talk/confirm joins talk/stop in the set of doors that start no turn; test_seam_routes.py and test_listen_ahead.py then pass (7 tests).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
+
+## F-build-56 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
+`swift build` in AmikaCore failed with `error: invalid redeclaration of 'BrainRecall'` because `AmikaCore/Sources/AmikaCore/BrainChoice.swift:324` already declares `BrainRecall` (POST /brain/recall). Her turn's type is named `BrainRecalled`, and its care type `BrainRecallCare`. Check each new Brain*.swift name against existing AmikaCore names before writing it. After the renames and the closure fix in BrainText.swift, `swift build` reported no errors (L326).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L305 tool","722d2df1:L311 agent","722d2df1:L322 agent","722d2df1:L326 tool"],"by":["claude-code"]} -->
+
+## F-build-57 record_turns.py output was not deterministic until warm-up calls were fixed
+Two runs of `amika-brain/tools/record_turns.py` differed (`cmp` reported the files differ; turns showed `turn failed: EmptyReply`). Cause: the one-token warm-up and read-ahead calls (`num_predict` 1) were given replayed raw text. Fix: a call with `num_predict` 1 yields '.' and is thrown away. After the fix two runs gave identical output (`cmp` said SAME).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L360 tool","722d2df1:L362 agent","722d2df1:L369 agent","722d2df1:L373 agent","722d2df1:L374 tool"],"by":["claude-code"]} -->
+
+## F-build-58 Gate coverage in the first recording was too thin; a gates set fixed it
+The first recording (207 turns) fired the gates honesty 2, crisis 6, recall 4, story 1, canon 6, day 5, name 2 (`fired_totals`). A made-up 'gates' set pairs each pool reply with a message that arms its gate, at varied clock times. With it, 280 turns fire honesty 6, crisis 10, recall 10, story 4, canon 13, day 5, name 3. BrainParityTests asserts every gate fires at least once.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L354 agent","722d2df1:L377 agent","722d2df1:L382 tool"],"by":["claude-code"]} -->
