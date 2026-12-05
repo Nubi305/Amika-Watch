@@ -123,6 +123,43 @@ that drops the message, so B8's "answered" and first-voice times include replies
 - Settings changes are pushed (`onChange(of: model.settings)`).
 - Model resume: the record is dropped when the pinned SHA-256 changes; a file counts as ready only when verified.
 
-## Not reviewed
-LiteVoice's diff, the helpline country rows, DeviceDiagnostics, ModelDownloadViews, the Settings rows for Delete All, BrainLearn while
-suspended, `resideload.sh`.
+## Round 2 (a): what round 1 left out
+
+All read only; nothing measured on a device.
+
+### 14. Delete All with no Mac waits on the network before it wipes the iPhone (data loss/privacy; read only)
+`AmikaPhone/Models/PhoneModel.swift:905-912`, `AmikaCore/Sources/AmikaCore/BridgeClient.swift:274` (`deleteTimeout` 130 s).
+`deleteAllMyData` asks the Bridge first and calls `wipeThisPhone()` only after that call returns or fails. `client()`
+has no paired guard (finding 8), so with no Mac the request goes to the default address and the local wipe waits for
+it to fail, up to 130 s (how long an unanswered LAN address takes is not measured).
+State: no Mac, he confirms Delete All and leaves the app or locks the phone while the spinner turns → the app is
+suspended with her memory, chat and outbox still on the phone. When it does finish, the line reads "… the Bridge
+could not be reached - delete again when the Mac is on", to someone who has no Mac.
+
+### 15. She does not learn from Watch Talks while the phone is in a pocket (bug; read only)
+`AmikaCore/Sources/AmikaCore/BrainLearn.swift:72,129-141`, `AmikaPhone/Models/PhoneModel.swift:1450`.
+The learn call runs 20 s after a reply, in a plain Task; its queue is in memory only. After a Watch turn PocketWake
+gives the background task back and iOS suspends the app before the 20 s pass. On the next wake a new turn is
+starting, and `turnStarted()` stops the call.
+State: a day of Watch-only talk → `counts.asked` stays near 0, the queue grows, and it is lost when iOS ends the
+app. Her memory then holds only what the rules found. (Learning runs when the app stays in front for 20 s plus the
+call after a turn.)
+
+### 16. Diagnostics come back after Delete All (nit; read only)
+`AmikaPhone/Services/DeviceDiagnostics.swift:33`. At the next launch the folder is empty, so `start()` saves
+MetricKit's `pastDiagnosticPayloads` again: crash and hang reports from before the wipe reappear. They hold call
+stacks and device data, none of his words.
+
+### Read and found in order
+- LiteVoice's diff: bundled voice files are used without a download; a download checks each SHA-256 before writing
+  and refuses a redirect off the allowed hosts; Delete All keeps or removes the files by the "keep" setting.
+- ModelDownloadViews: nothing starts before he taps Download; cellular is off unless he switches it on; a checksum
+  failure offers "Try again".
+- Helpline country rows and the crisis rows: the choice writes `settings.crisisCountry`, which the card resolves.
+- Delete All's Settings rows: the typed word is checked before anything is deleted.
+- `resideload.sh`: unchanged since 48498344 and it is the Xcode route, not WatchBridge's: not reviewed.
+
+## Round 2 (b): fixes
+
+None of the fixes had landed on `origin/claude/v15-phone-turn` or `origin/claude/v15-phone-ship` when this was
+written (heads 707c970 and 6b45bf5).
