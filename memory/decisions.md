@@ -2847,3 +2847,9 @@ The lead reads R-010 by its reason. A push to claude/epic-brown-wgr4lg may go wh
 Why: R-010's reason is that a push cancels the running macOS job; intel-mac.yml has no push trigger and a push whose head say
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-413 A flagged turn he stopped while she wrote keeps his words in her history, her part cut to what he heard
+When the crisis screen flags a turn and he stops her while she is writing, his message stays in her session history and in the transcript, the same as for a flagged turn she finished. Her part is cut to the words that reached him, and may be empty. The learn call stays skipped for flagged turns, as before. For unflagged turns the old rule stands: a stop with nothing heard drops the exchange. Rejected: keeping barge.py's rule for flagged turns. It makes her answer the next turn as if he had said nothing, at the moment care matters most. Owner: phone-turn (BrainTurn.swift ~140-143, ~210). The Python side is unchanged for now.
+Why: fable-review-core round 3 (D-2, crisis, the lead's to decide): BrainTurn counts a turn stopped while she writes as nothi
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
