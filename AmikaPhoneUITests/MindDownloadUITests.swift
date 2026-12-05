@@ -114,8 +114,10 @@ final class MindDownloadUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         let y = dy < 0 ? window.maxY - 150 : window.midY - 100
         let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: y))
-        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy + (dy < 0 ? -12 : 12))),
-                    withVelocity: .fast, thenHoldForDuration: 0.3)
+        // Slow, with a hold at the end: a fast drag flung the list on past the element, 36 drags and no stop on it
+        // (probe run 47582191431, mindDownloadStatus.2 and mindDownloadCellular at the largest size).
+        start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy + (dy < 0 ? -12 : 12))),
+                    withVelocity: .slow, thenHoldForDuration: 0.5)
     }
 
     /// Every control of the card has a VoiceOver label, and the audit counts nothing on it. The card is taller than
