@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T12:01:59.499Z"
+through: "2026-12-05T13:03:52.943Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The test build is still running; its notification will wake me.
+- **Last step**: Eval on BrainMindModel pushed 1557e39a (prefix = persona.prefixMessages); learn on c2345a4f. Runs: held-out 47520861050 (1557e39a; compare to 47508063289 whose prefix was system only); round 2 at c2345a4f: 47522868723 memory-long, 47522876068 follow-up, 47522889642 crisis, 47522913764 week (plants none) — mapping by dispatch order, check pick job. Asked lead about JSON grammar for learn call. Next: read runs, report python vs swift with run ids; memory-long in_prompt_missed/contradicted lists; anger dodge on held-out.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -27,10 +27,10 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-157 [in progress] Round 2 on the app's path. Governor.swift now compiles (L2529). Its test run `PATH=/opt/swift/usr/bin:$PATH swift test --filter 'GovernorTests|CoreTests|ChannelTests'` in AmikaCore/ is running in the background; read its output file (baog4o2a2) and do not start a second copy. Then re-run held-out seeds 1 and 2 through the governor path.
-- [ ] T-160 [in progress] PhoneEval's executable now uses the new PhoneMind target (MindLlamaEngine under MindGovernor, read by her turn through BrainMindModel). `PhoneMindTests` and `GovernorTests` still have to pass; then confirm `.github/scripts/swift_brain.sh` and character.yml point at amika-phone-turn-mind. A grep at L2577 found no remaining EngineMind or PhoneEngineMind references.
-- [ ] T-161 Re-run held-out seeds 1 and 2, python vs swift, through the governor path. Report both runs beside 47508063289, and name the prefix boundary each used (system only in 47508063289; system plus examples, `BrainPersona.prefixMessages`, in the app).
-- [ ] T-162 Round 2 on the same path: memory-long (use the new count of answers in her prompt that her reply left out or contradicted, and the anger-category dodge count), follow-up, week (healthy plant) and crisis, each python vs swift in one window. Any bar not run is reported as 'not measured' by name.
+- [ ] T-161 [in progress] Held-out seeds 1 and 2, python vs swift, through the governor path. Eval now runs on BrainMindModel (pushed 1557e39a, prefix = persona.prefixMessages). Held-out run dispatched as 47520861050; check the pick job, then compare with 47508063289 (system-only prefix) and name each run's prefix boundary.
+- [ ] T-162 [in progress] Round 2 at c2345a4f (learn on via MemoryLearnCall): dispatched memory-long 47522868723, follow-up 47522876068, crisis 47522889642, week 47522913764; mapped by dispatch order, so confirm each job's pick. Read each python vs swift in one window; any bar not run is reported as 'not measured' by name. Also report memory-long in_prompt_missed and contradicted lists and the…
+- [ ] T-157 [in progress] Governor.swift compiles (L2529). Its test run `PATH=/opt/swift/usr/bin:$PATH swift test --filter 'GovernorTests|CoreTests|ChannelTests'` in AmikaCore/ writes to output file baog4o2a2; read it and do not start a second copy.
+- [ ] T-160 [in progress] PhoneEval's executable uses the PhoneMind target (MindLlamaEngine under MindGovernor, read by her turn through BrainMindModel). `PhoneMindTests` and `GovernorTests` still have to pass; then confirm `.github/scripts/swift_brain.sh` and character.yml point at amika-phone-turn-mind.
 - [ ] T-163 Push the local merge 1f3dbbf5 and the Governor work after check_all passes. Intermediate pushes get `[skip ci]` (R-011); dispatch ci.yml only for a deciding run.
 
 ## Still open, off the lists
@@ -64,26 +64,27 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- AmikaCore/PhoneEval/Sources/PhoneMind/PhoneMind.swift (unverified): new (L2568). The character eval's mind as the app builds it: MindLlamaEngine under MindGovernor, read by her turn through BrainMindModel (GovernorMind). Replaces the old EngineMind wrapper.
-- AmikaCore/PhoneEval/Tests/PhoneMindTests/PhoneMindTests.swift (unverified): new (L2568). Tests PhoneMind with a fake engine.
+- `AmikaCore/PhoneEval/Sources/PhoneMind/PhoneMind.swift`: new (L2568). The character eval's mind as the app builds it: MindLlamaEngine under MindGovernor, read by her turn through BrainMindModel. Replaces the old EngineMind wrapper. Unverified.
+- `AmikaCore/PhoneEval/Tests/PhoneMindTests/PhoneMindTests.swift`: new (L2568), tests PhoneMind with a fake engine. Unverified.
 - `AmikaCore/PhoneEval/Sources/amika-phone-turn-mind/main.swift`: rewritten (L2572) to build her mind with PhoneMind instead of EngineMind.
-- `AmikaCore/PhoneEval/Package.swift`: edited (L2572). Comment and targets now name PhoneMind; PhoneEngineMind removed.
-- AmikaCore/PhoneEval/Sources/PhoneEngineMind/ (unverified) and AmikaCore/PhoneEval/Tests/PhoneEngineMindTests/ (unverified): deleted with git rm (L2568).
-- `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift`: new (L2553). Tests GovernorMind with a fake engine: her persona's whole fixed prefix restored, MindSampling.her with the turn's seed. Not yet passed. (checked 2026-12-05: `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift` exists on disk)
-- `AmikaCore/Sources/AmikaPhoneTurnKit/Governor.swift`: lock()/unlock() calls replaced by synchronous helpers tap() and failed() (L2518); builds (L2529).
+- `AmikaCore/PhoneEval/Package.swift`: edited (L2572); targets now name PhoneMind, PhoneEngineMind removed.
+- `AmikaCore/PhoneEval/Sources/PhoneEngineMind/` and `AmikaCore/PhoneEval/Tests/PhoneEngineMindTests/`: deleted with git rm (L2568).
+- `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift`: new (L2553). Tests GovernorMind with a fake engine. Not yet passed. (checked 2026-12-05: `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift` exists on disk)
+- `AmikaCore/Sources/AmikaPhoneTurnKit/Governor.swift`: lock()/unlock() replaced by synchronous tap() and failed() helpers (L2518); builds (L2529).
 - `AmikaCore/Sources/AmikaPhoneTurnKit/Core.swift`: CoreTurn takes `any TurnModel` and a name parameter (L2471) so the eval can use the governor path.
 
 ## Done (recent)
-- [x] Governor.swift compiles: the async lock calls were replaced by synchronous tap()/failed() helpers (L2518, L2529).
-- [x] PhoneEngineMind target replaced by PhoneMind; grep found no remaining references (L2568, L2577).
-- [x] T-159 Hand-read of run 47508063289's lower Swift replies finished (F-phone-22); reported to the lead (L2244).
+- [x] Eval pushed as 1557e39a: the eval's Swift brain now runs on BrainMindModel with prefix = persona.prefixMessages; learn on at c2345a4f (L1, C1).
+- [x] Round 2 runs dispatched at c2345a4f: memory-long 47522868723, follow-up 47522876068, crisis 47522889642, week 47522913764; held-out re-run 47520861050 (C1).
+- [x] Governor.swift compiles: async lock calls replaced by tap()/failed() (L2518, L2529).
+- [x] PhoneEngineMind replaced by PhoneMind; grep found no remaining references (L2568, L2577).
+- [x] T-159 hand-read of run 47508063289's lower Swift replies finished (F-phone-22); reported to the lead (L2244).
 - [x] Memory-long in-prompt-but-missed count pushed to claude/v15-phone-eval with [skip ci]; check_all ALL PASSED (L2406, L2410).
+- [x] Lead's b797eff0 (BrainMindModel) merged locally as 1f3dbbf5 (L2438).
 - [x] check_all #10 on 9ff88838: exit 0 (L2261); notes commit with F-phone-22 pushed with [skip ci] (L2266).
-- [x] Anger-dodge counts and the mind-diff answer sent to the lead (L2334, L2411); the lead approved the plan and pointed to BrainMindModel at b797eff0 (L2427).
-- [x] Lead's b797eff0 (BrainMindModel) merged locally as 1f3dbbf5 (L2438); MindGovernor already conforms to BrainMindBackend (BrainStoreConformance.swift, L2438).
-- [x] T-158 check_all #9 exit 0 (1638 tests in 266 suites, L2027); fa2a4930 and the F-phone-21 notes pushed to claude/v15-phone-eval with [skip ci] (L2031) (also R-011)
 
 ## Open questions
+- Lead: should phone-mind add a JSON grammar to the learn call? Asked at C1; the Swift learn call has no grammar (F-phone-26), so its output is read as written until answered.
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
@@ -92,11 +93,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 
 ## Key context
 - Prefix boundary: the old EngineMind kept only the system message as the cached prefix; BrainMindModel uses `persona.prefixMessages` = 1 + 2 x examples. Per F-mind-11 a different cache layout can move logits by about 1, so sampled text can differ.
-- Held-out run 47508063289 on adf03c7f: heldout, seeds 1,2, gemma3:4b, brains python and swift, gguf phone; judge qwen2.5:7b x2; 84 replies per seed. Seed 1: python 0.692, swift 0.687, gap -0.005. Seed 2: python 0.685, swift 0.696, gap +0.011. Report at /tmp/claude-0/s/718606403280/scratchpad/report.log.
-- Swift: `export PATH=/opt/swift/usr/bin:$PATH` first (F-build-65). Run swift in AmikaCore/. A foreground swift test passes 600 s and moves to the background; read the output file, never start a second copy.
-- Background swift test output (this session): /tmp/claude-0/-home-user-Amika-Watch/8072da25-1f8b-530b-84cf-418661df7791/tasks/baog4o2a2.output.
+- Held-out run 47508063289 on adf03c7f (system-only prefix): heldout, seeds 1,2, gemma3:4b, brains python and swift, gguf phone; judge qwen2.5:7b x2; 84 replies per seed. Seed 1: python 0.692, swift 0.687, gap -0.005. Seed 2: python 0.685, swift 0.696, gap +0.011. Report at /tmp/claude-0/s/718606403280/scratchpad/report.log.
+- Swift: run `export PATH=/opt/swift/usr/bin:$PATH` first (F-build-65). Run swift in AmikaCore/. A foreground swift test passes 600 s and moves to the background; read the output file, never start a second copy.
+- Background swift test output: /tmp/claude-0/-home-user-Amika-Watch/8072da25-1f8b-530b-84cf-418661df7791/tasks/baog4o2a2.output.
 - Python tests: `amika-watch-bridge/.venv/bin/python -m pytest`. Plain `python3 -m pytest` fails with `ModuleNotFoundError: No module named 'aiohttp'` (L2380).
-- check_all: `.github/scripts/check_all.sh` runs in the background (takes over 10 min) with its log; last exit 0 at check #10 on 9ff88838 (L2261).
+- Branch claude/v15-phone-eval holds the eval work; local merge 1f3dbbf5 (lead's b797eff0).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)

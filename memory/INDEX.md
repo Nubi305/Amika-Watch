@@ -791,7 +791,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
   - F-mind-17 phone-mind MindGovernor API at 5692162
   - F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
-- `findings/phone.md`: 23 findings
+- `findings/phone.md`: 24 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -815,6 +815,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-24 The crisis screen file is a folder resource in the app bundle
   - F-phone-25 Swift turn tests deadlock Swift's shared pool when they block on CoreTurn.turn
   - F-phone-26 The phone's engine has no JSON mode: the swift learn call is read as written
+  - F-phone-27 Held-out on the app's path (run 47520861050): swift within 0.04 on both seeds, prefix system + 12 examples
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
