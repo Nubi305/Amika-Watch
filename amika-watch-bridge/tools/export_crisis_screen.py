@@ -54,15 +54,25 @@ def merged_tensors(folder: Path, adapter_path: Path) -> tuple[dict[str, np.ndarr
     """The base's weights with the adapter merged in (float32), the base config, and the adapter."""
     adapter = dict(np.load(adapter_path))
     weights = crisis_model.read_safetensors(folder / "model.safetensors")
-    deltas = crisis_model.lora_deltas(adapter)
     out = {}
     for name, value in weights.items():
         value = value.astype(np.float32)
-        if name in deltas:
-            value = value + deltas[name].astype(np.float32)
+        if name + ".A" in adapter:
+            value = (value.astype(np.float64) + exact_delta(adapter, name)).astype(np.float32)
         out[name] = value
     config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
     return out, config, adapter
+
+
+def exact_delta(adapter: dict[str, np.ndarray], name: str) -> np.ndarray:
+    """scale * B @ A for one weight, the same bytes on every machine: no BLAS (whose summation order differs between
+    CPUs), only element-wise float64 sums of the rank-1 terms in a fixed order. A and B are float16, so each term is
+    exact in float64."""
+    a, b = adapter[name + ".A"].astype(np.float64), adapter[name + ".B"].astype(np.float64)
+    delta = np.zeros((b.shape[0], a.shape[1]), dtype=np.float64)
+    for r in range(a.shape[0]):
+        delta += np.multiply.outer(b[:, r], a[r])
+    return float(adapter["scale"]) * delta
 
 
 def quantize_rows(w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
