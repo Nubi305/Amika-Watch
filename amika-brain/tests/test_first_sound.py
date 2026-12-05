@@ -196,3 +196,88 @@ def test_next_makes_her_last_reply_again_beside_the_reading_ahead_from_when_it_w
         pass
     else:
         raise AssertionError("an unknown start is refused")
+
+
+def test_listen_ahead_old_and_new_take_alternating_blocks_and_new_starts_her_ears_at_the_provisional_end(fake_ollama):
+    """--listen both: blocks of two rounds, old new then new old; a new round adds a dropped speculative turn; her first
+    sound from his last word: old after the Watch's 1.8 s, new at the guess but never before 1.8 s (held)."""
+    from datetime import datetime
+
+    from amika_brain.ollama import Ollama, OllamaMind
+    from amika_brain.persona import Persona
+
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.script = lambda body: REPLY
+    clock = [datetime(2026, 12, 2, 21, 0)]
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1", clock=lambda: clock[0])
+    calls = first_sound.count_calls(mind)
+    clips: list[str] = []
+    seen: list[tuple[int, str]] = []
+    stream = mind.stream
+
+    def spied(history, text, *a, **k):
+        seen.append((len(history), text))
+        return stream(history, text, *a, **k)
+
+    mind.stream = spied
+
+    def clip_of(text: str) -> bytes:
+        clips.append(text)
+        return wav(1.5)
+
+    rows = first_sound.run(FakeEar(), FakeVoice(), mind, clock, rounds=4, clip_of=clip_of, lead_s=2.0, calls=calls,
+                           listens=first_sound.LISTENS, guess_s=0.5, went_on_s=0.05)
+    assert [first_sound.listen_of(r, first_sound.LISTENS) for r in range(6)] == ["old", "new", "new", "old", "old", "new"]
+    assert [(r["round"], r["block"], r["listen"]) for r in rows[::6]] == [(1, 1, "old"), (2, 1, "new"), (3, 2, "new"), (4, 2, "old")]
+    assert first_sound.first_half("Hey, I'm home now.") == "Hey, I'm" and first_sound.first_half("Hi.") == "Hi."
+    assert any(first_sound.first_half(t) in clips for t in first_sound.HISTORY_TALKS)  # the half clips were made
+    old = [r for r in rows if r["listen"] == "old"]
+    new = [r for r in rows if r["listen"] == "new"]
+    assert {r["way"] for r in old} == set(first_sound.WAYS) and "dropped" in {r["way"] for r in new}
+    for r in old:
+        assert r["word_to_ears_s"] == 1.8 and r["held_s"] == 0 and "spec_ears_s" not in r
+        assert abs(r["word_to_sound_s"] - (1.8 + r["stt_s"] + r["gap_s"] + r["first_sound_s"])) < 0.03
+    for r in new:
+        assert r["word_to_ears_s"] == 0.5 and r["word_to_sound_s"] >= 1.8  # held until the confirmed end
+        assert r["word_to_sound_s"] == max(1.8, r["word_to_sound_s"] - r["held_s"])
+    dropped = [r for r in new if r["way"] == "dropped"]
+    assert dropped and all(r["spec_heard"] == "Hey, I'm home." and r["spec_stop_landed_s"] is not None for r in dropped)
+    # nothing of a dropped turn in her history: every request to her mind, the dropped turns' too, carries one
+    # exchange per Talk before it in its round, never one for a dropped turn
+    assert [n for n, _ in seen] == [n for r in rows for n in ([r["talk"] - 1] * (2 if r["way"] == "dropped" else 1))]
+    assert len(calls) > len(rows)  # the dropped turns asked her mind too
+    text = first_sound.report({"model": "gemma3:4b", "ear": "base.en", "voice": "fake", "lead_s": 2.0, "rows": rows})
+    assert "Listen-ahead: his last word to her first sound" in text and "sooner, median of the blocks" in text
+    assert "A Talk right after a dropped speculative turn" in text and "| new dropped |" in text.replace("| old ", "| ")
+    # with a fake mind she is ready before 1.8 s, so old - new is only the hold: under the 1.0 s bar
+    assert ">= 1.0 s sooner: missed" in text
+
+
+def test_a_dropped_turn_is_only_new_and_during_is_stopped_sooner_in_new(fake_ollama):
+    from datetime import datetime
+
+    import pytest
+
+    from amika_brain.ollama import Ollama, OllamaMind
+    from amika_brain.persona import Persona
+
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.script = lambda body: REPLY
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1",
+                      clock=lambda: datetime(2026, 12, 2, 21, 0))
+    with pytest.raises(ValueError):
+        first_sound.one_talk(FakeEar(), FakeVoice(), mind, wav(1.0), [], "", "dropped", listen="old")
+    import time
+
+    began = time.perf_counter()
+    first_sound.one_talk(FakeEar(), FakeVoice(), mind, wav(1.0), [], "", "during", lead_s=1.5, listen="new", guess_s=0.5)
+    assert time.perf_counter() - began < 1.2  # the reading ahead was stopped 1.3 s sooner: at 0.2 s, not 1.5 s
+
+
+def test_llama_logs_groups_follow_first_sounds_labels_with_listen_ahead():
+    import llama_log
+
+    for r in ({"way": "none"}, {"way": "dropped", "listen": "new", "block": 1}, {"way": "next", "start": "voice", "tail": "new"},
+              {"way": "during", "listen": "old"}):
+        assert llama_log._label(r) == first_sound.label(r)
+    assert llama_log._label({"way": "dropped", "listen": "new", "block": 2}) == "new dropped"

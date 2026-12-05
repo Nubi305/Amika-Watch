@@ -1,0 +1,324 @@
+"""Listen-ahead's pause set (docs/briefs/listen-ahead.md): made-up lines spoken by Kokoro's stock voices with room noise,
+some finished and some with a pause mid-thought, run through the shipped turn-end logic and her real ears.
+
+    python tools/pause_set.py make DIR                 # the clips (16 kHz PCM16) and DIR/manifest.json
+    (cd AmikaCore && PAUSE_SET_DIR=DIR swift test --filter PauseSetReplay)   # the shipped VoiceActivity and
+                                                       # SpeculativeTurn on every clip: DIR/swift.json
+    python tools/pause_set.py judge DIR --ear base.en --summary FILE --json FILE
+
+`make`: each line in each voice; a finished Talk is one line, a mid-thought Talk is its two halves with a pause of 0.4
+to 1.4 s between them (`MID_PAUSES`); room noise under all of it (steady, a level per clip, `NOISE_PEAKS`). The truth
+is where his last word ends (the clean speech's last sample over 2% of its peak). Never the user's voice or details:
+the words are made up, the voices are Kokoro's stock voices (not hers).
+
+`judge`, from swift.json (the Watch's end: VoiceActivity's 1.5 s of quiet and the 0.3 s stop tail; the iPhone's
+SpeculativeTurn on the Watch's 0.2 s chunks, each judged when it is whole):
+- his last word to her ears starting, finished Talks: the provisional start that was confirmed (bar: median <= 0.7 s),
+  and as before (the confirmed end);
+- early: listen-ahead would let her voice start before the Watch's confirmed end, or the turn that speaks holds less
+  of him than the whole clip the Watch sends at that end (bar 0); counted apart: Talks the Watch's own 1.5 s end cuts
+  inside his pause (old and new alike: today's rule, which item 1 keeps);
+- wasted work: starts and drops per 100 Talks, and her ears' time on the dropped clips (the CPU they cost);
+- her ears on the provisional clip against the whole clip (the turn that speaks was heard from the provisional clip).
+Not measured: a real Watch microphone and its WatchConnectivity hop, the user's devices.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import statistics
+import sys
+import time
+import wave
+from pathlib import Path
+from typing import Any, Optional
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+RATE = 16_000
+CHUNK_S = 0.2  # the Watch's WC chunks (6400 bytes at 16 kHz)
+LEAD_S, TAIL_S = 0.4, 2.4  # room noise before he speaks, and after (past the Watch's 1.5 s + 0.3 s)
+VOICES = ("am_michael", "am_adam", "bm_george", "bf_emma")  # Kokoro's stock voices (none is hers)
+NOISE_PEAKS = (120, 350, 700, 1000)  # 16-bit peaks of the room noise (VoiceActivity hears voice above 1500)
+MID_PAUSES = (0.4, 0.6, 0.8, 1.0, 1.2, 1.4)
+
+FINISHED = (
+    "What time is it in Tokyo right now?", "Can you remind me to water the ferns tomorrow?", "I think I'll make soup tonight.",
+    "Did the parcel from Brenholt ever arrive?", "Tell me something nice about rainy days.", "How long should I boil an egg?",
+    "My train was late again this morning.", "Let's listen to something calm.", "What's on my list for Thursday?",
+    "I finally finished that puzzle.", "Is it going to be cold on Saturday?", "Read me the last message from Tamsin.",
+    "I'm going for a walk by the canal.", "Can you help me pick a name for the cat?", "That film was better than I expected.",
+    "Remind me what we talked about yesterday.", "I need a recipe with lentils.", "How do you say thank you in Welsh?",
+    "The neighbours are painting their fence blue.", "I'm a bit tired, honestly.", "Should I call Orrin back tonight?",
+    "What's a good stretch for a stiff back?", "We won the quiz at the Fox and Kettle!", "Tell me a short story about a lighthouse.",
+    "I can't find my blue scarf anywhere.", "How many steps did I do today?", "Wake me up at seven, please.",
+    "Is the library open on Sundays?",
+)
+MID = (
+    ("I was thinking...", "maybe we could go to the coast this weekend."), ("And, um,", "then we just walked home."),
+    ("So the thing is,", "I never got the email from Pell."), ("Can you, uh,", "remind me about the dentist?"),
+    ("I want to", "try that new bakery on Mill Lane."), ("Well,", "it depends on the weather really."),
+    ("The plan was", "to leave at six, but nobody was ready."), ("Hmm,", "what did I need from the shop?"),
+    ("My sister said", "she might visit in March."), ("If it rains,", "we'll just stay in and play cards."),
+    ("I'm not sure", "whether to paint the hall green."), ("You know what,", "let's order noodles."),
+    ("First I need to", "find the charger for my bike light."), ("Okay, so,", "the meeting moved to Friday."),
+    ("I was going to say", "something about the garden, but I forgot."), ("Do you think", "the plums are ripe yet?"),
+    ("When I got there,", "the shop had already closed."), ("Honestly,", "I could sleep for a week."),
+    ("Could you tell me", "how far it is to Harlow Point?"), ("The best part was", "the cake at the end."),
+    ("And then", "the dog stole a whole sandwich."), ("Let me think...", "Tuesday works better for me."),
+    ("I need to", "call the garage about the brakes."), ("What if we", "made pancakes for dinner?"),
+    ("Right, um,", "where did I leave my keys?"), ("So yesterday", "I saw a heron on the river."),
+    ("Maybe", "I'll take the early bus."), ("The problem is,", "the printer only prints in pink."),
+)
+
+
+# ------------------------------------------------------------------------------------------------ make
+def _stock_voice():
+    """Kokoro ONNX (her pinned model) speaking as a stock voice: `speak(text, name) -> float32 at 24 kHz`."""
+    from huggingface_hub import hf_hub_download
+
+    from amika_brain import onnx_voice
+
+    voice = onnx_voice.OnnxVoice()
+    styles: dict[str, np.ndarray] = {}
+
+    def speak(text: str, name: str) -> np.ndarray:
+        if name not in styles:
+            path = hf_hub_download(onnx_voice.REPO, f"voices/{name}.bin", revision=onnx_voice.REV)
+            styles[name] = np.fromfile(path, dtype=np.float32).reshape(-1, 1, 256)
+        saved = voice.styles
+        voice.styles = {tone: styles[name] for tone in saved}
+        try:
+            return np.asarray(voice.speak(text), dtype=np.float32)
+        finally:
+            voice.styles = saved
+
+    return speak
+
+
+def to_16k(audio: np.ndarray, rate: int = 24_000) -> np.ndarray:
+    n = int(len(audio) * RATE / rate)
+    return np.interp(np.arange(n) * rate / RATE, np.arange(len(audio)), audio).astype(np.float32)
+
+
+def speech_end(clean: np.ndarray) -> float:
+    """Seconds into `clean` where its last sample over 2% of its peak is."""
+    loud = np.nonzero(np.abs(clean) > 0.02 * float(np.max(np.abs(clean)) or 1.0))[0]
+    return (int(loud[-1]) + 1) / RATE if len(loud) else 0.0
+
+
+def build(halves: list[np.ndarray], pause_s: float, noise_peak: int, seed: int) -> tuple[np.ndarray, float, list[float]]:
+    """One Talk at 16 kHz int16: noise, his speech (the halves with `pause_s` between), noise. Returns the PCM, where
+    his last word ends, and where each half's speech ends (seconds)."""
+    rng = np.random.default_rng(seed)
+    parts, at, ends = [np.zeros(int(LEAD_S * RATE), np.float32)], LEAD_S, []
+    for i, half in enumerate(halves):
+        level = 0.55 / (float(np.max(np.abs(half))) or 1.0)  # speech peaks near 18,000 of 32,767
+        trimmed = half[: int(speech_end(half) * RATE) + int(0.02 * RATE)] * level
+        parts.append(trimmed)
+        at += len(trimmed) / RATE
+        ends.append(round(at - 0.02, 3))
+        if i < len(halves) - 1:
+            parts.append(np.zeros(int(pause_s * RATE), np.float32))
+            at += pause_s
+    parts.append(np.zeros(int(TAIL_S * RATE), np.float32))
+    signal = np.concatenate(parts)
+    noise = rng.normal(0, 1, len(signal)).astype(np.float32)
+    noise *= (noise_peak / 32_767) / (float(np.max(np.abs(noise))) or 1.0)
+    hum = (noise_peak / 32_767) * 0.3 * np.sin(2 * np.pi * 50 * np.arange(len(signal)) / RATE).astype(np.float32)
+    pcm = np.clip((signal + noise + hum) * 32_767, -32_768, 32_767).astype("<i2")
+    return pcm, ends[-1], ends
+
+
+def talks() -> list[dict[str, Any]]:
+    """Every Talk of the set (no audio): name, kind, words, voice, pause, noise."""
+    out = []
+    for i, line in enumerate(FINISHED):
+        for j, voice in enumerate(VOICES):
+            out.append({"name": f"fin-{i:02d}-{voice}", "kind": "finished", "halves": [line], "voice": voice, "pause_s": 0.0,
+                        "noise_peak": NOISE_PEAKS[(i + j) % len(NOISE_PEAKS)]})
+    for i, (a, b) in enumerate(MID):
+        for j, voice in enumerate(VOICES):
+            out.append({"name": f"mid-{i:02d}-{voice}", "kind": "mid", "halves": [a, b], "voice": voice,
+                        "pause_s": MID_PAUSES[(i + j) % len(MID_PAUSES)], "noise_peak": NOISE_PEAKS[(i + 2 * j) % len(NOISE_PEAKS)]})
+    return out
+
+
+def make(folder: Path, speak=None) -> dict[str, Any]:
+    speak = speak or _stock_voice()
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for seed, talk in enumerate(talks()):
+        halves = [to_16k(speak(text, talk["voice"])) for text in talk["halves"]]
+        pcm, end, ends = build(halves, talk["pause_s"], talk["noise_peak"], seed)
+        (folder / f"{talk['name']}.pcm").write_bytes(pcm.tobytes())
+        rows.append({**talk, "text": " ".join(talk["halves"]), "speech_end_s": end, "half_ends_s": ends,
+                     "seconds": round(len(pcm) / RATE, 3)})
+    manifest = {"rate": RATE, "chunk_s": CHUNK_S, "talks": rows}
+    (folder / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    return manifest
+
+
+# ------------------------------------------------------------------------------------------------ judge
+def wav(pcm: bytes) -> bytes:
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(pcm)
+    return out.getvalue()
+
+
+def _words(text: str) -> list[str]:
+    return [w for w in "".join(c.lower() if c.isalnum() or c.isspace() else " " for c in text).split()]
+
+
+def judge(manifest: dict[str, Any], replay: dict[str, Any], ear=None, pcm_of=None) -> dict[str, Any]:
+    """The bars from the manifest (the truth), swift.json (what the shipped logic did) and, with `ear`, her ears."""
+    by_name = {r["name"]: r for r in replay["talks"]}
+    rows = []
+    for talk in manifest["talks"]:
+        got = by_name.get(talk["name"])
+        if got is None:
+            continue
+        acts = got["actions"]
+        confirm = next((a for a in acts if a["kind"] == "confirm"), None)
+        started = {a["attempt"]: a for a in acts if a["kind"] == "start"}
+        held = started.get(confirm["attempt"]) if confirm else None
+        clip_end = held["chunks"] * manifest["chunk_s"] if held else None
+        row = {"name": talk["name"], "kind": talk["kind"], "end_s": talk["speech_end_s"],
+               "final_s": got["final_s"], "starts": len(started), "drops": sum(a["kind"] == "drop" for a in acts),
+               "confirmed": confirm is not None, "whole": any(a["kind"] == "sendWhole" for a in acts),
+               "ears_at_s": held["at_s"] if held else None,
+               "ahead_s": round(held["at_s"] - talk["speech_end_s"], 3) if held else None,
+               "before_s": round(got["final_s"] - talk["speech_end_s"], 3),
+               # the Watch's own end (1.5 s of quiet) came inside his pause: today's rule cut him off, old and new alike
+               "cut_as_before": got["final_s"] < talk["speech_end_s"],
+               # listen-ahead made it worse: her voice could start before the Watch's confirmed end, or the turn that
+               # speaks holds less of him than the whole clip the Watch sends at that end
+               "early": bool(confirm and (confirm["at_s"] < got["final_s"] - 1e-6
+                                          or clip_end < _heard_end(talk, got["final_s"]) - 1e-6))}
+        if ear is not None and pcm_of is not None:
+            whole = pcm_of(talk["name"])
+            if held:
+                began = time.perf_counter()
+                row["heard_ahead"] = ear.transcribe(wav(whole[: int(held["chunks"] * manifest["chunk_s"] * RATE) * 2]))
+                row["ears_s"] = round(time.perf_counter() - began, 3)
+            row["heard_whole"] = ear.transcribe(wav(whole[: int(got["final_s"] * RATE) * 2]))
+            wasted = 0.0
+            for attempt, start in started.items():
+                if held is None or attempt != held["attempt"]:
+                    began = time.perf_counter()
+                    ear.transcribe(wav(whole[: int(start["chunks"] * manifest["chunk_s"] * RATE) * 2]))
+                    wasted += time.perf_counter() - began
+            row["wasted_ears_s"] = round(wasted, 3)
+            if held:
+                row["same_words"] = _words(row["heard_ahead"]) == _words(row["heard_whole"])
+        rows.append(row)
+    return {"rows": rows, **summary(rows)}
+
+
+def _heard_end(talk: dict[str, Any], final_s: float) -> float:
+    """Where his speech ends inside the clip the Watch sends at `final_s` (the whole clip, as before)."""
+    ends = [e for e in talk.get("half_ends_s", [talk["speech_end_s"]]) if e <= final_s]
+    return max(ends) if ends else min(talk["speech_end_s"], final_s)
+
+
+def _med(values) -> Optional[float]:
+    got = [v for v in values if v is not None]
+    return round(statistics.median(got), 3) if got else None
+
+
+def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    fin = [r for r in rows if r["kind"] == "finished"]
+    mid = [r for r in rows if r["kind"] == "mid"]
+    talks_n = len(rows) or 1
+    ahead = _med(r["ahead_s"] for r in fin)
+    out = {
+        "finished": len(fin), "mid": len(mid),
+        "ahead_median_s": ahead, "ahead_worst_s": max((r["ahead_s"] for r in fin if r["ahead_s"] is not None), default=None),
+        "before_median_s": _med(r["before_s"] for r in fin),
+        "finished_confirmed": sum(r["confirmed"] for r in fin),
+        "early": sum(r["early"] for r in rows),
+        "cut_as_before": sum(r.get("cut_as_before", False) for r in rows),
+        "starts_per_100": round(100 * sum(r["starts"] for r in rows) / talks_n, 1),
+        "drops_per_100": round(100 * sum(r["drops"] for r in rows) / talks_n, 1),
+        "mid_drops": sum(r["drops"] for r in mid),
+        "wasted_ears_s_per_100": (round(100 * sum(r.get("wasted_ears_s", 0.0) for r in rows) / talks_n, 2)
+                                  if any("wasted_ears_s" in r for r in rows) else None),
+        "ears_ahead_median_s": _med(r.get("ears_s") for r in rows),
+        "same_words": sum(1 for r in rows if r.get("same_words")) if any("same_words" in r for r in rows) else None,
+        "compared": sum(1 for r in rows if "same_words" in r),
+    }
+    out["bar_ahead"] = None if ahead is None else ahead <= 0.7
+    out["bar_early"] = out["early"] == 0
+    return out
+
+
+def report(out: dict[str, Any], label: str = "") -> str:
+    def n(v: Any) -> str:
+        return "not measured" if v is None else str(v)
+
+    verdict = {True: "met", False: "missed", None: "not measured"}
+    lines = [f"## Listen-ahead pause set{(' (' + label + ')') if label else ''}", "",
+             f"{out['finished']} finished Talks and {out['mid']} with a pause mid-thought (0.4 to 1.4 s); Kokoro stock "
+             "voices, room noise. The shipped VoiceActivity and SpeculativeTurn (swift test), her ears on each clip.", "",
+             "| measure | value |", "|---|---|",
+             f"| his last word to her ears, median (bar <= 0.7 s) | {n(out['ahead_median_s'])} s: {verdict[out['bar_ahead']]} |",
+             f"| ... worst | {n(out['ahead_worst_s'])} s |",
+             f"| ... as before (the Watch's confirmed end), median | {n(out['before_median_s'])} s |",
+             f"| finished Talks confirmed from the provisional start | {out['finished_confirmed']} of {out['finished']} |",
+             f"| her voice would start early or over him (bar 0) | {out['early']}: {verdict[out['bar_early']]} |",
+             f"| cut off by the Watch's own 1.5 s end, old and new alike (not listen-ahead's) | {out['cut_as_before']} |",
+             f"| provisional starts per 100 Talks | {out['starts_per_100']} |",
+             f"| dropped (he went on) per 100 Talks | {out['drops_per_100']} |",
+             f"| her ears on dropped clips, seconds per 100 Talks | {n(out['wasted_ears_s_per_100'])} |",
+             f"| her ears on the provisional clip, median | {n(out['ears_ahead_median_s'])} s |",
+             f"| same words from the provisional clip as from the whole clip | {n(out['same_words'])} of {out['compared']} |",
+             "", "Not measured: a real Watch microphone and its WatchConnectivity hop to the iPhone, the user's devices; "
+             "her brain's time on dropped turns (the Intel job measures it)."]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(prog="pause_set")
+    sub = parser.add_subparsers(dest="what", required=True)
+    m = sub.add_parser("make")
+    m.add_argument("folder")
+    j = sub.add_parser("judge")
+    j.add_argument("folder")
+    j.add_argument("--ear", default="", help="her ears (faster-whisper model); empty: the timing only")
+    j.add_argument("--label", default="")
+    j.add_argument("--summary")
+    j.add_argument("--json")
+    args = parser.parse_args(argv)
+    folder = Path(args.folder)
+    if args.what == "make":
+        got = make(folder)
+        print(f"{len(got['talks'])} Talks in {folder}")
+        return 0
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    replay = json.loads((folder / "swift.json").read_text(encoding="utf-8"))
+    ear = None
+    if args.ear:
+        from amika_brain.ears import Ear
+
+        ear = Ear(args.ear)
+    out = judge(manifest, replay, ear, lambda name: (folder / f"{name}.pcm").read_bytes())
+    text = report(out, args.label)
+    print(text)
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as f:
+            f.write(text + "\n")
+    if args.json:
+        Path(args.json).write_text(json.dumps(out, indent=1), encoding="utf-8")
+    return 0 if out["bar_early"] else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())
