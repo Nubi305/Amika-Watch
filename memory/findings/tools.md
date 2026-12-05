@@ -214,3 +214,8 @@ A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverifie
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2094 tool","f42112dc:L2116 tool","f42112dc:L2117 agent"],"by":["claude-code"]} -->
+
+## F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message
+SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name — there is only one team per session`. The error text says to message that session with mcp__claude-code-remote__send_message and the session_id instead.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L712 agent","722d2df1:L713 tool"],"by":["claude-code"]} -->

@@ -276,3 +276,23 @@ static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/
 `swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
 
 <!-- librarian {"since":"2026-12-05","evidence":["812182fb:L267 tool","812182fb:L298 tool"],"by":["claude-code"]} -->
+
+## F-build-60 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
+`swift build` in AmikaCore failed with `error: invalid redeclaration of 'BrainRecall'` because `AmikaCore/Sources/AmikaCore/BrainChoice.swift:324` already declares `BrainRecall` (POST /brain/recall). Her turn's type is named `BrainRecalled`, and its care type `BrainRecallCare`. Check each new Brain*.swift name against existing AmikaCore names before writing it. After the renames and the closure fix in BrainText.swift, `swift build` reported no errors (L326).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L305 tool","722d2df1:L311 agent","722d2df1:L322 agent","722d2df1:L326 tool"],"by":["claude-code"]} -->
+
+## F-build-61 record_turns.py output was not deterministic until warm-up calls were fixed
+Two runs of `amika-brain/tools/record_turns.py` differed (`cmp` reported the files differ; turns showed `turn failed: EmptyReply`). Cause: the one-token warm-up and read-ahead calls (`num_predict` 1) were given replayed raw text. Fix: a call with `num_predict` 1 yields '.' and is thrown away. After the fix two runs gave identical output (`cmp` said SAME).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L360 tool","722d2df1:L362 agent","722d2df1:L369 agent","722d2df1:L373 agent","722d2df1:L374 tool"],"by":["claude-code"]} -->
+
+## F-build-58 Gate coverage in the first recording was too thin; a gates set fixed it
+The first recording (207 turns) fired the gates honesty 2, crisis 6, recall 4, story 1, canon 6, day 5, name 2 (`fired_totals`). A made-up 'gates' set pairs each pool reply with a message that arms its gate, at varied clock times. With it, 280 turns fire honesty 6, crisis 10, recall 10, story 4, canon 13, day 5, name 3. BrainParityTests asserts every gate fires at least once.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L354 agent","722d2df1:L377 agent","722d2df1:L382 tool"],"by":["claude-code"]} -->
+
+## F-build-59 record_turns.py: kept turns are found by turn_id after the run
+record_turns.py first left `kept` None on every turn: the Bridge's protect and speech_done run after the turn's run returns, so current['turn'] (unverified) was already cleared. Fix: kept is recorded from current['runs'] (unverified) by turn_id. After the fix, the 13 turns with no kept record were all error turns ('turn failed: EmptyReply'), which is correct: the Python does not keep a turn that has nothing to say aloud.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L441 agent","722d2df1:L460 agent","722d2df1:L469 tool","722d2df1:L474 agent"],"by":["claude-code"]} -->

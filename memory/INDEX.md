@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message (finding, tools, 2026-12-05)
 - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived (finding, tools, 2026-12-05)
 - F-tools-47 A foreground wait longer than 600 s is moved to the background (finding, tools, 2026-12-05)
 - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-phone-05 Free on-device candidates: Gemma 3 4B (same weights as the eval), Gemma 4 E4B/E2B; Apple's model is free but unscorable (finding, phone, 2026-12-05)
 - F-phone-04 Today's phone brain is Foundation Models with a 1,600-char prompt, never scored, and files nothing locally (finding, phone, 2026-12-05)
 - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator (finding, phone, 2026-12-05)
-- F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter (finding, phone, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 245 decisions
+- `decisions.md`: 248 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -283,6 +283,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-271 llama.cpp on iOS: no GitHub release; a pinned script assembles the XCFramework in CI
   - D-272 Phone hands book on the iPhone; with the Mac as her mind and reachable the Bridge still books
   - D-273 The phone runs one crisis screen per turn, before her hands and her brain
+  - D-274 Her turn in Swift is generated from amika-brain's rule files, not retyped
+  - D-275 Parity for her turn is checked on recorded replays, not on CI artifacts
+  - D-276 Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -323,7 +326,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 51 findings
+- `findings/build.md`: 55 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -375,6 +378,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-55 seam_routes test fails when the Swift client calls a door the Talk-path list lacks
   - F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
   - F-build-57 An alternation --filter ran 18 suites here
+  - F-build-60 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
+  - F-build-61 record_turns.py output was not deterministic until warm-up calls were fixed
+  - F-build-58 Gate coverage in the first recording was too thin; a gates set fixed it
+  - F-build-59 record_turns.py: kept turns are found by turn_id after the run
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -648,7 +655,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 40 findings
+- `findings/tools.md`: 41 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -689,6 +696,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
   - F-tools-47 A foreground wait longer than 600 s is moved to the background
   - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
+  - F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message
 - `findings/voice.md`: 15 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
