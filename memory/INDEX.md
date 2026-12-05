@@ -34,12 +34,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-004 Branch work; fast-forward main after tests; never force-push
   - R-005 Don't change context-librarian; flag its mistakes
   - R-006 Ask only for the user's decisions; otherwise decide and report
-  - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
 - `decisions.md`: 400 decisions
 - `decisions.md`: 369 decisions
+  - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
+- `decisions.md`: 371 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -445,6 +446,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-77930 Notes merge conflicts from the lead's 0578bd7: both sides kept, duplicate note ids left for the lead to renumber
   - D-77931 Speed summary is printed into the proxy job log
   - D-401 Her learn call on the iPhone runs after her reply goes out, and stops when he talks
+  - D-402 Free Apple ID first, the paid Apple Developer account later; the first build's bundle prefix is com.amika26698
+  - D-403 Cross-turn KV reuse ships on: D-381's run passed every bar (first token 0.44x on turns 2+)
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1052,4 +1055,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 90 superseded or retired entries
+- `ARCHIVE.md`: 91 superseded or retired entries
