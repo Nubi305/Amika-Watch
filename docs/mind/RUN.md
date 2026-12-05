@@ -6,4 +6,4 @@ skips docs). At most one macOS job (`proxy`, `app`) at a time (R-010, R-011).
 
 jobs: app
 
-Run: app on the lead's ModelDownloads fix (a5ca805): launch and device build.
+Run: app on the lead's 0578bd7 (PhonePocket changes): launch and device build.
