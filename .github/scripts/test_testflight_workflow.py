@@ -64,3 +64,13 @@ def test_the_key_never_reaches_the_log_or_the_repo():
     remove = [s for s in steps if s.get("name") == "Remove the API key"]
     assert remove and remove[0]["if"] == "always()" and steps[-1] is remove[0]
     assert "RUNNER_TEMP/AuthKey.p8" in text and "upload-artifact" not in text
+
+
+def test_testflight_bundles_the_same_model_files_and_checks_them_before_upload():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    archive = text.index("xcodebuild archive")
+    for step in ("build_crisis_screen.sh PhoneModels/voice", "phone_models.py fetch PhoneModels/voice",
+                 "fetch_llama_xcframework.sh --official"):
+        assert text.index(step) < archive, step
+    check = text.index("check_ipa.py build/check.ipa --models PhoneModels/phone_models.json")
+    assert archive < check < text.index("xcodebuild -exportArchive")

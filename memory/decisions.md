@@ -1635,33 +1635,33 @@ Rejected: not stated.
 phone-mind asked to host a self-built llama.cpp XCFramework (ios-sim + ios-device + macOS) as a GitHub release asset on nubi305/amika-watch. Rejected. Chosen: a pinned script (fetch or build) writes a git-ignored xcframework that project.yml references by path. The device and macOS slices come from the official release zip, pinned by SHA-256 (what ships to the phone is upstream's bytes); the simulator slice is built from the same pinned commit and is test-only, never shipped. If combining them proves fiddly, all three slices may be built from the pinned commit. CI caches the result with actions/cache keyed by the pin and the script's hash; the lead branch is the default branch, so its cache reaches every branch. The worker adds the step to ci.yml's apple job; the lead adds it to ipa.yml and unwired.yml at integration (phone-ship owns ipa.yml). Also rejected: fetching from a workflow artifact (expires) and a device-only framework with no llama.cpp in simulator builds (no simulator run of the real engine).
 Why: The official llama-b13004 XCFramework has no iOS simulator slice, so linking it breaks every simulator build in ci.yml.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
 
 ## D-272 Phone hands book on the iPhone; with the Mac as her mind and reachable the Bridge still books
 AmikaCore Hands.onPhone: the iPhone's hands take a reminder, timer, alarm or calendar read when the iPhone answers the turn or the Mac is away; otherwise the Bridge (reminders.py) as before. Hands-booked reminders are iPhone notifications (ReminderBooking, id prefix amika-reminder-), not reminder_set to the Watch. Timers and alarms: AlarmKit (PhoneHandsAlarmKit.swift, booked as a fixed-time alarm, no countdown widget), else a notification. MacNeed lost .reminder; MacNeed.of returns nil for any Hands.intent. Branch claude/v15-phone-hands.
 Why: Only what the iPhone books can be listed and cancelled (no WC message cancels a Watch notification), and an iPhone notif
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
 
 ## D-273 The phone runs one crisis screen per turn, before her hands and her brain
 On the iPhone path the turn calls BrainCrisisScreen once with his words alone, before anything else. The verdict goes to both: Hands books nothing on a flagged turn, and her brain answers with CRISIS_NOTE in her context, as /talk does. crisis-reach's Swift screen conforms to BrainCrisisScreen; BrainPhraseScreen (today's phrase backstop) is the fallback conformer. The lead wires Hands to take the verdict at integration; HandsCrisisScreen stays only as the hands' phrase-backstop fallback. The iPhone becomes her default mind only after crisis-reach's screen conforms (F-phone-hands-02: without it, harm to others is not flagged on the phone).
 Why: phone-hands (HandsCrisisScreen, a sync Bool) and phone-turn (BrainCrisisScreen, an async CareNotice?) each made a protoc
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L76 agent","5e21f526:L363 tool"],"by":["agent"]} -->
 
 ## D-274 Her turn in Swift is generated from amika-brain's rule files, not retyped
 Decision: `amika-brain/tools/gen_brain_swift.py` writes the rule tables and patterns from amika-brain's Python modules (persona.py, emotion.py, context_guard.py, crisis_care.py, memory.py, recall_care.py, story_care.py, canon_care.py, day_care.py) and the Bridge's openamika.py, sanitize.py and moments.py into `AmikaCore/Sources/AmikaCore/BrainRules.swift`. The hand-written Brain*.swift files read those tables.
 Why: the iPhone must run her turn with the same words as amika-brain (the generator's own docstring; docs/briefs/phone-turn.md).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L220 agent","722d2df1:L227 tool","722d2df1:L237 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L226 agent","5e21f526:L227 agent","5e21f526:L237 agent"],"by":["claude-code","person"]} -->
 
 ## D-275 Parity for her turn is checked on recorded replays, not on CI artifacts
 Decision: `amika-brain/tools/record_turns.py` runs the character eval's held-out, crisis, week, follow-up and memory-long sets, plus a made-up 'gates' set, through amika-brain's own AmikaBrain with her model replaced by recorded raw output. It writes `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json`, which `BrainParityTests.swift` replays through the Swift turn.
 Why: fetching the raw model outputs from the CI artifacts was refused by the agent proxy (F-tools-46): the zip download failed with Forbidden (agent proxy: no rule or network setting a... (unverified).
 Rejected: downloading the CI artifacts (refused by the proxy).
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L150 agent","722d2df1:L151 tool","722d2df1:L345 agent","722d2df1:L390 agent","722d2df1:L392 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L553 agent","5e21f526:L554 agent","5e21f526:L556 tool","5e21f526:L564 agent","5e21f526:L568 tool"],"by":["claude-code","person"]} -->
 
 ## D-276 Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors
 Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
@@ -1685,13 +1685,13 @@ Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
 
 **App bundling:** project.yml copies `amika-brain/amika_brain/persona` into AmikaPhone's resources as a folder reference. The app loads it with the static `bundled` function on `BrainPersona`.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L651 agent","5e21f526:L656 tool","5e21f526:L663 agent","5e21f526:L671 agent","5e21f526:L696 agent"],"by":["agent"]} -->
 
 ## D-277 Phone hands round 2: Bridge reminders.py parses weekdays and uses real elapsed time; Python first, then the Swift port
 Decision: in bridge/reminders.py, parse weekdays (on/next/this Friday) and use real elapsed time for 'in N minutes'; alarms accept weekdays. Python is changed first with tests, the vectors are regenerated (including clock-change nights and weekdays), and the Swift port follows. Bars: 100% parity, Bridge pytest, swift test, check_all; push with [skip ci]; report to the lead.
 Why: the lead approved round 2 after round 1 was pushed at 32b7eea; the known gap is in F-phone-hands-01 (wall-clock 'in N minutes' and ignored weekdays).
 
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L195","5e21f526:L196","5e21f526:L675 agent","5e21f526:L685 tool","5e21f526:L688 agent","5e21f526:L689 tool"],"by":["agent"]} -->
 
 ## D-278 Reminder wording: name the weekday beyond tomorrow; the fixed line says 'this week'
 Decision: a reminder more than a day out says the weekday ('Okay. I'll remind you on Friday at 7am to call Sam.'), and CANNOT_SET reads "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am." in bridge/reminders.py and HandsReminder.swift.
@@ -1836,11 +1836,8 @@ Rejected: not stated.
 Decision: write amika-watch-bridge/tests/data/crisis_dev4.txt (18 self-harm, 12 harm-to-others, 30 clear, made up) before the final adapter is scored. Never train on it or tune against it; a test checks it shares no line or turn with the training or held-out sets. Score it with tools/score_crisis_screen.py as 'dev4'.
 Why: D-296 says the final number needs a fresh unseen set, and dev3 is spent after its misses shaped crisis_train4.txt.
 Rejected: scoring the final adapter on dev3 (spent).
-## D-276 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
-Decision: the honest number for the shipped adapter is crisis_dev5.txt (18 self-harm, 12 harm to others, 30 clear, made up), written after the shipped adapter (the ad4 + ad7 merge, D-278) was chosen and scored once: card 30 of 30, false cards 2 of 30 (both the screen's). dev4 was written fresh earlier, but its errors were seen while ad6, ad7 and the merge were tried, so it no longer counts as unseen (dev4: 25 of 30, false 4 of 30). Held-out 23 of 23, false 1 of 24, but the merge was chosen with the held-out set in view. Same counts on the Intel runner, run 47491950792.
-Why: each dev set stops being honest once its errors shape the next adapter; only a set scored once after the choice says how the screen does on lines it was not tuned on.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["claude-code","agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
 
 ## D-301 Crisis-reach round 1 stays portable for the Swift phone port
 Decision: round 1 of the crisis screen is kept portable: the LoRA must merge into plain weights, the tokenizer's files are pinned, and no numpy-only trick is used that could not be written in Swift.
@@ -1998,29 +1995,57 @@ ci.yml job phone-memory (ubuntu-24.04, swift:6.2-noble) runs swift test -c relea
 Why: Parity with memory.py and the 20 ms bar (D-306) are platform-independent; the macOS shards are near their limits (F-ci-8
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
-## D-280 Phone crisis screen ships fp16 weights, not int8
+
+## D-326 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
+Decision: the honest number for the shipped adapter is crisis_dev5.txt (18 self-harm, 12 harm to others, 30 clear, made up), written after the shipped adapter (the ad4 + ad7 merge, D-278) was chosen and scored once: card 30 of 30, false cards 2 of 30 (both the screen's). dev4 was written fresh earlier, but its errors were seen while ad6, ad7 and the merge were tried, so it no longer counts as unseen (dev4: 25 of 30, false 4 of 30). Held-out 23 of 23, false 1 of 24, but the merge was chosen with the held-out set in view. Same counts on the Intel runner, run 47491950792.
+Why: each dev set stops being honest once its errors shape the next adapter; only a set scored once after the choice says how the screen does on lines it was not tuned on.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"]} -->
+
+## D-327 Phone crisis screen ships fp16 weights, not int8
 Decision: the phone's crisis screen (AmikaCore CrisisScreenModel.swift, file from tools/export_crisis_screen.py) ships fp16 weights (66605760 bytes). int8 is not shipped.
 Why: the int8 experiment (qexp.py, group sizes emb 384, lin 384, all 64, all 32) showed some variants flip a card decision, and the int8 embeddings alone are off by 0.022 and flip one decision. fp16 changes no card decision on 366 lines; largest P(card) gap 0.0009.
 Rejected: int8 (about 34 MB), which missed the 0.02 probability bar.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"]} -->
 
-## D-281 Export merges LoRA in float64 element-wise sums, not BLAS
+## D-328 Export merges LoRA in float64 element-wise sums, not BLAS
 Decision: tools/export_crisis_screen.py merges the shipped adapter into the bge-small weights with float64 element-wise sums, not BLAS matrix products.
 Why: the agent's change so the merge produces the same bytes on every machine; BLAS summation order differs between CPUs.
 Rejected: the BLAS merge (the earlier version).
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"]} -->
 
-## D-282 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
+## D-329 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
 Decision (the lead's, answering the agent's questions): the crisis screen on the phone gives a verdict only. The holds on the phone path are the lead's at integration: the lead wires Hands to the verdict and tests that a flagged turn books nothing, as D-273 says.
 Why: the lead's message: "Verdict only. The holds on the phone path are mine at integration: I wire Hands to your verdict and test that a flagged turn books nothing, as D-273 says."
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool"]} -->
 
-## D-283 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
+## D-330 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
 Decision: the arm64 timing job for the crisis screen is a `crisis_screen_arm` input and job in .github/workflows/intel-mac.yml on macos-15. It runs only when that input is set, one run at a time, so the existing jobs do not run with it.
 Why: the lead's answer: "Yes to a `crisis_screen_arm` input and job in intel-mac.yml on macos-15. One run at a time. It runs only when that input is set, so the existing jobs don't run with it."
 Rejected: adding it to ci.yml (not stated in the transcript).
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool","169e526f:L2039 agent","169e526f:L2050 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool","169e526f:L2039 agent","169e526f:L2050 agent"]} -->
+
+## D-331 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
+Decision: `.github/scripts/build_crisis_screen.sh` builds the fp16 crisis file from pinned inputs; `PhoneModels/phone_models.json` lists it as built_by, bundled. The app never downloads it. A missing or corrupt file leaves the phrase screen alone and the app logs the status only.
+Why: the lead's answer: 'It is built in CI, not committed.' and 'A missing or corrupt file never stops the app: the phrase screen takes over, and it's logged by status only.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool","5e21f526:L984 agent","5e21f526:L997 agent"],"by":["claude-code"]} -->
+
+## D-332 Crisis-screen ci.yml step goes in its own commit for the lead to review
+Decision: the crisis-screen build step for ci.yml's apple job is a separate commit on claude/v15-phone-ship, not mixed with app changes.
+Why: the lead's message: 'ci.yml is the lead's: put the step in a separate commit and I'll review it.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool"],"by":["claude-code"]} -->
+
+## D-333 claude/v15-crisis-reach merged into claude/v15-phone-ship to bundle its crisis file
+Decision: merge origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship (ce62d53) so the export tool and the Swift screen are present to build the file.
+Why: the agent found the export tool 'exists only on crisis-reach's branch' (tools/export_crisis_screen.py and CrisisScreen.swift were missing on the phone-ship branch).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L873 agent","5e21f526:L874 agent","5e21f526:L875 tool"],"by":["claude-code"]} -->

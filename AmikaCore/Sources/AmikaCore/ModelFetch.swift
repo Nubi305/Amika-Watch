@@ -48,7 +48,12 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
         return ["hf.co", "huggingface.co"].contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
-    /// The bundled files (voice, VAD): local path -> size.
+    /// The crisis screen's file (bundled; built in CI from crisis-reach's pinned inputs), when the manifest has it.
+    public var crisisScreen: PhoneModelFile? {
+        models.first { $0.role == "screen" && $0.delivery == .bundled && $0.isReady }?.files.first
+    }
+
+    /// The bundled files (voice, VAD, the crisis screen).
     public var bundledFiles: [PhoneModelFile] {
         models.filter { $0.delivery == .bundled && $0.isReady }.flatMap(\.files)
     }
@@ -99,15 +104,24 @@ public struct PhoneModelEntry: Codable, Sendable, Equatable {
 public struct PhoneModelFile: Codable, Sendable, Equatable {
     /// Where the file goes, relative to the models folder (the layout FluidAudio looks in for the voice).
     public var local: String
+    /// Empty for a file built in CI (`builtBy`): the app never downloads one.
     public var url: String
     public var sha256: String
     public var size: Int
+    /// The repo tool that builds it (the crisis screen: tools/export_crisis_screen.py), or nil for a pinned download.
+    public var builtBy: String?
 
-    public init(local: String, url: String, sha256: String, size: Int) {
+    enum CodingKeys: String, CodingKey {
+        case local, url, sha256, size
+        case builtBy = "built_by"
+    }
+
+    public init(local: String, url: String, sha256: String, size: Int, builtBy: String? = nil) {
         self.local = local
         self.url = url
         self.sha256 = sha256
         self.size = size
+        self.builtBy = builtBy
     }
 }
 

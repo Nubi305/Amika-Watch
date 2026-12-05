@@ -92,3 +92,8 @@ phone-memory saved D-271..D-273, phone-mind saved D-271..D-274, and claude/v15-p
 Merging the lead's 0cc0727 conflicted in `.github/workflows/intel-mac.yml` (the main job's `if:` line) and in `.github/scripts/test_intel_mac_workflow.py` (the jobs list and skip asserts), because both sides added a skip input (`crisis_screen` and `listen_ahead`). Resolved by keeping both inputs in the `if:` and both job names in the list; the workflow tests then passed (12). Merge commit c27d030.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1488 tool","169e526f:L1496 tool","169e526f:L1498 agent","169e526f:L1502 tool","169e526f:L1504 agent","169e526f:L1514 tool"],"by":["claude-code"]} -->
+
+## F-merge-18 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
+Merging origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md and memory/findings/build.md. The agent removed the conflict markers keeping both sides (commit ce62d53, [skip ci]). Check the memory files after such a merge.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L875 tool","5e21f526:L878 tool","5e21f526:L885 agent"],"by":["claude-code"]} -->

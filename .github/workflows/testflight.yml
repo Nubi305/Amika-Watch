@@ -81,6 +81,31 @@ jobs:
           echo "Archived with: $(xcodebuild -version | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
           .github/scripts/install_xcodegen.sh
           echo "$HOME/.local/xcodegen/bin" >> "$GITHUB_PATH"
+      # The same model files as ipa.yml: her voice (pinned downloads), the crisis screen (built), llama.cpp's framework.
+      - name: Her voice files (cache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            PhoneModels/voice
+            !PhoneModels/voice/crisis
+          key: phone-models-${{ hashFiles('PhoneModels/phone_models.json') }}
+      - name: Crisis screen (cache)
+        uses: actions/cache@v4
+        with:
+          path: PhoneModels/voice/crisis
+          key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
+      - name: Model files into the app (built or downloaded; SHA-256 checked)
+        run: |
+          .github/scripts/build_crisis_screen.sh PhoneModels/voice
+          python3 .github/scripts/phone_models.py check
+          python3 .github/scripts/phone_models.py fetch PhoneModels/voice
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-official-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh --official
       - name: API key (written to the runner's temp folder, removed at the end)
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
@@ -98,6 +123,12 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath build/Amika.xcarchive "${AUTH[@]}" \
             DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic \
             CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}"
+          # Before anything is uploaded: the app as an .ipa would hold it, checked as ipa.yml checks it (every model
+          # file's size and SHA-256, each part's size, at most 200 MB).
+          mkdir -p build/check/Payload
+          cp -R build/Amika.xcarchive/Products/Applications/*.app build/check/Payload/
+          (cd build/check && zip -qry ../check.ipa Payload)
+          python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json | tee -a "$GITHUB_STEP_SUMMARY"
           cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
