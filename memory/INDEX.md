@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 370 decisions
+- `decisions.md`: 371 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -385,6 +385,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-376 RUN.md runs linux and proxy now; app follows proxy
   - D-377 The grammar sampler runs first in the llama.cpp chain, so one JSON object is the only possible reply
   - D-378 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
+  - D-379 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
+  - D-380 Linux parity job prints logit gaps to its log and fails on swift test failure
+  - D-381 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
+  - D-382 Proxy job runs MindBench chat (reuse off, then on) in place of the speed runs
+- `findings/apps.md`: 34 findings
   - D-379 Crisis verdict on the iPhone: one TurnVerdicts type in AmikaCore, tested on Linux with a gate
   - D-380 Her memory's files on the iPhone: completeUntilFirstUserAuthentication
   - D-381 Cross-turn KV reuse on gemma is judged by the user's eval bars with reuse on vs off, not by bit-identical greedy replies
@@ -409,6 +414,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-400 Proxy job runs MindBench chat (reuse off, then on) in place of the speed runs
   - D-401 Her learn call on the iPhone runs after her reply goes out, and stops when he talks
   - D-402 Free Apple ID first, the paid Apple Developer account later; the first build's bundle prefix is com.amika26698
+  - D-403 Cross-turn KV reuse ships on: D-381's run passed every bar (first token 0.44x on turns 2+)
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -451,6 +457,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
+  - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
+- `findings/build.md`: 89 findings
+- `findings/build.md`: 87 findings
+- `findings/build.md`: 90 findings
 - `findings/build.md`: 94 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
