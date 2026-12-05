@@ -454,6 +454,13 @@ struct PocketLabTests {
         #expect(stop.contains("day = nil") && stop.contains("removeObject(forKey: PocketDay.storageKey)"))
         // And the key is one the domain sweep removes as well.
         #expect(DeleteAll.keysToRemove(from: [PocketDay.storageKey]) == [PocketDay.storageKey])
+        // The Device day's scripted run: cleared with it, and its key swept as well.
+        #expect(wipe.contains("PhoneDeviceDay.shared.deleteAll()"))
+        let device = try body("AmikaPhone/Services/PhoneDeviceDay.swift", of: "deleteAll")
+        #expect(device.contains("turns = []") && device.contains("removeObject(forKey: Self.storageKey)"))
+        let source = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneDeviceDay.swift"), encoding: .utf8)
+        #expect(source.contains(#"static let storageKey = "amika.lab.deviceRun""#))
+        #expect(DeleteAll.keysToRemove(from: ["amika.lab.deviceRun"]) == ["amika.lab.deviceRun"])
     }
 
     @Test func samplesAreDueEveryTenMinutes() {

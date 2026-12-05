@@ -50,7 +50,7 @@ Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are ru
 ## R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
 The user, 2026-12-05: "From now on, start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it prints into the worker's first message."
 
-<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L29890 person"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
 
 ## R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
 The user's words, 2026-12-05: "be unreasonably ambitious use as many agents as you need. Nothing is off limits let's make this an amazing companion nothing off Limits fable 5.2 is available it can review work or anything u might need it for". Opus stays the model for building (R-007); Fable 5.2 (claude-fable-5-2) may be used to review work, or for anything else it is needed for.

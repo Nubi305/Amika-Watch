@@ -36,6 +36,8 @@ final class PhonePocket {
     private(set) var endedTasks: [PocketWake.EndReason] = []
     /// phone-mind's governor seen through the adapter: nil until PhoneMind exists (her model downloaded).
     private(set) var mind: PocketMindAdapter?
+    /// The same governor, for the Lab's Device day scripted run (PhoneDeviceDay): nil until PhoneMind exists.
+    private(set) var governor: MindGovernor?
     /// Apple's lite model as a fallback: today's builds always offer it (PhoneModel.answerOnIPhone).
     private let liteAvailable = true
 
@@ -60,6 +62,10 @@ final class PhonePocket {
             recordLimit()  // a launch while the day runs: the limit iOS gave this one
         }
         UIDevice.current.isBatteryMonitoringEnabled = true
+        _ = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil,
+                                                   queue: .main) { @Sendable _ in
+            MainActor.assumeIsolated { PhonePocket.shared.memoryWarning() }
+        }
     }
 
     // MARK: - The wake
@@ -77,7 +83,11 @@ final class PhonePocket {
             if case .talkRequest(let chunk) = message, chunk.isFinal, open[id]?.lastWordAt == nil { open[id]?.lastWordAt = now }
             apply(wake.activity(turn: id, at: now))
         case .finished(let id):
-            finishTurn(id, answered: false)
+            // talk_interrupted or talk_timeout from the Watch: the user stopped, or the Watch gave up waiting.
+            var miss: PocketMiss = .noReply
+            if case .talkInterrupted = message { miss = .interrupted }
+            if case .talkTimeout = message { miss = .watchGaveUp }
+            finishTurn(id, answered: false, miss: miss)
             apply(wake.finished(turn: id, at: now))
         }
     }
@@ -90,7 +100,7 @@ final class PhonePocket {
         case .activity(let id): apply(wake.activity(turn: id, at: now))
         case .finished(let id):
             lastReply = "replied background=\(UIApplication.shared.applicationState != .active) error=\(!chunk.error.isEmpty)"
-            finishTurn(id, answered: chunk.error.isEmpty)
+            finishTurn(id, answered: chunk.error.isEmpty, miss: chunk.error.isEmpty ? nil : .error)
             apply(wake.finished(turn: id, at: now))
         }
     }
@@ -117,7 +127,7 @@ final class PhonePocket {
             case .end(let reason):
                 endedTasks.append(reason)
                 if endedTasks.count > 32 { endedTasks.removeFirst() }
-                for id in open.keys { finishTurn(id, answered: false, taskEnd: reason) }
+                for id in open.keys { finishTurn(id, answered: false, taskEnd: reason, miss: Self.miss(reason)) }
                 if task != .invalid {
                     UIApplication.shared.endBackgroundTask(task)
                     task = .invalid
@@ -146,6 +156,15 @@ final class PhonePocket {
     /// Attaches phone-mind's governor (PhoneMind.governor, through its PocketGovernorPort conformance), or detaches it.
     func attachMind(_ governor: PocketGovernorPort?) {
         mind = governor.map { PocketMindAdapter(governor: $0) }
+        self.governor = governor as? MindGovernor
+    }
+
+    /// iOS warned the app about memory: counted in the pocket day (Device day report, "memory.warnings").
+    func memoryWarning() {
+        guard var current = day else { return }
+        current.memoryWarning()
+        day = current
+        save()
     }
 
     /// The plan a Talk would get now, with what the mind knows (the Lab screen).
@@ -236,6 +255,7 @@ final class PhonePocket {
         lastPlan = nil
         endedTasks = []
         lastReply = "no reply"
+        PhoneDeviceDay.shared.deleteAll()  // the Device day's scripted run (numbers only) goes too
     }
 
     func exportJSON() -> Data? { try? day?.exportJSON(now: Date().timeIntervalSince1970) }
@@ -279,7 +299,17 @@ final class PhonePocket {
         }
     }
 
-    private func finishTurn(_ id: String, answered: Bool, taskEnd: PocketWake.EndReason? = nil) {
+    /// A turn still open when the background task ended: why it got no reply.
+    private static func miss(_ reason: PocketWake.EndReason) -> PocketMiss {
+        switch reason {
+        case .finished: .noReply
+        case .idle: .idle
+        case .outOfTime: .outOfTime
+        case .expired: .expired
+        }
+    }
+
+    private func finishTurn(_ id: String, answered: Bool, taskEnd: PocketWake.EndReason? = nil, miss: PocketMiss? = nil) {
         guard let turn = open.removeValue(forKey: id) else { return }
         guard var current = day else { return }
         let c = conditions()
@@ -292,7 +322,8 @@ final class PhonePocket {
             t: Date().timeIntervalSince1970 - current.startedAt, firstVoiceMs: firstVoice,
             locked: turn.locked, background: turn.background, relaunched: turn.relaunched, engine: engine,
             answered: answered, taskEnd: taskEnd ?? (turn.background ? .finished : nil), tokensPerSecond: nil,
-            thermal: c.thermal, battery: c.battery, charging: c.charging, peakFootprintMB: Self.footprintMB()?.peak))
+            thermal: c.thermal, battery: c.battery, charging: c.charging, peakFootprintMB: Self.footprintMB()?.peak,
+            miss: miss))
         day = current
         sampleIfDue()
         save()

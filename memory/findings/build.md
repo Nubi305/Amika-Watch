@@ -270,7 +270,7 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 ## F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
 static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
 
-<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent","58cc6f4e:L718 tool","58cc6f4e:L721 agent"],"by":["claude-code"]} -->
 
 ## F-build-57 An alternation --filter ran 18 suites here
 `swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
@@ -315,7 +315,7 @@ python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/Model
 ## F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
 On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
 `swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
@@ -346,7 +346,7 @@ During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timi
 ## F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
 After merging the lead's 5800f0f, `swift test` in AmikaCore/MindLlama failed with `error: cannot find 'ModelKeep' in scope` (AmikaCore/Sources/AmikaCore/DeleteAll.swift:17) and `error: cannot find 'Hands' in scope` (BrainChoice.swift:204), then `error: emit-module command failed with exit code 1`. Both symbols exist in the source (ModelFetch.swift, Hands.swift) and Package.swift has no conditional compilation. Cause: stale SwiftPM build plan in AmikaCore/MindLlama/.build. What worked: removing the cached AmikaCore debug build products under .build/x86_64-unknown-linux-gnu/debug (AmikaCore.build, description.json, Modules/AmikaCore.*) and .build/debug.yaml; the rerun passed 16 tests in 4 suites.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1851 tool","fa7f166a:L1860 tool","fa7f166a:L1868 tool","fa7f166a:L1871 agent","fa7f166a:L1873 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent","58cc6f4e:L718 tool","58cc6f4e:L721 agent"],"by":["claude-code"]} -->
 
 ## F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
 Neither NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists (both fail swiftc -typecheck; the first failed Xcode 26.3's iOS build). A refused resume is now read from the task itself: ModelTransportError.ended(resumed:resumeData:cancelled:) in AmikaCore says a transfer started from resume data that fails without new resume data, and wasn't cancelled, was refused (start over once); BackgroundModelTransport keeps the ids of tasks it started from resume data. Tested in ModelFetchTests (5 cases). Lesson: an Apple-only constant in AmikaPhone is only checked by the macOS apple job, so a phone-ship merge can break the lead's compile silently on Linux.
@@ -422,7 +422,7 @@ cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovide
 ## F-build-85 aStreamEndedEarlyStopsTheReply failed under the full AmikaCore suite; waits lengthened
 Full `swift test` (checkall7: 1592 tests in 259 suites) recorded 2 issues: aStreamEndedEarlyStopsTheReply() at BrainMindModelTests.swift:78:9 `(mind.stops → 0) == 1` and at :79:9 `(brainModel.last?.stop == .stopped → false)`. Fix: the stream-end wait went from 200 x 5 ms to 3,000 x 10 ms, and the barge-in wait (comment "waits (up to 10 s) to be stopped") now allows 60 s. checkall8 then passed (1592 tests in 259 suites, rc=0). Related: F-build-81.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1440 tool","722d2df1:L1444 agent","722d2df1:L1467 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1440 tool","722d2df1:L1444 agent","722d2df1:L1467 tool","58cc6f4e:L1330 tool","58cc6f4e:L1331 tool","58cc6f4e:L1336 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-build-86 AmikaCore test count after phone-turn round 2
 After phone-turn round 2 (pushed 57a1ac6, epic-brown merged to a5ca805), check_all reported ALL PASSED with AmikaCore 1639 tests in 268 suites. Earlier full runs on this branch: 1592 tests in 259 suites (checkall8).
@@ -500,3 +500,8 @@ Building MindBench on Linux (Swift 6.2.4) with `getrusage(RUSAGE_SELF, &usage)` 
 A single try write([...]) (unverified) dictionary literal with many nested `??` terms failed with `the compiler is unable to type-check this expression in reasonable time`. Fix: build the output dictionary in several statements.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3758 tool","fa7f166a:L3764 tool","fa7f166a:L3769 agent","fa7f166a:L3773 tool"],"by":["claude-code"]} -->
+
+## F-build-101 aStreamEndedEarlyStopsTheReply fails in full runs but passes alone
+`aStreamEndedEarlyStopsTheReply` in BrainMindModelTests (the lead's test) failed once in a full AmikaCore swift test run: it waited its 30 s limit and gave up, with the stop never called (the test took 120 s; 'stops 0 after 120 s'). It passed 5 of 5 alone (~0.01 s) and passed on the full rerun. The lead's reading: onTermination had not fired, so a longer wait is not the fix. Left unchanged on claude/v15-phone-pocket.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1380 agent","58cc6f4e:L1414 tool","58cc6f4e:L1375 tool"],"by":["claude-code"]} -->

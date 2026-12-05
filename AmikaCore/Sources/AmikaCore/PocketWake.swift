@@ -19,7 +19,7 @@ public struct PocketWake: Sendable, Equatable {
         case end(reason: EndReason)
     }
 
-    public enum EndReason: String, Sendable, Equatable, Codable {
+    public enum EndReason: String, Sendable, Equatable, Codable, CaseIterable {
         /// Every open turn sent its last reply chunk (or was stopped or timed out by the Watch).
         case finished
         /// No chunk in or out for `idleLimit`: the turn was lost; the iPhone's own timeouts tell the Watch.

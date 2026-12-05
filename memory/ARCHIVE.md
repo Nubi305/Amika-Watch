@@ -775,7 +775,7 @@ Restoring the saved prefix state (llama_state_seq_save_file / load) gave a diffe
 
 **Superseded 2026-12-05:** The saved state is byte-identical; the gap is cell layout, and a fresh build now restores too, so restored == cold exact; replaced by F-mind-11
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L497 agent","fa7f166a:L500 tool","fa7f166a:L505 agent","fa7f166a:L511 agent","fa7f166a:L512 tool","fa7f166a:L519 tool","fa7f166a:L527 agent","fa7f166a:L539 tool"],"by":["claude-code","agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L690 tool","58cc6f4e:L752 agent"],"by":["claude-code","agent"]} -->
 
 ## D-307 PhoneMind.swift held out of the phone-mind push until Delete All covers her prefix state
 Decision: AmikaPhone/Services/PhoneMind.swift is removed from the index and moved to the scratchpad until Delete All lists her prefix state (Application Support/Mind). The lead is asked for two additions to DeleteAll.swift (L912).
