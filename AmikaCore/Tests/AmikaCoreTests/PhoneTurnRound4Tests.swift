@@ -124,6 +124,15 @@ struct HerMemoryLockedTests {
             classes[folder.path] = protection
         }
 
+        /// Setting the class again: refused while locked when `refuseReprotectLocked` (as iOS might: not measured).
+        var refuseReprotectLocked = false
+        private(set) var reprotects = 0
+        func reprotect(_ folder: URL, protection: DataProtection) throws {
+            reprotects += 1
+            if refuseReprotectLocked && lock != .unlocked { throw Shut() }
+            classes[folder.path] = protection
+        }
+
         func opening(_ file: URL) throws {
             guard (classes[file.deletingLastPathComponent().path] ?? .none).opens(lock) else { throw Shut() }
         }
@@ -151,6 +160,27 @@ struct HerMemoryLockedTests {
         let again = try HerMemoryFiles.open(folder: folder, files: files)  // her mind made again, still locked
         #expect(MemoryStoreBrainMemory(store: again).recentTurns(5).map(\.turnId) == ["w1"])
         again.close()
+    }
+
+    @Test("Setting the class again refused while locked: never fatal; the store opens, recalls and files")
+    func reprotectRefusedWhileLocked() throws {
+        let folder = Self.folder()
+        let files = FakeProtection(.unlocked)
+        let made = try HerMemoryFiles.open(folder: folder, files: files)
+        _ = MemoryStoreBrainMemory(store: made).keep(BrainKeptTurn(turnId: "u1", text: "My cousin Pell keeps bees.",
+                                                                   reply: "Bees!", raw: "Bees!"))
+        made.close()
+        files.lock = .lockedAfterFirstUnlock
+        files.refuseReprotectLocked = true
+        var refused = 0
+        let store = try HerMemoryFiles.open(folder: folder, files: files, reprotectFailed: { refused += 1 })
+        #expect(refused == 1 && files.reprotects == 2)
+        let memory = MemoryStoreBrainMemory(store: store)
+        #expect(memory.recall("How are Pell's bees?", maxTurns: 0, note: false, mark: false).block.contains("Pell"))
+        _ = memory.keep(BrainKeptTurn(turnId: "w2", text: "Pell sold her first jar of honey.", reply: "Sweet.", raw: "Sweet."))
+        #expect(memory.recentTurns(5).map(\.turnId) == ["u1", "w2"])
+        #expect(files.classes[folder.path] == .completeUntilFirstUserAuthentication, "the class it was made with stays")
+        store.close()
     }
 
     @Test("Made for the first time while locked after the first unlock: it opens")
@@ -185,7 +215,8 @@ struct HerMemoryLockedTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let mind = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
-        #expect(mind.contains("HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders())"))
+        #expect(mind.contains("HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {"))
+        #expect(mind.contains("func reprotect(_ folder: URL, protection: DataProtection) throws"))
         #expect(mind.contains("case .completeUntilFirstUserAuthentication: .completeUntilFirstUserAuthentication"))
     }
 }

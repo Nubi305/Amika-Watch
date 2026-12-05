@@ -259,3 +259,20 @@ Run 47528450478 (proxy: GitHub macOS M1 Virtual, 3 CPUs, 2 threads, gemma-3-4b Q
 Likely cause: the KV is read in different batch splits and cell layouts, which changes gemma's logits slightly (as with restored against live, F-mind earlier); the tiny model's 14-turn test is identical. Reuse stays off by default.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-30 Reuse's slower prefill in run 47528450478 was the runner drifting between processes, not reuse; per-turn first token on
+Run 47532186464 (proxy, 2 threads, gemma) ran MindBench reusecost: A (reuse) and B (restore) alternating six times in one process, then C (the reuse context forgotten and restored) alternating with B three times.
+- keep plus seq_rm: 0.0 to 0.2 ms.
+- Wall-clock prefill equals llama.cpp's own t_p_eval to the millisecond, so there is no Swift-side cost.
+- A reads 112 tokens in 7.3 to 11.6 s (median about 8 s). B reads 190 tokens in 10.7 to 13.1 s. C is like B.
+- Both fit about 1.5 s plus about 53 ms per token: one cost line, no extra for reuse. Rate (tok/s) rises with the tokens read, so a smaller read shows a lower tok/s.
+- The same run's 14-turn chat flipped run 47528450478. Turn 1 (identical work) took 89 s with reuse against 112 s without. Reuse prefill was 21-23 tok/s and reuse-off 16-26. Turn 12 with reuse took 8.6 s against turn 2's 5.2 s (1.66x, bar NOT met here; met at 1.01x in 47528450478).
+- So per-turn first token on this runner swings about ±40%, and a single-turn ratio bar is noise-bound.
+- Greedy replies differed again on turns 3, 4, 5, 6, 10, 12, 13 and 14 (the same turns as before: deterministic). Peak RSS 0.997x.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-31 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
+On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` returned `model failed: MindError` with prompt=0. `LearnCost --smoke` (one learn call alone) ran: prompt=405 read=405 generated=40. This shows the wiring only; it is not a measurement. The cause of the turn errors is not yet found.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2815 agent","722d2df1:L2821 tool","722d2df1:L2827 tool"],"by":["claude-code"]} -->

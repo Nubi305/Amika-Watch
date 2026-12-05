@@ -26,9 +26,11 @@ public enum DeviceLock: Sendable, CaseIterable {
     case beforeFirstUnlock, lockedAfterFirstUnlock, unlocked
 }
 
-/// The file system's part: make a folder with a protection class, and open a file (refused when its class is shut).
+/// The file system's part: make a folder with a protection class (a new one only), set the class again on one that is
+/// there, and open a file (refused when its class is shut).
 public protocol ProtectedFolders {
     func make(_ folder: URL, protection: DataProtection) throws
+    func reprotect(_ folder: URL, protection: DataProtection) throws
     func opening(_ file: URL) throws
 }
 
@@ -39,9 +41,13 @@ public enum HerMemoryFiles {
 
     /// Her MemoryStore in `folder`: the folder made with `protection` first, then the store opened. Throws when the
     /// phone has not been unlocked since it started (the caller retries on a later turn; Lite answers meanwhile).
+    /// `reprotectFailed`: setting the class again on a folder that is there failed (iOS may refuse an attribute change
+    /// while the phone is locked: not measured). Never fatal: the folder kept its class from when it was made, and
+    /// MemoryStore sets it on her files; the store still opens, so a locked-phone Watch Talk keeps her memory.
     public static func open(folder: URL, files: ProtectedFolders, clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
-                            zone: TimeZone = .current) throws -> MemoryStore {
+                            zone: TimeZone = .current, reprotectFailed: () -> Void = {}) throws -> MemoryStore {
         try files.make(folder, protection: protection)
+        do { try files.reprotect(folder, protection: protection) } catch { reprotectFailed() }
         let path = folder.appendingPathComponent(fileName)
         try files.opening(path)
         return try MemoryStore(path: path, clock: clock, zone: zone)
