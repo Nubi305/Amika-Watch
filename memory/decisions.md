@@ -1989,3 +1989,9 @@ Decision: phone speed is measured by proxy: llama-server on GitHub's macos-15 ar
 Decision: both runners fetch the same llama.cpp release, tag b13004 (amika-brain/tools/llama_release.py). Why: the files are run by the same llama.cpp the phone's app pins (phone-mind), per the tool's own note.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L289 tool","5426e97a:L293 agent"],"by":["claude-code"]} -->
+
+## D-325 The Linux phone-memory job joins the lead's gate beside apple, apple-watch and bridge
+ci.yml job phone-memory (ubuntu-24.04, swift:6.2-noble) runs swift test -c release --filter MemoryStoreTests|MemoryParity whenever the app paths change (always on the lead and main). main fast-forwards only when it is green too, with apple (both shards), apple-watch and bridge (D-019). It prints the MEMORY-SPEED and MEMORY-PARITY lines; its speeds are Linux CI's, not the phone's.
+Why: Parity with memory.py and the 20 ms bar (D-306) are platform-independent; the macOS shards are near their limits (F-ci-8
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

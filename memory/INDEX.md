@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 293 decisions
+- `decisions.md`: 294 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -331,6 +331,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-322 Pinned GGUF files can be her model in character.yml (NAME=URL@SHA256[@LIKE])
   - D-323 Phone speed is a proxy on GitHub's arm64 macOS runner, not the iPhone
   - D-324 llama.cpp pinned to one release, b13004, for both the Linux load check and the macOS proxy
+  - D-325 The Linux phone-memory job joins the lead's gate beside apple, apple-watch and bridge
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
