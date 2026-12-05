@@ -22,6 +22,12 @@
   stream closed still places the cut by `played_ms` (state "placed"). Her brain is told at once (amika-brain's
   `interrupt` event: her model stops and her history keeps only what he heard); OpenAmika learns of the cut with the
   next `message` (`my_partial`, `bridge/interruption.py`).
+- Listen-ahead (docs/briefs/listen-ahead.md): `/audio/stream` with `provisional: true` is his clip at a short pause,
+  before the Watch has confirmed that he finished. Her ears and her brain start on it at once, and the stream holds
+  everything (`transcript` first) until `POST /talk/confirm {session_id}` (his end confirmed, no voice since the
+  pause). Closing the held stream ("he went on") is a Stop of a turn nothing of which went out: her brain drops it
+  without a trace, nothing is written to the chat history. A reminder or a held stream not confirmed within
+  HOLD_S does nothing before the confirm.
 
 With the live client her first sentence goes out as soon as her voice for it is ready (`LiveOpenAmika.talk_stream`).
 Any other client (mock) answers through `talk()`: the same events, the whole reply as one sentence.
@@ -32,6 +38,7 @@ import asyncio
 import base64
 import binascii
 import contextlib
+import inspect
 import json
 import logging
 import time
@@ -69,6 +76,40 @@ class StopRequest(BaseModel):
 class StopResponse(BaseModel):
     stopped: bool
     state: str  # "in_flight" | "playing" | "placed" | "none"
+
+
+class ConfirmRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=128)
+
+
+class ConfirmResponse(BaseModel):
+    confirmed: bool  # False: no held turn for this session (it was dropped, timed out, or never provisional)
+
+
+HOLD_S = 15.0  # a held (provisional) turn not confirmed by then ends with nothing sent
+
+
+class Hold:
+    """A provisional turn's gate: `go` when his end is confirmed, `off` when another turn, a Stop or a newer clip of
+    his replaces it (its stream then ends with nothing sent, and her brain is told it was dropped)."""
+
+    def __init__(self) -> None:
+        self.go, self.off = asyncio.Event(), asyncio.Event()
+
+    @property
+    def open(self) -> bool:
+        return self.go.is_set() and not self.off.is_set()
+
+    async def wait(self, *also: asyncio.Event, timeout: Optional[float] = None) -> bool:
+        """Until confirmed, replaced, any of `also`, or `timeout`; True only when confirmed."""
+        if not self.go.is_set() and not self.off.is_set():
+            waits = {asyncio.ensure_future(e.wait()) for e in (self.go, self.off, *also)}
+            try:
+                await asyncio.wait(waits, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                for w in waits:
+                    w.cancel()
+        return self.open and not any(e.is_set() for e in also)
 
 
 class HangUpWatch:
@@ -114,6 +155,12 @@ def encode(event: str, data: dict) -> bytes:
 def register(app: FastAPI, ctx: AppContext) -> None:
     client, logger, settings = ctx.openamika, ctx.logger, ctx.settings
     app.add_middleware(HangUpWatch)
+    held: dict[str, Hold] = {}  # listen-ahead: each session's provisional turn waiting for /talk/confirm
+
+    def release(session_id: str) -> None:
+        gate = held.pop(session_id, None)
+        if gate is not None and not gate.go.is_set():
+            gate.off.set()
 
     def forget_cut_replies(_conn) -> int:
         """Delete All: what he had heard of a reply he cut off waits in RAM (`client.last_cut`) for /talk/stop."""
@@ -220,10 +267,18 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
     async def events(request: Request, session_id: str, text: str, context: TalkContext, started: float,
                      transcript: Optional[str] = None, stt_ms: Optional[float] = None,
-                     look=None, user_line: Optional[str] = None) -> AsyncIterator[bytes]:
+                     look=None, user_line: Optional[str] = None,
+                     gate: Optional[Hold] = None) -> AsyncIterator[bytes]:
         """`look(line)`: a Look (bridge/look_turn.py) gives the turn's events itself from her context line; `text` is
         then not his words (it is not screened, and is never read as a reminder) and `user_line` is what his chat
-        history keeps."""
+        history keeps. `gate`: a provisional turn (listen-ahead); nothing goes out, and nothing is written, until it is
+        set (`/talk/confirm`)."""
+        gone: asyncio.Event = request.scope.get(GONE) or asyncio.Event()
+
+        async def confirmed() -> bool:
+            """Waits for the confirm; False when he went on (the stream closed) or HOLD_S passed."""
+            return gate is None or await gate.wait(gone, timeout=HOLD_S)
+
         medical_question = look is None and medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
         line = context_line(context, medical_question,
                             crisis=look is None and ctx.state.get("crisis_screen") is not None and backstop.matches(text))
@@ -249,6 +304,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 asked = None
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)
+        if asked is not None and not await confirmed():  # a reminder is booked at once: only on his confirmed end
+            if screening is not None:
+                with contextlib.suppress(Exception):
+                    screening.cancel()
+            return
         # A reminder turn keeps its own history (reminder_reply) and starts no helper-job watch: as a non-streamed one.
         streamed = hasattr(client, "talk_stream") and asked is None
         if look is not None:
@@ -256,7 +316,10 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         elif asked is not None:
             source = reminder_reply(text, session_id, asked)
         else:
-            source = client.talk_stream(text, line, session_id) if streamed else whole_reply(text, line, session_id)
+            # her brain is told a turn is provisional (it leaves no trace when dropped) by a client that can say so
+            told = gate is not None and "provisional" in inspect.signature(client.talk_stream).parameters
+            source = (client.talk_stream(text, line, session_id, **({"provisional": True} if told else {}))
+                      if streamed else whole_reply(text, line, session_id))
         queue: asyncio.Queue = asyncio.Queue()
 
         async def care_for_turn() -> Optional[dict]:
@@ -276,14 +339,18 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 async with aclosing(source) as stream:
                     async for item in stream:
                         queue.put_nowait(item)
+                        if gate is not None and not gate.open:
+                            # held: her brain and her voice go on, but nothing is taken further (her first sentence
+                            # would be kept in her history once taken: `protect`) until his end is confirmed; a turn
+                            # replaced or not confirmed in time is closed here, which tells her brain to drop it
+                            if not await gate.wait(gone, timeout=HOLD_S):
+                                break
                 queue.put_nowait(_END)
             except asyncio.CancelledError:
                 raise
             except BaseException as exc:  # OpenAmikaDown, a timeout: becomes the `error` event
                 queue.put_nowait(exc)
 
-        if transcript is not None:
-            yield encode("transcript", {"text": transcript})
         user_kept = not streamed
 
         def keep_user_line() -> None:
@@ -298,9 +365,12 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         tools_task = asyncio.get_running_loop().create_task(watch_tools(queue)) if streamed else None
         first_audio_ms: Optional[float] = None
         finished = False
-        gone: asyncio.Event = request.scope.get(GONE) or asyncio.Event()
         hung_up = asyncio.ensure_future(gone.wait())
         try:
+            if not await confirmed():  # he went on, or no confirm came: the turn ends with nothing sent or written
+                return
+            if transcript is not None:
+                yield encode("transcript", {"text": transcript})
             while True:
                 if queue.empty():
                     getter = asyncio.ensure_future(queue.get())
@@ -377,7 +447,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                     await task  # the turn is given up before the next one starts
                 except BaseException:
                     pass
-            if streamed and not finished:  # the listener hung up mid-reply: what he had heard stays in the history
+            if streamed and not finished and (gate is None or gate.open):  # the listener hung up mid-reply: what he had heard stays in the history
                 heard = getattr(client, "last_cut", {}).pop(session_id, "")
                 if heard:
                     keep_user_line()
@@ -390,6 +460,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     async def talk_stream(body: TalkRequest, request: Request):
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
+        release(body.session_id)
         return StreamingResponse(events(request, body.session_id, body.text, body.context, time.monotonic()),
                                  media_type="text/event-stream", headers=SSE_HEADERS)
 
@@ -409,6 +480,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 return JSONResponse({"error": "audio_not_pcm16"}, status_code=400)
             if len(pcm) > MAX_AUDIO_BYTES or len(pcm) > MAX_UPLOAD_S * body.sample_rate * 2:
                 return JSONResponse({"error": "audio_too_long"}, status_code=413)
+            release(body.session_id)  # a held turn of his gives way to this clip (a newer one, or his whole turn)
             give_way = getattr(client, "give_way", None)
             if give_way is not None:  # he is talking again: the turn in flight gives way while his words are read
                 give_way()
@@ -434,11 +506,36 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
         if problem or not transcript.strip():
             return StreamingResponse(no_turn(), media_type="text/event-stream", headers=SSE_HEADERS)
-        return StreamingResponse(events(request, body.session_id, transcript, body.context, started, transcript, stt_ms),
-                                 media_type="text/event-stream", headers=SSE_HEADERS)
+        gate = None
+        if body.provisional:
+            gate = Hold()
+            held[body.session_id] = gate
+
+        async def turn() -> AsyncIterator[bytes]:
+            try:
+                async for chunk in events(request, body.session_id, transcript, body.context, started, transcript, stt_ms,
+                                          gate=gate):
+                    yield chunk
+            finally:
+                if gate is not None and held.get(body.session_id) is gate:
+                    del held[body.session_id]
+
+        return StreamingResponse(turn(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+    @app.post("/talk/confirm", response_model=ConfirmResponse, dependencies=ctx.authed)
+    async def talk_confirm(body: ConfirmRequest) -> ConfirmResponse:
+        """Listen-ahead: his end is confirmed (the Watch's 1.5 s of quiet and its stop tail, no voice since the pause):
+        the held turn may speak."""
+        gate = held.get(body.session_id)
+        if gate is not None:
+            gate.go.set()
+        log_event(logger, "talk confirm", event="talk_confirm", session_id=body.session_id,
+                  status="confirmed" if gate is not None else "none")
+        return ConfirmResponse(confirmed=gate is not None)
 
     @app.post("/talk/stop", response_model=StopResponse, dependencies=ctx.authed)
     async def talk_stop(body: StopRequest) -> StopResponse:
+        release(body.session_id)
         interrupt = getattr(client, "interrupt", None)
         state = interrupt(body.session_id, body.played_ms) if interrupt is not None else "none"
         # "playing": her whole reply had gone out and is in the history; "placed": the stream had closed a moment

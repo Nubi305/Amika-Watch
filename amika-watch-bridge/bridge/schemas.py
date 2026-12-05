@@ -86,6 +86,8 @@ class AudioRequest(BaseModel):
     audio_base64: str = Field(min_length=1, max_length=MAX_AUDIO_B64)
     audio_format: Literal["pcm16_24k_mono", "pcm16_16k_mono"] = "pcm16_24k_mono"
     context: TalkContext
+    # listen-ahead (docs/briefs/listen-ahead.md, /audio/stream only): his clip at a short pause; held until /talk/confirm
+    provisional: bool = False
 
     @property
     def sample_rate(self) -> int:
