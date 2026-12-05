@@ -721,3 +721,58 @@ Rejected: not stated.
 **Retired 2026-12-05:** Ended. The weekly limit reset on Dec 5 01:00 UTC (F-tools-44), and worker sessions run on Opus again (R-007).
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
+
+## D-284 Listen-ahead: a provisional turn reads its prompt in 16-token pieces, so a dropped turn stops at once
+Decision: in amika-brain, OllamaMind.stream reads a provisional (listen-ahead) turn's prompt in pieces of 16 tokens (the same pieces as preread), so a stop lands between pieces. An ordinary, confirmed turn still reads in one request.
+Why: the lead's cross-session request after the dropped-turn finding (F-mind-07): the model kept reading the dropped turn's prompt after the stop, which slowed the next Talk's ears; the lead asked that a dropped speculative turn stop its read at once.
+Rejected: not stated (the lead also listed lowering the read's priority and holding ears until the read yields as candidates; not tried).
+
+**Superseded 2026-12-05:** Intel run 47483169948 missed the bars and the pieces slowed every new-round Talk.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L2220 tool","f42112dc:L2252 agent","f42112dc:L2276 tool","f42112dc:L2279 agent","f42112dc:L2280 agent"],"by":["claude-code"]} -->
+
+## D-285 Listen-ahead: her model server runs at niceness 10 in new rounds (measurement only; product placement open)
+Decision: first_sound.py --nice-new 10 renices her model's Ollama server to 10 in new (listen-ahead) rounds and to 0 in old rounds; the listen-ahead job in .github/workflows/intel-mac.yml runs with it. Nothing in the product changes yet.
+Why: llama-server keeps reading a dropped turn's prompt after the client stops (F-mind-07), so her ears wait on the CPU; the pieces approach failed (F-voice-14), so the next test lowers that read's priority.
+Rejected: 16-token pieces for a provisional turn (missed the bars, D-284). Where the niceness lives in the product is not decided; the lead was asked (L2581).
+
+**Superseded 2026-12-05:** Round 2's niceness 10 missed both drop bars (F-voice-15), and his Mac cannot renice Ollama (F-mac-43). A job that measur; replaced by D-287
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L2554 agent","f42112dc:L2581 agent","f42112dc:L2586 agent"],"by":["claude-code","agent"]} -->
+
+## F-apps-34 Clients: /reply 409 keeps the draft with Retry; /ideas 4xx (except 401, 403, 408, 429) is dropped, not resent
+The Watch and iPhone: a /reply refused with 409 keeps the draft and offers Retry (AmikaCore WatchReplyDesk, comments at Ideas.swift). Quick Idea: BridgeClient / Ideas.swift treat 400 to 499 except 401, 403, 408 and 429 as permanent, so the relay drops the idea rather than resend it. Read in AmikaCore/Sources/AmikaCore/Ideas.swift (L410) and WatchReplyDesk.swift (L416). Not tested on a device.
+
+**Removed 2026-12-05:** deleted from findings/apps.md by hand
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L410 tool","169e526f:L416 agent"]} -->
+
+## F-phone-13 llama.cpp's official b13004 XCFramework has no iOS simulator slice
+llama-b13004-xcframework.zip (sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a) holds only ios-arm64 and macos-arm64_x86_64: release.yml builds it with build-xcframework.sh macos ios-device. An app linked to it builds for a device but not for the simulator CI tests on. mind.yml's xcframework job builds one with the ios-sim slice from the same pinned commit; hosting it (a release asset) is the lead's call.
+
+**Removed 2026-12-05:** deleted from findings/phone.md by hand
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-08 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
+llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-token prefix is byte-identical to the state read back (llama_state_seq_get_data: 169,435,320 bytes, 0 differing). A made-up prefix of 10 or 60 short messages gives identical first logits live and restored (max diff 0); 100 messages differ (max 3.04), her prefix 1.52, same top token. Two cold layouts of her prompt (swa_full off vs on) differ by 1.22 too, and flash attention off still differs (1.16): summation order over a different cell layout, not a wrong state. Decision in MindLlamaEngine: a fresh build saves, clears and restores its prefix, so warm and cold caches reply identically (3 of 3 local turns equal, logits diff 0; restore 41-58 ms). Restored vs one-pass greedy text: 1 of 3 local turns equal.
+
+**Removed 2026-12-05:** deleted from findings/phone.md by hand
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-08 A restored gemma3 4B prefix does not match a cold read when swa_full is off
+Restoring the saved prefix state (llama_state_seq_save_file / load) gave a different greedy reply on turn 1 of the character eval: cold read '[intimate_smile]"Still up? What are you watching?"', restored '[intimate_smile]"Still up? It's late."' (max_abs_diff 1.5177593231201172 in the first-token logits). Repeating the restore from a fresh engine gave max_abs_diff 0, so graph reuse is not the cause. With swa_full 1 (`--swa-full 1`) the one turn checked matched cold (max_abs_diff 1.0404634475708008, greedy text equal). Not checked over the 20 turns.
+
+**Superseded 2026-12-05:** The saved state is byte-identical; the gap is cell layout, and a fresh build now restores too, so restored == cold exact; replaced by F-mind-11
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L497 agent","fa7f166a:L500 tool","fa7f166a:L505 agent","fa7f166a:L511 agent","fa7f166a:L512 tool","fa7f166a:L519 tool","fa7f166a:L527 agent","fa7f166a:L539 tool"],"by":["claude-code","agent"]} -->
+
+## D-307 PhoneMind.swift held out of the phone-mind push until Delete All covers her prefix state
+Decision: AmikaPhone/Services/PhoneMind.swift is removed from the index and moved to the scratchpad until Delete All lists her prefix state (Application Support/Mind). The lead is asked for two additions to DeleteAll.swift (L912).
+Why: check_all's everyStoringCallInTheAppsIsAListedStore failed on `AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:`.
+Rejected: not stated.
+
+**Superseded 2026-12-05:** The lead approved the two DeleteAll.swift additions (mindState store case and her prefix-state wipe), so PhoneMind.swift
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L873 agent","fa7f166a:L877 agent","fa7f166a:L912 agent","fa7f166a:L922 agent"],"by":["claude-code","agent"]} -->

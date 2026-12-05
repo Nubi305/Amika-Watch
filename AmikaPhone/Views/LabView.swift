@@ -314,6 +314,12 @@ struct PhoneLabView: View {
                 if !lab.status.isEmpty { Text(lab.status).font(.footnote) }
                 if !lab.storedRuns.isEmpty { Text("The Bridge holds \(lab.storedRuns.count) reports").font(.footnote) }
             }
+            Section("Pocket day") {  // phone-pocket: B7-B10 on his phone (docs/LAB.md, "Pocket day")
+                NavigationLink { PocketLabView() } label: {
+                    Text("Pocket day: Talks with the phone in a pocket").fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityIdentifier("pocketLink")
+            }
             Section("Checks") {
                 ForEach(report.results) { result in
                     // One Text per row: a single element, so VoiceOver reads it whole and UI tests find it at once.

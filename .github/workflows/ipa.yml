@@ -48,6 +48,14 @@ jobs:
           xcodebuild -version
           { echo "Asked for Xcode $WANT_XCODE; archived with: $(xcodebuild -version | tr '\n' ' ')"; echo; echo "Xcodes on the runner: $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"; } >> "$GITHUB_STEP_SUMMARY"
           brew install xcodegen
+      - uses: actions/cache@v4
+        with:
+          path: PhoneModels/voice
+          key: phone-models-${{ hashFiles('PhoneModels/phone_models.json') }}
+      - name: Her voice files into the app (pinned, SHA-256 checked; phone-ship)
+        run: |
+          python3 .github/scripts/phone_models.py check
+          python3 .github/scripts/phone_models.py fetch PhoneModels/voice
       - name: Generate project
         run: xcodegen
       - name: Archive AmikaPhone (with the Watch app, widgets and complication), unsigned
@@ -75,8 +83,21 @@ jobs:
           unzip -l Amika-unsigned.ipa | grep -vE "\.(nib|car|strings|png|plist)$|/_CodeSignature/" || true
           unzip -l Amika-unsigned.ipa | tail -1
           shasum -a 256 Amika-unsigned.ipa
-      - name: Check the .ipa (iPhone app, Watch app, extensions, nothing private)
-        run: python3 .github/scripts/check_ipa.py Amika-unsigned.ipa
+      - name: Check the .ipa (iPhone app, Watch app, extensions, nothing private, every bundled model, at most 200 MB)
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/check_ipa.py Amika-unsigned.ipa --models PhoneModels/phone_models.json | tee build/ipa-check.txt
+          {
+            echo "### Amika-unsigned.ipa"
+            echo
+            echo '```'
+            cat build/ipa-check.txt
+            echo '```'
+            echo
+            echo "### Model files (PhoneModels/phone_models.json), as in this .ipa"
+            echo
+            python3 .github/scripts/phone_models.py table Amika-unsigned.ipa
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Amika-unsigned-ipa

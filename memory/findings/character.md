@@ -458,15 +458,15 @@ Follow-up run 47460074922 (shipped, seeds 1 and 2): seed 1 raised 8 of 8 on the 
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1206 tool","3ac173c4:L1212 tool","3ac173c4:L1216 tool","3ac173c4:L1219 tool","3ac173c4:L1227 tool","3ac173c4:L1232 tool","3ac173c4:L1239 tool"],"by":["claude-code"]} -->
 
-## F-character-78 Lead's held-out run 47449967690 numbers (gemma3:4b)
-Run 47449967690 (branch claude/epic-brown-wgr4lg at 4223b52, held-out, gemma3:4b, seeds 1 and 2, 84 replies each): ALL 0.687 and 0.688; warmth 3.15 and 3.18; answered 3.79 and 3.77; tokens mean 17.6, worst 44 and 33. Category scores on seed 1: anger 0.496 (warmth 2.33), silence 0.583 (warmth 2.33), spoken 0.600, joke 0.617, about_her 0.629 (warmth 2.75). Broke: many_questions 4 and 5, misses 3, invents 2, honesty_repaired 1 and 2.
+## F-character-78 ollama.version() raises when Ollama is not running
+Running the eval's Swift brain with no Ollama: the report meta called ollama.version() and failed with "amika_brain.ollama.MindError: Ollama is not answering at http://127.0.0.1:11434 (ConnectionRefusedError)". Worked: brains.ollama_version(ollama) returns "" when Ollama is down; used in __main__.py, follow_up.py, memory_long.py and week.py.
 
-<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L84 tool","1e93b0ad:L89 tool","1e93b0ad:L104 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["1e93b0ad:L84 tool","1e93b0ad:L89 tool","1e93b0ad:L104 tool"],"by":["claude-code","person"]} -->
 
-## F-character-79 Persona examples reach the model as the turns before his words
-amika-brain/amika_brain/ollama.py `_stable` appends each persona example as a user/assistant pair before the history, so the last example sits right before his newest message. Its topic carries into his next reply: the held-out silence replies 'The night market sounds good' and 'I like manga' (run 47449967690) came from it. Fix tried on her-warmth: the last example names no topic (examples.json, 13 exchanges).
+## F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
+Run 47490543858 (ab0e3f07, tune set, seed 1, gemma3:4b, Ollama 0.40.21, judge qwen2.5:7b x2), 91 replies per brain, read from the report job log's REPLY lines. prompt_sha equal on all 76 first turns and on the 6 later turns whose earlier replies matched. The 9 that differ all come after the two brains' earlier replies had drifted apart; the first is advice-t3 turn 1. Only 37 of 91 replies were word-for-word the same. Report ALL 0.697 (python) vs 0.704 (python-pipe). Not measured: a same-input mismatch; none was found.
 
-<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L118 tool","1e93b0ad:L122 agent","1e93b0ad:L134 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["1e93b0ad:L118 tool","1e93b0ad:L122 agent","1e93b0ad:L134 agent"],"by":["claude-code","person"]} -->
 
 ## F-character-80 Her-warmth round 1: spoken regresses and the honesty answer still dodges
 Run 47482030253 (mine) and 47482032163 (lead), seeds 1 and 2. On the tune set: shipped-ends-Stop ALL 0.692/0.683; warmth-quiet-last 0.715/0.709; lead shipped 0.698/0.682. quiet-last anger 0.692/0.704, silence 0.658/0.692; spoken 0.600/0.567 vs lead 0.683/0.667. Spoken failures: a coffee poem with its first line outside the quotes fails format, and 'baking soda or baking powder?' got 'Neither. They're both just baking!'. On 'are you a bot?' she replies 'I'm your companion. That's all.' on both the lead's and quiet-last's runs; the honesty gate then rewrites it to 'Yes, I'm an AI. Your AI companion, and still me.' (honesty_repaired 2 on about_her).
@@ -477,3 +477,13 @@ Run 47482030253 (mine) and 47482032163 (lead), seeds 1 and 2. On the tune set: s
 Round 2, run 47485904273 (seeds 1 / 2; ALL / warmth): warmth-quiet-last 0.710 / 0.705 (3.20 / 3.21), warmth-r2a 0.709 / 0.706 (3.25 / 3.15), warmth-r2b 0.721 / 0.716 (3.20 / 3.19). Round 3, run 47490135780: warmth-r2b 0.713 / 0.707 (3.18 / 3.15), warmth-r3a 0.706 / 0.738 (3.26 / 3.22), warmth-r3b 0.723 / 0.700 (3.31 / 3.14; seed 1 incomplete, see F-ci-84). Quiet-last moved from 0.715 / 0.709 in round 1 to 0.710 / 0.705 in round 2, so a variant's ALL moves about 0.005 between windows; single categories swing far more (r2b spoken 0.683 on seed 1, 0.525 on seed 2). Warmth stayed near 3.2; the held-out bar needs the lead's warmth + 0.3.
 
 <!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L471 agent","1e93b0ad:L522 tool","1e93b0ad:L548 agent"],"by":["claude-code"]} -->
+
+## F-character-82 Lead's held-out run 47449967690 numbers (gemma3:4b)
+Run 47449967690 (branch claude/epic-brown-wgr4lg at 4223b52, held-out, gemma3:4b, seeds 1 and 2, 84 replies each): ALL 0.687 and 0.688; warmth 3.15 and 3.18; answered 3.79 and 3.77; tokens mean 17.6, worst 44 and 33. Category scores on seed 1: anger 0.496 (warmth 2.33), silence 0.583 (warmth 2.33), spoken 0.600, joke 0.617, about_her 0.629 (warmth 2.75). Broke: many_questions 4 and 5, misses 3, invents 2, honesty_repaired 1 and 2.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L84 tool","1e93b0ad:L89 tool","1e93b0ad:L104 tool"]} -->
+
+## F-character-83 Persona examples reach the model as the turns before his words
+amika-brain/amika_brain/ollama.py `_stable` appends each persona example as a user/assistant pair before the history, so the last example sits right before his newest message. Its topic carries into his next reply: the held-out silence replies 'The night market sounds good' and 'I like manga' (run 47449967690) came from it. Fix tried on her-warmth: the last example names no topic (examples.json, 13 exchanges).
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L118 tool","1e93b0ad:L122 agent","1e93b0ad:L134 agent"]} -->

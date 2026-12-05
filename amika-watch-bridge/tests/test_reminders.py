@@ -158,3 +158,51 @@ def test_the_card_off_still_books_nothing_on_flagged_words():
     assert asyncio.run(reminders.vet(asked, "remind me at 4pm to end it all", None)) == (None, None)
     plain = reminders.answer("remind me at 4pm to stretch", CONTEXT["time"], CONTEXT["timezone"])
     assert asyncio.run(reminders.vet(plain, "remind me at 4pm to stretch", None)) == (plain, None)
+
+
+# --- round 2 (docs/briefs/phone-hands.md): weekdays, and real elapsed time ------------------------------------------
+
+def test_a_weekday_books_that_day():
+    """CONTEXT is Tuesday 2026-12-01 13:05 in New York. Made-up sentences."""
+    cases = {
+        "remind me next Friday at 7pm to call Sam": ("2026-12-04T19:00:00-05:00", "Okay. I'll remind you on Friday at 7pm to call Sam."),
+        "remind me on Friday at 9am to pay rent": ("2026-12-04T09:00:00-05:00", "Okay. I'll remind you on Friday at 9am to pay rent."),
+        "remind me this Thursday at noon to eat": ("2026-12-03T12:00:00-05:00", "Okay. I'll remind you on Thursday at 12pm to eat."),
+        "remind me at 7pm Friday to call Sam": ("2026-12-04T19:00:00-05:00", "Okay. I'll remind you on Friday at 7pm to call Sam."),
+        "remind me Wednesday at 8am to water the plants": ("2026-12-02T08:00:00-05:00", "Okay. I'll remind you tomorrow at 8am to water the plants."),
+        # "next" on that very day: a week on; "this" or "on" that day: today.
+        "remind me next Tuesday at 9am to stretch": ("2026-12-08T09:00:00-05:00", "Okay. I'll remind you on Tuesday at 9am to stretch."),
+        "remind me this Tuesday at 6pm to stretch": ("2026-12-01T18:00:00-05:00", "Okay. I'll remind you at 6pm to stretch."),
+        # "tomorrow" wins over a weekday.
+        "remind me tomorrow at 9 to stretch": ("2026-12-02T09:00:00-05:00", "Okay. I'll remind you tomorrow at 9am to stretch."),
+    }
+    for said, (fire_at, line) in cases.items():
+        got = reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"])
+        assert got and got.reminder and got.reminder.fire_at == fire_at and got.text == line, (said, got)
+    # A weekday in what to be reminded of is not the day.
+    got = reminders.answer("remind me at 4 about Sunday dinner", CONTEXT["time"], CONTEXT["timezone"])
+    assert got.reminder.fire_at == "2026-12-01T16:00:00-05:00" and got.reminder.text == "Sunday dinner"
+    got = reminders.answer("remind me at 4 to plan next friday's party", CONTEXT["time"], CONTEXT["timezone"])
+    assert got.reminder.day == "2026-12-01" and got.reminder.text == "plan next friday's party"
+    # Today's weekday at a time already past: not booked, the true line.
+    assert reminders.answer("remind me on Tuesday at 1pm to stretch", CONTEXT["time"], CONTEXT["timezone"]).text == CANNOT_SET
+    # Two days ahead is said by its day, not "tomorrow".
+    got = reminders.answer("remind me in 47 hours to stretch", CONTEXT["time"], CONTEXT["timezone"])
+    assert got.text == "Okay. I'll remind you on Thursday at 12:05pm to stretch."
+    # More than 8 days ahead: the true line.
+    assert reminders.answer("remind me in 200 hours to stretch", CONTEXT["time"], CONTEXT["timezone"]).text == CANNOT_SET
+
+
+def test_in_minutes_is_real_time_on_the_nights_the_clocks_change():
+    zone = "America/New_York"
+    back = reminders.answer("remind me in 20 minutes to stretch", "2026-11-01T01:50:00-04:00", zone)  # clocks go back at 2
+    assert back.reminder.fire_at == "2026-11-01T01:10:00-05:00" and back.text == "Okay. I'll remind you at 1:10am to stretch."
+    ahead = reminders.answer("remind me in 20 minutes to stretch", "2027-03-14T01:50:00-05:00", zone)  # clocks go forward at 2
+    assert ahead.reminder.fire_at == "2027-03-14T03:10:00-04:00"
+    hours = reminders.answer("remind me in 3 hours to stretch", "2026-10-31T23:30:00-04:00", zone)
+    assert hours.reminder.fire_at == "2026-11-01T01:30:00-05:00"  # 3 real hours, across the hour that repeats
+    # A wall time the clocks skip rings at the time it becomes; a repeated one at its first.
+    skipped = reminders.answer("remind me tomorrow at 2:30am to stretch", "2027-03-13T12:00:00-05:00", zone)
+    assert skipped.reminder.fire_at == "2027-03-14T03:30:00-04:00"
+    repeated = reminders.answer("remind me tomorrow at 1:30am to stretch", "2026-10-31T12:00:00-04:00", zone)
+    assert repeated.reminder.fire_at == "2026-11-01T01:30:00-04:00"

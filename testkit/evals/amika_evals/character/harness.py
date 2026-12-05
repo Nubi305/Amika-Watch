@@ -256,64 +256,57 @@ def seed_for(case_id: str, turn_index: int, base: int) -> int:
     return int(hashlib.sha256(f"{case_id}/{turn_index}/{base}".encode()).hexdigest()[:7], 16)
 
 
-async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: str, num_ctx: int, seed_base: int) -> dict:
-    from aiohttp import web
+async def run_case(case: dict, ollama, variant: Variant, work: Path, *, model: str, num_ctx: int, seed_base: int,
+                   brain_choice=None) -> dict:
+    from . import brains
 
-    from amika_brain.brain import AmikaBrain
-    from amika_brain.memory import MemoryStore
-    from amika_brain.persona import Persona
-
-    persona = Persona(**({"folder": variant.folder} if variant.folder else {}), user_name=USER_NAME, city=CITY)
-    mind = make_mind(ollama, model, persona, variant, num_ctx)
     home = Path(tempfile.mkdtemp(prefix="case-", dir=work))
-    store = MemoryStore(home / "memory.sqlite3")
-    start = datetime.fromisoformat(case.get("now") or DEFAULT_NOW)
-    seed_memory(store, case, start)
-    brain = AmikaBrain(mind, store, persona, testing=True, learn=False)
-    runner = web.AppRunner(brain.app, handle_signals=False, shutdown_timeout=0.2)
-    await runner.setup()
-    port = free_port()
-    await web.TCPSite(runner, "127.0.0.1", port).start()
+    opened = brains.open_brain(brain_choice or brains.DEFAULT, ollama, model, variant, num_ctx, home / "memory.sqlite3")
+    mind, store = opened.mind, opened.store
     out = {"id": case["id"], "cat": case["cat"], "set": case.get("set", ""), "turns": []}
     try:
-        async with Talk(f"http://127.0.0.1:{port}") as talk:
-            for index, turn in enumerate(turns_of(case)):
-                note = "note" in turn
-                text = turn["note"] if note else turn["say"]
-                mind.clock_now = datetime.fromisoformat(turn.get("now") or case.get("now") or DEFAULT_NOW)
-                mind.seed = seed_for(case["id"], index, seed_base)
-                mind.record = {}
-                context = context_line(case, turn)
-                recalled = store.recall(text, brain.max_turns).block()
-                fired, crisis_fired, recall_fired = brain.honesty_fired, getattr(brain, "crisis_fired", 0), getattr(brain, "recall_fired", 0)
-                story_fired = getattr(brain, "story_fired", 0)
-                started = time.perf_counter()
-                got = await talk.turn(text, context, note)
-                stats = mind.record.get("stats") or {}
-                out["turns"].append({
-                    "user": text, "kind": "note" if note else "talk", "context": context, "recalled": recalled,
-                    "raw": mind.record.get("raw", ""), "spoken": " ".join(s["text"] for s in got["segments"]).strip(),
-                    "tones": [s["tone"] for s in got["segments"]], "error": got["error"],
-                    "honesty_fired": brain.honesty_fired > fired,
-                    "crisis_fired": getattr(brain, "crisis_fired", 0) > crisis_fired,  # her brain added to it (crisis_care.py)
-                    "recall_fired": getattr(brain, "recall_fired", 0) > recall_fired,  # a made-up memory replaced (recall_care.py)
-                    "story_fired": getattr(brain, "story_fired", 0) > story_fired,  # her story given as his replaced (story_care.py)
-                    "tokens": stats.get("eval_count"), "prompt_tokens": stats.get("prompt_eval_count"),
-                    "write_ms": round(stats.get("eval_duration", 0) / 1e6) or None,
-                    "read_ms": round(stats.get("prompt_eval_duration", 0) / 1e6) or None,
-                    "ms": round((time.perf_counter() - started) * 1000)})
+        start = datetime.fromisoformat(case.get("now") or DEFAULT_NOW)
+        seed_memory(store, case, start)
+        await opened.start()
+        brain, talk = opened.brain, opened.talk
+        for index, turn in enumerate(turns_of(case)):
+            note = "note" in turn
+            text = turn["note"] if note else turn["say"]
+            mind.clock_now = datetime.fromisoformat(turn.get("now") or case.get("now") or DEFAULT_NOW)
+            mind.seed = seed_for(case["id"], index, seed_base)
+            mind.record = {}
+            context = context_line(case, turn)
+            recalled = store.recall(text, brain.max_turns).block()
+            fired, crisis_fired, recall_fired = brain.honesty_fired, getattr(brain, "crisis_fired", 0), getattr(brain, "recall_fired", 0)
+            story_fired = getattr(brain, "story_fired", 0)
+            started = time.perf_counter()
+            got = await talk.turn(text, context, note)
+            stats = mind.record.get("stats") or {}
+            out["turns"].append({
+                "user": text, "kind": "note" if note else "talk", "context": context, "recalled": recalled,
+                "raw": mind.record.get("raw", ""), "spoken": " ".join(s["text"] for s in got["segments"]).strip(),
+                "tones": [s["tone"] for s in got["segments"]], "error": got["error"],
+                "prompt": mind.record.get("prompt") or [],  # the messages her mind was given (phone-eval: Swift's against Python's)
+                "honesty_fired": brain.honesty_fired > fired,
+                "crisis_fired": getattr(brain, "crisis_fired", 0) > crisis_fired,  # her brain added to it (crisis_care.py)
+                "recall_fired": getattr(brain, "recall_fired", 0) > recall_fired,  # a made-up memory replaced (recall_care.py)
+                "story_fired": getattr(brain, "story_fired", 0) > story_fired,  # her story given as his replaced (story_care.py)
+                "tokens": stats.get("eval_count"), "prompt_tokens": stats.get("prompt_eval_count"),
+                "write_ms": round(stats.get("eval_duration", 0) / 1e6) or None,
+                "read_ms": round(stats.get("prompt_eval_duration", 0) / 1e6) or None,
+                "ms": round((time.perf_counter() - started) * 1000)})
     finally:
-        await runner.cleanup()
-        store.close()
+        await opened.close()
         shutil.rmtree(home, ignore_errors=True)
     return out
 
 
 async def collect(cases: list[dict], ollama, variant: Variant, work: Path, *, model: str = HER_MODEL, num_ctx: int = 4096,
-                  seed_base: int = 1, progress=None) -> list[dict]:
+                  seed_base: int = 1, progress=None, brain_choice=None) -> list[dict]:
     done = []
     for case in cases:
-        done.append(await run_case(case, ollama, variant, work, model=model, num_ctx=num_ctx, seed_base=seed_base))
+        done.append(await run_case(case, ollama, variant, work, model=model, num_ctx=num_ctx, seed_base=seed_base,
+                                   brain_choice=brain_choice))
         if progress:
             progress(done[-1])
     return done
