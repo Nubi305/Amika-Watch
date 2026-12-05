@@ -1,0 +1,195 @@
+import Foundation
+
+// Her brain answering on the iPhone (docs/PHONE_FIRST.md, the lead's round 3 for phone-turn). Plain logic, tested on
+// Linux; the app (AmikaPhone PhoneModel.answerOnIPhone, PhoneHerMind) only wires it to llama.cpp, her MemoryStore and
+// the bundled crisis screen.
+// - Who answers a turn: her own mind (llama.cpp, once her GGUF is downloaded and verified) > Lite (Apple's Foundation
+//   Models) > the Mac. With her mind ready the iPhone is the default and the Mac is the optional "Bigger brain (Mac)";
+//   a turn only the Mac can do (MacNeed: a Look, mail, approvals, her tools) still goes to the Mac.
+// - Her reply as it grows, for PhoneBrainTurn.run (the same StreamingRelay as the Mac's stream).
+// - One crisis verdict a turn (CrisisScreenChoice, made before the hands and her brain): it holds the hands, adds her
+//   crisis note and gives the card when the Bridge gave none.
+
+// MARK: - who answers
+
+/// Which mind on the iPhone answers a turn the iPhone was chosen for.
+public enum IPhoneMind: String, Sendable, Equatable {
+    /// Her own model (llama.cpp and her GGUF) with her brain (BrainSession): her prompt, memory and rules.
+    case her
+    /// Apple's on-device model with the short Lite prompt: the labelled last resort.
+    case lite
+}
+
+/// The decision for one live turn: the mind and why (BrainChoice), and which mind of the iPhone's when it answers.
+public struct TurnAnswerer: Sendable, Equatable {
+    public var choice: BrainChoice
+    /// nil when the Mac answers.
+    public var mind: IPhoneMind?
+
+    public init(choice: BrainChoice, mind: IPhoneMind?) { (self.choice, self.mind) = (choice, mind) }
+
+    /// - `herMindReady`: her GGUF is downloaded and verified and her mind is made (PhoneMind exists).
+    /// - `liteAvailable`: Apple's model can run now (LiteAvailability.available).
+    /// - the rest as BrainChoice.decide.
+    /// With her mind ready: the Mac only when it is asked for (MacNeed, or the "Bigger brain (Mac)" setting with the
+    /// Mac there); otherwise her mind, Auto included, whatever the Mac's speed. Without it: BrainChoice.decide, with
+    /// Lite as the iPhone's mind, as before.
+    public static func decide(setting: BrainSetting, need: MacNeed?, herMindReady: Bool, liteAvailable: Bool, macAway: Bool,
+                              speed: BrainSpeed, now: TimeInterval) -> TurnAnswerer {
+        guard herMindReady else {
+            let choice = BrainChoice.decide(setting: setting, need: need, iPhoneAvailable: liteAvailable, macAway: macAway,
+                                            speed: speed, now: now)
+            return TurnAnswerer(choice: choice, mind: choice.brain == .iPhone ? .lite : nil)
+        }
+        if let need { return TurnAnswerer(choice: BrainChoice(brain: .mac, reason: .needsMac(need)), mind: nil) }
+        switch setting {
+        case .mac where !macAway: return TurnAnswerer(choice: BrainChoice(brain: .mac, reason: .setToMac), mind: nil)
+        case .mac, .auto: return TurnAnswerer(choice: BrainChoice(brain: .iPhone, reason: macAway ? .macAway : .herMind), mind: .her)
+        case .iPhone: return TurnAnswerer(choice: BrainChoice(brain: .iPhone, reason: .setToIPhone), mind: .her)
+        }
+    }
+}
+
+extension BrainSetting {
+    /// The picker's title: with her mind on this iPhone, the Mac is the optional bigger brain.
+    public func title(herMind: Bool) -> String { herMind && self == .mac ? "Bigger brain (Mac)" : title }
+
+    /// The line under the picker, once her mind is on this iPhone.
+    public func explanation(herMind: Bool) -> String {
+        guard herMind else { return explanation }
+        switch self {
+        case .auto, .iPhone: return "She answers on this iPhone, with her memory here. Your Mac still does what only it can: a Look, mail, approvals, her tools."
+        case .mac: return "Your Mac answers when it can be reached, as her bigger brain. When it can't, she answers on this iPhone."
+        }
+    }
+}
+
+// MARK: - her reply as it grows
+
+/// Her turn failed before a word: the turn can go to the Mac or Lite's error path (BrainChoice.afterIPhoneFailure).
+public struct BrainTurnFailed: Error, Equatable { public var reason: String }
+
+extension BrainPhoneTurn {
+    /// Her Talk on this iPhone as the spoken text so far, each time it grows (her first sentence as soon as she has
+    /// it, then her whole reply), for PhoneBrainTurn.run. `verdict`: the turn's one crisis verdict, made before the
+    /// hands. The stream ends with `BrainTurnFailed` when she said nothing (the model failed or gave nothing).
+    /// Ending the stream (Stop, barge-in) cancels her turn and with it the model's reply. `finished` gets the turn.
+    public func snapshots(_ text: String, verdict: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
+                          extra: [String] = [], turnId: String = UUID().uuidString,
+                          finished: @escaping @Sendable (BrainPhoneTurnResult) -> Void = { _ in }) -> AsyncThrowingStream<String, Error> {
+        let box = UncheckedBox(self)
+        return AsyncThrowingStream { go in
+            let task = Task {
+                let spoken = SpokenSoFar()
+                let result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
+                                                  extra: extra, turnId: turnId) { event in
+                    if let grown = spoken.take(event) { go.yield(grown) }
+                }
+                finished(result)
+                if result.turn.segments.isEmpty {
+                    let reason = result.turn.events.compactMap { if case .error(let e) = $0 { e } else { nil } }.first ?? "nothing said"
+                    go.finish(throwing: BrainTurnFailed(reason: reason))
+                } else {
+                    go.finish()
+                }
+            }
+            go.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
+/// Her spoken text so far from her turn's events: the first sentence (`surface`), then the rest (`deep`).
+final class SpokenSoFar: @unchecked Sendable {
+    private var text = ""
+
+    /// The text once it grew, else nil.
+    func take(_ event: BrainEvent) -> String? {
+        switch event {
+        case .surface(_, let reply, _) where !reply.isEmpty:
+            text = reply
+        case .deep(let segments, _) where !segments.isEmpty:
+            text = ([text] + segments.map(\.text)).filter { !$0.isEmpty }.joined(separator: " ")
+        default:
+            return nil
+        }
+        return text
+    }
+}
+
+/// Carries a value that is used from one task at a time (her session runs one turn at a time).
+struct UncheckedBox<Value>: @unchecked Sendable {
+    let value: Value
+    init(_ value: Value) { self.value = value }
+}
+
+// MARK: - one verdict a turn: the card and the hands
+
+extension PhoneCare {
+    /// The card on her reply: the Bridge's verdict when it screened his words in time, else the phone's own verdict
+    /// (CrisisScreenChoice.care: the card only with his switch on, the medical note either way).
+    public static func onReply(screen: BrainScreenResponse?, verdict: CareNotice?, userText: String, cardEnabled: Bool) -> StreamCare? {
+        if let screen, screen.screened { return screen.care }
+        return CrisisScreenChoice.care(verdict: verdict, userText: userText, cardEnabled: cardEnabled)
+    }
+}
+
+extension HandsVet {
+    /// The verdict the hands get (D-138: a flagged turn books nothing): the Bridge's when it flagged the turn, else the
+    /// phone's own when it did, else the Bridge's (or nil). A crisis either one saw holds the hands: the phone's screen
+    /// runs whether or not the Mac is there, and his card switch never turns the holds off.
+    public static func care(bridge: StreamCare?, screened: CareNotice?) -> StreamCare? {
+        if let bridge, bridge.kind == "crisis", !bridge.sources.isEmpty { return bridge }
+        if let screened, screened.kind == "crisis", !screened.sources.isEmpty {
+            return StreamCare(kind: screened.kind, categories: screened.categories.map(\.rawValue), sources: screened.sources,
+                              version: screened.version)
+        }
+        return bridge
+    }
+}
+
+// MARK: - her turn made for the app
+
+public enum BrainOnIPhone {
+    /// Her turn on this iPhone: her persona, her memory on the phone's MemoryStore (MemoryStoreBrainMemory, D-352),
+    /// her model, and the crisis screen the app screens with (its verdict is made once a turn, before the hands).
+    /// After a restart her name for him is the one he told her before (brain.py's start: the "name" fact).
+    public static func turn(persona: BrainPersona, store: MemoryStore, model: BrainModel, screen: BrainCrisisScreen,
+                            maxTurns: Int = 12, clock: @escaping () -> BrainClock) -> BrainPhoneTurn {
+        if persona.userName.isEmpty { persona.userName = BrainPersona.plainName(store.statedNameFact()) }
+        let session = BrainSession(persona: persona, memory: MemoryStoreBrainMemory(store: store), model: model,
+                                   maxTurns: maxTurns, clock: clock)
+        return BrainPhoneTurn(session: session, screen: screen)
+    }
+}
+
+extension MemoryStore {
+    /// brain.py at its start: the name he told her before (`His name is …` under the "name" fact), "" when none or
+    /// when the store cannot be read.
+    public func statedNameFact() -> String {
+        guard let fact = (try? facts())?.first(where: { $0.key == "name" }) else { return "" }
+        var name = Substring(fact.text.dropFirst("His name is ".count))
+        while name.last == "." { name = name.dropLast() }
+        return String(name)
+    }
+}
+
+extension BrainClock {
+    /// The wall clock in `timeZone` (her day, her greeting): the phone's own time.
+    public static func at(_ date: Date, timeZone: TimeZone) -> BrainClock {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        return BrainClock(year: c.year ?? 1970, month: c.month ?? 1, day: c.day ?? 1, hour: c.hour ?? 0, minute: c.minute ?? 0,
+                          second: c.second ?? 0)
+    }
+}
+
+extension BrainTalkContext {
+    /// The app's context for a turn (what it sends the Bridge as `context`), for her context line on the iPhone.
+    /// Health values reach her line only with his Health Context switch on (BrainContextLine.build's `includeHealth`).
+    public init(_ talk: TalkContext) {
+        self.init(time: talk.time, timezone: talk.timezone, device: talk.device)
+        (heartRate, workoutActive, workoutType, stepsToday) = (talk.heartRate, talk.workoutActive, talk.workoutType, talk.stepsToday)
+        (locationCity, lastLookDescription, digestSummary, quietHours) = (talk.locationCity, talk.lastLookDescription, talk.digestSummary, talk.quietHours)
+    }
+}

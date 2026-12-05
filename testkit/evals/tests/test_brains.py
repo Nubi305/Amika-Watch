@@ -186,6 +186,9 @@ def test_the_swift_brain_is_found_or_named(tmp_path):
     with pytest.raises(brains.BrainError, match="swift build"):
         brains.Choice("swift", exe=str(tmp_path / "nothing")).command()
     assert brains.Choice("swift", exe=__file__).command() == [__file__]
+    # the phone's engine: PhoneEval's binary with its GGUF, as one command line (CI's BRAIN_EXE)
+    line = f"{__file__} --gguf '/tmp/her model.gguf' --sha abc --threads 4"
+    assert brains.Choice("swift", exe=line).command() == [__file__, "--gguf", "/tmp/her model.gguf", "--sha", "abc", "--threads", "4"]
 
 
 def test_the_swift_channel_answers_every_op_the_harness_sends():
@@ -204,20 +207,21 @@ SWIFT_BUILT = next((p for p in (brains.DEFAULT_SWIFT, harness.REPO / "AmikaCore"
 
 @pytest.mark.skipif(SWIFT_BUILT is None, reason="amika-phone-turn not built (swift build --product amika-phone-turn)")
 def test_the_swift_brain_answers_the_harness_on_every_flow(fake_ollama, tmp_path):
-    """The Swift executable through the same channel: a set, a week and memory-long run to the end with its stub
-    pieces and the echo mind (no model), its pieces named in the report so its scores are not taken for hers."""
+    """The Swift executable through the same channel: a set, a week and memory-long run to the end on her own pieces
+    (BrainSession on MemoryStore) with the echo mind (no model), its pieces named in the report."""
     base = ["--no-judge", "--brain", "swift", "--brain-exe", str(SWIFT_BUILT), "--mind-url", "echo",
             "--ollama-url", f"http://127.0.0.1:{fake_ollama.port}"]
     assert main(["run", "--set", "tune", "--only", "greet-t1,mem-t3", "--shard", "0/1", "--out", str(tmp_path), *base]) == 0
     result = json.loads((tmp_path / "tune-shipped-s1-0of1.json").read_text(encoding="utf-8"))
-    assert result["meta"]["brain"]["kind"] == "swift" and "stub" in result["meta"]["brain"]["pieces"]["turn"]
+    pieces = result["meta"]["brain"]["pieces"]
+    assert result["meta"]["brain"]["kind"] == "swift" and "BrainSession" in pieces["turn"] and "MemoryStore" in pieces["memory"]
     turns = [t for c in result["conversations"] for t in c["turns"]]
-    assert all(t["spoken"].startswith("I heard: ") and t["error"] == "" and t["prompt"] for t in turns)
+    assert all(t["spoken"] and t["error"] == "" and t["prompt"][0]["role"] == "system" for t in turns)
     assert main(["week", "--seed", "1", "--out", str(tmp_path), *base]) == 0
     week = json.loads((tmp_path / "week-shipped-none-s1.json").read_text(encoding="utf-8"))
     assert week["scored"]["summary"]["errors"] == 0 and len(week["records"]) > 20
-    # what he said on earlier days, kept by the stub memory across the week (its words-only recall, not hers)
-    assert any("He said:" in r["recalled"] for r in week["records"] if r["day"] >= 2)
+    # what he said on earlier days, kept in her MemoryStore across the week and recalled into her context
+    assert any(r["recalled"] for r in week["records"] if r["day"] >= 2)
     assert main(["memory-long", "--seed", "1", "--out", str(tmp_path), *base]) == 0
     long = json.loads((tmp_path / "memory-long-shipped-learnoff-s1.json").read_text(encoding="utf-8"))
     assert long["summary"]["errors"] == 0 and long["summary"]["seeded"]["turns"] == 60
@@ -230,3 +234,14 @@ def test_the_splice_plant_is_refused_for_the_swift_brain(tmp_path):
         asyncio.run(__import__("amika_evals.character.week", fromlist=["live"]).live(
             {"start": "2026-11-16", "days": []}, None, harness.load_variant("shipped", tmp_path), tmp_path, model="m",
             num_ctx=4096, seed_base=1, plant="splice", brain_choice=brains.Choice("swift")))
+
+
+def test_the_report_header_names_what_ran_for_any_brain_but_todays():
+    from amika_evals.character import report
+    mind = "MindLlamaEngine llama.cpp b13004 gemma-3-4b-it-Q4_K_M.gguf sha256 882e8d2db44d (restored prefix: the phone's engine path)"
+    lines = report._brain_lines({"brain": {"kind": "swift", "pieces": {"mind": mind, "turn": "persona + recall (stub)",
+                                                                         "memory": "json words (stub)"}}})
+    assert lines[0].startswith("Her brain: swift (mind: MindLlamaEngine llama.cpp b13004") and "882e8d2db44d" in lines[0]
+    assert "turn: persona + recall (stub)" in lines[0] and "memory: json words (stub)" in lines[0]
+    assert report._brain_lines({"brain": {"kind": "python"}}) == [] and report._brain_lines({}) == []
+    assert report._brain_lines({"brain": {"kind": "swift"}}) == ["Her brain: swift (pieces not reported).", ""]

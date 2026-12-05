@@ -254,3 +254,15 @@ A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swif
 A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->
+
+## F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved
+node .context-librarian/cli.mjs save --kind decision --topic phone --title ... "body" (unverified) with --reason placed after the title did not save the note (reply was usage text). Retrying with --reason "..." (unverified) before `--title` saved the decision.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1616 agent","722d2df1:L1620 agent","722d2df1:L1621 agent","722d2df1:L1622 tool"]} -->
+
+## F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
+Waiting for a check_all output with a foreground until grep -q '^exit=' <output file>; do sleep 20; done (unverified) and timeout 600000 was moved to the background: "Command did not complete within its 600s timeout and was moved to the background (ID: bw54sxnny)." The same happened at L1872. Read the output file or wait for the notice instead of a foreground wait.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1436 tool","fa7f166a:L1440 agent","fa7f166a:L1441 tool"]} -->

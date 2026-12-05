@@ -5,5 +5,5 @@ import AmikaPhoneTurnKit
 import Foundation
 
 let out = FileHandle.standardOutput
-Channel().run(read: { readLine(strippingNewline: true) },
+Channel(pieces: .core).run(read: { readLine(strippingNewline: true) },
               write: { line in out.write(Data((line + "\n").utf8)) })

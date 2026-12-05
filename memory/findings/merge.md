@@ -112,3 +112,8 @@ After `git merge-file --union` of memory/decisions.md on the merge with claude/e
 Merging origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md and memory/findings/build.md. The agent removed the conflict markers keeping both sides (commit ce62d53, [skip ci]). Check the memory files after such a merge.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L875 tool","5e21f526:L878 tool","5e21f526:L885 agent"],"by":["claude-code"]} -->
+
+## F-merge-22 Merging the lead's a5ca8056 conflicted in four memory/ files, and both sides used the same note ids
+Merge of origin/claude/epic-brown-wgr4lg (a5ca8056) into claude/v15-phone-eval conflicted in memory/ARCHIVE.md, memory/decisions.md, memory/findings/ci.md and memory/findings/tools.md. Both sides had used the same ids for different notes (D-325 to D-330, F-ci-89, F-tools-54). What worked: delete the conflict markers with sed (keeping both sides), then run `node .context-librarian/cli.mjs sync`, which imported the hand edits and re-rendered the files. Check the ids afterwards: the local branch's decisions were then changed from D-328 to D-335 by hand.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1899 tool","8072da25:L1906 tool","8072da25:L1912 tool","8072da25:L1936 agent","8072da25:L1937 tool","8072da25:L1952 agent"]} -->

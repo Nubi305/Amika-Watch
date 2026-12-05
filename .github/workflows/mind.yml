@@ -214,3 +214,23 @@ jobs:
           name: mind-app-logs
           path: build-*.log
           retention-days: 14
+
+  # phone-eval (docs/briefs/phone-eval.md; appended by phone-eval, the lead's decision): AmikaCore/PhoneEval's tests, the
+  # character eval's Swift brain on MindLlamaEngine through MindGovernor (a fake engine: no model needed).
+  phone-eval:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',phone-eval,')
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: apt-get update -qq && apt-get install -y -qq cmake python3 curl git > /dev/null
+      - name: llama.cpp b13004 from source (CPU)
+        run: tools/mind/build_llama_linux.sh
+      - name: PhoneEval swift test
+        # libllama names libggml by its build folder, which is gone (swift_brain.sh does the same)
+        run: |
+          export LD_LIBRARY_PATH="$PWD/AmikaCore/MindLlama/.llama/lib"
+          cd AmikaCore/PhoneEval && swift test 2>&1 | tail -40

@@ -462,3 +462,8 @@ project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `
 `.github/scripts/test_xcodegen_fetches_llama.py` checks that each workflow running xcodegen fetches the llama XCFramework before it. Run with `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts/test_xcodegen_fetches_llama.py`: 3 passed on the merged tree. Workflows that run xcodegen: art-proof.yml, ci.yml, ipa.yml, mac-app.yml, mind.yml, testflight.yml, unwired.yml.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1839 agent","fa7f166a:L1840 tool"],"by":["claude-code"]} -->
+
+## F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
+Run 47503796982 (held-out, python vs swift): every swift shard failed in setup. The GGUF sha checked OK and llama.cpp b13004 and amika-phone-turn-mind built; the hello was answered, but | head -1 closed the pipe before the brain wrote its bye reply, and Channel's FileHandle write try! crashed (Illegal instruction). Fixed: read the whole answer into a variable, show its first line; a test forbids a pipe to head in swift_brain.sh. The run was cancelled; no scores from it.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->

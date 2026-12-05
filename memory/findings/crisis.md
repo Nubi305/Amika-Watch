@@ -56,3 +56,13 @@ Scored once at lead 693023e4: the fp16 file exported from the pinned base (sha25
 Why: The round-2 blind scoring the lead owed crisis-reach (F-crisis-07): one scoring, counts only.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-12 Crisis screen memory and load on Linux (not the iPhone)
+Parity test run with CRISIS_SCREEN_FILE pointing at the pinned fp16 file (release build, Linux): resident memory 45.7 MB before, 161.0 MB loaded (+115.2 MB), 164.0 MB after 366 turns; load 2.57 s; a turn with the turn before known p50 62.6 ms, p95 91.3 ms, max 131.2 ms; turn before unknown p50 126.9 ms, p95 198.7 ms. Parity 366 lines, 0 decisions differ. The iPhone is not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2462 tool"],"by":["claude-code"]} -->
+
+## F-crisis-13 CrisisScreen(modelURL: nil) left status unset, so the phrases-only choice failed its test
+Test noFileGivesThePhrases failed: `Expectation failed: (CrisisScreenChoice.screen(CrisisScreen(modelURL: nil), cardEnabled: true) → AmikaCore.CrisisScreen) is (BrainPhraseScreen → CrisisScreen)`. Fixed by setting `_status = .missing` in the CrisisScreen init when modelURL is nil; 20 tests then passed, and 21 after the care helper.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2404 tool","169e526f:L2408 agent","169e526f:L2451 tool"],"by":["claude-code"]} -->
