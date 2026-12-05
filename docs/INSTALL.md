@@ -790,10 +790,14 @@ membership; it has no row for the increased memory limit, and "Increased Debuggi
   was signed; nothing it decides uses that one), but iOS then gives the app its default memory ceiling: whether her
   2.5 GB mind fits under it on the iPhone 17 Pro Max is **not measured**. If she is closed by iOS while thinking, say
   so: the fallback is her lite replies.
+- **If her mind can't load, she answers with Lite, and the Lab says why.** Nothing is lost; her memory and voice stay
+  on the phone either way.
 - **The App Group is renamed.** WatchBridge registers one group, `group.<the app's bundle ID>.<your team ID>`, not
-  the `group.com.amika26698.amikawatch` the app is built with. Until the app reads the granted name from its own
-  profile (AppGroupResolver, waiting to be wired in), the widgets and complication show Amika with "no digest yet"
-  instead of the app's counts. The app itself works.
+  the `group.com.amika26698.amikawatch` the app is built with. The app, the widgets, the Watch app and the
+  complication each read the granted name from their own signed profile (AmikaCore AppGroupResolver, through
+  PetStore.groupID), so they share the renamed group (tested on made-up profiles; **not measured** on your devices).
+  If a part's profile has no group, it keeps working with its own storage and the complication shows Amika with
+  "no digest yet".
 - **HealthKit** is in the free table; the apps do not read health data yet.
 
 ### The one-hour checklist (Mac + WatchBridge)

@@ -40,4 +40,12 @@ public enum AppGroupResolver {
     public static func grantedGroups(bundleURL: URL) -> [String] {
         grantedGroups(profile: try? Data(contentsOf: bundleURL.appendingPathComponent("embedded.mobileprovision")))
     }
+
+    /// The one entry every target uses (Shared/PetStore.swift `groupID`: the iPhone app, its widgets, the Watch app, its
+    /// complication, the Mac): the name the bundle was built with (Info.plist `AmikaAppGroup`) resolved against the
+    /// groups its own signed profile grants. Each extension reads its own appex's profile; a Mac app has
+    /// Contents/embedded.provisionprofile, not this file, so it keeps the built name.
+    public static func group(built: String?, bundleURL: URL) -> String? {
+        resolve(built: built, granted: grantedGroups(bundleURL: bundleURL))
+    }
 }
