@@ -827,3 +827,11 @@ Built llama.cpp at tag b13004 (commit a105b192467c08611c1a00aec4f322bb947275ee) 
 **Superseded 2026-12-05:** replaced by F-phone-1000 (from branch claude/v15-mind-next)
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5426e97a:L201 agent","5426e97a:L202 tool","5426e97a:L209 agent","5426e97a:L199 tool"],"by":["claude-code"]} -->
+
+## F-general-07 day_care cuts "Did you eat yet?" on weekend nights: her scene's "eating properly" makes his ordinary question her day gi
+day_care.given('Did you eat yet?', day_words(scenes, Sat 21:00), {}) is True: the weekend/night 'today' line 'She asked three times whether I am eating properly.' puts 'eat' in her day words, and _ASKS_HIM matches, so repair() drops the sentence. Weekday 9am, 3pm and 9pm keep it. Her answer then loses its one caring question (for D-65's evasive and denying cases she says only the honest line). Tests now pin a weekday 9pm clock (8362dcd2); the rule itself is unchanged. A caring question to him that shares one word with her day is not her day given to him: the rule needs a narrower test (e.g. two shared words for an asks-him question, or a stoplist of everyday care words such as eat, sleep, rest). Not measured: how often this fires in real evenings; the brain's tests with no clock also depend on the weekday and hour.
+Why: Three D-65 honesty tests in amika-brain failed every Saturday/Sunday after 20:00 local (wall clock), found by check_all
+
+**Superseded 2026-12-05:** replaced by F-general-1400 (from branch claude/v15-parity-guard)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->

@@ -86,8 +86,8 @@ public final class BrainPersona: @unchecked Sendable {
         if name.isEmpty {
             t = PyRe(#"(^|[.!?]\s+|\n\s*)\{user_name\}"#).sub(t) { ($0.group(1) ?? "") + "The person you talk to" }
         }
-        return t.replacingOccurrences(of: "{user_name}", with: name.isEmpty ? BrainRules.noName : name)
-            .replacingOccurrences(of: "{city}", with: city.isEmpty ? "his city" : city)
+        return t.replacingOccurrences(of: "{user_name}", with: name.isEmpty ? BrainRules.noName : name, options: .literal)
+            .replacingOccurrences(of: "{city}", with: city.isEmpty ? "his city" : city, options: .literal)
     }
 
     func period(_ now: BrainClock) -> String {
@@ -127,20 +127,20 @@ public final class BrainPersona: @unchecked Sendable {
         var template = nowTemplate
         if uptoClock {
             let lines = BrainPersona.pyLines(template)
-            let atClock = lines.firstIndex { $0.contains("{clock") } ?? 0
+            let atClock = lines.firstIndex { $0.pyHas("{clock") } ?? 0
             template = lines.prefix(atClock).joined(separator: "\n")
         }
         var filled = fill(template)
         var said: BrainClock?, lean = "", splitTime: BrainClock?, settled = "", fresh = ""
-        if filled.contains("{context_lean}") { (said, lean) = BrainContext.lean(context) }
-        if filled.contains("{context_settled}") || filled.contains("{context_fresh}") { (splitTime, settled, fresh) = BrainContext.split(context) }
+        if filled.pyHas("{context_lean}") { (said, lean) = BrainContext.lean(context) }
+        if filled.pyHas("{context_settled}") || filled.pyHas("{context_fresh}") { (splitTime, settled, fresh) = BrainContext.split(context) }
         let at = clockNow ? now : (said ?? splitTime ?? now)
         for (name, value) in [("{clock}", "It is \(now.dayName), \(now.hhmm)."), ("{clock_short}", "\(at.dayName) \(at.hhmm)."),
                               ("{today}", fill(todayLine(now))), ("{scene}", fill(scene[key] ?? ""))] {
-            filled = filled.replacingOccurrences(of: name, with: value)
+            filled = filled.replacingOccurrences(of: name, with: value, options: .literal)
         }
-        filled = filled.replacingOccurrences(of: "{context_lean}", with: lean).replacingOccurrences(of: "{context_settled}", with: settled)
-            .replacingOccurrences(of: "{context_fresh}", with: fresh).replacingOccurrences(of: "{context}", with: context.pyStrip())
+        filled = filled.replacingOccurrences(of: "{context_lean}", with: lean, options: .literal).replacingOccurrences(of: "{context_settled}", with: settled, options: .literal)
+            .replacingOccurrences(of: "{context_fresh}", with: fresh, options: .literal).replacingOccurrences(of: "{context}", with: context.pyStrip(), options: .literal)
         return BrainPersona.pyLines(filled).filter { !$0.pyStrip().isEmpty }.map { $0.pyRStrip() }.joined(separator: "\n")
     }
 
@@ -221,25 +221,25 @@ public enum BrainContext {
 
     static func leanParts(_ context: String) -> (BrainClock?, [String], String, [String])? {
         let lines = BrainPersona.pyLines(context.pyStrip())
-        guard let first = lines.first, first.hasPrefix("[Context: "), first.contains("]") else { return nil }
-        let afterLabel = String(first.dropFirst("[Context: ".count))
-        let close = afterLabel.range(of: "]")!
-        let inner = String(afterLabel[..<close.lowerBound]), rules = String(afterLabel[close.upperBound...])
-        let parts = splitOutsideQuotes(inner.replacingOccurrences(of: BrainRules.bridgeHomePart, with: "\u{0}home"))
+        guard let first = lines.first, first.pyStartsWith("[Context: "), first.pyHas("]") else { return nil }
+        let afterLabel = first.pyDropFirst("[Context: ".pyLen)
+        let label = afterLabel as NSString, close = label.range(of: "]", options: .literal).location
+        let inner = label.substring(to: close), rules = label.substring(from: close + 1)
+        let parts = splitOutsideQuotes(inner.replacingOccurrences(of: BrainRules.bridgeHomePart, with: "\u{0}home", options: .literal))
         var said: BrainClock?
         var kept: [String] = []
         let device = Dictionary(uniqueKeysWithValues: BrainRules.device)
         for (i, part) in parts.enumerated() {
-            if i == 0 && part.hasPrefix("time ") {
-                if let clock = BrainClock.iso(String(part.dropFirst(5)).pyStrip()) { said = clock } else { kept.append(part) }
+            if i == 0 && part.pyStartsWith("time ") {
+                if let clock = BrainClock.iso(part.pyDropFirst(5).pyStrip()) { said = clock } else { kept.append(part) }
                 continue
             }
-            if i == 1 && part.hasPrefix("timezone ") && said != nil { continue }
+            if i == 1 && part.pyStartsWith("timezone ") && said != nil { continue }
             if i <= 2, let short = device[part] { kept.append(short); continue }
             if part == "\u{0}home" { kept.append(BrainRules.leanHomePart); continue }
-            kept.append(part.hasPrefix("weather where he is: ") ? "weather: " + part.dropFirst("weather where he is: ".count) : part)
+            kept.append(part.pyStartsWith("weather where he is: ") ? "weather: " + part.pyDropFirst("weather where he is: ".pyLen) : part)
         }
-        return (said, kept, rules.pyStrip().replacingOccurrences(of: BrainRules.bridgeUntrustedRule, with: BrainRules.leanUntrustedRule),
+        return (said, kept, rules.pyStrip().replacingOccurrences(of: BrainRules.bridgeUntrustedRule, with: BrainRules.leanUntrustedRule, options: .literal),
                 Array(lines.dropFirst()))
     }
 
@@ -251,8 +251,8 @@ public enum BrainContext {
     }
 
     static func isSettled(_ part: String) -> Bool {
-        !part.contains("not shown") && (BrainRules.device.contains { $0.1 == part } || part == BrainRules.leanHomePart
-            || BrainRules.settled.contains { part.hasPrefix($0) })
+        !part.pyHas("not shown") && (BrainRules.device.contains { $0.1 == part } || part == BrainRules.leanHomePart
+            || BrainRules.settled.contains { part.pyStartsWith($0) })
     }
 
     /// `lean` in two: (its time, what stays the same between Talks, what changes with each).
@@ -263,9 +263,9 @@ public enum BrainContext {
         var rule = ""
         if rules.contains(BrainRules.leanUntrustedRule) {
             rule = BrainRules.leanUntrustedRule
-            rules = rules.replacingOccurrences(of: BrainRules.leanUntrustedRule, with: "").pySplit().joined(separator: " ")
+            rules = rules.replacingOccurrences(of: BrainRules.leanUntrustedRule, with: "", options: .literal).pySplit().joined(separator: " ")
         }
-        let stable = (sentence(settled) + (!rule.isEmpty && settled.contains { $0.contains("UNTRUSTED") } ? " " + rule : "")).pyStrip()
+        let stable = (sentence(settled) + (!rule.isEmpty && settled.contains { $0.pyHas("UNTRUSTED") } ? " " + rule : "")).pyStrip()
         let ruleAfter = !rule.isEmpty && !stable.contains(rule) ? rule : ""
         let first = [sentence(fresh), ruleAfter, rules].filter { !$0.isEmpty }.joined(separator: " ")
         return (said, stable, ([first] + rest).filter { !$0.pyStrip().isEmpty }.joined(separator: "\n"))
