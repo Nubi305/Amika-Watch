@@ -61,7 +61,13 @@ jobs:
           for try in 1 2 3; do ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           ollama list
       - name: Rendered prompts and token ids
-        run: python3 tools/mind/ollama_tokens.py --turns AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/eval_turns.json --out "$RUNNER_TEMP/ollama_tokens.json"
+        run: |
+          python3 tools/mind/ollama_tokens.py --turns AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/eval_turns.json --out "$RUNNER_TEMP/ollama_tokens.json"
+          # Artifacts are out of the agents' reach (F-tools-13): the file goes into the log too, gzip + base64, between
+          # markers (decode: grep the lines between them, cut the timestamps, base64 -d | gunzip).
+          echo "OLLAMA-TOKENS-BEGIN $(sha256sum "$RUNNER_TEMP/ollama_tokens.json" | cut -d' ' -f1)"
+          gzip -9c "$RUNNER_TEMP/ollama_tokens.json" | base64 -w 2000
+          echo "OLLAMA-TOKENS-END"
       - name: Ollama's log (runner lines)
         if: always()
         run: grep -i -E "error|runner|engine|model" "$RUNNER_TEMP/ollama.log" | head -40 || true
