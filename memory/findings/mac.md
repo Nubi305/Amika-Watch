@@ -205,3 +205,8 @@ Run 47334186157 on f7b1651, macos-15-intel, first_sound.py --ways next --start b
 Verdict: choppy voice is a fail (the lead's rule) and the first word is no sooner, so brain.py's reading-ahead start is unchanged. Even today's start leaves a gap in 6 of 24 Talks (up to 1.17 s): her voice alone is sometimes slower than her audio on this runner.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-mac-42 Desktop Mac app passed 18 of 18 Mac UI tests in run 47052876123
+Run 47052876123 on the claude/v15-desktop-c branch passed 18 of 18 Mac UI tests. The code is merged; only the notes commit f6978657 is not. Not measured on the user's Mac.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

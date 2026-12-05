@@ -712,3 +712,12 @@ Rejected: not stated.
 **Retired 2026-12-05:** Duplicate of D-258 (the librarian filed the same decision from the session summary).
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1364 agent","3ac173c4:L1360 tool","3ac173c4:L1412 agent"],"by":["claude-code"]} -->
+
+## D-264 While the Opus weekly limit holds, stopped and new worker sessions run on Fable
+Decision: the agent restarted all stopped work as -b branches on Fable (listed in docs/briefs/CONTINUATIONS.md) and started 15 Fable sessions, tagged fable, instead of Opus. This is a temporary departure from R-007 (use the Opus model) while the account's weekly usage limit holds.
+Why: the weekly usage limit stops Opus sessions until Dec 5 01:00 UTC (F-tools-44); the agent's note: 'Weekly usage limit stops Opus sessions until Dec 5 01:00 UTC; Fable 5.2 works.'
+Rejected: not stated.
+
+**Retired 2026-12-05:** Ended. The weekly limit reset on Dec 5 01:00 UTC (F-tools-44), and worker sessions run on Opus again (R-007).
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
