@@ -61,3 +61,17 @@ Tests:
 Still dropped, as before the fix: 'Are you drinking enough water?' where 'water' is one of her day's words. Not measured: held-out.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-parity-1404 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
+Replaces F-parity-03.
+
+After 2c2fa7d, the review's judge (tools/parity-fuzz, b853e60) showed 55 of 40,862 rule vectors differing. Later rounds brought this down: 29 after 10e7903, then 0 on seeds 7, 8 and 9 after 2a2d58a (round 4).
+
+Memory and learn call: 545 of 63,385. The set is the same on e4d04b5, which has the lead's 3b1a4ea9 merged. Breakdown by cause, measured with scratchpad classify.py on the judge's diff-report:
+1. Unicode version: 481 cases (oneLine, sentences, statements, chunksFrom, bare). Python 3.13 has Unicode 15.1, where U+1FAE9 and U+1FAEA are unassigned (Cn), so isprintable() is False and one_line turns them into a space. Swift's tables are newer and keep the emoji. Python is the reference, but Swift keeps the real emoji (iOS knows it). Python 3.14 (Unicode 16) would likely agree with Swift: not measured.
+2. Final sigma: 55 cases (bare 54, factsFrom 1). MemoryRules uses String.lowercased(), 21 sites, which gives σ where Python's lower() gives a final ς. bare is MemoryRules.swift:744. Python is right.
+3. OverflowError: 6 cases (eventDate, eventDay, threadOf, on "in 5000000 days" and "in 99999999999999999999 days"). Python's timedelta past year 9999 raises, and event_date catches only ValueError and StopIteration. learn_from then raises: brain._archive catches it, but nothing more is learned from that turn, and the backfill at memory.py:760 is not guarded. Swift gives 15716-06-01 for the first and nil for the second. Neither side is right; better is None on both.
+4. Canonical-equivalence cache: 3 cases (stems, keyFor, topic, for "Café"). Swift's [String: …] caches compare canonically equivalent strings as equal, so NFD text gets the cached NFC stems (caf, not cafe), and the result depends on which form came first. Python is right.
+None of these reaches crisis, guard or honesty.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
