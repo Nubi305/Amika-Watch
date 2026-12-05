@@ -128,8 +128,10 @@ struct MacNeedTalkTests {
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         #expect(model.contains("MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)"))
-        #expect(model.contains("var macAway = liteSwitch.mode == .lite || (herMind.ready && presence == .away)"))
-        #expect(model.contains("MacPresence.probeFirst(presence, need: MacNeed.of(heard), herMindReady: herMind.ready)"))
+        // "Ready" is the pocket plan's (herReady: phone-pocket's review item 3), the away turn's too (fable-app round 4).
+        #expect(model.contains("var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)"))
+        #expect(model.contains("MacPresence.probeFirst(presence, need: MacNeed.of(heard), herMindReady: herReady)"))
+        #expect(model.contains("awayLine != nil && herReady ? herMind.turn : nil"))
         #expect(model.contains("snapshots = MacAway.withHer(awayLine, herTurn.snapshots("))
     }
 }
