@@ -245,6 +245,8 @@ public struct BrainChoice: Sendable, Equatable {
         /// Auto: median first word of the Mac's last turns, in ms, over the limit (a probe counted as a turn: BrainSpeed.probeScale).
         case macSlow(Double)
         case macFast(Double)
+        /// Her own mind is on this iPhone (her GGUF verified): the iPhone answers, the Mac is the optional bigger brain.
+        case herMind
     }
 
     /// The Mac is slow when the median first word of its last `window` turns is over this.
@@ -294,6 +296,7 @@ public struct BrainChoice: Sendable, Equatable {
         case .macUnknown: why = "fewer than \(Self.minSamples) Mac turns measured yet"
         case .macSlow(let ms): why = "your Mac's first word took \(BrainLab.seconds(ms)) (median of its last \(Self.window) turns, limit \(BrainLab.seconds(Self.slowMs)))"
         case .macFast(let ms): why = "your Mac's first word took \(BrainLab.seconds(ms)) (median of its last \(Self.window) turns, limit \(BrainLab.seconds(Self.slowMs)))"
+        case .herMind: why = "her own mind is on this iPhone"
         }
         return "\(brain.name): \(why)"
     }

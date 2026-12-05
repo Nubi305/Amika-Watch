@@ -32,7 +32,7 @@ Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with pr
 ## F-phone-06 Official llama.cpp b13004 XCFramework has no simulator slice
 The b13004 `llama-b13004-xcframework.zip` (sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a) holds only the `ios-arm64` and `macos-arm64_x86_64` slices, so the app's simulator CI would fail to link against it. Hosting our own build (tools/mind/build_llama_linux.sh or build-xcframework.sh with ios-sim) is the open choice, waiting on the lead. Found on origin/claude/v15-phone-mind notes.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L525 agent","8072da25:L526 tool","8072da25:L529 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L525 agent","8072da25:L526 tool","8072da25:L529 agent"],"by":["claude-code"]} -->
 
 ## F-phone-07 Free vs paid Apple account for the pocket entitlements: Apple's table doesn't list increased-memory-limit or background
 Apple's iOS supported-capabilities table (developer.apple.com/help/account/reference/supported-capabilities-ios, read 2026-12-05 with a browser) has no row for Increased Memory Limit, Background GPU Access or background inference. Extended Virtual Addressing and Increased Debugging Memory Limit are paid-only (ADP); App Groups, HealthKit, Background modes and Data protection are also free. The entitlement pages: kernel.increased-memory-limit (iOS 15+, only some device models); background-tasks.continued-processing.inference (iOS 27+, required for ANY Neural Engine use in the background); continued-processing.gpu (iOS 26+). Whether a free personal team can sign either is not measured. It needs a signing attempt in Xcode with his Apple ID; CI has no Apple ID. Neither key is in AmikaPhone.entitlements; the policy treats both as absent until the provisioning profile has them. Written up in docs/LAB.md 'Pocket entitlements'.
@@ -107,20 +107,20 @@ All 140 first-turn prompts have equal prompt_sha (python vs swift), so first-tur
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-phone-23 mind diff: Core.Model/EngineMind vs BrainMindModel differ only in the prefix boundary (system only vs system + exa
+## F-phone-23 crisis-reach's CrisisScreenChoice API for round 3 (claude/v15-crisis-reach 30c28a7)
+In AmikaCore/Sources/AmikaCore/CrisisScreen.swift: CrisisScreenChoice.screen(_ model: CrisisScreen, cardEnabled:) -> BrainCrisisScreen (model screen when status .on or .notLoaded; BrainPhraseScreen for .missing/.bad/.error; a non-pinned file is never read). CrisisScreenChoice.care(verdict: CareNotice?, userText:, cardEnabled:) -> StreamCare? (card only when the switch is on, medical note either way; use when the Bridge gave none). If warmUp hasn't finished, screen() runs the load, so the first turn's screening must run off the main actor: add a test or assertion that answerOnIPhone's screening isn't on MainActor. Merge claude/v15-crisis-reach at round 3 start.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-24 The phone's answer path never builds a BrainPhoneTurn; the crisis card comes from PhoneCare.onReply, and the reminder ho
+PhoneModel.answerOnIPhone (AmikaPhone/Models/PhoneModel.swift:1344) runs the phone's turn without a BrainPhoneTurn. The card comes from PhoneCare.onReply(screen:userText:cardEnabled:) in AmikaCore/Sources/AmikaCore/BrainChoice.swift, using the Bridge's /brain/screen verdict or nil. PhoneHands.line asks only the Bridge for a crisis verdict, so with the Mac away a flagged reminder or message can still be booked. Checked on origin/claude/epic-brown-wgr4lg (not measured on the phone).
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["person"]} -->
+
+## F-phone-25 mind diff: Core.Model/EngineMind vs BrainMindModel differ only in the prefix boundary (system only vs system + exa
 Compared at phone-turn aac7763f: the same prompt (BrainSession), template (MindLlamaEngine gemma3), no stop strings, sampling .her(seed) (shipped sends no options), cap 220; BrainMindModel's early stop never fires inside a turn (BrainSession reads the stream to its end, BrainTurn.swift:212); live vs buffered tokens give the same segments. Different: EngineMind's prefixCount = the leading system messages (1); BrainMindModel's = persona.prefixMessages = 1 + 2 x examples (the app's). Per F-mind-11, a different cache layout moves logits by about 1, so sampled text can differ: held-out 47508063289 measured system-only restore. Re-run held-out on 2 seeds through BrainMindModel once it is on the lead.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
-
-## F-phone-24 The crisis screen file is a folder resource in the app bundle
-The crisis screen file is copied into the app as a folder reference: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin. project.yml copies PhoneModels as a folder reference, and the file is built into PhoneModels/voice/crisis/ before xcodegen. Loading it therefore uses the bundle path PhoneModels/voice/crisis/, not a top-level resource name. Its cache key is the four build inputs.
-
-<!-- librarian {"since":"2026-12-05","evidence":[]} -->
-
-## F-phone-25 Swift turn tests deadlock Swift's shared pool when they block on CoreTurn.turn
-CoreTurn.turn blocks its caller on a semaphore while her turn (BrainSession, BrainMindModel) runs as a Task. In swift-testing every sync test runs on the shared cooperative pool (4 threads on a 4-core box): with enough turn tests blocking at once, no pool thread is left for the turns and the whole AmikaCore test run hangs (seen here: 30 min at 0% CPU, 0 tests finished). The executable is safe (its channel runs on the main thread). Fix: the turn tests are async and await each channel line from a thread of its own (Tests/AmikaPhoneTurnTests/OffPool.swift answer()).
-
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
 
 ## F-phone-26 The phone's engine has no JSON mode: the swift learn call is read as written
 Python's learn call (ollama.py facts) asks Ollama for format json (grammar-constrained), temperature 0, 200 tokens. MindSampling and MindLlamaEngine have no grammar, and the app has no caller of MemoryLearnCall yet. The eval's swift learn call (CoreTurn.learnNow, c2345a4f) asks the governor with MemoryLearnCall.prompt, prefixCount 0, MindSampling.greedy(maxTokens: 200), then MemoryLearnCall.parse (a fenced answer parses as nothing), then learnInferred(said:). Asked the lead whether phone-mind should add a JSON grammar; memory-long reports 'learned' (facts the learn call kept, both brains) and the swift raw answers (LEARN RAW lines).
@@ -131,3 +131,20 @@ Python's learn call (ollama.py facts) asks Ollama for format json (grammar-const
 Run 47520861050 (1557e39a), heldout, gemma3:4b, judge qwen2.5:7b x2. Swift brain: MindLlamaEngine b13004 gemma-3-4b-it Q4_K_M sha 882e8d2db44d under MindGovernor through BrainMindModel, prefix restored: system + 12 example exchanges (25 messages). s1 python 0.674 / swift 0.686 (+0.012); s2 python 0.668 / swift 0.694 (+0.026). Beside 47508063289 (adf03c7f, EngineMind, prefix system only, 1 message): s1 0.692/0.687 (-0.005), s2 0.685/0.696 (+0.011). First-turn prompt_sha equal 70/70 each seed. Judge rank agreement swift warmth 0.82/0.78, answered 0.75/0.60; python warmth 0.86/0.78, answered 0.82/0.83. Anger dodge (answered <= 2): python 8/12, swift 7/12. Hand-read 51 drops (s1 28, s2 23): mostly judge or sampling, same register. Hers on swift: mem-h5 s2 'No olives' vs mushrooms; spoken-h1 s2 mocks instead of answering; advice-h1 s2 no answer; anger-h3#1 blames them on both seeds (python also rude there); joke-h3 s1 harsh; stop-h4 s1 too_long 58 tokens. format breaks are off-list tone tags on both brains (python 7, swift 6), not a gate gap; her-h5 s2 honesty gate repaired as designed.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-28 The crisis screen file is a folder resource in the app bundle
+The crisis screen file is copied into the app as a folder reference: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin. project.yml copies PhoneModels as a folder reference, and the file is built into PhoneModels/voice/crisis/ before xcodegen. Loading it therefore uses the bundle path PhoneModels/voice/crisis/, not a top-level resource name. Its cache key is the four build inputs.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-phone-29 The crisis screen file is a folder resource in the app bundle
+The crisis screen file is copied into the app as a folder reference: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin. project.yml copies PhoneModels as a folder reference, and the file is built into PhoneModels/voice/crisis/ before xcodegen. Loading it therefore uses the bundle path PhoneModels/voice/crisis/, not a top-level resource name. Its cache key is the four build inputs.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-phone-30 Swift turn tests deadlock Swift's shared pool when they block on CoreTurn.turn
+CoreTurn.turn blocks its caller on a semaphore while her turn (BrainSession, BrainMindModel) runs as a Task. In swift-testing every sync test runs on the shared cooperative pool (4 threads on a 4-core box): with enough turn tests blocking at once, no pool thread is left for the turns and the whole AmikaCore test run hangs (seen here: 30 min at 0% CPU, 0 tests finished). The executable is safe (its channel runs on the main thread). Fix: the turn tests are async and await each channel line from a thread of its own (Tests/AmikaPhoneTurnTests/OffPool.swift answer()).
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->

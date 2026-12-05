@@ -218,7 +218,7 @@ A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) 
 ## F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message
 SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name — there is only one team per session`. The error text says to message that session with mcp__claude-code-remote__send_message and the session_id instead.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L375 tool","8072da25:L379 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L375 tool","8072da25:L379 tool"],"by":["claude-code"]} -->
 
 ## F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
 Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
@@ -250,12 +250,19 @@ A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swif
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"],"by":["claude-code"]} -->
 
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"],"by":["claude-code","person"]} -->
+
 ## F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
 A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1436 tool","fa7f166a:L1440 agent","fa7f166a:L1441 tool"],"by":["claude-code"]} -->
 
-## F-tools-57 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
+## F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved
+node .context-librarian/cli.mjs save --kind decision --topic phone --title ... "body" (unverified) with --reason placed after the title did not save the note (reply was usage text). Retrying with --reason "..." (unverified) before `--title` saved the decision.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"by":["person"]} -->
+
+## F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
 Waiting for a check_all output with a foreground until grep -q '^exit=' <output file>; do sleep 20; done (unverified) and timeout 600000 was moved to the background: "Command did not complete within its 600s timeout and was moved to the background (ID: bw54sxnny)." The same happened at L1872. Read the output file or wait for the notice instead of a foreground wait.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"]} -->
@@ -263,3 +270,7 @@ Waiting for a check_all output with a foreground until grep -q '^exit=' <output 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1436 tool","fa7f166a:L1440 agent","fa7f166a:L1441 tool"]} -->
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"]} -->
+
+## F-tools-59 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"]} -->

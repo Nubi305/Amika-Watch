@@ -59,6 +59,12 @@ final class PhoneBrain {
                            speed: speed, now: Date().timeIntervalSince1970)
     }
 
+    /// Who answers this turn: her own mind once it is on this iPhone, else Lite or the Mac (AmikaCore TurnAnswerer).
+    func answerer(text: String?, herMindReady: Bool, liteAvailable: Bool, macAway: Bool) -> TurnAnswerer {
+        TurnAnswerer.decide(setting: setting, need: text.flatMap(MacNeed.of), herMindReady: herMindReady, liteAvailable: liteAvailable,
+                            macAway: macAway, speed: speed, now: Date().timeIntervalSince1970)
+    }
+
     // MARK: - the stopwatch (one per turn, either mind)
 
     /// His message is whole: the turn's clock starts.

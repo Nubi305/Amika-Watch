@@ -786,24 +786,6 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L873 agent","fa7f166a:L877 agent","fa7f166a:L912 agent","fa7f166a:L922 agent"],"by":["claude-code","agent"]} -->
 
-## D-317 Swift brain runs on stub pieces until phone-mind, phone-memory and phone-turn land
-Decision: AmikaPhoneTurnKit (Pieces.swift) uses stub mind, memory and turn. `hello` reports which pieces ran, and the run's meta records them. Stub replies are 'I heard: ...', not her, so no score counts as hers yet.
-Why: the Pieces.swift comment says the real pieces are on phone-mind, phone-memory and phone-turn and not yet on the lead branch.
-Rejected: not stated.
-
-**Superseded 2026-12-05:** The real Swift brain (BrainTurn, BrainPersona, MemoryStore) landed in the lead's merge 30e0f524, so the stub pieces are
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L272 agent","8072da25:L317 tool","8072da25:L325 tool","8072da25:L328 agent"],"by":["claude-code","person"]} -->
-
-## D-321 Swift brain's llama-server path is wiring only until phone-mind pushes MindLlamaEngine; its scores are labelled not the
-Decision: `amika-phone-turn`'s mind keeps llama-server for wiring only. Its name is labelled 'one-pass prefill: wiring only, not the phone's engine path' (LlamaServerMind.swift). Once phone-mind pushes, the mind is built on MindLlamaEngine, and until then llama-server scores are reported as not the phone's.
-Why: the lead's message: "Your swift brain must use that same engine path, not llama-server's one-pass, or B1 scores something his phone never does... Until then, keep llama-server for wiring only, and label its scores as not the phone's."
-Rejected: not stated.
-
-**Superseded 2026-12-05:** phone-mind pushed MindLlamaEngine (27ea2634), merged by the lead in 30e0f524, so the wiring-only llama-server label no l
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code"]} -->
-
 ## F-mind-14 Ollama tokenizes gemma3's prompt differently from llama.cpp: cut only at control tokens, a ▁ before each piece
 Ollama 0.40.21 hands its llamacpp runner its own token ids, not llama.cpp's tokenization of the rendered text. On the 50 recorded eval turns, prompt_eval_count = Ollama's prompt ids + BOS on 50/50 (call 0: 2,469; llama.cpp's own reading 2,443). Its rule, matched on 50/50 turns (`context` equal id for id, prompt counts equal): split the text only at CONTROL tokens (<start_of_turn>, <end_of_turn>, ...; not the user-defined `\n` tokens) and tokenize each piece between them as if it began with a space: `▁user` (2430) after <start_of_turn>, not `user` (2364); `▁` (236743) then `\n` after <end_of_turn>; `▁model` (2028). MindLlamaVocab.tokenize(_:like: .ollamaGemma3) does this (default); `.gguf` keeps llama.cpp's own reading. The rendered text was already equal (sha256 on 50/50) and /api/show's template is the one MindChatTemplate.ollamaGemma3 writes; its params: top_k 64, top_p 0.95, temperature 1, stop <end_of_turn>. Fixture: AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/ollama_tokens.json (sha256 2ed4fe75…).
 Why: mind.yml ollama-ids run 47497508108 (Ollama 0.40.21, gemma3:4b digest 68ceab7e…, runner llamacpp): its context ids and p

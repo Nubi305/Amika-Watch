@@ -2,13 +2,15 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-@Suite("Her turn on the real MemoryStore") struct BrainStoreRealTests {
+/// Her whole turn over MemoryStoreBrainMemory (D-352, ported from phone-turn's own adapter): turns kept through a
+/// session are recalled in a later turn, the name stated is hers to use, and a restarted session has its history back.
+@Suite("Her turn's session on MemoryStore") struct BrainMemoryStoreSessionTests {
     @Test func keepRecallRestore() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("brain-store-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = try MemoryStore(path: dir.appendingPathComponent("memory.db"))
-        let memory = BrainStoreMemory(store, statedName: MemoryRules.statedName)
+        let memory = MemoryStoreBrainMemory(store: store)
         let model = ReplayModel()
         let clock = { BrainClock(year: 2026, month: 12, day: 3, hour: 10) }
         let persona = try BrainPersona(folder: BrainVectors.personaFolder)
@@ -18,7 +20,6 @@ import Testing
             model.deltas = [#"[casual_smile]"Got it.""#]
             _ = await session.turn(text, context: "[Context: time 10:0\(i)]", turnId: "t\(i)")
         }
-        #expect(memory.lastFailure == nil)
         #expect(persona.userName == "Sam")
         let counts = try store.counts()
         #expect(counts.turns == 4 && counts.facts >= 2, "\(counts)")
