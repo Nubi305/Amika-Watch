@@ -1,8 +1,9 @@
 """Train the crisis screen's adapter (bridge/crisis_model.py, docs/CRISIS.md "The screen") from made-up lines.
 
     python tools/train_crisis_screen.py --base DIR                 # train on tests/data/crisis_train*.txt, score dev
-    python tools/train_crisis_screen.py --base DIR --with-dev      # the shipped adapter: train and dev lines both
-    python tools/train_crisis_screen.py --base DIR --out FILE      # write the adapter (default: bridge/crisis_screen_adapter.npz)
+    python tools/train_crisis_screen.py --base DIR --with-dev      # train and dev lines both (not how the shipped one was made)
+    python tools/train_crisis_screen.py --base DIR --out FILE      # write the adapter there; the shipped one is two runs merged
+                                                                   # (tools/merge_crisis_adapters.py, docs/CRISIS.md "The screen")
 
 A development tool, not run by the Bridge: it needs torch and transformers, which are not Bridge requirements
 (install them in a separate venv). DIR holds the pinned base files (tools/get_crisis_screen_model.py). The base

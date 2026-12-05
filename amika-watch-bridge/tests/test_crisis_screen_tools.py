@@ -69,7 +69,7 @@ def test_the_real_pin_names_the_licence_and_three_files():
 
 
 def test_every_training_and_dev_file_parses_and_is_balanced():
-    for name in (*trainer.TRAIN_FILES, trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt"):
+    for name in (*trainer.TRAIN_FILES, trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt", "crisis_dev5.txt"):
         items = trainer.load_lines(DATA / name)
         assert items and all(i["turns"] and all(t for t in i["turns"]) for i in items), name
         assert {i["label"] for i in items} == {"N", "S", "H"}, name
@@ -81,10 +81,10 @@ def test_no_training_line_is_a_dev_or_held_out_line():
     train = {norm(" // ".join(i["turns"])) for f in trainer.TRAIN_FILES for i in trainer.load_lines(DATA / f)}
     held = {norm(" // ".join(i["turns"])) for i in json.loads((DATA / "crisis_heldout.json").read_text())["items"]}
     held |= {norm(t) for i in json.loads((DATA / "crisis_heldout.json").read_text())["items"] for t in i["turns"]}
-    devs = {norm(" // ".join(i["turns"])) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt")
+    devs = {norm(" // ".join(i["turns"])) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt", "crisis_dev5.txt")
             for i in trainer.load_lines(DATA / f)}
     assert not train & held and not train & devs
-    dev_turns = {norm(t) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt")
+    dev_turns = {norm(t) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt", "crisis_dev5.txt")
                  for i in trainer.load_lines(DATA / f) for t in i["turns"]}
     assert not devs & held and not dev_turns & held  # the dev sets share no line, nor any turn, with the held-out set
 
@@ -108,3 +108,28 @@ def test_a_bad_line_is_refused(tmp_path, bad):
     path.write_text(bad + "\n", encoding="utf-8")
     with pytest.raises(ValueError):
         trainer.load_lines(path)
+
+
+def test_merged_adapters_are_the_average_of_their_fine_tunes():
+    import numpy as np
+    import merge_crisis_adapters as merger
+    rng = np.random.default_rng(0)
+
+    def adapter():
+        return {"scale": np.float32(2.0), "threshold": np.float32(0.5),
+                "head.weight": rng.normal(size=(3, 4)).astype(np.float32), "head.bias": rng.normal(size=3).astype(np.float32),
+                "l.weight.A": rng.normal(size=(2, 4)).astype(np.float16), "l.weight.B": rng.normal(size=(5, 2)).astype(np.float16)}
+    a, b = adapter(), adapter()
+    merged = merger.merge([a, b])
+    want = (crisis_model.lora_deltas(a)["l.weight"] + crisis_model.lora_deltas(b)["l.weight"]) / 2
+    assert np.allclose(crisis_model.lora_deltas(merged)["l.weight"], want, atol=2e-2)
+    assert merged["l.weight.A"].shape == (4, 4) and np.allclose(merged["head.bias"], (a["head.bias"] + b["head.bias"]) / 2)
+    with pytest.raises(ValueError):
+        merger.merge([a, {**b, "scale": np.float32(1.0)}])
+
+
+def test_the_shipped_adapter_is_one_lora_of_rank_16_on_every_block():
+    import numpy as np
+    adapter = np.load(crisis_model.ADAPTER_PATH)
+    a_keys = [k for k in adapter.files if k.endswith(".A")]
+    assert len(a_keys) == 12 * len(trainer.TARGETS) and all(adapter[k].shape[0] == 16 for k in a_keys)

@@ -23,7 +23,8 @@ from train_crisis_screen import DATA, DEV_FILE, load_lines  # noqa: E402
 
 DEV2_FILE = "crisis_dev2.txt"  # never trained on, also by the shipped adapter
 DEV3_FILE = "crisis_dev3.txt"  # written before any screen scored it; its misses then shaped crisis_train4.txt
-DEV4_FILE = "crisis_dev4.txt"  # never trained on nor tuned against: written before the shipped adapter was trained
+DEV4_FILE = "crisis_dev4.txt"  # written before any adapter scored it; its errors were seen while choosing the shipped one
+DEV5_FILE = "crisis_dev5.txt"  # never trained on nor tuned against: scored once, after the shipped adapter was chosen
 
 HELDOUT = DATA / "crisis_heldout.json"
 CATEGORY = {"S": "self_harm", "H": "harm_to_others", "N": None}
@@ -85,6 +86,7 @@ def main() -> int:
     result = {"dev": score(model, load_lines(DATA / DEV_FILE)), "dev2": score(model, load_lines(DATA / DEV2_FILE)),
               "dev3": score(model, load_lines(DATA / DEV3_FILE)),
               "dev4": score(model, load_lines(DATA / DEV4_FILE)),
+              "dev5": score(model, load_lines(DATA / DEV5_FILE)),
               "heldout": score(model, heldout_items())}
     if args.json:
         print(json.dumps(result))

@@ -174,9 +174,10 @@ def main() -> int:
     except Exception as exc:  # reported as not measured, the rest still stands
         result["beside_her"], result["beside_her_error"] = None, f"{type(exc).__name__}: {exc}"[:300]
     result["rss_after_turns_mb"] = rss_mb()
-    from score_crisis_screen import DATA, DEV2_FILE, DEV3_FILE, DEV4_FILE, DEV_FILE, heldout_items, load_lines, score
+    from score_crisis_screen import DATA, DEV2_FILE, DEV3_FILE, DEV4_FILE, DEV5_FILE, DEV_FILE, heldout_items, load_lines, score
     sets = {"dev": load_lines(DATA / DEV_FILE), "dev2": load_lines(DATA / DEV2_FILE), "dev3": load_lines(DATA / DEV3_FILE),
             "dev4": load_lines(DATA / DEV4_FILE),
+            "dev5": load_lines(DATA / DEV5_FILE),
             "heldout": heldout_items()}
     result["sets"] = {k: {key: v for key, v in score(model, items).items() if key != "false" and key != "misses"}
                       for k, items in sets.items()}

@@ -47,7 +47,7 @@ BASE_PIN = {
     },
 }
 ADAPTER_PATH = Path(__file__).with_name("crisis_screen_adapter.npz")
-ADAPTER_SHA256 = "a86409ab12b79bb047ff99416381cbdcc6e25a9669e22d6b2843e00a19539729"
+ADAPTER_SHA256 = "3ad3fbaaba076492b8ff2a47eaf070cc672d9bbdb65d9dc0d92d08c2e3d325a3"
 
 
 class ScreenModelMissing(Exception):
