@@ -209,6 +209,16 @@ final class PhonePocket {
         UserDefaults.standard.removeObject(forKey: PocketDay.storageKey)
     }
 
+    /// Delete All (PhoneModel.wipeThisPhone): the pocket day stops at once and nothing of it stays in memory, so no
+    /// Talk after the wipe saves it again. A background task held for a turn in flight is left to end by its rule.
+    func deleteAll() {
+        stopDay()
+        open = [:]
+        lastPlan = nil
+        endedTasks = []
+        lastReply = "no reply"
+    }
+
     func exportJSON() -> Data? { try? day?.exportJSON(now: Date().timeIntervalSince1970) }
 
     /// A battery and heat reading every 10 minutes while the day runs (called from turns and the Lab screen; iOS
