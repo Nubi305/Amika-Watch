@@ -6,7 +6,7 @@ newest: 2026-12-05
 ---
 # State
 
-> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -27,12 +27,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 
 ## Next
-- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
-- [ ] T-178 [in progress] Round 3 of claude/v15-phone-turn: finish the wiring in AmikaPhone/Models/PhoneModel.swift `answerOnIPhone` (around L1355 to L1420). The last edit (L2045) passes `holdWhole` and `repairing` to `PhoneBrainTurn.run`; the turn's one verdict comes from `turnVerdict(id, text)`. Nothing is compiled yet: read the whole function for leftovers, then compile on the Linux side.
-- [ ] T-179 Confirm the lead's addendum (L1640 message): the first turn's crisis screening must not run on the main actor when warmUp has not finished. Add a test or assertion for it, in AmikaCore if it can be checked there, otherwise in the app.
-- [ ] T-180 Round 3 cleanup: confirm `AmikaCore/Sources/AmikaCore/BrainStoreMemory.swift` is gone (the grep at L1734 found no references in Sources, Tests, AmikaPhone or docs, but the file itself was not shown deleted). Port any case from BrainStoreMemoryTests not already covered by BrainMemoryStoreTests, then delete BrainMemoryBackend, BrainRecallShape and BrainStoredTurnShape (D-352, D-354).
-- [ ] T-181 [blocked until the Linux check passes] Run `.github/scripts/lint_core_access.py`, then run `.github/scripts/check_all.sh` in the background to a log in the scratchpad, read its `exit=` line, and push only on exit 0 (R-003, F-tools-16). Then dispatch compile.yml, as the lead asked, before reporting round 3.
-- [ ] T-182 Push the local merges (ca29cea lead b797eff, 0f89ffd crisis-reach, 0badee0 phone-eval) with the round 3 work once check_all exits 0. Then report to the lead.
+- [ ] T-181 Read compile.yml run 47516591664 (amika-ci skill); fix any Swift errors, else report round 3 to the lead
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -46,6 +41,8 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-148 Wait for the lead's reply on the phone-turn report; re-run amika-brain/tools/phone_turn_vectors.sh after each merge
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
+- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
+- [ ] T-178 [in progress] Round 3 of claude/v15-phone-turn: finish the wiring in AmikaPhone/Models/PhoneModel.swift `answerOnIPhone` (around L1355 to L1420). The last edit (L2045) passes `holdWhole` and `repairing` to `PhoneBrainTurn.run`; the turn's one verdict comes from `turnVerdict(id, text)`. Nothing is compiled yet: read the whole function for leftovers, then compile on the Linux side.
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
@@ -88,14 +85,6 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [x] Round 2 of claude/v15-phone-turn pushed as 57a1ac6 (epic-brown merged to a5ca805); check_all ALL PASSED (AmikaCore 1639 tests in 268 suites, Bridge pytest 3653 passed/20 skipped, amika-brain pytest 1113 passed/1 skipped, Swift turn equal to Python on 280/280 recorded turns).
 - [x] The lead accepted round 2 and merged it locally as 297a4527 (its notes renumbered D-348..D-351 and F-build-79..86).
 - [x] Round 3 received from the lead (cross-session message) and saved as D-335 and D-336; reported to the lead that it waits for the lead's 'pushed'.
-- [x] T-159 Hand-read of the Swift replies that scored lower in run 47508063289 finished (F-phone-22). The judge drives most drops; her own drops are listed in that note. Reported to the lead (L2244).
-- [x] Lead's 0578bd73 merged into claude/v15-phone-eval as 9ff88838 (L2063 to L2112). F-phone-20 retired as covered by F-build-73.
-- [x] T-158 check_all #9 exit 0 (1638 tests in 266 suites, L2027); fa2a4930 and the F-phone-21 notes pushed to claude/v15-phone-eval with [skip ci] (L2031) (also R-011)
-- [x] check_all #10 on 9ff88838: exit 0 (L2261); notes commit with F-phone-22 pushed to claude/v15-phone-eval with [skip ci] (L2266).
-- [x] Lead's items 1 to 3 answered to the parent session (L2244): hand-read, stop-h4 checked (no gate gap, nothing sent to phone-turn), F-phone-20 covered and merged.
-- [x] T-154 check_all #8 exit 0 (1637 tests in 266 suites, L1886). Committed and pushed 30c96e21 to claude/v15-phone-eval with `[skip ci]`: MemoryStoreBrainMemory in AmikaCore, plus the phone-eval job in mind.yml.
-- [x] T-156 Held-out run 47508063289 (on adf03c7f) read and reported to the lead (L2010). Shipped brain, judge qwen2.5:7b x2, 84 replies per seed. Seed 1: python 0.692, swift 0.687, gap -0.005. Seed 2: python 0.685, swift 0.696, gap +0.011. Rules ok seed 1 0.833 to 0.869 (python to swift), seed 2 0.810 to 0.833.
-- [x] T-155 phone-mind (session_01E2FzvkGMu3TTHLq54NUN8D) and the lead were messaged: mind.yml has a phone-eval job; the lead's D-335 steps 1 and 2 are done (L2010, L2011).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
