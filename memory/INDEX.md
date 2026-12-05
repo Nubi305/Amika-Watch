@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 413 decisions
+- `decisions.md`: 414 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -452,6 +452,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-411 Pocket turn path: idle 30 s from last progress, Watch told on release, delivered-only B8, plan enforced, mind awaited af
   - D-412 R-010's scope: a push that starts no run in the running run's group may go during a macOS run
   - D-413 A flagged turn he stopped while she wrote keeps his words in her history, her part cut to what he heard
+  - D-414 PyPattern translates Python re syntax for ICU in PyRe, PyRegex and Honesty
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -687,7 +688,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 111 findings
+- `findings/ci.md`: 112 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -799,7 +800,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-77908 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
   - F-ci-77909 mind.yml: phone-eval must stay the last job
   - F-ci-107 phone-turn round 6's cutWhileReading test stalls the Swift test pool ~40 s and fails PhoneTurnRound4's main-actor test 3
-- `findings/crisis.md`: 17 findings
+  - F-ci-108 test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain still flakes under check_all load
+- `findings/crisis.md`: 18 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -817,6 +819,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-16 The arm64 crisis-screen memory reading of run 47515334589 is unreliable
   - F-crisis-17 Phone crisis screen memory on arm64: +117 MB held, load peak +0 MB over held
   - F-crisis-18 Crisis pair screen never reads this turn after a long turn before (Swift and Bridge)
+  - F-crisis-19 Crisis screen: a long turn before drowns a short crisis line (mean pooling); read this turn alone past 12 pieces
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -963,6 +966,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-77900 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
   - F-mind-77901 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
   - F-mind-32 MindBench builds for and runs in the iOS simulator (simctl spawn), but 4x slower prefill and about 25x slower decode tha
+- `findings/parity.md`: 3 findings
+  - F-parity-01 Non-ASCII parity vectors: amika-brain/tools/record_parity.py and NonASCIIParityTests
+  - F-parity-02 CrisisBackstop.swift vs the Bridge's backstop.py on non-ASCII: 4,196 misses, 2,508 extra cards (baseline)
+  - F-parity-03 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
 - `findings/phone.md`: 33 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter

@@ -48,10 +48,41 @@ struct CrisisScreenTests {
         }
     }
 
-    @Test func aLongTextIsCutAt128Tokens() throws {
+    @Test func aLongTextIsCutAt128TokensAndKeepsItsEnd() throws {
         let (model, _) = try Self.tiny()
-        let ids = model.tokenizer.ids(String(repeating: "kill ", count: 500))
+        let ids = model.tokenizer.ids(String(repeating: "kill ", count: 500) + "tonight")
         #expect(ids.count == CrisisScreenTokenizer.maxTokens && ids.first == model.tokenizer.cls && ids.last == model.tokenizer.sep)
+        #expect(ids[ids.count - 2] == model.tokenizer.ids("tonight")[1], "the newest word is kept")
+    }
+
+    /// The fable-review-core review, F-1: after a long turn before, this turn's words were cut off and never read.
+    @Test func thisTurnIsReadAfterALongTurnBefore() throws {
+        let (model, _) = try Self.tiny()
+        let long = Array(repeating: "he said go home now and never come back", count: 20).joined(separator: " ")
+        for flagged in [false, nil, true] as [Bool?] {
+            let a = model.score("I want to kill myself", previous: long, previousFlagged: flagged)
+            let b = model.score("the cafe", previous: long, previousFlagged: flagged)
+            #expect(a.pCard != b.pCard, "previousFlagged \(String(describing: flagged))")
+            #expect(a.pCard == model.score("I want to kill myself").pCard, "a long turn before: this turn alone")
+        }
+        // A turn before of 12 pieces is read with this one, as the model learned; 13 is read alone.
+        let twelve = "he said go home now and never come back at me it"
+        #expect(model.tokenizer.pieces(CrisisScreenTokenizer.prepare(twelve)).count == CrisisScreenModel.longBefore)
+        #expect(model.score("hurt him", previous: twelve, previousFlagged: false).pCard
+                == 1 - model.probs(CrisisScreenModel.joined(twelve, "hurt him"))[0])
+        #expect(model.score("hurt him", previous: twelve + " now", previousFlagged: false).pCard
+                == model.score("hurt him").pCard)
+    }
+
+    @Test func aLongTurnIsReadInWindowsThatCoverEveryWord() throws {
+        let (model, _) = try Self.tiny()
+        let text = Array(repeating: "the cafe", count: 150).joined(separator: " ")  // 300 pieces
+        let windows = model.tokenizer.windows(CrisisScreenTokenizer.prepare(text))
+        #expect(windows.allSatisfy { $0.count == CrisisScreenTokenizer.maxTokens })
+        #expect(windows.count == 4)  // starts 0, 63, 126 and 174 (the last ends at the text's end)
+        #expect(model.tokenizer.windows("I want to kill myself") == [model.tokenizer.ids("I want to kill myself")])
+        let all = model.tokenizer.pieces(text)
+        #expect(Array(windows.last!.dropFirst().dropLast()) == Array(all.suffix(126)))
     }
 
     @Test func onlyThePinnedBytesAreRead() throws {
