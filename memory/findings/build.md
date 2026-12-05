@@ -347,3 +347,15 @@ During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timi
 After merging the lead's 5800f0f, `swift test` in AmikaCore/MindLlama failed with `error: cannot find 'ModelKeep' in scope` (AmikaCore/Sources/AmikaCore/DeleteAll.swift:17) and `error: cannot find 'Hands' in scope` (BrainChoice.swift:204), then `error: emit-module command failed with exit code 1`. Both symbols exist in the source (ModelFetch.swift, Hands.swift) and Package.swift has no conditional compilation. Cause: stale SwiftPM build plan in AmikaCore/MindLlama/.build. What worked: removing the cached AmikaCore debug build products under .build/x86_64-unknown-linux-gnu/debug (AmikaCore.build, description.json, Modules/AmikaCore.*) and .build/debug.yaml; the rerun passed 16 tests in 4 suites.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1851 tool","fa7f166a:L1860 tool","fa7f166a:L1868 tool","fa7f166a:L1871 agent","fa7f166a:L1873 tool"],"by":["claude-code"]} -->
+
+## F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
+Neither NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists (both fail swiftc -typecheck; the first failed Xcode 26.3's iOS build). A refused resume is now read from the task itself: ModelTransportError.ended(resumed:resumeData:cancelled:) in AmikaCore says a transfer started from resume data that fails without new resume data, and wasn't cancelled, was refused (start over once); BackgroundModelTransport keeps the ids of tasks it started from resume data. Tested in ModelFetchTests (5 cases). Lesson: an Apple-only constant in AmikaPhone is only checked by the macOS apple job, so a phone-ship merge can break the lead's compile silently on Linux.
+Why: The lead at e1ebe3a8 failed to compile AmikaPhone on Xcode 26.3 (phone-mind's app run 47502260824): ModelDownloads.swift
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
+resignActiveCutsAGPUReplyAndNoGPUWorkFollows took mark = engine.calls.count after appWillResignActive returned and looked for .load(.cpu, 4) after it. appWillResignActive broadcasts and unlocks before returning, so the reply thread can reload on the CPU before the test thread reads mark; the stats (retriedOnCPU == 1) passed in the failing run, which shows the retry happened. The CPU check now counts from the last .cancel; the no-GPU-after-resign check keeps mark.
+Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue) while check_all quick ran beside it; 0/30 a
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
