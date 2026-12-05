@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 302 decisions
+- `decisions.md`: 303 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -340,6 +340,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
   - D-332 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
   - D-333 Linux parity job prints logit gaps to its log and fails on swift test failure
+  - D-334 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -381,7 +382,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 67 findings
+- `findings/build.md`: 69 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -449,6 +450,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
   - F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
   - F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
+  - F-build-74 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+  - F-build-75 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
 - `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -528,7 +531,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
-- `findings/ci.md`: 87 findings
+- `findings/ci.md`: 88 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -616,6 +619,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
   - F-ci-92 mind.yml reads its job list from the jobs: line of docs/mind/RUN.md
   - F-ci-93 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
+  - F-ci-94 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
 - `findings/crisis.md`: 5 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)

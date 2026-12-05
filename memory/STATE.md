@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-05T09:17:52.632Z"
+through: "2026-12-05T09:53:50.806Z"
 newest: 2026-12-05
 ---
 # State
 
-> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The app rerun (47502260824 at 9ca7cb8) failed to compile AmikaPhone, so the launch and the device build are still not measured. The 20-turn Linux parity job is now running as run 47503477788. **App rerun:** the XCFramework fetch and project generation passed. The one compile error is in the lead's phone-ship file, not in MindLlama: ``` AmikaPhone/Services/ModelDownloads.swift:218:28: error: cannot find 'NSURLErrorCannotResumeDownload' in scope ``` The fix is one line, `URLError.Code.cannotResumeDownload.rawValue`. Since the file isn't mine, I've asked the lead whether I should change it on…
+- **Last step**: I merged the lead's fix (a5ca805) and pushed it. Before the push, check_all passed on the merged tree (1,628 tests in 264 suites). - **App job:** queued as run 47506549279 at commit 7f58911. It starts when the Linux run finishes, because mind.yml queues new runs rather than cancelling the running one. It should give the launch and the device build. - **Linux parity:** run 47504561699 is still running the 20-turn greedy parity.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -26,11 +26,10 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 - [ ] T-159 Lead: renumber the colliding note ids from the phone-mind merge (D-279 duplicated the lead's D-315; the agent kept D-315) (T-159).
-- [ ] T-161 Lead: decide whether phone-ship fixes or phone-mind fixes `NSURLErrorCannotResumeDownload` at AmikaPhone/Services/ModelDownloads.swift:218 (from the lead's phone-ship commit 82fd86e). The app rerun 47502260824 stops on it, so the launch and device build stay unmeasured, and ci.yml's apple job will fail the same way on the lead branch.
 
 ## Next
-- [ ] T-160 [in progress] Linux run 47503477788 (commit a5a80fe, mind.yml job linux: 20-turn greedy parity on gemma3 4B). Monitor bddt8eong reports each step. When it ends, read the log, not an artifact (artifacts can't be downloaded here): report equal_cold and equal_one_pass out of 20, the restored count, and each turn's logit gaps. Send the result to the lead (@parent) (also R-010)
-- [ ] T-162 [blocked] Mind app job (`jobs: app` in docs/mind/RUN.md) can't launch or device-build until the lead answers on ModelDownloads.swift:218. Launch and device build are not measured (also R-010)
+- [ ] T-160 [in progress] Linux run 47504561699 (commit f5e4617, mind.yml job linux: 20-turn greedy parity on gemma3 4B). MindLlama tests passed on it; the parity step is running. Monitor bw3ii365c watches the mind runs. When the linux job ends, read its log, not an artifact (artifacts can't be downloaded here): report equal_cold and equal_one_pass out of 20, the restored count, and each turn's logit gaps. Send to the lead (@parent). (also R-010)
+- [ ] T-162 [in progress] App run 47506549279 (commit 7f58911, `jobs: app` in docs/mind/RUN.md) is queued behind the linux run (mind.yml concurrency has cancel-in-progress: false). Read its launch and device-build steps from the log when it ends; report whatever did not run as 'not measured'. (also R-010)
 - [ ] T-148 After the app run: the 20-turn restore check on Linux (mind.yml linux: restored vs cold must be 20/20; report the one-pass gap), then the proxy job on macOS, one macOS run at a time.
 - [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
 
@@ -67,28 +66,23 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `.github/workflows/mind.yml`: linux job's swift test step now runs with `set -o pipefail` (a `tail` had hidden failures), and the linux parity step prints each turn's logit gaps and restore time into the job log. Pushed in a5a80fe.
-- `docs/mind/RUN.md`: trigger line now `jobs: linux` with a note that it runs the 20-turn restore parity and prints logit gaps to the log. Pushed in a5a80fe; run 47503477788 queued.
-- `memory/STATE.md` and notes: local commits 59df6d5 and 72d835a pushed to claude/v15-phone-mind (72d835a is the latest).
-- `AmikaPhone/Services/ModelDownloads.swift`: not changed by us. Line 218 (`NSURLErrorCannotResumeDownload`) fails the app compile; it came from the lead's phone-ship commit 82fd86e. Waiting on the lead.
-- `docs/mind/RUN.md`: appended a line to trigger mind.yml's app job after the path fix; pushed as 9ca7cb8, which started run 47502260824 (failed to compile).
-- `.github/workflows/mind.yml`: app job paths fixed in ec11536 (simulator app `build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app`; device app `*-iphoneos/Amika.app` under `build/dd-ios/Build/Products`; both ad-hoc codesigned before `simctl install`).
-- `tools/mind/hf_reference_tokens.py`: writes the Hugging Face reference fixture from the MindBench output and tokenizer.json; pushed in ec11536.
-- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: token test `eachRecordedTurnRendersAsOllamaAndTokenizesAsTheReference`; pushed.
-- `tools/mind/ollama_tokens.py`: reads the rendered prompt from `_debug_info`; pushed in db3e66b.
-- `tools/mind/build_llama_linux.sh`: $ORIGIN rpath for libllama.so and libggml.so; pushed in 924d7b3.
-- `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; report pending (T-140).
-- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes on the Mac (T-004).
+- `docs/mind/RUN.md`: `jobs:` line changed from `jobs: linux` to `jobs: app` and the run note updated, pushed as 7f58911, which queued app run 47506549279.
+- `tools/mind/build_llama_linux.sh`: now uses one compiler family for llama.cpp's C and C++ (clang when present), pushed in f5e4617. The swift:6.2 CI image's `cc` is gcc, which rejected ggml's clang-only warning flags.
+- `memory/STATE.md`: merge of the lead's a5ca805 into claude/v15-phone-mind as b8fd750; kept our version of the conflicted file.
+- `AmikaCore/MindLlama/`: no source changes in this stretch; the local `.build` was cleared and rebuilt (16 tests in 4 suites pass).
+- `AmikaPhone/Services/ModelDownloads.swift`: fixed by the lead in a5ca805 (refused resume read from the task, F-build-72) and merged into phone-mind; not edited by us.
+- `.github/workflows/mind.yml`: linux job's swift test step runs with `set -o pipefail`, and the parity step prints each turn's logit gaps and restore time to the job log (pushed in a5a80fe).
+- `linux$/jobs:`: written (L2188)
 
 ## Done (recent)
+- [x] T-161 The lead fixed `NSURLErrorCannotResumeDownload` in ModelDownloads.swift (a5ca805) and the governor test race (F-build-73); merged into claude/v15-phone-mind as b8fd750.
+- [x] check_all on the merged tree b8fd750 passed: 1,628 tests in 264 suites, ALL PASSED (also R-003).
+- [x] Linux run 47503477788 (a5a80fe) failed at the llama.cpp build (`cc: error: unrecognized command-line option '-Wunreachable-code-break'`); fixed in f5e4617; MindLlama tests passed on run 47504561699 (16 tests, with LD_LIBRARY_PATH unset locally).
 - [x] Notes pushed as 72d835a (after 59df6d5 at the macOS run's end). Linux parity job a5a80fe pushed; workflow tests 280 passed and check_guards 15 guards passed (`.github/scripts`) (also R-010)
 - [x] Mind app run 47502260824 (9ca7cb8) finished: XCFramework fetch and xcodegen passed; the AmikaPhone compile failed at AmikaPhone/Services/ModelDownloads.swift:218:28. Launch and device build not measured (also R-010)
 - [x] T-158 check_all on the merged tree passed (`check_all exit 0`, `ALL PASSED`): AmikaCore 1,627 tests in 264 suites; pytest 3,653 passed, 20 skipped. Pushed the lead merge 5c1194f, ec11536, notes 0c66a9e and the trigger 9ca7cb8; replied to the lead (also R-003, R-010)
 - [x] T-149 Fixtures/ollama_tokens.json in place; `swift test` in AmikaCore/MindLlama passes 16 tests in 4 suites.
 - [x] Token bar closed on the lead's decision (D-329, F-mind-15): llama.cpp matches the reference tokenizer on 50/50 turns; Ollama matches on 0/50 and reads 26 to 50 more tokens a turn. Reported to the lead.
-- [x] Merged the lead's 5800f0f into phone-mind as 5c1194f. The only conflict was ipa.yml, which keeps both the llama fetch and phone-ship's voice-file steps.
-- [x] App run 47498404082 (5692162): fetch 152 s uncached, xcframework 71,788 KiB (ios-arm64 14,044, simulator 28,848, macos 28,888 KiB); AmikaPhone simulator build succeeded; the check step picked the Watch's Amika.app, fixed in ec11536 with an ad-hoc sign before install. Launch and device build not measured yet.
-- [x] T-155 Pushed db3e66b [skip ci] after check_all ALL PASSED (1,527 tests in 248 suites).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -97,11 +91,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Branch `claude/v15-phone-mind` is at a5a80fe (pushed); notes are at 72d835a. Lead branch `claude/epic-brown-wgr4lg` is at 5800f0f; main was last fast-forwarded to 2ed4045e (E153).
-- Run 47502260824 (Mind, app job, 9ca7cb8) failed: `AmikaPhone/Services/ModelDownloads.swift:218:28: error: cannot find 'NSURLErrorCannotResumeDownload' in scope` (Xcode 26.3, generic/platform=iOS Simulator). The earlier app run 47498404082 (5692162) built AmikaPhone's simulator target; its launch step failed on the app path before ec11536.
-- Run 47503477788 (Mind, linux job, a5a80fe) is queued. Its test step is `cd AmikaCore/MindLlama && swift test`, and its parity step runs MindBench parity --count 20 (unverified) with 4 threads. The restore test reports `equal_cold`, `equal_one_pass`, `restored` and `prefix_state_bytes` in the log.
-- Earlier Linux run 47497508108 and the Ollama token file: Fixtures/ollama_tokens.json was copied from its decoded file.
-- MindLlama tests: `cd AmikaCore/MindLlama && env -u LD_LIBRARY_PATH PATH=/opt/swift/usr/bin:/usr/bin:/bin swift test` (16 tests in 4 suites pass). The Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH.
+- Branch `claude/v15-phone-mind` is at 7f58911 (pushed). Lead branch `claude/epic-brown-wgr4lg` is at a5ca805; the lead's deciding ci.yml run is 47505213291.
+- Runs: linux 47504561699 (f5e4617, in progress); app 47506549279 (7f58911, pending). Earlier: 47503477788 failed at the llama.cpp build; app 47502260824 failed on the ModelDownloads compile.
+- mind.yml concurrency: group `mind-${{ github.ref }}`, `cancel-in-progress: false`, so a new mind run queues behind the running one.
+- check_all: PATH=/opt/swift/usr/bin:$PATH bash .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified); run in the background (it takes longer than the Bash timeout).
+- Her GGUF and the pinned test models fetched fine on CI run 47504561699; llama.cpp b13004 is the pinned release (tools/mind/build_llama_linux.sh).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
