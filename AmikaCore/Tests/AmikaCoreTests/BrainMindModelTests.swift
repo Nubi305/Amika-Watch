@@ -13,6 +13,8 @@ final class FakeMind: BrainMindBackend, @unchecked Sendable {
     var tokens: [String]
     var fail = false
     var delay: TimeInterval = 0
+    /// After this many tokens the engine waits (up to 10 s) to be stopped: a reply still in the engine at a barge-in.
+    var holdAfter: Int?
     private let lock = NSLock()
     private var _requests: [FakeMindRequest] = []
     private var _stops = 0
@@ -27,6 +29,13 @@ final class FakeMind: BrainMindBackend, @unchecked Sendable {
         if fail { throw FakeMindFailure() }
         var said = 0
         for token in tokens {
+            if said == holdAfter {
+                for _ in 0..<10_000 {
+                    lock.lock(); let cancelled = _cancelled; lock.unlock()
+                    if cancelled { break }
+                    Thread.sleep(forTimeInterval: 0.001)
+                }
+            }
             if delay > 0 { Thread.sleep(forTimeInterval: delay) }
             lock.lock(); let cancelled = _cancelled; lock.unlock()
             if cancelled || !onToken(token) { return (said, .stopped) }
@@ -58,7 +67,7 @@ private func model(_ mind: FakeMind) -> BrainMindModel<FakeMind> {
 
     @Test func aStreamEndedEarlyStopsTheReply() async throws {
         let mind = FakeMind(Array(repeating: "la ", count: 200))
-        mind.delay = 0.002
+        mind.holdAfter = 3
         let brainModel = model(mind)
         var taken = 0
         for try await _ in brainModel.stream([BrainMessage(role: "user", content: "sing")]) {
