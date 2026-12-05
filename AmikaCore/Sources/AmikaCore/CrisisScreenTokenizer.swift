@@ -9,6 +9,10 @@ import Foundation
 public struct CrisisScreenTokenizer: Sendable {
     /// As the Bridge: the user's words are short; a longer text is cut here (the phrase backstop still reads all of it).
     public static let maxTokens = 128
+    /// At most this many windows in one read (crisis_model.MAX_WINDOWS): the first and the newest seven, the last 504
+    /// pieces whole. A made-up 76,000-piece paste was 1,206 windows (31.6 s on Linux) before the turn could go on
+    /// (the fable-review-core review).
+    public static let maxWindows = 8
 
     let vocab: [[UInt8]: Int32]
     let unk: Int32, cls: Int32, sep: Int32
@@ -141,7 +145,10 @@ public struct CrisisScreenTokenizer: Sendable {
         let all = pieces(text), size = max(maxTokens - 2, 1)
         guard all.count > size else { return [wrap(all, maxTokens: maxTokens)] }
         let step = max(size / 2, 1)
-        let starts = Array(stride(from: 0, to: all.count - size, by: step)) + [all.count - size]
+        var starts = Array(stride(from: 0, to: all.count - size, by: step)) + [all.count - size]
+        if starts.count > Self.maxWindows {  // a long paste: its first window and its newest ones
+            starts = [starts[0]] + starts.suffix(Self.maxWindows - 1)
+        }
         return starts.map { wrap(Array(all[$0..<$0 + size]), maxTokens: maxTokens) }
     }
 

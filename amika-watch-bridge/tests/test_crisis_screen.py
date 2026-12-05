@@ -253,6 +253,21 @@ def test_a_text_too_long_keeps_its_end_and_is_read_in_windows():
     assert wp.windows("go to kill") == [wp.ids("go to kill")]
 
 
+def test_a_long_paste_is_read_in_a_bounded_number_of_windows():
+    """The fable-review-core review: a 76,000-piece paste was 1,206 windows. Now its first window and its newest
+    MAX_WINDOWS - 1, whatever its length."""
+    wp = WordPiece(VOCAB)
+    text = " ".join(["go", "kill"] * 38_000)  # 76,000 pieces
+    windows = wp.windows(text)
+    assert len(windows) == crisis_model.MAX_WINDOWS
+    pieces = wp.pieces(text)
+    assert windows[0][1:-1] == pieces[:126] and windows[-1][1:-1] == pieces[-126:]
+    grid = list(range(0, len(pieces) - 126, 63))  # the newest six on the half-overlapping grid, then the end
+    assert [w[1:-1] for w in windows[1:-1]] == [pieces[s:s + 126] for s in grid[-6:]]
+    short = " ".join(["go", "kill"] * 250)  # 500 pieces: 7 windows, under the bound, none dropped
+    assert len(wp.windows(short)) == 7
+
+
 def test_the_category_is_the_likelier_card():
     m = StubProbs({"x": (0.1, 0.6, 0.3), "y": (0.1, 0.3, 0.6)})
     assert m.score("x").category == "self_harm" and m.score("y").category == "harm_to_others"

@@ -37,6 +37,11 @@ MAX_TOKENS = 128  # one read; a longer text is read in windows (WordPiece.window
 # The longest turn before in the pairs the screen learned (train and dev): 12 pieces. A longer one is not read with
 # this turn (ScreenModel.reads_alone). Today's pairs are all at most this, so their verdicts are unchanged.
 LONG_BEFORE = 12
+# At most this many windows in one read: the first and the newest seven, which hold the last 504 pieces whole (a
+# /talk turn is at most 2,000 characters, schemas.MAX_TEXT, about 450 pieces of speech). The fable-review-core
+# review: a made-up 76,000-piece paste was 1,206 windows (31.6 s on Linux) before the turn could go on. The phrase
+# backstop still reads its first 2,000 characters (backstop.MAX_CHARS).
+MAX_WINDOWS = 8
 
 BASE_PIN = {
     "repo": "BAAI/bge-small-en-v1.5",
@@ -176,6 +181,8 @@ class WordPiece:
             return [self.wrap(pieces, max_tokens)]
         step = max(size // 2, 1)
         starts = list(range(0, len(pieces) - size, step)) + [len(pieces) - size]
+        if len(starts) > MAX_WINDOWS:  # a long paste: its first window and its newest ones (the bound, MAX_WINDOWS)
+            starts = starts[:1] + starts[-(MAX_WINDOWS - 1):]
         return [self.wrap(pieces[s:s + size], max_tokens) for s in starts]
 
 

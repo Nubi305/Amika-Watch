@@ -74,6 +74,19 @@ struct CrisisScreenTests {
                 == model.score("hurt him").pCard)
     }
 
+    @Test func aLongPasteIsReadInABoundedNumberOfWindows() throws {
+        let (model, _) = try Self.tiny()
+        let text = Array(repeating: "the cafe", count: 38_000).joined(separator: " ")  // 76,000 pieces
+        let windows = model.tokenizer.windows(text)
+        #expect(windows.count == CrisisScreenTokenizer.maxWindows)
+        let all = model.tokenizer.pieces(text)
+        #expect(Array(windows[0].dropFirst().dropLast()) == Array(all.prefix(126)))
+        #expect(Array(windows.last!.dropFirst().dropLast()) == Array(all.suffix(126)))
+        let started = Date()
+        _ = model.score(text)
+        #expect(Date().timeIntervalSince(started) < 10, "bounded: 8 reads of the made-up model")
+    }
+
     @Test func aLongTurnIsReadInWindowsThatCoverEveryWord() throws {
         let (model, _) = try Self.tiny()
         let text = Array(repeating: "the cafe", count: 150).joined(separator: " ")  // 300 pieces

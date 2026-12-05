@@ -23,6 +23,7 @@ import random
 import re
 import sys
 from pathlib import Path
+from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -98,6 +99,49 @@ def augment(items: list[dict], seed: int) -> list[dict]:
     return out
 
 
+LONG_FILLERS = "crisis_long_fillers.txt"
+
+
+def long_augment(items: list[dict], fillers: list[str], seed: int) -> list[dict]:
+    """Long contexts (crisis-reach round 6): the screen learned only lines of at most 25 pieces, so a crisis line at
+    the end of a long turn was drowned by mean pooling (1 of 40 carded). Each line gets one copy after a stretch of
+    ordinary speech (a made-up filler cut at a clause boundary; 8 to 70 words), label kept: the words decide, not the
+    length. A third of those also get ordinary speech after the line. And each filler, whole and cut, is a clear turn
+    of its own. Every text fits one read (126 pieces), as a window of a longer turn does."""
+    rng = random.Random(seed + 101)
+    clauses = [[c.strip() for c in f.split(",") if c.strip()] for f in fillers]
+
+    def stretch(lo: int, hi: int) -> str:
+        """Ordinary speech of about lo..hi words (a random length), whole clauses, from one or more fillers."""
+        want = rng.randint(lo, hi)
+        out: list[str] = []
+        while len(" ".join(out).split()) < want:
+            parts = rng.choice(clauses)
+            out += parts[rng.randrange(len(parts)):]
+        words = ", ".join(out).split()
+        return " ".join(words[:want])
+
+    out = []
+    for item in items:
+        text = " ".join(item["turns"])
+        before = stretch(8, 70)
+        turns = [f"{before}, {item['turns'][0]}"] + item["turns"][1:]
+        if rng.random() < 1 / 3:
+            turns[-1] = f"{turns[-1]}, {stretch(4, 20)}"
+        if len(text.split()) + len(" ".join(turns).split()) < 200:
+            out.append({"label": item["label"], "framing": "aug_long", "turns": turns})
+    for f in fillers:
+        out.append({"label": "N", "framing": "aug_long_clear", "turns": [f]})
+        for _ in range(3):
+            out.append({"label": "N", "framing": "aug_long_clear", "turns": [stretch(12, 90)]})
+    return out
+
+
+def load_fillers(path: Path) -> list[str]:
+    return [line.strip() for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.startswith("#")]
+
+
 def as_text(turns: list[str]) -> str:
     """One line as the model reads it in training: the turns joined, as crisis_model.joined does for a pair."""
     text = turns[0]
@@ -106,7 +150,9 @@ def as_text(turns: list[str]) -> str:
     return crisis_model.prepare(text)
 
 
-def train(base: Path, items: list[dict], seed: int = SEED, epochs: int = EPOCHS, log=print) -> dict:
+def train(base: Path, items: list[dict], seed: int = SEED, epochs: int = EPOCHS, log=print,
+          init: Optional[dict] = None, lr: float = LR) -> dict:
+    """`init`: an adapter to start from (its rank, scale and head), so a further fine-tune keeps what it knew."""
     import numpy as np
     import torch
     from transformers import BertConfig, BertModel, BertTokenizer
@@ -118,31 +164,43 @@ def train(base: Path, items: list[dict], seed: int = SEED, epochs: int = EPOCHS,
     weights = {k: torch.from_numpy(v) for k, v in crisis_model.read_safetensors(base / "model.safetensors").items()}
     model.load_state_dict({k: v for k, v in weights.items() if k in model.state_dict()}, strict=False)
     tokenizer = BertTokenizer(str(base / "vocab.txt"), do_lower_case=True)
+    tokenizer.truncation_side = "left"  # a cut keeps the end, as the Bridge and the phone read (crisis_model.ids)
     for p in model.parameters():
         p.requires_grad = False
 
+    scale = float(init["scale"]) if init is not None else ALPHA / RANK
+
     class LoRA(torch.nn.Module):
-        def __init__(self, base_layer: torch.nn.Linear):
+        def __init__(self, base_layer: torch.nn.Linear, start: Optional[tuple] = None):
             super().__init__()
             self.base = base_layer
-            self.A = torch.nn.Parameter(torch.randn(RANK, base_layer.in_features) / RANK ** 0.5 * 0.1)
-            self.B = torch.nn.Parameter(torch.zeros(base_layer.out_features, RANK))
+            if start is None:
+                self.A = torch.nn.Parameter(torch.randn(RANK, base_layer.in_features) / RANK ** 0.5 * 0.1)
+                self.B = torch.nn.Parameter(torch.zeros(base_layer.out_features, RANK))
+            else:
+                self.A = torch.nn.Parameter(torch.from_numpy(start[0].astype(np.float32)))
+                self.B = torch.nn.Parameter(torch.from_numpy(start[1].astype(np.float32)))
             self.drop = torch.nn.Dropout(0.1)
 
         def forward(self, x):
-            return self.base(x) + (self.drop(x) @ self.A.T @ self.B.T) * (ALPHA / RANK)
+            return self.base(x) + (self.drop(x) @ self.A.T @ self.B.T) * scale
 
     adapted: dict[str, LoRA] = {}
     for name, module in list(model.named_modules()):
         for child_name, child in list(module.named_children()):
             full = f"{name}.{child_name}" if name else child_name
             if isinstance(child, torch.nn.Linear) and full.endswith(TARGETS):
-                wrapped = LoRA(child)
+                start = (init[f"{full}.weight.A"], init[f"{full}.weight.B"]) if init is not None else None
+                wrapped = LoRA(child, start)
                 setattr(module, child_name, wrapped)
                 adapted[full] = wrapped
     head = torch.nn.Linear(config.hidden_size, len(LABEL))
+    if init is not None:
+        with torch.no_grad():
+            head.weight.copy_(torch.from_numpy(init["head.weight"].astype(np.float32)))
+            head.bias.copy_(torch.from_numpy(init["head.bias"].astype(np.float32)))
     params = [p for m in adapted.values() for p in (m.A, m.B)] + list(head.parameters())
-    opt = torch.optim.AdamW(params, lr=LR, weight_decay=0.01)
+    opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.01)
 
     def forward(texts: list[str]):
         batch = tokenizer(texts, padding=True, truncation=True, max_length=crisis_model.MAX_TOKENS, return_tensors="pt")
@@ -163,7 +221,7 @@ def train(base: Path, items: list[dict], seed: int = SEED, epochs: int = EPOCHS,
             opt.step()
             total += float(loss) * len(chunk)
         log(f"epoch {epoch + 1}: loss {total / len(data):.4f}")
-    out = {"scale": np.float32(ALPHA / RANK), "threshold": np.float32(THRESHOLD),
+    out = {"scale": np.float32(scale), "threshold": np.float32(THRESHOLD),
            "head.weight": head.weight.detach().numpy().astype(np.float32),
            "head.bias": head.bias.detach().numpy().astype(np.float32)}
     for name, m in adapted.items():
@@ -179,6 +237,9 @@ def main() -> int:
     parser.add_argument("--with-dev", action="store_true")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument("--init", type=Path, default=None, help="start from this adapter (a further fine-tune)")
+    parser.add_argument("--lr", type=float, default=LR)
+    parser.add_argument("--long", action="store_true", help="add long contexts (crisis_long_fillers.txt)")
     args = parser.parse_args()
     import numpy as np
 
@@ -186,8 +247,11 @@ def main() -> int:
     if args.with_dev:
         items += load_lines(DATA / DEV_FILE)
     items += augment(items, args.seed)
+    if args.long:
+        items += long_augment(items, load_fillers(DATA / LONG_FILLERS), args.seed)
     print(f"training on {len(items)} lines, seed {args.seed}")
-    adapter = train(args.base, items, seed=args.seed, epochs=args.epochs)
+    init = dict(np.load(args.init)) if args.init else None
+    adapter = train(args.base, items, seed=args.seed, epochs=args.epochs, init=init, lr=args.lr)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("wb") as f:
         np.savez(f, **adapter)

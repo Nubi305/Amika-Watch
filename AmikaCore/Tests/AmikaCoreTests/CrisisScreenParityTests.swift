@@ -169,6 +169,17 @@ struct CrisisScreenLongParityTests {
                 else { crisis += 1; cards += v.flagged(model.threshold) ? 1 : 0 }
             }
         }
+        // A long paste (made up, 76,000 pieces, the review's case): bounded to maxWindows reads.
+        let paste = String(repeating: "we walked along the harbor and talked about the boats ", count: 6_910)
+        var pasteMs: [Double] = []
+        for _ in 0..<3 {
+            let t0 = DispatchTime.now().uptimeNanoseconds
+            #expect(!model.score(paste).flagged(model.threshold))
+            pasteMs.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6)
+        }
+        print(String(format: "CRISIS_SCREEN_PASTE %d pieces, %d windows, %.0f ms (best of 3), %.0f ms (worst)",
+                     model.tokenizer.pieces(CrisisScreenTokenizer.prepare(paste)).count,
+                     model.tokenizer.windows(CrisisScreenTokenizer.prepare(paste)).count, pasteMs.min()!, pasteMs.max()!))
         print(String(format: "CRISIS_SCREEN_LONG lines %d, largest P(card) difference %.6f; turn before clear: card %d of %d, false cards %d of %d",
                      vectors.lines.count, worst, cards, crisis, falseCards, clear))
     }
