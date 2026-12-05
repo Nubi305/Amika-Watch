@@ -171,9 +171,20 @@ final class DynamicTypeUITests: XCTestCase {
         }
         // Down the list first, then back up: Settings stays scrolled where the last screen left it (the Lab link
         // is near the bottom, Pair Bridge near the top), and at accessibilityXXXL Settings is about 30 screens long.
+        // Each direction ends early once the list stops moving (its first loaded cell keeps its label and frame
+        // across a drag): a miss then costs the list's length, not 96 drags (run 47457820967: 1529 s for one miss).
         let top = listTop(app)
-        for _ in 0..<48 where !visible() { scroll(app, up: !towardTop, top: top) }
-        for _ in 0..<48 where !visible() { scroll(app, up: towardTop, top: top) }
+        func listSignature() -> String? {
+            MainActor.assumeIsolated { (try? app.cells.firstMatch.snapshot()).map { "\($0.label)@\($0.frame)" } }
+        }
+        for up in [!towardTop, towardTop] {
+            var still = 0
+            for _ in 0..<64 where !visible() && still < 2 {
+                let before = listSignature()
+                scroll(app, up: up, top: top)
+                if let before, before == listSignature() { still += 1 } else { still = 0 }
+            }
+        }
         return visible()
     }
 
@@ -189,6 +200,10 @@ final class DynamicTypeUITests: XCTestCase {
     /// `span` 0.2 is a nudge (tapAfterScrolling): a 70 % drag to clear the tab bar pushed the reached Pair Bridge
     /// row out of the lazy list, and the tap found no "pairBridgeButton" (CI run 47091853132).
     /// `top`: the highest y a drag may start or end at (listTop), so a drag toward the top starts on the list.
+    /// Slow, no fling (run 47457820967): with .fast, Settings at its top had Pair Bridge just below the window
+    /// ('Plain HTTP' at y 857), the first drag down flung it past the window before it was looked for, and every
+    /// drag back up landed at the top again, where it is hidden: 96 drags, Pair unreached. A slow drag moves the
+    /// list by the drag's length and stops, so a row is looked for at every 70 % of a screen.
     private func scroll(_ app: XCUIApplication, up: Bool, span: CGFloat = 0.7, top: CGFloat = 0) {
         let window = app.windows.firstMatch.frame
         let lowY = window.height * 0.86
@@ -196,7 +211,7 @@ final class DynamicTypeUITests: XCTestCase {
         let low = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: lowY))
         let high = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: highY))
         let (from, to) = up ? (low, high) : (high, low)
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
     /// Just below the Demo Mode banner and the navigation bar: a drag that starts on either moves nothing

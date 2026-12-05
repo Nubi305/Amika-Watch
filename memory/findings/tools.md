@@ -194,3 +194,12 @@ testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON pe
 gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified) for run 47448429000 failed: `Forbidden (agent proxy: no rule or network setting allows this host)` for productionresultssa9.blob.core.windows.net (HTTP 403 from the egress proxy). The artifact list itself (gh api .../runs/<id>/artifacts (unverified)) works. Use the job logs already saved in the scratchpad (for example fm-145443807085.log) to read run results.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"]} -->
+## F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC
+Reached about 17:40 UTC on 2026-12-02. Six sessions failed mid-work and three reviewers died. The lead alone kept merging (heart, design, pairing, installer, lab) until the reset.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-45 Cancelling stale queued CI runs is refused by the permission check
+Tried: cancelling stale queued CI runs on the repo. The permission check refused it, so the cancellation was left to the user. Worked: nothing; the user must cancel the stale queued runs themselves.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

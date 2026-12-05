@@ -92,6 +92,7 @@ struct ThreadScreen: View {
     @State private var confirming = false
     @State private var reconnecting: MessageSource?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Form {
@@ -110,6 +111,12 @@ struct ThreadScreen: View {
                 // 47246593839) and this the one vertical field without a limit. Not measured as the cause.
                 TextField("Reply", text: $draft, axis: .vertical)
                     .lineLimit(1...6)
+                    // Rebuilt when the text size changes: an empty vertical field that grew at a larger size kept the
+                    // height when the size came back. Apple's audit changes the text size for its Dynamic Type check:
+                    // in CI run 47457820967 the empty field went from one line to about three during the audit,
+                    // everything below moved 42 pt, and the contrast pass sampled 'Yes, 7 works.' mid-move (both
+                    // iterations; the before and after screenshots). The draft is this screen's state, so it stays.
+                    .id(typeSize)
                     .accessibilityIdentifier("replyField")
                 if let suggestion = ReplySuggestion.shown(for: item) {  // none for a stranger or a suspicious message (D-59)
                     // A chip, never auto-sent (spec 19.3). Not .glass: with the glass style "Yes, 7 works." was still
