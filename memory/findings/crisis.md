@@ -86,3 +86,8 @@ The arm64 memory reading from run 47515334589 (+294.4 MB at load, ~122 MB held) 
 Run 47528155893 (intel-mac.yml crisis_screen_arm, macos-15 arm64, parity suite alone in its process, task_info phys_footprint and ledger_phys_footprint_peak): 11.7 MB before, 127.1 MB loaded (+115.4 MB), 129.1 MB held after 366 turns (+117.3 MB), peak 129.1 MB (+0.0 MB over held). Load 0.24 s; turn p50 18.7 / p95 31.0 ms. Parity 0 of 366 differ, max dP 0.0009. The load maps the file, hashes and parses it in place (no [UInt8] copy), one tensor at a time into final buffers, inside an autoreleasepool on Darwin. Linux resident memory counts the mapped file's clean pages (peak +63 MB over held there). On the iPhone itself: not measured.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-18 Crisis pair screen never reads this turn after a long turn before (Swift and Bridge)
+When the turn before was clear (previousFlagged false), CrisisScreenModel.score and bridge crisis_model.score read only joined(previous, text), and the tokenizer keeps the front ([cls] + pieces.prefix(maxTokens - 2) + [sep], CrisisScreenTokenizer.swift ~148). After a turn before longer than about 126 word pieces (~100 spoken words, within the 600 s pair window), this turn's words are cut off: two different second turns got identical P(card) 0.5774802 (fable-review-core's test theModelStillReadsThisTurnAfterALongOne). A harm-to-others or implicit line after a long message then gets no model screen, only the phrase backstop. Found by fable-review-core (2026-12-05); sent to crisis-reach with the blind set as its bar (card >= 29/30, false <= 3/29).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

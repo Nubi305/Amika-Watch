@@ -785,7 +785,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-77907 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
   - F-ci-77908 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
   - F-ci-77909 mind.yml: phone-eval must stay the last job
-- `findings/crisis.md`: 16 findings
+- `findings/crisis.md`: 17 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -802,6 +802,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-15 Launch overlap: the crisis screen's read and her mind's load; one gap in PhonePocket.startTurn
   - F-crisis-16 The arm64 crisis-screen memory reading of run 47515334589 is unreliable
   - F-crisis-17 Phone crisis screen memory on arm64: +117 MB held, load peak +0 MB over held
+  - F-crisis-18 Crisis pair screen never reads this turn after a long turn before (Swift and Bridge)
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
