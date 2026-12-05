@@ -320,13 +320,16 @@ struct MindGovernorLearnMindTests {
         let mind = MindGovernorLearnMind(MindGovernor(engine: engine))
         mind.cut()
         #expect(engine.cancels == 0, "no learn call: nothing is cut")
-        let call = Task.detached { _ = try? mind.learn(prompt: "p", maxTokens: 200) { true } }
+        // The blocking fake runs on a thread of its own, never the pool (F-ci-107: held on a pool thread, it waited
+        // for this test to resume on another one, and a full pool stalled every suite for its 30 s).
+        let returned = LearnTestFlag()
+        Thread { _ = try? mind.learn(prompt: "p", maxTokens: 200) { true }; returned.set() }.start()
         let end = Date().addingTimeInterval(30)
         while !engine.held.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
         mind.cut()
         #expect(engine.cancels == 1, "cut while reading its prompt")
         engine.release.set()
-        await call.value
+        while !returned.isSet { try await Task.sleep(for: .milliseconds(5)) }
         mind.cut()
         #expect(engine.cancels == 1, "after the call: nothing is cut")
     }

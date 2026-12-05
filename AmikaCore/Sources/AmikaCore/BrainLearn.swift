@@ -37,11 +37,14 @@ public struct BrainLearnReply: Sendable, Equatable {
     /// Prompt tokens read for this call (llama.cpp's n_p_eval), and tokens it wrote.
     public var readTokens: Int
     public var generatedTokens: Int
+    /// Why the model stopped (nil: not known). `.stopped` that the learner did not ask for is the governor's cut
+    /// (resign-active): the exchange goes back on the queue (fable-review-core D-1). `.length`: cut at maxTokens.
+    public var stop: MindStop?
 
     public init(text: String, promptTokens: Int = 0, cachedTokens: Int = 0, seconds: Double = 0, readTokens: Int = 0,
-                generatedTokens: Int = 0) {
+                generatedTokens: Int = 0, stop: MindStop? = nil) {
         (self.text, self.promptTokens, self.cachedTokens, self.seconds) = (text, promptTokens, cachedTokens, seconds)
-        (self.readTokens, self.generatedTokens) = (readTokens, generatedTokens)
+        (self.readTokens, self.generatedTokens, self.stop) = (readTokens, generatedTokens, stop)
     }
 }
 
@@ -58,6 +61,11 @@ public struct BrainLearnCounts: Sendable, Equatable {
     public var droppedAfterCut = 0
     /// More waiting than LearnQueueFile.cap: the oldest dropped.
     public var droppedOverCap = 0
+    /// The governor cut the call (resign-active), not he: the exchange waits as it was (D-1).
+    public var cutByPhone = 0
+    /// The reply reached maxTokens before its JSON closed: nothing stored, the exchange done (asking again, greedy,
+    /// gives the same).
+    public var cutAtLength = 0
     public var promptTokens = 0
     public var seconds = 0.0
 
@@ -110,9 +118,9 @@ public actor BrainLearner {
 
     /// The app leaves the foreground: a call in flight stops and stores nothing, and its exchange waits on disk with
     /// its retry unspent (the phone, not he, cut it).
-    public func pause() {
+    public func pause() async {
         paused = true
-        stopLearning(spendsRetry: false)
+        await stopLearning(spendsRetry: false)
     }
 
     /// Out of the foreground: turns are still queued (and saved), none is asked until `resume`.
@@ -154,15 +162,15 @@ public actor BrainLearner {
 
     /// He is talking (a new turn, typed, spoken or from the Watch; a barge-in): the mind is his. The call in flight
     /// stops and stores nothing; what is queued waits for the next quiet moment.
-    public func turnStarted() {
-        stopLearning()
+    public func turnStarted() async {
+        await stopLearning()
     }
 
     /// Delete All: nothing queued is learned, and nothing in flight is stored.
-    public func wipe() {
+    public func wipe() async {
         epoch += 1
         queue.removeAll()
-        stopLearning()
+        await stopLearning()
     }
 
     /// For tests: waits until no learn call is running or winding down after a stop.
@@ -175,12 +183,34 @@ public actor BrainLearner {
 
     var queued: Int { queue.count }
 
-    private func stopLearning(spendsRetry: Bool = true) {
+    /// The call in flight stops. The mind's cut (the call may be reading its prompt: no token comes to stop it there)
+    /// runs on a thread of its own, never on the cooperative pool (F-ci-107: a cut that waits, as MindGovernor.stop
+    /// can behind a model load, held a pool thread); the caller waits for it, so his turn starts after it.
+    private func stopLearning(spendsRetry: Bool = true) async {
         stop.spendsRetry = spendsRetry
         stop.set()
-        if running != nil { mind.cut() }  // the call may be reading its prompt: no token comes to stop it there
+        let cutting = running != nil
         running?.cancel()
         running = nil
+        if cutting { await Self.waitOnItsOwnThread { [mind] in mind.cut() } }
+    }
+
+    /// Runs `work` on a new thread and waits for it without holding a pool thread (the learn call and its cut block
+    /// for as long as the model reads).
+    static func onItsOwnThread<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { done in
+            let thread = Thread { done.resume(with: Result { try work() }) }
+            thread.qualityOfService = .utility
+            thread.start()
+        }
+    }
+
+    static func waitOnItsOwnThread(_ work: @escaping @Sendable () -> Void) async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            let thread = Thread { work(); done.resume() }
+            thread.qualityOfService = .utility
+            thread.start()
+        }
     }
 
     private func learnLater() {
@@ -202,9 +232,9 @@ public actor BrainLearner {
             counts.asked += 1
             let reply: BrainLearnReply
             do {
-                reply = try await Task.detached(priority: .utility) {
+                reply = try await Self.onItsOwnThread {
                     try mind.learn(prompt: prompt, maxTokens: MemoryLearnCall.maxTokens) { !stop.isSet }
-                }.value
+                }
             } catch {
                 if stop.isSet || epoch != self.epoch { counts.stopped += 1; cutShort(first, stop, epoch); return }
                 counts.failed += 1  // the model is busy or gone: her memory keeps what the rules found
@@ -214,7 +244,9 @@ public actor BrainLearner {
             counts.promptTokens += reply.promptTokens
             counts.seconds += reply.seconds
             if stop.isSet || epoch != self.epoch { counts.stopped += 1; cutShort(first, stop, epoch); return }  // nothing stored
+            if reply.stop == .stopped { counts.cutByPhone += 1; return }  // the governor's cut: it waits as it was (D-1)
             queue.removeFirst()
+            if reply.stop == .length, MemoryLearnCall.parseChecked(reply.text) == nil { counts.cutAtLength += 1; continue }
             guard let found = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
             if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), said: first.user) {
                 counts.factsStored += stored
@@ -274,13 +306,13 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
         var text = ""
         lock.lock(); inside = true; lock.unlock()
         defer { lock.lock(); inside = false; lock.unlock() }
-        let (counts, _) = try governor.reply(Self.request(prompt, maxTokens: maxTokens)) { token in
+        let (counts, why) = try governor.reply(Self.request(prompt, maxTokens: maxTokens)) { token in
             text += token
             return keepGoing()
         }
         return BrainLearnReply(text: text, promptTokens: counts.promptTokens, cachedTokens: counts.cachedTokens,
                                seconds: clock().timeIntervalSince(start), readTokens: counts.readTokens,
-                               generatedTokens: counts.generatedTokens)
+                               generatedTokens: counts.generatedTokens, stop: why)
     }
 
     /// He is talking while the learn call is in the governor: MindGovernor.stop(), which reaches llama.cpp's abort

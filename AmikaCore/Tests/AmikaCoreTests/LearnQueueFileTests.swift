@@ -138,6 +138,63 @@ struct LearnQueueFileTests {
         #expect(mind.prompts.count == 1)
     }
 
+    /// A mind whose reply ends as the governor says: `.stopped` (resign-active cut it) or `.length` (maxTokens).
+    final class EndingMind: BrainLearnMind, @unchecked Sendable {
+        private let lock = NSLock()
+        private var _ends: [MindStop]
+        private var _asked = 0
+        init(_ ends: [MindStop]) { _ends = ends }
+        var asked: Int { lock.withLock { _asked } }
+        func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
+            let end: MindStop = lock.withLock { _asked += 1; return _ends.isEmpty ? .end : _ends.removeFirst() }
+            switch end {
+            case .stopped: return BrainLearnReply(text: #"{"facts": ["His sis"#, stop: .stopped)
+            case .length: return BrainLearnReply(text: #"{"facts": ["His sister Wren lives in Galway and"#, stop: .length)
+            case .end: return BrainLearnReply(text: T.answer(prompt), stop: .end)
+            }
+        }
+    }
+
+    @Test("D-1: a call the governor cut (resign-active) is not malformed: the exchange waits and is learned later")
+    func governorCutRequeues() async throws {
+        let store = try BrainMemoryStoreTests.store(), file = LearnQueueFile(folder: try Self.folder())
+        let mind = EndingMind([.stopped])
+        let learner = BrainLearner(mind: mind, store: store, idle: .zero, now: { T.now }, zone: T.zone, file: file)
+        await T.talk(T.sister, store, learner)
+        await learner.settled()
+        #expect(await learner.counts.cutByPhone == 1)
+        #expect(await learner.counts.malformed == 0)
+        #expect(await learner.queued == 1 && file.load().first?.cuts == 0, "it waits with its retry unspent")
+        await learner.resume()
+        await learner.settled()
+        #expect(mind.asked == 2)
+        #expect(try store.facts().contains { $0.text == "His sister Wren lives in Galway." })
+    }
+
+    @Test("D-1: a reply cut at maxTokens is counted as such, not as malformed, and the next exchange is still asked")
+    func lengthIsItsOwnCount() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = EndingMind([.length])
+        let learner = BrainLearner(mind: mind, store: store, idle: .zero, now: { T.now }, zone: T.zone)
+        await T.talk(T.sister, store, learner)
+        await learner.settled()
+        let counts = await learner.counts
+        #expect(counts.cutAtLength == 1 && counts.malformed == 0)
+        #expect(await learner.queued == 0)
+    }
+
+    @Test("F-ci-107: the learn call and its cut never run on the cooperative pool")
+    func offThePool() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("AmikaCore/Sources/AmikaCore/BrainLearn.swift"), encoding: .utf8)
+        #expect(!source.contains("Task.detached"))
+        #expect(source.contains("await Self.waitOnItsOwnThread { [mind] in mind.cut() }"))
+        #expect(source.contains("reply = try await Self.onItsOwnThread {"))
+        let tests = try String(contentsOf: root.appendingPathComponent("AmikaCore/Tests/AmikaCoreTests/BrainLearnTests.swift"), encoding: .utf8)
+        #expect(!tests.contains("Task.detached { _ = try? mind.learn("))
+    }
+
     @Test("A damaged file waits for nothing rather than failing")
     func damaged() throws {
         let file = LearnQueueFile(folder: try Self.folder())
