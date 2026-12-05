@@ -932,3 +932,19 @@ Run 47519931852 (head 07571773) failed its `tests` job (145673768418) with `Modu
 After MindEngine gained cancelLoad and clearCancel (requirements with default implementations), an incremental 'swift test' in AmikaCore left AmikaPhoneTurnTests' FakeEngine with a stale witness table: GovernorTests crashed in MindGovernor.reply with signal 4 or 11, and an earlier build failed to link on a stale MindCounts init symbol. 'rm -rf AmikaCore/.build' and a full rebuild: 80/80 passed. Clean the build after changing a public protocol's requirements or a public init's signature before reading a crash as a bug.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-mind-80400 B-7: the engine keeps room for her reply; long days trim the oldest exchanges, and reuse falls back to her prefix
+MindLlamaEngine.reply (1324d58c) keeps room for the reply's maxTokens: while prompt + maxTokens + 1 > context, it drops the oldest whole exchange (his message and hers) after her prefix. Her prefix (persona, examples) and the newest message are never dropped. It throws MindError.tooLong, before reading anything, only when nothing is left to drop. Before this, prompts of 3,877-4,095 tokens (4,096 context, 220 reply) were accepted and failed mid-reply with decodeFailed.
+
+Test numbers, tiny test model (stories tokenizer, not gemma3), 4,096 context, maxTokens 220, greedy, MindLlamaTests.aLongDayKeepsRoomForTheWholeReply:
+- asked 3,800: whole prompt 3,803 tokens, 0 messages dropped, 3,803 read, 220 generated (stop length)
+- asked 4,000: whole 4,043, 4 messages (2 exchanges) dropped, 3,805 read, 220 generated (stop length)
+- asked 4,200: whole 4,283, 8 messages (4 exchanges) dropped, 3,807 read, 220 generated (stop length)
+No reply was cut by the context. One exchange fewer dropped would not have fit (asserted).
+
+The Mac's brain differs. Python keeps only a turn-count window (brain.py history_window). Ollama's chatPrompt keeps system messages and the newest message, drops the oldest of the rest until the prompt alone fits num_ctx, reserves nothing for the reply, and shifts the context while writing. So Ollama would drop her example exchanges before his turns; the engine keeps them.
+
+Consequence, not measured: on a long day every turn past the limit trims again, so the prompt's start after her prefix changes each turn and cross-turn KV reuse (D-403) falls back to her prefix. phone-turn's history window is unchanged; MindLlamaEngine.lastDroppedMessages tells them how many were dropped. On gemma3 and a real day: not measured.
+Why: The lead asked for a finding with the test numbers (fable-review-core B-7, fable-review-app's context item).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
