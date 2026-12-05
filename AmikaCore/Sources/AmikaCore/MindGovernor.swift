@@ -71,9 +71,9 @@ public struct MindGovernorStats: Sendable, Equatable {
 /// call here waits on the engine's lock either, which a running reply holds.
 ///
 /// Whose reply a stop() can cut: only the one inside the engine, or the one holding the governor while it loads.
-/// A reply still waiting for its turn is never stopped by it, and its own stop never reaches another reply. Her
-/// learn call (MindGovernorLearnMind) never calls stop(): it is cut by its own `keepGoing` at its next token, so a
-/// cut while it waits behind her Talk leaves her Talk whole (MindGovernorTests).
+/// A reply still waiting for its turn is never stopped by it. Her learn call (MindGovernorLearnMind) is cut with
+/// `stop(ticket)`, which reaches its own reply only, wherever it is: a cut while it waits behind her Talk leaves her
+/// Talk whole, and one after it ended does nothing (MindGovernorStatusTests).
 public final class MindGovernor: @unchecked Sendable {
     public let engine: MindEngine
     public let policy: MindPolicy
@@ -91,6 +91,12 @@ public final class MindGovernor: @unchecked Sendable {
     private var loadCut = false
     /// stop() came while the busy reply was loading or between its steps: it ends before the engine runs it.
     private var stopPending = false
+    /// Tickets handed out and not yet ended (stop(ticket) does nothing for any other), the busy reply's, and those
+    /// stopped before their reply got the engine.
+    private var nextTicket = 0
+    private var liveTickets: Set<MindTicket> = []
+    private var current: MindTicket?
+    private var stoppedTickets: Set<MindTicket> = []
     /// Delete All came while busy: the engine forgets, and these files go again, when the reply or load ends.
     private var forgetPending: (@Sendable () -> Void)?
     /// What the engine has loaded, as this governor loaded it (never read from the engine while it may be busy).
@@ -126,13 +132,31 @@ public final class MindGovernor: @unchecked Sendable {
     /// One reply, on the GPU or the CPU as the app's state allows. A GPU reply cut by resign-active before it said
     /// anything is run again on the CPU; one cut after it started speaking ends `.stopped` with what was said.
     public func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
+        try reply(request, ticket: nil, onToken: onToken)
+    }
+
+    /// The same, with a `ticket` (from `ticket()`): `stop(ticket)` cuts this reply only.
+    public func reply(_ request: MindRequest, ticket: MindTicket?, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         cond.lock()
-        while busy || resigning { cond.wait() }
+        while busy || resigning {
+            if let ticket, stoppedTickets.contains(ticket) { break }
+            cond.wait()
+        }
+        if let ticket, stoppedTickets.contains(ticket) {
+            stoppedTickets.remove(ticket)
+            liveTickets.remove(ticket)
+            _lastTurn = nil
+            cond.unlock()
+            return (MindCounts(), .stopped)  // stopped while it waited: it never had the engine
+        }
         busy = true
+        current = ticket
         stopPending = false
         cond.unlock()
         defer {
             cond.lock()
+            if let ticket { liveTickets.remove(ticket) }
+            current = nil
             busy = false
             stopPending = false
             forgetIfPending()
@@ -284,6 +308,31 @@ public final class MindGovernor: @unchecked Sendable {
         forgetPending = nil
         engine.forget()
         files()
+    }
+
+    /// A ticket for one reply: pass it to `reply(_:ticket:onToken:)`, and `stop(_:)` with it cuts that reply only.
+    public func ticket() -> MindTicket {
+        cond.lock(); defer { cond.unlock() }
+        nextTicket += 1
+        let ticket = MindTicket(id: nextTicket)
+        liveTickets.insert(ticket)
+        return ticket
+    }
+
+    /// Stop one reply (the learn call's cut): the one holding `ticket`, whether it is in the engine, loading, or
+    /// still waiting for the engine (it then ends `.stopped` before it reads anything). Nothing when that reply has
+    /// ended, and never another reply, so a cut of the learn call that waits behind her Talk leaves her Talk whole.
+    /// Returns at once.
+    public func stop(_ ticket: MindTicket) {
+        cond.lock()
+        defer { cond.unlock() }
+        guard liveTickets.contains(ticket) else { return }
+        if current == ticket {
+            if inEngine != nil { engine.cancel() } else { stopPending = true }
+        } else {
+            stoppedTickets.insert(ticket)
+            cond.broadcast()
+        }
     }
 
     /// UIApplication.willResignActiveNotification: from here on, no GPU work. Cuts a GPU reply, waits for llama.cpp

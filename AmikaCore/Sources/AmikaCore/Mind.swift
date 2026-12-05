@@ -10,6 +10,11 @@ import Foundation
 // engine runs where, and when the GPU may be used, is MindGovernor's (MindGovernor.swift).
 
 /// One chat message as her brain sends it to Ollama's /api/chat: role "system", "user" or "assistant".
+/// One reply's handle on MindGovernor: `stop(ticket)` cuts that reply and no other.
+public struct MindTicket: Hashable, Sendable {
+    let id: Int
+}
+
 public struct MindMessage: Codable, Sendable, Equatable {
     public var role: String
     public var content: String

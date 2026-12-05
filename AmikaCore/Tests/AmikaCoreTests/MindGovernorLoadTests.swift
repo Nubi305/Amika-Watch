@@ -345,6 +345,46 @@ struct MindGovernorStatusTests {
         #expect(next.1 == .end)
     }
 
+    // phone-turn's ask: the learn call's cut is stop(ticket), which reaches its own reply only.
+    @Test func aTicketsStopCutsItsOwnReplyWhereverItIs() throws {
+        let engine = LockFaithfulMindEngine(replySeconds: 0.6)
+        let governor = MindGovernor(engine: engine, appActive: true)
+        let started = DispatchSemaphore(value: 0)
+        engine.onReplyStarted = { started.signal() }
+        // Her Talk is in the engine; the learn call waits behind it, and is cut there.
+        let (talkDone, talkBox) = replyInBackground(governor)
+        started.wait()
+        let learn = governor.ticket()
+        let learnBox = LoadReplyBox()
+        let learnDone = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            learnBox.set(Result { try governor.reply(hello, ticket: learn) { _ in true } })
+            learnDone.signal()
+        }
+        Thread.sleep(forTimeInterval: 0.05)
+        #expect(timed { governor.stop(learn) } < 0.05)
+        #expect(learnDone.wait(timeout: .now() + 0.2) == .success)  // it left the queue at once
+        #expect(learnBox.result?.1 == .stopped && learnBox.result?.0.generatedTokens == 0)
+        #expect(talkDone.wait(timeout: .now() + 5) == .success)
+        #expect(talkBox.result?.1 == .end)  // her Talk ran whole
+        // In the engine: stop(ticket) cuts it there.
+        let inside = governor.ticket()
+        let insideBox = LoadReplyBox()
+        let insideDone = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            insideBox.set(Result { try governor.reply(hello, ticket: inside) { _ in true } })
+            insideDone.signal()
+        }
+        started.wait()
+        governor.stop(inside)
+        #expect(insideDone.wait(timeout: .now() + 0.3) == .success)
+        #expect(insideBox.result?.1 == .stopped)
+        // After its reply ended, its stop reaches nothing: the next reply runs whole.
+        engine.onReplyStarted = { governor.stop(inside); governor.stop(learn) }
+        let next = try governor.reply(hello) { _ in true }
+        #expect(next.1 == .end)
+    }
+
     @Test func stopDuringAReplyReturnsAtOnce() throws {
         let engine = LockFaithfulMindEngine(replySeconds: 3)
         let governor = MindGovernor(engine: engine, appActive: true)
