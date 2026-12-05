@@ -661,7 +661,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
   - F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
   - F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
-- `findings/crisis.md`: 12 findings
+- `findings/crisis.md`: 13 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -674,6 +674,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-11 The phone's Swift crisis screen on the lead's blind set: card 29/30, false 3/29, the same decisions as Python
   - F-crisis-12 Crisis screen memory and load on Linux (not the iPhone)
   - F-crisis-13 CrisisScreen(modelURL: nil) left status unset, so the phrases-only choice failed its test
+  - F-crisis-14 Phone crisis screen memory on arm64: +294 MB peak at load, ~122 MB held
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
