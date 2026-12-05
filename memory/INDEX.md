@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
-- `decisions.md`: 369 decisions
+- `decisions.md`: 370 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -408,6 +408,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-399 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
   - D-400 Proxy job runs MindBench chat (reuse off, then on) in place of the speed runs
   - D-401 Her learn call on the iPhone runs after her reply goes out, and stops when he talks
+  - D-402 Free Apple ID first, the paid Apple Developer account later; the first build's bundle prefix is com.amika26698
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

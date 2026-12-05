@@ -2511,3 +2511,14 @@ Why: the port of brain.py `_archive` → `_learn_later` → `_learn` (stop on hi
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2587 agent","722d2df1:L2691 tool","722d2df1:L2852 agent"],"by":["claude-code"]} -->
+
+## D-402 Free Apple ID first, the paid Apple Developer account later; the first build's bundle prefix is com.amika26698
+The user chose, 2026-12-05: install Amika with a free Apple ID now; buy the paid Apple Developer account later.
+How (the lead's choice under R-006): CI builds the unsigned .ipa (ipa.yml, Xcode 26.3, from the lead branch), and the user signs and installs it from the Intel Mac with WatchBridge 0.1.8 (MIT; x86_64 DMG; no Xcode; installs the iPhone app, then its Watch app; renews before the 7-day expiry). Xcode on the Mac is not the route: Xcode 27 runs only on Apple silicon (macOS Tahoe 26.6+), and whether Xcode 26.3 installs onto iOS 27 is not measured.
+Bundle prefix for the free builds: com.amika26698, random, so nothing personal sits in the public artifact. Keep it every week, because the same bundle IDs keep her data.
+Not measured: WatchBridge on iOS 27.2.1 and watchOS 27; whether a free team signs increased-memory-limit and HealthKit background delivery; whether the Watch App Group survives WatchBridge's re-sign (its README warns it may be skipped).
+Later, with the paid account: TestFlight (way 3), so neither the iPhone nor the Watch needs the Mac.
+Rejected: SideStore and AltStore (no Watch apps); Sideloadly (strips the Watch app on a free Apple ID).
+Why: The user's choice, 2026-12-05: 'Let's get the free version first, then we will get the paid Apple developer account.'
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
