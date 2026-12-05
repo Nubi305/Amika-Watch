@@ -95,4 +95,44 @@ struct SpeculativeTurnTests {
         let actions = run([speech] + Array(repeating: quiet, count: 4), guessAfter: 0.4)
         #expect(actions.first?.1 == .start(attempt: 1, chunks: 3))
     }
+
+    @Test func theConfirmCallPostsTheSession() async throws {
+        struct Canned: HTTPTransport {
+            let sent = Box()
+            final class Box: @unchecked Sendable { var requests: [HTTPRequest] = [] }
+            func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+                sent.requests.append(request)
+                return HTTPResponse(status: 200, body: Data(#"{"confirmed":true}"#.utf8))
+            }
+        }
+        let transport = Canned()
+        let client = try BridgeClient(baseURL: URL(string: "http://192.168.1.20:8000")!, apiKey: "KEY", transport: transport)
+        #expect(try await client.confirmTalk(sessionId: "s1"))
+        let sent = try #require(transport.sent.requests.first)
+        #expect(sent.url.path == "/talk/confirm" && sent.method == "POST")
+        let body = try JSONSerialization.jsonObject(with: try #require(sent.body)) as? [String: String]
+        #expect(body == ["session_id": "s1"])
+    }
+
+    @Test func aHeldTalkBuffersUntilReadAndCancelClosesItsSource() async throws {
+        final class Flag: @unchecked Sendable { var closed = false }
+        let flag = Flag()
+        let (source, feed) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        feed.onTermination = { _ in flag.closed = true }
+        let held = HeldTalk(attempt: 1, source: source)
+        feed.yield(.transcript("and, um, then"))
+        feed.finish()
+        var got: [StreamEvent] = []
+        for try await event in held.events { got.append(event) }
+        #expect(got == [.transcript("and, um, then")])
+
+        let (watched, watchedFeed) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        watchedFeed.onTermination = { _ in flag.closed = true }
+        flag.closed = false
+        let dropped = HeldTalk(attempt: 2, source: watched)
+        dropped.cancel()
+        for _ in 0..<50 where !flag.closed { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(flag.closed)  // the request under it is closed: the Bridge drops the turn
+        #expect(dropped.attempt == 2)
+    }
 }
