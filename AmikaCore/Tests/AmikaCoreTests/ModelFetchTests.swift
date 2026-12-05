@@ -180,6 +180,19 @@ struct ModelFetchTests {
         #expect(try Data(contentsOf: dir.appendingPathComponent("mind/model.gguf")) == body)
     }
 
+    @Test func aResumedTransferThatFailsWithoutNewResumeDataWasRefused() {
+        let data = Data([1, 2, 3])
+        // Resumed, nothing handed back, not cancelled: the server refused the resume (start over).
+        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: false) == .resumeRejected)
+        // Resumed and cut again with new resume data: carry on from it.
+        #expect(ModelTransportError.ended(resumed: true, resumeData: data, cancelled: false) == .interrupted(resumeData: data))
+        // Resumed and cancelled (pause, Delete All): not a refusal.
+        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: true) == .interrupted(resumeData: nil))
+        // A fresh or ranged transfer is never a refused resume.
+        #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false) == .interrupted(resumeData: nil))
+        #expect(ModelTransportError.ended(resumed: false, resumeData: data, cancelled: false) == .interrupted(resumeData: data))
+    }
+
     @Test func staleResumeDataStartsOverOnce() async throws {
         let body = Self.body()
         let (manifest, file, dir) = Self.setup(body)

@@ -48,6 +48,15 @@ jobs:
           xcodebuild -version
           { echo "Asked for Xcode $WANT_XCODE; archived with: $(xcodebuild -version | tr '\n' ' ')"; echo; echo "Xcodes on the runner: $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"; } >> "$GITHUB_STEP_SUMMARY"
           brew install xcodegen
+      # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
+      # every scheme (D-271; the release's slices and a simulator slice built from the pin).
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
       - name: Her voice files (cache)
         uses: actions/cache@v4
         with:
@@ -67,15 +76,6 @@ jobs:
         run: |
           python3 .github/scripts/phone_models.py check
           python3 .github/scripts/phone_models.py fetch PhoneModels/voice
-      # llama.cpp's XCFramework for her mind (AmikaCore/MindLlama): the release's own ios-arm64 slice, pinned by
-      # SHA-256. --official: an archive for a device needs no simulator slice, so nothing is built here.
-      - name: llama.xcframework (cache)
-        uses: actions/cache@v4
-        with:
-          path: AmikaCore/MindLlama/Vendor/llama.xcframework
-          key: llama-xcframework-official-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
-      - name: llama.xcframework
-        run: tools/mind/fetch_llama_xcframework.sh --official
       - name: Generate project
         run: xcodegen
       - name: Archive AmikaPhone (with the Watch app, widgets and complication), unsigned

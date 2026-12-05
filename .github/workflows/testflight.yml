@@ -81,7 +81,7 @@ jobs:
           echo "Archived with: $(xcodebuild -version | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
           .github/scripts/install_xcodegen.sh
           echo "$HOME/.local/xcodegen/bin" >> "$GITHUB_PATH"
-      # The same model files as ipa.yml: her voice (pinned downloads), the crisis screen (built), llama.cpp's framework.
+      # The same model files as ipa.yml: her voice (pinned downloads), the crisis screen (built). llama.cpp's framework is fetched below.
       - name: Her voice files (cache)
         uses: actions/cache@v4
         with:
@@ -99,19 +99,21 @@ jobs:
           .github/scripts/build_crisis_screen.sh PhoneModels/voice
           python3 .github/scripts/phone_models.py check
           python3 .github/scripts/phone_models.py fetch PhoneModels/voice
-      - name: llama.xcframework (cache)
-        uses: actions/cache@v4
-        with:
-          path: AmikaCore/MindLlama/Vendor/llama.xcframework
-          key: llama-xcframework-official-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
-      - name: llama.xcframework
-        run: tools/mind/fetch_llama_xcframework.sh --official
       - name: API key (written to the runner's temp folder, removed at the end)
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
         run: |
           umask 077
           printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+      # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
+      # every scheme (D-271; the release's slices and a simulator slice built from the pin).
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
       - name: Archive, sign in the cloud, upload to App Store Connect
         run: |
           set -euo pipefail

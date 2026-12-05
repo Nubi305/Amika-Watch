@@ -252,7 +252,7 @@ def test_ipa_workflow_builds_the_crisis_screen_and_fetches_llama_before_the_arch
     assert SCREEN_KEY in WORKFLOW and WORKFLOW.index(SCREEN_KEY) < screen
     # built first, then fetch checks every bundled file (the screen included) before the archive
     assert screen < WORKFLOW.index("phone_models.py fetch PhoneModels/voice") < archive
-    assert WORKFLOW.index("fetch_llama_xcframework.sh --official") < archive
+    assert WORKFLOW.index("fetch_llama_xcframework.sh") < archive
     assert "!PhoneModels/voice/crisis" in WORKFLOW  # the voice cache never holds the screen
 
 

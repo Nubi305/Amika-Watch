@@ -70,7 +70,7 @@ def test_testflight_bundles_the_same_model_files_and_checks_them_before_upload()
     text = WORKFLOW.read_text(encoding="utf-8")
     archive = text.index("xcodebuild archive")
     for step in ("build_crisis_screen.sh PhoneModels/voice", "phone_models.py fetch PhoneModels/voice",
-                 "fetch_llama_xcframework.sh --official"):
+                 "fetch_llama_xcframework.sh"):
         assert text.index(step) < archive, step
     check = text.index("check_ipa.py build/check.ipa --models PhoneModels/phone_models.json")
     assert archive < check < text.index("xcodebuild -exportArchive")

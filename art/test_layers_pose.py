@@ -448,13 +448,18 @@ class BusyPoser(FakePoser):
 def test_pose_timing_leaves_out_the_preview_renders(portrait, tmp_path):
     path, face, _ = portrait
     _, face_t = _face_t(face)
+    # The fastest of three runs each: under check_all's other suites one run apiece read {False: 0.044, True: 0.055}
+    # against the 1.25 bar (F-build-70), CPU time that contention adds, not preview renders.
     per = {}
     for preview in (False, True):
-        out = tmp_path / str(preview)
-        rc = pose.main(["--image", str(path), "--face", _face_arg(face), "--out", str(out),
-                        "--targets", "watch-40"] + (["--preview"] if preview else []),
-                       poser_factory=lambda args: BusyPoser(face_t))
-        assert rc == 0
-        per[preview] = json.loads((out / "report.json").read_text())["cpu_s_per_frame"]
+        runs = []
+        for attempt in range(3):
+            out = tmp_path / f"{preview}-{attempt}"
+            rc = pose.main(["--image", str(path), "--face", _face_arg(face), "--out", str(out),
+                            "--targets", "watch-40"] + (["--preview"] if preview else []),
+                           poser_factory=lambda args: BusyPoser(face_t))
+            assert rc == 0
+            runs.append(json.loads((out / "report.json").read_text())["cpu_s_per_frame"])
+        per[preview] = min(runs)
     # 19 preview renders on top of ~43 frames would add ~45 % if they were counted.
     assert per[True] < per[False] * 1.25, per

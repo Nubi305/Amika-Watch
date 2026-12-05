@@ -37,10 +37,19 @@ struct OllamaTokens: Decodable {
         let call: Int
         let rendered_sha256: String
         let response: String
+        let prompt_eval_count: Int
         let ids_after_prefix: [Int32]
     }
     let ollama: String?
     let prefix_ids: [Int32]
+    let turns: [Turn]
+}
+
+/// gemma-3's reference tokenizer (Hugging Face tokenizers, a pinned tokenizer.json) on the same 50 rendered
+/// prompts: each turn's id count and SHA-256 of its ids as little-endian int32.
+struct ReferenceTokens: Decodable {
+    struct Turn: Decodable { let call: Int; let count: Int; let ids_sha256: String }
+    let source: String
     let turns: [Turn]
 }
 
@@ -53,31 +62,38 @@ struct MindLlamaModelsTests {
 
 @Suite("MindLlama: her prompt, token for token", .enabled(if: TestModels.present))
 struct MindLlamaTokenTests {
-    @Test func eachRecordedTurnTokenizesAsOllamaFedGemma3() throws {
-        // Ollama's own ids, recorded on a runner (mind.yml ollama-ids). Until that file is in Fixtures, this test
-        // has nothing to compare with and says so.
-        guard let url = TestModels.fixture("ollama_tokens.json") else {
-            Issue.record("Fixtures/ollama_tokens.json is missing: run mind.yml's ollama-ids job")
+    @Test func eachRecordedTurnRendersAsOllamaAndTokenizesAsTheReference() throws {
+        // The lead's bar (R-006 decision): her prompt's text byte for byte as Ollama rendered it, and its ids as
+        // gemma-3's reference tokenizer (Hugging Face) gives them. Ollama's own ids (mind.yml ollama-ids) are not the
+        // reference: it reads each piece between control tokens as if it began with a space (F-mind-14).
+        guard let url = TestModels.fixture("ollama_tokens.json"), let refURL = TestModels.fixture("hf_reference_tokens.json") else {
+            Issue.record("Fixtures/ollama_tokens.json or hf_reference_tokens.json is missing")
             return
         }
         let ollama = try JSONDecoder().decode(OllamaTokens.self, from: Data(contentsOf: url))
+        let reference = try JSONDecoder().decode(ReferenceTokens.self, from: Data(contentsOf: refURL))
         let turns = try EvalTurns.load()
         let vocab = try MindLlamaVocab(vocabOnlyFrom: TestModels.gemmaVocab)
-        #expect(ollama.turns.count == turns.turns.count && turns.turns.count == 50)
-        var sameText = 0, sameIds = 0
-        for (turn, theirs) in zip(turns.turns, ollama.turns) {
-            #expect(turn.call == theirs.call)
+        #expect(ollama.turns.count == 50 && reference.turns.count == 50 && turns.turns.count == 50)
+        var sameText = 0, sameAsReference = 0, sameAsOllama = 0
+        var ollamaLonger: [Int] = []
+        for ((turn, theirs), ref) in zip(zip(turns.turns, ollama.turns), reference.turns) {
+            #expect(turn.call == theirs.call && turn.call == ref.call)
             let rendered = try vocab.render(turns.prefix + turn.tail, addAssistant: true)
-            let textMatches = MindHash.sha256Hex(Array(rendered.utf8)) == theirs.rendered_sha256
-            if textMatches { sameText += 1 }
-            // Ollama's `context` is its tokenization of the prompt and its one-token answer, together.
-            let ours = vocab.tokenize(rendered + theirs.response)
-            let theirIds = ollama.prefix_ids + theirs.ids_after_prefix
-            if ours == theirIds { sameIds += 1 }
-            #expect(textMatches, "call \(turn.call): our gemma3 rendering is not Ollama's")
-            #expect(ours == theirIds, "call \(turn.call): \(ours.count) ids, Ollama \(theirIds.count)")
+            if MindHash.sha256Hex(Array(rendered.utf8)) == theirs.rendered_sha256 { sameText += 1 }
+            let ours = vocab.tokenize(rendered)
+            let bytes = ours.flatMap { withUnsafeBytes(of: $0.littleEndian) { Array($0) } }
+            if ours.count == ref.count && MindHash.sha256Hex(bytes) == ref.ids_sha256 { sameAsReference += 1 }
+            // Ollama's `context` is its prompt and its one-token answer without BOS; it read the prompt and BOS.
+            if theirs.prompt_eval_count == ours.count && Array(ours.dropFirst()) == Array((ollama.prefix_ids + theirs.ids_after_prefix).prefix(ours.count - 1)) {
+                sameAsOllama += 1
+            }
+            ollamaLonger.append(theirs.prompt_eval_count - ours.count)
         }
-        #expect(sameText == 50 && sameIds == 50)
+        #expect(sameText == 50, "rendered text byte-equal to Ollama's on \(sameText)/50")
+        #expect(sameAsReference == 50, "ids equal to the reference tokenizer's on \(sameAsReference)/50")
+        // Recorded, not a bar: Ollama 0.40.21 reads 26 to 50 more tokens per turn (run 47497508108).
+        #expect(sameAsOllama == 0 && ollamaLonger.min() == 26 && ollamaLonger.max() == 50)
     }
 
     @Test func herPrefixIsATokenPrefixOfEveryTurn() throws {
