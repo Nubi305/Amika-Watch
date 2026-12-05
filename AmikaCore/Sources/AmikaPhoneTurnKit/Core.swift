@@ -88,6 +88,8 @@ protocol TurnModel: BrainModel, AnyObject {
     var stats: [String: JSON] { get }
     var error: String? { get }
     func reset()
+    /// The learn call's one prompt answered (MemoryLearnCall): greedy, at most its tokens, without her persona.
+    func learnCall(_ prompt: String) throws -> String
 }
 
 /// Her turn: AmikaCore's BrainSession on her memory, her model the eval's mind with the turn's seed and options.
@@ -102,6 +104,8 @@ public final class CoreTurn: EvalTurn {
     var session: BrainSession
     var clock = BrainClock(year: 2026, month: 1, day: 1)
     var firedBefore = BrainFired()  // a session's counts before Delete All made a new one
+    var learn = false
+    var toLearn: [(user: String, reply: String, at: Double)] = []  // brain.py `_to_learn`: the last five Talks
 
     /// Variant mind settings her turn has (mind.json); any other is refused, so nothing unrun is scored as run.
     static let settingsKnown: Set<String> = ["exact_history"]
@@ -176,6 +180,35 @@ public final class CoreTurn: EvalTurn {
         memory.at(storeNow)
         let name = try keeper.keepOrThrow(BrainKeptTurn(turnId: id, text: user, reply: reply, raw: raw))
         if !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
+        if learn {
+            toLearn.append((user, reply, storeNow))
+            if toLearn.count > 5 { toLearn.removeFirst() }
+        }
+    }
+
+    public func startLearning(_ on: Bool) throws { learn = on }
+    public var learnWaiting: Bool { !toLearn.isEmpty }
+
+    /// brain.py `_learn`: each waiting exchange's learn call (MemoryLearnCall's prompt, its answer parsed), what it
+    /// found kept by MemoryStore.learnInferred with their words as `said`, at the exchange's time. A failed call or
+    /// write drops the rest, as there (her memory keeps what the rules found). `now`: the mind's minute (its date is
+    /// in the prompt). Returns the calls made, the facts kept and each raw answer, for the run's log.
+    public func learnNow(now: Date) throws -> [String: JSON] {
+        var raws: [JSON] = [], kept = 0
+        var failed = ""
+        while let next = toLearn.first {
+            do {
+                let raw = try model.learnCall(MemoryLearnCall.prompt(userText: next.user, replyText: next.reply, now: now,
+                                                                     zone: TimeZone(identifier: "UTC")!))
+                toLearn.removeFirst()
+                raws.append(.string(raw))
+                kept += try memory.store.learnInferred(MemoryLearnCall.parse(raw).map { .string($0) }, at: next.at, said: next.user)
+            } catch {
+                toLearn.removeAll()
+                failed = "\(error)"
+            }
+        }
+        return ["calls": .number(Double(raws.count)), "kept": .number(Double(kept)), "raw": .array(raws), "error": .string(failed)]
     }
 
     /// Delete All: her memory, and her history with it (a new session reads the empty store).
@@ -210,6 +243,12 @@ public final class CoreTurn: EvalTurn {
         var stats: [String: JSON] { last?.stats ?? [:] }
         var error: String? { lastError }
         func reset() { last = nil; lastError = nil }
+
+        /// The eval's mind at temperature 0, at most the learn call's tokens (the options the Python's call sets).
+        func learnCall(_ prompt: String) throws -> String {
+            try mind.reply([Message(role: "user", content: prompt)], seed: 0,
+                           options: ["temperature": 0, "num_predict": .number(Double(MemoryLearnCall.maxTokens))]).raw
+        }
 
         func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
             AsyncThrowingStream { continuation in

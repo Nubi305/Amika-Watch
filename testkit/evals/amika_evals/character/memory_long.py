@@ -83,6 +83,7 @@ async def seed(case: dict, opened, learn: bool, progress: Optional[Callable[[str
     await opened.start(learn=learn, learn_idle_s=0.0, preread=False, serve=False)
     brain = opened.brain
     learn_s: list[float] = []
+    learn_raw: list[dict] = []  # the swift brain's learn calls as answered (the Python's are not reported)
     added: list[dict] = []  # what each exchange left in her memory (rules and learn call), for reading a run afterwards
     try:
         for day in case["days"]:
@@ -95,8 +96,12 @@ async def seed(case: dict, opened, learn: bool, progress: Optional[Callable[[str
                 brain._archive(turn)
                 if learn and brain._learning is not None:
                     started = time.perf_counter()
-                    await brain._learning
+                    learning = brain._learning
+                    await learning
                     learn_s.append(time.perf_counter() - started)
+                    told = getattr(learning, "result", None)  # the swift brain's account; a Python Task's is a method
+                    for raw in (told.get("raw") or [] if isinstance(told, dict) else []):
+                        learn_raw.append({"date": day["date"], "said": index, "raw": raw})
                 for f in store.facts():
                     if before.get(f.key) != f.text:
                         added.append({"date": day["date"], "said": index, "kind": f.kind, "text": f.text, "event_on": f.event_on})
@@ -112,7 +117,11 @@ async def seed(case: dict, opened, learn: bool, progress: Optional[Callable[[str
             progress(f"KEPT {a['date']}#{a['said']} {a['kind']}{' on ' + a['event_on'] if a['event_on'] else ''}: {a['text']}")
         for f in store.history():
             progress(f"HISTORY {f.kind}: {f.text}")
-    return {"added": added, "history": [f.text for f in store.history()], "learn": learn, "learn_calls": len(learn_s), "learn_s_mean": round(sum(learn_s) / len(learn_s), 2) if learn_s else None,
+    if progress:
+        for r in learn_raw:
+            progress(f"LEARN RAW {r['date']}#{r['said']}: {json.dumps(r['raw'])}")
+    return {"added": added, "history": [f.text for f in store.history()], "learn": learn, "learn_calls": len(learn_s),
+            "learned": sum(1 for a in added if a["kind"] == "learned"), "learn_raw": learn_raw, "learn_s_mean": round(sum(learn_s) / len(learn_s), 2) if learn_s else None,
             "learn_s_max": round(max(learn_s), 2) if learn_s else None, **counts}
 
 
@@ -247,7 +256,7 @@ def summarize(answers: list[dict], seeded: dict) -> dict:
             "by_kind": {k: f"{sum(a['ok'] for a in answers if a['kind'] == k)}/{sum(1 for a in answers if a['kind'] == k)}" for k in kinds},
             "recall_ms_max": max((a["recall_ms"] for a in answers), default=None),
             "errors": sum(1 for a in answers if a["error"]),
-            "seeded": {k: v for k, v in seeded.items() if k not in ("added", "history")}}
+            "seeded": {k: v for k, v in seeded.items() if k not in ("added", "history", "learn_raw")}}
 
 
 def markdown(result: dict) -> str:

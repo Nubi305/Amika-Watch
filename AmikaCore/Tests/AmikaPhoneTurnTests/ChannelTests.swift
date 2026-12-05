@@ -53,6 +53,9 @@ import Testing
         #expect(started["max_turns"]?.int == 12)
         #expect(started["pieces"]?["turn"]?.string?.contains("stub") == true)
         #expect(ask(c, ["id": 3, "op": "hello"])["pieces"]?["memory"]?.string?.contains("stub") == true)
+        // the stub turn has no learn call: learn on is refused, never run as off
+        let learnOn = ask(c, ["id": 4, "op": "start", "learn": true])
+        #expect(learnOn["ok"] == false && learnOn["error"]?.string?.contains("no learn call") == true, "\(learnOn.line())")
     }
 
     @Test func aTurnUsesTheClockTheSeedAndRecallAndIsArchived() {

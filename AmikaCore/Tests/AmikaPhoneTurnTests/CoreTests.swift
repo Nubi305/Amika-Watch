@@ -70,6 +70,19 @@ import Testing
         #expect(history.contains { $0.hasSuffix("What's my dog called again?") })
     }
 
+    @Test func theLearnCallOnAnotherMindIsItsReplyAtTemperatureZeroWithoutHerPersona() async {
+        let mind = ScriptMind()
+        mind.raw = "{\"facts\": [\"His sister Ines lives in Lyon.\"]}"
+        let (c, _) = await channel(mind)
+        _ = await ask(c, ["id": 2, "op": "start", "learn": true])
+        _ = await ask(c, ["id": 3, "op": "archive", "turn_id": "seed-0", "user": "My sister Ines lives in Lyon.", "reply": "Nice.", "raw": "Nice."])
+        let learned = await ask(c, ["id": 4, "op": "wait_learning"])
+        #expect(learned["calls"] == 1 && learned["kept"] == 1, "\(learned.line())")
+        let asked = mind.seen.last
+        #expect(asked?.messages.count == 1 && asked?.messages.first?.role == "user")
+        #expect(asked?.options["temperature"] == 0 && asked?.options["num_predict"] == .number(Double(MemoryLearnCall.maxTokens)))
+    }
+
     @Test func archiveLearnsWhatHisWordsStateAndTakesHisName() async {
         let (c, _) = await channel(ScriptMind())
         _ = await ask(c, ["id": 2, "op": "start"])

@@ -78,6 +78,15 @@ final class GovernorModel: TurnModel, @unchecked Sendable {
     var stats: [String: JSON] { inner.last.map { GovernorMind.stats($0.counts, $0.stop) } ?? [:] }
 
     func reset() { lock.lock(); _raw = ""; _error = nil; lock.unlock() }
+
+    /// The learn call on the governor as one request of its own: no prefix (her persona is not in it), greedy, at most
+    /// MemoryLearnCall.maxTokens. The phone's engine has no JSON mode (Ollama's `format: json`): its answer is as written.
+    func learnCall(_ prompt: String) throws -> String {
+        var text = ""
+        _ = try inner.backend.reply(MindRequest(messages: [MindMessage(role: "user", content: prompt)], prefixCount: 0,
+                                                sampling: .greedy(maxTokens: MemoryLearnCall.maxTokens))) { text += $0; return true }
+        return text
+    }
     private func tap(_ token: String) { lock.lock(); _raw += token; lock.unlock() }
     private func failed(_ why: String) { lock.lock(); _error = why; lock.unlock() }
 

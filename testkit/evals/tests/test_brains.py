@@ -225,6 +225,10 @@ def test_the_swift_brain_answers_the_harness_on_every_flow(fake_ollama, tmp_path
     assert main(["memory-long", "--seed", "1", "--out", str(tmp_path), *base]) == 0
     long = json.loads((tmp_path / "memory-long-shipped-learnoff-s1.json").read_text(encoding="utf-8"))
     assert long["summary"]["errors"] == 0 and long["summary"]["seeded"]["turns"] == 60
+    # learn on: each archived Talk waits for its learn call on her mind (the echo mind's answer is no JSON: nothing kept)
+    assert main(["memory-long", "--learn", "on", "--seed", "1", "--out", str(tmp_path), *base]) == 0
+    seeded = json.loads((tmp_path / "memory-long-shipped-learnon-s1.json").read_text(encoding="utf-8"))["summary"]["seeded"]
+    assert seeded["learn"] is True and seeded["learn_calls"] == 60 and seeded["learned"] == 0
     with pytest.raises(SystemExit):
         main(["week", "--plant", "splice", "--brain", "nope", "--out", str(tmp_path)])
 

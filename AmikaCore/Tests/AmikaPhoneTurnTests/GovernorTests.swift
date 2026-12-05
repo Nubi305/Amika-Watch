@@ -11,12 +11,17 @@ import Testing
         var loads: [(MindCompute, Int)] = []
         var seen: [MindRequest] = []
         var fail: AmikaCore.MindError?
+        var learnAnswer = "{\"facts\": [\"His sister Wren is moving to Galway.\"]}"
         func load(compute: MindCompute, threads: Int) throws { loaded = compute; loads.append((compute, threads)) }
         func unload() { loaded = nil }
         func cancel() {}
         func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
             seen.append(request)
             if let fail { throw fail }
+            if request.prefixCount == 0 && request.messages.count == 1 {  // the learn call
+                _ = onToken(learnAnswer)
+                return (MindCounts(promptTokens: 300, generatedTokens: 20), .end)
+            }
             for piece in ["[casual_smile]", "\"Pepper.\""] { _ = onToken(piece) }
             return (MindCounts(promptTokens: 900, cachedTokens: 700, readTokens: 200, generatedTokens: 8,
                                firstTokenMs: 412.4, decodeTokensPerSecond: 16), .end)
@@ -79,7 +84,7 @@ import Testing
         let engine = FakeEngine()
         let (c, _) = await channel(mind(engine), options: ["top_k": 20])
         let refused = await ask(c, ["id": 2, "op": "start"])
-        #expect(engine.seen.isEmpty && refused["ok"] != true && (refused["error"]?.string ?? "").contains("top_k"), "\(refused.line())")
+        #expect(engine.seen.isEmpty && refused["ok"] != true && refused["error"]?.string?.contains("top_k") == true, "\(refused.line())")
         #expect(try GovernorMind.sampling(seed: 5, options: ["num_ctx": 8192, "seed": 9]) == MindSampling.her(seed: 5))
         #expect(throws: AmikaPhoneTurnKit.MindError.self) { try GovernorMind.sampling(seed: 1, options: ["temperature": 0]) }
     }
@@ -90,7 +95,48 @@ import Testing
         let (c, _) = await channel(mind(engine))
         _ = await ask(c, ["id": 2, "op": "start"])
         let got = await ask(c, ["id": 3, "op": "turn", "seed": 1, "text": "Hi", "context": ""])
-        #expect((got["error"]?.string ?? "").contains("the phone's engine failed"), "\(got.line())")
+        #expect(got["error"]?.string?.contains("the phone's engine failed") == true, "\(got.line())")
+    }
+
+    static let said = "My sister Wren is moving to Galway on Friday."
+
+    @Test func withLearnOnAnArchivedTalkWaitsForTheLearnCallOnTheGovernorAndWhatItFoundIsKept() async throws {
+        let engine = FakeEngine()
+        let (c, _) = await channel(mind(engine))
+        #expect(await ask(c, ["id": 2, "op": "start", "learn": true])["ok"] == true)
+        let archived = await ask(c, ["id": 3, "op": "archive", "clock": ["mind": "2026-11-20T08:15:00", "store": 1_763_626_500],
+                                     "turn_id": "seed-0", "user": .string(Self.said), "reply": "Big week.", "raw": "Big week."])
+        #expect(archived["learning"] == true, "\(archived.line())")
+        let learned = await ask(c, ["id": 4, "op": "wait_learning"])
+        #expect(learned["calls"] == 1 && learned["error"] == "", "\(learned.line())")
+        let asked = try #require(engine.seen.last)
+        // one user message (MemoryLearnCall's prompt, the mind's date in it), no prefix, greedy, the learn call's tokens
+        let prompt = MemoryLearnCall.prompt(userText: Self.said, replyText: "Big week.",
+                                            now: Date(timeIntervalSince1970: 1_795_162_500), zone: TimeZone(identifier: "UTC")!)
+        #expect(asked.messages.map(\.content) == [prompt] && asked.messages[0].role == "user" && prompt.contains("2026-11-20"))
+        #expect(asked.prefixCount == 0 && asked.sampling == .greedy(maxTokens: MemoryLearnCall.maxTokens))
+        let facts = await ask(c, ["id": 5, "op": "facts"])["facts"]?.array ?? []
+        #expect(facts.contains { $0["text"] == "His sister Wren is moving to Galway." && $0["kind"] == "learned" }, "\(facts)")
+        #expect(await ask(c, ["id": 6, "op": "wait_learning"])["calls"] == 0)  // nothing waits now
+    }
+
+    @Test func theEnginesAnswerIsReadAsWrittenAFencedAnswerKeepsNothing() async {
+        // no JSON mode on the phone's engine: an answer in a code fence is not JSON to MemoryLearnCall.parse
+        let engine = FakeEngine()
+        engine.learnAnswer = "```json\n{\"facts\": [\"His sister Wren is moving to Galway.\"]}\n```"
+        let (c, _) = await channel(mind(engine))
+        _ = await ask(c, ["id": 2, "op": "start", "learn": true])
+        _ = await ask(c, ["id": 3, "op": "archive", "turn_id": "seed-0", "user": .string(Self.said), "reply": "Big week.", "raw": "Big week."])
+        let learned = await ask(c, ["id": 4, "op": "wait_learning"])
+        #expect(learned["calls"] == 1 && learned["kept"] == 0 && learned["raw"]?.array?.first?.string?.hasPrefix("```") == true)
+    }
+
+    @Test func withLearnOffNothingWaits() async {
+        let engine = FakeEngine()
+        let (c, _) = await channel(mind(engine))
+        _ = await ask(c, ["id": 2, "op": "start"])
+        let archived = await ask(c, ["id": 3, "op": "archive", "turn_id": "seed-0", "user": .string(Self.said), "reply": "Hi.", "raw": "Hi."])
+        #expect(archived["learning"] == false && engine.seen.isEmpty)
     }
 
     @Test func theMindIsNeverReadOutsideHerTurn() async {
