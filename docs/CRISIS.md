@@ -590,6 +590,8 @@ Settings (iPhone) > **Crisis support**:
 - the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, neither the
   Bridge nor the iPhone screens for crisis at all
 - **Helpline country**: "United States (default)" until the user picks one. The card always names the country.
+  The row opens a screen of countries (`HelplineCountryList`), not a menu: a menu's value is a UIKit label that
+  does not wrap, and the audit flagged it clipped (probe run 47531554516).
 
 The country stays on the devices (`watchOnlyKeys`).
 

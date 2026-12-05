@@ -120,20 +120,48 @@ struct CrisisSettingsRows: View {
     var body: some View {
         Toggle("Crisis support card", isOn: $settings.crisisCard)
             .accessibilityIdentifier("crisisCardToggle")
-        // Title over the choice, the choice on the row's full width: beside its title, "United States (default)" had
-        // 172 pt and was cut short at the default text size (Text clipped, Settings > Privacy & Data, run 47514814572).
-        // The picker keeps "Helpline country" as its VoiceOver label; the title above is not read twice.
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Helpline country").accessibilityHidden(true)
-            Picker("Helpline country", selection: $settings.crisisCountry) {
-                Text("\(HelplineTable.lookup(CrisisCountry.defaultCode).country) (default)").tag("")
-                ForEach(CrisisCountry.choices.map { $0.code }, id: \.self) { code in
-                    Text(HelplineTable.lookup(code).country).tag(code)
+        // The country is chosen on its own screen of rows, and the row here is SwiftUI text that wraps. A menu picker's
+        // value is a UIKit label that does not wrap: "United States (default)" was clipped beside its title (run
+        // 47514814572) and again on a line of its own (Settings > Privacy & Data dark, probe run 47531554516).
+        NavigationLink {
+            HelplineCountryList(selection: $settings.crisisCountry)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Helpline country")
+                Text(CrisisCountry.settingsName(settings.crisisCountry))
+                    .font(.subheadline)
+                    .foregroundStyle(.amikaText)
+                    .accessibilityIdentifier("crisisCountryValue")
+            }
+        }
+        .accessibilityIdentifier("crisisCountryPicker")
+    }
+}
+
+/// Settings > Privacy & Data > Helpline country: one row per country, the chosen one checked.
+struct HelplineCountryList: View {
+    @Binding var selection: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List(CrisisCountry.settingsChoices, id: \.code) { choice in
+            Button {
+                selection = choice.code
+                dismiss()
+            } label: {
+                HStack {
+                    Text(choice.name).foregroundStyle(.amikaText)
+                    Spacer(minLength: 8)
+                    if selection == choice.code {
+                        Image(systemName: "checkmark").accessibilityHidden(true)
+                    }
                 }
             }
-            .labelsHidden()
-            .accessibilityIdentifier("crisisCountryPicker")
+            .accessibilityAddTraits(selection == choice.code ? .isSelected : [])
+            .accessibilityIdentifier("helplineCountry.\(choice.code.isEmpty ? "default" : choice.code)")
         }
+        .amikaScreenBackground()
+        .navigationTitle("Helpline country")
     }
 }
 
