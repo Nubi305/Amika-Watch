@@ -135,6 +135,24 @@ struct BrainLearnTests {
         #expect(mind.cuts == 1, "cut too, for a call still reading its prompt")
     }
 
+    @Test("A crisis turn takes the turn before it off the queue: neither half of a flagged pair is learned from")
+    func neitherHalfOfAPair() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store, idle: .seconds(30))  // both turns come within the quiet
+        await Self.talk(Self.sister, store, learner)
+        #expect(await learner.queued == 1)
+        await Self.talk(Self.work, store, learner, verdict: CareNotice(categories: [.selfHarm], sources: ["model"]))
+        #expect(await learner.queued == 0)
+        #expect(await learner.counts.skippedCrisis == 2)
+        // The Bridge's flag alone: the app passes the card it showed (PhoneModel answerOnIPhone).
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        #expect(model.contains("verdict: shown?.showsCard == true ? shown : verdict"))
+        #expect(mind.prompts.isEmpty)
+    }
+
     @Test("No call running: his turn cuts nothing in the mind")
     func nothingToCut() async throws {
         let store = try BrainMemoryStoreTests.store()
@@ -302,13 +320,16 @@ struct MindGovernorLearnMindTests {
         let mind = MindGovernorLearnMind(MindGovernor(engine: engine))
         mind.cut()
         #expect(engine.cancels == 0, "no learn call: nothing is cut")
-        let call = Task.detached { _ = try? mind.learn(prompt: "p", maxTokens: 200) { true } }
+        // The blocking fake runs on a thread of its own, never the pool (F-ci-107: held on a pool thread, it waited
+        // for this test to resume on another one, and a full pool stalled every suite for its 30 s).
+        let returned = LearnTestFlag()
+        Thread { _ = try? mind.learn(prompt: "p", maxTokens: 200) { true }; returned.set() }.start()
         let end = Date().addingTimeInterval(30)
         while !engine.held.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
         mind.cut()
         #expect(engine.cancels == 1, "cut while reading its prompt")
         engine.release.set()
-        await call.value
+        while !returned.isSet { try await Task.sleep(for: .milliseconds(5)) }
         mind.cut()
         #expect(engine.cancels == 1, "after the call: nothing is cut")
     }
