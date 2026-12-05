@@ -141,6 +141,7 @@ def test_the_draft_job_times_gemma3_4b_plain_and_with_each_free_draft_on_one_run
     job = load()["jobs"]["draft"]
     assert job["if"] == "inputs.draft" and job["runs-on"] == "macos-15-intel"
     body = str(job["steps"])
+    assert " -cd " not in body and "--threads-draft" in body  # run 47461657719: b13002 refused -cd
     assert "tools/draft_check.py" in body and "-md \"$draft\"" in body and "--port 8081" in body and "--port 8082" in body
     assert "ggml-org/gemma-3-4b-it-GGUF" in body and "gemma-3-1b-it-GGUF" in body and "gemma-3-270m-it-GGUF" in body
     assert "${{ inputs" not in body and "secrets." not in body  # R-001: free models; github.token reads a public release

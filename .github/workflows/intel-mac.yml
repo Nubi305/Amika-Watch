@@ -827,15 +827,25 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/draft"
           threads=$(sysctl -n hw.physicalcpu)
+          # the draft options this build has (b13002 refused -cd: run 47461657719); -md itself is required
+          "$LLAMA_SERVER" --help > "$RUNNER_TEMP/draft/help.txt" 2>&1 || true
+          grep -i -E "draft" "$RUNNER_TEMP/draft/help.txt" | head -20 || true
+          extra=""
+          grep -q -- "--draft-max" "$RUNNER_TEMP/draft/help.txt" && extra="$extra --draft-max 16"
+          grep -q -- "--threads-draft" "$RUNNER_TEMP/draft/help.txt" && extra="$extra --threads-draft $threads"
           for pair in "1b=$DRAFT_1B" "270m=$DRAFT_270M"; do
             name="${pair%%=*}"; draft="${pair#*=}"
             pkill -f llama-server || true; sleep 2
             ("$LLAMA_SERVER" -m "$MAIN_GGUF" -c 4096 -np 1 -t "$threads" --port 8081 > "$RUNNER_TEMP/draft/plain-$name.log" 2>&1 &)
-            ("$LLAMA_SERVER" -m "$MAIN_GGUF" -md "$draft" -c 4096 -cd 4096 -np 1 -t "$threads" -td "$threads" \
-              --draft-max 16 --port 8082 > "$RUNNER_TEMP/draft/draft-$name.log" 2>&1 &)
+            # shellcheck disable=SC2086  # $extra: the draft options this build has
+            ("$LLAMA_SERVER" -m "$MAIN_GGUF" -md "$draft" -c 4096 -np 1 -t "$threads" $extra \
+              --port 8082 > "$RUNNER_TEMP/draft/draft-$name.log" 2>&1 &)
+            up=yes
             for port in 8081 8082; do
               for _ in $(seq 180); do curl -fs "http://127.0.0.1:$port/health" > /dev/null && break; sleep 1; done
+              curl -fs "http://127.0.0.1:$port/health" > /dev/null || { up=no; echo "::warning::llama-server on $port did not come up ($name)"; }
             done
+            [ "$up" = yes ] || { tail -20 "$RUNNER_TEMP/draft/plain-$name.log" "$RUNNER_TEMP/draft/draft-$name.log"; continue; }
             python tools/draft_check.py --plain http://127.0.0.1:8081 --draft http://127.0.0.1:8082 --rounds 3 \
               --draft-model "gemma-3-$name" --label "draft gemma 3 $name, $threads threads" --summary "$GITHUB_STEP_SUMMARY" \
               --json "$RUNNER_TEMP/draft/draft-$name.json" || echo "not measured: draft_check failed for $name"
