@@ -240,7 +240,7 @@ Not counted: the restore (under 0.25 s) and the speech after the first token. No
 ## F-mind-27 Gemma's KV bytes read 0 because llama.cpp's log cut dropped the KV lines; size lines are now kept apart
 MindBudget.kvBytes was 0 for gemma-3-4b on macOS (proxy run 47519931896) and on Linux. Loading gemma logs about 149k bytes after the KV lines; that pushes the log past MindLlamaLog's 200,000-byte cap, and the cut drops the 'KV buffer size' lines before load() parses them. The compute line comes later, so it survived. The fix: MindLlamaLog keeps every 'buffer size =' line apart from the cut, with its position in the log, and the budget parses sizeLines(since:). Gemma with n_ctx 4096, checked locally on Linux: KV buffers 80.00 + 174.00 MiB = 266,338,304 bytes, compute 568,883,937 bytes. llama_state_seq_get_size after a 3-turn chat (about 2,500 tokens) was 172,509,120 bytes. Tests: bufferSizesOutliveTheLogsCut, plus kvBytes > 0 in the gemma learn test.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2815 agent","722d2df1:L2821 tool","722d2df1:L2827 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-mind-28 Local Linux gemma3 chat smoke (3 turns, 4 threads): reuse reads 104 and 106 tokens, no reuse reads 107 and 139
 A local Linux run of `MindBench chat` on gemma3 4B with 4 threads, 3 turns, max 8 tokens: without reuse, turn 2 read 107 tokens (first token 2,276 ms) and turn 3 read 139 (3,190 ms); with reuse, turn 2 read 104 (kept 2,339, first token 2,107 ms) and turn 3 read 106 (kept 2,369, first token 2,176 ms). Replies were identical in both modes. Turn 1 builds her prefix; its prefill rate is not meaningful and the report shows it as '-'.
@@ -281,6 +281,7 @@ On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` return
 On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` returned `model failed: MindError` with prompt=0. `LearnCost --smoke` (one learn call alone) ran: prompt=405 read=405 generated=40. This shows the wiring only; it is not a measurement. The cause of the turn errors is not yet found.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2815 agent","722d2df1:L2821 tool","722d2df1:L2827 tool"]} -->
+
 ## F-mind-31 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
 On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` returned `model failed: MindError` with prompt=0. `LearnCost --smoke` (one learn call alone) ran: prompt=405 read=405 generated=40. This shows the wiring only; it is not a measurement. The cause of the turn errors is not yet found.
 

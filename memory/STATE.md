@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T14:13:53.033Z"
+through: "2026-12-05T06:07:05.748Z"
 newest: 2026-12-05
 ---
 # State
@@ -58,11 +58,15 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [in progress] #19 Wave 3: memory-life, trust-care, look-her, own-voice (review and merge each)
 - [in progress] #20 Wave 4: install-week, mail-truth, intel-waits, wrist (review and merge each)
 - [in progress] #22 Wave 6: device-truth, watch-reply open; first-word, mouth-everywhere, phone-amika, her-tone (b23d9384, early deep_done not shipped) merged
-- [in progress] #27 listen-ahead: brief committed (4835c23c, pushed), sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v); review on report
-- [done] #24 Deciding run 47457820967 on 8ea4dc20: RED on wiring-thread only (content moves 42 pt during audit); Home AX5 and Onboarding green; sent to phone-amika; main not moved
+- [in progress] #27 listen-ahead merged locally 06e607f3 (ears 1.84→0.54 s; Intel first sound 1.96–2.97 s sooner); round 2: dropped-turn read cost; check_all running; push after run 47474147288
+- [to do] #28 crisis-reach (session_01E2FzvkFbWcPMVeTej6HUA2): Intel crisis screen; blind set kept by lead in scratchpad/blind (today 9/30, 1/29 false)
+- [to do] #30 her-warmth (session_01E2FzvmWicWbEU7sJVdYnx4): held-out +0.04, warmth +0.3, anger ≥0.60, silence ≥0.70, prompt no longer
+- [in progress] #31 Phone-first plan written (docs/PHONE_FIRST.md, 0a0f0784 local); waiting for the user's go to start 8 workers + crisis-reach round 2
+- [to do] #32 Deciding run 47485494026 on 0cc07275 (two iPhone shards + listen-ahead Swift); check-in 07:02 UTC
 - [done] #26 her-day rounds 4+5 merged and pushed (31415634, [skip ci]); deciding run waits for phone-amika's wiring-thread fix
 - [done] #25 Wave 8 done: fast-mind (not shipped, tools merged 04c156f3), her-day rounds 4+5 merged; lead pushed at 4835c23c
-- … 14 done earlier
+- [done] #29 Deciding run 47474147288: apple timed out at 115 min (no test failure known); suite sharded (0cc07275); next deciding run 47485494026
+- … 15 done earlier
 
 ## Files
 - `memory/`: notes commit 7c7c55a area; notes commits are local after the round 4 push and must be pushed with the code (`Notes [skip ci]`). Before committing memory/ files, check the diff.
