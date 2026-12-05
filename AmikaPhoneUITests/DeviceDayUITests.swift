@@ -48,8 +48,10 @@ final class DeviceDayUITests: XCTestCase {
         run.tap()
         let progress = app.staticTexts["deviceRunProgress"]
         let done = NSPredicate(format: "label CONTAINS 'Last run: 10 turns'")
-        expectation(for: done, evaluatedWith: progress)
-        waitForExpectations(timeout: 120)
+        // XCTWaiter, not waitForExpectations: Swift 6 refuses to send the test case there (F-build-75; probe run
+        // 47561575276, DeviceDayUITests.swift:52).
+        let finished = expectation(for: done, evaluatedWith: progress)
+        XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 120), .completed, progress.label)
 
         let copy = app.buttons["deviceCopy"]
         XCTAssertTrue(reveal(app, copy), "no Copy report")
