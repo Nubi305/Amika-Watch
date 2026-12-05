@@ -675,7 +675,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 110 findings
+- `findings/ci.md`: 111 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -786,6 +786,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-77907 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
   - F-ci-77908 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
   - F-ci-77909 mind.yml: phone-eval must stay the last job
+  - F-ci-107 phone-turn round 6's cutWhileReading test stalls the Swift test pool ~40 s and fails PhoneTurnRound4's main-actor test 3
 - `findings/crisis.md`: 17 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)

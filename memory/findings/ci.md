@@ -605,3 +605,8 @@ A probe should hold about 25 minutes of tests; MindDownload alone took 14 minute
 Why: The probe's evidence and why it printed no screenshots; compile.yml now stops a long probe with SIGINT at 31 min
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-107 phone-turn round 6's cutWhileReading test stalls the Swift test pool ~40 s and fails PhoneTurnRound4's main-actor test 3
+On the lead with phone-turn's 707c970 merged (Linux, 4 cores), full `swift test` failed 3 of 4 runs on PhoneTurnRound4Tests "While the screen holds its thread, the main actor keeps running" (41-44 s); the suite alone passes 3 of 3, and the full suite with `--skip cutWhileReading` passes 3 of 3. In failing runs about 30 unrelated tests each took 40.4 s: the cooperative pool stalled. Likely cause (not proven): MindGovernorLearnMindTests.cutWhileReading parks a pool thread in the fake engine's usleep loop and mind.cut() -> governor.stop() blocks another until the fake's 30 s timeout. Sent to phone-turn (cut never blocks; blocking fakes on a dedicated Thread; full suite 5 of 5). The lead's push waits for it (R-003).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
