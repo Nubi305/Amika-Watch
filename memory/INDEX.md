@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-54 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50) (finding, tools, 2026-12-05)
 - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo (finding, tools, 2026-12-05)
 - F-tools-52 GitHub is unreachable from this session (finding, tools, 2026-12-05)
 - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
 - F-tools-45 Cancelling stale queued CI runs is refused by the permission check (finding, tools, 2026-12-05)
 - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
-- F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 295 decisions
+- `decisions.md`: 297 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -333,6 +333,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-326 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
   - D-327 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
   - D-328 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
+  - D-329 swift_brain.sh reads the brain's whole answer before showing its first line
+  - D-330 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-328 step 2)
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -752,7 +754,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
-- `findings/tools.md`: 45 findings
+- `findings/tools.md`: 46 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -798,6 +800,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
   - F-tools-52 GitHub is unreachable from this session
   - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
+  - F-tools-54 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

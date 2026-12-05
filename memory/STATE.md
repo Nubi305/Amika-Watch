@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T09:19:55.230Z"
+through: "2026-12-05T10:26:35.731Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: check_all is running again over the fix; I'll be notified when it ends, and will commit, push and dispatch the held-out run only if it exits 0. (then ran Bash)
+- **Last step**: check_all #8 is still running in the background. When it reports, I'll commit and push the decision-1 and decision-2 work.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -27,7 +27,10 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145. After that: T-143 heart B5 follow-up and the talkloop name-memory failure, then T-005 (M2b Look from Watch with the iPhone locked, real-device check) and T-006 (M3 WidgetKit complication, hourly notifications, spoken time).
+- [ ] T-154 [in progress] Wait for check_all #8 on the uncommitted work (background task bck41gfw0, output /tmp/claude-0/-home-user-Amika-Watch/8072da25-1f8b-530b-84cf-418661df7791/tasks/bck41gfw0.output, ends with an `exit=` line). It covers AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift, the Keeper swap in Core.swift, the mind.yml phone-eval job and test_mind_phone_eval.py. Do not start a second copy. If exit 0: commit, push to claude/v15-phone-eval with `[skip ci]`.
+- [ ] T-155 Tell phone-mind (session_01E2FzvkGMu3TTHLq54NUN8D) that mind.yml now has a phone-eval job, and tell the lead that the lead's decisions 1 (MemoryStoreBrainMemory) and 2 (phone-eval job) are done once pushed.
+- [ ] T-156 Read held-out run 47508063289 (on adf03c7f, in progress: heldout, seeds 1,2, models gemma3:4b, brains python,swift, gguf phone) when it ends; report the run id, both scores and the gap per seed to the lead (lead's step 3).
+- [ ] T-157 Round 2 (lead's step 4): learn=on for swift via MemoryStore.learnInferred / MemoryLearnCall (not implemented yet, not measured), then memory-long, follow-up, week (healthy plant) and crisis, each python vs swift in one window; any bar not run is reported as 'not measured' by name.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -40,6 +43,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-146 [in progress] Check whether Opus runs again; the weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus.
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
+- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145. After that: T-143 heart B5 follow-up and the talkloop name-memory failure, then T-005 (M2b Look from Watch with the iPhone locked, real-device check) and T-006 (M3 WidgetKit complication, hourly notifications, spoken time).
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
@@ -59,41 +63,39 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `AmikaCore/Sources/AmikaPhoneTurnKit/Core.swift`: new, uncommitted. CoreMemory over MemoryStore and CoreTurn over BrainSession, fed by the eval's mind token by token; replaces the stub pieces.
-- `AmikaCore/Tests/AmikaPhoneTurnTests/CoreTests.swift`: new, uncommitted. Her shipped persona with a recording mind.
-- `AmikaCore/Sources/AmikaPhoneTurnKit/Channel.swift` and `Pieces.swift`: uncommitted. Channel takes persona folder, settings and the real pieces (`Pieces.core`).
-- `AmikaCore/PhoneEval/` (Package.swift, Sources/PhoneEngineMind, Tests/PhoneEngineMindTests, .gitignore): uncommitted. Builds `amika-phone-turn-mind`; 6 tests pass with LD_LIBRARY_PATH set. check_all has now exited 0 (L1499), so committing is unblocked.
-- `AmikaCore/Package.swift`: uncommitted. Adds the AmikaPhoneTurnKit library product line (only change).
-- `AmikaCore/MindLlama/.llama/` and `.models/`: copied from the scratch build, gitignored; not committed.
-- `testkit/evals/tests/test_brains.py`: uncommitted. Swift end-to-end tests on her real pieces (set, week, memory-long; 4 pass).
-- `.github/scripts/test_character_workflow.py`: uncommitted. Pick-job test fixed after the merge; 17 pass.
-- merge commit 7196de25 on `claude/v15-phone-eval`: local, not pushed. Merges origin/claude/epic-brown-wgr4lg at 30e0f524.
-- `.github/scripts/swift_brain.sh`, `.github/workflows/character.yml`, `testkit/evals/amika_evals/character/brains.py`: committed and pushed (c2a69cb3 and later).
+- `AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift`: new, uncommitted. `MemoryStoreBrainMemory` (brain.py `_archive`, recall and recent turns over MemoryStore), the lead's D-328 step 1; 5 tests pass.
+- `AmikaCore/Tests/AmikaCoreTests/BrainMemoryStoreTests.swift`: new, uncommitted; 5 tests pass.
+- `AmikaCore/Sources/AmikaPhoneTurnKit/Core.swift`: uncommitted; the Keeper glue is replaced by MemoryStoreBrainMemory. AmikaPhoneTurnTests and BrainMemoryStoreTests: 19 pass.
+- `.github/workflows/mind.yml`: uncommitted; appended job `phone-eval` (needs plan, container swift:6.2-noble, runs build_llama_linux.sh then PhoneEval's swift test with LD_LIBRARY_PATH set to AmikaCore/MindLlama/.llama/lib). The lead's D-328 step 2.
+- `.github/scripts/test_mind_phone_eval.py`: new, uncommitted; 2 tests pass (phone-eval job exists, is last, runs with LD_LIBRARY_PATH).
+- `.github/scripts/swift_brain.sh`: pushed in adf03c7f. Reads the brain's whole answer into a variable before showing its first line (both the Ollama and GGUF paths), so no pipe to head.
+- `.github/scripts/test_character_workflow.py`: pushed in adf03c7f. New test forbids a pipe to head in swift_brain.sh; 18 pass.
+- `AmikaCore/PhoneEval/` (Package.swift, Sources, Tests), `AmikaCore/Sources/AmikaPhoneTurnKit/Channel.swift`, `Pieces.swift`, `AmikaCore/Package.swift`, `testkit/evals/tests/test_brains.py`, `AmikaCore/Tests/AmikaPhoneTurnTests/CoreTests.swift`: committed in 3e720fc9 and pushed; the merge 7196de25 went up with it.
+- memory/ notes (decisions.md, findings/*.md, STATE.md, INDEX.md): committed with 3e720fc9 and adf03c7f via git add -A.
 
 ## Done (recent)
+- [x] Run 47503796982 (3e720fc9) cancelled: the Swift setup failed with exit 132 because `| head -1` closed the pipe before the brain's `bye` reply; the fix reads the whole answer first. Recorded as D-328, F-ci-89 and F-phone-20 (the MindGovernor flake).
+- [x] T-147 check_all exit 0 at L1715 (1632 Swift tests in 265 suites); pushed adf03c7f [skip ci] and dispatched held-out run 47508063289 on it (also T-116, R-011)
 - [x] T-153 check_all exit 0 on the phone-eval merge state: 1632 Swift tests in 265 suites passed, including 'Her memory on the iPhone: parity with memory.py' (L1499). Commit and push still to do.
 - [x] T-151 phone-mind's MindLlamaEngine landed: pushed 27ea2634 on claude/v15-phone-mind, merged by the lead in 30e0f524 and into claude/v15-phone-eval at 7196de25 (also T-151)
-- [x] T-152 check_all exit 0 (1511 Swift tests) twice, then claude/v15-phone-eval pushed with [skip ci] (L860); the report-header and phone-engine commits were pushed after another exit 0 (L1130, L1134).
-- [x] T-150 Swift adapters Core.swift and CoreTests.swift written against BrainSession and MemoryStore (L1357, L1380).
+- [x] T-150 Swift adapters Core.swift and CoreTests.swift written against BrainSession and MemoryStore.
 - [x] T-148 Character run 47490543858 read: python and python-pipe `prompt_sha` equal on all 76 first turns; the 9 that differ follow earlier drift in the replies.
+- [x] T-152 check_all exit 0 (1511 Swift tests) twice, then claude/v15-phone-eval pushed with [skip ci] (L860); the report-header and phone-engine commits were pushed after another exit 0 (L1130, L1134).
 - [x] T-149 Pushed 76e8bb9b (llama.cpp b13004) and the notes after check_all exit 0 (1511 Swift tests) (L577, L581).
-- [x] T-147 Phone-eval check_all exit 0 (AmikaCore 1511 Swift tests); pushed ab0e3f07 with `[skip ci]`; dispatched character run 47490543858 (also T-116, R-011)
-- [x] Swift brain's GGUF on the phone's engine and the report's brain line pushed on claude/v15-phone-eval (L1134, L1150); the llama-server path is out of CI.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
-- Lead: should PhoneEval's tests (6 Swift, need LD_LIBRARY_PATH to the llama.cpp lib) join mind.yml? Neither check_all nor CI runs them now.
 
 ## Key context
-- check_all: `.github/scripts/check_all.sh` with `export PATH=/opt/swift/usr/bin:$PATH`. It runs past 10 minutes; run it in the background and read its output file, not a second copy. Last run: exit 0, 1632 Swift tests in 265 suites (L1499).
-- Smoke test: the harness prompt on stories260K.gguf (sha 270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d, 1,185,376 bytes) failed with `the phone's engine failed: tooLong(tokens: 7563, context: 4096)`. Gemma 3 tokenizer counts for the held-out prompts are 2,455 and 2,811 tokens, inside the phone's 4,096 context (gemma3-vocab.gguf 6,513,041 bytes).
-- libllama: the Linux binary finds libllama.so only through LD_LIBRARY_PATH. Run amika-phone-turn-mind with LD_LIBRARY_PATH=AmikaCore/MindLlama/.llama/lib.
+- check_all: `.github/scripts/check_all.sh` with `export PATH=/opt/swift/usr/bin:$PATH`. It runs past 10 minutes: run it in the background and read its output file, never a second copy. Last exit 0 at L1715 (1632 Swift tests in 265 suites).
+- PhoneEval's tests and amika-phone-turn-mind need `LD_LIBRARY_PATH=AmikaCore/MindLlama/.llama/lib`; without it the test binary fails with `error while loading shared libraries: libggml.so.1: cannot open shared object file` (L1839).
+- MindGovernorTests.resignActiveCutsAGPUReplyAndNoGPUWorkFollows failed once under check_all load (MindGovernorTests.swift:168); it passed 3/3 alone. Phone-mind's test.
 - Phone GGUF pin: ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, file gemma-3-4b-it-Q4_K_M.gguf, sha256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863.
-- Decision id clash: the swift_brain.sh decision is headed D-277 on the merge, but D-277 is already the lead's phone hands round 2 (E34). Renumber at the next notes pass.
-- Character eval brains: `--brain python|python-pipe|swift`; swift runs her real pieces through amika-phone-turn; the splice plant runs on the Python brains only (D-318); records carry prompt_sha (D-319) (also D-273, D-274)
+- Smoke test: the harness prompt on stories260K.gguf (sha 270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d, 1,185,376 bytes) failed with `the phone's engine failed: tooLong(tokens: 7563, context: 4096)`. Gemma 3 tokenizer counts for the held-out prompts are 2,455 and 2,811 tokens, inside the phone's 4,096 context (gemma3-vocab.gguf 6,513,041 bytes).
+- Phone-mind session: session_01E2FzvkGMu3TTHLq54NUN8D. Lead messages go through send_message to @parent.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)

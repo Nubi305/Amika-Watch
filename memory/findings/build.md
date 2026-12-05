@@ -346,7 +346,7 @@ During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timi
 ## F-build-71 amika-phone-turn cannot find libllama through its RUNPATH
 On this build the libllama that amika-phone-turn links against is not found through its RUNPATH. Run amika-phone-turn with LD_LIBRARY_PATH set to the llama.cpp lib directory. Reported to the lead.
 
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"missed":["2026-12-05 known_failure"]} -->
 
 ## F-build-72 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
 check_all after merging 30e0f524 (7196de25): 1632 Swift tests in 265 suites passed. The evals pytest step failed once with `1 failed, 359 passed` (a KeyError in test_phone_names_the_phones_pinned_gguf), because the lead's pick job's first step has no run. Fixed by reading every step's run in .github/scripts/test_character_workflow.py; 17 tests then pass.

@@ -223,7 +223,7 @@ SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name 
 ## F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
 Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
 `gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.
@@ -239,3 +239,8 @@ Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) wi
 Hugging Face API answered 'We had to rate limit your IP ... make sure you pass a HF_TOKEN' for google/gemma-3-4b-it-qat-q4_0-gguf and bartowski/google_gemma-3-4b-it-GGUF; ggml-org and unsloth repos answered. `curl -sI` on a resolve URL returned the X-Linked-Etag and size. `gh api repos/ggml-org/llama.cpp/releases/tags/b13004` returned 403 'GitHub access to this repository is not enabled for this session'. gh api repos/nubi305/amika-watch/... (unverified) works. `git ls-remote --tags https://github.com/ggml-org/llama.cpp` works for tag and commit checks.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L62 tool","5426e97a:L286 tool","5426e97a:L289 tool","5426e97a:L400 tool","5426e97a:L408 agent"],"by":["claude-code"]} -->
+
+## F-tools-54 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
+Waiting for a check_all output with a foreground until grep -q '^exit=' <output file>; do sleep 20; done (unverified) and timeout 600000 was moved to the background: "Command did not complete within its 600s timeout and was moved to the background (ID: bw54sxnny)." The same happened at L1872. Read the output file or wait for the notice instead of a foreground wait.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"],"by":["claude-code"]} -->
