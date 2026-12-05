@@ -207,6 +207,7 @@ def block() -> str:
     let("dayDrinks", words(day_care._DRINKS))
     let("dayFiller", words(day_care._FILLER))
     let("dayCommon", words(day_care._COMMON))
+    let("dayCare", words(day_care._CARE))
     # the Bridge: its notes in her context, the UNTRUSTED rule and what stands in for withheld text, her moments' notes
     let("bridgeMedicalNote", literal(_constant(bridge / "openamika.py", "MEDICAL_NOTE")))
     let("bridgeCrisisNote", literal(_constant(bridge / "openamika.py", "CRISIS_NOTE")))

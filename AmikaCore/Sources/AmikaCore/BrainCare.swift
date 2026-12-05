@@ -423,7 +423,7 @@ public enum BrainDayCare {
     static func given(_ sentenceIn: String, day: Set<String>, his: Set<String>, own: Bool = false) -> Bool {
         let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'", options: .literal)
         if BrainRules.dayHers.found(BrainRules.dayAside.sub(sentence, " ")) { return false }
-        let shared = BrainWords.stems(sentence).intersection(day).subtracting(his)
+        let shared = BrainWords.stems(sentence).intersection(day).subtracting(his).subtracting(BrainRules.dayCare)
         if shared.isEmpty { return false }
         if BrainRules.dayOffer.found(sentence) && !BrainRules.dayAboutHim.found(sentence) { return false }
         if isShort(sentence) && !BrainRules.dayHis.found(sentence) {
