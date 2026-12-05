@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       xcode:
-        description: "Xcode version to archive with (empty: the newest on the runner)"
+        description: "Xcode version to archive with (empty: the newest Xcode 26 on the runner)"
         required: false
         default: ""
 
@@ -71,11 +71,15 @@ jobs:
       PREFIX: ${{ vars.AMIKA_BUNDLE_PREFIX }}
     steps:
       - uses: actions/checkout@v4
-      - name: Toolchain (the newest Xcode, unless one is named)
+      - name: Toolchain (the newest Xcode 26, unless one is named)
         env:
           WANT_XCODE: ${{ inputs.xcode }}
         run: |
-          XCODE=$(ls -d /Applications/Xcode_"${WANT_XCODE}"*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$WANT_XCODE" ]; then
+            XCODE=$(ls -d /Applications/Xcode_"${WANT_XCODE}"*.app 2>/dev/null | sort -V | tail -1 || true)
+          else
+            XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          fi
           [ -n "$XCODE" ] || { echo "No Xcode ${WANT_XCODE:-at all} on this runner: $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"; exit 1; }
           sudo xcode-select -s "$XCODE"
           echo "Archived with: $(xcodebuild -version | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"

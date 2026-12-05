@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T11:24:20.783Z"
+through: "2026-12-05T11:28:53.334Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The lead wants a guard test: every macOS job that runs swift or xcodebuild must select Xcode 26 before its first such step. Writing it, then checking which jobs fail it today: (then ran Write, Bash)
+- **Last step**: MindBench built under Xcode 26, so the Swift 6.1 failure is fixed. The speed runs come next. I'll keep waiting for the run to finish and for check_all.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -28,13 +28,13 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-159 Lead: renumber the colliding note ids from the phone-mind merges: D-279 duplicated the lead's D-315 (the agent kept D-315), F-mind-17 and F-mind-18 each appear twice, and F-build-78 now names two notes (T-159).
 
 ## Next
-- [ ] T-164 [in progress] Proxy run 47514218560 on claude/v15-phone-mind at dc1376f (mind.yml proxy job, `jobs: proxy` in docs/mind/RUN.md; the job now selects Xcode 26). The earlier run 47513930304 failed at the MindBench build, so nothing was measured. Monitor bg0drfemx reports each step. When the run ends, read the job log (F-ci-89; the artifact zip is refused, F-tools-46) for the run N (unverified) lines, load time, prefix size and memory budget. Then push the local notes commit 712fb8e (R-010: no push while the macOS run runs). Report anything not run as 'not measured' (R-002). Send the lead…
-- [ ] T-170 Fix the guard test failure: `.github/scripts/test_macos_jobs_select_xcode26.py` (new, uncommitted, the lead's request) fails 1 of 3 because ci.yml job install-macos step 3 (resideload.sh, dry-run only) runs swift or xcodebuild before Xcode 26 is selected. Add the same `ls -d /Applications/Xcode_26*.app` selection there, rerun the test and the 284 workflow tests until they pass (R-003),…
+- [ ] T-164 [in progress] Proxy run 47514218560 on claude/v15-phone-mind at dc1376f (mind.yml proxy job; docs/mind/RUN.md says `jobs: proxy`). The MindBench build passed under Xcode 26; speed runs are going. Monitor bg0drfemx reports each step. When the run ends, read its job log (F-ci-89; artifact zip refused, F-tools-46) for the run N (unverified) lines, load time, prefix size and memory budget; report as proxy, not the iPhone; report anything not run as 'not measured' (R-002). Then push notes commits 712fb8e and b941976 (R-010: no push while the macOS run runs).
+- [ ] T-170 [in progress] Guard test `.github/scripts/test_macos_jobs_select_xcode26.py` now passes 3 of 3 after the agent refined it to ignore quoted tool names and version queries; ci.yml install-macos was judged a false positive, so no selection line was added there (see D-346). check_all plus check_guards is running in background task buy6g9b69; read its log for the `check_all exit` line (R-003).…
 - [ ] T-169 Merge origin/claude/epic-brown-wgr4lg at b797eff0 (the lead's public init for `PocketTurnStart`) into claude/v15-phone-mind after the proxy run ends; set `jobs: app` back in docs/mind/RUN.md; push; rerun the app job for the simulator build, launch and unsigned device build; send the lead the run id and head.
 - [ ] T-165 After run 47512835244 ends: add one line under the 'lead: first request' entry in docs/compile/REQUEST.md naming claude/v15-phone-mind and why (AmikaPhone changed), push without `[skip ci]` so compile.yml starts, and send the lead the run id and head.
 - [ ] T-168 After the app run, the lead merges claude/v15-phone-mind. Send the lead the final branch head.
 - [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
-- [ ] T-166 Keep the phone-eval job last in .github/workflows/mind.yml (the test .github/scripts/test_mind_phone_eval.py pins it, on claude/v15-phone-eval at 30c96e21); if it must move, tell phone-eval.
+- [ ] T-166 Keep the phone-eval job last in .github/workflows/mind.yml (test .github/scripts/test_mind_phone_eval.py pins it, on claude/v15-phone-eval at 30c96e21); if it must move, tell phone-eval.
 - [ ] T-167 Other open items, not re-read in this session and unchanged: T-147 (watch the 8 phone-first workers listed in scratchpad phone_workers.txt; crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026: green -> ff main 0cc07275), T-113, T-123, T-124, T-116, T-125, T-140, T-141, T-142, T-143, T-144, T-145, T-146 (see the prior state).
 
 ## Still open, off the lists
@@ -70,21 +70,21 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `.github/scripts/test_macos_jobs_select_xcode26.py`: new guard test (lead's request) that every macOS job running swift or xcodebuild selects Xcode 26 first; 2 of 3 checks pass and it fails on ci.yml job install-macos step 3 (resideload.sh). Not committed yet.
-- `.github/workflows/mind.yml`: proxy job now has a step selecting Xcode 26 before the MindBench build (commit 9b4d1b4, pushed), because the default Xcode's Swift 6.1 cannot build MindLlama (tools 6.2). Earlier change: the proxy job prints load time, prefix size and memory budget to the log (F-tools-46).
-- `docs/mind/RUN.md`: `Run:` line now says proxy again with Xcode 26 selected; `jobs: proxy` while the proxy runs; pushed at dc1376f. Set back to `jobs: app` for the app rerun (T-169).
-- memory/ (notes): local commit 712fb8e 'Notes during proxy run 47514218560 [skip ci]' is NOT pushed (R-010); memory/.records.jsonl is included.
-- AmikaCore/Sources/AmikaCore/PocketTurn.swift and AmikaPhone/Services/PhonePocket.swift: not ours; the agent did not change them. The lead's fix is at b797eff0 (public init for `PocketTurnStart`); merge it in, do not edit it here.
+- `.github/workflows/testflight.yml`: the upload job's Toolchain step now falls back to the newest Xcode 26 when no version is named, as ipa.yml does; the `xcode` input description now reads 'empty: the newest Xcode 26 on the runner' (L2736 to L2740). Not our file; the lead must be told.
+- `.github/scripts/test_macos_jobs_select_xcode26.py`: new guard test (lead's request). Refined to ignore tool names inside quotes and version-only calls; 3 passed (L2744). Uncommitted.
+- memory/ (notes): local commits 712fb8e ('Notes during proxy run 47514218560 [skip ci]') and b941976 ('Notes: Xcode 26 guard finding (F-ci-97) [skip ci]'); neither pushed (R-010).
+- `.github/workflows/mind.yml`: proxy job selects Xcode 26 before the MindBench build (commit 9b4d1b4, pushed); the job also prints load time, prefix size and memory budget to the log.
+- `docs/mind/RUN.md`: `jobs: proxy` while the proxy runs; pushed at dc1376f. Set back to `jobs: app` for the app rerun (T-169).
 
 ## Done (recent)
-- [x] Proxy run 47513930304 (c8c5db1) failed at the MindBench build: the default Xcode's Swift 6.1 cannot build tools 6.2. Fixed by commit 9b4d1b4 (proxy selects Xcode 26); rerun 47514218560 at dc1376f started. Lead informed (L2625).
+- [x] Testflight upload Xcode default changed to Xcode 26 fallback and the guard refined to 3 of 3 (L2736, L2744); F-ci-97 saved and notes committed locally as b941976 (L2783).
+- [x] Proxy run 47513930304 (c8c5db1) failed at the MindBench build: the default Xcode's Swift 6.1 cannot build tools 6.2. Fixed by 9b4d1b4 (proxy selects Xcode 26); rerun 47514218560 at dc1376f started. Lead informed (L2625).
 - [x] T-148 Linux 20-turn restore check, run 47504561699 (f5e4617): restored vs cold 20/20 equal text and identical first-token logits (max_abs_diff 0); restored vs one pass 12/20 equal, first-token logit gap 0.94 to 2.31. Reported; the lead accepted it (T-160).
-- [x] App run 47512835244 (e292e68) failed at the simulator build: `AmikaPhone/Services/PhonePocket.swift:287:22: error: 'PocketTurnStart' initializer is inaccessible due to 'internal' protection level`, BUILD FAILED, exit 65. Reported to the lead (L2525); the lead fixed it at b797eff0 (L2553).
+- [x] App run 47512835244 (e292e68) failed at the simulator build (`'PocketTurnStart' initializer is inaccessible due to 'internal' protection level`, exit 65). Reported (L2525); the lead fixed it at b797eff0 (L2553).
 - [x] T-162 App run 47506549279 (commit 7f58911) passed: AmikaPhone simulator build with MindLlama linked; simulator launch, app alive after 20 s with llama.framework loaded; unsigned device build with llama.framework (binary sha256 b0ded87733e322d86775dd364fd0ed6911608aa5b670ef650c3ebc0732a24b11). Recorded as F-mind-18 and reported to the lead (L2379) (also R-010)
+- [x] T-158 Lead's 0578bd7 merged as 352765a (L2364 to L2373). check_all on the merged tree: exit 0, ALL PASSED, check_guards 15 guards no problems, 1659 tests in 270 suites (L2449) (also R-003)
 - [x] D-337 pronoun fix in our files: commit 57162e1. Others' files (DeleteAll.swift:104, HandsReminder.swift, bridge/reminders.py, MindDownloadUITests.swift, docs/briefs/phone-mind.md) listed for the lead.
 - [x] T-163 Notes pushed to claude/v15-phone-mind after the app run was queued (L2361) (also R-010)
-- [x] T-160 Linux parity run 47504561699 (commit f5e4617) finished: restored vs cold equal text 20/20, first-token logits identical (max_abs_diff 0) on 20/20; restored vs one pass equal text 12/20, first-token logit gap 0.94 to 2.31 (spread 62 to 75), same top token 20/20; restore 34 to 36 ms. Reported to the lead; the lead accepted it and the clang fix (L2316) (also R-010)
-- [x] T-158 Lead's 0578bd7 merged as 352765a (L2364 to L2373). check_all on the merged tree: exit 0, ALL PASSED, check_guards 15 guards no problems, 1659 tests in 270 suites (L2449) (also R-003)
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -93,11 +93,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Proxy run 47513930304 (commit c8c5db1) failed with `error: 'mindllama': package 'mindllama' is using Swift tools version 6.2.0 but the installed version is 6.1.0`. Rerun 47514218560 is at dc1376f (fix 9b4d1b4).
-- The app job's Xcode selection, copy exactly: `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` then `sudo xcode-select -s "$XCODE"`. The lead asks that compile.yml and ci.yml use the same line.
-- R-010: do not push while a macOS run is in progress (a push cancels the running macOS job).
-- Workflow tests: `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts` (284 passed at 9b4d1b4); guards: `amika-watch-bridge/.venv/bin/python .github/scripts/check_guards.py` (15 guards, no problems).
-- F-ci-89: the job log of a running job returns 404 BlobNotFound until the job ends; read it after the run completes. F-tools-46: artifact zip downloads are refused by the agent proxy.
+- Xcode selection line, copy exactly, used in ci.yml, ipa.yml and the proxy job: `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` then `sudo xcode-select -s "$XCODE"`. The lead asks that compile.yml and ci.yml use the same line.
+- R-010: a push cancels a running macOS job, so no push while a macOS run is in progress.
+- Guard test: `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts/test_macos_jobs_select_xcode26.py` (3 passed, L2744). Workflow tests: `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts` (284 passed at 9b4d1b4). Guards: `amika-watch-bridge/.venv/bin/python .github/scripts/check_guards.py` (15 guards, no problems).
+- check_all: `.github/scripts/check_all.sh`, run with `PATH=/opt/swift/usr/bin:$PATH`. Background run log: /tmp/claude-0/s/484831841817/scratchpad/check_all7.log (task buy6g9b69, output /tmp/claude-0/-home-user-Amika-Watch/fa7f166a-1004-526b-a080-876235eb439e/tasks/buy6g9b69.output); it ends with a `check_all exit` line.
+- F-ci-89: a running job's log returns 404 BlobNotFound until the job ends. F-tools-46: artifact zip downloads are refused by the agent proxy.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
