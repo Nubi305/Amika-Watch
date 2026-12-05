@@ -2038,44 +2038,24 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1787 tool","fa7f166a:L1795 tool","fa7f166a:L1808 agent","fa7f166a:L1842 agent"],"by":["claude-code"]} -->
 
-## D-332 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
-Decision: phone-mind does not edit AmikaPhone/Services/ModelDownloads.swift; the compile error at line 218 goes to the lead, who decides whether phone-ship or phone-mind fixes it.
-Why: the file came from the lead's phone-ship merge ("that file came in with the lead's merge (phone-ship); it isn't mine").
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2007 agent","fa7f166a:L2013 agent"],"by":["claude-code"]} -->
-
-## D-333 Linux parity job prints logit gaps to its log and fails on swift test failure
-Decision: mind.yml's linux job prints each turn's logit gaps and restore time into the job log, and its swift test step runs with `set -o pipefail`.
-Why: artifacts can't be downloaded from this session ("The logit gaps are only written to the artifact, which I can't download here"), and the `swift test 2>&1 | tail -40` step hid swift test's exit code.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2030 agent","fa7f166a:L2031 agent","fa7f166a:L2047 agent"]} -->
-
-## D-334 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
-Decision: tools/mind/build_llama_linux.sh passes one compiler family (clang and clang++ when both exist) to CMake for llama.cpp's C and C++ builds.
-Why: the CI build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'` because ggml picked clang's warning flags while `cc` was gcc.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2095 agent","fa7f166a:L2113 agent"],"by":["claude-code"]} -->
 ## D-332 phone-crisis: the phone's screen file is fp16 (66.6 MB), built at app build time, not kept in git
 tools/export_crisis_screen.py exports bge-small with the shipped adapter merged (float64 element-wise sums, no BLAS) as fp16, SHA-256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef, the same bytes on Linux and the arm64 macOS runner (run 47500222673). ipa.yml / ci.yml get it from the getter and the export. Parity: 366 held-out and dev lines, 0 decisions differ. arm64 runner (proxy): a turn p50 23.1 ms, p95 40.7 ms.
 Why: int8 per row (33.9 MB) moved P(card) by up to 0.066 (bar 0.02); int8 in groups of 32/64 or on the word vectors only flip
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2007 agent","fa7f166a:L2013 agent"],"by":["agent"]} -->
 
 ## D-333 compile.yml: a worker branch compiles both apps with every test target before the lead's deciding run
 New .github/workflows/compile.yml (one macos-15 job, 45 min limit): xcodebuild build-for-testing for AmikaPhone (generic iOS Simulator) and AmikaWatch (generic watchOS Simulator), nothing run. It starts on a claude/** branch when a push changes docs/compile/REQUEST.md without [skip ci] (ci.yml ignores docs-only pushes), or by dispatch once on main. Workers whose round touches AmikaPhone, AmikaWatch or their test targets run it and give its run id, or report 'not compiled'. Rejected: dispatching ci.yml on worker branches (R-011), a compile step inside ci.yml (would not reach worker branches that push [skip ci]). test_compile_workflow.py holds its shape.
 Why: Deciding run 47505213291 was spent on two UI-test compile errors (F-build-75) and the lead's 47502260824-era build on on
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2030 agent","fa7f166a:L2031 agent","fa7f166a:L2047 agent"],"by":["agent"]} -->
 
 ## D-334 phone-pocket adapter: PocketMindHost wraps phone-mind's MindGovernor through its own protocol; phone-mind's types stay o
 Decision: AmikaCore/Sources/AmikaCore/PocketMindAdapter.swift defines PocketMindHost over a PocketGovernorPort protocol in phone-pocket's own types. The governor's blocking calls run on a background queue, never on the caller's thread. The adapter reports what was actually loaded (the governor loads CPU when the GPU is not allowed). The conformance to phone-mind's MindGovernor is AmikaCore/Sources/AmikaCore/PocketMindGovernor.swift, with tests in AmikaCore/Tests/AmikaCoreTests/PocketMindGovernorTests.swift; both moved out of AmikaCore/Integration/phone-mind/ into the build in 48d8672, once the lead's branch carried phone-mind's MindGovernor.
 Why: first, write the adapter against phone-mind's real API and test it against a fake engine without merging their branch. Then the lead's branch (110 commits ahead) already held MindGovernor.swift.
 Rejected: merging claude/v15-phone-mind alone to compile the conformance here (not done; the lead's merge brought the code in instead).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L704 agent","58cc6f4e:L708 agent","58cc6f4e:L759 agent","58cc6f4e:L802 agent","58cc6f4e:L812 agent","58cc6f4e:L822 agent","58cc6f4e:L894 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2095 agent","fa7f166a:L2113 agent"],"by":["claude-code","person"]} -->
 
 ## D-335 phone-pocket: merge the lead's branch before reporting round 2 item 2
 Decision: merged origin/claude/epic-brown-wgr4lg (110 commits ahead) into claude/v15-phone-pocket as 48d8672 and pushed with [skip ci]. check_all.sh exited 0 on the merged tree (1638 tests in 266 suites).
@@ -2094,3 +2074,24 @@ In notes, code comments, test messages and docs, the user is 'they' ('their word
 Why: The lead asked the workers on 2026-12-05 (phone-pocket filed it as R-012, a user rule; it is the lead's convention, so i
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-338 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
+Decision: phone-mind does not edit AmikaPhone/Services/ModelDownloads.swift; the compile error at line 218 goes to the lead, who decides whether phone-ship or phone-mind fixes it.
+Why: the file came from the lead's phone-ship merge ("that file came in with the lead's merge (phone-ship); it isn't mine").
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2007 agent","fa7f166a:L2013 agent"]} -->
+
+## D-339 Linux parity job prints logit gaps to its log and fails on swift test failure
+Decision: mind.yml's linux job prints each turn's logit gaps and restore time into the job log, and its swift test step runs with `set -o pipefail`.
+Why: artifacts can't be downloaded from this session ("The logit gaps are only written to the artifact, which I can't download here"), and the `swift test 2>&1 | tail -40` step hid swift test's exit code.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2030 agent","fa7f166a:L2031 agent","fa7f166a:L2047 agent"]} -->
+
+## D-340 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
+Decision: tools/mind/build_llama_linux.sh passes one compiler family (clang and clang++ when both exist) to CMake for llama.cpp's C and C++ builds.
+Why: the CI build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'` because ggml picked clang's warning flags while `cc` was gcc.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2095 agent","fa7f166a:L2113 agent"]} -->

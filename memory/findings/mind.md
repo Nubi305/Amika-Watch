@@ -111,7 +111,17 @@ Run 47498404082 (mind.yml app job, job 145606773267, head 5692162): `xcodebuild 
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1710 tool","fa7f166a:L1713 tool"],"by":["claude-code"]} -->
 
-## F-mind-17 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
+## F-mind-17 phone-mind MindGovernor API at 5692162
+claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
+The test marks read after resign returns, so the CPU retry can land before the mark. It failed once in check_all (run 1) on phone-pocket round 3 and passed 5/5 when run alone. Fix or rerun; do not treat a single failure as a real regression until it repeats.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
+
+## F-mind-19 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
 mind.yml linux, run 47504561699 (commit f5e4617; llama.cpp b13004 built with clang; gemma-3-4b-it-Q4_K_M.gguf sha256 882e8d2d…; 4 threads; greedy, 220 tokens; the first 20 recorded eval turns):
 - restored prefix vs the cold path (read, save, clear, restore): text equal 20/20; first-reply logits max_abs_diff 0 on 20/20.
 - restored vs one pass (whole prompt read in one go): text equal 12/20; first-token logits max_abs_diff 0.94–2.31 (spread 62–75), same top token 20/20.
@@ -119,19 +129,10 @@ mind.yml linux, run 47504561699 (commit f5e4617; llama.cpp b13004 built with cla
 - MindLlama swift test 16/16 in the same job, models required (the 50-turn reference-token test included).
 Why: mind.yml linux run 47504561699 (commit f5e4617, ubuntu-24.04 swift:6.2 container, 4 threads, CPU)
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
 
-## F-mind-18 AmikaPhone with MindLlama builds for the simulator, launches there (llama.framework loads), and builds unsigned for iOS
+## F-mind-20 AmikaPhone with MindLlama builds for the simulator, launches there (llama.framework loads), and builds unsigned for iOS
 Run 47506549279: uncached llama.xcframework fetch 238 s (152 s in run 47498404082), 71,788 KiB: ios-arm64 14,044 KiB (release zip), ios-arm64_x86_64-simulator 28,848 KiB (built from a105b192), macos-arm64_x86_64 28,888 KiB. xcodegen, then AmikaPhone for generic/platform=iOS Simulator: BUILD SUCCEEDED, Frameworks: llama.framework. Ad-hoc signed, installed and launched: com.yourname.amikawatch pid alive after 20 s. AmikaPhone for generic/platform=iOS, unsigned: BUILD SUCCEEDED, Frameworks: llama.framework, llama binary sha256 b0ded87733e322d86775dd364fd0ed6911608aa5b670ef650c3ebc0732a24b11. Not measured: a signed install on his phone, Metal, memory, speed on the phone.
 Why: mind.yml app run 47506549279 (commit 7f58911, merge b8fd750 of the lead's a5ca805), Xcode 26.3, macOS runner
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
-## F-mind-17 phone-mind MindGovernor API at 5692162
-claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
-
 <!-- librarian {"since":"2026-12-05","evidence":[]} -->
-
-## F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
-The test marks read after resign returns, so the CPU retry can land before the mark. It failed once in check_all (run 1) on phone-pocket round 3 and passed 5/5 when run alone. Fix or rerun; do not treat a single failure as a real regression until it repeats.
-
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

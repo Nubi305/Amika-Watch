@@ -37,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 303 decisions
-- `decisions.md`: 306 decisions
+- `decisions.md`: 309 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -339,15 +338,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
   - D-330 ipa.yml keeps both the llama fetch and phone-ship's voice-file steps
   - D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
-  - D-332 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
-  - D-333 Linux parity job prints logit gaps to its log and fails on swift test failure
-  - D-334 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
   - D-332 phone-crisis: the phone's screen file is fp16 (66.6 MB), built at app build time, not kept in git
   - D-333 compile.yml: a worker branch compiles both apps with every test target before the lead's deciding run
   - D-334 phone-pocket adapter: PocketMindHost wraps phone-mind's MindGovernor through its own protocol; phone-mind's types stay o
   - D-335 phone-pocket: merge the lead's branch before reporting round 2 item 2
   - D-336 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
   - D-337 Notes, comments and docs refer to the user as they, not he/his
+  - D-338 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
+  - D-339 Linux parity job prints logit gaps to its log and fails on swift test failure
+  - D-340 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -389,8 +388,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 69 findings
-- `findings/build.md`: 71 findings
+- `findings/build.md`: 73 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -458,12 +456,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
   - F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
   - F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
-  - F-build-74 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
-  - F-build-75 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
   - F-build-74 Swift 6.2: NSLock.lock() is unavailable in async functions; one var line with several defaulted names breaks the memberw
   - F-build-75 Swift 6 on Xcode 26.3 refuses two UI-test patterns: waitForExpectations, and an audit handler that changes a local var
   - F-build-76 Windows installers: taskkill /T on a tree with a child already exiting failed uninstall.ps1 (exit 1)
   - F-build-77 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
+  - F-build-78 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+  - F-build-79 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
 - `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -633,7 +631,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-93 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
   - F-ci-94 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
   - F-ci-95 mind.yml: phone-eval must stay the last job
-- `findings/crisis.md`: 5 findings
 - `findings/crisis.md`: 10 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -750,7 +747,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-18 Merging origin/claude/epic-brown-wgr4lg into claude/v15-crisis-reach conflicts on note ids in memory/
   - F-merge-20 phone-mind into phone-pocket: PhoneModel.swift wipeThisPhone conflict
   - F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
-- `findings/mind.md`: 16 findings
+- `findings/mind.md`: 18 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -765,10 +762,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-13 Ollama 0.40.21 token file from run 47497508108: model parameters and shared prefix
   - F-mind-15 Token bar closed: llama.cpp matches gemma-3's reference tokenizer on 50/50 turns; Ollama differs by 26–50 tokens per tur
   - F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
-  - F-mind-17 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
-  - F-mind-18 AmikaPhone with MindLlama builds for the simulator, launches there (llama.framework loads), and builds unsigned for iOS
   - F-mind-17 phone-mind MindGovernor API at 5692162
   - F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
+  - F-mind-19 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
+  - F-mind-20 AmikaPhone with MindLlama builds for the simulator, launches there (llama.framework loads), and builds unsigned for iOS
 - `findings/phone.md`: 17 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
