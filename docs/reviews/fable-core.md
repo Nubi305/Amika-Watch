@@ -210,3 +210,61 @@ New, all nits:
   UIKit) and waits for the store's lock. A long write on another thread holds the main thread at unlock. Only while pending.
 - `protectionPending` has no reader outside the tests: a class that never sets is silent. On the phone the folder already
   has the class from `HerMemoryFiles`, and new files take the folder's, so the exposure is small (not measured).
+
+## Round 3
+
+phone-turn's fixes on `origin/claude/v15-phone-turn`, read and run in a worktree at be858be on Linux. Nothing was run on
+an iPhone, and the app target (AmikaPhone) is read only here.
+
+The lead's message numbers the items differently. In this file's numbering: 94a50a1 answers C-2 (the pair), C-3 (the
+Bridge's card) and C-4 (the verdict's key). 40ed75d and 69c5fed answer another review's finding (the phone's verdict on
+every ending) and are what makes C-3's fix work. C-1 is crisis-reach's and is not pushed.
+
+| Finding | Fix commit | Verdict |
+| --- | --- | --- |
+| C-1 | (crisis-reach, not pushed) | Not reviewed |
+| C-2 | 94a50a1 | Closed for the case reported; open when the learn call already ran |
+| C-3 | 94a50a1 with 40ed75d, 69c5fed | Learner half closed (read only); two parts remain by design, below |
+| C-4 | 94a50a1 | Closed for the case reported; open for a second reading of a pair |
+
+### Crisis: 94a50a1, 40ed75d, 69c5fed
+
+Run at be858be: the fix's own tests and the two tests taken from this branch pass (40 tests with the filter
+`FableReviewTaken|PhoneTurnCrisisEndings|FableAppReviewTurn|PhoneTurnRound4|BrainLearnTests|TurnVerdict`).
+
+**C-2: closed as reported.** `BrainLearn.swift:134-142`: on a crisis verdict the turn before leaves the queue too, and the
+queue file is saved with it. `theFirstHalfOfAFlaggedPairIsNotLearned` passes.
+
+**C-2: open, crisis.** The screen pairs turns up to 600 s apart; the learn call runs after 20 s of quiet. When he waits
+more than 20 s (and less than 600 s) before the second half, the first half has already been asked and its fact stored.
+Taking it out of the queue then does nothing, and the fact from the crisis pair stays in her memory and is recalled later.
+This is the commoner timing. Failing test: `FableRound3CrisisTests.theFirstHalfAlreadyLearnedDoesNotStay` (the fact
+"He wants to end it all." is still in `facts()`). The rule-based learning at keep time (`learnFrom` on the first half) is
+in the same position; not tested.
+
+**C-2: new, nit (data loss, small).** `turnBefore` takes the newest kept turn whatever its age. A turn that waited in the
+queue across a suspension or relaunch (89bff93) and is hours older than the crisis turn is dropped unlearned although the
+screen never paired it (the pair window is 600 s). It errs on the safe side. Read only.
+
+**C-3: learner half closed (read only).** `PhoneModel.swift:1500`: the learner is given the card the relay shows
+(`relay.careNotice`), which since 40ed75d is the Bridge's card, the phone's verdict or the phrase list, on every ending.
+Two parts remain, both from asking the Bridge beside her turn and not before it:
+- A Bridge verdict that takes more than 2 s (`PhoneModel.swift:1478`, then `screening?.cancel()` at `:1498`) is not shown
+  and not counted: that turn is learned from. Read only; how often the Bridge takes longer: not measured.
+- Her turn has already run without CRISIS_NOTE when only the Bridge flags. Unchanged.
+
+**C-4: closed as reported.** `TurnVerdicts.swift`: the verdict is kept per turn and per words, and a card given for a turn
+is never taken back. `aVerdictIsForItsWords` passes.
+
+**C-4: open, crisis, narrow.** Other words for the same turn are screened through `CrisisScreen`, which keeps "the turn
+before" itself. The second reading is therefore paired with the first reading of the same turn, not with the turn before
+it, and replaces it as "the turn before" for the next turn. A second half the first transcription got wrong is never read
+with its first half, so the pair is missed, as before the fix. Failing test:
+`FableRound3CrisisTests.aSecondReadingIsPairedWithTheTurnBefore`. With the model on, the same path joins two
+transcriptions of one long turn, which C-1's cut then reduces to the first one. Whether two transcriptions ever differ on
+the phone: not measured.
+
+**40ed75d, 69c5fed: sound as read.** `CrisisBackstop.care` puts the phone's card over a Bridge notice without one and
+keeps its notes; `PhoneBrainTurn.run` sends `.care` before a turn that broke off after a sentence closes. Their tests pass.
+One thing seen in passing, unchanged by the fix: with a Bridge notice that has no card, `care` does not read the phrase
+list itself; the phone's verdict carries the phrase source, so this matters only to a caller that passes no verdict. Read only.
