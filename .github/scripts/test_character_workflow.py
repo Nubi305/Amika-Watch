@@ -174,5 +174,6 @@ def test_every_job_with_her_brain_runs_the_picked_brain_and_sets_the_swift_one_u
 def test_the_swift_setup_checks_the_gguf_and_pins_llama_cpp():
     script = (Path(__file__).resolve().parent / "swift_brain.sh").read_text(encoding="utf-8")
     assert 'sha256sum -c -' in script and "swift:6.2-noble" in script and "--static-swift-stdlib" in script
-    assert 'LLAMA_CPP_REF="${LLAMA_CPP_REF:-b' in script and "--branch \"$LLAMA_CPP_REF\"" in script
+    assert 'LLAMA_CPP_REF="${LLAMA_CPP_REF:-b13004}"' in script and "--branch \"$LLAMA_CPP_REF\"" in script
+    assert 'llama_release.py" --tag "$LLAMA_CPP_REF" --platform ubuntu-x64' in script
     assert "--parallel 1" in script and not re.search(r"secrets\.|API_KEY|token", script, re.I)
