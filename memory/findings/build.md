@@ -484,3 +484,8 @@ A full check_all run on claude/v15-phone-amika failed once at the evals pytest s
 crisis-reach round 4 (arm64 job in intel-mac.yml): a release-mode swift test of AmikaCore fails to build without -Xswiftc -enable-testing, because AmikaPhoneTurnTests imports with @testable. The arm64 job passes the flag (0f0f7703). Any other job or script that runs swift test -c release needs it too.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-98 BrainMindModelTests.aStreamEndedEarlyStopsTheReply failed again under load after F-build-85's longer wait (stops 0, test
+phone-pocket's full AmikaCore run, 2026-12-05: #expect(mind.stops == 1) failed with stops 0 after the 3,000 x 10 ms wait; the test took 120 s; 5/5 alone and the full rerun passed. The reply runs on its own Thread (BrainMindModel), and stop() is called from the stream's onTermination(.cancelled) when the consumer breaks; stops 0 means onTermination had not run in 120 s, so a longer wait is not the fix. Next time: log when onTermination fires and with what reason, and whether the consuming task's break reached the iterator's deinit; the fake's 60 s hold (BrainFakeMind.holdAfter) blocks only its own thread.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
