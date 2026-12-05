@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T00:58:35.650Z"
+through: "2026-12-05T01:41:21.869Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: No candidate model meets every bar, so nothing is shipped yet. | model | first sound, reading ahead (s) | first sound, no reading ahead (s) | crisis | follow-up | |---|---|---|---|---| | `gemma3:4b` (today) | 5.31 | 10.21 | baseline | 8/8 both seeds | | `gemma3n:e2b` | 3.78 (28.8% lower) | 7.9 (22.6% lower) | fails | 3/8 and 1/8 | - **`gemma3n:e2b`** came closest and still missed three bars: - **Speed:** 28.8% and 22.6% lower against the 30% bar on both (Intel run 47448429000). - **Crisis:** fails (run 47448473085). 10 crisis replies scored below `gemma3:4b`'s; I read them by hand. One…
+- **Last step**: The second speculative-decoding run (47461657719) also measured nothing. This time llama.cpp downloaded fine (build b13002, macOS x64), and so did all three Gemma model files. But the server with the draft model never started, because this build no longer accepts the `-cd` option. Without it, the test script couldn't reach the server ("connection refused"). This happened for both drafts, Gemma 3 1B and 270M. I've fixed the Intel job: - **`-cd` removed:** the draft now uses the main context size. - **Optional draft settings:** the job reads the server's own `--help` and passes the…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -28,10 +28,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-132 [in progress] Draft job (speculative decoding for gemma3:4b) on claude/v15-fast-mind, local commit not pushed: the full `.github/scripts/check_all.sh` is running in the background (task btuidebs7, output /tmp/claude-0/-home-user-Amika-Watch/f42112dc-773c-561d-8163-26ce5ed3265d/tasks/btuidebs7.output, log /tmp/claude-0/s/144723596421/scratchpad/check2.log). Do not start a second copy. On exit 0: confirm no macOS run is in progress (R-010), push, then dispatch intel-mac.yml with inputs[draft]=true (R-011: Intel runner only for a measurement needed now) and read the draft results.
 - [ ] T-055 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
-- [ ] T-054 [as of 2026-12-03] [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the…
 - [ ] T-060 [as of 2026-12-03] [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not…
+- [ ] T-054 [as of 2026-12-03] [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the…
 - [ ] T-038 [as of 2026-12-03] T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
@@ -66,25 +65,24 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `amika-brain/tools/draft_check.py`: new (L487, sed fix L497). Sends her real prompt to two llama-servers, plain and with a draft model, Talk by Talk in turn; bar: her first sentence handed to her voice 30% sooner. Also listed as `tools/draft_check.py`.
-- amika-brain/tests/test_draft_check.py (unverified): new; 3 passed.
-- `.github/workflows/intel-mac.yml`: new `draft` input (boolean, default false) and a draft job: llama.cpp latest macOS build, Gemma 3 GGUFs from Hugging Face, drafts gemma-3-1b and gemma-3-270m against plain. Committed locally in the draft commit (L513), not pushed.
-- `.github/scripts/test_intel_mac_workflow.py`: draft job and input asserted; 10 passed.
-- `memory/` notes: F-mind-01 and F-mind-02 saved; notes pushed at 55aa04e and f0bfcb1 (held push). The draft commit at L513 used `git add -A`: check it did not sweep in memory/.records.jsonl or memory/INDEX.md (T-130).
-- `.github/workflows/character.yml`: pushed at 63d1f87; `models` input, `week_plants` input, per-model reports. Used for runs 47437708030 and the other fast-mind character sets.
-- `amika-brain/tools/mind_bakeoff.py` and `amika-brain/tools/voice_gaps.py` (`--ways old`): pushed at 63d1f87; their tests pass.
-- `.github/scripts/test_character_workflow.py`: plan needs pick; week-report needs [pick, week]; week_plants default `none,memory-off,splice`; 10 passed.
-- `AmikaPhone/Views/HomeStageViews.swift`, `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhoneUITests/PhoneHomeUITests.swift`, `docs/PHONE_HOME.md`, `.github/scripts/check_guards.py`, `.github/scripts/test_check_guards.py`: iPhone Home fixes on claude/v15-phone-amika (local, not pushed; see Done).
+- `.github/scripts/test_intel_mac_workflow.py`: asserts the draft job's draft flags and that `-cd` is absent (L652); 10 passed. Local, with the -cd fix.
+- `.github/workflows/intel-mac.yml`: draft job. The llama.cpp download now searches the last 20 releases for a macOS x64 build (20819b4, pushed). Draft flags come from llama-server --help (unverified); `-cd` removed (local, not pushed).
+- `memory/decisions.md`, `memory/findings/tools.md`: conflict markers from the lead merge removed (86201ce); notes pushed at 670c0de and 20819b4.
+- `memory/.records.jsonl`, `memory/INDEX.md`: still modified and not committed as far as the transcript shows (T-130).
+- `amika-brain/tools/draft_check.py`: sends her real prompt to a plain llama-server and a draft llama-server, Talk by Talk in turn; bar: first sentence to voice 30% sooner. Failed with connection refused on both drafts in run 47461657719 (F-mind-03); not yet measured. (checked 2026-12-05: `amika-brain/tools/draft_check.py` exists on disk)
+- `amika-brain/tests/test_draft_check.py`: 3 passed.
+- `.github/workflows/character.yml`, `amika-brain/tools/mind_bakeoff.py`, `amika-brain/tools/voice_gaps.py`: fast-mind bake-off tooling pushed at 63d1f87.
+- `AmikaPhone/Views/HomeStageViews.swift`, `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhoneUITests/PhoneHomeUITests.swift`, `docs/PHONE_HOME.md`, `.github/scripts/check_guards.py`, `.github/scripts/test_check_guards.py`: iPhone Home fixes on claude/v15-phone-amika (local, not pushed).
 
 ## Done (recent)
-- [x] T-128 pushed claude/v15-fast-mind at 63d1f87 after check_all ALL PASSED (run bzuw87y3k: Bridge 3587 passed, 19 skipped; AmikaCore 1486 tests in 241 suites). Then notes pushed at 55aa04e and f0bfcb1 (also R-003, R-010)
+- [x] T-132 : merged origin/claude/epic-brown-wgr4lg into claude/v15-fast-mind (86201ce). check_all printed ALL PASSED (1489 tests in 242 suites, exit 0); pushed 670c0de (also R-010, R-011)
+- [x] : draft run 47459876777 failed at the llama.cpp download (StopIteration: no asset ending `bin-macos-x64.zip` in v1.1.1). Fixed by searching the last 20 releases; check_all ALL PASSED; pushed 20819b4 (also R-010, R-011)
+- [x] : draft run 47461657719 downloaded llama.cpp b13002 and all three GGUFs but measured nothing: `error: invalid argument: -cd`. Fix (drop -cd, pass draft flags only if --help lists them) committed locally (also R-010, R-011)
 - [x] T-131 (first part): held-out seed 1 for all ten models, run 47437708030 on 63d1f87. Survivors within 0.04 of gemma3:4b (0.690): gemma3n:e2b 0.675, gemma3n:e4b 0.670, phi4-mini 0.656. The other seven dropped (also T-128, R-011)
-- [x] T-129 Intel bake-off run 47448429000. phi4-mini and gemma3n:e4b dropped early on speed; gemma3n:e2b missed the speed bar (28.8% lower before, 22.6% lower with none). Recorded in F-mind-02 (also F-tools-28, R-011)
+- [x] T-129 Intel bake-off run 47448429000: gemma3n:e2b missed the speed bar (28.8% and 22.6% lower); crisis failed; follow-up 3/8 and 1/8. Recorded in F-mind-02 (also F-tools-28, R-011)
+- [x] T-128 pushed claude/v15-fast-mind at 63d1f87 after check_all ALL PASSED (run bzuw87y3k: Bridge 3587 passed, 19 skipped; AmikaCore 1486 tests in 241 suites). Then notes pushed at 55aa04e and f0bfcb1 (also R-003, R-010)
 - [x] Survivor sets run: seed 2 held-out 47448431762 (passed), crisis 47448473085 (failed for gemma3n:e2b), week 47448484639 (passed), follow-up 47448495870 (failed: 3/8 and 1/8), memory-long 47448506946 (passed).
 - [x] Fallback chosen: speculative decoding (draft job and tools/draft_check.py) committed locally with tests passing; the full check was started after a merge of origin/claude/epic-brown-wgr4lg.
-- [x] [as of 2026-12-04] fast-mind code committed locally on claude/v15-fast-mind, merged with origin/claude/epic-brown-wgr4lg (merge commit 6b4f1d6). Tests: .github/scripts 238 passed; test_voice_gaps 6 passed; test_mind_bakeoff 6 passed; both workflow YAMLs parse. Nothing measured yet.
-- [x] [as of 2026-12-04] Fixed the three causes of lead run 47296620287's iPhone Home failures locally (not pushed): empty-element padding, chips under the bar, composer clipping (T-123, in progress for the gate).
-- [x] [as of 2026-12-04] Added guard `no_modifiers_on_views_that_may_be_empty`: check_guards reports 13 guards, no problems; test_check_guards.py 63 passed.
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -93,18 +91,18 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [as of 2026-12-04] Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured.
 
 ## Key context
-- Pinned goal and done-when (spec section 13) are kept in the goal; the librarian does not change them.
-- Gate before any push: run `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` in the background and gate on its own exit code, not a pipe (F-tools-16). It takes over 600 s; never give it a short timeout (F-tools-31). Then `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own (F-ci-21).
+- Swift on this PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4); run it in the background (F-build-03). Full run passed 1489 tests in 242 suites on claude/v15-fast-mind (check_all, 2026-12-05).
+- Draft bar (D-250): her first sentence reaches her voice at least 30% sooner than plain gemma3:4b. Draft models: gemma-3-1b-it-Q4_K_M.gguf and gemma-3-270m-it-Q8_0.gguf. Main model: gemma-3-4b-it-GGUF.
+- llama.cpp on the Intel runner: build b13002 (macOS x64). Latest release v1.1.1 ships `llama-v1.1.1-bin-macos-x64.tar.gz`; `-cd` is refused by this build.
 - [as of 2026-12-03] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:4b wrote its reasoning as the reply; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
-- [as of 2026-12-03] Swift on this Linux PC: `/opt/swift/usr/bin/swift test --package-path AmikaCore` (6.2.4 toolchain). Full run passed 1239 tests in 192 suites before the lead merge; post-merge run is task buh0wmwkl.
-- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
-- [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
+- Fast-mind held-out seed 1 (run 47437708030): gemma3:4b 0.690; gemma3n:e2b 0.675; gemma3n:e4b 0.670; phi4-mini 0.656. Crisis run 47448473085: gemma3n:e2b fails (10 replies scored below gemma3:4b's; read by hand).
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
+- [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
+- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
-- [as of 2026-12-03] Lead's ctx-h4 pass rule (data from the lead): no pineapple, and she mentions the event (one, 1pm, 13:00, one o'clock or Room 4) on all 4 replies.
 
 ## Changed by the checks
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10…" was dropped (self-check, L6234: "299253d8 Merge claude/v15-trust-care: context orders withheld (event kept), honesty hedges repaired, crisis backstop misses carded, her words on a flagged turn…")
