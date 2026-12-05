@@ -69,25 +69,53 @@ final class MindDownloadUITests: XCTestCase {
         let element = app.descendants(matching: .any)[id].firstMatch
         let started = Date()
         var swipes = 0
-        for _ in 0..<8 where !clear(app, element) { app.swipeUp(); swipes += 1 }
-        for _ in 0..<16 where !clear(app, element) { app.swipeDown(); swipes += 1 }
-        for _ in 0..<2 where !clear(app, element) { app.swipeUp(); swipes += 1 }  // just under the tab bar on the way up
+        // Drags of 200 pt, less than the band between the bars: a swipe moved a short paragraph from below the band
+        // to above it in one go at the largest size, and 26 swipes never found it (probe run 47575364050).
+        for _ in 0..<12 where !clear(app, id) { drag(app, by: -200); swipes += 1 }
+        for _ in 0..<24 where !clear(app, id) { drag(app, by: 200); swipes += 1 }
         // Probe run 47567043462 took 555 s from launch to the first audit and was stopped at 31 min: where it goes.
         print("AUDIT-MIND-TIME reach \(id): \(swipes) swipe(s), \(Int(Date().timeIntervalSince(started))) s")
         XCTAssertTrue(element.exists, "\(id) must be reachable on the card's screen")
         return element
     }
 
-    /// On screen and clear of the top bars and the tab bar.
-    private func clear(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
-        guard element.exists && element.isHittable else { return false }
-        let top = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : 0
-        let tabBar = AuditRules.tabBarFrame(app)
-        let bottom = tabBar.isEmpty ? app.windows.firstMatch.frame.maxY : tabBar.minY
+    /// On screen and clear of the top bars and the tab bar, read from one snapshot: element by element, each check
+    /// took 60 to 80 s on the runner (probe run 47575364050, AUDIT-MIND-TIME, with no swipe at all).
+    private func clear(_ app: XCUIApplication, _ id: String) -> Bool {
+        guard let (frame, top, bottom) = MainActor.assumeIsolated({ Self.placeOnMain(app, id) }) else { return false }
         // Taller than the space between the bars (the ask's words at the largest size, probe run 47545200417:
         // never 'clear', and the swipes ended with it out of the lazy list): its top below the bar is enough.
-        if element.frame.height >= bottom - top { return element.frame.minY >= top }
-        return element.frame.minY >= top && element.frame.maxY < bottom
+        if frame.height >= bottom - top { return frame.minY >= top && frame.minY < bottom }
+        return frame.minY >= top && frame.maxY < bottom
+    }
+
+    /// The element's frame, the top bar's foot and the tab bar's top (the window's foot without one), or nil when the
+    /// element is not loaded.
+    @MainActor
+    private static func placeOnMain(_ app: XCUIApplication, _ id: String) -> (CGRect, CGFloat, CGFloat)? {
+        guard let root = try? app.snapshot() else { return nil }
+        var frame: CGRect?
+        var top: CGFloat = 0
+        var tabTop: CGFloat?
+        var stack = [root]
+        while let node = stack.popLast() {
+            if frame == nil, node.identifier == id, !node.frame.isEmpty { frame = node.frame }
+            if node.elementType == .navigationBar, top == 0 { top = node.frame.maxY }
+            if node.elementType == .tabBar, !node.frame.isEmpty { tabTop = node.frame.minY }
+            stack.append(contentsOf: node.children)
+        }
+        guard let frame else { return nil }
+        return (frame, top, tabTop ?? root.frame.maxY)
+    }
+
+    /// Drags the list by dy points (negative: content up), in the left margin, 12 pt more for touch slop (run
+    /// 47538123209).
+    private func drag(_ app: XCUIApplication, by dy: CGFloat) {
+        let window = app.windows.firstMatch.frame
+        let y = dy < 0 ? window.maxY - 150 : window.midY - 100
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: y))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy + (dy < 0 ? -12 : 12))),
+                    withVelocity: .fast, thenHoldForDuration: 0.3)
     }
 
     /// Every control of the card has a VoiceOver label, and the audit counts nothing on it. The card is taller than
@@ -104,7 +132,7 @@ final class MindDownloadUITests: XCTestCase {
             AuditRules.settle(app)
             let tabBar = AuditRules.tabBarFrame(app)
             // What this audit covers: the elements clear of the bars as it starts (the audit scrolls the page itself).
-            let now = ids.filter { clear(app, app.descendants(matching: .any)[$0].firstMatch) }
+            let now = ids.filter { clear(app, $0) }
             let card = ids.map { app.descendants(matching: .any)[$0].firstMatch }.filter { $0.exists }.map { $0.frame }
             add(AuditRules.evidence(app, "mind-\(prefix)-\(id)"))
             do {
