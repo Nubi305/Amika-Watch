@@ -5706,6 +5706,7 @@
 {"t":"block","branch":"claude/v15-fable-review-app","start":1200,"via":"handoff","at":"2026-12-05T16:31:34.948Z"}
 {"t":"block","branch":"claude/v15-companion-critic","start":1300,"via":"handoff","at":"2026-12-05T16:31:35.475Z"}
 {"t":"block","branch":"claude/v15-phone-hands","session":"812182fb","start":26800,"via":"hash","at":"2026-12-05T16:56:29.968Z"}
+{"t":"block","branch":"claude/v15-phone-turn","session":"722d2df1","start":17700,"via":"hash","at":"2026-12-05T19:21:53.073Z"}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.252Z","tool":"brief","scope":"startup","hits":10,"via":"hook","query":"waiting 0/0; questions 0/0; next 3/3; context 0/0; held 3/3","ids":["R-001","R-002","R-003","R-004","R-005","R-006","D-001","D-003","D-004","F-openamika-01"]}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.578Z","tool":"recall","scope":"message","hits":2,"via":"hook","ids":["D-001","F-openamika-01"]}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.578Z","tool":"recall-shadow","scope":"same","hits":2,"via":"hook","ids":["D-001","F-openamika-01"]}
