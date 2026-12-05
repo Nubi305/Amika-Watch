@@ -256,9 +256,17 @@ public protocol MindEngine: AnyObject, Sendable {
     /// The last reply as it ran (MindTurnRecord); nil before one, after one that threw, or from an engine that
     /// does not keep one (a fake). Read by the governor right after `reply` returns.
     var lastTurn: MindTurnRecord? { get }
+    /// Ends a `load` in progress as soon as it can (llama.cpp's load progress callback); it then throws. Returns at
+    /// once, from any thread. Clears when the next load starts.
+    func cancelLoad()
+    /// Forgets a `cancel` no reply has taken (one that came after the reply ended). Called by the governor when the
+    /// reply has left the engine, so a late Stop never cuts the next reply.
+    func clearCancel()
 }
 
 public extension MindEngine {
     var residentBytes: Int64? { nil }
     var lastTurn: MindTurnRecord? { nil }
+    func cancelLoad() {}
+    func clearCancel() {}
 }

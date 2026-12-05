@@ -48,6 +48,9 @@ final class RecordingMindEngine: MindEngine, @unchecked Sendable {
         lock.lock(); cancelled = true; lock.unlock()
     }
 
+    /// Like llama.cpp's abort flag: a cancel no reply took stays set (and cuts the next reply) until cleared.
+    func clearCancel() { lock.lock(); cancelled = false; lock.unlock() }
+
     func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         lock.lock(); _lastTurn = nil; lock.unlock()
         guard let on = loaded else { throw MindError.modelMissing("not loaded") }

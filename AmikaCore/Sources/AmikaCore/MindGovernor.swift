@@ -62,6 +62,18 @@ public struct MindGovernorStats: Sendable, Equatable {
 }
 
 /// One mind for the app. Every call is safe from any thread; replies run one at a time.
+///
+/// No call waits for a model load (fable-review-app finding 5): a load runs with the lock released, so stop(),
+/// resign-active, the thermal state, the memory warning and the idle unload return at once while one is in progress.
+/// Resign-active cuts a GPU load (MindEngine.cancelLoad) and has it unloaded if it lands anyway; a load the policy no
+/// longer wants when it lands (hot now, or in the background) is unloaded and the right one loaded; a Stop during a
+/// load ends that reply before the engine runs it. What is loaded is the governor's own record (`loadedNow`), so no
+/// call here waits on the engine's lock either, which a running reply holds.
+///
+/// Whose reply a stop() can cut: only the one inside the engine, or the one holding the governor while it loads.
+/// A reply still waiting for its turn is never stopped by it, and its own stop never reaches another reply. Her
+/// learn call (MindGovernorLearnMind) never calls stop(): it is cut by its own `keepGoing` at its next token, so a
+/// cut while it waits behind her Talk leaves her Talk whole (MindGovernorTests).
 public final class MindGovernor: @unchecked Sendable {
     public let engine: MindEngine
     public let policy: MindPolicy
@@ -69,14 +81,26 @@ public final class MindGovernor: @unchecked Sendable {
     private let cond = NSCondition()
     private var appActive: Bool
     private var thermal: MindThermal = .nominal
+    /// Held by the reply (or the warm-up load) that has the engine, from start to end.
     private var busy = false
     /// Set while a reply is inside engine.reply, to what it runs on.
     private var inEngine: MindCompute?
+    /// Set while a load runs with the lock released, to what it loads.
+    private var loading: MindCompute?
+    /// Resign-active came during a GPU load: what lands is unloaded.
+    private var loadCut = false
+    /// stop() came while the busy reply was loading or between its steps: it ends before the engine runs it.
+    private var stopPending = false
+    /// What the engine has loaded, as this governor loaded it (never read from the engine while it may be busy).
+    private var loadedNow: MindCompute?
+    private var residentNow: Int64?
     private var resigning = false
     private var cutByResign = false
     private var lastUse: Date
     private var _stats = MindGovernorStats()
     private var _lastTurn: MindTurnRecord?
+    /// Tests: runs between engine.reply returning and the reply leaving the engine (the late-Stop race).
+    var afterEngineReply: (@Sendable () -> Void)?
 
     public init(engine: MindEngine, policy: MindPolicy = MindPolicy(), appActive: Bool = true,
                 clock: @escaping @Sendable () -> Date = { Date() }) {
@@ -85,12 +109,14 @@ public final class MindGovernor: @unchecked Sendable {
         self.appActive = appActive
         self.clock = clock
         self.lastUse = clock()
+        self.loadedNow = engine.loaded
+        self.residentNow = engine.loaded == nil ? nil : engine.residentBytes
     }
 
     public var stats: MindGovernorStats { cond.lock(); defer { cond.unlock() }; return _stats }
     /// The engine's record of the last reply that returned (a Talk or the learn call: `isTalk` tells them apart);
-    /// nil before one, or when that reply threw or the engine keeps none. A reply retried on the CPU after resign-active
-    /// cut it on the GPU gives the retry's record.
+    /// nil before one, or when that reply threw, was stopped before the engine ran it, or the engine keeps none. A
+    /// reply retried on the CPU after resign-active cut it on the GPU gives the retry's record.
     public var lastTurn: MindTurnRecord? { cond.lock(); defer { cond.unlock() }; return _lastTurn }
     /// What the next reply would run on now.
     public var nextCompute: MindCompute { cond.lock(); defer { cond.unlock() }; return policy.compute(appActive: appActive, thermal: thermal) }
@@ -101,10 +127,12 @@ public final class MindGovernor: @unchecked Sendable {
         cond.lock()
         while busy || resigning { cond.wait() }
         busy = true
+        stopPending = false
         cond.unlock()
         defer {
             cond.lock()
             busy = false
+            stopPending = false
             lastUse = clock()
             cond.broadcast()
             cond.unlock()
@@ -113,7 +141,10 @@ public final class MindGovernor: @unchecked Sendable {
         var attempt = 0
         while true {
             attempt += 1
-            let (compute, loadMs) = try enterEngine()
+            guard let (compute, loadMs) = try enterEngine() else {
+                cond.lock(); _lastTurn = nil; cond.unlock()
+                return (MindCounts(), .stopped)  // stopped while it loaded: the engine never ran it
+            }
             let result: (MindCounts, MindStop)
             do {
                 result = try engine.reply(request) { piece in
@@ -125,6 +156,7 @@ public final class MindGovernor: @unchecked Sendable {
                 _ = leaveEngine()
                 throw error
             }
+            afterEngineReply?()
             var record = engine.lastTurn  // the engine is ours until leaveEngine: no other reply has run since
             record?.loadMs = loadMs
             cond.lock(); _lastTurn = record; cond.unlock()
@@ -137,27 +169,61 @@ public final class MindGovernor: @unchecked Sendable {
         }
     }
 
-    /// Loads the engine for the compute the app's state allows now, and marks the reply as inside it. Waits while
-    /// resign-active is freeing the GPU.
-    private func enterEngine() throws -> (compute: MindCompute, loadMs: Double?) {
+    /// Loads the engine for the compute the app's state allows now (the lock released while it loads), and marks
+    /// the reply as inside it. Waits while resign-active is freeing the GPU. Nil: stop() came first.
+    private func enterEngine() throws -> (compute: MindCompute, loadMs: Double?)? {
         cond.lock()
-        while resigning { cond.wait() }
-        let compute = policy.compute(appActive: appActive, thermal: thermal)
-        let threads = policy.threads(thermal: thermal)
         defer { cond.unlock() }
         var loadMs: Double?
-        if engine.loaded != compute {
-            let loadStart = clock()
-            if engine.loaded != nil {
-                engine.unload()
-                _stats.unloads += 1
+        while true {
+            while resigning { cond.wait() }
+            if stopPending { return nil }
+            let compute = policy.compute(appActive: appActive, thermal: thermal)
+            if loadedNow == compute {
+                inEngine = compute
+                return (compute, loadMs)
             }
-            try engine.load(compute: compute, threads: threads)
-            _stats.loads.append(compute)
-            loadMs = clock().timeIntervalSince(loadStart) * 1000
+            let threads = policy.threads(thermal: thermal)
+            if let ms = try loadUnlocked(compute, threads: threads, wanted: { self.policy.compute(appActive: self.appActive, thermal: self.thermal) }) {
+                loadMs = (loadMs ?? 0) + ms
+            }
         }
-        inEngine = compute
-        return (compute, loadMs)
+    }
+
+    /// With `cond` locked and `busy` held: unloads what is there and loads `compute` with the lock released, so no
+    /// other call waits for it. Returns with `cond` locked: the load's milliseconds, or nil when resign-active cut
+    /// it or `wanted` no longer gives `compute` once it landed (it is unloaded; the caller chooses again).
+    private func loadUnlocked(_ compute: MindCompute, threads: Int, wanted: () -> MindCompute) throws -> Double? {
+        let start = clock()
+        let hadModel = loadedNow != nil
+        loading = compute
+        loadCut = false
+        loadedNow = nil
+        residentNow = nil
+        cond.unlock()
+        var failure: Error?
+        if hadModel { engine.unload() }
+        do { try engine.load(compute: compute, threads: threads) } catch { failure = error }
+        let bytes = failure == nil ? engine.residentBytes : nil  // the engine is idle: this reply holds it
+        cond.lock()
+        loading = nil
+        if hadModel { _stats.unloads += 1 }
+        let cut = loadCut
+        loadCut = false
+        cond.broadcast()
+        if let failure {
+            if cut { return nil }  // resign-active cancelled it: choose again (the CPU now)
+            throw failure
+        }
+        _stats.loads.append(compute)
+        if cut || wanted() != compute {
+            engine.unload()  // landed after resign-active, or the phone got hot: no GPU model of hers stays
+            _stats.unloads += 1
+            return nil
+        }
+        loadedNow = compute
+        residentNow = bytes
+        return clock().timeIntervalSince(start) * 1000
     }
 
     /// The reply is out of the engine. Returns whether resign-active cut it; waits for resign-active to finish.
@@ -165,6 +231,9 @@ public final class MindGovernor: @unchecked Sendable {
         cond.lock()
         defer { cond.unlock() }
         inEngine = nil
+        // A Stop that landed after engine.reply cleared its own cancel, but before this, would cut the next reply
+        // before its first token (phone-turn round 6): no reply is inside now, so any cancel left is stale.
+        engine.clearCancel()
         cond.broadcast()
         while resigning { cond.wait() }
         let cut = cutByResign
@@ -173,19 +242,25 @@ public final class MindGovernor: @unchecked Sendable {
         return cut
     }
 
-    /// Stop the reply in progress (Stop, barge-in). Nothing when no reply is inside the engine, so a late Stop
-    /// does not cut the next Talk.
+    /// Stop the reply in progress (Stop, barge-in): the one inside the engine, or the one loading (it ends before
+    /// the engine runs it). Nothing when no reply holds the governor, so a late Stop does not cut the next Talk.
+    /// Returns at once.
     public func stop() {
         cond.lock()
         defer { cond.unlock() }
-        if inEngine != nil { engine.cancel() }
+        if inEngine != nil { engine.cancel() } else if busy { stopPending = true }
     }
 
     /// UIApplication.willResignActiveNotification: from here on, no GPU work. Cuts a GPU reply, waits for llama.cpp
-    /// to return (at most `resignWaitSeconds`), then frees the GPU model, all before returning.
+    /// to return (at most `resignWaitSeconds`), then frees the GPU model, all before returning. A GPU load in
+    /// progress is cancelled and unloaded when it lands, without waiting for it.
     public func appWillResignActive() {
         cond.lock()
         appActive = false
+        if loading == .gpu {
+            loadCut = true
+            engine.cancelLoad()
+        }
         resigning = true
         if inEngine == .gpu {
             cutByResign = true
@@ -195,13 +270,15 @@ public final class MindGovernor: @unchecked Sendable {
                 if !cond.wait(until: deadline) { break }
             }
         }
-        if engine.loaded == .gpu {
+        if loadedNow == .gpu {
             if inEngine == .gpu {
                 // llama.cpp did not return in time: freeing the context under a running graph would crash. Leave
                 // it; the reply thread finishes, and the next reply loads the CPU (the policy says so now).
                 _stats.resignTimeouts += 1
             } else {
                 engine.unload()
+                loadedNow = nil
+                residentNow = nil
                 _stats.unloads += 1
             }
         }
@@ -213,11 +290,11 @@ public final class MindGovernor: @unchecked Sendable {
     /// The backends this phone gives her: the GPU (Metal) when the policy says it exists, and always the CPU.
     public var availableCompute: [MindCompute] { policy.gpuAvailable ? [.gpu, .cpu] : [.cpu] }
 
-    /// What the engine is loaded on now (nil: not loaded).
-    public var loadedCompute: MindCompute? { cond.lock(); defer { cond.unlock() }; return engine.loaded }
+    /// What the engine is loaded on now (nil: not loaded, or a load still running).
+    public var loadedCompute: MindCompute? { cond.lock(); defer { cond.unlock() }; return loadedNow }
 
     /// What the loaded model holds in memory (weights, KV, compute buffers); nil when not loaded.
-    public var residentBytes: Int64? { cond.lock(); defer { cond.unlock() }; return engine.loaded == nil ? nil : engine.residentBytes }
+    public var residentBytes: Int64? { cond.lock(); defer { cond.unlock() }; return loadedNow == nil ? nil : residentNow }
 
     /// Load ahead of a Talk (phone-pocket's warm-up), with `threads` CPU threads. The GPU only while the app is
     /// active, the GPU exists and the phone is not hot: otherwise the CPU. Waits for a running reply to end. Returns
@@ -226,19 +303,23 @@ public final class MindGovernor: @unchecked Sendable {
     public func load(_ wanted: MindCompute, threads: Int) throws -> MindCompute {
         cond.lock()
         while busy || resigning { cond.wait() }
-        defer { cond.unlock() }
-        let allowed = policy.compute(appActive: appActive, thermal: thermal)
-        let compute: MindCompute = wanted == .gpu && allowed == .gpu ? .gpu : .cpu
-        if engine.loaded != compute {
-            if engine.loaded != nil {
-                engine.unload()
-                _stats.unloads += 1
-            }
-            try engine.load(compute: compute, threads: max(1, threads))
-            _stats.loads.append(compute)
+        busy = true
+        defer {
+            busy = false
+            stopPending = false
+            lastUse = clock()
+            cond.broadcast()
+            cond.unlock()
         }
-        lastUse = clock()
-        return compute
+        let choose = { () -> MindCompute in
+            wanted == .gpu && self.policy.compute(appActive: self.appActive, thermal: self.thermal) == .gpu ? .gpu : .cpu
+        }
+        while true {
+            while resigning { cond.wait() }
+            let compute = choose()
+            if loadedNow == compute { return compute }
+            _ = try loadUnlocked(compute, threads: max(1, threads), wanted: choose)
+        }
     }
 
     /// Resign-active by another name (phone-pocket's leaveGPU): no GPU work of hers when it returns.
@@ -249,30 +330,37 @@ public final class MindGovernor: @unchecked Sendable {
         cond.lock(); appActive = true; cond.unlock()
     }
 
-    /// ProcessInfo.thermalStateDidChangeNotification (phone-pocket's thermal policy feeds it).
+    /// ProcessInfo.thermalStateDidChangeNotification (phone-pocket's thermal policy feeds it). A load in progress
+    /// that the new state does not allow is unloaded when it lands.
     public func setThermal(_ state: MindThermal) {
         cond.lock(); thermal = state; cond.unlock()
     }
 
     /// Call now and then (a timer, a background refresh): unloads after `idleUnloadSeconds` without a Talk.
+    /// False at once while a reply or a load holds the governor.
     @discardableResult
     public func unloadIfIdle() -> Bool {
         cond.lock()
         defer { cond.unlock() }
-        guard !busy, !resigning, engine.loaded != nil, clock().timeIntervalSince(lastUse) >= policy.idleUnloadSeconds else { return false }
+        guard !busy, !resigning, loadedNow != nil, clock().timeIntervalSince(lastUse) >= policy.idleUnloadSeconds else { return false }
         engine.unload()
+        loadedNow = nil
+        residentNow = nil
         _stats.unloads += 1
         _stats.idleUnloads += 1
         return true
     }
 
-    /// UIApplication.didReceiveMemoryWarningNotification: let go now if no reply is running.
+    /// UIApplication.didReceiveMemoryWarningNotification: let go now if no reply is running. False at once while a
+    /// reply or a load holds the governor.
     @discardableResult
     public func memoryWarning() -> Bool {
         cond.lock()
         defer { cond.unlock() }
-        guard !busy, !resigning, engine.loaded != nil else { return false }
+        guard !busy, !resigning, loadedNow != nil else { return false }
         engine.unload()
+        loadedNow = nil
+        residentNow = nil
         _stats.unloads += 1
         return true
     }

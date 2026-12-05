@@ -203,6 +203,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public let config: MindLlamaConfig
     private let lock = NSLock()
     private let abortFlag = MindAbortFlag()
+    /// Set by cancelLoad: llama.cpp's load progress callback ends the load in progress.
+    private let loadAbort = MindAbortFlag()
     private var model: OpaquePointer?
     private var context: OpaquePointer?
     private var batch: OpaquePointer?
@@ -275,7 +277,14 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         Self.backendInit()
         guard FileManager.default.fileExists(atPath: config.modelPath) else { throw MindError.modelMissing(config.modelPath) }
         let mark = MindLlamaLog.shared.mark()
+        loadAbort.clear()
         var mparams = llama_model_default_params()
+        // Resign-active cancels a GPU load (MindGovernor): llama.cpp stops loading when this returns false.
+        mparams.progress_callback = { _, data in
+            guard let data else { return true }
+            return !Unmanaged<MindAbortFlag>.fromOpaque(data).takeUnretainedValue().isSet
+        }
+        mparams.progress_callback_user_data = Unmanaged.passUnretained(loadAbort).toOpaque()
         mparams.load_mode = LLAMA_LOAD_MODE_MMAP  // the weights stay in the file's pages: iOS can drop and reread them
         // Repacking copies CPU weights into the app's own memory (faster on some CPUs, but dirty memory a
         // suspended app is evicted for): off unless asked.
@@ -351,6 +360,12 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     }
 
     public func cancel() { abortFlag.set() }
+
+    /// Ends a load in progress at llama.cpp's next progress callback (it then throws loadFailed). Takes no lock.
+    public func cancelLoad() { loadAbort.set() }
+
+    /// A cancel that came after the reply ended (the governor calls this once the reply has left): forgotten.
+    public func clearCancel() { abortFlag.clear() }
 
     /// For the bench's cost split (MindBench reusecost): keep only the first `n` held tokens, dropping the KV past
     /// them, so the same next prompt can be read again from the same live cells. False when it holds fewer.
