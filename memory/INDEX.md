@@ -9,12 +9,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it (finding, general, 2026-12-05)
-- F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long) (finding, character, 2026-12-05)
-- D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his (decision, 2026-12-05)
-- D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text (decision, 2026-12-05)
 - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in… (finding, general, 2026-12-05)
+- F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long) (finding, character, 2026-12-05)
 - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped (finding, apps, 2026-12-05)
 - F-apps-29 PhoneHome AX5 element-less clip is in Home's chips (bisect, run 47437996197); Home doesn't drift (finding, apps, 2026-12-05)
+- D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his (decision, 2026-12-05)
+- D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text (decision, 2026-12-05)
 - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views (decision, 2026-12-05)
 - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words (finding, voice, 2026-12-04)
 - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
@@ -23,11 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check (finding, tools, 2026-12-04)
 - F-tools-39 Bash tool moves commands past 120 s to background (finding, tools, 2026-12-04)
 - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-04)
-- F-tools-37 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote (finding, tools, 2026-12-04)
-- F-tools-36 git fetch with a short commit id fails; use the full hash from git log (finding, tools, 2026-12-04)
-- F-tools-35 screens_from_log.py turns a job log's screenshots into files (finding, tools, 2026-12-04)
-- F-tools-34 A lead merge can renumber this session's decision ids; check with show (finding, tools, 2026-12-04)
-- F-tools-32 Monitor tool needs description and timeout_ms; load its schema first (finding, tools, 2026-12-04)
 
 ## Every entry
 
@@ -42,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 231 decisions
-- `decisions.md`: 224 decisions
+- `decisions.md`: 232 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -267,7 +261,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-244 iPhone Home composer: the field reserves the placeholder's wrapped height at AX5
   - D-245 Home UI test reach() reveals the target fully between the banner and the tab bar
   - D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints)
-  - D-247 Name care: no surname added to a person he named
+  - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
   - D-249 Bridge clean_spoken follows D-238 for starred spans
   - D-250 canon_care: a replaced answer leaves no lead-in fragment
   - D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
@@ -275,8 +269,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-253 Called-off plans carry the day he said them in her recall (no persona line)
   - D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text
   - D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his
-- `findings/apps.md`: 29 findings
-  - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
+  - D-256 Name care: no surname added to a person he named
 - `findings/apps.md`: 31 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -523,11 +516,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-08 Crisis held-out set: backstop-only score after the framing rules (tools/score_heldout.py)
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
-- `findings/general.md`: 2 findings
-  - F-general-01 Follow-up replies drift when any earlier prompt in the run differs
-  - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
-- `findings/general.md`: 1 finding
+- `findings/general.md`: 3 findings
   - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in…
+  - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
+  - F-general-03 Follow-up replies drift when any earlier prompt in the run differs
 - `findings/install-and-setup.md`: 5 findings
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided

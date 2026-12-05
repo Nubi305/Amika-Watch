@@ -1507,10 +1507,12 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
 
-## D-247 Name care: no surname added to a person he named
-recall_care.trim_names runs on every turn in the stream (brain.name_fired counts it): a capitalised word right after a person or pet he named ('my sister Ines', 'a cat called Pepper') is left out, and a sentence giving a 'full name/surname/last name' with a word nothing she was given holds is left out. Replay over 576 replies: 2 cuts, both 'Ines. Her full name is Ines Ishikawa.' (week 47384609642 seed 2). Rejected: any unknown capital after any known name ('Kyoto Station', 'Riverside Park' would lose words).
+## D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
+Decision: AmikaPhone/Views/PhoneViews.swift lays the status chips out with an if on typeSize.isAccessibilitySize (stacked at xLarge and up, side by side below), not ViewThatFits. .github/scripts/check_guards.py adds no_view_that_fits_on_iphone, which fails on ViewThatFits in iPhone views.
+Why: run 47437996197's bisect pinned the element-less clipped text at AX5 to the chips, and the ViewThatFits copy stays in the tree (see the finding above).
+Rejected: keeping ViewThatFits with its copy hidden: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
 
 ## D-249 Bridge clean_spoken follows D-238 for starred spans
 amika-watch-bridge/bridge/emotion.py: **bold** keeps its words; a single *starred* span after a word in the same sentence is said, one at the start, after sentence punctuation or alone is dropped ('*smiles* Hi.' says 'Hi.'). Fixes F-voice-11.
@@ -1554,11 +1556,10 @@ Why: follow-up run 47449958319 (seed 2, u4 after) said "You're back. Good. Tell 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1046 agent","3ac173c4:L1054 agent","3ac173c4:L1058 agent","3ac173c4:L1065 agent","3ac173c4:L1070 tool","3ac173c4:L1075 agent","3ac173c4:L1076 tool","3ac173c4:L1097 agent","3ac173c4:L1113 agent"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1658 tool","01e77706:L1660 agent","01e77706:L1701 agent","01e77706:L1705 agent","01e77706:L1736 agent","01e77706:L1752 agent","01e77706:L1753 tool"],"by":["claude-code"]} -->
 
-## D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
-Decision: AmikaPhone/Views/PhoneViews.swift lays the status chips out with an if on typeSize.isAccessibilitySize (stacked at xLarge and up, side by side below), not ViewThatFits. .github/scripts/check_guards.py adds no_view_that_fits_on_iphone, which fails on ViewThatFits in iPhone views.
-Why: run 47437996197's bisect pinned the element-less clipped text at AX5 to the chips, and the ViewThatFits copy stays in the tree (see the finding above).
-Rejected: keeping ViewThatFits with its copy hidden: not stated.
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["3ac173c4:L1046 agent","3ac173c4:L1054 agent","3ac173c4:L1058 agent","3ac173c4:L1065 agent","3ac173c4:L1070 tool","3ac173c4:L1075 agent","3ac173c4:L1076 tool","3ac173c4:L1097 agent","3ac173c4:L1113 agent"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1878 agent","01e77706:L1879 agent","01e77706:L1880 tool","01e77706:L1887 tool","01e77706:L2057 agent"],"by":["claude-code"]} -->
+## D-256 Name care: no surname added to a person he named
+recall_care.trim_names runs on every turn in the stream (brain.name_fired counts it): a capitalised word right after a person or pet he named ('my sister Ines', 'a cat called Pepper') is left out, and a sentence giving a 'full name/surname/last name' with a word nothing she was given holds is left out. Replay over 576 replies: 2 cuts, both 'Ines. Her full name is Ines Ishikawa.' (week 47384609642 seed 2). Rejected: any unknown capital after any known name ('Kyoto Station', 'Riverside Park' would lose words).
+
+<!-- librarian {"since":"2026-12-04","evidence":[]} -->
