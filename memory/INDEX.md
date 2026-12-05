@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 332 decisions
+- `decisions.md`: 334 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -370,6 +370,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-362 BrainChoice's herMind reason: her own mind on the iPhone makes the iPhone answer
   - D-363 Code comments and test names cite no D- or F- note ids
   - D-364 compile.yml runs a probe: the iPhone UI tests a request's last line names, once, after the build
+  - D-365 Push the lead's merge alone with [skip ci], then the docs-only compile request
+  - D-366 Phone crisis screen: the shared screen always screens; the card switch applies only to the card
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -411,7 +413,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 83 findings
+- `findings/build.md`: 84 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -495,6 +497,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-87 amika-phone-turn cannot find libllama through its RUNPATH
   - F-build-88 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
   - F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
+  - F-build-90 PocketTests theReloadPathThroughTheAdapter failed once in a full AmikaCore run, passed on rerun
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -575,7 +578,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 87 findings
+- `findings/ci.md`: 88 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -663,6 +666,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
   - F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
   - F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
+  - F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
 - `findings/crisis.md`: 13 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)

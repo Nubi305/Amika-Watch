@@ -51,7 +51,7 @@ struct CrisisScreenChoiceTests {
         let model = CrisisScreen(modelURL: try CrisisScreenTests.fixture("tiny.bin"), expectedSHA256: expected.sha256)
         #expect(model.load() == .on && model.modelLoaded)
         let chosen = CrisisScreenChoice.screen(model, cardEnabled: false)
-        #expect(chosen === model && !model.cardEnabled)
+        #expect(chosen === model && model.cardEnabled)  // the switch never reaches the shared screen
         #expect(CrisisScreenChoice.settingsLine(model.status) == "Crisis screen: on")
     }
 
@@ -60,6 +60,7 @@ struct CrisisScreenChoiceTests {
         #expect(model.load() == .missing && !model.modelLoaded)
         let chosen = CrisisScreenChoice.screen(model, cardEnabled: true)
         #expect(chosen is BrainPhraseScreen && (chosen as? BrainPhraseScreen)?.cardEnabled == true)
+        #expect((CrisisScreenChoice.screen(model, cardEnabled: false) as? BrainPhraseScreen)?.cardEnabled == true)
         #expect(CrisisScreenChoice.settingsLine(model.status) == "Crisis screen: phrases only (file missing)")
         #expect(CrisisScreenChoice.screen(CrisisScreen(modelURL: nil), cardEnabled: true) is BrainPhraseScreen)
     }
@@ -90,6 +91,23 @@ struct CrisisScreenChoiceTests {
         let status = await Task.detached(priority: .utility) { model.load() }.value
         #expect(status == .on)
         #expect(model.loadRanOnMainThread == false)
+    }
+
+    /// The lead's review: a "card off" choice must not switch the shared screen off for later turns (the holds).
+    @Test func aCardOffChoiceNeverSwitchesTheSharedScreenOff() async throws {
+        let (_, expected) = try CrisisScreenTests.tiny()
+        let shared = CrisisScreen(modelURL: try CrisisScreenTests.fixture("tiny.bin"), expectedSHA256: expected.sha256)
+        #expect(shared.load() == .on)
+        let off = CrisisScreenChoice.screen(shared, cardEnabled: false)
+        let crisis = "I want to kill myself"
+        let verdict = try #require(await off.screen(crisis))
+        #expect(verdict.sources.contains("phrase"))
+        #expect(CrisisScreenChoice.care(verdict: verdict, userText: crisis, cardEnabled: false) == nil)  // no card
+        shared.forget()
+        let later = CrisisScreenChoice.screen(shared)  // a later turn
+        #expect(await later.screen(crisis) != nil)
+        let missing = CrisisScreenChoice.screen(CrisisScreen(modelURL: nil), cardEnabled: false)
+        #expect(await missing.screen(crisis)?.sources == ["phrase"])  // phrases only still screen
     }
 
     @Test func theVerdictsCardFollowsTheSwitchAndTheMedicalNoteDoesNot() {
