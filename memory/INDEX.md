@@ -13,6 +13,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
 - F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found (finding, tools, 2026-12-05)
+- F-tools-55 Foreground until-loop with a 600000 ms timeout is moved to the background again (finding, tools, 2026-12-05)
 - F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works (finding, tools, 2026-12-05)
 - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo (finding, tools, 2026-12-05)
 - F-tools-52 GitHub is unreachable from this session (finding, tools, 2026-12-05)
@@ -38,6 +39,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 307 decisions
+- `decisions.md`: 310 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -345,6 +347,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-336 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
   - D-337 Notes, comments and docs refer to the user as they, not he/his
   - D-338 Crisis-reach round 3 uses phone-ship's single PhoneCrisisScreen.shared; no second loader
+  - D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
+  - D-332 Crisis-screen ci.yml step goes in its own commit for the lead to review
+  - D-333 claude/v15-crisis-reach merged into claude/v15-phone-ship to bundle its crisis file
+  - D-334 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
+  - D-335 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
+  - D-336 Phone crisis screen ships fp16 weights, not int8
+  - D-337 Export merges LoRA in float64 element-wise sums, not BLAS
+  - D-338 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
+  - D-339 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
+  - D-340 ipa.yml and testflight.yml take phone-mind's one llama fetch step, not the --official copies
+  - D-341 Phone-ship's compile check runs compile.yml after the lead pushes, not a ci.yml dispatch
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -387,6 +400,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/build.md`: 71 findings
+- `findings/build.md`: 69 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -458,6 +472,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-75 Swift 6 on Xcode 26.3 refuses two UI-test patterns: waitForExpectations, and an audit handler that changes a local var
   - F-build-76 Windows installers: taskkill /T on a tree with a child already exiting failed uninstall.ps1 (exit 1)
   - F-build-77 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
+  - F-build-74 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
+  - F-build-75 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
 - `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -624,6 +640,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
   - F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
 - `findings/crisis.md`: 12 findings
+- `findings/crisis.md`: 8 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -722,6 +739,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
 - `findings/merge.md`: 19 findings
+- `findings/merge.md`: 17 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -742,6 +760,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-20 phone-mind into phone-pocket: PhoneModel.swift wipeThisPhone conflict
   - F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
 - `findings/mind.md`: 16 findings
+  - F-merge-18 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
+- `findings/mind.md`: 14 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -777,6 +797,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
   - F-phone-19 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower
   - F-phone-20 The phone's answer path never builds a BrainPhoneTurn; the crisis card comes from PhoneCare.onReply, and the reminder ho
+  - F-phone-20 The crisis screen file is a folder resource in the app bundle
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
@@ -834,6 +855,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
   - F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works
   - F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
+  - F-tools-55 Foreground until-loop with a 600000 ms timeout is moved to the background again
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

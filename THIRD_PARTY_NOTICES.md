@@ -34,8 +34,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Model files bundled in the iPhone app
 
-The iPhone app carries these model files unchanged (`PhoneModels/voice`, fetched at build time from the pinned
-revisions in `PhoneModels/phone_models.json`, SHA-256 checked). They are not in this repository.
+The iPhone app carries these model files (`PhoneModels/voice`, fetched at build time from the pinned revisions in
+`PhoneModels/phone_models.json` and SHA-256 checked; the voice and VAD unchanged, the crisis screen built as below). They are not in this repository.
 
 - Kokoro 82M, Core ML conversion: https://huggingface.co/FluidInference/kokoro-82m-coreml at revision
   2a6fab11d9a58509115c37b56a82a1b3357893b9 (the ANE models, G2P, US lexicon and the af_heart voice). Apache License
@@ -43,6 +43,12 @@ revisions in `PhoneModels/phone_models.json`, SHA-256 checked). They are not in 
   Apache License 2.0). Full text: https://www.apache.org/licenses/LICENSE-2.0
 - Silero VAD v6.2.1, Core ML conversion: https://huggingface.co/FluidInference/silero-vad-coreml at revision
   b419383c55c110e2c9271fa6ee0ea83d03c70d96. MIT License (Silero VAD by Silero Team, https://github.com/snakers4/silero-vad).
+- The crisis screen (`crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin`): BAAI/bge-small-en-v1.5
+  (https://huggingface.co/BAAI/bge-small-en-v1.5 at revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a, MIT License,
+  by the Beijing Academy of Artificial Intelligence) with this repository's adapter
+  (`amika-watch-bridge/bridge/crisis_screen_adapter.npz`, trained on made-up lines only) merged into its weights and
+  written as fp16 by `amika-watch-bridge/tools/export_crisis_screen.py`. Built at build time
+  (`.github/scripts/build_crisis_screen.sh`), SHA-256 checked; not in this repository.
 
 ## Not bundled
 
