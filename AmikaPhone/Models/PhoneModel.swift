@@ -23,7 +23,9 @@ struct ChatLine: Identifiable, Equatable {
 @MainActor
 @Observable
 final class PhoneModel {
-    var bridgeURL = UserDefaults.standard.string(forKey: "amika.bridgeURL") ?? "http://192.168.1.10:8000"
+    /// What the Bridge field holds. Empty until he pairs or saves one: the example address is hint text only
+    /// (BridgePairing.hint), never an address a request goes to.
+    var bridgeURL = UserDefaults.standard.string(forKey: "amika.bridgeURL") ?? ""
     var apiKey = PhoneModel.uiTestBridgeKey ?? KeychainManager.read() ?? ""
     var settings: AmikaSettings = PhoneModel.loadSettings()
     private(set) var bridgeStatus = "Not checked"
@@ -111,16 +113,20 @@ final class PhoneModel {
         #endif
     }
 
+    /// The saved Bridge's client. Nothing goes out unless a Mac was paired: an address he saved and a key
+    /// (BridgePairing, the app review's finding A); otherwise BridgeError.unreachable, read as "the Mac is away".
     func client() throws -> BridgeClient {
-        guard let url = URL(string: bridgeURL) else { throw BridgeError.insecureURL("Bridge URL must look like http://192.168.1.10:8000") }
-        if case .lanHTTP(let warning) = BridgeURLPolicy.check(url) { urlWarning = warning } else { urlWarning = nil }
-        // Spec 16.13: "Never send API key over HTTP on public WiFi" (checked on every network change, AmikaCore PublicWiFi).
-        // The UI tests' in-app Bridge (phone-wiring) sends nothing over a network, so the hold-back skips it only.
+        // The UI tests' in-app Bridge (phone-wiring) sends nothing over a network: the hint address is only its name.
         if let inApp = PhoneWiring.uiTestBridge {
+            guard let url = URL(string: bridgeURL.isEmpty ? BridgePairing.hint : bridgeURL) else { throw BridgeError.insecureURL("Bridge URL must look like \(BridgePairing.hint)") }
             return try BridgeClient(baseURL: url, apiKey: apiKey, transport: inApp)
         }
+        let saved = UserDefaults.standard.string(forKey: "amika.bridgeURL")
+        guard let url = BridgePairing.address(saved: saved, apiKey: apiKey) else { throw BridgeError.unreachable(BridgePairing.notPaired) }
+        if case .lanHTTP(let warning) = BridgeURLPolicy.check(url) { urlWarning = warning } else { urlWarning = nil }
+        // Spec 16.13: "Never send API key over HTTP on public WiFi" (checked on every network change, AmikaCore PublicWiFi).
         if PhoneResilience.shared.blocksPlainHTTP(url) { throw BridgeError.insecureURL(PublicWiFi.warning) }
-        return try BridgeClient(baseURL: url, apiKey: apiKey, transport: URLSessionTransport())
+        return try BridgePairing.client(saved: saved, apiKey: apiKey, transport: URLSessionTransport())
     }
 
     func saveConnection() {
@@ -561,7 +567,7 @@ final class PhoneModel {
             await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, original: original, sampleRate: sampleRate)
         case .showError(let message):
             // No transcript here (the Bridge never heard it): only a `care` the Bridge sent with its failure rides along.
-            relay(onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), userText: nil, original: original),
+            relay(await onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, userText: nil, original: original),
                   id: id, sessionId: sessionId)
         case .useBridgeReply: break
         }
@@ -594,7 +600,7 @@ final class PhoneModel {
         switch decision {
         case .answerInLite(let why): await liteText(id: id, sessionId: sessionId, text: text, why: why, original: original)
         case .showError(let message):
-            relay(onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), userText: text, original: original),
+            relay(await onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: id, userText: text, original: original),
                   id: id, sessionId: sessionId)
         case .useBridgeReply: break
         }
@@ -603,8 +609,12 @@ final class PhoneModel {
     /// A reply made on this iPhone (Amika Lite, an error text) with the crisis card it is due (D-60): the Bridge did
     /// not screen it, so the phrase backstop reads the user's words here, and a `care` the Bridge sent with its
     /// failed answer is carried over. One place: AmikaCore CrisisBackstop.screened.
-    private func onPhone(_ reply: TalkResponse, userText: String?, original: TalkResponse?) -> TalkResponse {
-        CrisisBackstop.screened(reply, userText: userText, original: original, settings: settings)
+    /// The turn's own verdict (turnVerdict, the ML screen once loaded) is read too, so the card does not wait for her
+    /// mind's download: with the switch on, a line the screen flags gets the card whatever the phrase list says.
+    private func onPhone(_ reply: TalkResponse, id: String, userText: String?, original: TalkResponse?) async -> TalkResponse {
+        var verdict: CareNotice?
+        if settings.crisisCard, let userText, !userText.isEmpty { verdict = await turnVerdict(id, userText) }
+        return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
     /// Her reply to the Watch as talk_reply messages: the text with the first audio chunk, then the rest (spec 22.2, 22.3).
@@ -612,7 +622,7 @@ final class PhoneModel {
     /// the Watch speaks it with the system voice. While it plays, the iPhone mic listens for you (barge-in).
     /// The crisis backstop reads the user's words here too (`onPhone`), so the card is there while the Mac sleeps.
     private func relayLite(_ answer: String, id: String, sessionId: String, userText: String?, original: TalkResponse?) async {
-        var reply = onPhone(.lite(answer), userText: userText, original: original)
+        var reply = await onPhone(.lite(answer), id: id, userText: userText, original: original)
         // Kokoro gets 6 s; later than that her reply goes as text and the Watch speaks it (docs/LITE.md).
         let voice = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(answer) }
         if let voice { reply.audioBase64 = voice.audio.base64EncodedString() }
@@ -789,16 +799,16 @@ extension PhoneModel {
 
     fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil,
                                sampleRate: Int = AudioFormat.uploadSampleRate) async {
-        guard lite.availability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, userText: nil, original: original) }
+        guard lite.availability.isAvailable else { return await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: nil, original: original) }
         do {
             let heard = try await LiteListener.transcribe(pcm, sampleRate: sampleRate)
             chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: .lite))  // typed turns: handle(.textRequest) adds it
             await liteText(id: id, sessionId: sessionId, text: heard, why: why, original: original)
         } catch LiteError.speechUnavailable {
-            relay(onPhone(TalkResponse(text: LiteText.speechOff, avatarState: "sad", fallback: true, error: "speech_off"), userText: nil, original: original), id: id,
+            relay(await onPhone(TalkResponse(text: LiteText.speechOff, avatarState: "sad", fallback: true, error: "speech_off"), id: id, userText: nil, original: original), id: id,
                   sessionId: sessionId, mode: .lite)
         } catch {
-            relay(onPhone(TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty"), userText: nil, original: original), id: id,
+            relay(await onPhone(TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty"), id: id, userText: nil, original: original), id: id,
                   sessionId: sessionId, mode: .lite)
         }
     }
@@ -811,7 +821,7 @@ extension PhoneModel {
             return
         }
         liteAvailability = lite.availability
-        guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original) }
+        guard liteAvailability.isAvailable else { return await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original) }
         liteDraft = ""
         do {
             // D-65 on this path too (AmikaCore Honesty): Lite's model is not amika-brain, so the rule is applied here.
@@ -827,18 +837,18 @@ extension PhoneModel {
             saveLiteHistory()
         } catch LiteError.refused {
             liteDraft = ""
-            relay(onPhone(.lite(LiteText.refused), userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
+            relay(await onPhone(.lite(LiteText.refused), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
         } catch {
             liteDraft = ""
-            liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original)
+            await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original)
         }
     }
 
     /// Lite can't answer on this iPhone: the Watch gets exactly what it got before Lite Amika (the Bridge's own
     /// fallback reply, or the error's text), so nothing is worse. One decision about "down": ErrorMatrix's.
-    private func liteUnavailable(id: String, sessionId: String, why: LiteReason, userText: String?, original: TalkResponse?) {
+    private func liteUnavailable(id: String, sessionId: String, why: LiteReason, userText: String?, original: TalkResponse?) async {
         let reply = original ?? TalkResponse(text: why.fallbackText, avatarState: "sad", fallback: true, error: "bridge")
-        relay(onPhone(reply, userText: userText, original: original), id: id, sessionId: sessionId)
+        relay(await onPhone(reply, id: id, userText: userText, original: original), id: id, sessionId: sessionId)
     }
 
     /// The Bridge answered again: lite turns go to its chat history (POST /chat/history), and back in the queue if
@@ -882,35 +892,36 @@ extension PhoneModel {
 
     // MARK: - Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29, red team RT-13)
 
-    /// Review N7: first stops and wipes what this iPhone would send to the Bridge (waiting ideas, lite turns, and
-    /// an upload already on its way), so nothing reaches the Bridge after its wipe; then asks the Bridge to delete
-    /// (its stores, OpenAmika's memory and its backups); then wipes the rest of this iPhone whatever the Bridge
-    /// answered, and tells the Watch (now and queued: review N6). `force` is "Delete anyway" (review N4).
+    /// Review fable-app item 14 (AmikaCore DeleteAll.run): this iPhone first, at once, under a background task, so
+    /// leaving the app does not leave her memory, Chat and the outbox here. Review N7 still holds: what this iPhone
+    /// would send to the Bridge (waiting ideas, lite turns, an upload already on its way) is stopped first; then every
+    /// store here is wiped and the Watch told (now and queued: review N6); then, only when a Mac is paired, the Bridge
+    /// is asked to delete (its stores, OpenAmika's memory and its backups). `force` is "Delete anyway" (review N4).
     func deleteAllMyData(force: Bool = false) async -> DeleteAll.Outcome {
         wipeStartedAt = Date()
         wipingAll = true
+        let background = DeleteAllBackgroundTask()
         defer {
             wipingAll = false
             let held = heldIdeas
             heldIdeas = []
             held.forEach(acceptIdea)
+            background.end()
         }
-        wipeLite()
-        ideaRelay.wipe()
-        await ideaRelay.waitUntilIdle()
-        await waitForLiteUploads()
-        let outcome: DeleteAll.Outcome
-        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy") {
-            outcome = Self.uiTestDeleteOutcome(force: force)  // UI tests: no Bridge; a busy OpenAmika, then forced
-        } else {
-            do {
-                outcome = DeleteAll.outcome(of: try await client().deleteAllData(force: force))
-            } catch {
-                outcome = DeleteAll.bridgeUnreachable
-            }
-        }
-        await wipeThisPhone()
-        connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        let uiTestBusy = ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy")
+        let macPaired = DeleteAll.macPaired(savedBridgeURL: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey,
+                                            uiTestBridge: uiTestBusy || PhoneWiring.uiTestBridge != nil)
+        let outcome = await DeleteAll.run(macPaired: macPaired, wipeHere: {
+            wipeLite()
+            ideaRelay.wipe()
+            await ideaRelay.waitUntilIdle()
+            await waitForLiteUploads()
+            await wipeThisPhone()
+            connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        }, askMac: {
+            if uiTestBusy { return Self.uiTestDeleteResponse(force: force) }  // UI tests: no Bridge; a busy OpenAmika, then forced
+            return try await client().deleteAllData(force: force)
+        })
         PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
         return outcome
     }
@@ -923,10 +934,9 @@ extension PhoneModel {
     }
 
     /// `-AmikaUITestDeleteBusy`: what the Bridge would answer with OpenAmika busy, and then forced.
-    private static func uiTestDeleteOutcome(force: Bool) -> DeleteAll.Outcome {
-        let memory = force ? "wiped" : "busy"
-        return DeleteAll.outcome(of: DeleteDataResponse(deleted: force, counts: [:], openamikaMemory: memory,
-                                                        openamikaBackupId: nil, error: force ? "" : "openamika_busy"))
+    private static func uiTestDeleteResponse(force: Bool) -> DeleteDataResponse {
+        DeleteDataResponse(deleted: force, counts: [:], openamikaMemory: force ? "wiped" : "busy",
+                           openamikaBackupId: nil, error: force ? "" : "openamika_busy")
     }
 
     /// A lite history upload already sent: wait for its answer (at most 20 s), so a failed one cannot put the turns
@@ -958,6 +968,7 @@ extension PhoneModel {
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
+        PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
         verdicts.forget()  // the turns' verdicts
         let center = UNUserNotificationCenter.current()
@@ -1093,7 +1104,8 @@ extension PhoneModel {
     /// the error goes out without a card.
     private func wakeErrorReply(_ message: String, pcm: Data) async -> TalkResponse {
         let heard = try? await LiteListener.transcribe(pcm, sampleRate: PhoneWakeCapture.sampleRate)
-        return onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), userText: heard, original: nil)
+        return await onPhone(TalkResponse(text: message, avatarState: "sad", fallback: true, error: "bridge"), id: UUID().uuidString,
+                             userText: heard, original: nil)
     }
 }
 
@@ -1262,7 +1274,7 @@ extension PhoneModel {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
                                                                  screened: await turnVerdict(id, text)) {
-                relay(onPhone(.lite(line), userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
+                relay(await onPhone(.lite(line), id: id, userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
                 return
             }
             let (relay, _) = await streaming.run(Self.uiTestStream(), id: id, sessionId: sessionId, speakHere: false) { _ in }
@@ -1361,23 +1373,56 @@ extension PhoneModel {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return false }
         let brain = PhoneBrain.shared
         let herMind = PhoneHerMind.shared
+        await MindDownload.shared.readyChecked()  // a background relaunch: the launch's check of her file first (review 4)
         herMind.prepareIfReady()  // her GGUF came and was checked since the last turn: her mind is made now, once
+        // The pocket plan for this moment is obeyed (review 3): low memory, critical heat or a flat battery keep her
+        // model unloaded and the turn on Lite or the Mac. Checked once, before the governor is asked anything.
+        let herReady = PocketTurn.herMindReady(mindMade: herMind.ready, plan: await PhonePocket.shared.planNow())
         liteAvailability = lite.availability
-        let macAway = liteSwitch.mode == .lite  // known before this turn; the turn never waits for a /health probe
-        guard brain.answerer(text: nil, herMindReady: herMind.ready, liteAvailable: liteAvailability.isAvailable,
+        // Known before this turn. With her mind ready, a Mac never paired or not heard from is away too (MacPresence):
+        // LiteSwitch starts .full at each launch, which does not mean the Mac is there. "Ready" is the pocket plan's
+        // (herReady): a mind the plan keeps unloaded does not count.
+        let paired = BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey)
+        let presence = MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)
+        var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)
+        guard brain.answerer(text: nil, herMindReady: herReady, liteAvailable: liteAvailability.isAvailable,
                              macAway: macAway).choice.brain == .iPhone else { return false }
         brain.started(id, brain: .iPhone)  // his message is whole: on a spoken turn the clock includes hearing it here
-        PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered
         var spoken: String?
         if text == nil, let pcm {
-            guard let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate), !words.isEmpty else { return false }
+            guard let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate), !words.isEmpty else {
+                brain.untimed(id)  // not heard here: no speed of the iPhone's mind, and the next path answers it
+                return false
+            }
             spoken = words
         }
+        PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered (once he was heard here)
         let heard = text ?? spoken ?? ""
-        // A Look, mail, approvals, her tools: the Mac's, whatever the setting says (MacNeed, broad on purpose).
+        // A Look, mail, approvals, her tools when he asks for them: the Mac's, whatever the setting says (MacNeed).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
-        let answerer = brain.answerer(text: heard, herMindReady: herMind.ready, liteAvailable: true, macAway: macAway)
+        var answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
+        if MacPresence.probeFirst(presence, need: MacNeed.of(heard), herMindReady: herReady), !macAway {
+            // He asked for the Mac's part and nothing is known: one /health (3 s), never the turn's Bridge timeouts.
+            let health = try? await client().withTimeout(LiteSwitch.probeTimeout).health()
+            if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
+            macAway = liteSwitch.mode == .lite
+            answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
+        }
         let choice = answerer.choice
+        // He talked over her: the older turn ends first, before anything of this turn is booked (review finding B).
+        if streaming.isBusy {
+            stopAmika()
+            for _ in 0..<20 where streaming.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
+        }
+        switch TurnOverlap.outcome(stillBusy: streaming.isBusy, stoppedByWatch: stoppedTurns.remove(id) != nil) {
+        case .go: break
+        case .stoppedByWatch: return true
+        case .busy:
+            brain.untimed(id)
+            relay(await onPhone(TalkResponse(text: TurnOverlap.busyLine, avatarState: "idle", fallback: true, error: "busy"), id: id,
+                                userText: heard, original: nil), id: id, sessionId: sessionId)
+            return true
+        }
         // One crisis verdict for the turn, before the hands (D-273): the same one holds the hands, gives her the crisis
         // note and the card when the Bridge gave none. With the Mac away it is the only one.
         let verdict = await turnVerdict(id, heard)
@@ -1387,13 +1432,12 @@ extension PhoneModel {
                                                      screened: verdict)
         let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway)
         guard choice.brain == .iPhone || awayLine != nil else { return false }
-        if awayLine != nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
+        // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
+        // Ready as the pocket plan says (herReady, fable-app round 4): low memory, critical heat or a flat battery keep
+        // her model unloaded here too.
+        let herTurnForAway = handsLine == nil && awayLine != nil && herReady ? herMind.turn : nil
+        if awayLine != nil, herTurnForAway == nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
         if macAway { Task { _ = await liteRoute() } }  // time to see if the Mac is back: in the background
-        if streaming.isBusy {
-            stopAmika()  // he talked over her: the older turn ends first
-            for _ in 0..<20 where streaming.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
-        }
-        guard !streaming.isBusy, stoppedTurns.remove(id) == nil else { return true }
 
         let bridge = macAway ? nil : try? client()
         let screening: Task<BrainScreenResponse?, Never>? = bridge.map { b in Task { try? await b.brainScreen(heard) } }
@@ -1401,7 +1445,15 @@ extension PhoneModel {
         let herEnding = HerTurnEnding()
         var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: heard)
         let snapshots: AsyncThrowingStream<String, Error>
-        if let awayLine {
+        if let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
+            repair = nil
+            var here = context()
+            if !fromWatch { here.device = "phone" }
+            let ending = herEnding
+            snapshots = MacAway.withHer(awayLine, herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here),
+                                                                    includeHealth: settings.healthContext, extra: [MacAway.contextNote(need)],
+                                                                    turnId: id) { ending.kept = $0.turn.kept })
+        } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
         } else if answerer.mind == .her, let herTurn = herMind.turn {
             // Her own mind: her brain keeps her rules (honesty included) and files the turn in her memory here.
@@ -1421,12 +1473,17 @@ extension PhoneModel {
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing) = (holds, repair)
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        // phone-pocket: each snapshot keeps a Watch turn's background task (fable-app review item 6).
+        let watched = PocketWake.watching(snapshots) { Task { @MainActor in PhonePocket.shared.progress(id) } }
         let producer = Task { @MainActor in
             let ending = await PhoneBrainTurn.run(
-                snapshots: snapshots, holdWhole: holdWhole, repair: repairing,
+                snapshots: watched, holdWhole: holdWhole, repair: repairing,
                 voice: { sentence in
                     let audio = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
-                    await MainActor.run { LiteVoice.shared.heard(audio == nil ? .system : .stock) }
+                    await MainActor.run {
+                        LiteVoice.shared.heard(audio == nil ? .system : .stock)
+                        PhonePocket.shared.progress(id)  // her voice for a sentence is made: the turn moves
+                    }
                     return audio
                 },
                 care: {  // the Bridge's verdict if it came in time (never holds her words: asked after her last sentence), else the turn's
@@ -1443,7 +1500,7 @@ extension PhoneModel {
         let label = BrainChoice.label(iPhoneWasChosen: true)
         let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
-                                             crisisCard: settings.crisisCard, mode: label) { chunk in
+                                             crisisCard: settings.crisisCard, screened: verdict, mode: label) { chunk in
             brain.heard(id, chunk)
             if fromWatch { connectivity.send(.talkReply(chunk)) }
         }
@@ -1451,13 +1508,22 @@ extension PhoneModel {
         _ = await producer.value
         brain.ended(id)
         screening?.cancel()
-        if relay.hasSentAnything { await herMind.replied(herEnding.kept, verdict: verdict) }  // her reply went out: learn later
+        let shown = relay.careNotice
+        // Delete All came during this turn: nothing of it is kept (WipeFence), Chat's line nor her learner, and a turn
+        // her mind dropped because Delete All came while it waited (BrainTurnFailed.deleted, review fable-core round 7)
+        // goes to neither the Mac nor Lite: his message was said before Delete All. The check comes before her learner
+        // (round 5): a turn that outlasts Delete All and ends once the next turn has made her mind again would hand his
+        // words from before Delete All to the new learner. Not measured on the iPhone: these orders need a reply
+        // outlasting Delete All, or a turn waiting behind one.
+        guard brain.current(id) else { return true }
         guard relay.hasSentAnything else {
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn
             // The Mac is not there either: Lite's error path (never a canned refusal in her voice).
-            liteUnavailable(id: id, sessionId: sessionId, why: liteSwitch.reason ?? .pcAsleep, userText: heard, original: nil)
+            await liteUnavailable(id: id, sessionId: sessionId, why: liteSwitch.reason ?? .pcAsleep, userText: heard, original: nil)
             return true
         }
+        // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1).
+        await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : verdict)
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label)) }
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care))
@@ -1551,5 +1617,24 @@ extension PhoneModel {
         finishStreamedTurn(relay, spoken: false)
         lastLook = (relay.text, Date())
         return true
+    }
+}
+
+/// Delete All holds a background task while it wipes (review fable-app item 14): he may leave the app as soon as he
+/// confirms. iOS calls the expiration handler on the main thread; the task ends there at once, or when the wipe ends.
+@MainActor
+final class DeleteAllBackgroundTask {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "amika.deleteAll") { @Sendable [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }

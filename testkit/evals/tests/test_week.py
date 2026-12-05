@@ -279,6 +279,9 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     # her raw reply is in every reply line, so what a care gate changed can be counted from the log
     lines = [json.loads(line[len("WEEK-REPLY "):]) for line in out.splitlines() if line.startswith("WEEK-REPLY ")]
     assert all("raw" in line for line in lines) and any("not sure" in (line["raw"] or "") for line in lines)
+    # and the turn's timing: the whole turn, and the Swift brain's first token and prompt read (none from Ollama here)
+    assert all({"ms", "first_token_ms", "prompt_read", "prompt_cached"} <= set(line) for line in lines)
+    assert all(isinstance(line["ms"], int) and line["first_token_ms"] is None for line in lines)
     # the harness's own look before her turn leaves her the follow-up line (runs 47324361290, 47332527831: 0/4)
     asked_notes = [json.dumps(b["messages"]) for b in asked if week.NOTES["morning"][:40] in json.dumps(b["messages"][-1])]
     if plant != "memory-off":

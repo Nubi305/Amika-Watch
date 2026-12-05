@@ -1,0 +1,42 @@
+"""tools/mind/learn_side_report.py: the learn call's second sequence, its table and two bars, on made-up numbers."""
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("learn_side_report", ROOT / "tools" / "mind" / "learn_side_report.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+
+def run(reads: list[int], rss: int, learn: bool = False, side: bool = True) -> dict:
+    turns = []
+    for i, r in enumerate(reads):
+        t = {"turn": i + 1, "use": "reused" if i else "restored", "read_tokens": r, "first_token_ms": 5000 + i,
+             "reply_hash": f"h{i}"}
+        if learn and i < len(reads) - 1:
+            t.update({"learn_ms": 20000, "learn_read": 171, "learn_side": side})
+        turns.append(t)
+    return {"turns": turns, "n_ctx": 4096, "budget": {"kv": 387973120}, "peak_rss_bytes": rss}
+
+
+def test_bars_met():
+    lines = mod.report(run([78, 104, 106], 3_000), run([78, 104, 106], 3_050), run([78, 104, 106], 3_100, learn=True))
+    assert "bar read tokens after a learn call equal no learn call: met" in lines
+    assert "bar peak RSS: 3100 / 3000 bytes = 1.033x (bar 1.05x): met" in lines
+    assert "learn call: median 20000 ms over 2 calls, in the side sequence 2 of 2" in lines
+
+
+def test_bars_not_met_are_said():
+    lines = mod.report(run([78, 104, 106], 3_000), run([78, 104, 106], 3_050),
+                       run([78, 2443, 106], 3_200, learn=True, side=False))
+    assert "bar read tokens after a learn call equal no learn call: NOT met, turns 2" in lines
+    assert any("1.067x (bar 1.05x): NOT met" in line for line in lines)
+    assert "learn call: median 20000 ms over 2 calls, in the side sequence 0 of 2" in lines
+
+
+def test_a_missing_run_is_not_measured():
+    lines = mod.report(None, run([1], 1), None)
+    assert "today (reuse, no side sequence): no result (stopped at its limit or an error); not measured" in lines
+    assert "bar peak RSS: not measured (a run did not finish)" in lines

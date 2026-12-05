@@ -50,6 +50,77 @@ public struct TurnAnswerer: Sendable, Equatable {
     }
 }
 
+// MARK: - is the Mac there
+
+/// Whether the Mac is there for a turn, known before the turn (the app review's finding: LiteSwitch starts `.full` at
+/// each launch, so "not in Lite" did not mean the Mac was there, and with her mind ready a turn that needed the Mac
+/// waited out the Bridge's timeouts against a Mac that was not there).
+public enum MacPresence: Sendable, Equatable {
+    case there, away, unknown
+
+    /// A Bridge answer or /health this recent says the Mac is there.
+    public static let fresh: TimeInterval = 300
+
+    /// `paired`: a Bridge was set up on this iPhone (its address and key). Never paired: away.
+    public static func of(paired: Bool, lite: LiteSwitch, now: TimeInterval) -> MacPresence {
+        guard paired else { return .away }
+        if lite.mode == .lite { return .away }
+        return now - lite.lastBridgeTry <= fresh ? .there : .unknown
+    }
+
+    /// Whether the turn asks /health first (LiteSwitch.probeTimeout, 3 s): only with her mind ready, a turn he asked
+    /// the Mac's part of, and nothing known. Every other turn waits for no Bridge.
+    public static func probeFirst(_ presence: MacPresence, need: MacNeed?, herMindReady: Bool) -> Bool {
+        herMindReady && need != nil && presence == .unknown
+    }
+}
+
+extension MacAway {
+    /// For her prompt when she answers a turn whose Mac part can't be done (BrainContextLine `extra`): the app has
+    /// said so already, she answers the rest and never says she did it.
+    public static func contextNote(_ need: MacNeed) -> String {
+        "his Mac can't be reached now, so \(need.line); the app has just told him so in its own words before yours: " +
+            "don't repeat it, never say you did it, and answer the rest of what he said"
+    }
+
+    /// The fixed true line, then her own reply to the rest, as one reply of hers: the line first, then the line with
+    /// each snapshot of hers after it. Her mind failing ends the reply with the line alone; Stop and barge-in end hers.
+    public static func withHer(_ line: String, _ her: AsyncThrowingStream<String, Error>) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { go in
+            go.yield(line)
+            let task = Task {
+                do {
+                    for try await said in her where !said.isEmpty { go.yield(line + " " + said) }
+                } catch {}
+                go.finish()
+            }
+            go.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
+// MARK: - a turn over a turn still going
+
+/// A new turn while her last reply is still going (the app review's finding B): the older one is stopped and given a
+/// moment; a turn that still cannot start was returned as done with nothing said, after its hands line may already
+/// have been booked. Now the wait comes before the hands, and a turn that cannot start gets an honest line.
+public enum TurnOverlap {
+    public enum Outcome: Sendable, Equatable {
+        case go
+        /// The Watch stopped this turn before it started: nothing is said (he asked for that).
+        case stoppedByWatch
+        /// Her last reply would not end: this turn gets `busyLine`, and nothing of it is booked.
+        case busy
+    }
+
+    public static let busyLine = "I'm still finishing what I was saying. Say that again in a moment?"
+
+    public static func outcome(stillBusy: Bool, stoppedByWatch: Bool) -> Outcome {
+        if stoppedByWatch { return .stoppedByWatch }
+        return stillBusy ? .busy : .go
+    }
+}
+
 extension BrainSetting {
     /// The picker's title: with her mind on this iPhone, the Mac is the optional bigger brain.
     public func title(herMind: Bool) -> String { herMind && self == .mac ? "Bigger brain (Mac)" : title }
@@ -67,7 +138,11 @@ extension BrainSetting {
 // MARK: - her reply as it grows
 
 /// Her turn failed before a word: the turn can go to the Mac or Lite's error path (BrainChoice.afterIPhoneFailure).
-public struct BrainTurnFailed: Error, Equatable { public var reason: String }
+public struct BrainTurnFailed: Error, Equatable {
+    public var reason: String
+    /// Her memory was deleted while the turn waited: the turn was dropped, not failed (nothing goes to the Mac or Lite).
+    public static let deleted = "deleted before it ran"
+}
 
 extension BrainPhoneTurn {
     /// Her Talk on this iPhone as the spoken text so far, each time it grows (her first sentence as soon as she has
@@ -78,12 +153,27 @@ extension BrainPhoneTurn {
                           extra: [String] = [], turnId: String = UUID().uuidString,
                           finished: @escaping @Sendable (BrainPhoneTurnResult) -> Void = { _ in }) -> AsyncThrowingStream<String, Error> {
         let box = UncheckedBox(self)
+        // The epoch he asked in (review fable-core round 7): read now, not when the turn's place in the chain comes.
+        let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
         return AsyncThrowingStream { go in
-            let task = Task {
-                let spoken = SpokenSoFar()
+            let spoken = SpokenSoFar()
+            // His Stop or barge-in ends the stream: what had reached him by then is what he heard (D-2).
+            let heard = HeardWords()
+            // After the turn before has ended on her session (B-4): it may still be keeping its words.
+            let task = chain.then { await MemoryRules.forgettingAgainIfEmptied(since: asked) {
+                // Delete All came while this turn waited its place: his message was said before it, so it never
+                // reaches her model or her gates, and nothing of it is kept.
+                if box.value.memoryClosed {
+                    go.finish(throwing: BrainTurnFailed(reason: BrainTurnFailed.deleted))
+                    return
+                }
                 let result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
                                                   extra: extra, turnId: turnId) { event in
                     if let grown = spoken.take(event) { go.yield(grown) }
+                }
+                // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory.
+                if let words = heard.words, result.turn.kept != nil {
+                    box.value.session.heard(turnId, words: words)
                 }
                 finished(result)
                 if result.turn.segments.isEmpty {
@@ -92,18 +182,24 @@ extension BrainPhoneTurn {
                 } else {
                     go.finish()
                 }
+            } }
+            go.onTermination = { ending in
+                if case .cancelled = ending { heard.stop(at: spoken.sent) }
+                task.cancel()
             }
-            go.onTermination = { _ in task.cancel() }
         }
     }
 }
 
 /// Her spoken text so far from her turn's events: the first sentence (`surface`), then the rest (`deep`).
 final class SpokenSoFar: @unchecked Sendable {
+    private let lock = NSLock()
     private var text = ""
+    private var _sent = ""
 
     /// The text once it grew, else nil.
     func take(_ event: BrainEvent) -> String? {
+        lock.lock(); defer { lock.unlock() }
         switch event {
         case .surface(_, let reply, _) where !reply.isEmpty:
             text = reply
@@ -112,8 +208,20 @@ final class SpokenSoFar: @unchecked Sendable {
         default:
             return nil
         }
+        _sent = text
         return text
     }
+
+    /// What was handed on so far.
+    var sent: String { lock.withLock { _sent } }
+}
+
+/// Where his Stop or barge-in cut her reply, in words (nil: it was not cut).
+final class HeardWords: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _words: Int?
+    var words: Int? { lock.withLock { _words } }
+    func stop(at text: String) { lock.withLock { if _words == nil { _words = BrainHeard.words(text) } } }
 }
 
 /// Carries a value that is used from one task at a time (her session runs one turn at a time).

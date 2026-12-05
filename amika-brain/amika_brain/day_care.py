@@ -46,7 +46,12 @@ _COMMON = frozenset("""around away back come done find found good great help jus
 need nice okay really right some someth still sure take thing think time today want well what when where which while
 work didn't don't you're you've you'd isn't wasn't there here they them then than that this those these with your
 yours from have will would could should about after again before into over very much more most only also even ever
-morn even night week weekend day""".split())
+morn even night week weekend day yet""".split())
+# everyday care he is asked about ("Did you eat yet?", "Have you eaten?", "Did you sleep?", "Did you get some rest?"):
+# on a day she ate, slept or drank too, one of these alone does not make his question her day (F-general-07). The
+# words as stems() reads them, every form ("ate", "eaten" and "slept" are "eat" and "sleep").
+_CARE = frozenset().union(*(stems(w) for w in """eat eats ate eaten eating sleep sleeps slept sleeping asleep sleepy
+rest rests rested resting drink drinks drinking drank drunk""".split()))
 
 
 _BREWING = re.compile(r"\b(?:kettle|boil(?:s|ed|ing)? (?:the )?water)\b", _I)
@@ -90,7 +95,7 @@ def given(sentence: str, day: frozenset[str], his: frozenset[str], own: bool = F
     sentence = sentence.replace("’", "'")
     if _HERS.search(_ASIDE.sub(" ", sentence)):
         return False
-    shared = (stems(sentence) & day) - his
+    shared = (stems(sentence) & day) - his - _CARE
     if not shared:
         return False
     if _OFFER.search(sentence) and not _ABOUT_HIM.search(sentence):

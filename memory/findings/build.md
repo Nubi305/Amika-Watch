@@ -7,7 +7,7 @@ type: findings
 ## F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
 `swift: command not found` on this Linux PC. Fixed by downloading Swift 6.2.4 from download.swift.org (the tarball talkloop.yml also fetches), checking the signature with gpg against swift.org/keys/all-keys.asc (Good signature), and unpacking it into the session scratchpad. `swift --version` then reported 6.2.4. CI builds AmikaCore in the container swift:6.2-noble (.github/workflows/ci.yml:484).
 
-<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"missed":["2026-12-05 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
 Bridge and amika-brain tests need a venv with the dev requirements. Bridge pytest collection failed with `ModuleNotFoundError: No module named 'segno'` (bridge/pairing.py), after earlier `No module named cryptography` and `numpy`. Fix: `.venv/bin/pip install -q -r requirements-dev.txt`; then 701 passed. `uv sync --locked --quiet` in amika-watch-bridge/ leaves the venv without pytest (`No module named pytest`); `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` fills it. Installing with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`; the uv line above installed the packages and the imports passed. System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py:14 with `ModuleNotFoundError: No module named 'aiohttp'`. `pip install -q -r amika-watch-bridge/requirements-dev.txt` fails with `ERROR: Cannot uninstall pyparsing 3.1.1, RECORD file not found. Hint: The package was installed by debian.` What worked: a venv in the session scratchpad; amika-brain pytest then gave 252 passed, 1 skipped. On 2026-12-03 a half-filled amika-watch-bridge/.venv made .github/scripts/check_all.sh fail with 32 collection errors and `ModuleNotFoundError: No module named 'cryptography'`; filling it with pip from the scratchpad venv's freeze list let check_all.sh run clean.
@@ -346,7 +346,7 @@ During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timi
 ## F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
 After merging the lead's 5800f0f, `swift test` in AmikaCore/MindLlama failed with `error: cannot find 'ModelKeep' in scope` (AmikaCore/Sources/AmikaCore/DeleteAll.swift:17) and `error: cannot find 'Hands' in scope` (BrainChoice.swift:204), then `error: emit-module command failed with exit code 1`. Both symbols exist in the source (ModelFetch.swift, Hands.swift) and Package.swift has no conditional compilation. Cause: stale SwiftPM build plan in AmikaCore/MindLlama/.build. What worked: removing the cached AmikaCore debug build products under .build/x86_64-unknown-linux-gnu/debug (AmikaCore.build, description.json, Modules/AmikaCore.*) and .build/debug.yaml; the rerun passed 16 tests in 4 suites.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1851 tool","fa7f166a:L1860 tool","fa7f166a:L1868 tool","fa7f166a:L1871 agent","fa7f166a:L1873 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1851 tool","fa7f166a:L1860 tool","fa7f166a:L1868 tool","fa7f166a:L1871 agent","fa7f166a:L1873 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
 Neither NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists (both fail swiftc -typecheck; the first failed Xcode 26.3's iOS build). A refused resume is now read from the task itself: ModelTransportError.ended(resumed:resumeData:cancelled:) in AmikaCore says a transfer started from resume data that fails without new resume data, and wasn't cancelled, was refused (start over once); BackgroundModelTransport keeps the ids of tasks it started from resume data. Tested in ModelFetchTests (5 cases). Lesson: an Apple-only constant in AmikaPhone is only checked by the macOS apple job, so a phone-ship merge can break the lead's compile silently on Linux.
@@ -363,13 +363,13 @@ Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue
 ## F-build-74 Swift 6.2: NSLock.lock() is unavailable in async functions; one var line with several defaulted names breaks the memberw
 swift build (Linux, Swift 6.2.4) refused lock.lock()/unlock() inside an async func: 'instance method lock is unavailable from asynchronous contexts'. Fix in CrisisScreen.swift: the async screen(_:) calls a synchronous care(for:) that takes the lock. Also: a struct line 'var q: [Int8] = [], scale: [Float] = [], ..., rows: Int, cols: Int' failed with 'return from initializer without initializing all stored properties'; one property per line fixed it.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-build-75 Swift 6 on Xcode 26.3 refuses two UI-test patterns: waitForExpectations, and an audit handler that changes a local var
 LiteUITests' waitForExpectations(timeout:) gave 'sending value of non-Sendable type LiteChatUITests risks causing data races'; MindDownloadUITests' performAccessibilityAudit handler appended to a local var used after it ('sending value of non-Sendable type (XCUIAccessibilityAuditIssue) -> Bool'). Fixes, as the files that compile do: let e = expectation(for:evaluatedWith:) then XCTWaiter.wait(for: [e], timeout:) (OnboardingUITests), and a final class box @unchecked Sendable for what the handler collects (CrisisUITests.Counted). Linux swiftc -parse cannot catch either; only the macOS apple job compiles the UI tests.
 Why: Deciding run 47505213291 apple (dynamic) failed to compile AmikaPhoneUITests on LiteUITests.swift:73 and MindDownloadUIT
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-build-76 Windows installers: taskkill /T on a tree with a child already exiting failed uninstall.ps1 (exit 1)
 uninstall.ps1:71 ran '& taskkill.exe /T /F /PID ... 2>$null'; taskkill said 'The process with PID ... (child process of PID ...) could not be terminated' and Windows PowerShell 5.1 under $ErrorActionPreference = 'Stop' made that stderr line a terminating NativeCommandError, so the script exited 1. install.ps1 and uninstall.ps1 now kill through Stop-ProcessTree (Continue inside, try/catch, $global:LASTEXITCODE = 0); the port check after it still stops a python left listening. test_install_ps1.py checks every taskkill goes through it.
@@ -383,16 +383,6 @@ Why: check_all on 8b13a422 failed test_crisis.py's always-late-guard test (sourc
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-build-78 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
-Tried: `lock.lock()` and `lock.unlock()` inside `public func screen(_ text: String) async` in AmikaCore/Sources/AmikaCore/CrisisScreen.swift. Error from `swift build` on Linux: `error: instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead`. Worked: a synchronous care(for:) (unverified) that runs the work inside a locked { } (unverified) helper; `screen` calls it.
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"]} -->
-
-## F-build-79 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
-Tried: CrisisScreenModel.swift's QuantRows declared `var q: [Int8] = [], scale: [Float] = [], half: [UInt16] = [], full: [Float] = [], rows: Int, cols: Int, group: Int = 0` on one line. The check_all run (AmikaCore swift test) failed with `error: return from initializer without initializing all stored properties` (note: 'self.cols' not initialized, 'self.rows' not initialized).
-Worked: each stored property on its own line (with rows, cols having no default); `swift test --filter CrisisScreenTests` then passed 13 of 13.
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"]} -->
 ## F-build-78 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
 Deciding run 47510274805 (0578bd73) failed every macOS build on one error: AmikaPhone/Services/PhonePocket.swift:287 'PocketTurnStart' initializer is inaccessible due to 'internal' protection level. phone-pocket's AmikaCore struct had public fields but only Swift's implicit memberwise init, which is never public; AmikaCore's tests use @testable import and so compiled. Fixed: PocketTurnStart gets a public init; AppFacingAPITests (plain import AmikaCore) builds one and fails on Linux without it; lint_core_access.py now flags app code calling Type( on an AmikaCore struct/class/actor with no public init (it found exactly this one site). compile.yml existed but phone-pocket merged before it did.
 Why: Every apple job and wc-pair in 47510274805 failed on one compile error that Linux could not see
@@ -412,7 +402,7 @@ On claude/v15-phone-turn, merged with origin/claude/epic-brown-wgr4lg (e386c43),
 ## F-build-81 BrainMindModelTests barge-in test races under check_all load
 Under check_all load, `aStreamEndedEarlyStopsTheReply` failed with `Expectation failed: (mind.stops → 0) == 1` and `(brainModel.last?.stop == .stopped → false)` in BrainMindModelTests.swift (check_all run bughz5d4f: 1524 Swift tests in 249 suites, 2 issues). The fake engine emitted tokens with a 2 ms delay and finished before the stop arrived. Standalone runs of the BrainMindModel suite passed, so only the load run showed it.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1213 tool","722d2df1:L1217 tool"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1213 tool","722d2df1:L1217 tool"],"by":["agent"]} -->
 
 ## F-build-82 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
 After merging the lead's branch at 21eb30d into claude/v15-phone-turn, check_all.sh hung in the Bridge pytest step and hit the 1 h tool limit. Bridge pytest run alone passed (3653 passed, 20 skipped) in about 6 min. The check was re-run to scratchpad/checkall6.log. Treat a check_all hang as a possible load or timing issue to recheck alone before assuming a code failure.
@@ -473,17 +463,38 @@ The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized co
 ## F-build-93 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
 Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
 
 ## F-build-94 Thread.sleep is unavailable inside async Swift tests on Linux
 Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on Linux Swift 6.2: "error: class method 'sleep' is unavailable from asynchronous contexts". Use a gate (a DispatchSemaphore that the test releases) instead.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"],"by":["agent"]} -->
 
 ## F-build-95 On Linux a @MainActor test is not on the main thread
 On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not show the main thread: the assertion "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" failed. Test the off-main guarantee with a gate that holds until the main actor is free, and check the real thread only on the phone.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"]} -->
+
+## F-build-77900 Thread.sleep is unavailable inside async Swift tests on Linux
+Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on Linux Swift 6.2: "error: class method 'sleep' is unavailable from asynchronous contexts". Use a gate (a DispatchSemaphore that the test releases) instead.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"]} -->
+
+## F-build-77901 On Linux a @MainActor test is not on the main thread
+On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not show the main thread: the assertion "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" failed. Test the off-main guarantee with a gate that holds until the main actor is free, and check the real thread only on the phone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"]} -->
+
+## F-build-77902 Thread.sleep is unavailable inside async Swift tests on Linux
+Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on Linux Swift 6.2: "error: class method 'sleep' is unavailable from asynchronous contexts". Use a gate (a DispatchSemaphore that the test releases) instead.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"]} -->
+
+## F-build-77903 On Linux a @MainActor test is not on the main thread
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"]} -->
 
 ## F-build-96 check_all evals test test_the_swift_brain_answers_the_harness_on_every_flow failed once, then passed after a rebuild
 A full check_all run on claude/v15-phone-amika failed once at the evals pytest step: `FAILED testkit/evals/tests/test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow`, with `FAILED: evals pytest`; the Swift tests before it passed (1700 tests in 280 suites). `swift build --product amika-phone-turn` reported the product up to date, and then `python -m pytest -q testkit/evals/tests/test_brains.py -k swift_brain` gave 3 passed. The cause is not settled. The test is skipped when amika-phone-turn is not built (SWIFT_BUILT in test_brains.py:204).
@@ -510,3 +521,79 @@ Building MindBench on Linux (Swift 6.2.4) with `getrusage(RUSAGE_SELF, &usage)` 
 A single try write([...]) (unverified) dictionary literal with many nested `??` terms failed with `the compiler is unable to type-check this expression in reasonable time`. Fix: build the output dictionary in several statements.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3758 tool","fa7f166a:L3764 tool","fa7f166a:L3769 agent","fa7f166a:L3773 tool"],"by":["claude-code"]} -->
+
+## F-build-77904 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
+
+## F-build-77905 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-77906 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
+
+## F-build-77907 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-77908 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
+
+## F-build-77909 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-77910 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
+
+## F-build-77911 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-77912 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
+
+## F-build-77913 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-101 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
+Tried: `lock.lock()` and `lock.unlock()` inside `public func screen(_ text: String) async` in AmikaCore/Sources/AmikaCore/CrisisScreen.swift. Error from `swift build` on Linux: `error: instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead`. Worked: a synchronous care(for:) (unverified) that runs the work inside a locked { } (unverified) helper; `screen` calls it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"]} -->
+
+## F-build-102 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
+Tried: CrisisScreenModel.swift's QuantRows declared `var q: [Int8] = [], scale: [Float] = [], half: [UInt16] = [], full: [Float] = [], rows: Int, cols: Int, group: Int = 0` on one line. The check_all run (AmikaCore swift test) failed with `error: return from initializer without initializing all stored properties` (note: 'self.cols' not initialized, 'self.rows' not initialized).
+Worked: each stored property on its own line (with rows, cols having no default); `swift test --filter CrisisScreenTests` then passed 13 of 13.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"]} -->
+
+## F-build-103 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
+After MindEngine gained cancelLoad and clearCancel (requirements with default implementations), an incremental 'swift test' in AmikaCore left AmikaPhoneTurnTests' FakeEngine with a stale witness table: GovernorTests crashed in MindGovernor.reply with signal 4 or 11, and an earlier build failed to link on a stale MindCounts init symbol. 'rm -rf AmikaCore/.build' and a full rebuild: 80/80 passed. Clean the build after changing a public protocol's requirements or a public init's signature before reading a crash as a bug. The lead hit it again after merging phone-mind (2026-12-05): both full runs died with signal 11 in MindGovernor.reply; removing only the dependent modules' .build/debug/<module>.build folders (not AmikaCore's) was enough.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
+
+## F-build-104 aStreamEndedEarlyStopsTheReply fails in full runs but passes alone
+`aStreamEndedEarlyStopsTheReply` in BrainMindModelTests (the lead's test) failed once in a full AmikaCore swift test run: it waited its 30 s limit and gave up, with the stop never called (the test took 120 s; 'stops 0 after 120 s'). It passed 5 of 5 alone (~0.01 s) and passed on the full rerun. The lead's reading: onTermination had not fired, so a longer wait is not the fix. Left unchanged on claude/v15-phone-pocket.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1380 agent","58cc6f4e:L1414 tool","58cc6f4e:L1375 tool"],"by":["claude-code"]} -->
+
+## F-build-105 The Watch's Int is 32 bits (arm64_32): only a device build sees it
+IPA run 47570501236 on the lead 532b5408 failed to archive: AmikaCore/Sources/AmikaCore/BrainText.swift:238 'arithmetic operation 86400 * 1000000 (on type Int) results in an overflow' (BrainClock.iso, from the fromisoformat port). A Watch up to Series 8 and SE builds as arm64_32, where Int is 32 bits; the iOS and watchOS simulators and Linux are 64-bit, so check_all, compile.yml and the deciding run all passed it. The same scan found AliveDirector.unit(): Double(1 << 53) shifts an Int, which is 0 on arm64_32, so her animation's random numbers were wrong on those Watches since it was written (not measured on a Watch). Fixes: Int64 for the microseconds, 0x1p53 for the divisor. Kept from coming back two ways: check_guards.py no_int_that_overflows_on_the_watch (a product of whole-number literals at or past 2^31, or 1 << 31 and more, with no Int64/UInt64 on its line, in AmikaCore/Sources/AmikaCore, Shared, AmikaWatch, AmikaWidgets), and compile.yml now also builds the Watch app for generic/platform=watchOS, unsigned, before the probe. Not caught by either: a runtime overflow from variables (it traps on the Watch only when that code runs there).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-40302 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-106 IPA builds for the first install on the user's iPhone and Watch: four green runs on 2026-12-05, newest 47581774171 on 2f
+After the Watch 32-bit fix (F-build-105, d8f3d20a), ipa.yml with prefix com.amika26698 archived green four times on the lead: 47572994077 (d8f3d20a, 169.2 MB, check_ipa ok: iPhone app, Watch app, widgets, complication, every bundled model's SHA-256), 47575072237 (0a85bfee: + phone-pocket 7f1b9d9, mind-next 528eb8d, parity-guard 2975d10), 47577949942 (3b1a4ea9: + phone-hands 9a359f3 Delete All in-flight fix, phone-eval d847e2a empty-fact filter), 47581774171 (2f250ae2: + parity-guard 2a2d58a code-point compares and 08f4a65 care-word fix). Each lead head passed check_all (1916, 1932, 1940, 1947, 1948 Swift tests). Compile on the lead: 47573095672 (d8f3d20a) and 47579637766 (22085ad7) green, both with the new Watch device-build step (arm64_32). amika-brain 47579635401 and Swift coverage 47579633522 green on 22085ad7. Blind crisis set on Swift after the CrisisBackstop port (0a85bfee): card 29 of 30, false 3 of 29, 0 of 59 decisions differ from Python. Artifacts expire 2026-12-12: after that, dispatch ipa.yml again. Not measured: anything on the real iPhone or Watch; the user has the install steps (docs/INSTALL.md, WatchBridge) and is asked for the Device day report.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

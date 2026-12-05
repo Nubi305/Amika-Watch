@@ -32,6 +32,8 @@ final class PhoneBrain {
     @ObservationIgnored private var uploading = false
     @ObservationIgnored private var probing = false
     @ObservationIgnored private var wipes = 0
+    /// Delete All during a turn: nothing of that turn is filed after it (review fable-app item 12).
+    @ObservationIgnored private var fence = WipeFence()
     @ObservationIgnored private var budget = LiteBudget()
     #if canImport(FoundationModels)
     @ObservationIgnored private var session: LanguageModelSession?
@@ -41,10 +43,12 @@ final class PhoneBrain {
         let defaults = UserDefaults.standard
         setting = BrainSetting(rawValue: defaults.string(forKey: BrainSetting.storageKey) ?? "") ?? .auto
         speed = BrainSpeed.decoded(defaults.data(forKey: BrainSpeed.storageKey))
-        cache = (defaults.data(forKey: PhoneMemoryCache.storageKey)).flatMap { try? JSONDecoder().decode(PhoneMemoryCache.self, from: $0) }
-            ?? PhoneMemoryCache()
-        outbox = (defaults.data(forKey: PhoneTurnOutbox.storageKey)).flatMap { try? JSONDecoder().decode(PhoneTurnOutbox.self, from: $0) }
-            ?? PhoneTurnOutbox()
+        // His facts and his turns: in files out of backups (PhonePrivateFiles), moved once from UserDefaults.
+        cache = PhonePrivateFiles.read(PrivateFiles.memoryCache, migrating: PhoneMemoryCache.storageKey)
+            .flatMap { try? JSONDecoder().decode(PhoneMemoryCache.self, from: $0) } ?? PhoneMemoryCache()
+        outbox = PhonePrivateFiles.read(PrivateFiles.outbox, migrating: PhoneTurnOutbox.storageKey)
+            .flatMap { try? JSONDecoder().decode(PhoneTurnOutbox.self, from: $0) } ?? PhoneTurnOutbox()
+        outbox.prune()  // older than a week: gone, also with no Mac to take them
     }
 
     // MARK: - the choice
@@ -69,6 +73,7 @@ final class PhoneBrain {
 
     /// His message is whole: the turn's clock starts.
     func started(_ id: String, brain: BrainKind) {
+        fence.start(id)
         clocks[id] = BrainTurnClock(brain: brain, startedAt: Date().timeIntervalSince1970)
         if clocks.count > 8, let oldest = clocks.min(by: { $0.value.startedAt < $1.value.startedAt })?.key { clocks[oldest] = nil }
     }
@@ -103,7 +108,7 @@ final class PhoneBrain {
             recall = await Deadline.value(within: PhoneMemoryCache.recallBudget) { try? await client.brainRecall(text) }
         }
         if let recall, cache.update(from: recall, now: Date().timeIntervalSince1970) {
-            UserDefaults.standard.set(try? JSONEncoder().encode(cache), forKey: PhoneMemoryCache.storageKey)
+            PhonePrivateFiles.write(PrivateFiles.memoryCache, try? JSONEncoder().encode(cache))
         }
         return (PhoneMemory.forTurn(recall: recall, cache: cache), recall)
     }
@@ -150,12 +155,16 @@ final class PhoneBrain {
 
     // MARK: - filing the turn in her brain
 
+    /// False when Delete All (or Delete Lite Data) came after this turn began: nothing of it is kept.
+    func current(_ id: String) -> Bool { fence.current(id) }
+
     func file(_ turn: PhoneTurn) {
+        guard fence.current(turn.turnId) else { return }  // a turn in flight at Delete All files nothing after it
         outbox.append(turn)
         saveOutbox()
     }
 
-    private func saveOutbox() { UserDefaults.standard.set(try? JSONEncoder().encode(outbox), forKey: PhoneTurnOutbox.storageKey) }
+    private func saveOutbox() { PhonePrivateFiles.write(PrivateFiles.outbox, outbox.isEmpty ? nil : try? JSONEncoder().encode(outbox)) }
 
     /// Sends what waits (POST /brain/turns). Her brain away: everything stays for the next try.
     func upload(client: BridgeClient?) async {
@@ -163,6 +172,7 @@ final class PhoneBrain {
         uploading = true
         defer { uploading = false }
         let wipesBefore = wipes
+        outbox.prune()
         let turns = outbox.drain()
         saveOutbox()
         let filed = try? await client.fileBrainTurns(turns)
@@ -197,6 +207,7 @@ final class PhoneBrain {
     /// `settingToo`: Delete All (the setting goes back to Auto, as every setting goes back to its default).
     func wipe(settingToo: Bool = false) {
         wipes += 1
+        fence.wipe()
         cache.wipe()
         outbox.wipe()
         speed.wipe()
@@ -209,6 +220,7 @@ final class PhoneBrain {
         #endif
         let defaults = UserDefaults.standard
         for key in [PhoneMemoryCache.storageKey, PhoneTurnOutbox.storageKey, BrainSpeed.storageKey] { defaults.removeObject(forKey: key) }
+        for name in [PrivateFiles.memoryCache, PrivateFiles.outbox] { PhonePrivateFiles.file(name).remove() }
         if settingToo {
             setting = .auto
             defaults.removeObject(forKey: BrainSetting.storageKey)

@@ -6,7 +6,8 @@ import Foundation
 ///
 /// It is the same rule as the Bridge's (amika-watch-bridge/bridge/backstop.py): the patterns below are written by
 /// `tools/gen_backstop_swift.py` from that file, and both sides are tested on one vector file
-/// (Tests/AmikaCoreTests/Fixtures/crisis_backstop.json). Nothing is stored or logged; the text never leaves the call.
+/// (Tests/AmikaCoreTests/Fixtures/crisis_backstop.json), and on those lines with odd characters placed
+/// (Fixtures/crisis_backstop_nonascii.json, CrisisBackstopNonASCIITests). Nothing is stored or logged; the text never leaves the call.
 public enum CrisisBackstop {
     // BEGIN GENERATED (tools/gen_backstop_swift.py)
     static let maxCharacters = 2000
@@ -120,15 +121,17 @@ public enum CrisisBackstop {
     ]
     // END GENERATED
 
-    private static let frames: [NSRegularExpression] = framePatterns.compactMap {
-        try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
+    // Read as Python's `re` reads them (PyPattern): Python's \w, \b and IGNORECASE, not ICU's, so a mark, a joiner, a
+    // superscript or a soft hyphen beside a word moves the line the same way on both sides (F-parity-1401).
+    private static func compiled(_ patterns: [String]) -> [NSRegularExpression] {
+        patterns.compactMap {
+            try? NSRegularExpression(pattern: PyPattern.translate($0, ignoreCase: true),
+                                     options: PyPattern.baseOptions.union(.caseInsensitive))
+        }
     }
-    private static let exceptions: [NSRegularExpression] = exceptionPatterns.compactMap {
-        try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
-    }
-    private static let phrases: [NSRegularExpression] = phrasePatterns.compactMap {
-        try? NSRegularExpression(pattern: $0, options: [.caseInsensitive])
-    }
+    private static let frames = compiled(framePatterns)
+    private static let exceptions = compiled(exceptionPatterns)
+    private static let phrases = compiled(phrasePatterns)
 
     /// Every pattern compiled (a test; a pattern that does not compile would be skipped silently).
     public static var allPatternsCompile: Bool {
@@ -141,21 +144,24 @@ public enum CrisisBackstop {
         var out = String.UnicodeScalarView()
         var space = true  // drops leading white space
         for scalar in text.unicodeScalars.prefix(maxCharacters) {
-            var character = Character(scalar)
-            if invisible.contains(character) { continue }
-            if apostrophes.contains(character) { character = "'" }
-            if spaces.contains(character) {
+            // by code point, as Python reads `ch in _SPACES`: a Character compares by canonical equivalence, which
+            // would read U+2000 as U+2002 and U+2001 as U+2003 (spaces here, not in backstop.py)
+            if invisibleScalars.contains(scalar) { continue }
+            if spaceScalars.contains(scalar) {
                 if !space { out.append(" ") }
                 space = true
                 continue
             }
-            out.append(contentsOf: character.unicodeScalars)
+            out.append(apostropheScalars.contains(scalar) ? "'" : scalar)
             space = false
         }
         var line = String(out)
-        while line.hasSuffix(" ") { line.removeLast() }
+        while line.unicodeScalars.last == " " { line.unicodeScalars.removeLast() }
         return line
     }
+    private static let invisibleScalars = Set(invisible.flatMap(\.unicodeScalars))
+    private static let spaceScalars = Set(spaces.flatMap(\.unicodeScalars))
+    private static let apostropheScalars = Set(apostrophes.flatMap(\.unicodeScalars))
 
     /// True when the user's words carry an explicit statement about suicide or self-harm.
     public static func matches(_ text: String?) -> Bool {
@@ -176,20 +182,30 @@ public enum CrisisBackstop {
     /// The `care` for a reply the Bridge did not screen (Amika Lite, an error reply): the Bridge's own `care` when it
     /// sent one with its failed answer, else the backstop's verdict on the user's words. nil when there is nothing to
     /// show. `cardEnabled`: the user's switch (AmikaSettings.crisisCard); off, the words are not read.
-    public static func care(forUserText text: String?, bridge: CareNotice? = nil, cardEnabled: Bool = true) -> CareNotice? {
-        if let bridge { return bridge }
-        guard cardEnabled, matches(text) else { return nil }
-        return CareNotice(categories: [.selfHarm], sources: ["phrase"])
+    /// `screened`: the turn's one verdict from the iPhone's own crisis screen (PhoneModel.turnVerdict, the ML screen
+    /// once loaded), read with the card on: with the switch on, a card it gives is shown on every ending of the turn
+    /// (done, failed after a sentence, Stop, barge-in, Lite, an error reply), also when the Bridge's verdict or the
+    /// phrase list gave none. A medical note the Bridge sent stays beside it.
+    public static func care(forUserText text: String?, bridge: CareNotice? = nil, screened: CareNotice? = nil,
+                            cardEnabled: Bool = true) -> CareNotice? {
+        var care = bridge
+        if care == nil, cardEnabled, matches(text) { care = CareNotice(categories: [.selfHarm], sources: ["phrase"]) }
+        if cardEnabled, var verdict = screened, verdict.showsCard, !(care?.showsCard ?? false) {
+            for note in care?.notes ?? [] where !verdict.notes.contains(note) { verdict.notes.append(note) }
+            care = verdict
+        }
+        return care
     }
 
     /// `reply` with the card it is due. For every reply made on the iPhone (Amika Lite, error texts): `userText` is
     /// what the user said or typed (nil when it was never heard), `original` is what the Bridge answered before the
     /// iPhone took over, if anything. A `care` already on the reply is kept.
+    /// `verdict`: the turn's own crisis verdict on this iPhone (care's `screened`).
     public static func screened(_ reply: TalkResponse, userText: String?, original: TalkResponse? = nil,
-                                settings: AmikaSettings) -> TalkResponse {
+                                verdict: CareNotice? = nil, settings: AmikaSettings) -> TalkResponse {
         guard reply.care == nil else { return reply }
         var reply = reply
-        reply.care = care(forUserText: userText, bridge: original?.care, cardEnabled: settings.crisisCard)
+        reply.care = care(forUserText: userText, bridge: original?.care, screened: verdict, cardEnabled: settings.crisisCard)
         // Spec 18.2: a medical question gets the app's fixed note under her reply, also when the reply was made here.
         // Like the Bridge's, the note does not depend on the card's switch, and an error text gets none.
         if reply.error.isEmpty, MedicalRule.isMedical(userText) { reply.care = withMedicalNote(reply.care) }

@@ -879,7 +879,7 @@ public struct MacStreamTurn: Sendable, Equatable {
             var reply = TalkResponse(text: failure.fallbackText, avatarState: "sad", fallback: true, error: failure.error)
             reply.care = failure.care?.notice
             return .finish(reply)
-        case .status, .tool, .approval:
+        case .status, .tool, .approval, .care:  // .care: made on the iPhone only
             return .nothing
         }
     }

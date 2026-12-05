@@ -109,6 +109,26 @@ struct MindTests {
         #expect(kv == 254 * 1_048_576)
         #expect(compute == Int64(517.12 * 1_048_576))
     }
+
+    @Test func metalIsReadFromTheBufferLinesOnly() {
+        let cpu = """
+        load_tensors:   CPU_Mapped model buffer size =  2368.00 MiB
+        load_tensors:   CPU_REPACK model buffer size =   100.00 MiB
+        llama_kv_cache:        CPU KV buffer size =    80.00 MiB
+        sched_reserve:        CPU compute buffer size =   517.12 MiB
+        ggml_metal_init: found device: Apple A19 Pro GPU
+        """
+        #expect(!MindBudget.metalInLlamaLog(cpu))  // a Metal device found is not Metal used
+        #expect(MindBudget.metalInLlamaLog(cpu + "\nllama_kv_cache:       MTL0 KV buffer size =    80.00 MiB"))
+        #expect(MindBudget.metalInLlamaLog("load_tensors:  MTL0_Mapped model buffer size =  2368.00 MiB"))
+        #expect(MindBudget.metalInLlamaLog("llama_context:      Metal compute buffer size =   517.12 MiB"))
+        #expect(!MindBudget.metalInLlamaLog(""))
+        // No buffer line at all: unknown, not off.
+        #expect(MindBudget.metalReadFromLlamaLog("") == nil)
+        #expect(MindBudget.metalReadFromLlamaLog("ggml_metal_init: found device: Apple A19 Pro GPU") == nil)
+        #expect(MindBudget.metalReadFromLlamaLog(cpu) == false)
+        #expect(MindBudget.metalReadFromLlamaLog("load_tensors:  MTL0_Mapped model buffer size =  2368.00 MiB") == true)
+    }
 }
 
 @Suite("Her prompt in Ollama's gemma3 template")
@@ -149,6 +169,12 @@ struct MindDeleteAllTests {
         let files = try #require(mind.range(of: "enum PhoneMindFiles"))
         let gate = try #require(mind.range(of: "#if canImport(MindLlama)"))
         #expect(files.lowerBound < gate.lowerBound)
+        // Review P-2: deleteAll also has each live mind forget her last prompt, through its governor (tested in
+        // MindGovernorStatusTests); PhoneMind registers itself when it is made.
+        let deleteAll = try #require(mind.range(of: "static func deleteAll()"))
+        let deleteAllBody = mind[deleteAll.upperBound...].prefix(400)
+        #expect(deleteAllBody.contains("removeFolder()") && deleteAllBody.contains("minds"))
+        #expect(mind.contains("PhoneMindFiles.register") && mind.contains("forget(files: PhoneMindFiles.removeFolder)"))
         #expect(DeleteAll.knownStoringCalls["AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:"] == .mindState)
     }
 }

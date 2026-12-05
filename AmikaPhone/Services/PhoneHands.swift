@@ -8,7 +8,7 @@
 // Booked here, on the iPhone: a notification booked on the iPhone also shows on the Watch while the iPhone is locked,
 // and only what is booked here can be listed and cancelled. Timers and alarms use AlarmKit where this iOS has it
 // (PhoneHandsAlarmKit.swift), else a notification. Delete All: every pending notification goes (wipeThisPhone), the
-// ledger goes with the UserDefaults domain, and `wipe()` cancels the AlarmKit alarms.
+// ledger's file goes (PhonePrivateFiles, out of backups), and `wipe()` cancels the AlarmKit alarms.
 //
 // Checked: the decisions, in AmikaCore HandsTests (Linux). The UI test PhoneHandsUITests books a reminder with no
 // Bridge. Not measured: a notification or alarm ringing on his iPhone or Watch.
@@ -26,7 +26,8 @@ final class PhoneHands {
     private(set) var ledger: HandsLedger
 
     private init() {
-        ledger = UserDefaults.standard.data(forKey: HandsLedger.storageKey)
+        // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
+        ledger = PhonePrivateFiles.read(PrivateFiles.hands, migrating: HandsLedger.storageKey)
             .flatMap { try? JSONDecoder().decode(HandsLedger.self, from: $0) } ?? HandsLedger()
     }
 
@@ -87,7 +88,7 @@ final class PhoneHands {
         let push = ReminderPush(id: booking.id, fireAt: booking.fireAt, text: booking.text, timestamp: Date().timeIntervalSince1970)
         guard var note = ReminderPlan.notification(for: push, now: Date()) else { return false }
         note.identifier = booking.notificationId
-        if booking.kind != .reminder { note.body = booking.text }
+        if booking.kind != .reminder { note.body = booking.lockScreenText }  // an alarm's label is his words: "Alarm"
         ReminderBooking.book(note)
         // ReminderBooking does not wait for iOS: look for it among the pending ones (a second at most).
         let center = UNUserNotificationCenter.current()
@@ -108,7 +109,7 @@ final class PhoneHands {
     }
 
     private func save() {
-        if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: HandsLedger.storageKey) }
+        PhonePrivateFiles.write(PrivateFiles.hands, ledger.items.isEmpty ? nil : try? JSONEncoder().encode(ledger))
     }
 
     /// Delete All: the AlarmKit alarms she set (notifications and the ledger go with the rest of the wipe).
@@ -118,5 +119,6 @@ final class PhoneHands {
         }
         ledger = HandsLedger()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
+        PhonePrivateFiles.file(PrivateFiles.hands).remove()
     }
 }

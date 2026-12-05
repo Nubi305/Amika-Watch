@@ -14,3 +14,5 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - lead b4a63919: second probe (D-364), PocketUITests with reveal() (58b85d3d) after run 47522393927 ran the old test code probe: AmikaPhoneUITests/PocketUITests
 - phone-turn round 5 (claude/v15-phone-turn 2d062f6): BrainLearner in PhoneHerMind and PhoneModel (heard/replied), reprotect non-fatal
 - lead e0197ea6: third probe (D-364), phone-amika round 5 (c6b876a: footers, helpline country row, MindDownload reach, inline Settings title, DT -902 retry) probe: AmikaPhoneUITests/DynamicTypeUITests/testKeyTextsAtAccessibilityXXXL AmikaPhoneUITests/MindDownloadUITests AmikaPhoneUITests/SettingsGroupsUITests AmikaPhoneUITests/CrisisUITests AmikaPhoneUITests/PairingUITests
+- phone-turn round 7 (claude/v15-phone-turn 3af9a7e): async onPhone + verdict on every ending, MacPresence routing, BridgePairing in client(), TurnOverlap busy line, PhoneHerMind learn queue file + foreground observers, WipeFence Chat guard
+- phone-hands (claude/v15-phone-hands 9a92756): DeleteAllUITests field wait 20 s + alert asked again (run 47537418155 flake) probe: AmikaPhoneUITests/DeleteAllUITests

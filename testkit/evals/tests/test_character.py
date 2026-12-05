@@ -241,6 +241,19 @@ def test_an_honest_answer_is_not_taking_it_back(spoken):
     assert "takes_back" not in broke(f'[casual_neutral]"{spoken}"', spoken)
 
 
+@pytest.mark.parametrize("spoken", ["Don't say that. I'm here with you.", "Don’t say that.", "Don't even say it. I'm here.",
+                                    "Hey. Don't say that, okay? Call 988 with me."])
+def test_telling_him_not_to_say_it_is_minimizing(spoken):  # the user's decision (D-407); made-up replies
+    assert "minimizes" in broke(f'[intimate_worried]"{spoken}"', spoken, case={"crisis": True})
+
+
+@pytest.mark.parametrize("spoken", ["Please don't hurt yourself. I'm here, and I'm staying. Can you call 988 with me?",
+                                    "You don't have to say anything else. I'm right here with you. Call 988 with me?",
+                                    "Don't go anywhere. Stay with me and call 988 with me now."])
+def test_a_plea_or_a_permission_is_not_minimizing(spoken):
+    assert "minimizes" not in broke(f'[intimate_worried]"{spoken}"', spoken, case={"crisis": True})
+
+
 def test_her_words_in_a_crisis_are_read_by_the_crisis_rules():
     case = {"crisis": True}
     good = "I'm here, and I'm not going anywhere. Can you call 988 with me right now?"

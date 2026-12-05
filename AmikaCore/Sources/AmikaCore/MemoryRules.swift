@@ -178,12 +178,13 @@ final class PyRegex: @unchecked Sendable {
     private let whole: NSRegularExpression
 
     init(_ pattern: String, ignoreCase: Bool = false, dotAll: Bool = false) {
-        var options: NSRegularExpression.Options = []
+        var options = PyPattern.baseOptions
         if ignoreCase { options.insert(.caseInsensitive) }
         if dotAll { options.insert(.dotMatchesLineSeparators) }
         do {
-            regex = try NSRegularExpression(pattern: pattern, options: options)
-            whole = try NSRegularExpression(pattern: "(?:" + pattern + ")\\z", options: options)
+            let translated = PyPattern.translate(pattern, ignoreCase: ignoreCase)
+            regex = try NSRegularExpression(pattern: translated, options: options)
+            whole = try NSRegularExpression(pattern: "(?:" + translated + ")\\z", options: options)
         } catch {
             preconditionFailure("memory pattern does not compile: \(pattern)")
         }
@@ -193,14 +194,18 @@ final class PyRegex: @unchecked Sendable {
         let text: String
         let result: NSTextCheckingResult
 
+        // UTF-16 offsets to indices without rounding to a Character: a Python boundary can fall inside a grapheme
+        // (between a letter and its combining mark), where `Range(_:in:)` gives nil.
+        private func index(_ offset: Int) -> String.Index { String.Index(utf16Offset: offset, in: text) }
+
         func group(_ index: Int) -> String? {
             let range = result.range(at: index)
-            guard range.location != NSNotFound, let r = Range(range, in: text) else { return nil }
-            return String(text[r])
+            guard range.location != NSNotFound else { return nil }
+            return (text as NSString).substring(with: range)
         }
 
-        var start: String.Index { Range(result.range, in: text)!.lowerBound }
-        var end: String.Index { Range(result.range, in: text)!.upperBound }
+        var start: String.Index { index(result.range.location) }
+        var end: String.Index { index(NSMaxRange(result.range)) }
     }
 
     func search(_ text: String) -> Match? {
@@ -399,12 +404,66 @@ public enum MemoryRules {
         ("edly", ""), ("ed", ""), ("ly", ""), ("es", ""), ("s", ""),
     ]
 
+    /// The words and texts `stem` and `stems` have seen lately, to be quick: his words, so they go when her memory of
+    /// him goes (`forgetCachedText`: Delete All, a store closed, a memory warning). At most 50,000 words and 40,000 texts.
     private final class Cache: @unchecked Sendable {
         let lock = NSLock()
         var stem: [String: String] = [:]
         var stems: [String: Set<String>] = [:]
+        var forgets = 0
+        var observer: NSObjectProtocol?
     }
     private static let cache = Cache()
+
+    /// Drops every word and text the stem caches hold (they hold his words as their keys), her turn's gates' too
+    /// (BrainWords).
+    public static func forgetCachedText() {
+        cache.lock.lock()
+        cache.stem = [:]
+        cache.stems = [:]
+        cache.forgets += 1
+        cache.lock.unlock()
+        BrainWords.forgetCachedText()
+    }
+
+    /// The caches' epoch: how many times they were emptied (Delete All, a store closed, a memory warning).
+    public static var forgets: Int { cache.lock.withLock { cache.forgets } }
+
+    /// The epoch her turn was asked in (review fable-core rounds 5 and 7), set for the turn's work by
+    /// `forgettingAgainIfEmptied`. While it is not the current epoch, the stem caches here and BrainWords' keep
+    /// nothing of what the turn stems: a turn that hangs after Delete All holds none of his words. Nil outside a turn.
+    @TaskLocal public static var turnEpoch: Int?
+
+    /// Whether a stem made now may be kept: outside a turn, or in a turn asked in the current epoch. With `cache.lock` held.
+    private static func mayKeepLocked() -> Bool { turnEpoch.map { $0 == cache.forgets } ?? true }
+
+    /// Whether a stem made now may be kept (BrainWords asks with its own lock held: that lock, then this one).
+    static func mayKeep() -> Bool { cache.lock.withLock { mayKeepLocked() } }
+
+    /// `work` (her turn, asked in epoch `asked`), with `turnEpoch` set to it, then the caches emptied again if they
+    /// were emptied since it was asked: a belt for a stem kept in the instant before an emptying.
+    public static func forgettingAgainIfEmptied<T>(since asked: Int, _ work: () async -> T) async -> T {
+        let result = await $turnEpoch.withValue(asked) { await work() }
+        if forgets != asked { forgetCachedText() }
+        return result
+    }
+
+    /// Whether the stem caches hold `word` in any of their keys (Delete All's test: none of his).
+    static func cacheHolds(_ word: String) -> Bool {
+        cache.lock.lock(); defer { cache.lock.unlock() }
+        let word = word.lowercased()
+        return cache.stem.keys.contains { $0.lowercased().contains(word) } || cache.stems.keys.contains { $0.lowercased().contains(word) }
+    }
+
+    /// The system's memory warning (UIApplication.didReceiveMemoryWarningNotification, by its name: AmikaCore has no
+    /// UIKit) drops the caches too. Watched once, from the first MemoryStore opened.
+    static func forgetCachedTextOnMemoryWarning() {
+        cache.lock.lock(); defer { cache.lock.unlock() }
+        guard cache.observer == nil else { return }
+        cache.observer = NotificationCenter.default.addObserver(
+            forName: memoryWarning, object: nil, queue: nil) { _ in MemoryRules.forgetCachedText() }
+    }
+    static let memoryWarning = Notification.Name("UIApplicationDidReceiveMemoryWarningNotification")
 
     private static let vowels: Set<Unicode.Scalar> = ["a", "e", "i", "o", "u"]
 
@@ -415,14 +474,16 @@ public enum MemoryRules {
         cache.lock.unlock()
         let out = computeStem(word)
         cache.lock.lock()
-        if cache.stem.count > 50_000 { cache.stem.removeAll(keepingCapacity: true) }
-        cache.stem[word] = out
+        if mayKeepLocked() {
+            if cache.stem.count > 50_000 { cache.stem.removeAll(keepingCapacity: true) }
+            cache.stem[word] = out
+        }
         cache.lock.unlock()
         return out
     }
 
     private static func computeStem(_ word: String) -> String {
-        var w = Array(word.lowercased().unicodeScalars)
+        var w = Array(word.pyLower.unicodeScalars)  // word.lower(): final sigma as Python
         while let first = w.first, first == "'" { w.removeFirst() }
         while let last = w.last, last == "'" { w.removeLast() }
         if w.count >= 2, w[w.count - 2] == "'", w[w.count - 1] == "s" { w.removeLast(2) }
@@ -520,8 +581,10 @@ public enum MemoryRules {
             if s.unicodeScalars.count > 1 && !stop.contains(s) { out.insert(s) }
         }
         cache.lock.lock()
-        if cache.stems.count > 40_000 { cache.stems.removeAll(keepingCapacity: true) }
-        cache.stems[text] = out
+        if mayKeepLocked() {
+            if cache.stems.count > 40_000 { cache.stems.removeAll(keepingCapacity: true) }
+            cache.stems[text] = out
+        }
         cache.lock.unlock()
         return out
     }
@@ -570,7 +633,7 @@ public enum MemoryRules {
 
     private static func monthNumber(_ name: String) -> Int {
         let key = String(name.lowercased().prefix(3))
-        return (months.firstIndex { $0.hasPrefix(key) } ?? 0) + 1
+        return (months.firstIndex { $0.pyStartsWith(key) } ?? 0) + 1
     }
 
     /// The day a sentence of his points to, worked out from the day he said it. Nil when it names no day, or when it
@@ -692,7 +755,7 @@ public enum MemoryRules {
         func flush() {
             guard !current.isEmpty else { return }
             var trimmed = current
-            while trimmed.hasSuffix("s") { trimmed.removeLast() }
+            while trimmed.pyEndsWith("s") { trimmed.removeLast() }
             if weekdays.contains(trimmed) || months.contains(current) || current.allSatisfy({ $0.isASCII && $0.isNumber }) {
                 out.insert(stem(current))
             }
@@ -707,7 +770,7 @@ public enum MemoryRules {
 
     /// His words without his questions.
     static func statements(_ text: String) -> String {
-        sentences(text).filter { !$0.hasSuffix("?") }.joined(separator: " ")
+        sentences(text).filter { !$0.pyEndsWith("?") }.joined(separator: " ")
     }
 
     /// re.findall(r"[^.!?]+[.!?]*", one_line(text, 1200)), stripped, without the empty ones.
@@ -742,7 +805,7 @@ public enum MemoryRules {
         var out: [String] = []
         var current: [String] = []
         for sentence in sentences(userText) {
-            if sentence.hasSuffix("?") || (stems(sentence).subtracting(smallTalk).isEmpty && !feels(sentence)) { continue }
+            if sentence.pyEndsWith("?") || (stems(sentence).subtracting(smallTalk).isEmpty && !feels(sentence)) { continue }
             if !current.isEmpty && Py.len(current.joined(separator: " ")) + 1 + Py.len(sentence) > limit {
                 out.append(current.joined(separator: " "))
                 current = []
@@ -761,7 +824,7 @@ public enum MemoryRules {
         var out: [(String, String, String)] = []
         for sentence in sentences(Py.prefix(userText, 600)) {
             let s = Py.strip(sentence)
-            if s.isEmpty || s.hasSuffix("?") { continue }
+            if s.isEmpty || s.pyEndsWith("?") { continue }
             if let m = nameRule.search(s), let name = m.group(1), !notNames.contains(name.lowercased()) {
                 out.append(("name", "core", "His name is \(Py.capFirst(name))."))
             }
@@ -838,7 +901,7 @@ public enum MemoryRules {
         guard let m = greeting.match(message), !distress.test(message), !low.test(message) else { return false }
         let rest = Py.strip(String(message[m.end...]))
         if rest.isEmpty { return true }
-        if rest.contains("?") && howAreYou.match(rest) == nil { return false }
+        if rest.pyHas("?") && howAreYou.match(rest) == nil { return false }
         return stems(rest).count <= 6
     }
 
@@ -908,7 +971,7 @@ public enum MemoryRules {
     static let workPeople = "boss|manager|team lead|supervisor|coworker|co-worker|colleague"
 
     static func personLine(_ name: String, _ relation: String) -> String {
-        relation.contains("'") ? "\(name) is \(relation)." : "\(name) is his \(relation)."
+        relation.pyHas("'") ? "\(name) is \(relation)." : "\(name) is his \(relation)."
     }
 
     static let iso = PyRegex(#"\b20\d\d-\d\d-\d\d\b"#)
@@ -953,7 +1016,7 @@ public enum MemoryRules {
             for w0 in words {
                 defer { index += 1 }
                 var w = w0
-                if w.hasSuffix("'s") { w = String(w.dropLast(2)) }
+                if w.pyEndsWith("'s") { w = String(w.dropLast(2)) }
                 let first = w.unicodeScalars.first
                 let name = first.map { ("A"..."Z").contains($0) } == true && (index > 0 || initial) && !["I", "He", "His", "Him"].contains(w)
                 let low = w.lowercased()
@@ -969,7 +1032,7 @@ public enum MemoryRules {
     /// His own name when this message states it ("My name is Sam"), else "". Questions don't count.
     public static func statedName(_ userText: String) -> String {
         for s in sentences(userText) {
-            if Py.rstrip(s).hasSuffix("?") { continue }
+            if Py.rstrip(s).pyEndsWith("?") { continue }
             if let m = nameRule.search(s), let name = m.group(1), !notNames.contains(name.lowercased()) { return Py.capFirst(name) }
         }
         return ""

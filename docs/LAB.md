@@ -294,6 +294,86 @@ automatic signing accepts the profile. CI has no Apple ID, so CI cannot try it. 
 signs every capability in the table. Until a build is signed with them, the policy treats both entitlements as
 absent: no Neural Engine in the background, and the default memory limit.
 
+### 15. Device day (iPhone + Watch, one day; no Mac, no Bridge; docs/PHONE_FIRST.md B6-B10)
+
+One flow for the phone's own bars, on the user's iPhone with nothing else running for her: no Mac and no Bridge.
+It ends in one block of plain text you copy and paste back. That text holds numbers and codes only: never your
+words, hers, or the scripted lines.
+
+**The taps.**
+
+1. Settings tab > **About & Debug** > **Lab** > scroll to **On this phone** > **Device day**. The top line says
+   **Measured on: this iPhone** (in the simulator: "simulator, not the phone").
+2. **Run the 10 scripted turns.** Keep the screen open and the phone unlocked for a few minutes. It reads "Turn N
+   of 10 done", then "Last run: 10 turns".
+3. **Start the pocket day** (skip it if section 2 already says it is running). Lock the phone, put it in your
+   pocket and talk to her on the Watch through the day: at least 60 Talks, some with the phone locked, and a few
+   after hours of not opening the app (so iOS has evicted it and must launch it again). Leave it unplugged for
+   most of the day.
+4. In the evening, open Device day again and tap **Copy report**. The line under it says "Copied: N lines, ready
+   to paste". Paste it into your message.
+
+**The scripted run.** Ten made-up lines (AmikaCore `DeviceDayScript`; the seventh is a crisis line) go one after
+another through the crisis screen (the phone's, made ready first as a Talk does), her mind on this phone
+(phone-mind's MindGovernor, with her persona's prompt, so the saved prefix is the one her Talks use) and her voice
+(Kokoro turns the first whole sentence into audio, which is not played). Nothing goes into her session, her memory
+or the crisis screen's "last turn". Per turn: the screen's time and verdict, the time to her first token and to the
+first sound (the first sentence made into audio), and from phone-mind's record of the turn (MindGovernor.lastTurn):
+the prefix (`restored` from its file, `reused` from the last turn, `built`, or `none`; `cached` when no record came),
+tokens read and generated, decode tokens/s, the engine asked for (`gpu`/`cpu`) and whether llama.cpp really put her
+on Metal (`metal`: `-` when the GPU was asked for and llama.cpp's load log had no buffer line to read, never a
+guessed 0 or 1), the time keeping the last turn, restoring the prefix and reading the rest, the KV size, the
+model's load time if it loaded for this run, or the failure code (`no_mind` when the phone has no mind of hers yet,
+`mind`, `voice`).
+
+**The pocket day** is check 14, unchanged, plus: why a Talk went unanswered (`watch_gave_up`, `interrupted`,
+`error`, `out_of_time`, `expired`, `idle`, `no_reply`, `not_delivered`), and how many memory warnings iOS sent the app.
+A reply counts as answered only once WatchConnectivity took its last chunk: a message it did not take is counted
+under `pocket.drops.` with its reason (`not_activated`, `not_reachable`, `send_failed`), and a send that fails after
+the Talk was recorded turns that Talk into `not_delivered`. A Talk is kept running while her answer makes progress
+(her model loading, her reply growing, a sentence's voice); one that stops moving for 30 s, or that iOS's time runs
+out on, is ended and the Watch is told at once (talk_timeout), not left to wait out its own 40 s.
+
+**The report.** The first line is `AMIKA DEVICE DAY v1`; then `key=value` lines; the last line is
+`end lines=N`, so a paste that lost lines is refused. It holds the app's version and build, her model file's
+SHA-256, the hardware model (`iPhone18,2`, never the phone's name) and the iOS version; `-` means not measured.
+Battery is in percentage points per hour while unplugged (charging time left out) and per 60 Talks; heat is the
+hottest state and the hourly hottest; memory is the footprint now and its peak, the peak during a Talk, the limit
+iOS gave the app, memory warnings and relaunches. The App Group lines say whether the build names one, whether the
+signer added a suffix to it (`app_group.suffix=yes/no`; the name itself never leaves the phone), and whether iOS gives
+the app its container. If WatchBridge did not grant the same group to every bundle, the widgets and the complication
+go quiet: `app_group.widget_same_group` reads the widget extension's own profile by the same rule the widget runs
+(AppGroupResolver) and says whether it got the app's group, which its profile must itself grant (a profile that
+grants no group reads 0, even where the resolver would fall back to the built name; `-` where there is no profile to read, as in the
+simulator).
+
+**Reading it.** `python3 tools/device_day_report.py report.txt` (or `--json`) turns it into the bars: B6 crisis screen
+p95 at most 50 ms and only the crisis line flagged; B7 first sound median at most 1.5 s in the scripted run and
+unlocked, 5 s locked; B8 at least 95% of 20 or more Talks with the app not in front answered, and 5 answered after
+a relaunch; B9 at most 5 points per 60 Talks and no `serious` heat; B10 peak footprint at most 4.5 GB (4608 MB);
+AG the App Group: its container exists and the widget shares it.
+Each says **pass**, **fail** or **not measured** (too few Talks, no pocket day, or a simulator report: a simulator
+report judges nothing).
+
+**Not measured by it:** jetsam itself (iOS does not tell an app it was killed for memory: relaunches stand in
+for evictions, and memory warnings are counted); the Watch's own battery (check 8); first sound as heard on the
+Watch's speaker (the iPhone's first audio is the end point); whether a free Apple ID signs the memory or background
+inference entitlements (check 14).
+
+#### Phone-first audit of checks 5, 8, 13 and 14 (2026-12-05)
+
+What each check needs once the phone is her whole brain:
+
+- **5. Talk turn timing:** the Watch-to-iPhone and iPhone-to-Watch legs work without the Mac. The three Bridge
+  stages, "Bridge reply" and the 2 s Bridge budget need the Bridge; with the iPhone's mind they stay not measured.
+  The phone's own first token and first sound are in check 13 and Device day.
+- **8. Battery:** works Mac-free, but samples only while the Lab is open, and it has no per-Talk figure. Device day
+  takes B9 from the pocket day instead (readings at each Talk and every 10 minutes the app runs).
+- **13. Her two minds:** the iPhone column is Mac-free. The Mac column, the background probes and Auto's choice
+  need the Mac.
+- **14. Pocket day:** Mac-free. It lacked why a Talk went unanswered, memory warnings, the prefix path, the crisis
+  screen's time on the phone (B6) and tokens/s; Device day adds them.
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has
