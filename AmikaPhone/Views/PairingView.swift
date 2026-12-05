@@ -113,7 +113,15 @@ struct PairingView: View {
         Section {
             switch browser.discovery {
             case .searching:
-                Label("Looking for your Bridge on this Wi-Fi...", systemImage: "antenna.radiowaves.left.and.right")
+                // Wraps at every size: this row shows first and is replaced within seconds, so a clip on it reaches
+                // the audit with no element left (a guess for Pair's element-less 'Text clipped' at its top, probe run
+                // 47538123209, where the help text below had already replaced it).
+                Label {
+                    Text("Looking for your Bridge on this Wi-Fi...").fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "antenna.radiowaves.left.and.right").accessibilityHidden(true)
+                }
+                .accessibilityIdentifier("bonjourSearching")
             case .found(let bridges):
                 ForEach(bridges) { bridge in
                     Button {

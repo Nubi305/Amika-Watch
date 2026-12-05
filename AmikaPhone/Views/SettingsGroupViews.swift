@@ -47,10 +47,12 @@ struct SettingsGroupScreen: View {
                 PresenceSettingsSection(model: model)  // presence: "Mm." while she thinks (docs/PRESENCE.md)
                 AlwaysListeningSettingsSection(model: model)
             case .mind:
+                // Her mind's download first, on its own screen (size, licence, Wi-Fi; ModelDownloadViews.swift): fourth,
+                // below Art, Brain and Lite, eight swipes never reached its row at the largest size (probe run 47538123209).
+                MindDownloadLinkSection()
                 AmikaArtSettingsSection()
                 BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)
-                MindDownloadLinkSection()  // her mind's download on its own screen: size, licence, Wi-Fi (ModelDownloadViews.swift)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
             case .privacy:

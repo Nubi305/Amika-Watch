@@ -115,7 +115,7 @@ final class DynamicTypeUITests: XCTestCase {
             if !reached { describeUnreached(app, screen: key.screen, size: sizeName) }
             result[key.screen] = reached ? element.frame.height : 0
             if contentSize != nil, reached {
-                clearTopBar(app, keeping: element, screen: key.screen)
+                clearBars(app, keeping: element, screen: key.screen)
                 auditClipped(app, screen: key.screen, at: "key text")
             }
             print("AUDIT-DT-TIME [\(key.screen)] (\(sizeName)) \(Int(Date().timeIntervalSince(started))) s")
@@ -250,25 +250,45 @@ final class DynamicTypeUITests: XCTestCase {
         return reached
     }
 
-    /// Moves the list so no text is cut by the top bar's lower edge, keeping the key text in view. Settings' root
-    /// passed the clipped audit at its top and failed it (one issue, no element, frame zero) once scrolled to its last
-    /// row, both times with a row half under the bar: 'Voice & Listening' at y 232 to 357 under a bar ending near 290
-    /// (probe run 47531554516; run 47514814572 likewise). That the half-hidden row is what the audit counted is a
-    /// guess; AUDIT-DT-STRADDLE says what was moved, so the next probe settles it.
-    private func clearTopBar(_ app: XCUIApplication, keeping key: XCUIElement, screen: String) {
+    /// Moves the list so the key text sits whole between the bars and no text is cut by the top bar's lower edge.
+    /// Settings' root passed the clipped audit at its top and failed it (one issue, no element, frame zero) once
+    /// scrolled to its last row, in runs 47514814572, 47531554516 and 47538123209. In the last, the full-resolution
+    /// shot shows two cut texts: 'Voice & Listening' half under the top bar, and 'About & Debug', the key text, cut
+    /// at its foot where the list ends, about 6 pt above the tab bar (the 'g' of Debug is cut). Which of the two the
+    /// audit counted is not known; this clears both and AUDIT-DT-STRADDLE prints each move.
+    /// The drag adds 12 pt for touch slop: in run 47538123209 a 63 pt drag moved the list 53 pt and a 10 pt drag not at
+    /// all, so 'Voice & Listening' stayed 6 pt under the bar.
+    private func clearBars(_ app: XCUIApplication, keeping key: XCUIElement, screen: String) {
         let bar = app.navigationBars.firstMatch
         guard bar.exists else { return }
-        for _ in 0..<3 {
+        for _ in 0..<4 {
             let barBottom = bar.frame.maxY
-            let texts = MainActor.assumeIsolated { Self.textFramesOnMain(app) }
-            guard let cut = texts.first(where: { $0.frame.minY < barBottom - 1 && $0.frame.maxY > barBottom + 1 }) else { return }
+            let listEnd = AuditRules.tabBarFrame(app).minY - 8  // where the list's content is cut (shot, run 47538123209)
             let keyFrame = key.exists ? key.frame : .zero
-            // Up, so the cut text goes under the bar, unless that would take the key text there too: then down.
-            let up = keyFrame.isEmpty || keyFrame.minY - (cut.frame.maxY - barBottom) > barBottom
-            let dy = up ? -(cut.frame.maxY - barBottom + 4) : (barBottom - cut.frame.minY + 4)
-            print("AUDIT-DT-STRADDLE [\(screen)] '\(cut.label)' frame=\(cut.frame) bar bottom=\(barBottom): list moved \(Int(dy)) pt")
-            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: barBottom + 120))
-            start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)),
+            var dy: CGFloat = 0
+            var why = ""
+            if !keyFrame.isEmpty, keyFrame.maxY > listEnd {
+                dy = -(keyFrame.maxY - listEnd + 4)
+                why = "key text foot \(Int(keyFrame.maxY)) below the list's end \(Int(listEnd))"
+            } else {
+                let texts = MainActor.assumeIsolated { Self.textFramesOnMain(app) }
+                guard let cut = texts.first(where: { $0.frame.minY < barBottom - 1 && $0.frame.maxY > barBottom + 1 }) else { return }
+                let up = -(cut.frame.maxY - barBottom + 4)  // the cut text goes under the bar
+                let down = barBottom - cut.frame.minY + 4  // or comes out below it
+                if keyFrame.isEmpty || keyFrame.minY + up > barBottom {
+                    dy = up
+                } else if keyFrame.maxY + down < listEnd {
+                    dy = down
+                } else {
+                    print("AUDIT-DT-STRADDLE [\(screen)] '\(cut.label)' frame=\(cut.frame) cut by the bar (\(Int(barBottom))), and no move keeps the key text whole")
+                    return
+                }
+                why = "'\(cut.label)' frame=\(cut.frame) cut by the bar at \(Int(barBottom))"
+            }
+            print("AUDIT-DT-STRADDLE [\(screen)] \(why): list moved \(Int(dy)) pt")
+            let drag = dy + (dy < 0 ? -12 : 12)
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: barBottom + 150))
+            start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: drag)),
                         withVelocity: .slow, thenHoldForDuration: 0.5)
             AuditRules.settle(app, timeout: 3)
         }
