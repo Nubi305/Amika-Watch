@@ -950,6 +950,7 @@ extension PhoneModel {
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
         PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
+        PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()

@@ -121,6 +121,16 @@ jobs:
         if: matrix.shard == 'rest'
         timeout-minutes: 15
         run: cd AmikaCore && swift test
+      # llama.cpp's XCFramework for her mind (AmikaCore/MindLlama, D-271): the release's ios-arm64 and macOS slices,
+      # pinned by SHA-256, and a simulator slice built from the same pinned commit (tools/mind/fetch_llama_xcframework.sh).
+      # Cached by the script's hash (the pin is in it); the lead branch's cache reaches every branch.
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
       - name: Generate project
         run: xcodegen
       - name: Pick simulators

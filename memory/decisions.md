@@ -1875,3 +1875,60 @@ Why: debug recall measured p95 35.59 ms and 49.80 ms against the 20 ms bar, whil
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L623 tool","2b5c70e6:L707 tool","2b5c70e6:L734 tool","2b5c70e6:L809 agent"],"by":["claude-code"]} -->
+
+## D-308 MindLlama is its own SwiftPM package under AmikaCore/MindLlama
+Decision: the llama.cpp engine lives in AmikaCore/MindLlama as a separate package, with a Linux system library and an Apple XCFramework binary target. AmikaCore stays Foundation-only.
+Why: the agent's stated reason at L346: "so AmikaCore stays Foundation-only and the Watch/Mac never download the XCFramework".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L346 agent"],"by":["claude-code"]} -->
+
+## D-309 SHA-256 written in plain Swift for AmikaCore
+Decision: MindHash.swift implements SHA-256 (FIPS 180-4) by hand, for the prefix-cache key and eval seeds.
+Why: the agent's stated reason at L266: "AmikaCore is Foundation only, and CryptoKit is not on Linux."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L266 agent"],"by":["claude-code"]} -->
+
+## D-310 Test fixture for the tokenizer is a vocab-only gemma3 GGUF cut from the pinned file
+Decision: tools/mind/make_vocab_gguf.py keeps the pinned gemma3 Q4_K_M file's header (tokenizer and chat template, no weights): 6,513,041 bytes, sha256 309d324ff840bed1ac75aebd76c2db00ac0fc9cb4944eee7a6f4bc68c3d67a5a. It is fetched with an HTTP Range request, checked against that SHA-256.
+Why: the script's own reason at L207: GGUF keeps every key ahead of the tensor data, so only the first bytes of the 2.49 GB file are needed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L207 agent","fa7f166a:L209 agent","fa7f166a:L213 tool","fa7f166a:L216 tool","fa7f166a:L218 agent"],"by":["claude-code"]} -->
+
+## D-311 Killed the 20-turn parity run to add logit diagnostics
+Decision: the background 20-turn parity run was killed and replaced by a 2-turn diagnostic that keeps prompt logits and the first divergence.
+Why: the agent at L497: "Killing the running 20-turn job (it lacks the logit data)", after call 0 showed restored == cold false (L486).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L486 tool","fa7f166a:L497 agent","fa7f166a:L498 agent"],"by":["claude-code"]} -->
+
+## D-312 Her prompt follows Ollama's gemma3 template (MindChatTemplate), not the GGUF's embedded template
+Decision: MindChatTemplate.ollamaGemma3 is the default renderer; MindLlamaVocab.render uses it, and the GGUF's embedded chat template is no longer used for her prompt.
+Why: the lead says rendering must follow Ollama's template, not the GGUF's own (L789); the token-parity judge is Ollama's ids.
+Rejected: the GGUF's built-in template through llama.cpp, the engine's earlier render (L823).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L789 agent","fa7f166a:L792 agent","fa7f166a:L793 tool","fa7f166a:L805 agent","fa7f166a:L823 agent","fa7f166a:L838 agent"],"by":["claude-code"]} -->
+
+## D-313 Build the llama.cpp simulator slice here from the pinned commit
+Decision: the ios-sim slice is built from the pinned llama.cpp b13004 commit by tools/mind/fetch_llama_xcframework.sh; ios-arm64 and macOS come from the official release zip, pinned by SHA-256.
+Why: the official zip has no simulator slice (F-phone-06). The lead approved this approach (C1).
+Rejected: not stated.
+Not measured yet: the script has not been run.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L925 agent","fa7f166a:L938 agent","fa7f166a:L912 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-314 PhoneMind.swift and the Delete All change: not in 9348a6a (corrected)
+Decision: AmikaPhone/Services/PhoneMind.swift and the DeleteAll.swift mindState case plus her prefix-state wipe go into claude/v15-phone-mind together, in a push after check_all passes. They were held out of 9348a6a (pushed before the Delete All edits existed).
+Why: the lead approved the two DeleteAll.swift additions (L1017), which was the condition for holding PhoneMind.swift out (D-307).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent","fa7f166a:L1017 tool","fa7f166a:L1048 tool","fa7f166a:L1071 agent"],"by":["agent","claude-code"]} -->
+
+## D-315 AmikaPhone links MindLlama; other app workflows need the XCFramework fetch first
+Decision: project.yml adds a MindLlama package and links it into AmikaPhone. ipa.yml, unwired.yml and testflight.yml need the same two steps (fetch tools/mind/fetch_llama_xcframework.sh, then xcodegen) before they build.
+Why: not stated beyond the agent's note that the same two steps are needed before xcodegen once project.yml has MindLlama (L1114).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1089 agent","fa7f166a:L1114 agent"],"by":["claude-code"]} -->

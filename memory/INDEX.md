@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work (finding, tools, 2026-12-05)
 - F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background (finding, tools, 2026-12-05)
 - F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message (finding, tools, 2026-12-05)
 - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
 - F-safety-05 Crisis dev lines must not share any turn with the held-out set (finding, safety, 2026-12-05)
-- F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0) (finding, safety, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 276 decisions
+- `decisions.md`: 284 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -314,6 +314,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-304 Phone-memory: SHA-256 is written in plain Swift (MemorySHA256.swift)
   - D-305 Phone-memory: SQLite through the system library, with no package added
   - D-306 Phone memory: the 20 ms recall and filing bar is asserted in release builds only
+  - D-308 MindLlama is its own SwiftPM package under AmikaCore/MindLlama
+  - D-309 SHA-256 written in plain Swift for AmikaCore
+  - D-310 Test fixture for the tokenizer is a vocab-only gemma3 GGUF cut from the pinned file
+  - D-311 Killed the 20-turn parity run to add logit diagnostics
+  - D-312 Her prompt follows Ollama's gemma3 template (MindChatTemplate), not the GGUF's embedded template
+  - D-313 Build the llama.cpp simulator slice here from the pinned commit
+  - D-314 PhoneMind.swift and the Delete All change: not in 9348a6a (corrected)
+  - D-315 AmikaPhone links MindLlama; other app workflows need the XCFramework fetch first
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -355,7 +363,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 60 findings
+- `findings/build.md`: 62 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -416,6 +424,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-64 lint_isolation rejects an unmarked closure passed to pathUpdateHandler from @MainActor code
   - F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
   - F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
+  - F-build-67 llama.cpp b13004 builds only the `llama` target with examples off
+  - F-build-68 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -493,7 +503,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
-- `findings/ci.md`: 79 findings
+- `findings/ci.md`: 81 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -573,6 +583,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-83 macos-15 runner image has only the 26.2 SDK
   - F-ci-84 The iPhone UI suite outgrew its 115-minute step; now two shards
   - F-ci-85 Run 47485494026 (0cc07275): DynamicType failed both iterations, each miss 8-13 min; the dynamic shard hit 115 min
+  - F-ci-87 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
+  - F-ci-86 A push touching only docs/mind/** starts only mind.yml
 - `findings/crisis.md`: 5 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -681,7 +693,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
   - F-merge-16 Decision ids D-271 to D-273 are saved on three branches
   - F-merge-17 Lead merge into claude/v15-crisis-reach conflicts in intel-mac.yml and its workflow test when both add a skip input
-- `findings/mind.md`: 7 findings
+- `findings/mind.md`: 10 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -689,6 +701,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
   - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
   - F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
+  - F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
+  - F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
+  - F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
 - `findings/phone.md`: 11 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
@@ -710,7 +725,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
-- `findings/tools.md`: 42 findings
+- `findings/tools.md`: 43 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -753,6 +768,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
   - F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message
   - F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
+  - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
@@ -771,4 +787,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 84 superseded or retired entries
+- `ARCHIVE.md`: 88 superseded or retired entries

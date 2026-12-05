@@ -103,6 +103,9 @@ public enum DeleteAll {
         /// files, nothing personal; AmikaPhone/Services/ModelDownloads.swift). MindDownload.wipe() in Delete All removes
         /// it when Settings > "Keep downloaded model files" is off (ModelKeep), and always forgets his consent.
         case phoneModels
+        /// iPhone Application Support/Mind: her prefix KV state (AmikaPhone/Services/PhoneMind.swift; her persona,
+        /// nothing of his, rebuilt at the next reply). Deleted by PhoneMindFiles.deleteAll() in Delete All.
+        case mindState
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -141,6 +144,7 @@ public enum DeleteAll {
         "Shared/PresencePlayer.swift .write(to:": .presenceClips,
         "AmikaPhone/Services/DeviceDiagnostics.swift FileManager.default.urls(for:": .diagnostics,
         "AmikaPhone/Services/ModelDownloads.swift FileManager.default.urls(for:": .phoneModels,
+        "AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:": .mindState,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.
