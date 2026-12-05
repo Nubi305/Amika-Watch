@@ -119,3 +119,49 @@ def test_a_dropped_provisional_turn_does_not_leave_her_reading_ahead_stopped(sta
     assert _wait(lambda: brain.prereads["done"] == 2, 5.0), brain.prereads  # it starts again in the quiet
     last = read_aheads(fake_ollama)[-1]["messages"]
     assert not any("maybe we could" in m["content"] for m in last)  # the dropped turn is not in what it read
+
+
+def test_a_provisional_turn_reads_its_prompt_in_pieces_and_an_ordinary_turn_in_one_request(start, clients, fake_ollama):
+    """llama-server does not stop a read under way (D-175): a dropped turn's whole read took the CPU his next clip's
+    ears needed (Intel run 47477661178). A provisional turn reads what is new in pieces first, then streams her reply."""
+    mind = ollama_mind(fake_ollama)
+    mind.preread_piece_tokens = 16
+    _brain, url, _store = start(mind, preread=False)
+    client = clients(url)
+    client.say("I was thinking maybe we could go to the lake on Sunday afternoon if the weather holds", "t1")
+    assert fake_ollama.warms == [] or all(w["messages"][-1]["content"] == "..." for w in fake_ollama.warms)
+    before = len(fake_ollama.warms)
+    words = "and maybe we could take the dog and some sandwiches"
+    client.sio.emit("message", {"text": words, "turn_id": "p1", "context": "", "channel": "voice", "voice": True,
+                                "provisional": True})
+    assert _wait(lambda: any(c["messages"][-1]["content"].endswith(words) for c in fake_ollama.chats))
+    read = fake_ollama.warms[before:]
+    assert len(read) >= 3  # pieces of about 64 characters, each one token
+    reply = [c for c in fake_ollama.chats if c["messages"][-1]["content"].endswith(words)][-1]["messages"]
+    for piece in read:  # each piece is the prompt cut a little further on: the start of the reply's prompt
+        last = piece["messages"][-1]
+        assert piece["messages"][:-1] == reply[:len(piece["messages"]) - 1]
+        assert reply[len(piece["messages"]) - 1]["content"].startswith(last["content"])
+    assert not any(p["messages"] == reply for p in read)  # the whole prompt is read once, by the reply
+
+
+def test_a_stop_during_a_pieced_read_ends_it_at_the_piece_and_asks_for_no_reply(fake_ollama):
+    import threading
+
+    mind = ollama_mind(fake_ollama)
+    fake_ollama.models.append("qwen3:8b")
+    fake_ollama.warm_s = 0.2
+    stop, stats = threading.Event(), {}
+    text = "and then " * 40
+    timer = threading.Timer(0.3, stop.set)
+    timer.start()
+    began = time.monotonic()
+    out = list(mind.stream([("Hi", '[casual_happy]"Hello."')], text, "", stop, stats, piece_tokens=16))
+    took = time.monotonic() - began
+    assert out == [] and fake_ollama.chats == [] and 1 <= len(fake_ollama.warms) <= 3
+    assert took < 0.8  # the piece under way finished, no more were asked for
+    # without a stop: the pieces, then the reply, and the counts summed
+    fake_ollama.warm_s = 0.0
+    stats = {}
+    out = "".join(mind.stream([("Hi", '[casual_happy]"Hello."')], "Hello again", "", threading.Event(), stats, piece_tokens=16))
+    assert out and stats["pieces"] >= 1 and stats["prompt_eval_count"] >= 880 * stats["pieces"]

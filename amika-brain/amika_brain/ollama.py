@@ -479,8 +479,38 @@ class OllamaMind:
             f"read {read_s:.1f} s for {tokens} tokens" + (f", {self.persona_read['ms_per_token']} ms per token)" if tokens else ")"))
 
     def stream(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
-               stats: Optional[dict] = None, sent: Optional[str] = None, images: Optional[list[str]] = None) -> Iterator[str]:
-        yield from self.ollama.chat(self.body(self.messages(history, text, context, sent, images)), stop, stats)
+               stats: Optional[dict] = None, sent: Optional[str] = None, images: Optional[list[str]] = None,
+               piece_tokens: Optional[int] = None) -> Iterator[str]:
+        """Her reply as it is written. `piece_tokens` (a provisional turn, listen-ahead): what is new in the prompt (the
+        turn just finished, the moment block and his words) is read first in pieces of that many tokens, as the reading
+        ahead reads (`preread`, `pieces`), one token written and thrown away each, so a stop (he went on) lands at the
+        end of the piece under way: llama-server does not stop a read under way (D-175), and a dropped turn's whole
+        read took the CPU his next clip's ears needed (Intel run 47477661178: 7.72 s against 0.69 s). Then the whole
+        prompt streams her reply, reading only what the last piece left. `stats`: the counts summed over the pieces
+        and the reply, and `pieces`."""
+        messages = self.messages(history, text, context, sent, images)
+        if piece_tokens:
+            fresh = len(self._stable()) + 2 * max(0, len(history) - 1)
+            for piece in pieces(messages, fresh, int(piece_tokens) * CHARS_PER_TOKEN):
+                if piece is messages or piece == messages:
+                    break
+                if stop.is_set():
+                    return
+                got: dict = {}
+                for _ in self.ollama.chat(self.body(piece, num_predict=1), stop, got):
+                    pass
+                if stats is not None:
+                    stats["pieces"] = stats.get("pieces", 0) + 1
+                    for key, value in got.items():
+                        if key.endswith(("_count", "_duration")) and not key.startswith("eval"):
+                            stats[key] = stats.get(key, 0) + value
+            if stop.is_set():
+                return
+        got = {} if stats is not None else None
+        yield from self.ollama.chat(self.body(messages), stop, got)
+        if stats is not None and got:
+            for key, value in got.items():
+                stats[key] = stats.get(key, 0) + value if key.startswith("prompt_eval") and key in stats else value
         self.last_used = time.monotonic()
 
     def reply(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,

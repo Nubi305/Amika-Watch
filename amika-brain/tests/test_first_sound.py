@@ -281,3 +281,37 @@ def test_llama_logs_groups_follow_first_sounds_labels_with_listen_ahead():
               {"way": "during", "listen": "old"}):
         assert llama_log._label(r) == first_sound.label(r)
     assert llama_log._label({"way": "dropped", "listen": "new", "block": 2}) == "new dropped"
+
+
+def test_a_pieced_talks_read_is_all_of_its_requests_in_llama_logs_join():
+    import llama_log
+
+    found = [{"read_tokens": 5, "read_ms": 100.0}, {"read_tokens": 16, "read_ms": 500.0},
+             {"read_tokens": 16, "read_ms": 520.0}, {"read_tokens": 4, "read_ms": 130.0, "prompt_tokens": 2700}]
+    data = {"calls": 4, "rows": [{"talk_call": 0, "talk_calls": 1}, {"talk_call": 1, "talk_calls": 3}]}
+    assert llama_log.join_calls(data, found) is None
+    one, pieced = data["rows"][0]["llama"], data["rows"][1]["llama"]
+    assert one == found[0] and "requests" not in one
+    assert pieced["read_tokens"] == 36 and pieced["read_ms"] == 1150.0 and pieced["requests"] == 3
+    assert found[1] == {"read_tokens": 16, "read_ms": 500.0}  # the log's own tasks are left as they were
+
+
+def test_new_rounds_read_a_provisional_talk_in_pieces_and_old_rounds_in_one_request(fake_ollama):
+    from datetime import datetime
+
+    from amika_brain.ollama import Ollama, OllamaMind
+    from amika_brain.persona import Persona
+
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.script = lambda body: REPLY
+    clock = [datetime(2026, 12, 2, 21, 0)]
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1", clock=lambda: clock[0])
+    calls = first_sound.count_calls(mind)
+    rows = first_sound.run(FakeEar(), FakeVoice(), mind, clock, rounds=2, clip_of=lambda text: wav(1.0), lead_s=2.0,
+                           calls=calls, listens=first_sound.LISTENS, guess_s=0.5, went_on_s=0.05, spec_pieces=16)
+    old = [r for r in rows if r["listen"] == "old"]
+    new = [r for r in rows if r["listen"] == "new"]
+    assert all(r["talk_calls"] == 1 for r in old)
+    assert all(r["talk_calls"] > 1 for r in new if r["way"] != "before")  # pieces, then the reply
+    text = first_sound.listen_report(rows)
+    assert "ears after a drop" in text and "in every block no slower" in text and "bar <= 0.3" in text
