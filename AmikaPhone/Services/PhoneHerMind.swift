@@ -17,9 +17,11 @@ enum PhoneMemoryFiles {
         return base.appendingPathComponent("Memory", isDirectory: true)
     }
 
-    /// Delete All: her memory of him goes, the folder with it (SQLite's side files too).
+    /// Delete All: her memory of him goes, the folder with it (SQLite's side files too), and the words the stem caches
+    /// still hold from it (MemoryRules.forgetCachedText; a store that is open forgets them itself).
     static func deleteAll() {
         try? FileManager.default.removeItem(at: folder())
+        MemoryRules.forgetCachedText()
     }
 }
 
