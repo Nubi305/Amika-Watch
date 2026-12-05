@@ -76,10 +76,7 @@ extension MemoryLearnCall {
     /// ollama.py `facts`' parse with the failure told apart: nil when the reply is not a JSON object with a "facts"
     /// list (it stores nothing and is counted); else its strings, at most five (MemoryLearnCall.parse).
     public static func parseChecked(_ raw: String) -> [String]? {
-        guard let data = raw.data(using: .utf8),
-              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              object["facts"] is [Any] else { return nil }
-        return parse(raw)
+        checked(raw)
     }
 }
 
@@ -292,6 +289,8 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
     private let clock: @Sendable () -> Date
     private let lock = NSLock()
     private var inside = false
+    /// This call's own ticket (MindGovernor.ticket): a cut stops this reply only, never her Talk it waits behind.
+    private var ticket: MindTicket?
 
     public init(_ governor: MindGovernor, clock: @escaping @Sendable () -> Date = { Date() }) {
         (self.governor, self.clock) = (governor, clock)
@@ -304,7 +303,8 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
     public func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
         let start = clock()
         var text = ""
-        lock.lock(); inside = true; lock.unlock()
+        let ticket = governor.ticket()
+        lock.lock(); inside = true; self.ticket = ticket; lock.unlock()
         // fable-review-core B-5: a stop asked through `keepGoing` alone (no cut) reaches the prompt read too. A
         // watcher on a thread of its own reads it while the call is in the governor and cuts through `cut()`, which
         // does nothing once the call is out.
@@ -318,9 +318,9 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
         watcher.start()
         defer {
             done.set()
-            lock.lock(); inside = false; lock.unlock()
+            lock.lock(); inside = false; self.ticket = nil; lock.unlock()
         }
-        let (counts, why) = try governor.reply(Self.request(prompt, maxTokens: maxTokens)) { token in
+        let (counts, why) = try governor.reply(Self.request(prompt, maxTokens: maxTokens), ticket: ticket) { token in
             text += token
             return keepGoing()
         }
@@ -329,15 +329,16 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
                                generatedTokens: counts.generatedTokens, stop: why)
     }
 
-    /// He is talking while the learn call is in the governor: MindGovernor.stop(), which reaches llama.cpp's abort
-    /// callback (MindLlamaEngine), so a prompt being read is cut too. Round 6, learn-cost run 47537903977 (Linux, 4
+    /// He is talking while the learn call is in the governor: MindGovernor.stop(ticket) with this call's own ticket,
+    /// which reaches llama.cpp's abort callback (MindLlamaEngine), so a prompt being read is cut too. Round 6, learn-cost run 47537903977 (Linux, 4
     /// threads, the runner proxy, median of 10): her first token 2,180 ms later than with no learn call with the
     /// per-token stop alone, 24 ms later with this. Only while this call is inside MindGovernor.reply: her next turn
-    /// starts after heard() returns, so it is not in the engine yet. Not closed (phone-mind's governor): while this
-    /// call waits for the engine, another reply in it would be cut; and a stop that lands after the engine returned but
-    /// before the governor marks the reply out leaves the engine's abort set, so the next reply ends at once.
+    /// starts after heard() returns, so it is not in the engine yet. Cut while it waits behind her Talk, it ends
+    /// `.stopped` before it reads anything and her Talk runs on whole (phone-mind's stop(ticket); the global stop()
+    /// would have cut her Talk); a stop that lands after the engine returned is cleared before the next reply
+    /// (phone-mind B-1).
     public func cut() {
         lock.lock(); defer { lock.unlock() }
-        if inside { governor.stop() }
+        if inside, let ticket { governor.stop(ticket) }
     }
 }

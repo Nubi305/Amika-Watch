@@ -1373,14 +1373,19 @@ extension PhoneModel {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return false }
         let brain = PhoneBrain.shared
         let herMind = PhoneHerMind.shared
+        await MindDownload.shared.readyChecked()  // a background relaunch: the launch's check of her file first (review 4)
         herMind.prepareIfReady()  // her GGUF came and was checked since the last turn: her mind is made now, once
+        // The pocket plan for this moment is obeyed (review 3): low memory, critical heat or a flat battery keep her
+        // model unloaded and the turn on Lite or the Mac. Checked once, before the governor is asked anything.
+        let herReady = PocketTurn.herMindReady(mindMade: herMind.ready, plan: await PhonePocket.shared.planNow())
         liteAvailability = lite.availability
         // Known before this turn. With her mind ready, a Mac never paired or not heard from is away too (MacPresence):
-        // LiteSwitch starts .full at each launch, which does not mean the Mac is there.
+        // LiteSwitch starts .full at each launch, which does not mean the Mac is there. "Ready" is the pocket plan's
+        // (herReady): a mind the plan keeps unloaded does not count.
         let paired = BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey)
         let presence = MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)
-        var macAway = liteSwitch.mode == .lite || (herMind.ready && presence == .away)
-        guard brain.answerer(text: nil, herMindReady: herMind.ready, liteAvailable: liteAvailability.isAvailable,
+        var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)
+        guard brain.answerer(text: nil, herMindReady: herReady, liteAvailable: liteAvailability.isAvailable,
                              macAway: macAway).choice.brain == .iPhone else { return false }
         brain.started(id, brain: .iPhone)  // his message is whole: on a spoken turn the clock includes hearing it here
         var spoken: String?
@@ -1395,13 +1400,13 @@ extension PhoneModel {
         let heard = text ?? spoken ?? ""
         // A Look, mail, approvals, her tools when he asks for them: the Mac's, whatever the setting says (MacNeed).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
-        var answerer = brain.answerer(text: heard, herMindReady: herMind.ready, liteAvailable: true, macAway: macAway)
-        if MacPresence.probeFirst(presence, need: MacNeed.of(heard), herMindReady: herMind.ready), !macAway {
+        var answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
+        if MacPresence.probeFirst(presence, need: MacNeed.of(heard), herMindReady: herReady), !macAway {
             // He asked for the Mac's part and nothing is known: one /health (3 s), never the turn's Bridge timeouts.
             let health = try? await client().withTimeout(LiteSwitch.probeTimeout).health()
             if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
             macAway = liteSwitch.mode == .lite
-            answerer = brain.answerer(text: heard, herMindReady: herMind.ready, liteAvailable: true, macAway: macAway)
+            answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
         }
         let choice = answerer.choice
         // He talked over her: the older turn ends first, before anything of this turn is booked (review finding B).
@@ -1428,7 +1433,9 @@ extension PhoneModel {
         let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway)
         guard choice.brain == .iPhone || awayLine != nil else { return false }
         // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
-        let herTurnForAway = handsLine == nil && awayLine != nil && herMind.ready ? herMind.turn : nil
+        // Ready as the pocket plan says (herReady, fable-app round 4): low memory, critical heat or a flat battery keep
+        // her model unloaded here too.
+        let herTurnForAway = handsLine == nil && awayLine != nil && herReady ? herMind.turn : nil
         if awayLine != nil, herTurnForAway == nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
         if macAway { Task { _ = await liteRoute() } }  // time to see if the Mac is back: in the background
 
@@ -1466,12 +1473,17 @@ extension PhoneModel {
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing) = (holds, repair)
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        // phone-pocket: each snapshot keeps a Watch turn's background task (fable-app review item 6).
+        let watched = PocketWake.watching(snapshots) { Task { @MainActor in PhonePocket.shared.progress(id) } }
         let producer = Task { @MainActor in
             let ending = await PhoneBrainTurn.run(
-                snapshots: snapshots, holdWhole: holdWhole, repair: repairing,
+                snapshots: watched, holdWhole: holdWhole, repair: repairing,
                 voice: { sentence in
                     let audio = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
-                    await MainActor.run { LiteVoice.shared.heard(audio == nil ? .system : .stock) }
+                    await MainActor.run {
+                        LiteVoice.shared.heard(audio == nil ? .system : .stock)
+                        PhonePocket.shared.progress(id)  // her voice for a sentence is made: the turn moves
+                    }
                     return audio
                 },
                 care: {  // the Bridge's verdict if it came in time (never holds her words: asked after her last sentence), else the turn's

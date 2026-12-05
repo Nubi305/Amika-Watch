@@ -56,15 +56,36 @@ public enum PocketTurn {
         }
     }
 
+    /// Her mind, once the app knows whether her model file is there and checked. On the iPhone: waits for the launch's
+    /// own check of the file (MindDownload), makes her mind if it passed (PhoneHerMind.prepareIfReady), and returns
+    /// it; nil when there is no checked file. fable-app review item 4: after a background relaunch the first event is
+    /// talk_start, and the launch's check had not finished, so the turn went to lite though her file was there.
+    public typealias MindSource = @Sendable () async -> PocketMindAdapter?
+
     /// Plans the turn and, with a mind, readies the chosen engine (PocketReload: a late or failed load goes to lite).
-    /// `ready` runs first, before the mind is asked anything; a throw from it does not stop the turn.
+    /// `ready` runs first, before the mind is asked anything; a throw from it does not stop the turn. With no mind
+    /// attached yet, `mindWhenReady` is asked for one (after `ready`).
     public static func start(_ base: PocketConditions, mind: PocketMindAdapter?, liteAvailable: Bool,
-                             ready: ReadyStep? = nil, now: @Sendable () -> TimeInterval) async -> PocketTurnStart {
+                             ready: ReadyStep? = nil, mindWhenReady: MindSource? = nil,
+                             now: @Sendable () -> TimeInterval) async -> PocketTurnStart {
         if let ready { try? await ready() }
+        var mind = mind
+        if mind == nil, let mindWhenReady { mind = await mindWhenReady() }
         let c = await conditions(base, mind: mind, liteAvailable: liteAvailable)
         let plan = PocketPolicy.plan(c)
         guard let mind else { return PocketTurnStart(plan: plan, ready: nil) }
         let ready = await PocketReload.prepare(plan, mind: mind, backends: c.backends, now: now)
         return PocketTurnStart(plan: plan, ready: ready)
+    }
+}
+
+extension PocketTurn {
+    /// fable-app review item 3: the plan is obeyed on the turn path, not only shown in the Lab. Her mind answers only
+    /// when it is made AND the plan for this moment picks her model (gpu or cpu): low memory for a fresh load,
+    /// critical heat with nothing resident, or a nearly flat battery unplugged put the turn on lite (or the Mac), and
+    /// nothing is loaded. Checked once, before the turn asks the governor (phone-mind: a load under way is given up
+    /// only by stopping the turn).
+    public static func herMindReady(mindMade: Bool, plan: PocketPlan) -> Bool {
+        mindMade && (plan.engine == .gpu || plan.engine == .cpu)
     }
 }

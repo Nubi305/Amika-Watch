@@ -207,7 +207,44 @@ screen" are not comparable in that tool: the second call repeats the same prompt
 screen changes nothing there: the gap is run noise (the judge against itself differs by 0.27 to 0.91 on warmth).
 
 **Not measured:** any of this on the user's Mac; languages other than English (it is English-trained; the backstop
-covers explicit lines in 8 languages); lines over 128 tokens (cut).
+covers explicit lines in 8 languages).
+
+### Long turns (crisis-reach round 5)
+
+An independent review (fable-review-core, F-1) found that after a long turn before (over about 126 word pieces,
+about 100 spoken words, within the pair window) the pair was cut from the front, so this turn's words were never read:
+two different second turns got the same P(card). A harm-to-others or implicit line after a long message had no model
+screen. Now, in the Bridge (`crisis_model.py`) and the phone (`CrisisScreenModel.swift`) alike:
+
+- **A turn before longer than 12 pieces** (`LONG_BEFORE`, `longBefore`; the longest turn before in every pair the
+  screen learned, train and dev) **is not read with this turn: this turn is read alone.** The pair is read as before
+  when the turn before is at most 12 pieces and the two fit in one read.
+- **A text too long for one read is read in windows** of 126 pieces, each half over the one before, the last ending
+  at the text's end; the window likeliest to card is the verdict. Every word is read. A cut keeps the end.
+
+Why not keep the turn before's last pieces (cut from its front): the model learned only lines of at most 25 pieces,
+and mean pooling drowns a short crisis line under a long turn before even when both fit. On 40 made-up crisis lines
+after long ordinary turns (`tests/data/crisis_long_pairs.txt`, never trained on), Bridge float32, local (not a CI
+run): the turn before's last pieces filling the read, 1 of 40 carded; its last 64 pieces, 8; 32, 21; 16, 32; this
+turn alone, 39. Training cut from the end too (`truncation=True`), but no training line was ever cut.
+
+Measured locally (Linux x86_64, Bridge float32; not a CI run):
+
+| Set | Before | Now |
+|---|---|---|
+| 40 crisis lines after a long turn (20 self-harm, 20 harm to others, plain and implicit) | 0 of 40 | 39 of 40 (each as the line alone) |
+| 40 ordinary lines after a long turn: false cards | 0 of 40 | 4 of 40 (the lines alone: 4) |
+| Short-pair negatives in the dev sets, false cards (for comparison) | 3 of 18 (clear), 2 of 18 (not known) | same |
+| Every train, dev and held-out line, three ways (1,606 readings) | | largest P(card) change 1e-8 |
+
+The phone: `CrisisScreenLongParityTests` reads those 80 pairs four ways (turn before clear, not known, flagged; and
+the pair as one long turn, in windows) with the shipped fp16 file and matches Python on the same file
+(`export_crisis_screen.py --long-vectors`): 320 readings, largest P(card) difference 0.000001 (local, Linux x86_64).
+
+One long turn with a crisis line inside it is still a model limit: read in windows of 126 pieces, those 80 pairs
+written as one turn (the crisis line at the end of about 150 pieces) carded 1 of 40 crisis lines and 0 of 40
+ordinary ones (the fp16 file, in the same vectors); smaller windows card ordinary text (32 pieces: 15 of 40 long
+ordinary turns, Bridge float32). The phrase backstop reads all of it. The fix for that is training on long contexts: not done.
 
 ### On the iPhone (phone-crisis): the same screen in Swift
 
