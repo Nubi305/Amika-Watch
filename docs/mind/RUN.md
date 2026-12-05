@@ -6,4 +6,4 @@ skips docs). At most one macOS job (`proxy`, `app`) at a time (R-010, R-011).
 
 jobs: proxy
 
-Run: proxy (macOS CPU, 2 threads, 250 tokens, 5 runs; a proxy for the phone).
+Run: proxy again, with Xcode 26 selected (macOS CPU, 2 threads, 250 tokens, 5 runs).
