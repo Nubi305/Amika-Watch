@@ -91,3 +91,8 @@ llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-tok
 claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
 
 <!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-mind-13 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
+The test marks read after resign returns, so the CPU retry can land before the mark. It failed once in check_all (run 1) on phone-pocket round 3 and passed 5/5 when run alone. Fix or rerun; do not treat a single failure as a real regression until it repeats.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

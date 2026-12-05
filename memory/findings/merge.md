@@ -97,3 +97,8 @@ Merging the lead's 0cc0727 conflicted in `.github/workflows/intel-mac.yml` (the 
 Merging origin/claude/v15-phone-mind into claude/v15-phone-pocket conflicts in AmikaPhone/Models/PhoneModel.swift at wipeThisPhone: one side has `PhonePocket.shared.deleteAll()`, the other `PhoneMindFiles.deleteAll()`. Both lines stay. The merge also conflicts in memory/findings/phone.md, memory/decisions.md, memory/findings/build.md and memory/STATE.md (notes only).
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L733 tool","58cc6f4e:L743 tool","58cc6f4e:L746 agent"]} -->
+
+## F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
+After `git merge-file --union` of memory/decisions.md on the merge with claude/epic-brown-wgr4lg, the file has two `## D-326` headings: one for 'Delete All stops a running pocket day and clears it from memory' and one for 'iPhone Settings is a root list of 7 groups'. The note ids need renumbering before the notes are pushed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1090 tool"],"by":["claude-code"]} -->
