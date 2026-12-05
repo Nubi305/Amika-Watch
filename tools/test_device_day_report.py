@@ -123,6 +123,7 @@ def test_a_cut_or_foreign_paste_is_refused():
 def test_facts():
     f = ddr.facts(ddr.parse(report()))
     assert f["prefix"] == "restored 1, reused 9" and f["metal_turns"] == "10/10" and f["model_sha256"] == "ab" * 32
+    assert ddr.facts(ddr.parse(report(script__t2__metal="-")))["metal_turns"] == "9/10, 1 unknown"
 
 
 def test_command_line(tmp_path):

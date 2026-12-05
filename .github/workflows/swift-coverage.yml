@@ -19,11 +19,13 @@ jobs:
     container: swift:6.2
     steps:
       - uses: actions/checkout@v4
+      # Before the tests: DeviceDayParserTests runs tools/device_day_report.py (runs 47567121440, 47567173730 exit 127).
+      - name: python3 (the gate and the tests that run the Python tools)
+        run: apt-get update -qq && apt-get install -y -qq python3 > /dev/null
       - name: swift test with coverage
         run: cd AmikaCore && swift test --enable-code-coverage
       - name: Gate (60% of Sources lines)
         run: |
-          apt-get update -qq && apt-get install -y -qq python3 > /dev/null
           python3 .github/scripts/swift_coverage.py "$(cd AmikaCore && swift test --show-codecov-path)" \
             --fail-under 60 --markdown coverage.md
           cat coverage.md >> "$GITHUB_STEP_SUMMARY"
