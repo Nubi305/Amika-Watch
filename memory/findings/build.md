@@ -266,3 +266,8 @@ cd AmikaCore && PAUSE_SET_DIR=DIR /opt/swift/usr/bin/swift test --filter PauseSe
 Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in tests/test_seam_routes.py::test_the_talk_doors_the_iphone_uses_are_the_ones_the_talk_path_tests_cover (1 failed, 3598 passed, 19 skipped). Fix: talk/confirm joins talk/stop in the set of doors that start no turn; test_seam_routes.py and test_listen_ahead.py then pass (7 tests).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
+
+## F-build-56 AmikaCore/Tests/AmikaCoreTests/ResilienceAuditTests.swift line 136 reads…
+AmikaCore/Tests/AmikaCoreTests/ResilienceAuditTests.swift line 136 reads AmikaPhone/Views/PhoneViews.swift to check that WatchLinkRows( is present. After the Settings split WatchLinkRows lives in AmikaPhone/Views/SettingsGroupViews.swift, so `swift test` failed with 'theIPhoneShowsActivationAndPairingAndRepushesSettings() recorded an issue at ResilienceAuditTests.swift:137:9: Expectation failed'. Fixed by changing the path on that line to AmikaPhone/Views/SettingsGroupViews.swift. When a view moves, check the source-reading tests in AmikaCore that name its file.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2778 tool","01e77706:L2789 agent"],"by":["claude-code"]} -->
