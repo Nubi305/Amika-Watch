@@ -118,10 +118,23 @@ struct MacNeedTests {
         #expect(MacNeed.of("Anything in my inbox that needs a reply?") == .mail)
         #expect(MacNeed.of("Read me the message from Dana") == .mail)
         #expect(MacNeed.of("Approve it") == .approvals)
-        #expect(MacNeed.of("Remind me to call mom at six") == .reminder)  // wrist part 4: the Bridge reads it
         #expect(MacNeed.of("What's the weather tomorrow?") == .tools)
         #expect(MacNeed.of("Turn off the lights") == .tools)
-        #expect(MacNeed.of("What’s on my calendar") == .tools)  // a curly apostrophe too
+        #expect(MacNeed.of("Schedule a meeting with Dana at 3") == .tools)  // a change to his calendar
+        #expect(MacNeed.of("Add lunch to my calendar") == .tools)
+    }
+
+    /// docs/briefs/phone-hands.md: reminders, timers, alarms and reading his calendar are the iPhone's own hands now
+    /// (Hands.swift), whoever answers; with the Mac as her mind and reachable, the Bridge still does them.
+    @Test func handsTurnsAreNoLongerOnlyTheMacs() {
+        for text in ["Remind me to call mom at six", "remind me at 5 to answer Dana's email", "Set a timer for 10 minutes",
+                     "Set an alarm for 7am", "Cancel my reminders", "What’s on my calendar", "Do I have any meetings tomorrow?"] {
+            #expect(MacNeed.of(text) == nil, "\(text)")
+            #expect(Hands.intent(text) != nil, "\(text)")
+        }
+        // A Look stays a Look, whatever else the words hold.
+        #expect(MacNeed.of("Amika, look") == .look)
+        #expect(MacNeed.allCases == [.look, .mail, .approvals, .tools])
     }
 
     @Test func ordinaryTalkStaysWithWhoeverIsFaster() {

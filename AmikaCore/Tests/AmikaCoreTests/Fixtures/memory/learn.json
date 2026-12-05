@@ -1,0 +1,106 @@
+{
+ "learn_tokens": 200,
+ "prompts": [
+  {
+   "user": "My sister Nora is moving to Leeds on the 14th. I'm helping with the van.",
+   "reply": "Oh, that's a big move! Is she nervous?",
+   "now": 1794355500.0,
+   "tz": "America/New_York",
+   "prompt": "Today is Tuesday 2026-11-10. From this exchange, list facts about the man that will still be true next month and that a close friend would remember (his name, people and pets in his life, his work, where he lives, lasting likes and dislikes, plans with a date). Not his mood today, not small talk, nothing about the woman. Write each as one short sentence starting with \"He\" or \"His\"; write a plan's day as YYYY-MM-DD. If there is nothing, give an empty list.\nAnswer with JSON only: {\"facts\": [\"...\"]}\n\nHe said: \"My sister Nora is moving to Leeds on the 14th. I'm helping with the van.\"\nShe said: \"Oh, that's a big move! Is she nervous?\"",
+   "num_predict": 200,
+   "json": true
+  },
+  {
+   "user": "I can't eat peanuts, I'm allergic. Also, \"call me Sam\" — everyone does.\nNew line\there.",
+   "reply": "Got it, Sam. No peanuts. 🥜",
+   "now": 1774762200.0,
+   "tz": "America/New_York",
+   "prompt": "Today is Sunday 2026-03-29. From this exchange, list facts about the man that will still be true next month and that a close friend would remember (his name, people and pets in his life, his work, where he lives, lasting likes and dislikes, plans with a date). Not his mood today, not small talk, nothing about the woman. Write each as one short sentence starting with \"He\" or \"His\"; write a plan's day as YYYY-MM-DD. If there is nothing, give an empty list.\nAnswer with JSON only: {\"facts\": [\"...\"]}\n\nHe said: \"I can't eat peanuts, I'm allergic. Also, \\\"call me Sam\\\" \\u2014 everyone does.\\nNew line\\there.\"\nShe said: \"Got it, Sam. No peanuts. \\ud83e\\udd5c\"",
+   "num_predict": 200,
+   "json": true
+  },
+  {
+   "user": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "reply": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "now": 1798779599.0,
+   "tz": "America/New_York",
+   "prompt": "Today is Thursday 2026-12-31. From this exchange, list facts about the man that will still be true next month and that a close friend would remember (his name, people and pets in his life, his work, where he lives, lasting likes and dislikes, plans with a date). Not his mood today, not small talk, nothing about the woman. Write each as one short sentence starting with \"He\" or \"His\"; write a plan's day as YYYY-MM-DD. If there is nothing, give an empty list.\nAnswer with JSON only: {\"facts\": [\"...\"]}\n\nHe said: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\nShe said: \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"",
+   "num_predict": 200,
+   "json": true
+  },
+  {
+   "user": "",
+   "reply": "",
+   "now": 1798779600.0,
+   "tz": "America/New_York",
+   "prompt": "Today is Friday 2027-01-01. From this exchange, list facts about the man that will still be true next month and that a close friend would remember (his name, people and pets in his life, his work, where he lives, lasting likes and dislikes, plans with a date). Not his mood today, not small talk, nothing about the woman. Write each as one short sentence starting with \"He\" or \"His\"; write a plan's day as YYYY-MM-DD. If there is nothing, give an empty list.\nAnswer with JSON only: {\"facts\": [\"...\"]}\n\nHe said: \"\"\nShe said: \"\"",
+   "num_predict": 200,
+   "json": true
+  }
+ ],
+ "parses": [
+  {
+   "raw": "{\"facts\": [\"He has a sister called Nora.\", \"Nora moves to Leeds on 2026-11-14.\"]}",
+   "facts": [
+    "He has a sister called Nora.",
+    "Nora moves to Leeds on 2026-11-14."
+   ]
+  },
+  {
+   "raw": "{\"facts\": []}",
+   "facts": []
+  },
+  {
+   "raw": "{\"facts\": \"He likes tea.\"}",
+   "facts": []
+  },
+  {
+   "raw": "[\"He likes tea.\"]",
+   "facts": []
+  },
+  {
+   "raw": "not json",
+   "facts": []
+  },
+  {
+   "raw": "",
+   "facts": []
+  },
+  {
+   "raw": "{\"facts\": [\"a\", 1, null, \"b\", \"c\", \"d\", \"e\", \"f\", \"g\"]}",
+   "facts": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ]
+  },
+  {
+   "raw": "  {\"facts\": [\"He runs.\"], \"other\": 2}  ",
+   "facts": [
+    "He runs."
+   ]
+  },
+  {
+   "raw": "{\"facts\": [\"He said \\\"hi\\\" \\u00e9.\"]}",
+   "facts": [
+    "He said \"hi\" é."
+   ]
+  },
+  {
+   "raw": "{\"nope\": [\"x\"]}",
+   "facts": []
+  },
+  {
+   "raw": "null",
+   "facts": []
+  },
+  {
+   "raw": "{\"facts\": [\"One.\", [\"nested\"]]}",
+   "facts": [
+    "One."
+   ]
+  }
+ ]
+}

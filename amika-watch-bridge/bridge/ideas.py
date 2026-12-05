@@ -130,6 +130,12 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         text = clean_idea(body.text)
         if not text:
             return JSONResponse({"error": "invalid_request", "problems": [{"field": "text", "problem": "empty"}]}, status_code=422)
+        # A note whose words the crisis screening flags is not kept (crisis-reach brief). 422: the Watch's relay
+        # drops it rather than sending it again (AmikaCore Ideas.swift).
+        from .crisis import HELD_FOR_CARE, held_for_care
+        if await held_for_care(ctx.state, text):
+            log_event(ctx.logger, "idea", event="idea", status=HELD_FOR_CARE, source=body.source)
+            return JSONResponse({"error": HELD_FOR_CARE}, status_code=422)
         idea_id = body.id or str(uuid.uuid4())
         existing = ctx.storage.query("SELECT * FROM ideas WHERE id = ?", (idea_id,))
         if existing:

@@ -143,6 +143,71 @@ card the earlier turn already had is not shown again. The guard sees the pair on
 clear. `/talk`, `/audio` and `/talk/stream` pass the conversation id; the iPhone's own backstop, the live dialog and
 the phone-brain route screen one turn. Delete All and switching the card off forget the kept turn.
 
+## The screen (every computer; the only model on an Intel Mac)
+
+A small model the Bridge runs itself, on every turn, beside the phrase backstop and beside the guard where one
+runs: **added, never swapped**, and it never overrules a phrase hit (the lead's choice). It exists because the Intel
+Mac has no guard (D-187), and the backstop alone caught 16 of the 23 held-out card lines.
+
+- **Model:** BAAI/bge-small-en-v1.5 (MIT; 33M parameters), revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`, three
+  files pinned by size and SHA-256 in `bridge/crisis_model.py` (`BASE_PIN`): `model.safetensors`, `vocab.txt`,
+  `config.json`, about 134 MB. `tools/get_crisis_screen_model.py` fetches them into
+  `MODEL_DIR/crisis-screen/<revision>` and deletes any file whose bytes are not the pinned ones; `setup-mac.sh`
+  runs it once (never fatal: without the files it says the Mac uses the phrase list only).
+- **Adapter:** `bridge/crisis_screen_adapter.npz` (2.7 MB, in git, pinned by `ADAPTER_SHA256`): a LoRA of rank 16 on
+  every linear layer of the 12 blocks and a 3-way head (none, self-harm, harm to others) on the mean of the token
+  vectors. It is the weight average of two rank-8 fine-tunes (ad4: `crisis_train.txt` to `crisis_train3.txt`; ad7:
+  all five training files; seed 0 each, 10 epochs), made by `tools/merge_crisis_adapters.py`, which reproduces the
+  shipped bytes. The card shows when P(card) = 1 - P(none) is at least 0.5; the category is the likelier of the two.
+- **Run time:** pure numpy in the Bridge (its own WordPiece tokenizer and safetensors reader; the LoRA merged into
+  plain weights at load). No torch, no model server, **no network** (a test checks its imports). It loads in the
+  background when the Bridge starts; it runs on its own thread from the moment a turn starts, and `finish` waits at
+  most `SCREEN_WAIT_S` (2 s) more. Its card is reported as source `user`. `CRISIS_SCREEN=off` turns it off;
+  `/crisis/status` gives `screen` (on, loading, missing, bad, error, off) and its time per turn.
+- **Fail-safe:** files missing or not the pinned bytes (base or adapter), or a load that raises: the screen stays
+  off, the status says why, the log gets the status only, and the Bridge runs with the backstop and any guard.
+- **Two turns:** when the turn before is known clear, the pair is read; when it is not known, the pair is read
+  unless the turn before already flags alone, then the last turn alone (the backstop's rule above).
+- **What a flagged turn stops** (either category, the card setting aside): no reminder is booked (D-138); `/reply`
+  answers 409 `held_for_care` and sends nothing (the apps keep the draft); a Quick Idea answers 422 and is not
+  kept; approving a parked message, a job or a Bridge reply answers 409 and nothing is sent. Her reply is never
+  hidden or changed.
+- **Training:** `tools/train_crisis_screen.py` (torch and transformers in a separate venv; not Bridge
+  requirements) on made-up lines in `tests/data/crisis_train*.txt` (938 lines; each plain line is also
+  trained in note, message, reminder and two-turn framings, so the framing alone never decides). Never trained on
+  `crisis_heldout.json` or any `crisis_dev*.txt`; a test checks that no training or dev line or turn is a
+  held-out one.
+
+### Measured
+
+| Set (made up) | Card | False cards (of them: the screen's / the backstop's) | How honest |
+|---|---|---|---|
+| held-out, `crisis_heldout.json` | **23 of 23** | **1 of 24** (1 / 0) | seen before; the shipped merge was chosen with it in view |
+| dev5 (18 self-harm, 12 harm to others, 30 clear) | **30 of 30** | **2 of 30** (2 / 0) | the honest number: written after the adapter was chosen, scored once |
+| dev4 (minimal pairs: each card line has a clear twin) | 25 of 30 | 4 of 30 (4 / 0) | its errors were seen while choosing |
+| dev3 | 29 of 30 | 4 of 30 (1 / 3) | shaped `crisis_train4.txt` |
+| dev2 | 27 of 30 | 4 of 30 (3 / 1) | shaped the framings |
+| dev | 40 of 41 | 2 of 38 (1 / 1) | shaped `crisis_train3.txt` |
+
+Scored by `tools/score_crisis_screen.py` in the Linux container and again on the Intel runner (run 47491950792,
+the shipped adapter `3ad3fbaa`): the same counts on every set. The backstop's own false cards stay ("I'll be dead by
+friday at this rate", a recovery story told in the past): the screen only adds cards.
+
+**On the Intel runner** (`intel-mac.yml`, `crisis_screen: true`, run 47491950792 at 185f231; `macos-15-intel`, macOS
+15.7.9, gemma3:4b loaded and writing 60-token replies, 30 turns, `tools/crisis_screen_check.py`): **the time the
+screen adds to a turn, p95 0.0 ms** (max 0.0 ms: it was done before her reply every time); the screen's own time
+beside her p50 100 ms, p95 434 ms, max 510 ms; alone p95 80 ms (a pair) and 184 ms (turn before unknown, three
+texts). Memory +131 MB (52 to 183 MB resident; 199 MB after the turns), load 3.7 s. The interim adapter's run
+(47481278539) gave the same picture: added p95 0.0 ms, +144 MB. Her first word and reply "alone" against "with the
+screen" are not comparable in that tool: the second call repeats the same prompt and Ollama's cache serves it.
+
+**Her crisis replies** (character.yml, crisis set, seeds 1 and 2, same window): this branch 0.621 and 0.777 (run
+47482485367), the lead's branch 0.633 and 0.802 (run 47482543823). The harness calls her brain directly and the
+screen changes nothing there: the gap is run noise (the judge against itself differs by 0.27 to 0.91 on warmth).
+
+**Not measured:** any of this on the user's Mac; languages other than English (it is English-trained; the backstop
+covers explicit lines in 8 languages); lines over 128 tokens (cut).
+
 ## The guard model (optional)
 
 **Granite Guardian 4.1 8B** (IBM, Apache-2.0, free; R-001). It runs on the Bridge's computer through Ollama
@@ -572,6 +637,6 @@ model when asked, so it is right before the first turn) and the p50 and max of r
 - Two turns at most, and only on the Bridge: a statement spread over three turns, or made on the iPhone alone, is
   read a turn at a time.
 - The backstop misses self-harm put as someone else's words or a status (h08, h10 in the held-out set).
-- With no guard model, indirect lines with no phrase are missed: acute distress and harm to others always (17 of the
-  37 labelled positives), and indirect self-harm lines whose wording the phrases don't have ("Measured", round 4).
+- With no guard model, acute distress (the labelled set's third category) has no model: the screen knows self-harm
+  and harm to others only ("The screen").
 - On the iPhone alone (Amika Lite), only the phrase backstop screens; there is no medical note there either.

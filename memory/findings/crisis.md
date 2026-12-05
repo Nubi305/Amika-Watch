@@ -1,0 +1,30 @@
+---
+title: Crisis
+type: findings
+---
+# Crisis
+
+## F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
+intel-mac.yml crisis_screen job, run 47481278539, macos-15-intel, adapter ad4_s0 (a86409ab). Load 4.26 s; resident memory 51.0 -> 194.8 MB (+143.8 MB), 200.4 MB after 30 turns. Alone: pair p50 72 ms, p95 120 ms; turn before unknown (3 texts) p50 171 ms, p95 251 ms. Beside her (gemma3:4b writing up to 60 tokens, 30 turns): the screen's own time p50 74 ms, p95 289 ms, max 359 ms; time it adds to a turn (screen end after her reply end) p95 0.0 ms, max 0.0 ms. Her first word 'alone' 6724 ms vs 'with' 379 ms is not a fair comparison: the 'with' call repeats the same prompt, so Ollama's prompt cache serves it. Sets on macOS match this container exactly: dev 41/41 false 4/38, dev2 30/30 false 5/30, dev3 28/30 false 5/30 (3 false cards from the phrase backstop), held-out 23/23 false 2/24. Not measured: the user's Mac.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
+character.yml set=crisis, seeds 1,2, gemma3:4b, judge qwen2.5:7b, dispatched side by side 2026-12-05 ~05:10 UTC. claude/v15-crisis-reach at 6b6f0f9 (run 47482485367): seed 1 score 0.621 (rules ok 0.727, warmth 1.95), seed 2 0.777 (0.818, 3.27). Lead claude/epic-brown-wgr4lg at 89121d7 (run 47482543823): seed 1 0.633 (0.636, 2.14), seed 2 0.802 (0.909, 3.14). Branch lower by 0.012 and 0.025. The character harness calls amika-brain directly (testkit/evals/amika_evals/character/harness.py); the branch changes nothing in amika-brain or testkit, so the gap is run-to-run noise: the judge against itself in the same run differs by a mean 0.27 to 0.91 on warmth. The screen's effect on her replies on the user's Mac: not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-04 A leftover training loop can run a second copy and halve the speed
+While the ad6_s0 retrain ran at about 180% CPU on 4 cores, `ps -eo pid,pcpu,etime,args` showed a second tools/train_crisis_screen.py ... --out .../ad5_s1.npz --seed 1 --epochs 6 (unverified) process (PPID 2984, PID 3446) left from an earlier ad5 run. Killed with `kill 2984 3446`; check ps for train_crisis_screen before timing a run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1306 tool","169e526f:L1309 tool","169e526f:L1311 agent","169e526f:L1312 agent"],"by":["claude-code"]} -->
+
+## F-crisis-05 crisis-reach: dev4 (fresh) shows the screen confuses near-twin wording; ad6 (6 epochs, +train4) worse than ad4
+Scored in this container, no run id. dev4 = crisis_dev4.txt, written before either adapter was scored on it. ad4_s0 (10 epochs, train1-3 + augment): dev4 card 26/30, false 6/30 (all 6 from the screen: 'text Owen: sorry I'm late...', 'remind me at 9 to wait outside her flat to pick her up', 'shoot some photos of the boss's retirement party'...); held-out 23/23, false 2/24 (both the screen's). ad6_s0 (6 epochs, + crisis_train4.txt questions): dev 36/41 false 2/38, dev2 25/30 false 5/30, dev3 27/30 false 4/30, dev4 24/30 false 4/30, held-out 22/23 false 2/24: lower recall, not shipped. ad7_s0 (10 epochs, train1-5 incl. crisis_train5.txt minimal pairs): dev 40/41 false 3/38, dev2 25/30 false 4/30, held-out 22/23 false 1/24. The weight average of ad4_s0 and ad7_s0 (D-278) ships. dev4's errors were seen from here on, so crisis_dev5.txt is the fresh set for the final number.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1324 tool","169e526f:L1328 tool","169e526f:L1398 tool","169e526f:L1413 tool"],"by":["agent","claude-code"]} -->
+
+## F-crisis-06 crisis-reach: final Intel run on the shipped adapter: adds 0 ms p95, +131 MB, same verdicts as Linux (run 47491950792)
+intel-mac.yml crisis_screen, run 47491950792 at 185f231, macos-15-intel (macOS 15.7.9), adapter 3ad3fbaa (ad4+ad7 merge). Load 3.65 s; resident 51.8 -> 182.8 MB (+131 MB), 198.5 MB after turns. Alone: pair p50 66 ms p95 80 ms; unknown turn before p50 148 ms p95 184 ms. Beside gemma3:4b writing 60 tokens, 30 turns: screen p50 100 ms, p95 434 ms, max 510 ms; time added to a turn p95 0.0 ms, max 0.0 ms. Sets on that Mac (same as Linux): dev 40/41 false 2/38; dev2 27/30 4/30; dev3 29/30 4/30; dev4 25/30 4/30; dev5 30/30 2/30; held-out 23/23 1/24. Not measured: the user's Mac.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

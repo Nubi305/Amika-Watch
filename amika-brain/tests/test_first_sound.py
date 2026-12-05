@@ -281,3 +281,60 @@ def test_llama_logs_groups_follow_first_sounds_labels_with_listen_ahead():
               {"way": "during", "listen": "old"}):
         assert llama_log._label(r) == first_sound.label(r)
     assert llama_log._label({"way": "dropped", "listen": "new", "block": 2}) == "new dropped"
+
+
+def test_a_pieced_talks_read_is_all_of_its_requests_in_llama_logs_join():
+    import llama_log
+
+    found = [{"read_tokens": 5, "read_ms": 100.0}, {"read_tokens": 16, "read_ms": 500.0},
+             {"read_tokens": 16, "read_ms": 520.0}, {"read_tokens": 4, "read_ms": 130.0, "prompt_tokens": 2700}]
+    data = {"calls": 4, "rows": [{"talk_call": 0, "talk_calls": 1}, {"talk_call": 1, "talk_calls": 3}]}
+    assert llama_log.join_calls(data, found) is None
+    one, pieced = data["rows"][0]["llama"], data["rows"][1]["llama"]
+    assert one == found[0] and "requests" not in one
+    assert pieced["read_tokens"] == 36 and pieced["read_ms"] == 1150.0 and pieced["requests"] == 3
+    assert found[1] == {"read_tokens": 16, "read_ms": 500.0}  # the log's own tasks are left as they were
+
+
+def test_new_rounds_lower_her_models_priority_and_old_rounds_put_it_back(fake_ollama):
+    from datetime import datetime
+
+    from amika_brain.ollama import Ollama, OllamaMind
+    from amika_brain.persona import Persona
+
+    fake_ollama.models.append("gemma3:4b")
+    fake_ollama.script = lambda body: REPLY
+    clock = [datetime(2026, 12, 2, 21, 0)]
+    mind = OllamaMind(Ollama(fake_ollama.url), "gemma3:4b", Persona(), num_ctx=4096, keep_alive="-1", clock=lambda: clock[0])
+    asked: list[str] = []
+    rows = first_sound.run(FakeEar(), FakeVoice(), mind, clock, rounds=4, clip_of=lambda text: wav(1.0), lead_s=2.0,
+                           listens=first_sound.LISTENS, guess_s=0.5, went_on_s=0.05,
+                           renice=lambda listen: asked.append(listen) or (10 if listen == "new" else 0))
+    assert asked == [first_sound.listen_of(r, first_sound.LISTENS) for r in range(4)] and set(asked) == {"old", "new"}
+    assert {r["nice"] for r in rows if r["listen"] == "new"} == {10}
+    assert {r["nice"] for r in rows if r["listen"] == "old"} == {0}
+    assert all(sum(r["way"] == "dropped" for r in rows if r["round"] == n + 1) == 2 for n, l in enumerate(asked) if l == "new")
+    text = first_sound.listen_report(rows)
+    assert "ears after a drop" in text and "in every block no slower" in text and "bar <= 0.3" in text
+
+
+def test_renice_sets_the_model_servers_priority_with_sudo_and_says_when_it_cannot(monkeypatch):
+    ran: list[list[str]] = []
+
+    class Done:
+        def __init__(self, code, out=""):
+            self.returncode, self.stdout, self.stderr = code, out, ""
+
+    def fake_run(cmd, **_kw):
+        ran.append(cmd)
+        if cmd[0] == "pgrep":
+            return Done(0, "101\n202\n")
+        return Done(0)
+
+    monkeypatch.setattr(first_sound.subprocess, "run", fake_run)
+    set_it = first_sound.reniced_model(10)
+    assert set_it("new") == 10 and set_it("old") == 0
+    assert ran[1] == ["sudo", "-n", "renice", "10", "-p", "101", "202"]
+    assert ran[3] == ["sudo", "-n", "renice", "0", "-p", "101", "202"]
+    monkeypatch.setattr(first_sound.subprocess, "run", lambda cmd, **_kw: Done(1))
+    assert first_sound.reniced_model(10)("new") is None  # not measured: no model server, or no sudo

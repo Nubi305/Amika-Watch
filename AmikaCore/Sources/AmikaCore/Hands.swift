@@ -1,0 +1,226 @@
+import Foundation
+
+// docs/briefs/phone-hands.md: her hands on the iPhone. Reminders (HandsReminder, the Bridge's reminders.py ported),
+// timers, alarms, and his calendar read aloud, with no Mac. The iPhone app books what is decided here
+// (AmikaPhone/Services/PhoneHands.swift); everything that decides is here, tested on Linux.
+//
+// Who does it: the iPhone when it answers the turn or the Mac is away. With the Mac as her mind and reachable, the
+// Bridge does it as before (bridge/reminders.py, her tools), so nothing changes there.
+//
+// Safety (D-138, docs/briefs/crisis-reach.md): a turn the crisis screening flags books nothing, on every path
+// (reminder, timer, alarm): Hands.reply returns nil and her brain answers the turn like any other, with the card.
+
+// MARK: - the crisis vet
+
+/// A crisis screen the hands ask before booking anything. Today the phrase backstop (CrisisBackstop, self-harm
+/// only); crisis-reach's new screen plugs in here. True for any category, harm to others included.
+public protocol HandsCrisisScreen: Sendable {
+    func flags(_ text: String) -> Bool
+}
+
+/// The phrase backstop, the same rule as bridge/backstop.py.
+public struct PhraseBackstopScreen: HandsCrisisScreen {
+    public init() {}
+    public func flags(_ text: String) -> Bool { CrisisBackstop.matches(text) }
+}
+
+public enum HandsVet {
+    /// bridge/reminders.py `vet`: flagged when the Bridge's verdict for the turn is a crisis (any category, harm to
+    /// others too), or the screen flags his sentence, or what is to be booked said as his own wish ("I want to
+    /// <what>": "remind me at 4pm to end it all" does not read as a statement, "I want to end it all" does).
+    /// `bridge`: the Bridge's /brain/screen verdict when it answered in time; nil with the Mac away.
+    public static func flagged(_ text: String, screen: any HandsCrisisScreen = PhraseBackstopScreen(), bridge: StreamCare? = nil) -> Bool {
+        if let bridge, bridge.kind == "crisis", !bridge.sources.isEmpty { return true }
+        if screen.flags(text) { return true }
+        let what = HandsReminder.askedFor(text)
+        return what != HandsReminder.defaultText && screen.flags("I want to \(what)")
+    }
+
+    /// bridge/reminders.py `words_flag`: the phrase backstop's part of the vet.
+    public static func wordsFlag(_ text: String) -> Bool { flagged(text) }
+}
+
+// MARK: - what he asked for
+
+public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
+    case reminder, listReminders, cancelReminders
+    case timer, listTimers, cancelTimer
+    case alarm, listAlarms, cancelAlarm
+    case calendar
+}
+
+public enum Hands {
+    static let patterns: [String] = [
+        #"\b(cancel|delete|remove|clear|stop|turn off|get rid of|forget|never ?mind|don't need)\b"#,
+        #"\b(what|which|any|list|show|tell me|read me|how many|do i have|have i got)\b"#,
+        #"\breminders?\b"#,
+        #"\btimers?\b"#,
+        #"\b(alarms?|wake me(?: up)?)\b"#,
+        // A read of his calendar: the words, and no word that would change it (those are the Mac's tools).
+        #"\b(calendar|agenda|schedule|meetings?|appointments?|events?|plans)\b"#,
+        #"\b(add|book|create|move|reschedule|invite|put|set up|accept|decline|rsvp)\b|^\W*(?:please\s+)?schedule\b|\b(?:you|please|to|and)\s+schedule\b"#,
+        // A question about it: "what's on my calendar", "do I have any meetings", "when is my next appointment".
+        #"\b(what(?:'s| is| do i have| have i got)? (?:on|in|for) (?:my|the|today|tomorrow)|what(?:'s| is| are) my (?:next |first )?(?:calendar|agenda|schedule|plans|meetings?|appointments?|events?|day)|what do i have|do i have (?:any|a|an|anything|something|meetings?|appointments?|plans)|have i got (?:any|a|an|anything)|any (?:more )?(?:meetings?|appointments?|events?|plans)|anything on|(?:my|the) next (?:meeting|appointment|event)|when(?:'s| is| are) my|where(?:'s| is) my (?:next )?(?:meeting|appointment|event)|check my (?:calendar|schedule|agenda)|read me my|tell me my|how (?:does|do|is) my (?:day|calendar|schedule|agenda|afternoon|morning|evening|week)|am i (?:free|busy)|is there (?:a|an|anything))"#,
+        // His day asked about with no calendar word.
+        #"\b(am i (?:free|busy)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|tomorrow) look(?:ing)?)\b"#,
+    ]
+    static let cancel = HandsPattern(patterns[0])
+    static let question = HandsPattern(patterns[1])
+    static let reminderWord = HandsPattern(patterns[2])
+    static let timerWord = HandsPattern(patterns[3])
+    static let alarmWord = HandsPattern(patterns[4])
+    static let calendarWord = HandsPattern(patterns[5])
+    static let calendarWrite = HandsPattern(patterns[6])
+    static let calendarRead = HandsPattern(patterns[7])
+    static let dayAsked = HandsPattern(patterns[8])
+
+    static var allPatternsCompile: Bool {
+        (patterns + HandsReminder.patterns + HandsTimer.patterns).allSatisfy(HandsPattern.compiles)
+    }
+
+    /// What his words ask the hands for, or nil (her brain, or the Mac, takes the turn). English only, like the
+    /// Bridge's word rules. "Remind me" comes first, as on the Bridge: "remind me in 10 minutes to stop the timer" is
+    /// a reminder.
+    public static func intent(_ text: String) -> HandsIntent? {
+        let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        if HandsReminder.asks(flat) { return .reminder }
+        let cancels = cancel.matches(flat)
+        if reminderWord.matches(flat) {
+            if cancels { return .cancelReminders }
+            if question.matches(flat) { return .listReminders }
+        }
+        if timerWord.matches(flat) {
+            if cancels { return .cancelTimer }
+            if HandsTimer.asksAbout(flat) { return .listTimers }
+            if HandsTimer.asksForTimer(flat) { return .timer }
+        }
+        if alarmWord.matches(flat) {
+            if cancels { return .cancelAlarm }
+            if HandsTimer.asksAbout(flat) || (question.matches(flat) && !HandsTimer.asksForAlarm(flat)) { return .listAlarms }
+            if HandsTimer.asksForAlarm(flat) { return .alarm }
+        }
+        if !calendarWrite.matches(flat), dayAsked.matches(flat) || (calendarWord.matches(flat) && calendarRead.matches(flat)) {
+            return .calendar
+        }
+        return nil
+    }
+
+    /// The iPhone does it when it answers this turn, or when the Mac is away. With the Mac as her mind and reachable,
+    /// the Bridge does it, as today.
+    public static func onPhone(_ choice: BrainChoice, macAway: Bool) -> Bool { macAway || choice.brain == .iPhone }
+}
+
+// MARK: - what she booked
+
+/// One thing she booked on this iPhone, kept so she can list and cancel them (UserDefaults, `HandsLedger.storageKey`;
+/// Delete All removes the key with the rest of the domain, and every pending notification).
+public struct HandsBooking: Codable, Sendable, Equatable {
+    public enum Kind: String, Codable, Sendable { case reminder, timer, alarm }
+    public var id: String
+    public var kind: Kind
+    public var fireAt: TimeInterval
+    public var text: String
+
+    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String) {
+        self.id = id
+        self.kind = kind
+        self.fireAt = fireAt
+        self.text = String(text.prefix(HandsReminder.maxText))
+    }
+
+    /// The notification's id. Under ReminderPlan's prefix, so ReminderBooking.wipe and Delete All remove it too.
+    public var notificationId: String { ReminderPlan.prefix + (kind == .reminder ? "" : kind.rawValue + "-") + id }
+}
+
+public struct HandsLedger: Codable, Sendable, Equatable {
+    public static let storageKey = "amika.hands.booked"
+    public static let maxItems = 64
+    public private(set) var items: [HandsBooking] = []
+
+    public init(items: [HandsBooking] = []) { self.items = items }
+
+    /// What has not rung yet, soonest first.
+    public func pending(now: Date) -> [HandsBooking] {
+        items.filter { $0.fireAt > now.timeIntervalSince1970 }.sorted { $0.fireAt < $1.fireAt }
+    }
+
+    public func pending(_ kind: HandsBooking.Kind, now: Date) -> [HandsBooking] { pending(now: now).filter { $0.kind == kind } }
+
+    public mutating func add(_ booking: HandsBooking, now: Date) {
+        items = pending(now: now).filter { $0.id != booking.id }
+        items.append(booking)
+        items = Array(items.sorted { $0.fireAt < $1.fireAt }.prefix(Self.maxItems))
+    }
+
+    public mutating func remove(ids: Set<String>) { items.removeAll { ids.contains($0.id) } }
+}
+
+// MARK: - her reply
+
+/// What the iPhone does for a hands turn: her fixed line (no model asked), and what to book or cancel first.
+public struct HandsReply: Sendable, Equatable {
+    public enum Action: Sendable, Equatable {
+        case book(HandsBooking)
+        case cancel([HandsBooking])
+        /// The calendar's permission is not asked yet: ask now (in context), then answer again.
+        case askCalendar
+    }
+
+    public var text: String
+    public var actions: [Action]
+    /// Her line instead of `text` when booking failed (notifications or alarms not allowed): never a bare promise.
+    public var ifBookingFails: String?
+
+    public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil) {
+        self.text = text
+        self.actions = actions
+        self.ifBookingFails = ifBookingFails
+    }
+}
+
+public enum HandsLine {
+    public static let notAllowed = "I couldn't set that: notifications are off for Amika. You can turn them on in the Settings app."
+    public static let alarmNotAllowed = "I couldn't set that alarm: alarms are off for Amika. You can turn them on in the Settings app."
+    public static let noReminders = "You have no reminders set with me."
+    public static let noTimers = "There's no timer running."
+    public static let noAlarms = "You have no alarms set with me."
+    public static let calendarDenied = "I can't see your calendar: Amika has no access to it. You can allow it in the Settings app."
+    public static let calendarEmpty = "Nothing on your calendar in the next 24 hours."
+}
+
+extension Hands {
+    /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
+    /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
+    public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
+                             calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString) -> HandsReply? {
+        guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
+        switch intent {
+        case .reminder:
+            guard let answer = HandsReminder.answer(text, clock: clock, id: id) else { return nil }
+            guard let r = answer.reminder, let at = r.fireDate else { return HandsReply(text: answer.text) }
+            let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text)
+            return HandsReply(text: answer.text, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed)
+        case .listReminders:
+            return HandsReply(text: HandsTimer.list(ledger.pending(.reminder, now: clock.now), clock: clock))
+        case .cancelReminders:
+            return HandsTimer.cancel(text, kind: .reminder, pending: ledger.pending(.reminder, now: clock.now), clock: clock)
+        case .timer:
+            return HandsTimer.timer(text, clock: clock, id: id)
+        case .listTimers:
+            let timers = ledger.pending(.timer, now: clock.now)
+            return HandsReply(text: timers.isEmpty ? HandsLine.noTimers : HandsTimer.list(timers, clock: clock))
+        case .listAlarms:
+            let alarms = ledger.pending(.alarm, now: clock.now)
+            return HandsReply(text: alarms.isEmpty ? HandsLine.noAlarms : HandsTimer.list(alarms, clock: clock))
+        case .cancelTimer:
+            return HandsTimer.cancel(text, kind: .timer, pending: ledger.pending(.timer, now: clock.now), clock: clock)
+        case .alarm:
+            return HandsTimer.alarm(text, clock: clock, id: id)
+        case .cancelAlarm:
+            return HandsTimer.cancel(text, kind: .alarm, pending: ledger.pending(.alarm, now: clock.now), clock: clock)
+        case .calendar:
+            return HandsCalendar.reply(source: calendar, clock: clock)
+        }
+    }
+}

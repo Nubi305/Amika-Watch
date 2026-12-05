@@ -1,0 +1,316 @@
+// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
+import Foundation
+import Darwin
+import UIKit
+import AmikaCore
+
+/// phone-pocket (docs/briefs/phone-pocket.md): the iPhone answering a Watch Talk while it is locked in a pocket.
+///
+/// - The wake: a background task from a turn's first sign (talk_start, a chunk, a typed turn) to its last reply chunk,
+///   by AmikaCore PocketWake's rule, ticked every second, ended in the expiration handler. Never one left open.
+/// - The engine by state: AmikaCore PocketPolicy, from the readings here (app state, heat, os_proc_available_memory,
+///   the entitlements in this build's own provisioning profile, battery). phone-mind's engines take the plan through
+///   PocketMindHost once they land; until then the plan is logged and recorded, and today's paths answer the turn.
+/// - The Lab's pocket day (PocketLabView): one record of numbers per Talk, while it is switched on.
+///
+/// PhoneConnectivityManager calls `received` for every Watch message and `sent` for every message to the Watch.
+@MainActor
+final class PhonePocket {
+    static let shared = PhonePocket()
+
+    private var wake = PocketWake()
+    private var task: UIBackgroundTaskIdentifier = .invalid
+    private var ticker: Task<Void, Never>?
+    /// The app was launched in the background (by a Watch message): the first Talk counts as a relaunch.
+    private let launchedInBackground: Bool
+    private var relaunchCounted = false
+
+    /// The Lab's pocket day: nil while it is off. Kept in UserDefaults, numbers only.
+    private(set) var day: PocketDay?
+    private var open: [String: Turn] = [:]
+    /// The last plan, for the Lab screen and the log.
+    private(set) var lastPlan: PocketPlan?
+    /// UI tests: how many background tasks ended, and how (the simulator test reads it on the Lab screen).
+    private(set) var endedTasks: [PocketWake.EndReason] = []
+
+    private struct Turn {
+        var startedAt: TimeInterval
+        var locked: Bool
+        var background: Bool
+        var relaunched: Bool
+        var plan: PocketPlan
+        var lastWordAt: TimeInterval?
+        var firstVoiceAt: TimeInterval?
+        var here = false
+    }
+
+    private init() {
+        launchedInBackground = UIApplication.shared.applicationState == .background
+        if let data = UserDefaults.standard.data(forKey: PocketDay.storageKey),
+           let saved = try? JSONDecoder().decode(PocketDay.self, from: data) {
+            day = saved
+            recordLimit()  // a launch while the day runs: the limit iOS gave this one
+        }
+        UIDevice.current.isBatteryMonitoringEnabled = true
+    }
+
+    // MARK: - The wake
+
+    func received(_ message: WCMessage) {
+        guard let event = PocketWake.event(for: message) else { return }
+        switch event {
+        case .activity(let id):
+            if open[id] == nil, case .talkStart = message { startTurn(id) }
+            if open[id] == nil, case .talkRequest = message { startTurn(id) }
+            if open[id] == nil, case .textRequest = message {
+                startTurn(id)
+                open[id]?.lastWordAt = now  // a typed turn: his last word is the message itself
+            }
+            if case .talkRequest(let chunk) = message, chunk.isFinal, open[id]?.lastWordAt == nil { open[id]?.lastWordAt = now }
+            apply(wake.activity(turn: id, at: now))
+        case .finished(let id):
+            finishTurn(id, answered: false)
+            apply(wake.finished(turn: id, at: now))
+        }
+    }
+
+    func sent(_ message: WCMessage) {
+        if case .speechEnded(let id, _) = message { open[id]?.lastWordAt = now }  // the iPhone heard him stop
+        guard case .talkReply(let chunk) = message, let event = PocketWake.event(for: message) else { return }
+        if chunk.audioChunk != nil, open[chunk.id]?.firstVoiceAt == nil { open[chunk.id]?.firstVoiceAt = now }
+        switch event {
+        case .activity(let id): apply(wake.activity(turn: id, at: now))
+        case .finished(let id):
+            lastReply = "replied background=\(UIApplication.shared.applicationState != .active) error=\(!chunk.error.isEmpty)"
+            finishTurn(id, answered: chunk.error.isEmpty)
+            apply(wake.finished(turn: id, at: now))
+        }
+    }
+
+    /// UI tests: the last turn's closing reply chunk, as codes ("replied background=true error=false").
+    private(set) var lastReply = "no reply"
+
+
+    /// The iPhone's own mind answered this turn (PhoneModel.answerOnIPhone), not the Mac.
+    func answeredHere(_ id: String) { open[id]?.here = true }
+
+    private func apply(_ actions: [PocketWake.Action]) {
+        for action in actions {
+            switch action {
+            case .begin(let turn):
+                guard task == .invalid else { continue }
+                task = UIApplication.shared.beginBackgroundTask(withName: "amika.pocket.talk") { @Sendable [weak self] in
+                    // iOS calls the expiration handler on the main thread, and the task must end before it returns
+                    // (a Task hop could be too late): assumeIsolated checks that thread and ends it synchronously.
+                    MainActor.assumeIsolated { self?.apply(self?.wake.expired() ?? []) }
+                }
+                AmikaLog.link.info("pocket: background task for \(turn, privacy: .private) remaining=\(UIApplication.shared.backgroundTimeRemaining, privacy: .public)")
+                startTicking()
+            case .end(let reason):
+                endedTasks.append(reason)
+                if endedTasks.count > 32 { endedTasks.removeFirst() }
+                for id in open.keys { finishTurn(id, answered: false, taskEnd: reason) }
+                if task != .invalid {
+                    UIApplication.shared.endBackgroundTask(task)
+                    task = .invalid
+                }
+                ticker?.cancel()
+                ticker = nil
+                AmikaLog.link.info("pocket: background task ended (\(reason.rawValue, privacy: .public))")
+            }
+        }
+    }
+
+    private func startTicking() {
+        ticker?.cancel()
+        ticker = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled else { return }
+                self.apply(self.wake.tick(at: self.now, remaining: UIApplication.shared.backgroundTimeRemaining))
+                if !self.wake.isHolding { return }
+            }
+        }
+    }
+
+    // MARK: - The engine by state
+
+    func conditions(loaded: PocketEngine? = nil, backends: Set<PocketEngine>? = nil) -> PocketConditions {
+        let device = UIDevice.current
+        let level = device.batteryLevel  // -1 when unknown (the simulator)
+        return PocketConditions(
+            app: UIApplication.shared.applicationState == .active ? .foreground : .background,
+            thermal: PocketThermal(rawValue: ProcessInfo.processInfo.thermalState.rawValue) ?? .nominal,
+            availableMemory: Self.availableMemory(),
+            entitlements: Self.entitlements,
+            backends: backends ?? [.foundationLite],  // phone-mind's engines are not in this build yet
+            loaded: loaded,
+            battery: level < 0 ? nil : Double(level),
+            charging: device.batteryState == .charging || device.batteryState == .full,
+            lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            cores: ProcessInfo.processInfo.activeProcessorCount)
+    }
+
+    /// os_proc_available_memory: what the app may still allocate before its limit. 0 means "not an app or already
+    /// over" (Apple's page), which on a simulator is read as unknown.
+    static func availableMemory() -> UInt64? {
+        let bytes = UInt64(os_proc_available_memory())
+        return bytes == 0 ? nil : bytes
+    }
+
+    /// The app's footprint now and its peak (task_vm_info phys_footprint, ledger_phys_footprint_peak), MB.
+    static func footprintMB() -> (now: Double, peak: Double)? {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        return (Double(info.phys_footprint) / 1_048_576, Double(info.ledger_phys_footprint_peak) / 1_048_576)
+    }
+
+    /// The pocket entitlements signed into this build, read from its embedded provisioning profile (a sideloaded or
+    /// development build has one; the App Store's does not, and then none is assumed).
+    static let entitlements: PocketEntitlements = {
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)), let end = data.range(of: Data("</plist>".utf8)),
+              start.lowerBound < end.upperBound,
+              let plist = try? PropertyListSerialization.propertyList(from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+              let granted = plist["Entitlements"] as? [String: Any] else { return [] }
+        var found: PocketEntitlements = []
+        for (key, flag) in PocketEntitlements.keys where (granted[key] as? Bool) == true { found.insert(flag) }
+        return found
+    }()
+
+    // MARK: - The Lab's pocket day
+
+    var dayRunning: Bool { day != nil }
+
+    func startDay() {
+        day = PocketDay(startedAt: Date().timeIntervalSince1970)
+        recordLimit()
+        sampleIfDue()
+        save()
+    }
+
+    /// The memory limit now: os_proc_available_memory plus the footprint (numbers only), so his phone shows whether
+    /// increased-memory-limit took effect, whatever the docs say.
+    private func recordLimit() {
+        guard var current = day else { return }
+        current.launched(t: Date().timeIntervalSince1970 - current.startedAt, availableBytes: Self.availableMemory(),
+                         footprintMB: Self.footprintMB()?.now)
+        day = current
+        save()
+    }
+
+    func stopDay() {
+        day = nil
+        UserDefaults.standard.removeObject(forKey: PocketDay.storageKey)
+    }
+
+    /// Delete All (PhoneModel.wipeThisPhone): the pocket day stops at once and nothing of it stays in memory, so no
+    /// Talk after the wipe saves it again. A background task held for a turn in flight is left to end by its rule.
+    func deleteAll() {
+        stopDay()
+        open = [:]
+        lastPlan = nil
+        endedTasks = []
+        lastReply = "no reply"
+    }
+
+    func exportJSON() -> Data? { try? day?.exportJSON(now: Date().timeIntervalSince1970) }
+
+    /// A battery and heat reading every 10 minutes while the day runs (called from turns and the Lab screen; iOS
+    /// gives a suspended app no timer, so a quiet hour has no reading).
+    func sampleIfDue() {
+        guard var current = day, current.sampleDue(now: Date().timeIntervalSince1970) else { return }
+        let c = conditions()
+        current.sample(PocketSample(t: Date().timeIntervalSince1970 - current.startedAt, battery: c.battery, charging: c.charging,
+                                    thermal: c.thermal))
+        day = current
+        save()
+    }
+
+    private func startTurn(_ id: String) {
+        let relaunched = launchedInBackground && !relaunchCounted
+        relaunchCounted = true
+        let plan = PocketPolicy.plan(conditions())
+        lastPlan = plan
+        AmikaLog.link.info("pocket: plan \(plan.engine.rawValue, privacy: .public) threads=\(plan.threads, privacy: .public) why=\(plan.why.joined(separator: ","), privacy: .public)")
+        if open.count >= 16, let oldest = open.min(by: { $0.value.startedAt < $1.value.startedAt })?.key {
+            open[oldest] = nil  // a late resend of a turn that already ended opened this one: never let them pile up
+        }
+        open[id] = Turn(startedAt: now, locked: !UIApplication.shared.isProtectedDataAvailable,
+                        background: UIApplication.shared.applicationState != .active, relaunched: relaunched, plan: plan)
+    }
+
+    private func finishTurn(_ id: String, answered: Bool, taskEnd: PocketWake.EndReason? = nil) {
+        guard let turn = open.removeValue(forKey: id) else { return }
+        guard var current = day else { return }
+        let c = conditions()
+        var firstVoice: Double?
+        if let word = turn.lastWordAt, let voice = turn.firstVoiceAt { firstVoice = max(0, (voice - word) * 1000) }
+        // Until phone-mind lands, the engine that answered is the iPhone's Foundation Models (answeredHere) or the Mac;
+        // a Mac turn is recorded as `none` (no engine on this phone answered it).
+        let engine: PocketEngine = turn.here ? .foundationLite : .none
+        current.add(PocketTalkRecord(
+            t: Date().timeIntervalSince1970 - current.startedAt, firstVoiceMs: firstVoice,
+            locked: turn.locked, background: turn.background, relaunched: turn.relaunched, engine: engine,
+            answered: answered, taskEnd: taskEnd ?? (turn.background ? .finished : nil), tokensPerSecond: nil,
+            thermal: c.thermal, battery: c.battery, charging: c.charging, peakFootprintMB: Self.footprintMB()?.peak))
+        day = current
+        sampleIfDue()
+        save()
+    }
+
+    private func save() {
+        guard let day, let data = try? JSONEncoder().encode(day) else { return }
+        UserDefaults.standard.set(data, forKey: PocketDay.storageKey)
+    }
+
+    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    // MARK: - UI test seam (DEBUG, simulator only)
+
+    /// `-AmikaUITestPocketTalk <seconds>`: that long after launch, a typed Watch turn is handed to the app the way
+    /// PhoneConnectivityManager hands one over (paired-simulator WatchConnectivity does not work on the runner,
+    /// F-ci-64). The test sends the app to the background first; the reply's chunks go through `sent` as usual.
+    func injectTalkForUITest() {
+        #if DEBUG && targetEnvironment(simulator)
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let i = arguments.firstIndex(of: "-AmikaUITestPocketTalk"), i + 1 < arguments.count,
+              let delay = Double(arguments[i + 1]) else { return }
+        if day == nil { startDay() }
+        // Stands in for iOS waking the app for a Watch message: without it the simulator suspends the app before the
+        // turn arrives. It ends as soon as the turn is handed over; from then on only PocketWake's task holds the app.
+        uiTestWake = UIApplication.shared.beginBackgroundTask(withName: "amika.pocket.uitest-wake") { @Sendable [weak self] in
+            MainActor.assumeIsolated { self?.endUITestWake() }
+        }
+        Task { @MainActor in
+            defer { self.endUITestWake() }
+            try? await Task.sleep(for: .seconds(delay))
+            let request = TextRequest(id: "pocket-ui-test", sessionId: "pocket-ui-test", text: "Made-up test turn.",
+                                      timestamp: Date().timeIntervalSince1970, context: WatchContext())
+            let message = WCMessage.textRequest(request)
+            self.received(message)
+            PhoneConnectivityManager.shared.onMessage?(message)
+        }
+        #endif
+    }
+
+    private var uiTestWake: UIBackgroundTaskIdentifier = .invalid
+
+    private func endUITestWake() {
+        guard uiTestWake != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(uiTestWake)
+        uiTestWake = .invalid
+    }
+
+    /// The Lab screen's line for the UI test: tasks ended and how, and the last turn's record (no words).
+    var uiTestLine: String {
+        let ends = endedTasks.map(\.rawValue).joined(separator: ",")
+        let last = day?.talks.last.map { "answered=\($0.answered) background=\($0.background)" } ?? "no talk"
+        return "tasks ended: \(ends.isEmpty ? "none" : ends); open: \(task == .invalid ? 0 : 1); \(lastReply); \(last)"
+    }
+}
