@@ -1682,11 +1682,11 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent","fa7f166a:L1017 tool","fa7f166a:L1048 tool","fa7f166a:L1071 agent"],"by":["agent","claude-code"]} -->
 
 ## D-279 AmikaPhone links MindLlama; other app workflows need the XCFramework fetch first
-Decision: project.yml adds a MindLlama package and links it into AmikaPhone. ipa.yml, unwired.yml and testflight.yml need the same two steps (fetch tools/mind/fetch_llama_xcframework.sh, then xcodegen) before they build.
-Why: not stated beyond the agent's note that the same two steps are needed before xcodegen once project.yml has MindLlama (L1114).
+Decision: project.yml adds a MindLlama package and links it into AmikaPhone. Every workflow job that runs xcodegen runs the cached tools/mind/fetch_llama_xcframework.sh step before it: ci.yml (apple, apple-watch, wc-pair), art-proof.yml (3 jobs), ipa.yml, testflight.yml, unwired.yml, mac-app.yml (--official). .github/scripts/test_xcodegen_fetches_llama.py fails any such job that runs xcodegen without the fetch first; check_all runs it.
+Why: project.yml's MindLlama package needs the XCFramework to resolve before xcodegen can generate the project; the guard test says every scheme fails without it.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1089 agent","fa7f166a:L1114 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L1089 agent","fa7f166a:L1114 agent","fa7f166a:L1368 tool","fa7f166a:L1389 agent","fa7f166a:L1394 tool","fa7f166a:L1399 tool","fa7f166a:L1406 tool","fa7f166a:L1410 agent","fa7f166a:L1413 tool","fa7f166a:L1428 tool"],"by":["claude-code"]} -->
 
 ## D-280 Mind ollama-ids: the token file goes into the job log, not an artifact
 Decision: mind.yml's ollama-ids step prints ollama_tokens.json base64-encoded into the job log between OLLAMA-TOKENS markers, and the file is decoded from the log.
@@ -1694,3 +1694,18 @@ Why: artifact download refused: `Forbidden (agent proxy: no rule or network sett
 Rejected: downloading the ollama-tokens artifact with gh api (refused by the proxy).
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1271 agent","fa7f166a:L1272 tool","fa7f166a:L1281 agent","fa7f166a:L1297 agent","fa7f166a:L1310 agent"],"by":["claude-code"]} -->
+
+## D-281 Linux llama.cpp libraries find each other through $ORIGIN, not the deleted build folder
+Decision: tools/mind/build_llama_linux.sh builds with CMAKE_BUILD_WITH_INSTALL_RPATH=ON and CMAKE_INSTALL_RPATH='$ORIGIN', and checks with readelf that libllama.so and libggml.so have RUNPATH [$ORIGIN]. The stamp is the commit plus 'rpath-origin'.
+Why: libllama.so's RUNPATH pointed into the llama.cpp build folder the script deletes (`/tmp/claude-0/s/484831841817/scratchpad/src/llama.cpp/build/bin`), so libllama found libggml only through LD_LIBRARY_PATH. phone-eval's cross-session message asked for this fix.
+Result: after the rebuild, RUNPATH is [$ORIGIN] and the MindLlama swift test loads the library with LD_LIBRARY_PATH unset (one issue remains, in the fixture-dependent suite).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1327 tool","fa7f166a:L1341 tool","fa7f166a:L1344 agent","fa7f166a:L1350 agent","fa7f166a:L1354 tool","fa7f166a:L1359 tool"],"by":["claude-code"]} -->
+
+## D-282 Her prompt is tokenized the way Ollama's runner does; llama.cpp's own reading stays as `.gguf`
+Decision: MindLlamaVocab.tokenize(_:like:) defaults to `.ollamaGemma3`, which splits her prompt the way Ollama's runner does (F-mind-14). `.gguf` keeps llama.cpp's own reading for tests that compare against it.
+Why: the token-parity judge is Ollama's ids; llama.cpp's own reading gave 2,443 prompt tokens on call 0 where Ollama gave 2,469 (L1500).
+Rejected: llama.cpp's own tokenization for her prompt (kept only under `.gguf`).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1500 tool","fa7f166a:L1503 agent","fa7f166a:L1554 agent","fa7f166a:L1563 agent","fa7f166a:L1632 agent"],"by":["claude-code"]} -->

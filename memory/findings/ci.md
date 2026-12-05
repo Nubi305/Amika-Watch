@@ -437,3 +437,8 @@ lint_isolation (docs/ISOLATION.md) fails with `closure passed to addObserver fro
 ci.yml has paths-ignore `docs/**`, `memory/**`, `**/*.md`, so a docs-only push does not start ci.yml. mind.yml's push filter (docs/mind/**, on claude/v15-phone-mind) does start. Push 3776b9d (docs/mind/RUN.md only) started Mind run 47494827379 alone, with no macOS jobs.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1055 agent","fa7f166a:L1056 tool","fa7f166a:L1060 tool"],"by":["claude-code"]} -->
+
+## F-ci-87 The job log of a running job returns 404 BlobNotFound until the job ends
+`gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` returned `<Error><Code>BlobNotFound</Code>` with HTTP 404 while app job 145606773267 of run 47498404082 was still running. Read the job's log after the job completes; the step statuses are readable during the run through gh api .../runs/<id>/jobs.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1601 agent","fa7f166a:L1602 tool","fa7f166a:L1604 agent"],"by":["claude-code"]} -->
