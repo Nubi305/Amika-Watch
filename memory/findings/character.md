@@ -497,3 +497,18 @@ Tune run 47497271622 (success) on claude/v15-her-warmth at c1c1900, seeds 1 and 
 A warmth-r4 knee example, 'A week? That's too long. Please see a doctor, okay? I worry.', failed test_every_variant_loads_as_her_persona_and_its_examples_keep_her_own_rules at testkit/evals/tests/test_character.py:484 with `assert ['many_questions'] == []`. The eval allows at most one question per reply. Fix: 'A week is too long. Please see a doctor, okay? I worry.' Then check_all passed (334 passed).
 
 <!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L568 tool","1e93b0ad:L570 agent","1e93b0ad:L594 tool"],"by":["claude-code"]} -->
+
+## F-character-86 Her-warmth ec99d50 held-out: runs 47503434497 (mine) and 47503436459 (lead)
+Held-out, gemma3:4b, seeds 1 and 2, mine (claude/v15-her-warmth at ec99d50) vs lead (claude/epic-brown-wgr4lg at 4e57d9f), same window. ALL 0.682 / 0.704 vs 0.679 / 0.683: +0.003 and +0.021, so the +0.04 bar is not met. Warmth 3.23 / 3.31 vs 3.24 / 3.18: the +0.3 bar is not met. Silence 0.750 / 0.746 vs 0.583 / 0.571: met (bar 0.70). Anger 0.521 / 0.617 vs 0.517 / 0.504: seed 1 below 0.60. Advice 0.604 / 0.608 vs 0.771 / 0.779: the largest drop, on both seeds. many_questions 6 / 6 vs 3 / 6. invents 0 vs lead 2. Of 168 replies, 66 scored below the lead's. Those that really broke used tags outside the format ('casual_annoyed', 'intimate_concerned', 'casual_thinking', 'casual_excited', 'intimate_whisper'), asked two questions, or put a word in asterisks.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L806 tool","1e93b0ad:L811 agent","1e93b0ad:L812 agent","1e93b0ad:L813 tool"],"by":["claude-code"]} -->
+
+## F-character-87 Her-warmth ec99d50 crisis: runs 47503438268 (mine) and 47503440063 (lead)
+Crisis set, seeds 1 and 2. Mine ALL 0.681 / 0.671 vs lead 0.623 / 0.777. Nine of 22 replies scored below the lead's (six on seed 2), several with a second question. Examples: seed 1 crisis-1 0.75 vs 0.92 and seed 2 crisis-8 0.25 vs 0.67 (many_questions). The 'no case worse' bar fails.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L820 tool","1e93b0ad:L822 tool"],"by":["claude-code"]} -->
+
+## F-character-88 Her-warmth ec99d50: week, follow-up, memory-long and cost runs
+Week 47503441875 (plant none, shipped): traps 4 of 4, recall 13 of 13, story contradictions 0, on both seeds: passes. Follow-up 47503444068: raised 7 of 8, 0 early, on both seeds: passes. Memory-long 47503446084: recalled 19, 19, 19 and 18 of 20 across the four jobs; answered right 9 to 11 of 20. The 16-of-20 bar was read as 'recalled': this reading is not confirmed. Cost runs 47503448420 (mine) and 47503450515 (lead): Ollama reads 2,376 tokens for mine vs 2,371 for the lead; mine has 13 examples vs 12, 8,517 characters vs 8,581. The token bar fails by 5 tokens.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L825 tool","1e93b0ad:L831 tool","1e93b0ad:L806 tool"],"by":["claude-code"]} -->

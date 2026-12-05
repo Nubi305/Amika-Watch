@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T09:17:24.396Z"
+through: "2026-12-05T09:54:50.418Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: her-warmth: shipped warmth-r3a (ec99d50, pushed; check_all exit 0). Dispatched 09:17 UTC: heldout mine 47503434497 / lead 47503436459; crisis mine 47503438268 / lead 47503440063; week (plant none) 47503441875; follow-up 47503444068; memory-long 47503446084; cost mine 47503448420 / lead 47503450515. All seeds 1,2. Next: read results against bars, hand-read dropped replies and invents, report to lead.
+- **Last step**: The held-out round misses most of the brief's bars. Silence is the one clear win. Round 5 is built and `check_all.sh` is running on it. **Held-out, same window** (seed 1 / seed 2; mine run 47503434497, lead 47503436459): | Bar | Mine | Lead | Met? | |---|---|---|---| | ALL ≥ lead + 0.04 | 0.682 / 0.704 | 0.679 / 0.683 | No (+0.003 / +0.021) | | Warmth ≥ lead + 0.3 | 3.23 / 3.31 | 3.24 / 3.18 | No | | Silence ≥ 0.70 | 0.750 / 0.746 | 0.583 / 0.571 | Yes | | Anger ≥ 0.60 | 0.521 / 0.617 | 0.517 / 0.504 | No, seed 1 fails | | No category > 0.03 below lead | see below | — | No | | "invents" not…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -25,14 +25,14 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-149 Lead: answer whether the her-warmth worker may commit the regenerated `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json` (asked at L726). The transcript shows ec99d50 pushed after this question, but no answer from the lead is shown (T-149).
 
 ## Next
-- [ ] T-152 [in progress] Read the validation runs dispatched on ec99d50 (her-warmth, shipped warmth-r3a): held-out mine 47503434497 / lead 47503436459; crisis mine 47503438268 / lead 47503440063; week (plant none) 47503441875; follow-up 47503444068; memory-long 47503446084; cost mine 47503448420 / lead 47503450515. All seeds 1 and 2. Check results against the held-out bar (within 0.04 of the lead's ALL, warmth at least lead + 0.3), hand-read dropped replies and invents, then report to the lead. Do not start a second copy of these runs (also F-character-80)
-- [ ] T-150 Background check_all.sh on the local tree (task by9g9k1nn, log /tmp/claude-0/s/096234784059/scratchpad/check8.log, ends with 'check_all exit N'): the transcript does not show its result; read its exit line before relying on it.
+- [ ] T-153 [in progress] Background `.github/scripts/check_all.sh` (task b7vmhgzrn, log /tmp/claude-0/s/096234784059/scratchpad/check9.log, ends with 'check_all exit N') runs on the round-5 commit (local, not pushed). Read its exit line first. If 0: push claude/v15-her-warmth, then dispatch character tune for shipped, warmth-r5 and warmth-r5-t06 on seeds 1 and 2, plus a cost run. Do not start a second copy.
+- [ ] T-152 Report to the lead on the her-warmth ec99d50 runs (not yet sent): held-out, crisis and cost bars missed; week and follow-up pass; memory-long unconfirmed. Give the numbers from the findings and say round 5 is the next tune (also F-character-80)
+- [ ] T-154 Confirm the her-warmth push of the checkpoint notes commit (made at L797; push run at L805, not verified). Use git ls-remote origin claude/v15-her-warmth (unverified), per F-tools-37.
+- [ ] T-146 Check whether Opus runs again. The weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus.
+- [ ] T-142 Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
 - [ ] T-145 [in progress] Fifteen Fable sessions (tag fable) are running: perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife. Review workflow wddgmqjmj covers story, lite, watch-interaction, studio; lite and watch-interaction are merged at 4bf6a56. Merge each that passes review. T-144:…
-- [ ] T-146 [in progress] Check whether Opus runs again. The weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus.
-- [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
 - [ ] T-140 Review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md) and merge on bars met
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time). Still open: T-113 and T-123 (background check_all on claude/v15-phone-amika for the three Home fixes; do not start a second copy; read its exit line from…
 
@@ -69,23 +69,21 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `amika-brain/amika_brain/persona/persona.md`, `format.md`, `examples.json`: warmth-r3a's files, shipped as cab5029 (local) and pushed to claude/v15-her-warmth as ec99d50 (per the transcript; check_all exit 0).
-- `amika-brain/tests/test_persona.py`: checks the last example as his silence answered in a few words that name nothing, and the prompt-length cap.
-- `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json`: regenerated by `amika-brain/tools/record_turns.py` (280 turns, exit 0). Not committed on the branch by the transcript's evidence; waits on the lead (T-149).
-- `testkit/evals/character/variants/now-lean/examples.json` and `now-lean-noday/examples.json` (unverified): synced to the shipped examples (cab5029), as F-build-45 requires.
-- `testkit/evals/character/variants/warmth-r2b/`, `warmth-r3a/`, `warmth-r4/`: removed with git rm in cab5029.
-- `memory/` (STATE.md, decisions.md, findings/character.md, findings/ci.md): merge of the lead's epic-brown-wgr4lg as 976254a; notes as a36534b (local).
-- `.github/workflows/character.yml`: adds `brains` and `gguf` inputs from the lead's merge; defaults keep the Python brain on Ollama.
+- testkit/evals/character/variants/warmth-r5/ (unverified) and testkit/evals/character/variants/warmth-r5-t06/ (unverified): round-5 tune variants copied from the shipped persona. warmth-r5 says how he reaches her in fewer words, drops the late-night scrolling sentence, and adds a tag-register rule (8,449 characters); warmth-r5-t06 is the same at temperature 0.6. Committed locally in the round-5…
+- `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json`: regenerated by `amika-brain/tools/record_turns.py` with no hand edits; committed and pushed as ec99d50 after the lead approved and check8 exited 0.
+- `memory/` (STATE.md and notes): checkpoint commit made locally at L797; its push was run at L805 but not verified.
+- /tmp/claude-0/s/096234784059/scratchpad/ho-47503434497.jsonl (unverified) and `ho-47503436459.jsonl`, `cr-mine.jsonl` and `cr-lead.jsonl`: per-reply extracts from the runs, used for the hand-reading of dropped replies.
+- `ho-$r.jsonl`: written (L812)
 
 ## Done (recent)
+- [x] T-150 background check8 finished: `check_all exit 0`, `ALL PASSED` (L771).
+- [x] T-149 and T-151: lead approved committing the regenerated fixture with no hand edits (L751); committed and pushed as ec99d50 (L774, L776) (also T-149)
+- [x] Dispatched nine runs on ec99d50 at 09:17 UTC; all completed with success (L806).
+- [x] Read held-out, crisis, week, follow-up, memory-long and cost results; see findings F-character-86 to F-character-88.
+- [x] Round 5 built: warmth-r5 and warmth-r5-t06 (L845 to L850); test_persona and the testkit suite passed, 344 passed (L854); committed locally (L857).
 - [x] ec99d50: shipped warmth-r3a and pushed to claude/v15-her-warmth; check_all exit 0 (C1).
 - [x] Round 4 tune run 47497271622 on c1c1900: warmth-r3a ALL 0.706 / 0.726; warmth-r4 ALL 0.693 / 0.686 (format breaks 8 / 8). Round 4 lost.
 - [x] Shipped warmth-r3a's persona as cab5029 (local): ALL 0.719 across two tune windows vs 0.714 for r2b, within noise (D-328).
-- [x] Merged the lead's epic-brown-wgr4lg into claude/v15-her-warmth as 976254a.
-- [x] Round 3 tune run 47490135780 and round 2 run 47485904273 (warmth-r2b best on round 2) are recorded in F-character-81.
-- [x] check_all exit 0 on c1c1900 after warmth-r4's knee example was cut to one question; pushed c1c1900 and started the round 4 tune.
-- [x] Her-warmth round 2 tune run 47485904273 (success) on claude/v15-her-warmth at 403c31e: warmth-r2b ALL 0.721 / 0.716 (best); control warmth-quiet-last 0.710 / 0.705; warmth-r2a 0.709 / 0.706.
-- [x] Her-warmth round 3 tune run 47490135780 on 64088d9 (failure): warmth-r2b ALL 0.713 / 0.707, warmth-r3a 0.706 / 0.738, warmth-r3b 0.723 / 0.700 (seed 1 incomplete, one shard failed on the Ollama download; see F-ci-84).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open.
@@ -94,13 +92,13 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Fixture fix: `python amika-brain/tools/record_turns.py` from the repo root (280 turns). The 'turn failed: EmptyReply' lines are normal; `--check` reports staleness.
-- Failure before the fix: test_brain_swift.py::test_turn_vectors_are_current raised `AssertionError: brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py`; Swift BrainParityTests.everyRecordedTurnIsEqual failed.
-- Prompt cap: her prompt must stay under 8,581 characters; shipped warmth-r3a is 8,517 characters.
-- Round 4 knee failure (F-character-85): 'A week? That's too long...' failed `assert ['many_questions'] == []`; the eval allows at most one question per reply.
+- Branches: claude/v15-her-warmth at ec99d50 (pushed); round-5 commit local on top. Lead branch claude/epic-brown-wgr4lg at 4e57d9f; the lead's runs read that head.
+- Dispatch pattern used: gh api -X POST repos/nubi305/amika-watch/actions/workflows/character.yml -f ref=<branch> -f 'inputs[cost]=true' -f 'inputs[variants]=shipped' (unverified).
+- Lead's bars for her-warmth (L751): held-out ALL within 0.04 of shipped in the same window; warmth at least +0.3; anger at least 0.60; silence at least 0.70; prompt under 8,581 characters; measure tokens in the cost run.
+- Prompt cap: her prompt must stay under 8,581 characters. Shipped warmth-r3a is 8,517 characters; warmth-r5 is 8,449.
+- Job logs: `gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` read the report job; 19 job-log requests returned HTTP 404 (L825) while other jobs' lines were read.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
-- Branches: claude/v15-art-proof at a56191f; claude/v15-design at af0b2bb0; claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6; lead branch claude/epic-brown-wgr4lg.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)

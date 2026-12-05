@@ -2019,3 +2019,10 @@ Why: across two tune windows r3a averages ALL 0.719 against 0.714 for r2b, which
 Rejected: warmth-r2b (level with r3a; the choice between them is a judgement call); warmth-r4 (lost on round 4).
 
 <!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L622 tool","1e93b0ad:L643 agent","1e93b0ad:L636 agent"],"by":["claude-code"]} -->
+
+## D-329 Her-warmth round 5: tune variants warmth-r5 and warmth-r5-t06
+Decision: two round-5 variants built from the shipped persona (ec99d50). warmth-r5 says how he reaches her in fewer words, drops the late-night scrolling sentence (scenes.json already has it), and adds a rule that a tag uses only the words in its register's row (8,449 characters). warmth-r5-t06 is the same at temperature 0.6.
+Why: the held-out round missed the advice bar (0.604 / 0.608 vs the lead's 0.771 / 0.779); 66 of 168 replies scored below the lead's, many with tags outside the format or second questions. The agent's stated aim for the temperature variant: to see whether it cuts invented tags and second questions.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L813 tool","1e93b0ad:L845 agent","1e93b0ad:L850 agent","1e93b0ad:L860 agent"],"by":["claude-code"]} -->

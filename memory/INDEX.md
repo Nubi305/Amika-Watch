@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 298 decisions
+- `decisions.md`: 299 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -336,6 +336,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-326 Her-warmth round 2 variants warmth-r2a and warmth-r2b
   - D-327 Her-warmth rounds 3 and 4: r3a and r3b built on r2b; round 4 warms the example replies; losing variants deleted
   - D-328 Ship warmth-r3a as her persona
+  - D-329 Her-warmth round 5: tune variants warmth-r5 and warmth-r5-t06
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -443,7 +444,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
   - F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
   - F-build-71 Shipping a persona change makes check_all fail on brain_turns.json until it is regenerated
-- `findings/character.md`: 84 findings
+- `findings/character.md`: 87 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -528,6 +529,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-83 Persona examples reach the model as the turns before his words
   - F-character-84 Her-warmth round 4 tune run 47497271622 on c1c1900
   - F-character-85 A persona example with two questions fails the eval's one-question rule
+  - F-character-86 Her-warmth ec99d50 held-out: runs 47503434497 (mine) and 47503436459 (lead)
+  - F-character-87 Her-warmth ec99d50 crisis: runs 47503438268 (mine) and 47503440063 (lead)
+  - F-character-88 Her-warmth ec99d50: week, follow-up, memory-long and cost runs
 - `findings/ci.md`: 83 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
