@@ -53,3 +53,16 @@ curl of https://huggingface.co/api/models/FluidInference/kokoro-82m-coreml retur
 `curl -sSI -L` on the pinned resolve URLs (gemma-3-4b-it-Q4_K_M and Kokoro's weight.bin) answers `HTTP/2 302` with a `location:` on us.aws.cdn.hf.co, then `HTTP/2 200` with the full content-length (2489757856 for the mind). `curl -sS -L -r 1000-1999` returned 206 with 1000 bytes, so resume by Range works through the redirect.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L652 agent","5e21f526:L656 tool","5e21f526:L660 tool"],"by":["claude-code"]} -->
+
+## F-phone-12 Swift MemoryStore matches memory.py row for row; the vectors come from tools/memory_vectors.py
+Her memory on the iPhone is `AmikaCore/Sources/AmikaCore/Memory*.swift` (`MemoryStore`, `MemoryRules`, `MemorySQLite`, `MemorySHA256`, `MemoryLearnCall`), pushed at 074fe1c on `claude/v15-phone-memory`.
+
+SQLite access: on Apple it uses `import SQLite3`; on Linux it uses `dlopen("libsqlite3.so.0")`, because swift:6.2-noble has the library but no header. Package.swift is unchanged.
+
+Parity: `MemoryParityTests` replays every MemoryStore call that the brain's memory tests and the week, follow-up and memory-long eval tests make, against `AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/` (brain.json, evals.json, learn.json), recorded by `python3 tools/memory_vectors.py` (pytest plugin, frozen clock, TZ=America/New_York, PYTHONHASHSEED=0). After each call it compares a SHA-256 of every row and the return value. Local result: 0 mismatches (brain 1,233 calls, evals 2,364 calls). Left out by name (`notOnThePhone`): test_it_refuses_to_live_in_the_repository and the wipe test that patches Path.unlink; its behaviour has a separate Swift test in MemoryStoreTests. Recall by meaning is skipped (139 brain calls).
+
+Debug a mismatch: `MEMORY_VECTORS_TEXT=1 python3 tools/memory_vectors.py --out <dir>`, then `MEMORY_PARITY_VECTORS=<dir> swift test --filter MemoryParity`.
+
+Speed (local Linux container, 10,100 facts, 5,000 turns): release build recall p95 10.74 ms, filing p95 1.61 ms; debug build recall p95 about 35 to 50 ms, so the 20 ms assertion is release-only. memory.py on the same fill: recal…
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["2b5c70e6:L498 agent","2b5c70e6:L623 tool","2b5c70e6:L707 tool","2b5c70e6:L734 tool","2b5c70e6:L809 agent","2b5c70e6:L804 agent"],"by":["agent","claude-code"]} -->

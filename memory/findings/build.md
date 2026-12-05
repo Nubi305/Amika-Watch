@@ -311,3 +311,13 @@ Run amika-brain tests with `cd amika-brain && ../amika-watch-bridge/.venv/bin/py
 python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/ModelDownloads.swift:305: closure passed to pathUpdateHandler from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing `monitor.pathUpdateHandler = { @Sendable [weak self] path in`; the lint then printed 'Framework callbacks in @MainActor code: all @Sendable or reviewed'.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L408 tool","5e21f526:L416 agent","5e21f526:L417 tool"],"by":["claude-code"]} -->
+
+## F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
+On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"by":["claude-code"]} -->
+
+## F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
+`swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L234 tool","2b5c70e6:L238 tool","2b5c70e6:L240 agent"],"by":["claude-code"]} -->
