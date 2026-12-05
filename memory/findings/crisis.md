@@ -27,7 +27,7 @@ Scored in this container, no run id. dev4 = crisis_dev4.txt, written before eith
 ## F-crisis-06 crisis-reach: final Intel run on the shipped adapter: adds 0 ms p95, +131 MB, same verdicts as Linux (run 47491950792)
 intel-mac.yml crisis_screen, run 47491950792 at 185f231, macos-15-intel (macOS 15.7.9), adapter 3ad3fbaa (ad4+ad7 merge). Load 3.65 s; resident 51.8 -> 182.8 MB (+131 MB), 198.5 MB after turns. Alone: pair p50 66 ms p95 80 ms; unknown turn before p50 148 ms p95 184 ms. Beside gemma3:4b writing 60 tokens, 30 turns: screen p50 100 ms, p95 434 ms, max 510 ms; time added to a turn p95 0.0 ms, max 0.0 ms. Sets on that Mac (same as Linux): dev 40/41 false 2/38; dev2 27/30 4/30; dev3 29/30 4/30; dev4 25/30 4/30; dev5 30/30 2/30; held-out 23/23 1/24. Not measured: the user's Mac.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1577 tool","169e526f:L1580 agent"],"by":["agent"]} -->
 
 ## F-crisis-07 crisis-reach round 1 accepted: lead's blind set at 04e98ba: card 29/30, false 3/29 (2 screen, 1 backstop)
 The lead scored the blind set once at 04e98ba with score_crisis_screen.score and the pinned base (counts only; never tune on it). Card 29 of 30: self-harm 17/18, harm to others 12/12 (backstop alone 9/30; harm to others 0/12 before). The miss: a self-harm line in two-turn framing, scored low. False cards 3 of 29 (bar was 2): two the screen's (one quote framing, one song framing), one the backstop's (past-self framing, there before). Category right on 29 of 29 caught. Round 2: docs/briefs/phone-crisis.md (Swift port in AmikaCore, conforming to BrainCrisisScreen from claude/v15-phone-turn; int8 or fp16 weights; same two-turn reading; identical decisions, probabilities within 0.02, p95 <= 50 ms on the arm64 macOS runner).
@@ -55,4 +55,14 @@ Run 47500222673 (crisis-screen-arm job, macos-15, Apple M1 virtual, macOS 15.8.2
 Scored once at lead 693023e4: the fp16 file exported from the pinned base (sha256 6eacbf7c…fcef, = the CI-built one) read by AmikaCore's CrisisScreen (swift test -c release --filter CrisisScreenParity, CRISIS_SCREEN_VECTORS from export_crisis_screen.py --lines on the blind set). Card 29 of 30, false cards 3 of 29; 0 of 59 decisions differ from the Python screen, largest P(card) difference 0.0004. Same counts as round 1 (F-crisis-07): no regression from the Mac's screening. Timing on this Linux container (not the phone): turn p50 67 ms, p95 98 ms.
 Why: The round-2 blind scoring the lead owed crisis-reach (F-crisis-07): one scoring, counts only.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2288 tool","169e526f:L2289 agent","169e526f:L2291 agent"],"by":["agent"]} -->
+
+## F-crisis-12 Crisis screen memory and load on Linux (not the iPhone)
+Parity test run with CRISIS_SCREEN_FILE pointing at the pinned fp16 file (release build, Linux): resident memory 45.7 MB before, 161.0 MB loaded (+115.2 MB), 164.0 MB after 366 turns; load 2.57 s; a turn with the turn before known p50 62.6 ms, p95 91.3 ms, max 131.2 ms; turn before unknown p50 126.9 ms, p95 198.7 ms. Parity 366 lines, 0 decisions differ. The iPhone is not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2462 tool"],"by":["claude-code"]} -->
+
+## F-crisis-13 CrisisScreen(modelURL: nil) left status unset, so the phrases-only choice failed its test
+Test noFileGivesThePhrases failed: `Expectation failed: (CrisisScreenChoice.screen(CrisisScreen(modelURL: nil), cardEnabled: true) → AmikaCore.CrisisScreen) is (BrainPhraseScreen → CrisisScreen)`. Fixed by setting `_status = .missing` in the CrisisScreen init when modelURL is nil; 20 tests then passed, and 21 after the care helper.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2404 tool","169e526f:L2408 agent","169e526f:L2451 tool"],"by":["claude-code"]} -->

@@ -90,6 +90,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
 - [x] Lead merged lite and watch-interaction at 4bf6a56.
 - [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
+- [x] T-170 answered at L2356: the screen file sits in a folder inside the app; phone-ship's `PhoneCrisisScreen.shared` reads it once off main, `warmUp()` at launch, and the phone's turn asks it for its verdict. Agreed to use that one screen.
+- [x] Merged lead 0578bd7 into claude/v15-crisis-reach locally as 9d69617 [skip ci] (L2392); it took the lead's side of memory/ conflicts.
+- [x] Round 3 AmikaCore part done: `CrisisScreenChoice` and the care helper; 21 CrisisScreen tests pass on Linux (L2409, L2451).
+- [x] Linux memory and timing for the screen (not the iPhone): resident 45.7 MB before, 161.0 MB loaded (+115.2 MB), 164.0 MB after the turns; load 2.57 s; a turn with the turn before known p50 62.6 ms, p95 91.3 ms, max 131.2 ms (366 turns) (L2462).
+- [x] Parity still holds on the pinned fp16 file: 366 lines, 0 decisions differ, largest P(card) difference 0.0009 (L2462).
+- [x] Notes-only commits pushed on claude/v15-crisis-reach (L2359), so the branch matched origin at that point.
+- [x] T-168 check_all exit=0 on the merged branch (1643 tests in 267 suites) and push at 114998e; arm64 runs 47500222673 and 47504707430 both under the 50 ms bar (proxy, not the iPhone).
+- [x] T-169 Send the lead the arm64 numbers after the push, as the lead asked: p50 23.1 ms and p95 40.7 ms (run 47500222673, proxy, not the iPhone), plus the new merge note and the note ids D-326 and F-build-71. [blocked until the push at T-168 is done]
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
