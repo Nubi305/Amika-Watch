@@ -88,9 +88,9 @@ llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-tok
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-mind-12 Ollama 0.40.21 prompt versus our gemma3 render: same length, different token counts
-Our MindChatTemplate.ollamaGemma3 render (MindBench `tokens`, gemma3-vocab.gguf) has the same character count as Ollama's rendered prompt on 50 of 50 turns (run 47496082211), and the same sha256 on 50/50 (L1504). Before the tokenizer change, the token counts differed: on call 0 our render was 2,443 prompt tokens and Ollama read 2,468 (gap 25); the id counts matched on 0 of 50 turns. Ollama's shared prefix across the 50 turns is 2,363 ids. Resolved by F-mind-14: her prompt is now tokenized the way Ollama does. The 50/50 id match after the change is not yet re-run.
+Ollama 0.40.21 prompt versus our gemma3 render: same text, different token counts. Our MindChatTemplate.ollamaGemma3 render has the same sha256 as Ollama's rendered prompt on 50/50 turns (run 47496082211). Ollama's ids differ from the gemma-3 reference on 50/50 turns, reading 26 to 50 more tokens per turn (call 0: 2,469 vs 2,443). llama.cpp equals the reference on 50/50 (F-mind-15). So the gap comes from Ollama's tokenizing, not from our render.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L1285 tool","fa7f166a:L1288 agent","fa7f166a:L1293 tool","fa7f166a:L1317 tool","fa7f166a:L1322 agent","fa7f166a:L1503 agent","fa7f166a:L1504 tool","fa7f166a:L1517 tool","fa7f166a:L1520 tool","fa7f166a:L1632 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L1317 tool","fa7f166a:L1322 agent","fa7f166a:L1503 agent","fa7f166a:L1504 tool","fa7f166a:L1517 tool","fa7f166a:L1520 tool","fa7f166a:L1632 agent","fa7f166a:L1662 tool","fa7f166a:L1669 tool","fa7f166a:L1686 agent"],"by":["claude-code"]} -->
 
 ## F-mind-13 Ollama 0.40.21 token file from run 47497508108: model parameters and shared prefix
 The token file printed in run 47497508108's ollama-ids job log (sha256 2ed4fe757de87e5b1fca14c54809372e9baebdd02223dd41a2f83fd31b5b8c80, 67337 bytes) decodes to Ollama 0.40.21, model gemma3:4b (digest 68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7), parameters stop `<end_of_turn>`, temperature 1, top_k 64, top_p 0.95, and a prefix_ids list of 2363 ids. The sha matched after decoding.
@@ -105,3 +105,8 @@ On the 50 recorded eval turns (fixtures eval_turns.json, ollama_tokens.json from
 - Decision: llama.cpp's tokenization stays; the deciding bar is the held-out score (phone-eval), not token parity.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
+Run 47498404082 (mind.yml app job, job 145606773267, head 5692162): `xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS Simulator"` with CODE_SIGNING_ALLOWED=NO printed `** BUILD SUCCEEDED **` at 08:24:56. The step after the build then failed on the app path, and the launch and device build did not run (not measured). Ad-hoc codesign before simctl install was added and is not yet run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1710 tool","fa7f166a:L1713 tool"],"by":["claude-code"]} -->

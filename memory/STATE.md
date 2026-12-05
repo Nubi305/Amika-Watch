@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T06:07:05.748Z"
+through: "2026-12-05T08:58:30.821Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Phone-first goal: report and plan in docs/PHONE_FIRST.md (F-phone-01..05); user said Ok; 8 workers started 06:06 UTC from 48498344. Deciding run 47474147288 timed out on the iPhone UI step; suite sharded (F-ci-84), deciding run 47485494026 running. Next steps: - Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC):…
+- **Last step**: I'll be notified when check_all finishes.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -28,6 +28,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Next
 - [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
+- [ ] T-158 [in progress] Read the `check_all exit` line in /tmp/claude-0/-home-user-Amika-Watch/fa7f166a-1004-526b-a080-876235eb439e/tasks/bmw09uvq4.output (check_all of the merged tree; bek28cb1g is only the wait on it). Do not start a second copy. On exit 0: push the merge commit and ec11536 (R-003), not during a running macOS job (R-010); reply to the lead with the commit id; then rerun the…
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -55,15 +56,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [in progress] #19 Wave 3: memory-life, trust-care, look-her, own-voice (review and merge each)
 - [in progress] #20 Wave 4: install-week, mail-truth, intel-waits, wrist (review and merge each)
 - [in progress] #22 Wave 6: device-truth, watch-reply open; first-word, mouth-everywhere, phone-amika, her-tone (b23d9384, early deep_done not shipped) merged
-- [in progress] #27 listen-ahead merged locally 06e607f3 (ears 1.84→0.54 s; Intel first sound 1.96–2.97 s sooner); round 2: dropped-turn read cost; check_all running; push after run 47474147288
-- [to do] #28 crisis-reach (session_01E2FzvkFbWcPMVeTej6HUA2): Intel crisis screen; blind set kept by lead in scratchpad/blind (today 9/30, 1/29 false)
-- [to do] #30 her-warmth (session_01E2FzvmWicWbEU7sJVdYnx4): held-out +0.04, warmth +0.3, anger ≥0.60, silence ≥0.70, prompt no longer
-- [in progress] #31 Phone-first plan written (docs/PHONE_FIRST.md, 0a0f0784 local); waiting for the user's go to start 8 workers + crisis-reach round 2
-- [to do] #32 Deciding run 47485494026 on 0cc07275 (two iPhone shards + listen-ahead Swift); check-in 07:02 UTC
+- [in progress] #27 listen-ahead: brief committed (4835c23c, pushed), sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v); review on report
+- [done] #24 Deciding run 47457820967 on 8ea4dc20: RED on wiring-thread only (content moves 42 pt during audit); Home AX5 and Onboarding green; sent to phone-amika; main not moved
 - [done] #26 her-day rounds 4+5 merged and pushed (31415634, [skip ci]); deciding run waits for phone-amika's wiring-thread fix
 - [done] #25 Wave 8 done: fast-mind (not shipped, tools merged 04c156f3), her-day rounds 4+5 merged; lead pushed at 4835c23c
-- [done] #29 Deciding run 47474147288: apple timed out at 115 min (no test failure known); suite sharded (0cc07275); next deciding run 47485494026
-- … 15 done earlier
+- … 14 done earlier
 
 ## Files
 - `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; sent to fast-mind, report pending (T-140)
@@ -78,16 +75,28 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed)
 - `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed)
 - `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed)
+- `.github/workflows/mind.yml`: app job paths fixed. The simulator app is now `build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app`, and the device app is found under `build/dd-ios/Build/Products` as `*-iphoneos/Amika.app`, because the Watch app is also named Amika.app. Every embedded framework and the app are ad-hoc codesigned before `simctl install`. Uncommitted, not pushed.
+- `tools/mind/hf_reference_tokens.py`: new. Writes the Hugging Face reference fixture from the MindBench output and the tokenizer.json. Re-running it reproduces the fixture byte for byte (L1693). Uncommitted.
+- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: token test rewritten as `eachRecordedTurnRendersAsOllamaAndTokenizesAsTheReference`. Text must be byte-equal to Ollama's; ids must equal the reference. 16 tests in 4 suites pass. Uncommitted.
 
 ## Done (recent)
-- [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
-- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
-- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
-- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
-- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
-- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
-- [x] Lead merged lite and watch-interaction at 4bf6a56.
-- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
+- [x] Token bar closed on the lead's decision: render byte-equal to Ollama on 50/50; llama.cpp ids equal the Hugging Face reference on 50/50, Ollama on 0/50 (26–50 more tokens a turn); the local Ollama-split commit 86f0b29 was reverted, never pushed (F-mind-15). Committed in ec11536.
+- [x] App run 47498404082 (5692162): fetch 152 s uncached, xcframework 71,788 KiB (ios-arm64 14,044, simulator 28,848, macos 28,888 KiB); AmikaPhone simulator build succeeded; the check step picked the Watch's Amika.app, fixed in ec11536 with an ad-hoc sign before install. Launch and device build not measured yet.
+- [x] Merged the lead (5800f0f) into phone-mind; ipa.yml keeps the llama fetch and phone-ship's voice files.
+- [x] Committed ec11536 locally (not pushed): MindLlama token test `eachRecordedTurnRendersAsOllamaAndTokenizesAsTheReference`, hf_reference_tokens.py, mind.yml app-job fix.
+- [x] Merged the lead's 5800f0f into the phone-mind branch locally (merge commit with [skip ci], not pushed). Lead's guard test `.github/scripts/test_xcodegen_fetches_llama.py` passes 3 of 3 on the merged workflows.
+- [x] MindLlama swift test passes 16 tests in 4 suites on the merged tree (after clearing the stale AmikaCore build).
+- [x] Background check_all killed at L1802 for the merge; its result does not count. A fresh check_all runs on the merged tree (bmw09uvq4).
+- [x] Token bar closed on the lead's decision, and reported to the lead (L1763): llama.cpp equals the Hugging Face reference on 50/50 turns; Ollama equals it on 0/50 and reads 26 to 50 more tokens per turn (call 0: 2,469 vs 2,443).
+- [x] Undid the unpushed local commit 86f0b29 (`git reset -q HEAD~1`) and reverted the engine and test files (L1673). The branch is back at origin 5692162 with uncommitted changes.
+- [x] MindLlama token test rewritten to the reference bar; 16 tests in 4 suites pass (L1682).
+- [x] First check_all after the mind edits: `check_all exit 0` with `ALL PASSED` (L1748).
+- [x] 924d7b3 [skip ci]: llama.xcframework fetch before every xcodegen in six workflows, the guard test, and the Linux $ORIGIN rpath. Quick check_all printed ALL PASSED (L1422).
+- [x] Verified the Linux rpath fix: libllama.so RUNPATH is [$ORIGIN]; `swift test` in AmikaCore/MindLlama passes the library load with LD_LIBRARY_PATH unset. One issue remains, in eachRecordedTurnTokenizesAsOllamaFedGemma3 (MindLlamaTests.swift:60), in the suite that needs the fixture (L1359).
+- [x] Decoded Ollama's token ids from run 47497508108's log (sha256 matched, 67337 bytes, prefix 2363 ids). Ollama 0.40.21, gemma3:4b (L1441).
+- [x] T-155 Pushed db3e66b [skip ci] after check_all ALL PASSED (1527 tests in 248 suites): Delete All her prefix state, PhoneMind.swift, the llama.xcframework script with project.yml and ci.yml wiring, and the `_debug_info` fix.
+- [x] T-149 Fixtures/ollama_tokens.json is in place: copied from the decoded run 47497508108 file (L1574). `env -u LD_LIBRARY_PATH PATH=/opt/swift/usr/bin:/usr/bin:/bin swift test` in AmikaCore/MindLlama passes 16 tests in 4 suites (L1579).
+- [x] Pushed 5692162 ('Mind: run app'). Run 47498404082 (app, macOS) queued on it.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -96,12 +105,12 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
-- Lead branch claude/epic-brown-wgr4lg at 4835c23c (pushed, [skip ci]); main was last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-art-proof at a56191f; claude/v15-mac-brain at 3ababe6; claude/v15-phone-amika head a4ee68a; claude/v15-design at af0b2bb0.
-- macos-15 runner image has only the 26.2 SDK (F-ci-83). The daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
-- Stop hook refuses to end a turn with unpushed commits (F-git-01).
-- shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+- Lead branch claude/epic-brown-wgr4lg at 5800f0f ([skip ci]); main was last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-art-proof at a56191f; claude/v15-mac-brain at 3ababe6; claude/v15-design at af0b2bb0.
+- Run 47498404082: AmikaPhone simulator build with MindLlama linked succeeded; the app job then failed on `find build/dd-sim -name "Amika.app"` matching the Watch app. Launch and device build not measured.
+- Stale SwiftPM build error in AmikaCore/MindLlama: `cannot find 'ModelKeep' in scope` and `cannot find 'Hands' in scope` (symbols exist). Fixed by removing the cached AmikaCore build products in AmikaCore/MindLlama/.build.
+- MindLlama tests: cd AmikaCore/MindLlama && env -u LD_LIBRARY_PATH PATH=/opt/swift/usr/bin:/usr/bin:/bin swift test (unverified). AmikaCore tests need PATH=/opt/swift/usr/bin:$PATH and a background run.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
+- shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
