@@ -174,15 +174,18 @@ jobs:
           set -o pipefail
           xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS Simulator" -derivedDataPath build/dd-sim \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build-sim.log | grep -E "error:|BUILD|warning: .*(llama|Mind)" | awk 'NR<=60 { print; fflush() }'
-          app=$(find build/dd-sim -name "Amika.app" -type d | head -1)
+          app=build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app  # the Watch app is an Amika.app too
           ls "$app/Frameworks" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: AmikaPhone launches in the simulator (llama.framework loads)
         run: |
-          app=$(find build/dd-sim -name "Amika.app" -type d | head -1)
+          app=build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app  # the Watch app is an Amika.app too
           bundle=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist")
           SIM=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b
+          # Built with CODE_SIGNING_ALLOWED=NO: sign it ad hoc (arm64 simulator code must carry a signature).
+          for f in "$app"/Frameworks/*; do codesign --force --sign - --timestamp=none "$f"; done
+          codesign --force --sign - --timestamp=none "$app"
           xcrun simctl install "$SIM" "$app"
           out=$(xcrun simctl launch "$SIM" "$bundle")
           echo "$out"
@@ -202,7 +205,7 @@ jobs:
           set -o pipefail
           xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS" -derivedDataPath build/dd-ios \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee build-ios.log | grep -E "error:|BUILD" | awk 'NR<=60 { print; fflush() }'
-          app=$(find build/dd-ios -name "Amika.app" -type d | head -1)
+          app=$(find build/dd-ios/Build/Products -path "*-iphoneos/Amika.app" -type d | head -1)  # not the Watch app
           ls "$app/Frameworks" | tee -a "$GITHUB_STEP_SUMMARY"
           shasum -a 256 "$app/Frameworks/llama.framework/llama" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
