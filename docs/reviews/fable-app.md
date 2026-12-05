@@ -187,5 +187,29 @@ A kept file from another offset or pin is dropped and fetched again, not used.
   stays in `landed` with no record; `discard()` only removes a file a record names, so up to 2.5 GB stays until the
   model files are deleted. Sweeping `landed` of unrecorded files in `keep` or at start would close it.
 
+### phone-hands b62acd8 (finding 13, MindError.tooLong), reviewed at 17:55 UTC
+Read on `origin/claude/v15-phone-hands`; its `BrainFittingModelTests` were run here on Linux: 6 tests pass. Nothing
+measured on a device.
+
+**Closed: a prompt over the context is asked again with less history.** `BrainFittingModel` wraps her model in
+`PhoneHerMind.prepareIfReady`; on `tooLong` before her first word it drops the oldest half of the history pairs
+(12 → 6 → 3 → 1 → 0) and asks again. The cut keeps user/assistant pairs whole (`BrainTurn.messages` builds the
+history as pairs), her prefix and his message stay, the error passes MindGovernor unchanged, a reply that has begun
+is never asked again, and with no history left the error goes on to the Mac/Lite path as before.
+
+**Open (bug; read only): a prompt that fits but leaves no room for her reply.**
+`AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift:379` refuses only `prompt.count + 1 > contextTokens`
+(4096), while a reply may run to `maxTokens` (220, `Mind.swift:54`). A prompt of 3,877 to 4,095 tokens is accepted,
+she starts to speak, and the decode at the context's end fails (`decodeFailed`; the loop at :476 catches only
+`Aborted`). The stream then throws after words went out, so `BrainFittingModel` does not ask again (rightly: she has
+spoken) and the turn ends as a broken stream: her reply cut mid-sentence, and the card as in finding 2a.
+State: a long talk whose window sits just under the limit → every turn is cut short until the window slides.
+Fix where the fact is known: refuse with `tooLong` when `prompt.count + maxTokens > contextTokens`; the fitting
+model then shortens it before she speaks. No failing test added: the check is in MindLlama's engine, which needs
+llama.cpp and a model file to run, and a fake in AmikaCore would only test my reading of it.
+
+**New: none.** Small: a talk that stays over the limit pays one refused attempt per turn (tokenising only, before
+any decode), and the shortened prompt misses the cross-turn KV reuse for that turn; neither measured.
+
 ### phone-turn (findings 1, 2, 6, 8, 15)
 No fix commit on `origin/claude/v15-phone-turn` at 17:40 UTC (head 707c970).
