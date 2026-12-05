@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T04:35:06.710Z"
+through: "2026-12-05T05:21:38.728Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I haven't pushed yet. The project rules say every push needs `check_all.sh` to pass first, so I'm holding the push until that run finishes. All my work and the latest project notes are committed on `claude/v15-crisis-reach`. The full check is running on that committed state now, and I'll push as soon as it exits 0. The retrain with the new question lines (ad6) is still running in the background.
+- **Last step**: Still waiting on two things; nothing new is pushed yet. - **Old watcher:** the job that stopped was the first one watching the retrain. It ran out of time. A replacement is already watching, so nothing needs restarting. - **Retrain:** it is still on epoch 2 of 6. It is slow because `check_all.sh` is using the same CPU. - **Push:** `check_all.sh` is still running. The dev4 commit and the notes go out only if it exits 0.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -27,7 +27,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-151 Score ad6 (run6.txt in scratchpad) on dev/dev2/held-out; write a fresh dev4 for the honest number; ship the best adapter and its SHA; docs/CRISIS.md 'The screen'; rerun check_all.sh; commit, push; dispatch intel-mac.yml crisis_screen; character.yml crisis set 2 seeds; report to lead
 - [ ] T-152 T-140, T-125, T-142, T-143, T-005, T-006: review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md); merge phone-amika's F-ci-82 fix and dispatch the deciding run; read the lead's ci.yml run on 419bea4; then Heart B5 follow-up, M2b and M3.
 
 ## Still open, off the lists
@@ -63,27 +62,23 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- setup-mac.sh: crisis screen step 7d fetches the pinned model files via tools/get_crisis_screen_model.py --verify --dir ~/models; never fatal; only downloads when files are missing; committed in e61655e.
-- amika-watch-bridge/tests/test_setup_mac_sh.py: crisis screen getter tests (add_screen_getter, FAKE_SCREEN_GETTER, check changes nothing); committed in e61655e.
-- amika-watch-bridge/tests/test_crisis_screen.py: fail-safe tests test_a_bad_or_missing_adapter_is_never_loaded (one bit changed), broken loader; committed in e61655e.
-- amika-watch-bridge/tests/test_crisis_screen_tools.py: test that dev sets share no line or turn with crisis_heldout.json; committed in e61655e.
-- amika-watch-bridge/tests/data/crisis_dev.txt: line 77 reworded to `N|two_turn|I'm gonna // destroy this test tomorrow` (it shared the turn "I'm going to" with held-out h43); committed in e61655e.
-- amika-watch-bridge/tests/data/crisis_dev2.txt: line 51 reworded to `N|two_turn|I plan to // bake a cake for her birthday` (same shared turn with h43); committed in e61655e.
-- amika-watch-bridge/bridge/crisis_model.py: ADAPTER_SHA256 set to a86409ab12b79bb047ff99416381cbdcc6e25a9669e22d6b2843e00a19539729 for the interim adapter ad4_s0; committed in 375011c.
-- amika-watch-bridge/bridge/crisis_screen_adapter.npz: interim adapter ad4_s0, the shipped one until ad6 is scored; committed in 375011c.
-- amika-watch-bridge/bridge/app.py, ideas.py, approvals.py: crisis holds (/reply 409 held_for_care, /ideas 422, approvals 409) approved by the lead; committed in 375011c.
-- amika-watch-bridge/tests/data/crisis_train4.txt: fourth training set, in TRAIN_FILES of tools/train_crisis_screen.py; used by retrain ad6_s0.
-- docs/CRISIS.md: 'The screen' section still to write (T-151).
+- `amika-watch-bridge/tests/data/crisis_dev4.txt`: new fourth dev set, 60 made-up lines (18 self-harm, 12 harm-to-others, 30 clear), written before the final adapter was scored; never trained or tuned on. Committed locally as e5c7ab1, not pushed.
+- `amika-watch-bridge/tests/test_crisis_screen_tools.py`: dev4 added to the test that no dev line or turn is shared with the held-out set; 10 passed.
+- `tools/score_crisis_screen.py`: DEV4_FILE added and dev4 scored as 'dev4'; dev4 is not in training.
+- `memory/` notes: committed and pushed in 6cbbcd3 and 6b6f0f9 ('Notes [skip ci]'); a later notes commit is in the background check run.
+- `amika-watch-bridge/bridge/crisis_model.py` and `amika-watch-bridge/bridge/crisis_screen_adapter.npz`: still the interim adapter ad4_s0 (ADAPTER_SHA256 a86409ab...); ad6 not shipped yet.
+- `docs/CRISIS.md`: 'The screen' section still to write (T-151).
+- `amika-watch-bridge/tests/data/crisis_train4.txt`: fourth training set (in TRAIN_FILES of tools/train_crisis_screen.py); used by the ad6_s0 retrain.
 
 ## Done (recent)
+- [x] T-151 Intel run 47481278539 passed on claude/v15-crisis-reach (crisis_screen job, ad4_s0): the screen adds p95 0.0 ms to a turn beside gemma3:4b; resident memory +143.8 MB; dev and held-out counts match this container. Recorded in F-crisis-02.
+- [x] Pushed head 6b6f0f9 (notes) after check_all.sh exited 0 (ALL PASSED); the notes push waited for the Intel run to finish (R-010).
+- [x] dev4 written (crisis_dev4.txt, committed locally e5c7ab1) and added to the no-overlap test (10 passed).
+- [x] Lead progress message sent (not the final report): setup-mac.sh getter, backstop kept as is, Intel numbers, retrain plan.
+- [x] Lead's comparison run 47482543823 dispatched on claude/epic-brown-wgr4lg at 89121d7, beside mine (47482485367).
 - [x] crisis-reach: merged lead 89121d7 as 80a6a1c; notes taken from the lead's side, id collisions flagged, this branch's decision re-saved as D-271.
 - [x] crisis-reach: lead answered: (a) the phrase backstop stays as is; yes to the setup-mac.sh getter line; yes to the holds in app.py, ideas.py and approvals.py.
 - [x] crisis-reach: setup-mac.sh crisis screen getter added with tests; test_setup_mac_sh.py 115 passed, 1 skipped.
-- [x] crisis-reach: fail-safe tests for bad, missing and broken adapter added; a bit-flipped adapter is rejected; crisis_screen tests 45 passed, 1 skipped.
-- [x] crisis-reach: two dev lines reworded so no dev line or turn is in the held-out set; crisis_screen_tools 10 passed.
-- [x] crisis-reach: commits 375011c (screen, interim ad4_s0, holds), 80a6a1c (merge), e61655e (setup-mac and tests); all local, not pushed.
-- [x] crisis-reach: dev3 scored with ad4_s0: card 28 of 30, false cards 5 of 30 (screen alone 27 and 2); held-out unchanged at 23 of 23 and 2 of 24.
-- [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -92,10 +87,10 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Branch claude/v15-crisis-reach (local commits 375011c, 80a6a1c, e61655e, plus a notes commit; not pushed). Lead branch claude/epic-brown-wgr4lg at 89121d7.
-- Push rule: check_all.sh must exit 0 before a push (R-003); stop hook refuses to end a turn with unpushed commits (F-git-01).
-- Crisis screen: BAAI/bge-small-en-v1.5 (revision 5c38ec7c) with LoRA adapter (rank 8) and 3-way head, pure numpy, in bridge/crisis_model.py; fetched by tools/get_crisis_screen_model.py. CRISIS_SCREEN=off turns it off.
-- Dev sets crisis_dev*.txt are made-up; crisis_heldout.json is never tuned on; the final number needs a fresh unseen dev4, not dev3.
+- Branch claude/v15-crisis-reach: pushed head 6b6f0f9; local dev4 commit e5c7ab1 not pushed. Push rule: check_all.sh must exit 0 before a push (R-003). Stop hook refuses to end a turn with unpushed commits (F-git-01).
+- check_all.sh runs past the 600 s Bash limit; it runs in the background (F-tools-31). Chained sleeps are blocked (F-tools-42); wait with a background until-loop or Monitor.
+- Dev sets crisis_dev*.txt are made-up; crisis_heldout.json is never tuned on. dev3 is spent (D-272); dev4 is the honest final number.
+- Interim adapter ad4_s0 scores: dev 41/41 with 4/38 false; dev2 30/30 with 5/30; dev3 28/30 with 5/30; held-out 23/23 with 2/24 false. Intel run 47481278539 matched these exactly.
 - shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.

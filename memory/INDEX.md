@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 244 decisions
+- `decisions.md`: 245 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -282,6 +282,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-273 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
   - D-274 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
   - D-275 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
+  - D-276 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

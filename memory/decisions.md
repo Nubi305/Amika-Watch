@@ -1642,3 +1642,10 @@ Why: the lead: "Keep the backstop as is; the screen only adds cards. On a crisis
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L1051 agent"],"by":["claude-code"]} -->
+
+## D-276 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
+Decision: write amika-watch-bridge/tests/data/crisis_dev4.txt (18 self-harm, 12 harm-to-others, 30 clear, made up) before the final adapter is scored. Never train on it or tune against it; a test checks it shares no line or turn with the training or held-out sets. Score it with tools/score_crisis_screen.py as 'dev4'.
+Why: D-272 says the final number needs a fresh unseen set, and dev3 is spent after its misses shaped crisis_train4.txt.
+Rejected: scoring the final adapter on dev3 (spent).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["claude-code"]} -->
