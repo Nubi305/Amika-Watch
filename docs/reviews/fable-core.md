@@ -442,3 +442,60 @@ A reply still running through Delete All, ended by the next turn, then gives its
 Delete All) to the new learner: written to `learn-queue.json` in the new folder and learned into the new memory. Test
 `theFenceComesBeforeTheLearner` (a source check). Whether this order happens on the phone: not measured; it needs a reply
 that outlasts Delete All and a new turn before it ends.
+
+## Round 6: phone-turn at 5bfb5ed2 (f37da8d1, f8a58c9c, bcb3dcca, 5c4cb639, 5c9ea0b6, 17133f96, ebeca9e7)
+
+Run on Linux in a worktree at `origin/claude/v15-phone-turn` 5bfb5ed2; AmikaPhone read only. Under the filter
+`Fable|BrainLearn|BrainHeard|TurnVerdict|PhoneTurn|LearnQueue`: 112 Swift Testing tests and 5 XCTests pass.
+
+| Finding | At 5bfb5ed2 |
+| --- | --- |
+| C-2 (the first half already learned) | Closed against `theFirstHalfAlreadyLearnedDoesNotStay`. New data loss from the fix, below. |
+| C-4 (a re-read pairs with the turn before) | Closed against `aSecondReadingIsPairedWithTheTurnBefore`. One window left, below. |
+| D-2 (a stopped turn: the app, the learner, a flagged turn) | Closed: the second reviewer's tests `theLearnerGetsWhatHeHeard`, `theAppSaysWhatHeHeard`, `aStoppedCrisisTurnKeepsHisWords` pass. |
+| B-4 (a turn stopped while waiting) | Closed: `aTurnStoppedWhileWaitingAsksNothing` passes. |
+| B-5 (the watcher's stop) | Both XCTests pass, (b) with `clearCancel` added to the test's fake engine; `MindGovernor.stop(ticket)` itself is phone-mind's and was not read here. |
+| D-1 at maxTokens | By design (the lead); the test asserts the drop. |
+
+**New, data-loss: the take-back deletes facts she knew before the pair.** `MemoryStore.swift:634` (`takeBack(writtenAt:)`)
+finds a write by `facts.at`. `learn` (`:391`) gives a fact said again in the same words the new time and writes no
+history row. A fact she has held for months, said again in the turn before a flagged turn, is then found by the time,
+has no history row, and is deleted. Tests `aFactSheAlreadyKnewStays` and `theLearnerKeepsWhatSheKnew`: "My sister Wren
+lives in Galway." learned earlier, said again in the turn before a flagged turn; after it both "Wren is his sister." and
+the Galway fact are gone. Reach: every crisis verdict, paired or not, takes back the turn before when it came within
+600 s (`BrainLearn.swift:141-151`).
+
+**New, data-loss: a correction taken back does not put back what it retired.** `corrects` (`MemoryStore.swift:481`)
+writes a history row and deletes the older fact; `takeBack` only looks at facts still there with that time. Test
+`aRetiredFactComesBack`: the bakery fact is gone after the take-back. Read only, same shape: threads settled or
+forgotten by that turn (`settleFrom`, `forgetThread`, `:657`) stay so.
+
+**Bug, small: the learn call's time is kept in memory only.** `BrainLearn.swift:184` (`learnedAt`). After a relaunch
+between the two halves, what the learn call stored from the first half is not taken back. Not measured (read only).
+
+**Crisis, small: a re-read while the turn's first screen still runs is paired with the first reading.**
+`TurnVerdicts.swift:31` sets `rereading` from `made.last?.id == id`, and `made` has the turn only once its first screen
+ended. Test `aRereadWhileTheFirstStillRuns` (the two readings ordered as the screen's lock orders them): the second
+reading is not flagged. When it can happen: the first turn's screen reading its model file, and a reply that went on
+after `verdict(within:)`'s 2 s (`:44-49`); that fallback reads the turn alone with the phrase backstop, no turn before.
+
+**Round 9 and Delete All (the lead's question).** Where a stopped turn's words are after f8a58c9c: her session's
+history (`BrainTurn.swift:139-158`), the store's `turns` row (cut, for a flagged turn with an empty reply), and for an
+unflagged turn the learn queue and `learn-queue.json` through `heardKept` (`BrainPhoneTurn.swift:51-59`).
+`StreamingRelay.heardAtStop` and `flaggedTurns` hold a turn id and a count, no words. `PhoneHerMind.wipe` drops the
+turn and its session, empties the learner's queue, closes the store and removes the folder, so a quiet phone keeps
+none of it. Test `aStoppedTurnLeavesNothing` (flagged and not): Stop, then the store closed, the caches emptied and the
+folder removed before the turn's tail runs; when it ends no word of the message is in a stem cache and the folder is
+not made again. Passes. In PhoneModel (read only): after `wipe`, `herMind.turn` is nil, so `heardKept` is not called and
+`herMind.replied` reaches no learner; once a new turn has made her mind again, `heardKept` on the new session finds no
+such turn and hands the learner nil. So for a stopped turn round 5's second item does not apply; for a turn that was not
+stopped it stands (`herMind.replied` is still before `guard brain.current(id)`). Round 5's first item (a turn in flight
+refills the stem caches) was not seen for a stopped turn in this test; not measured for one that runs on.
+
+**Read only, not measured.** Round 8's care first (`BrainChoice.swift`, `MacAway.careFirst`): when `herReady` is true
+and `herMind.turn` is nil, the flagged Mac request goes to Lite with no Mac line; the card still comes.
+
+Tests: `docs/reviews/tests-on-phone-turn/FableRound6Tests.swift` (names from that branch, so not in this branch's test
+target), to be put in `AmikaCore/Tests/AmikaCoreTests/`. At 5bfb5ed2: 4 fail (`aFactSheAlreadyKnewStays`,
+`theLearnerKeepsWhatSheKnew`, `aRetiredFactComesBack`, `aRereadWhileTheFirstStillRuns`), `aStoppedTurnLeavesNothing`
+passes (2 cases).
