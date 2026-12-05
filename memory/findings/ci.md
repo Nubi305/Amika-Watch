@@ -467,3 +467,8 @@ project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `
 mind.yml starts only on pushes that touch docs/mind/** on the phone-mind branch. Its plan step takes the job list from the `jobs:` line of docs/mind/RUN.md (`grep -m1 '^jobs:' docs/mind/RUN.md`), so changing that line picks which jobs run. A docs-only commit appending a line to docs/mind/RUN.md started run 47502260824 at 9ca7cb8.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1949 tool","fa7f166a:L1951 agent","fa7f166a:L1955 tool"],"by":["claude-code"]} -->
+
+## F-ci-93 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
+Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for generic/platform=iOS Simulator with `error: cannot find 'NSURLErrorCannotResumeDownload' in scope` at AmikaPhone/Services/ModelDownloads.swift:218:28. The line compares nsError.code to that constant. It came in with phone-ship round 2 (82fd86e). Not fixed on phone-mind: the lead owns that file. Unverified idea: compare against `URLError.Code.cannotResumeDownload.rawValue`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2000 tool","fa7f166a:L2009 tool","fa7f166a:L2013 agent"],"by":["claude-code"]} -->
