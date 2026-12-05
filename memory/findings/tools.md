@@ -101,7 +101,7 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-05 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
 In the device-truth session, `git push -u origin claude/v15-device-truth 2>&1 | tail -2 && git tag unwired-1 6e72c29 && git push origin refs/tags/unwired-1 2>&1 | tail -2` was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The branch-only push `git push -u origin claude/v15-device-truth` succeeded.
@@ -190,7 +190,12 @@ testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON pe
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L443 agent","f42112dc:L446 agent","f42112dc:L447 tool","f42112dc:L453 agent"],"by":["claude-code"]} -->
 
-## F-tools-44 A chained sleep with cat and ls was blocked in the foreground (repeat of F-tools-26)
-Tried: sleep 120; cat .../run4.txt; ls -la .../*.npz (unverified) to wait for a background training run. The harness refused it: "Blocked: sleep 120 followed by: cat /tmp/claude-0/s/578307323653/scratchpad/run4.txt head ls -la /tmp/claude-0/s/578307323653/scratchpad/*.npz". Worked instead: read the background task's output file and the notification; no sleep chaining.
+## F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC
+Reached about 17:40 UTC on 2026-12-02. Six sessions failed mid-work and three reviewers died. The lead alone kept merging (heart, design, pairing, installer, lab) until the reset.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L392 agent","169e526f:L393 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-45 Cancelling stale queued CI runs is refused by the permission check
+Tried: cancelling stale queued CI runs on the repo. The permission check refused it, so the cancellation was left to the user. Worked: nothing; the user must cancel the stale queued runs themselves.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
