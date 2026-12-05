@@ -333,6 +333,40 @@ struct MindGovernorLearnMindTests {
         mind.cut()
         #expect(engine.cancels == 1, "after the call: nothing is cut")
     }
+
+    @Test("A cut while the learn call waits behind her Talk stops the learn call only: her Talk is not cut")
+    func cutWhileWaitingLeavesHerTalk() async throws {
+        let engine = JSONEngine()
+        engine.holding = true
+        let governor = MindGovernor(engine: engine)
+        let mind = MindGovernorLearnMind(governor)
+        let talkDone = LearnTestFlag(), learnDone = LearnTestFlag()
+        let talkStop = StopBox(), learnStop = StopBox()
+        Thread {
+            let talk = MindRequest(messages: [MindMessage(role: "user", content: "made-up talk")], prefixCount: 0, sampling: .json(maxTokens: 20))
+            talkStop.set(try? governor.reply(talk) { _ in true }.1); talkDone.set()
+        }.start()
+        let end = Date().addingTimeInterval(30)
+        while !engine.held.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        Thread { learnStop.set(try? mind.learn(prompt: "p", maxTokens: 200) { true }.stop); learnDone.set() }.start()
+        try await Task.sleep(for: .milliseconds(200))  // the learn call has its ticket and waits for the engine
+        mind.cut()
+        while !learnDone.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(learnStop.value == .stopped, "the learn call ended before it read anything")
+        #expect(engine.cancels == 0, "her Talk in the engine was not cut")
+        #expect(!talkDone.isSet)
+        engine.release.set()
+        while !talkDone.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(talkStop.value == .end, "her Talk ended whole")
+        #expect(engine.requests.count == 1, "the learn call never reached the engine")
+    }
+}
+
+final class StopBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value: MindStop?
+    var value: MindStop? { lock.lock(); defer { lock.unlock() }; return _value }
+    func set(_ v: MindStop?) { lock.lock(); _value = v; lock.unlock() }
 }
 
 final class LearnTestFlag: @unchecked Sendable {

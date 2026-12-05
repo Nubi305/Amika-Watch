@@ -322,7 +322,8 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
     public let governor: MindGovernor
     private let clock: @Sendable () -> Date
     private let lock = NSLock()
-    private var inside = false
+    /// The running learn call's ticket (MindGovernor.ticket): its cut stops that reply and no other.
+    private var ticket: MindTicket?
 
     public init(_ governor: MindGovernor, clock: @escaping @Sendable () -> Date = { Date() }) {
         (self.governor, self.clock) = (governor, clock)
@@ -335,7 +336,8 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
     public func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
         let start = clock()
         var text = ""
-        lock.lock(); inside = true; lock.unlock()
+        let ticket = governor.ticket()
+        lock.lock(); self.ticket = ticket; lock.unlock()
         // fable-review-core B-5: a stop asked through `keepGoing` alone (no cut) reaches the prompt read too. A
         // watcher on a thread of its own reads it while the call is in the governor and cuts through `cut()`, which
         // does nothing once the call is out.
@@ -349,9 +351,9 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
         watcher.start()
         defer {
             done.set()
-            lock.lock(); inside = false; lock.unlock()
+            lock.lock(); self.ticket = nil; lock.unlock()
         }
-        let (counts, why) = try governor.reply(Self.request(prompt, maxTokens: maxTokens)) { token in
+        let (counts, why) = try governor.reply(Self.request(prompt, maxTokens: maxTokens), ticket: ticket) { token in
             text += token
             return keepGoing()
         }
@@ -360,15 +362,14 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
                                generatedTokens: counts.generatedTokens, stop: why)
     }
 
-    /// He is talking while the learn call is in the governor: MindGovernor.stop(), which reaches llama.cpp's abort
-    /// callback (MindLlamaEngine), so a prompt being read is cut too. Round 6, learn-cost run 47537903977 (Linux, 4
-    /// threads, the runner proxy, median of 10): her first token 2,180 ms later than with no learn call with the
-    /// per-token stop alone, 24 ms later with this. Only while this call is inside MindGovernor.reply: her next turn
-    /// starts after heard() returns, so it is not in the engine yet. Not closed (phone-mind's governor): while this
-    /// call waits for the engine, another reply in it would be cut; and a stop that lands after the engine returned but
-    /// before the governor marks the reply out leaves the engine's abort set, so the next reply ends at once.
+    /// He is talking while the learn call is in the governor: MindGovernor.stop(ticket) (phone-mind 24466ba), which
+    /// reaches llama.cpp's abort callback (MindLlamaEngine) when the call is in the engine, so a prompt being read is
+    /// cut too, and ends it before it reads anything when it still waits or loads. Round 6, learn-cost run 47537903977
+    /// (Linux, 4 threads, the runner proxy, median of 10; measured with the untargeted stop): her first token 2,180 ms
+    /// later than with no learn call with the per-token stop alone, 24 ms later with this. The ticket names this call
+    /// only: a cut while it waits behind another reply leaves that reply whole, and a cut after it ended does nothing.
     public func cut() {
-        lock.lock(); defer { lock.unlock() }
-        if inside { governor.stop() }
+        lock.lock(); let ticket = ticket; lock.unlock()
+        if let ticket { governor.stop(ticket) }
     }
 }
