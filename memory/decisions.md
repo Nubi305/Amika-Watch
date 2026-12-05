@@ -1667,8 +1667,8 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
 
 ## D-275 Delete All stops a running pocket day and clears it from memory
-Decision: PhoneModel.wipeThisPhone calls PhonePocket.shared.deleteAll(), which stops a running pocket day at once and clears it from memory, not only its saved copy. AmikaCore test deleteAllStopsThePocketDay checks that call is in wipeThisPhone; it fails with the call removed.
+Decision: PhoneModel.wipeThisPhone calls PhonePocket.shared.deleteAll(), which stops a running pocket day at once and clears it from memory, not only its saved copy (the day, open turns, last plan, UI-test lines; its UserDefaults key too). AmikaCore test deleteAllStopsThePocketDay checks that call is in wipeThisPhone; it fails with the call removed. Committed and pushed as 1c962d2 on claude/v15-phone-pocket with [skip ci]; `.github/scripts/check_all.sh` exited 0 (1530 AmikaCore tests in 248 suites).
 Why: the lead's round 2 request: "Delete All stops a running pocket day at once and clears it from memory. Add a test."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L583 agent","58cc6f4e:L594 agent","58cc6f4e:L603 agent","58cc6f4e:L604 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L583 agent","58cc6f4e:L594 agent","58cc6f4e:L603 agent","58cc6f4e:L604 tool","58cc6f4e:L624 tool","58cc6f4e:L629 tool"],"by":["claude-code"]} -->
