@@ -1699,3 +1699,45 @@ Why: the weekday parsing approved in round 2 (lead); the old line said 'today or
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["812182fb:L464 agent","812182fb:L473 tool","812182fb:L474"],"by":["claude-code"]} -->
+
+## D-279 Pocket engine policy: GPU in front, NE (entitled) then CPU in background, Apple lite last; threads halve at serious
+AmikaCore PocketPolicy.plan picks the engine for a Watch Talk.
+- In front: GPU, Neural Engine, CPU, foundation_lite.
+- In the background: the GPU never. Neural Engine only with the continued-processing.inference entitlement and a backend, then CPU, then foundation_lite (labelled lite), else none.
+- An engine is refused when os_proc_available_memory is under the turn's bytes plus the model's (the model's only when it isn't already loaded on that engine).
+- Critical heat: no fresh load of her model and no GPU (a resident CPU/NE model still answers on 1 thread), else lite.
+- Battery at or under 5% unplugged with nothing loaded: lite first.
+- Threads: min(4, cores-2). Halved at serious or in Low Power Mode, 1 at critical.
+- reload = her model's engine differs from the one loaded.
+PocketWake holds one UIApplication background task from a turn's first sign to its last reply chunk. It ends 3 s before backgroundTimeRemaining runs out, after 25 s without a chunk, or in the expiration handler.
+Why: F-phone-01: no Metal in the background; NE in the background needs the iOS 27 entitlement; jetsam evicts large suspended
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-280 Pocket day export shares JSON as text, not a file
+Decision: the Lab's pocket-day JSON is shown and shared as text (PocketLabView); no temp file is written.
+Why: the first full check_all failed on AmikaCore's everyStoringCallInTheAppsIsAListedStore: `Expectation failed: (found.subtracting(known).sorted() → ["AmikaPhone/Views/PocketLabView.swift .write(to:"]) == []`.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L498 tool","58cc6f4e:L508 agent"],"by":["claude-code"]} -->
+
+## D-281 Pocket day records the memory limit the app actually gets at each launch
+Decision: the Lab records, at each launch, the memory limit the app got (os_proc_available_memory plus the current footprint), as numbers only, keeping the lowest and highest seen. His phone run then shows whether increased-memory-limit took effect.
+Why: the lead's message: "The Lab records the memory limit it actually got at launch ... His phone run then shows whether increased-memory-limit took effect, whatever the docs say."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L435 agent","58cc6f4e:L436 agent"],"by":["claude-code"]} -->
+
+## D-282 Mac signing check for the pocket entitlements is written as plain steps in docs/LAB.md; free versus paid stays the user'
+Decision: docs/LAB.md gives the user a plain-step signing check on his Mac (what he does, what a refusal looks like) and records the result as not measured until he runs it. The free-versus-paid choice is not made here; it is reported to the user.
+Why: the lead's message: "Free versus paid stays his decision. Report it, don't decide it."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
+
+## D-283 Delete All stops a running pocket day and clears it from memory
+Decision: PhoneModel.wipeThisPhone calls PhonePocket.shared.deleteAll(), which stops a running pocket day at once and clears it from memory, not only its saved copy. AmikaCore test deleteAllStopsThePocketDay checks that call is in wipeThisPhone; it fails with the call removed.
+Why: the lead's round 2 request: "Delete All stops a running pocket day at once and clears it from memory. Add a test."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L583 agent","58cc6f4e:L594 agent","58cc6f4e:L603 agent","58cc6f4e:L604 tool"],"by":["claude-code"]} -->

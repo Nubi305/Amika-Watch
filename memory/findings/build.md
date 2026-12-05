@@ -296,3 +296,8 @@ The first recording (207 turns) fired the gates honesty 2, crisis 6, recall 4, s
 record_turns.py first left `kept` None on every turn: the Bridge's protect and speech_done run after the turn's run returns, so current['turn'] (unverified) was already cleared. Fix: kept is recorded from current['runs'] (unverified) by turn_id. After the fix, the 13 turns with no kept record were all error turns ('turn failed: EmptyReply'), which is correct: the Python does not keep a turn that has nothing to say aloud.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L441 agent","722d2df1:L460 agent","722d2df1:L469 tool","722d2df1:L474 agent"],"by":["claude-code"]} -->
+
+## F-build-62 Swift 6.2 on Linux: an await on the right of || in a guard is an error
+`guard plan.reload || (await mind.loadedEngine()) != plan.engine` in AmikaCore/Sources/AmikaCore/PocketReload.swift:44 failed with `error: 'async' call in an autoclosure that does not support concurrency`. The right side of || is an autoclosure. Fixed by awaiting into a `let current` first and then testing `plan.reload || current != plan.engine`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent"],"by":["claude-code"]} -->

@@ -20,9 +20,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
 - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands (finding, phone-hands, 2026-12-05)
 - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm (finding, phone-hands, 2026-12-05)
+- F-phone-07 Free vs paid Apple account for the pocket entitlements: Apple's table doesn't list increased-memory-limit or background (finding, phone, 2026-12-05)
 - F-phone-06 Official llama.cpp b13004 XCFramework has no simulator slice (finding, phone, 2026-12-05)
 - F-phone-05 Free on-device candidates: Gemma 3 4B (same weights as the eval), Gemma 4 E4B/E2B; Apple's model is free but unscorable (finding, phone, 2026-12-05)
-- F-phone-04 Today's phone brain is Foundation Models with a 1,600-char prompt, never scored, and files nothing locally (finding, phone, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 250 decisions
+- `decisions.md`: 255 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -288,7 +288,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-276 Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors
   - D-277 Phone hands round 2: Bridge reminders.py parses weekdays and uses real elapsed time; Python first, then the Swift port
   - D-278 Reminder wording: name the weekday beyond tomorrow; the fixed line says 'this week'
-- `findings/apps.md`: 33 findings
+  - D-279 Pocket engine policy: GPU in front, NE (entitled) then CPU in background, Apple lite last; threads halve at serious
+  - D-280 Pocket day export shares JSON as text, not a file
+  - D-281 Pocket day records the memory limit the app actually gets at each launch
+  - D-282 Mac signing check for the pocket entitlements is written as plain steps in docs/LAB.md; free versus paid stays the user'
+  - D-283 Delete All stops a running pocket day and clears it from memory
+- `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -322,13 +327,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped
   - F-apps-31 Run 47457820967: 'Yes, 7 works.' measured 6.66:1 yet the element-less-style audit still failed; the Reply field grew dur
   - F-apps-32 Run 47457820967: Settings at accessibilityXXXL, Pair Bridge reach: iteration 1 failed after 1529 s, iteration 2 passed i
+  - F-apps-33 lint_isolation rejects beginBackgroundTask closures in @MainActor code that are not @Sendable
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 55 findings
+- `findings/build.md`: 56 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -384,6 +390,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-61 record_turns.py output was not deterministic until warm-up calls were fixed
   - F-build-58 Gate coverage in the first recording was too thin; a gates set fixed it
   - F-build-59 record_turns.py: kept turns are found by turn_id after the run
+  - F-build-62 Swift 6.2 on Linux: an await on the right of || in a guard is an error
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -646,13 +653,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
   - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
   - F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
-- `findings/phone.md`: 6 findings
+- `findings/phone.md`: 7 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
   - F-phone-04 Today's phone brain is Foundation Models with a 1,600-char prompt, never scored, and files nothing locally
   - F-phone-05 Free on-device candidates: Gemma 3 4B (same weights as the eval), Gemma 4 E4B/E2B; Apple's model is free but unscorable
   - F-phone-06 Official llama.cpp b13004 XCFramework has no simulator slice
+  - F-phone-07 Free vs paid Apple account for the pocket entitlements: Apple's table doesn't list increased-memory-limit or background
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands

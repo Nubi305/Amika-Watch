@@ -96,6 +96,7 @@ final class PhoneModel {
         ArtPackSync.shared.client = { [weak self] in try? self?.client() }
         wiring.attach(self)
         injectWatchRepliesForUITest()
+        PhonePocket.shared.injectTalkForUITest()  // phone-pocket's simulator test (DEBUG, simulator only)
     }
 
     // MARK: - Bridge
@@ -1345,6 +1346,7 @@ extension PhoneModel {
         let macAway = liteSwitch.mode == .lite  // known before this turn; the turn never waits for a /health probe
         guard brain.choose(text: nil, iPhoneAvailable: liteAvailability.isAvailable, macAway: macAway).brain == .iPhone else { return false }
         brain.started(id, brain: .iPhone)  // his message is whole: on a spoken turn the clock includes hearing it here
+        PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered
         var spoken: String?
         if text == nil, let pcm {
             guard let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate), !words.isEmpty else { return false }

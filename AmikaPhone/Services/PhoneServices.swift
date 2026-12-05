@@ -38,6 +38,7 @@ final class PhoneConnectivityManager: NSObject {
 
     /// Immediate (talk_reply, look_reply, chunk_missing, talk_timeout). Always with an error handler (spec 22.5).
     func send(_ message: WCMessage) {
+        PhonePocket.shared.sent(message)  // phone-pocket: the turn's last reply chunk ends its background task
         let session = WCSession.default
         let wire = message.dictionary()
         let type = wire["type"] as? String ?? "?"
@@ -217,7 +218,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             return
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }
-        Task { @MainActor in self.received(message) }
+        Task { @MainActor in
+            PhonePocket.shared.received(message)  // phone-pocket: a Talk holds a background task until its reply is sent
+            self.received(message)
+        }
     }
 }
 
