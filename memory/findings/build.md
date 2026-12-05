@@ -448,11 +448,19 @@ Why: check_all on the phone-turn round 3 merge failed evals pytest on an artifac
 ## F-build-90 PocketTests theReloadPathThroughTheAdapter failed once in a full AmikaCore run, passed on rerun
 In a full check_all swift test run, 'Test run with 1667 tests in 271 suites failed' with one issue: PocketTests.swift:578 theReloadPathThroughTheAdapter, Expectation failed: (ready.engine == .cpu && !ready.fellBack → false) && (ready.loadMs != nil). The same test passed alone, and a full rerun with `swift test --skip-build` passed 1667 of 1667 (84.193 s). Treat it as a timing flake under load (same family as F-build-73); not a crisis-screen failure.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2680 tool","169e526f:L2682 agent","169e526f:L2687 tool","169e526f:L2691 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"],"by":["claude-code"]} -->
 
 ## F-build-91 Bridge test_stop_ends_the_turn_within_500_ms took 657 ms once in a full check_all run; a full re-run passed
 check_all on the lead at 5248b50d (crisis-reach merge, no Bridge change since fb088c10): FAILED tests/test_streaming.py::test_stop_ends_the_turn_within_500_ms, AssertionError: Stop took 657 ms (bar 500), 1 failed, 3660 passed. The test passed 5 of 5 alone and test_streaming.py 26/26; a full Bridge re-run passed 3661, 21 skipped. Same class as F-build-25 (timing under load in a full run). The 500 ms bar is a product bar and stays; if it recurs, measure where the stop's time goes under load rather than widen it.
 
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"],"by":["agent"]} -->
+
+## F-build-92 check_all's 'app files parse' step fails on a lead file the tree lacks; lead's fix b4a63919 skips missing files
+check_all's 'app files parse' step fails whenever a Swift file in the lead's diff is not yet in the worker's tree. The lead changed it in b4a63919: a file the tree lacks is skipped; one that does not parse still fails.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3581 agent","fa7f166a:L3602 agent"],"by":["claude-code"]} -->
+
+## F-build-93 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-build-92 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
@@ -460,6 +468,16 @@ The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized co
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
 
+## F-build-94 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-95 MindBench on Linux: getrusage needs RUSAGE_SELF.rawValue, and a long output dictionary literal does not type-check
+Building MindBench on Linux (Swift 6.2.4) with `getrusage(RUSAGE_SELF, &usage)` failed with `cannot convert value of type '__rusage_who' to expected argument type '__rusage_who_t' (aka 'Int32')`. Fix: under `#if os(Linux)` call `getrusage(RUSAGE_SELF.rawValue, &usage)`.
+A single try write([...]) (unverified) dictionary literal with many nested `??` terms failed with `the compiler is unable to type-check this expression in reasonable time`. Fix: build the output dictionary in several statements.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3758 tool","fa7f166a:L3764 tool","fa7f166a:L3769 agent","fa7f166a:L3773 tool"],"by":["claude-code"]} -->
 ## F-build-93 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
 Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
 

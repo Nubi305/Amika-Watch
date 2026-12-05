@@ -390,6 +390,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-380 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
   - D-381 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
 - `findings/apps.md`: 34 findings
+  - D-368 Notes merge conflicts from the lead's 0578bd7: both sides kept, duplicate note ids left for the lead to renumber
+  - D-369 Speed summary is printed into the proxy job log
+  - D-370 PocketTurn.swift fix goes to the lead, not into this branch
+  - D-371 Proxy run goes before the app rerun
   - D-368 Eval's Swift brain runs her turn through MindGovernor and BrainMindModel, as the app does
   - D-369 PhoneEval's mind is PhoneMind (MindGovernor + BrainMindModel), not EngineMind
   - D-370 Swift turn tests run their channel line on a thread of their own (OffPool.swift)
@@ -397,7 +401,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-372 Proxy job selects Xcode 26 before building MindBench
   - D-373 Guard test: every macOS job that runs swift or xcodebuild selects Xcode 26 first
   - D-374 testflight.yml upload picks the newest Xcode 26 when no version is named
-  - D-375 Proxy speed job: cold turn then 5 restored runs, a time limit per repack, progress per run
   - D-376 RUN.md runs linux and proxy now; app follows proxy
   - D-377 The grammar sampler runs first in the llama.cpp chain, so one JSON object is the only possible reply
   - D-378 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
@@ -411,6 +414,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-386 Bridge address field rebuilt at each text size (unproven guess)
   - D-387 MindDownload test reaches its switches by searching down, then up
 - `findings/apps.md`: 35 findings
+  - D-379 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
+  - D-380 Linux parity job prints logit gaps to its log and fails on swift test failure
+  - D-381 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
+  - D-382 Proxy job runs MindBench chat (reuse off, then on) in place of the speed runs
+- `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -455,6 +463,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/build.md`: 85 findings
 - `findings/build.md`: 90 findings
+- `findings/build.md`: 89 findings
+- `findings/build.md`: 87 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -540,6 +550,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
   - F-build-90 PocketTests theReloadPathThroughTheAdapter failed once in a full AmikaCore run, passed on rerun
   - F-build-91 Bridge test_stop_ends_the_turn_within_500_ms took 657 ms once in a full check_all run; a full re-run passed
+  - F-build-92 check_all's 'app files parse' step fails on a lead file the tree lacks; lead's fix b4a63919 skips missing files
+  - F-build-93 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+  - F-build-94 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+  - F-build-95 MindBench on Linux: getrusage needs RUSAGE_SELF.rawValue, and a long output dictionary literal does not type-check
   - F-build-92 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
   - F-build-93 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
   - F-build-94 Thread.sleep is unavailable inside async Swift tests on Linux
@@ -715,6 +729,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
   - F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
   - F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
+  - F-ci-95 mind.yml: phone-eval must stay the last job
+  - F-ci-96 macos-15 runner's default Xcode has Swift 6.1; MindLlama needs Swift tools 6.2
+  - F-ci-97 A macOS job without the Xcode 26 selection builds with Swift 6.1 and fails; a guard now catches it
+  - F-ci-98 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+  - F-ci-99 mind.yml reads its job list from the jobs: line of docs/mind/RUN.md
+  - F-ci-100 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
+  - F-ci-101 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+  - F-ci-102 amika-brain.yml's tests job has no pydantic, so test_context_vectors_are_current fails
   - F-ci-95 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
   - F-ci-96 mind.yml: phone-eval must stay the last job
   - F-ci-97 macos-15 runner's default Xcode has Swift 6.1; MindLlama needs Swift tools 6.2
@@ -850,7 +872,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
   - F-merge-21 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
   - F-merge-22 Merging the lead's a5ca8056 conflicted in four memory/ files, and both sides used the same note ids
-- `findings/mind.md`: 24 findings
+- `findings/mind.md`: 27 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -876,6 +898,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-24 Cross-turn KV: what BrainSession's layout keeps append-only and what breaks it (estimate, nothing changed)
   - F-mind-25 MindLlamaLog cut loses the budget mark after large model loads
   - F-mind-26 Proxy first-token breakdown (run 47519931896): prefill 18.2 tok/s restored, 20.2 cold; restore 25–228 ms; repack 1 stopp
+  - F-mind-27 Gemma's KV bytes read 0 because llama.cpp's log cut dropped the KV lines; size lines are now kept apart
+  - F-mind-28 Local Linux gemma3 chat smoke (3 turns, 4 threads): reuse reads 104 and 106 tokens, no reuse reads 107 and 139
+  - F-mind-29 Cross-turn KV reuse on the proxy: first token flat at about 7 s, RSS +2.8%, but gemma's greedy replies differ from the r
+- `findings/phone.md`: 23 findings
 - `findings/phone.md`: 27 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
@@ -991,4 +1017,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 90 superseded or retired entries
+- `ARCHIVE.md`: 91 superseded or retired entries

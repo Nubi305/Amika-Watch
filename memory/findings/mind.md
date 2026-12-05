@@ -236,3 +236,26 @@ Proxy first token (runner time × 0.59–0.63; proxy, not the user's phone): tok
 Not counted: the restore (under 0.25 s) and the speech after the first token. Not measured: Metal and GPU prefill (the runner's GPU is paravirtual, so the real phone only), peak memory, battery.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-27 Gemma's KV bytes read 0 because llama.cpp's log cut dropped the KV lines; size lines are now kept apart
+MindBudget.kvBytes was 0 for gemma-3-4b on macOS (proxy run 47519931896) and on Linux. Loading gemma logs about 149k bytes after the KV lines; that pushes the log past MindLlamaLog's 200,000-byte cap, and the cut drops the 'KV buffer size' lines before load() parses them. The compute line comes later, so it survived. The fix: MindLlamaLog keeps every 'buffer size =' line apart from the cut, with its position in the log, and the budget parses sizeLines(since:). Gemma with n_ctx 4096, checked locally on Linux: KV buffers 80.00 + 174.00 MiB = 266,338,304 bytes, compute 568,883,937 bytes. llama_state_seq_get_size after a 3-turn chat (about 2,500 tokens) was 172,509,120 bytes. Tests: bufferSizesOutliveTheLogsCut, plus kvBytes > 0 in the gemma learn test.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-28 Local Linux gemma3 chat smoke (3 turns, 4 threads): reuse reads 104 and 106 tokens, no reuse reads 107 and 139
+A local Linux run of `MindBench chat` on gemma3 4B with 4 threads, 3 turns, max 8 tokens: without reuse, turn 2 read 107 tokens (first token 2,276 ms) and turn 3 read 139 (3,190 ms); with reuse, turn 2 read 104 (kept 2,339, first token 2,107 ms) and turn 3 read 106 (kept 2,369, first token 2,176 ms). Replies were identical in both modes. Turn 1 builds her prefix; its prefill rate is not meaningful and the report shows it as '-'.
+This is a local Linux container, not the phone or the macOS proxy; the turn 12 bar is not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3789 tool","fa7f166a:L3854 tool","fa7f166a:L3861 agent"],"by":["claude-code"]} -->
+
+## F-mind-29 Cross-turn KV reuse on the proxy: first token flat at about 7 s, RSS +2.8%, but gemma's greedy replies differ from the r
+Run 47528450478 (proxy: GitHub macOS M1 Virtual, 3 CPUs, 2 threads, gemma-3-4b Q4_K_M, n_ctx 4096) ran MindBench chat, a made-up 14-turn chat, once without reuse and once with it.
+- First token with reuse, turns 2 to 13: 6.5 to 9.3 s, flat. Turn 12 was 7,171 ms against turn 2's 7,125 ms, 1.01x: bar met. Without reuse the first token grew from 4.9 s (turn 2) to 29.7 s (turn 12).
+- Tokens read with reuse: 100 to 113 per turn. The window cut at turn 14 kept 2,339 and read 278.
+- Peak RSS: 3,102,408,704 bytes with reuse against 3,017,113,600 without, 1.028x: bar met.
+- KV buffers: 266,338,304 bytes. KV held at the end: about 175.6 MB.
+- Re-tokenization mismatches: 0 of 14 in both modes.
+- Greedy identical: NOT met. Turn 2 matched; turns 3, 4, 5, 6, 10, 12, 13 and 14 differ. After turn 3 the histories differ, so later turns are not like for like.
+Likely cause: the KV is read in different batch splits and cell layouts, which changes gemma's logits slightly (as with restored against live, F-mind earlier); the tiny model's 14-turn test is identical. Reuse stays off by default.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

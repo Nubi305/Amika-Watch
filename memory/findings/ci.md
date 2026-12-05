@@ -483,7 +483,7 @@ compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md
 ## F-ci-95 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
 mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"],"by":["claude-code","person"]} -->
 
 ## F-ci-96 mind.yml: phone-eval must stay the last job
 The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
@@ -504,6 +504,7 @@ Limits: the guard reads the workflow steps only, not the scripts they call (setu
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
+## F-ci-98 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
 ## F-ci-99 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
 On 0757177 a single push, which merged the lead's b797eff and changed MindLlama code and RUN.md, started five workflows: Mind 47519931896, CI 47519931862, Compile 47519931833, Swift coverage 47519931873 and amika-brain 47519931852. `[skip ci]` would have stopped Mind too, so it could not be used. CI and Compile are macOS runs, so they went against R-011 and the one-macOS-run rule; both were cancelled within a minute. Next time, push the code with `[skip ci]` first, then push a commit that changes only docs/mind/RUN.md (ci.yml's paths-ignore skips docs).
 
@@ -519,6 +520,15 @@ Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for gen
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2000 tool","fa7f166a:L2009 tool","fa7f166a:L2013 agent"]} -->
 
+## F-ci-101 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"]} -->
+
+## F-ci-102 amika-brain.yml's tests job has no pydantic, so test_context_vectors_are_current fails
+Run 47519931852 (head 07571773) failed its `tests` job (145673768418) with `ModuleNotFoundError: No module named 'pydantic'` from record_context.py, under amika-brain/tests/test_brain_swift.py:32 (`test_context_vectors_are_current`); result `1 failed, 1084 passed, 5 skipped`. The job's install line (`pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1 pillow==13.0.0`) does not add pydantic, which record_context.py needs. The two other amika-brain jobs passed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3920 tool","fa7f166a:L3922 tool","fa7f166a:L3931 agent","fa7f166a:L3932 tool"],"by":["claude-code"]} -->
 ## F-ci-102 Probes 47522393927 and 47525851874: Pairing and Pocket green; DT Settings clip is under the XXXL Demo banner; MindDownlo
 First probe (D-364), compile run 47522393927 on fb088c10: PairingUITests.testSettingsPairBridgeOpensTheScanner passed with Pair Bridge first in the Bridge section. Failed: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (Settings key text clipped, element-less; the on-screen lines and fullres-dt-settings-key-text show the Demo Mode banner 3 lines and 234 pt tall at accessibilityXXXL, the first row settingsGroup.voice (y 118-273) under it and a large 'Settings' title half-hidden at its edge; also a new 'Amika: text-clipped audit could not run ... Code=-902 Invalid target app'), MindDownloadUITests x2 (mindDownloadCellular / modelsKeepOnDelete not reachable; Text clipped at :75), SettingsGroupsUITests light (Contrast) and dark (Text clipped), PocketUITests x2 on the old test code. Second probe, run 47525851874 on d047b645 (58b85d3d reveal()): PocketUITests both passed (132 s, 90 s). The probe costs about 17 min end to end for two tests; the first, with six names, about 37 min.
 
