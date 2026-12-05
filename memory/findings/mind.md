@@ -72,10 +72,6 @@ Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm ove
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-mind-08 phone-mind MindGovernor API at 5692162
-claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
-
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L690 tool","58cc6f4e:L752 agent"],"by":["claude-code"]} -->
 ## F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
 POST /api/chat with `_debug_render_only` true makes Ollama return DebugInfo.rendered_template (JSON key `rendered_template`) without calling the model. Source: api/types.go and server/routes.go in ollama v0.40.21. Used by tools/mind/ollama_tokens.py to get the prompt Ollama feeds gemma3:4b. Not yet run against a live Ollama.
 
@@ -90,3 +86,8 @@ POST /api/chat with `_debug_render_only` true makes Ollama return DebugInfo.rend
 llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-token prefix is byte-identical to the state read back (llama_state_seq_get_data: 169,435,320 bytes, 0 differing). A made-up prefix of 10 or 60 short messages gives identical first logits live and restored (max diff 0); 100 messages differ (max 3.04), her prefix 1.52, same top token. Two cold layouts of her prompt (swa_full off vs on) differ by 1.22 too, and flash attention off still differs (1.16): summation order over a different cell layout, not a wrong state. Decision in MindLlamaEngine: a fresh build saves, clears and restores its prefix, so warm and cold caches reply identically (3 of 3 local turns equal, logits diff 0; restore 41-58 ms). Restored vs one-pass greedy text: 1 of 3 local turns equal.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-12 phone-mind MindGovernor API at 5692162
+claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->

@@ -267,14 +267,10 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
 
-## F-build-56 Swift 6.2 on Linux: an await on the right of || in a guard is an error
-Swift 6.2 on Linux: an await inside an autoclosure is a compile error. `guard plan.reload || (await mind.loadedEngine()) != plan.engine` in AmikaCore/Sources/AmikaCore/PocketReload.swift:44 failed with `error: 'async' call in an autoclosure that does not support concurrency`. The right side of || is an autoclosure. The same error appears inside #expect(...) (unverified) in AmikaCore/Tests/AmikaCoreTests/PocketTests.swift (`macro expansion #expect:1:53`). Fixed by awaiting into a `let` first, then testing the value.
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent","58cc6f4e:L718 tool","58cc6f4e:L721 agent"],"by":["claude-code"]} -->
 ## F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
 static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
 
-<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent","58cc6f4e:L718 tool","58cc6f4e:L721 agent"],"by":["claude-code"]} -->
 
 ## F-build-57 An alternation --filter ran 18 suites here
 `swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
@@ -346,3 +342,8 @@ Tried: a test passing an array literal to JSON([...]) (unverified) failed with "
 During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed with {False: 0.044, True: 0.055} against the bar per[True] < per[False] * 1.25 (0.055). It is a CPU-seconds-per-frame comparison, run while the other suites load the machine. Alone, it passed 5 of 5, and the whole art suite rerun passed 257/257. No art files changed in the merges. A margin or a median of several runs would make it robust; not changed (the art owner's file).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-71 Swift 6.2 on Linux: an await on the right of || in a guard is an error
+Swift 6.2 on Linux: an await inside an autoclosure is a compile error. `guard plan.reload || (await mind.loadedEngine()) != plan.engine` in AmikaCore/Sources/AmikaCore/PocketReload.swift:44 failed with `error: 'async' call in an autoclosure that does not support concurrency`. The right side of || is an autoclosure. The same error appears inside #expect(...) (unverified) in AmikaCore/Tests/AmikaCoreTests/PocketTests.swift (`macro expansion #expect:1:53`). Fixed by awaiting into a `let` first, then testing the value.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent","58cc6f4e:L718 tool","58cc6f4e:L721 agent"]} -->
