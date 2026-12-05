@@ -2075,143 +2075,73 @@ Why: The lead asked the workers on 2026-12-05 (phone-pocket filed it as R-012, a
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## D-338 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
-Decision: phone-mind does not edit AmikaPhone/Services/ModelDownloads.swift; the compile error at line 218 goes to the lead, who decides whether phone-ship or phone-mind fixes it.
-Why: the file came from the lead's phone-ship merge ("that file came in with the lead's merge (phone-ship); it isn't mine").
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2007 agent","fa7f166a:L2013 agent"]} -->
-
-## D-339 Linux parity job prints logit gaps to its log and fails on swift test failure
-Decision: mind.yml's linux job prints each turn's logit gaps and restore time into the job log, and its swift test step runs with `set -o pipefail`.
-Why: artifacts can't be downloaded from this session ("The logit gaps are only written to the artifact, which I can't download here"), and the `swift test 2>&1 | tail -40` step hid swift test's exit code.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2030 agent","fa7f166a:L2031 agent","fa7f166a:L2047 agent"]} -->
-
-## D-340 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
-Decision: tools/mind/build_llama_linux.sh passes one compiler family (clang and clang++ when both exist) to CMake for llama.cpp's C and C++ builds.
-Why: the CI build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'` because ggml picked clang's warning flags while `cc` was gcc.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2095 agent","fa7f166a:L2113 agent"]} -->
-
-## D-341 Notes merge conflicts from the lead's 0578bd7: both sides kept, duplicate note ids left for the lead to renumber
-Decision: when merging origin/claude/epic-brown-wgr4lg (0578bd7) into claude/v15-phone-mind, the only conflicts were in memory/decisions.md, memory/findings/build.md and memory/findings/mind.md. A script kept both sides of each conflict block; the duplicate ids F-mind-17 and F-mind-18 were left for the lead to renumber at merge.
-Why: the conflicts were notes only, and the lead renumbers note ids at merge (the lead's own rule as the agent quoted it at L2377).
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2365 tool","fa7f166a:L2373 agent","fa7f166a:L2377 agent"],"by":["claude-code"]} -->
-
-## D-342 Speed summary is printed into the proxy job log
-Decision: the mind.yml proxy job prints load time, prefix size and the reported memory budget into the job log as well as the JSON artifact.
-Why: the artifact zip cannot be downloaded from here (F-tools-46: Forbidden from the agent proxy), so the log is the only place to read the numbers.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2561 agent","fa7f166a:L2567 agent","fa7f166a:L2571 agent","fa7f166a:L2572 agent","fa7f166a:L2575 agent"],"by":["claude-code"]} -->
-
-## D-343 PocketTurn.swift fix goes to the lead, not into this branch
-Decision: the agent sent the lead the compile error and the fix instead of editing `AmikaCore/Sources/AmikaCore/PocketTurn.swift`.
-Why: the agent's message said 'I won't change PocketTurn.swift (not mine) unless you tell me to'; the lead then fixed it at b797eff0 and confirmed the right call.
-Rejected: editing the file on this branch.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2525 agent","fa7f166a:L2530 agent","fa7f166a:L2553 agent"],"by":["claude-code"]} -->
-
-## D-344 Proxy run goes before the app rerun
-Decision: run the proxy job now on c8c5db1, and rerun the app job after merging the lead's b797eff0.
-Why: the lead's message: 'Yes, run proxy now since it doesn't build AmikaPhone.'
-Rejected: waiting for the app fix before the proxy run.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2553 agent","fa7f166a:L2556 agent","fa7f166a:L2575 agent"],"by":["claude-code"]} -->
-
-## D-345 Proxy job selects Xcode 26 before building MindBench
-Decision: the mind.yml proxy job has a step, before the MindBench build, that runs `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` and `sudo xcode-select -s "$XCODE"`, the same selection as the app job.
-Why: the build failed with `error: 'mindllama': package 'mindllama' is using Swift tools version 6.2.0 but the installed version is 6.1.0` on the runner's default Xcode.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2604 tool","fa7f166a:L2612 agent","fa7f166a:L2615 agent","fa7f166a:L2620 agent"],"by":["claude-code"]} -->
-
-## D-346 Guard test: every macOS job that runs swift or xcodebuild selects Xcode 26 first
-Decision: `.github/scripts/test_macos_jobs_select_xcode26.py` checks every macOS job in .github/workflows/*.yml that runs swift or xcodebuild; the Xcode 26 selection must come before its first such step. The guard ignores tool names inside quotes and version-only calls (`xcodebuild -version`, `swift --version`). After that refinement it passes 3 of 3 (L2744).
-Why: the lead's message: "every macOS job in .github/workflows/*.yml that runs swift or xcodebuild must select Xcode 26 before its first swift or xcodebuild step... Then no macOS job can fall back to the default Swift 6.1."
-Rejected: adding the Xcode 26 selection to ci.yml install-macos step 3 (the earlier T-170 plan); the agent judged that step a false positive, since its only match is text inside a grep pattern (L2775).
-Status: first pass flagged ci.yml install-macos, setup-mac-intel.yml and testflight.yml upload. The first two were resolved by the guard's refinement; testflight.yml was changed in the file (see the new decision). The guard reads workflow steps only, not the scripts they call (setup-mac.sh, resideload.sh).
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2653 tool","fa7f166a:L2658 agent","fa7f166a:L2659 agent","fa7f166a:L2662 tool","fa7f166a:L2698 tool","fa7f166a:L2744 tool","fa7f166a:L2775 agent"],"by":["claude-code"]} -->
-
-## D-347 testflight.yml upload picks the newest Xcode 26 when no version is named
-Decision: in .github/workflows/testflight.yml the upload job's Toolchain step selects the newest `Xcode_26*.app` when the `xcode` input is empty, falling back the same way ipa.yml does; a named version still works as before. The input description now says 'empty: the newest Xcode 26 on the runner'.
-Why: the guard flagged testflight.yml upload: with no version named it took the newest Xcode on the runner, not an Xcode 26 (L2698, L2733).
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2698 tool","fa7f166a:L2733 tool","fa7f166a:L2736 agent","fa7f166a:L2739 agent","fa7f166a:L2740 tool"],"by":["claude-code"]} -->
 ## D-338 Crisis-screen ci.yml step goes in its own commit for the lead to review
 Decision: the crisis-screen build step for ci.yml's apple job is a separate commit on claude/v15-phone-ship, not mixed with app changes.
 Why: the lead's message: 'ci.yml is the lead's: put the step in a separate commit and I'll review it.'
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2007 agent","fa7f166a:L2013 agent"],"by":["claude-code"]} -->
 
 ## D-339 claude/v15-crisis-reach merged into claude/v15-phone-ship to bundle its crisis file
 Decision: merge origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship (ce62d53) so the export tool and the Swift screen are present to build the file.
 Why: the agent found the export tool 'exists only on crisis-reach's branch' (tools/export_crisis_screen.py and CrisisScreen.swift were missing on the phone-ship branch).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L873 agent","5e21f526:L874 agent","5e21f526:L875 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2030 agent","fa7f166a:L2031 agent","fa7f166a:L2047 agent"],"by":["claude-code"]} -->
 
 ## D-340 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
 Decision: the honest number for the shipped adapter is crisis_dev5.txt (18 self-harm, 12 harm to others, 30 clear, made up), written after the shipped adapter (the ad4 + ad7 merge, D-278) was chosen and scored once: card 30 of 30, false cards 2 of 30 (both the screen's). dev4 was written fresh earlier, but its errors were seen while ad6, ad7 and the merge were tried, so it no longer counts as unseen (dev4: 25 of 30, false 4 of 30). Held-out 23 of 23, false 1 of 24, but the merge was chosen with the held-out set in view. Same counts on the Intel runner, run 47491950792.
 Why: each dev set stops being honest once its errors shape the next adapter; only a set scored once after the choice says how the screen does on lines it was not tuned on.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2095 agent","fa7f166a:L2113 agent"],"by":["person"]} -->
 
 ## D-341 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
 Decision: `.github/scripts/build_crisis_screen.sh` builds the fp16 crisis file from pinned inputs; `PhoneModels/phone_models.json` lists it as built_by, bundled. The app never downloads it. A missing or corrupt file leaves the phrase screen alone and the app logs the status only.
 Why: the lead's answer: 'It is built in CI, not committed.' and 'A missing or corrupt file never stops the app: the phrase screen takes over, and it's logged by status only.'
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool","5e21f526:L984 agent","5e21f526:L997 agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2365 tool","fa7f166a:L2373 agent","fa7f166a:L2377 agent"],"by":["claude-code"]} -->
 
 ## D-342 Phone crisis screen ships fp16 weights, not int8
 Decision: the phone's crisis screen (AmikaCore CrisisScreenModel.swift, file from tools/export_crisis_screen.py) ships fp16 weights (66605760 bytes). int8 is not shipped.
 Why: the int8 experiment (qexp.py, group sizes emb 384, lin 384, all 64, all 32) showed some variants flip a card decision, and the int8 embeddings alone are off by 0.022 and flip one decision. fp16 changes no card decision on 366 lines; largest P(card) gap 0.0009.
 Rejected: int8 (about 34 MB), which missed the 0.02 probability bar.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2561 agent","fa7f166a:L2567 agent","fa7f166a:L2571 agent","fa7f166a:L2572 agent","fa7f166a:L2575 agent"],"by":["claude-code"]} -->
 
 ## D-343 Export merges LoRA in float64 element-wise sums, not BLAS
 Decision: tools/export_crisis_screen.py merges the shipped adapter into the bge-small weights with float64 element-wise sums, not BLAS matrix products.
 Why: the agent's change so the merge produces the same bytes on every machine; BLAS summation order differs between CPUs.
 Rejected: the BLAS merge (the earlier version).
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2525 agent","fa7f166a:L2530 agent","fa7f166a:L2553 agent"],"by":["claude-code"]} -->
 
 ## D-344 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
 Decision (the lead's, answering the agent's questions): the crisis screen on the phone gives a verdict only. The holds on the phone path are the lead's at integration: the lead wires Hands to the verdict and tests that a flagged turn books nothing, as D-273 says.
 Why: the lead's message: "Verdict only. The holds on the phone path are mine at integration: I wire Hands to your verdict and test that a flagged turn books nothing, as D-273 says."
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2553 agent","fa7f166a:L2556 agent","fa7f166a:L2575 agent"],"by":["claude-code"]} -->
 
 ## D-345 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
 Decision: the arm64 timing job for the crisis screen is a `crisis_screen_arm` input and job in .github/workflows/intel-mac.yml on macos-15. It runs only when that input is set, one run at a time, so the existing jobs do not run with it.
 Why: the lead's answer: "Yes to a `crisis_screen_arm` input and job in intel-mac.yml on macos-15. One run at a time. It runs only when that input is set, so the existing jobs don't run with it."
 Rejected: adding it to ci.yml (not stated in the transcript).
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool","169e526f:L2039 agent","169e526f:L2050 agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2604 tool","fa7f166a:L2612 agent","fa7f166a:L2615 agent","fa7f166a:L2620 agent"],"by":["claude-code"]} -->
 
 ## D-346 ipa.yml and testflight.yml take phone-mind's one llama fetch step, not the --official copies
 Decision: when merging the lead's a5ca805, `.github/workflows/ipa.yml` keeps phone-mind's llama.xcframework cache and plain `tools/mind/fetch_llama_xcframework.sh` step before xcodegen, and phone-ship's `--official` copies are dropped. testflight.yml is still to be made to match (T-175).
 Why: phone-mind's merge already puts the full llama fetch in every workflow, with a guard test (F-ci-91).
 Rejected: keeping phone-ship's `--official` fetch steps alongside phone-mind's.
 
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1175 tool","5e21f526:L1179 agent","5e21f526:L1180 agent","5e21f526:L1181 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2653 tool","fa7f166a:L2658 agent","fa7f166a:L2659 agent","fa7f166a:L2662 tool","fa7f166a:L2698 tool","fa7f166a:L2744 tool","fa7f166a:L2775 agent"],"by":["claude-code","person"]} -->
 
 ## D-347 Phone-ship's compile check runs compile.yml after the lead pushes, not a ci.yml dispatch
 Decision: phone-ship checks the iPhone and Watch compile by pushing one commit that changes only docs/compile/REQUEST.md (no [skip ci]) to trigger compile.yml (D-339), once the lead has pushed claude/epic-brown-wgr4lg. ci.yml is not dispatched on claude/v15-phone-ship.
 Why: the lead's correction: "do NOT dispatch ci.yml on your branch (R-011 keeps it for deciding runs)".
 Rejected: dispatching ci.yml on claude/v15-phone-ship (the earlier plan).
 
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1221 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2698 tool","fa7f166a:L2733 tool","fa7f166a:L2736 agent","fa7f166a:L2739 agent","fa7f166a:L2740 tool"],"by":["claude-code","person"]} -->
 
 ## D-349 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
 Decision: the fake engine in BrainMindModelTests.swift waits (up to 10 s) after 3 tokens until it is stopped (`holdAfter`), instead of a 2 ms per-token delay. Why: check_all run bughz5d4f failed the barge-in tests under load (`(mind.stops → 0) == 1`); after the change the BrainMindModel suite passed in 5 standalone runs and check_all rc=0 (checkall4). Rejected: not stated.
@@ -2235,3 +2165,74 @@ Memory: keep MemoryStoreBrainMemory (phone-eval, AmikaCore/Sources/AmikaCore/Bra
 Why: The held-out bar (run 47508063289) holds for the phone only if the eval runs the app's path; two adapters per job were w
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-353 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
+Decision: phone-mind does not edit AmikaPhone/Services/ModelDownloads.swift; the compile error at line 218 goes to the lead, who decides whether phone-ship or phone-mind fixes it.
+Why: the file came from the lead's phone-ship merge ("that file came in with the lead's merge (phone-ship); it isn't mine").
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2007 agent","fa7f166a:L2013 agent"]} -->
+
+## D-354 Linux parity job prints logit gaps to its log and fails on swift test failure
+Decision: mind.yml's linux job prints each turn's logit gaps and restore time into the job log, and its swift test step runs with `set -o pipefail`.
+Why: artifacts can't be downloaded from this session ("The logit gaps are only written to the artifact, which I can't download here"), and the `swift test 2>&1 | tail -40` step hid swift test's exit code.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2030 agent","fa7f166a:L2031 agent","fa7f166a:L2047 agent"]} -->
+
+## D-355 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
+Decision: tools/mind/build_llama_linux.sh passes one compiler family (clang and clang++ when both exist) to CMake for llama.cpp's C and C++ builds.
+Why: the CI build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'` because ggml picked clang's warning flags while `cc` was gcc.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2095 agent","fa7f166a:L2113 agent"]} -->
+
+## D-356 Notes merge conflicts from the lead's 0578bd7: both sides kept, duplicate note ids left for the lead to renumber
+Decision: when merging origin/claude/epic-brown-wgr4lg (0578bd7) into claude/v15-phone-mind, the only conflicts were in memory/decisions.md, memory/findings/build.md and memory/findings/mind.md. A script kept both sides of each conflict block; the duplicate ids F-mind-17 and F-mind-18 were left for the lead to renumber at merge.
+Why: the conflicts were notes only, and the lead renumbers note ids at merge (the lead's own rule as the agent quoted it at L2377).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2365 tool","fa7f166a:L2373 agent","fa7f166a:L2377 agent"]} -->
+
+## D-357 Speed summary is printed into the proxy job log
+Decision: the mind.yml proxy job prints load time, prefix size and the reported memory budget into the job log as well as the JSON artifact.
+Why: the artifact zip cannot be downloaded from here (F-tools-46: Forbidden from the agent proxy), so the log is the only place to read the numbers.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2561 agent","fa7f166a:L2567 agent","fa7f166a:L2571 agent","fa7f166a:L2572 agent","fa7f166a:L2575 agent"]} -->
+
+## D-358 PocketTurn.swift fix goes to the lead, not into this branch
+Decision: the agent sent the lead the compile error and the fix instead of editing `AmikaCore/Sources/AmikaCore/PocketTurn.swift`.
+Why: the agent's message said 'I won't change PocketTurn.swift (not mine) unless you tell me to'; the lead then fixed it at b797eff0 and confirmed the right call.
+Rejected: editing the file on this branch.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2525 agent","fa7f166a:L2530 agent","fa7f166a:L2553 agent"]} -->
+
+## D-359 Proxy run goes before the app rerun
+Decision: run the proxy job now on c8c5db1, and rerun the app job after merging the lead's b797eff0.
+Why: the lead's message: 'Yes, run proxy now since it doesn't build AmikaPhone.'
+Rejected: waiting for the app fix before the proxy run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2553 agent","fa7f166a:L2556 agent","fa7f166a:L2575 agent"]} -->
+
+## D-360 Proxy job selects Xcode 26 before building MindBench
+Decision: the mind.yml proxy job has a step, before the MindBench build, that runs `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` and `sudo xcode-select -s "$XCODE"`, the same selection as the app job.
+Why: the build failed with `error: 'mindllama': package 'mindllama' is using Swift tools version 6.2.0 but the installed version is 6.1.0` on the runner's default Xcode.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2604 tool","fa7f166a:L2612 agent","fa7f166a:L2615 agent","fa7f166a:L2620 agent"]} -->
+
+## D-361 Guard test: every macOS job that runs swift or xcodebuild selects Xcode 26 first
+Decision: `.github/scripts/test_macos_jobs_select_xcode26.py` checks every macOS job in .github/workflows/*.yml that runs swift or xcodebuild; the Xcode 26 selection must come before its first such step. The guard ignores tool names inside quotes and version-only calls (`xcodebuild -version`, `swift --version`). After that refinement it passes 3 of 3 (L2744).
+Why: the lead's message: "every macOS job in .github/workflows/*.yml that runs swift or xcodebuild must select Xcode 26 before its first swift or xcodebuild step... Then no macOS job can fall back to the default Swift 6.1."
+Rejected: adding the Xcode 26 selection to ci.yml install-macos step 3 (the earlier T-170 plan); the agent judged that step a false positive, since its only match is text inside a grep pattern (L2775).
+Status: first pass flagged ci.yml install-macos, setup-mac-intel.yml and testflight.yml upload. The first two were resolved by the guard's refinement; testflight.yml was changed in the file (see the new decision). The guard reads workflow steps only, not the scripts they call (setup-mac.sh, resideload.sh).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2653 tool","fa7f166a:L2658 agent","fa7f166a:L2659 agent","fa7f166a:L2662 tool","fa7f166a:L2698 tool","fa7f166a:L2744 tool","fa7f166a:L2775 agent"]} -->
+
+## D-362 testflight.yml upload picks the newest Xcode 26 when no version is named
+Decision: in .github/workflows/testflight.yml the upload job's Toolchain step selects the newest `Xcode_26*.app` when the `xcode` input is empty, falling back the same way ipa.yml does; a named version still works as before. The input description now says 'empty: the newest Xcode 26 on the runner'.
+Why: the guard flagged testflight.yml upload: with no version named it took the newest Xcode on the runner, not an Xcode 26 (L2698, L2733).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2698 tool","fa7f166a:L2733 tool","fa7f166a:L2736 agent","fa7f166a:L2739 agent","fa7f166a:L2740 tool"]} -->

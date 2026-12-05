@@ -383,31 +383,21 @@ Why: check_all on 8b13a422 failed test_crisis.py's always-late-guard test (sourc
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-build-78 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
-The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'; did you mean '-Wunreachable-code'?`. ggml chose clang's warning flags while `cc` is gcc in the container. Fixed in tools/mind/build_llama_linux.sh by pinning one compiler family for C and C++ (clang when present).
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
-
-## F-build-79 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
-Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
-
 ## F-build-78 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
 Deciding run 47510274805 (0578bd73) failed every macOS build on one error: AmikaPhone/Services/PhonePocket.swift:287 'PocketTurnStart' initializer is inaccessible due to 'internal' protection level. phone-pocket's AmikaCore struct had public fields but only Swift's implicit memberwise init, which is never public; AmikaCore's tests use @testable import and so compiled. Fixed: PocketTurnStart gets a public init; AppFacingAPITests (plain import AmikaCore) builds one and fails on Linux without it; lint_core_access.py now flags app code calling Type( on an AmikaCore struct/class/actor with no public init (it found exactly this one site). compile.yml existed but phone-pocket merged before it did.
 Why: Every apple job and wc-pair in 47510274805 failed on one compile error that Linux could not see
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"],"by":["agent"]} -->
 
 ## F-build-79 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
 Writing BrainMindModel over phone-mind's MindGovernor, `swift test` on Linux (Swift 6.2.4) failed with `error: capture of 'request' with non-Sendable type 'Backend.Request' in a '@Sendable' closure` and `capture of 'backend' with non-Sendable type 'Backend' in a '@Sendable' closure`. Fixed by making BrainMindBackend and its associated types Sendable (`Request: Sendable`, `Counts: Sendable`, `Stop: Sendable`) and capturing `backend = self.backend` in onTermination.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1088 tool","722d2df1:L1091 agent","722d2df1:L1092 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"],"by":["person"]} -->
 
 ## F-build-80 Phone turn adapters pass on the real MemoryStore and MindGovernor
 On claude/v15-phone-turn, merged with origin/claude/epic-brown-wgr4lg (e386c43), AmikaCore holds BrainStoreConformance.swift (empty extensions), BrainStoreRealTests.swift and BrainMindRealTests.swift. `swift test --filter "BrainMindReal|BrainStoreReal|BrainParity|BrainMindModel|BrainStoreMemory|BrainPhoneTurn|MindGovernor|MemoryStore"` gave 38 tests in 8 suites passed. Earlier, in a throwaway worktree with phone-memory 074fe1c and phone-mind 9348a6a, 22 tests in 5 suites passed. The barge-in cancel is the path that stops the engine; a break after a few tokens from a 10,000-token engine can see .end. Real llama.cpp and iOS build: not measured.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1491 agent","722d2df1:L1498 agent","722d2df1:L1513 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2513 tool","fa7f166a:L2530 agent","fa7f166a:L2553 agent"],"by":["claude-code","person"]} -->
 
 ## F-build-81 BrainMindModelTests barge-in test races under check_all load
 Under check_all load, `aStreamEndedEarlyStopsTheReply` failed with `Expectation failed: (mind.stops → 0) == 1` and `(brainModel.last?.stop == .stopped → false)` in BrainMindModelTests.swift (check_all run bughz5d4f: 1524 Swift tests in 249 suites, 2 issues). The fake engine emitted tokens with a 2 ms delay and finished before the stop arrived. Standalone runs of the BrainMindModel suite passed, so only the load run showed it.
@@ -438,3 +428,13 @@ Full `swift test` (checkall7: 1592 tests in 259 suites) recorded 2 issues: aStre
 After phone-turn round 2 (pushed 57a1ac6, epic-brown merged to a5ca805), check_all reported ALL PASSED with AmikaCore 1639 tests in 268 suites. Earlier full runs on this branch: 1592 tests in 259 suites (checkall8).
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-87 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'; did you mean '-Wunreachable-code'?`. ggml chose clang's warning flags while `cc` is gcc in the container. Fixed in tools/mind/build_llama_linux.sh by pinning one compiler family for C and C++ (clang when present).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
+
+## F-build-88 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
