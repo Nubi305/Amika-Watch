@@ -528,3 +528,8 @@ First probe (D-364), compile run 47522393927 on fb088c10: PairingUITests.testSet
 A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"]} -->
+
+## F-ci-104 Probe 47522393927: a Settings contrast failure measured 16.96:1 and still failed
+AUDIT-MEASURED for Settings-bridge gave 16.96:1 over one line for 'Wrong IP? Use the Mac's current address, or Re-scan' (the element the audit named), and the same element still produced AUDIT [Settings-bridge] Contrast failed at frame (16.0, 729.67, 370.0, 52.0). So a measured ratio above 4.5:1 does not clear the audit's failure on a text whose frame does not shift.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3316 tool"],"by":["claude-code"]} -->
