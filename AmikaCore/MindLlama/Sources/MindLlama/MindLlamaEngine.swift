@@ -65,6 +65,9 @@ final class MindLlamaLog: @unchecked Sendable {
     static let shared = MindLlamaLog()
     private let lock = NSLock()
     private var text = ""
+    /// Bytes cut from the front so far: marks count from the start of the whole log, so a cut between a mark and
+    /// `since` (a big model's load logs past the cap) loses only what was cut, not everything after the mark.
+    private var dropped = 0
     private var installed = false
 
     func install() {
@@ -80,15 +83,22 @@ final class MindLlamaLog: @unchecked Sendable {
     func append(_ line: String) {
         lock.lock(); defer { lock.unlock() }
         text += line
-        if text.count > 200_000 { text = String(text.suffix(100_000)) }
+        if text.utf8.count > MindLlamaLog.cap {
+            let kept = String(decoding: Array(text.utf8).suffix(MindLlamaLog.cap / 2), as: UTF8.self)
+            dropped += text.utf8.count - kept.utf8.count
+            text = kept
+        }
     }
 
-    /// Everything logged since `mark` (a value of `mark()`).
-    func mark() -> Int { lock.lock(); defer { lock.unlock() }; return text.utf8.count }
+    static let cap = 200_000
+
+    /// Everything logged since `mark` (a value of `mark()`) that is still kept.
+    func mark() -> Int { lock.lock(); defer { lock.unlock() }; return dropped + text.utf8.count }
     func since(_ mark: Int) -> String {
         lock.lock(); defer { lock.unlock() }
         let bytes = Array(text.utf8)
-        return mark < bytes.count ? String(decoding: bytes[mark...], as: UTF8.self) : ""
+        let start = max(0, mark - dropped)
+        return start < bytes.count ? String(decoding: bytes[start...], as: UTF8.self) : ""
     }
 }
 
@@ -360,7 +370,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         if keepPromptLogits, let logits = llama_get_logits_ith(ctx, -1) {
             promptLogits = Array(UnsafeBufferPointer(start: logits, count: Int(llama_vocab_n_tokens(vocab.vocab))))
         }
-        let sampler = Self.sampler(request.sampling, nVocab: llama_vocab_n_tokens(vocab.vocab))
+        let sampler = try Self.sampler(request.sampling, vocab: vocab.vocab)
         defer { llama_sampler_free(sampler) }
         var position = Int32(prompt.count)
         var generated = 0
@@ -458,8 +468,17 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
 
     /// Her sampling as a llama.cpp sampler chain: repeat penalty, top-k, top-p, min-p, temperature, then a seeded
     /// draw; greedy at temperature 0.
-    static func sampler(_ s: MindSampling, nVocab: Int32) -> UnsafeMutablePointer<llama_sampler> {
+    static func sampler(_ s: MindSampling, vocab: OpaquePointer) throws -> UnsafeMutablePointer<llama_sampler> {
+        let nVocab = llama_vocab_n_tokens(vocab)
         let chain = llama_sampler_chain_init(llama_sampler_chain_default_params())!
+        // The grammar first: every later step only sees tokens it allows (an ended grammar allows only end of turn).
+        if let grammar = s.grammar {
+            guard let constrained = llama_sampler_init_grammar(vocab, grammar, "root") else {
+                llama_sampler_free(chain)
+                throw MindError.badGrammar
+            }
+            llama_sampler_chain_add(chain, constrained)
+        }
         if s.temperature <= 0 {
             llama_sampler_chain_add(chain, llama_sampler_init_greedy())
             return chain
