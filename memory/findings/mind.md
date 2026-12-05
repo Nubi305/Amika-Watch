@@ -71,3 +71,52 @@ Tokens read after the cache, from llama_log:
 Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm over the network, the user's devices.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
+POST /api/chat with `_debug_render_only` true makes Ollama return DebugInfo.rendered_template (JSON key `rendered_template`) without calling the model. Source: api/types.go and server/routes.go in ollama v0.40.21. Used by tools/mind/ollama_tokens.py to get the prompt Ollama feeds gemma3:4b. Not yet run against a live Ollama.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L153 agent","fa7f166a:L156 agent","fa7f166a:L157 tool"],"by":["claude-code"]} -->
+
+## F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
+`MindBench parity` with --count 3 --max 40 --threads 4 took 3m18s real (user 12m57s), with 2 of 3 calls equal to the cold read. The 20-turn run was started in the background (task bjehvx6rs) and killed at L497 because it had no logit data for diagnosis.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L400 agent","fa7f166a:L401 tool","fa7f166a:L414 agent","fa7f166a:L497 agent"],"by":["claude-code"]} -->
+
+## F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
+llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-token prefix is byte-identical to the state read back (llama_state_seq_get_data: 169,435,320 bytes, 0 differing). A made-up prefix of 10 or 60 short messages gives identical first logits live and restored (max diff 0); 100 messages differ (max 3.04), her prefix 1.52, same top token. Two cold layouts of her prompt (swa_full off vs on) differ by 1.22 too, and flash attention off still differs (1.16): summation order over a different cell layout, not a wrong state. Decision in MindLlamaEngine: a fresh build saves, clears and restores its prefix, so warm and cold caches reply identically (3 of 3 local turns equal, logits diff 0; restore 41-58 ms). Restored vs one-pass greedy text: 1 of 3 local turns equal.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-12 Ollama 0.40.21 prompt versus our gemma3 render: same length, different token counts
+Ollama 0.40.21 prompt versus our gemma3 render: same text, different token counts. Our MindChatTemplate.ollamaGemma3 render has the same sha256 as Ollama's rendered prompt on 50/50 turns (run 47496082211). Ollama's ids differ from the gemma-3 reference on 50/50 turns, reading 26 to 50 more tokens per turn (call 0: 2,469 vs 2,443). llama.cpp equals the reference on 50/50 (F-mind-15). So the gap comes from Ollama's tokenizing, not from our render.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L1317 tool","fa7f166a:L1322 agent","fa7f166a:L1503 agent","fa7f166a:L1504 tool","fa7f166a:L1517 tool","fa7f166a:L1520 tool","fa7f166a:L1632 agent","fa7f166a:L1662 tool","fa7f166a:L1669 tool","fa7f166a:L1686 agent"],"by":["claude-code"]} -->
+
+## F-mind-13 Ollama 0.40.21 token file from run 47497508108: model parameters and shared prefix
+The token file printed in run 47497508108's ollama-ids job log (sha256 2ed4fe757de87e5b1fca14c54809372e9baebdd02223dd41a2f83fd31b5b8c80, 67337 bytes) decodes to Ollama 0.40.21, model gemma3:4b (digest 68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7), parameters stop `<end_of_turn>`, temperature 1, top_k 64, top_p 0.95, and a prefix_ids list of 2363 ids. The sha matched after decoding.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1441 tool"],"by":["claude-code"]} -->
+
+## F-mind-15 Token bar closed: llama.cpp matches gemma-3's reference tokenizer on 50/50 turns; Ollama differs by 26–50 tokens per tur
+On the 50 recorded eval turns (fixtures eval_turns.json, ollama_tokens.json from mind.yml ollama-ids run 47497508108, hf_reference_tokens.json):
+- Text: MindChatTemplate.ollamaGemma3's render is byte-equal (sha256) to Ollama 0.40.21's rendered prompt on 50/50; /api/show's template is the one it writes; params top_k 64, top_p 0.95, temperature 1, stop <end_of_turn>.
+- Ids: llama.cpp b13004 (MindLlamaVocab.tokenize, parse_special, BOS) == Hugging Face tokenizers 0.23.3 on unsloth/gemma-3-4b-it tokenizer.json (revision bf46152c…, sha256 4667f208…) on 50/50. Ollama == reference on 0/50.
+- Ollama is the odd one out: it cuts the prompt only at control tokens and reads each piece as if it began with a space (`▁user` 2430 instead of `user` 2364 after <start_of_turn>; an extra `▁` 236743 before the `\n` after <end_of_turn>; `▁model` 2028). Its prompt_eval_count is those ids + BOS on 50/50; it is 26 to 50 tokens longer than the reference per turn (call 0: 2,469 vs 2,443).
+- Decision: llama.cpp's tokenization stays; the deciding bar is the held-out score (phone-eval), not token parity.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
+Run 47498404082 (mind.yml app job, job 145606773267, head 5692162): `xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS Simulator"` with CODE_SIGNING_ALLOWED=NO printed `** BUILD SUCCEEDED **` at 08:24:56. The step after the build then failed on the app path, and the launch and device build did not run (not measured). Ad-hoc codesign before simctl install was added and is not yet run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1710 tool","fa7f166a:L1713 tool"],"by":["claude-code"]} -->
+
+## F-mind-17 phone-mind MindGovernor API at 5692162
+claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
+The test marks read after resign returns, so the CPU retry can land before the mark. It failed once in check_all (run 1) on phone-pocket round 3 and passed 5/5 when run alone. Fix or rerun; do not treat a single failure as a real regression until it repeats.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

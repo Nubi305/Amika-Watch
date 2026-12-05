@@ -1,0 +1,412 @@
+{
+ "schema": 1,
+ "allowed_hosts": [
+  "huggingface.co"
+ ],
+ "ipa_limit_bytes": 200000000,
+ "models": [
+  {
+   "id": "kokoro_ane",
+   "name": "Kokoro 82M voice (Core ML, Neural Engine)",
+   "role": "voice",
+   "licence": "Apache-2.0",
+   "licence_url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md",
+   "delivery": "bundled",
+   "bridge_group": "kokoro_ane",
+   "version": "FluidInference/kokoro-82m-coreml@2a6fab11d9a58509115c37b56a82a1b3357893b9",
+   "files": [
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlbert.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlbert.mlmodelc/analytics/coremldata.bin",
+     "sha256": "14a61873d8759a38b79c93f9021ae865f408f56301209a0168dbfc2283265ccd",
+     "size": 243
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlbert.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlbert.mlmodelc/weights/weight.bin",
+     "sha256": "36089a39359b800d3e2c60e5e8ac9217d8f2d1010a8b9273192290e621f1fabc",
+     "size": 5718848
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlbert.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlbert.mlmodelc/coremldata.bin",
+     "sha256": "70b6d2f8429229f6800dda9480341669f7ac0eabf05a82934d8632ab2b4b63a6",
+     "size": 433
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlbert.mlmodelc/metadata.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlbert.mlmodelc/metadata.json",
+     "sha256": "fe1d005481f646707a948267ac089dfb2cd2ccea7d5827a14c28587eb4c89930",
+     "size": 2480
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlbert.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlbert.mlmodelc/model.mil",
+     "sha256": "2038154d06a20e399a8ae35ec5c9242702cb23db8dd24dde7679cd53708e4eae",
+     "size": 101485
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroPostAlbert.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroPostAlbert.mlmodelc/analytics/coremldata.bin",
+     "sha256": "6640044c875505382edbc361cdd56f3f1c30f082953e0f9473a31ae3f71e6c43",
+     "size": 243
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroPostAlbert.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroPostAlbert.mlmodelc/weights/weight.bin",
+     "sha256": "e4f300a23cc2e05d38680d9fc94681cc722d445076d1d248f83255122ba091c8",
+     "size": 13806464
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroPostAlbert.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroPostAlbert.mlmodelc/coremldata.bin",
+     "sha256": "86de3ab0c1e8c6f8842b57bc24695a5099590c49b864e3fa2737b1fb5b15ba3b",
+     "size": 556
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroPostAlbert.mlmodelc/metadata.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroPostAlbert.mlmodelc/metadata.json",
+     "sha256": "2e3be1af412a76e340120a01cd04a502666371ada86b1fdaf5a622896e0bf979",
+     "size": 4171
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroPostAlbert.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroPostAlbert.mlmodelc/model.mil",
+     "sha256": "450b73a3b179e1702e7b2210bad008eac20d58b2d6076e3c2de76290a66e5fef",
+     "size": 60047
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlignment.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlignment.mlmodelc/analytics/coremldata.bin",
+     "sha256": "f6074d1039a9151d0f97dc6ec9ee0cd9c7b865f1af646d718ab38b659fa84f3f",
+     "size": 243
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlignment.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlignment.mlmodelc/weights/weight.bin",
+     "sha256": "2e7d69128b59d615fc3d3cf85637a687235fc086b1eb136359adb11a61615f6b",
+     "size": 4128
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlignment.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlignment.mlmodelc/coremldata.bin",
+     "sha256": "9a0fb4a536f665a052914d7f17b0e6ac80a3614f702e4be87ac0302c1143a4ea",
+     "size": 484
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlignment.mlmodelc/metadata.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlignment.mlmodelc/metadata.json",
+     "sha256": "6f610d23b9f93c7f1a968d6a861efa99725a191de696bf1c3be334ead39b7f00",
+     "size": 3021
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroAlignment.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroAlignment.mlmodelc/model.mil",
+     "sha256": "eb3a618bda0cdf95cdffab586ef5c76333d0d0a1dcb881190b3ef414f3421b3e",
+     "size": 8194
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroProsody_v2.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroProsody_v2.mlmodelc/analytics/coremldata.bin",
+     "sha256": "804d7d2e9a8fed345cedb57da61bd27fdd95db22a070cfa7d42ccd4f8e80a443",
+     "size": 243
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroProsody_v2.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroProsody_v2.mlmodelc/weights/weight.bin",
+     "sha256": "70eea4cd2523992fa1fea840e31ab6f4fdd69c1598e220985a2ae6ea5da1e944",
+     "size": 8513664
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroProsody_v2.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroProsody_v2.mlmodelc/coremldata.bin",
+     "sha256": "db8776a4896f690fd254cdb68a4551c168411c9b3fb98219630215bc3c357986",
+     "size": 421
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroProsody_v2.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroProsody_v2.mlmodelc/model.mil",
+     "sha256": "e6acad9f44d70b1dba0aea6a5d25ee4edf68fe8f2933399ee81f70ace61cbc8b",
+     "size": 73353
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroNoise_v2.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroNoise_v2.mlmodelc/analytics/coremldata.bin",
+     "sha256": "53af6bf61482f6002bdb6e3a62f30774cde6e96411aebd888222a34b369f3d04",
+     "size": 243
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroNoise_v2.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroNoise_v2.mlmodelc/weights/weight.bin",
+     "sha256": "1102fc2d31dfcfe3de3978a4c78b65202ff8b0a4d55a9304213bd4e8bda66bc2",
+     "size": 4580160
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroNoise_v2.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroNoise_v2.mlmodelc/coremldata.bin",
+     "sha256": "9911047f924b41f8b92811c32c50b7c718bd7b0c14842b3bc1b66b9ffe341a19",
+     "size": 440
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroNoise_v2.mlmodelc/metadata.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroNoise_v2.mlmodelc/metadata.json",
+     "sha256": "eb3102217532d952479c6f1b04d26d7ac4cdbc59875b6a23e8aae86e5e02c2bc",
+     "size": 3020
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroNoise_v2.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroNoise_v2.mlmodelc/model.mil",
+     "sha256": "60233949d896f15ef38aea19afda558935d7569fa77a3ca4babddd3ffe845a36",
+     "size": 93152
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroVocoder.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroVocoder.mlmodelc/analytics/coremldata.bin",
+     "sha256": "1cc4f1e6436597c6d458a845570d9d0ace458813ff90f225d08e0e713496b463",
+     "size": 243
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroVocoder.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroVocoder.mlmodelc/weights/weight.bin",
+     "sha256": "6d1f96eb50218ab687b12d6d862d2ae854c12b7165c3cd9b6b5cef261ef02ff1",
+     "size": 48889920
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroVocoder.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroVocoder.mlmodelc/coremldata.bin",
+     "sha256": "71bac80d2f2f077fefc0d66cdc39c0faaa96540b3a6149093ef29de01b1f8764",
+     "size": 626
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroVocoder.mlmodelc/metadata.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroVocoder.mlmodelc/metadata.json",
+     "sha256": "a8e768f151225a52476d35f6ab90805ae00f1f78b83be4ca21327029c800c183",
+     "size": 4331
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroVocoder.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroVocoder.mlmodelc/model.mil",
+     "sha256": "52f2febec45094e78a5948a3a47f023be8fc57cfd48cc99e8d4c358a13674ef2",
+     "size": 309000
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroTail_v2.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroTail_v2.mlmodelc/analytics/coremldata.bin",
+     "sha256": "a06e4b91c2b8a8be3ff701558a5f1f6484921f948202663fe6df78f248d42222",
+     "size": 243
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroTail_v2.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroTail_v2.mlmodelc/weights/weight.bin",
+     "sha256": "8ede31ec20df7d86a124287ac12d13507651e2a693e9d4f35f0e7f92cba422c7",
+     "size": 81088
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroTail_v2.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroTail_v2.mlmodelc/coremldata.bin",
+     "sha256": "527271f6df56cc308a5f89374c92108aef7b837ab15f0ba4900d555588dbd905",
+     "size": 392
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroTail_v2.mlmodelc/metadata.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroTail_v2.mlmodelc/metadata.json",
+     "sha256": "7708ecc145eecf8e3ef5ef8979ea7a4f77d04c8da787454c6d9190e5300fc50b",
+     "size": 1872
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/KokoroTail_v2.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/KokoroTail_v2.mlmodelc/model.mil",
+     "sha256": "b0b8fd573bac76ba7eb85730eeb25538fc7f1c666ecbf939fd4b3a4ad4495ad7",
+     "size": 7014
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/vocab.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/vocab.json",
+     "sha256": "8d65b0188b77eafc60751dac42bbac7ab5f5685074af44db91d1877b42dc1d7c",
+     "size": 1416
+    },
+    {
+     "local": "kokoro-82m-coreml/ANE/af_heart.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/ANE/af_heart.bin",
+     "sha256": "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b",
+     "size": 522240
+    }
+   ]
+  },
+  {
+   "id": "kokoro_g2p",
+   "name": "Kokoro G2P (letters to phonemes)",
+   "role": "voice",
+   "licence": "Apache-2.0",
+   "licence_url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md",
+   "delivery": "bundled",
+   "bridge_group": "kokoro_g2p",
+   "version": "FluidInference/kokoro-82m-coreml@2a6fab11d9a58509115c37b56a82a1b3357893b9",
+   "files": [
+    {
+     "local": "kokoro/G2PEncoder.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PEncoder.mlmodelc/analytics/coremldata.bin",
+     "sha256": "cf7fbd7e7a65529b2d2bf3941e458a0ab6dff7a298bf48e205a1727c81c26a99",
+     "size": 243
+    },
+    {
+     "local": "kokoro/G2PEncoder.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PEncoder.mlmodelc/weights/weight.bin",
+     "sha256": "6926bcd2827d21fec82839487b987e06f85fd8a6a5bb896bc4f6062461d014ec",
+     "size": 694592
+    },
+    {
+     "local": "kokoro/G2PEncoder.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PEncoder.mlmodelc/coremldata.bin",
+     "sha256": "0f14d46ca9fd06c68b4717294575b2b99449e67d40b7a2c56f926bf05cd90b11",
+     "size": 398
+    },
+    {
+     "local": "kokoro/G2PEncoder.mlmodelc/metadata.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PEncoder.mlmodelc/metadata.json",
+     "sha256": "c8e0cfd7f494ac1b3662ff8f1914b2b45f79ffb2791724cdc0576981996732e1",
+     "size": 2034
+    },
+    {
+     "local": "kokoro/G2PEncoder.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PEncoder.mlmodelc/model.mil",
+     "sha256": "8c617e569f37286b056dad800d862dc145be9a95fa9ed43857bb646ba199d7da",
+     "size": 20392
+    },
+    {
+     "local": "kokoro/G2PDecoder.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PDecoder.mlmodelc/analytics/coremldata.bin",
+     "sha256": "dbf1767747fdc188222d467a45b04608b396c76c71db3abb18a5fb3680ef9827",
+     "size": 243
+    },
+    {
+     "local": "kokoro/G2PDecoder.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PDecoder.mlmodelc/weights/weight.bin",
+     "sha256": "cbaeb4e743359f607ab161af0c6d8a817462fdaec622ee788ef8ef952c5f8214",
+     "size": 828030
+    },
+    {
+     "local": "kokoro/G2PDecoder.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PDecoder.mlmodelc/coremldata.bin",
+     "sha256": "607e960f19b4d9a30317a5a11869fcce84b300a909fcab2cc756c0d98e2dacd9",
+     "size": 545
+    },
+    {
+     "local": "kokoro/G2PDecoder.mlmodelc/metadata.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PDecoder.mlmodelc/metadata.json",
+     "sha256": "e54e98484fd60d26f22fd3c4e7fe87b0d92a5d2de1f958cc3c4bb36d4ae06a44",
+     "size": 3064
+    },
+    {
+     "local": "kokoro/G2PDecoder.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/G2PDecoder.mlmodelc/model.mil",
+     "sha256": "fe647c598e0d9454d360b8ee49a59ae57ca147fc5330863ba84ccb90dce482ad",
+     "size": 19737
+    },
+    {
+     "local": "kokoro/g2p_vocab.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/g2p_vocab.json",
+     "sha256": "295ed64b86c2820cd665b0602ae50c6947c0e82ac643082873e0be87dca282ce",
+     "size": 1665
+    }
+   ]
+  },
+  {
+   "id": "kokoro_lexicon",
+   "name": "Kokoro US English lexicon",
+   "role": "voice",
+   "licence": "Apache-2.0",
+   "licence_url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md",
+   "delivery": "bundled",
+   "bridge_group": "kokoro_lexicon",
+   "version": "FluidInference/kokoro-82m-coreml@2a6fab11d9a58509115c37b56a82a1b3357893b9",
+   "files": [
+    {
+     "local": "kokoro/us_lexicon_cache.json",
+     "url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/resolve/2a6fab11d9a58509115c37b56a82a1b3357893b9/us_lexicon_cache.json",
+     "sha256": "6b36ba313202227d6914ad32cd684a0304bd2757e9ec4158ea7bc36ec40e224e",
+     "size": 10444631
+    }
+   ]
+  },
+  {
+   "id": "silero_vad",
+   "name": "Silero VAD v6.2.1 (Core ML)",
+   "role": "vad",
+   "licence": "MIT",
+   "licence_url": "https://huggingface.co/FluidInference/silero-vad-coreml",
+   "delivery": "bundled",
+   "bridge_group": "silero_vad",
+   "version": "FluidInference/silero-vad-coreml@b419383c55c110e2c9271fa6ee0ea83d03c70d96",
+   "files": [
+    {
+     "local": "silero-vad-coreml/silero-vad-unified-256ms-v6.2.1.mlmodelc/analytics/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/silero-vad-coreml/resolve/b419383c55c110e2c9271fa6ee0ea83d03c70d96/silero-vad-unified-256ms-v6.2.1.mlmodelc/analytics/coremldata.bin",
+     "sha256": "8067594eb3126ab8318af507f0c00cabfed40d5fedb8a0ee5075dd02e903d909",
+     "size": 243
+    },
+    {
+     "local": "silero-vad-coreml/silero-vad-unified-256ms-v6.2.1.mlmodelc/weights/weight.bin",
+     "url": "https://huggingface.co/FluidInference/silero-vad-coreml/resolve/b419383c55c110e2c9271fa6ee0ea83d03c70d96/silero-vad-unified-256ms-v6.2.1.mlmodelc/weights/weight.bin",
+     "sha256": "53ecc8b5081146140ab654c89109cf001f2183abddd7a2411c5081feeffff063",
+     "size": 882304
+    },
+    {
+     "local": "silero-vad-coreml/silero-vad-unified-256ms-v6.2.1.mlmodelc/coremldata.bin",
+     "url": "https://huggingface.co/FluidInference/silero-vad-coreml/resolve/b419383c55c110e2c9271fa6ee0ea83d03c70d96/silero-vad-unified-256ms-v6.2.1.mlmodelc/coremldata.bin",
+     "sha256": "7db35a4fd995222a7fb0129713473b15d1462572ab4a2e5e4d56bcaad9e40f41",
+     "size": 625
+    },
+    {
+     "local": "silero-vad-coreml/silero-vad-unified-256ms-v6.2.1.mlmodelc/metadata.json",
+     "url": "https://huggingface.co/FluidInference/silero-vad-coreml/resolve/b419383c55c110e2c9271fa6ee0ea83d03c70d96/silero-vad-unified-256ms-v6.2.1.mlmodelc/metadata.json",
+     "sha256": "2740be542c611e1ba358e1849b4e265c65cdf0b17192767e1e5de86a31ac94d6",
+     "size": 3335
+    },
+    {
+     "local": "silero-vad-coreml/silero-vad-unified-256ms-v6.2.1.mlmodelc/model.mil",
+     "url": "https://huggingface.co/FluidInference/silero-vad-coreml/resolve/b419383c55c110e2c9271fa6ee0ea83d03c70d96/silero-vad-unified-256ms-v6.2.1.mlmodelc/model.mil",
+     "sha256": "c6a9d1bf22d413265da0a07a1d14151c3ea2fad296b3aa5859275b33ef1c3270",
+     "size": 176918
+    }
+   ]
+  },
+  {
+   "id": "mind",
+   "name": "Her mind (GGUF; phone-bakeoff picks the file)",
+   "role": "mind",
+   "licence": "Gemma Terms of Use",
+   "licence_url": "https://ai.google.dev/gemma/terms",
+   "delivery": "downloaded",
+   "owner": "phone-bakeoff",
+   "files": [
+    {
+     "local": "mind/model.gguf",
+     "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/gemma-3-4b-it-Q4_K_M.gguf",
+     "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863",
+     "size": 2489757856
+    }
+   ],
+   "version": "ggml-org/gemma-3-4b-it-GGUF@d0976223747697cb51e056d85c532013931fe52e (gemma-3-4b-it-Q4_K_M, provisional: phone-bakeoff)"
+  },
+  {
+   "id": "crisis_screen",
+   "name": "Crisis screen (BAAI/bge-small-en-v1.5 with Amika's adapter merged, fp16)",
+   "role": "screen",
+   "licence": "MIT",
+   "licence_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+   "delivery": "bundled",
+   "owner": "crisis-reach",
+   "version": "crisis-screen-5c38ec7c-3ad3fbaa-fp16",
+   "files": [
+    {
+     "local": "crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin",
+     "built_by": "amika-watch-bridge/tools/export_crisis_screen.py",
+     "url": "",
+     "sha256": "6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef",
+     "size": 66605760
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,637 @@
+// The iPhone's model files without a Mac (docs/briefs/phone-ship.md, docs/PHONE_FIRST.md B11): one manifest
+// (PhoneModels/phone_models.json, written by .github/scripts/phone_models.py from the Bridge's pins), the ask before
+// her mind's download (its size and licence; Wi-Fi only unless he allows cellular: App Review 4.2.3(ii)), and the
+// download itself: resumable, SHA-256 checked before use, excluded from backup, readable while the phone is locked
+// after its first unlock. The URLSession side is the app's (AmikaPhone/Services/ModelDownloads.swift); everything that
+// decides is here, tested on Linux with a fake server. On his iPhone: not measured.
+import Foundation
+
+// MARK: - the manifest
+
+public struct PhoneModelManifest: Codable, Sendable, Equatable {
+    public var schema: Int
+    /// Public hosts that may serve model weights (Hugging Face only: a deliberate exception to models.invalid).
+    public var allowedHosts: [String]
+    public var ipaLimitBytes: Int
+    public var models: [PhoneModelEntry]
+
+    enum CodingKeys: String, CodingKey {
+        case schema, models
+        case allowedHosts = "allowed_hosts"
+        case ipaLimitBytes = "ipa_limit_bytes"
+    }
+
+    public init(schema: Int = 1, allowedHosts: [String], ipaLimitBytes: Int = 200_000_000, models: [PhoneModelEntry]) {
+        self.schema = schema
+        self.allowedHosts = allowedHosts
+        self.ipaLimitBytes = ipaLimitBytes
+        self.models = models
+    }
+
+    public func model(_ id: String) -> PhoneModelEntry? { models.first { $0.id == id } }
+
+    /// Her mind: nil until phone-bakeoff fills in its file (pending).
+    public var mind: PhoneModelEntry? { model(PhoneModelEntry.mindID).flatMap { $0.isReady ? $0 : nil } }
+
+    /// Only a filled, safe file on an allowed host over https is ever fetched.
+    public func isFetchable(_ file: PhoneModelFile) -> Bool {
+        guard let url = URL(string: file.url), url.scheme == "https", let host = url.host,
+              allowedHosts.contains(host) else { return false }
+        return file.size > 0 && Self.isHex64(file.sha256) && LiteModelPlan.isSafe(file.local)
+    }
+
+    /// Where a pinned URL may lead (the lead's rule, 2026-12-05): Hugging Face answers a resolve URL with a 302 to its
+    /// CDN (us.aws.cdn.hf.co, checked with curl -sI -L on the pinned URLs), so the bytes may come only from https on
+    /// hf.co or huggingface.co or a host under them. The first URL must be on an allowed host (`isFetchable`).
+    public static func allowsRedirect(to url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased() else { return false }
+        return ["hf.co", "huggingface.co"].contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
+    /// The crisis screen's file (bundled; built in CI from crisis-reach's pinned inputs), when the manifest has it.
+    public var crisisScreen: PhoneModelFile? {
+        models.first { $0.role == "screen" && $0.delivery == .bundled && $0.isReady }?.files.first
+    }
+
+    /// The bundled files (voice, VAD, the crisis screen).
+    public var bundledFiles: [PhoneModelFile] {
+        models.filter { $0.delivery == .bundled && $0.isReady }.flatMap(\.files)
+    }
+
+    static func isHex64(_ text: String) -> Bool {
+        text.count == 64 && text.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) }
+    }
+}
+
+public struct PhoneModelEntry: Codable, Sendable, Equatable {
+    public static let mindID = "mind"
+
+    public enum Delivery: String, Codable, Sendable { case bundled, downloaded }
+
+    public var id: String
+    public var name: String
+    public var role: String
+    public var version: String
+    public var licence: String
+    public var licenceURL: String
+    public var delivery: Delivery
+    public var pending: Bool?
+    public var files: [PhoneModelFile]
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, role, version, licence, delivery, pending, files
+        case licenceURL = "licence_url"
+    }
+
+    public init(id: String, name: String, role: String, version: String, licence: String, licenceURL: String,
+                delivery: Delivery, pending: Bool? = nil, files: [PhoneModelFile]) {
+        self.id = id
+        self.name = name
+        self.role = role
+        self.version = version
+        self.licence = licence
+        self.licenceURL = licenceURL
+        self.delivery = delivery
+        self.pending = pending
+        self.files = files
+    }
+
+    /// Filled in (not pending) and with files.
+    public var isReady: Bool { pending != true && !files.isEmpty && !licence.isEmpty }
+    public var bytes: Int { files.reduce(0) { $0 + $1.size } }
+}
+
+public struct PhoneModelFile: Codable, Sendable, Equatable {
+    /// Where the file goes, relative to the models folder (the layout FluidAudio looks in for the voice).
+    public var local: String
+    /// Empty for a file built in CI (`builtBy`): the app never downloads one.
+    public var url: String
+    public var sha256: String
+    public var size: Int
+    /// The repo tool that builds it (the crisis screen: tools/export_crisis_screen.py), or nil for a pinned download.
+    public var builtBy: String?
+
+    enum CodingKeys: String, CodingKey {
+        case local, url, sha256, size
+        case builtBy = "built_by"
+    }
+
+    public init(local: String, url: String, sha256: String, size: Int, builtBy: String? = nil) {
+        self.local = local
+        self.url = url
+        self.sha256 = sha256
+        self.size = size
+        self.builtBy = builtBy
+    }
+}
+
+// MARK: - her voice: bundled, or downloaded from the pinned host
+
+/// Where Lite Amika's voice files come from. The .ipa carries them (PhoneModels/voice, fetched and SHA-256 checked
+/// at build time by phone_models.py, then code-signed with the app); a build without them (a local Xcode build that
+/// skipped the fetch) downloads the same pinned files from Hugging Face, or from the Bridge when one is paired.
+public enum LiteVoiceSource: Equatable, Sendable {
+    /// Every voice and VAD file is in the app bundle: no download, no Bridge.
+    case bundle
+    /// Some are missing: download them (`missing`) into Application Support.
+    case download(missing: [PhoneModelFile])
+
+    /// `bundledSizes`: local path -> size of each file found in the bundle's PhoneModels/voice folder.
+    /// `verified`: local path -> SHA-256 recorded when a downloaded file was checked (LiteModelPlan's record).
+    public static func choose(manifest: PhoneModelManifest, bundledSizes: [String: Int],
+                              verified: [String: String]) -> LiteVoiceSource {
+        let wanted = manifest.bundledFiles.filter { file in
+            manifest.models.contains { $0.files.contains(file) && ["voice", "vad"].contains($0.role) }
+        }
+        if !wanted.isEmpty, wanted.allSatisfy({ bundledSizes[$0.local] == $0.size }) { return .bundle }
+        return .download(missing: wanted.filter { verified[$0.local] != $0.sha256 })
+    }
+}
+
+/// What LiteVoice knows of the voice files it downloaded (a build without the bundled ones): which files were checked
+/// (local path -> SHA-256) and which files each group has. Kept in a file next to them (`fileName` in the models
+/// folder), not in UserDefaults, so kept files stay usable through Delete All, as her mind's sidecar record does; when
+/// the files are removed, the folder goes with its record.
+public struct LiteVoiceRecord: Codable, Sendable, Equatable {
+    public static let fileName = "verified.json"
+    public var verified: [String: String]
+    public var locals: [String: [String]]
+
+    public init(verified: [String: String] = [:], locals: [String: [String]] = [:]) {
+        self.verified = verified
+        self.locals = locals
+    }
+
+    /// The record in `folder`, else the one older builds kept in UserDefaults (moved once), else empty.
+    public static func load(from folder: URL, legacyVerified: [String: String]?, legacyLocals: [String: [String]]?) -> LiteVoiceRecord {
+        if let data = try? Data(contentsOf: folder.appendingPathComponent(fileName)),
+           let record = try? JSONDecoder().decode(LiteVoiceRecord.self, from: data) { return record }
+        return LiteVoiceRecord(verified: legacyVerified ?? [:], locals: legacyLocals ?? [:])
+    }
+
+    public func save(to folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try JSONEncoder().encode(self).write(to: folder.appendingPathComponent(Self.fileName), options: .atomic)
+    }
+}
+
+// MARK: - asking first
+
+public enum NetworkKind: String, Codable, Sendable {
+    case wifi
+    /// Cellular, or a network iOS calls expensive (a hotspot) or constrained (Low Data Mode).
+    case cellular
+    case offline
+}
+
+/// What he agreed to: this exact file (its SHA-256), and whether cellular is allowed. A new file asks again.
+public struct MindDownloadConsent: Codable, Sendable, Equatable {
+    public var sha256: String
+    public var allowCellular: Bool
+
+    public init(sha256: String, allowCellular: Bool = false) {
+        self.sha256 = sha256
+        self.allowCellular = allowCellular
+    }
+}
+
+public enum MindDownloadGate: Equatable, Sendable {
+    /// Her mind's file is not chosen yet (phone-bakeoff): she answers as "lite".
+    case notChosen
+    /// Show the size and licence and ask (App Review 4.2.3(ii)).
+    case ask(bytes: Int, licence: String)
+    case waitForWiFi
+    case offline
+    case go(allowCellular: Bool)
+
+    public static func decide(mind: PhoneModelEntry?, consent: MindDownloadConsent?, network: NetworkKind) -> MindDownloadGate {
+        guard let mind, let file = mind.files.first else { return .notChosen }
+        guard let consent, consent.sha256 == file.sha256 else { return .ask(bytes: mind.bytes, licence: mind.licence) }
+        switch network {
+        case .offline: return .offline
+        case .cellular where !consent.allowCellular: return .waitForWiFi
+        default: return .go(allowCellular: consent.allowCellular)
+        }
+    }
+}
+
+// MARK: - the download
+
+/// What the transport is asked for.
+public enum ModelRequest: Equatable, Sendable {
+    /// From the first byte.
+    case fresh(URL)
+    /// URLSession's resume data from a cut transfer (background session, after a kill or a lost network).
+    case resume(Data, URL)
+    /// The bytes from `from` on (an HTTP Range request), appended to what is on disk.
+    case range(URL, from: Int)
+}
+
+/// One finished transfer: a file the transport wrote, holding the bytes from `startsAt` to the end, and the URL the
+/// bytes finally came from after any redirect (nil: no redirect was followed).
+public struct ModelTransfer: Sendable {
+    public var file: URL
+    public var startsAt: Int
+    public var finalURL: URL?
+
+    public init(file: URL, startsAt: Int, finalURL: URL? = nil) {
+        self.file = file
+        self.startsAt = startsAt
+        self.finalURL = finalURL
+    }
+}
+
+public enum ModelTransportError: Error, Equatable, Sendable {
+    /// Cut short (killed, network lost, paused). URLSession's resume data when it gave some.
+    case interrupted(resumeData: Data?)
+    /// The server would not resume (the file changed, the resume data is stale): start again.
+    case resumeRejected
+    case http(Int)
+    case network
+
+    /// How a transfer that ended in error is read. iOS has no error code of its own for a refused resume (neither
+    /// NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists, F-build-72): a transfer started
+    /// from resume data that fails without handing back new resume data, and wasn't cancelled, was refused, so the
+    /// fetcher starts over (once). Anything else was cut short, with whatever resume data came back.
+    public static func ended(resumed: Bool, resumeData: Data?, cancelled: Bool) -> ModelTransportError {
+        resumed && resumeData == nil && !cancelled ? .resumeRejected : .interrupted(resumeData: resumeData)
+    }
+}
+
+/// The URLSession side (the app's background session) or a fake server (tests).
+public protocol ModelTransport: Sendable {
+    func transfer(_ request: ModelRequest, progress: @escaping @Sendable (Int) -> Void) async throws -> ModelTransfer
+}
+
+/// Marks a model file or its folder: excluded from iCloud/iTunes backup, and protection
+/// `completeUntilFirstUserAuthentication` (a locked phone can still read it after the first unlock since boot, so a
+/// Watch turn with the phone in his pocket can load her mind). The app's sealer sets both through Foundation.
+public protocol ModelFileSealer: Sendable {
+    func seal(_ url: URL) throws
+}
+
+public enum ModelFileRules {
+    public static let excludedFromBackup = true
+    public static let protection = "completeUntilFirstUserAuthentication"
+    /// A file whose SHA-256 is wrong twice in a row is not fetched again until he asks.
+    public static let checksumTries = 2
+}
+
+/// A streaming SHA-256 (the app passes CryptoKit's; tests and Linux use `SHA256Stream`).
+public protocol ModelHasher {
+    mutating func update(_ data: Data)
+    mutating func finish() -> String
+}
+
+/// What the fetcher reports. Ids and byte counts only: never a path, a URL or anything of his.
+public enum ModelFetchEvent: Equatable, Sendable {
+    case started(model: String, bytes: Int)
+    case resumed(model: String, from: Int)
+    case interrupted(model: String, bytes: Int)
+    case checksumMismatch(model: String, attempt: Int)
+    case ready(model: String)
+    case failed(model: String, reason: ModelFetchFailure)
+}
+
+public enum ModelFetchFailure: String, Codable, Sendable {
+    case checksum, network, notAllowed, disk
+}
+
+public enum ModelFetchOutcome: Equatable, Sendable {
+    case ready(URL)
+    /// Cut short; the record on disk lets the next run resume.
+    case interrupted
+    case failed(ModelFetchFailure)
+}
+
+/// Saved next to the file (`<local>.fetch.json`), so a relaunch after a kill resumes. Holds no data of his.
+public struct ModelFetchRecord: Codable, Sendable, Equatable {
+    public var sha256: String
+    public var resumeData: Data?
+    public var checksumFailures: Int
+    public var verified: Bool
+
+    public init(sha256: String, resumeData: Data? = nil, checksumFailures: Int = 0, verified: Bool = false) {
+        self.sha256 = sha256
+        self.resumeData = resumeData
+        self.checksumFailures = checksumFailures
+        self.verified = verified
+    }
+}
+
+/// Fetches one pinned file into `directory/<local>`: resumes from URLSession's resume data or the bytes already on
+/// disk, checks size and SHA-256 before the file is used (a mismatch is deleted and fetched once more), then seals it.
+public actor ModelFetcher {
+    private let model: String
+    private let file: PhoneModelFile
+    private let allowed: Bool
+    private let directory: URL
+    private let transport: any ModelTransport
+    private let sealer: any ModelFileSealer
+    private let makeHasher: @Sendable () -> any ModelHasher
+    private let log: @Sendable (ModelFetchEvent) -> Void
+    private let progress: @Sendable (Int) -> Void
+
+    public init(model: String, file: PhoneModelFile, manifest: PhoneModelManifest, directory: URL,
+                transport: any ModelTransport, sealer: any ModelFileSealer,
+                hasher: @escaping @Sendable () -> any ModelHasher = { SHA256Stream() },
+                log: @escaping @Sendable (ModelFetchEvent) -> Void = { _ in },
+                progress: @escaping @Sendable (Int) -> Void = { _ in }) {
+        self.model = model
+        self.file = file
+        self.allowed = manifest.isFetchable(file)
+        self.directory = directory
+        self.transport = transport
+        self.sealer = sealer
+        self.makeHasher = hasher
+        self.log = log
+        self.progress = progress
+    }
+
+    public var target: URL { directory.appendingPathComponent(file.local) }
+    var part: URL { URL(fileURLWithPath: target.path + ".part") }
+    var recordURL: URL { URL(fileURLWithPath: target.path + ".fetch.json") }
+
+    /// The file is there, its SHA-256 checked when it was written.
+    public func isReady() -> Bool {
+        guard let record = loadRecord(), record.verified, record.sha256 == file.sha256 else { return false }
+        return size(of: target) == file.size
+    }
+
+    public func run() async -> ModelFetchOutcome {
+        guard allowed, let url = URL(string: file.url) else { return fail(.notAllowed) }
+        if isReady() { return .ready(target) }
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try sealer.seal(directory)
+            try sealer.seal(target.deletingLastPathComponent())
+        } catch { return fail(.disk) }
+        var record = loadRecord() ?? ModelFetchRecord(sha256: file.sha256)
+        if record.sha256 != file.sha256 {  // a new pin: what is on disk belongs to the old file
+            try? fm.removeItem(at: part)
+            try? fm.removeItem(at: target)
+            record = ModelFetchRecord(sha256: file.sha256)
+        }
+        guard record.checksumFailures < ModelFileRules.checksumTries else { return fail(.checksum) }
+        var rejectedResume = false
+        var restarted = false
+        while true {
+            let onDisk = size(of: part) ?? 0
+            let request: ModelRequest
+            if let data = record.resumeData, !rejectedResume {
+                request = .resume(data, url)
+                log(.resumed(model: model, from: onDisk))
+            } else if onDisk > 0, onDisk < file.size {
+                request = .range(url, from: onDisk)
+                log(.resumed(model: model, from: onDisk))
+            } else {
+                try? fm.removeItem(at: part)
+                request = .fresh(url)
+                log(.started(model: model, bytes: file.size))
+            }
+            save(record)
+            let transfer: ModelTransfer
+            do {
+                transfer = try await transport.transfer(request, progress: progress)
+            } catch ModelTransportError.interrupted(let data) {
+                record.resumeData = data
+                save(record)
+                log(.interrupted(model: model, bytes: size(of: part) ?? 0))
+                return .interrupted
+            } catch ModelTransportError.resumeRejected {
+                record.resumeData = nil
+                save(record)
+                if rejectedResume { return fail(.network) }
+                rejectedResume = true
+                continue
+            } catch {
+                save(record)
+                return fail(.network)
+            }
+            record.resumeData = nil
+            if let final = transfer.finalURL, !PhoneModelManifest.allowsRedirect(to: final) {
+                // Redirected off Hugging Face: the bytes are dropped unread (a background session follows redirects
+                // on its own, so this is where the rule holds).
+                try? FileManager.default.removeItem(at: transfer.file)
+                save(record)
+                return fail(.notAllowed)
+            }
+            do {
+                guard try assemble(transfer, onDisk: onDisk) else {
+                    // The server answered from another offset: what is on disk is gone; start again, once.
+                    if restarted { save(record); return fail(.network) }
+                    restarted = true
+                    continue
+                }
+            } catch { save(record); return fail(.disk) }
+            let got = size(of: part) ?? 0
+            if got < file.size, got > onDisk {  // a short answer that still moved forward: ask for the rest
+                save(record)
+                continue
+            }
+            if got == file.size, hash(part) == file.sha256 {
+                do {
+                    if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+                    try fm.moveItem(at: part, to: target)
+                    try sealer.seal(target)
+                } catch { save(record); return fail(.disk) }
+                record.verified = true
+                record.checksumFailures = 0
+                save(record)
+                log(.ready(model: model))
+                return .ready(target)
+            }
+            try? fm.removeItem(at: part)
+            record.checksumFailures += 1
+            save(record)
+            log(.checksumMismatch(model: model, attempt: record.checksumFailures))
+            if record.checksumFailures >= ModelFileRules.checksumTries { return fail(.checksum) }
+        }
+    }
+
+    /// He asked to try again after a checksum failure, or the files were deleted.
+    public func reset() {
+        let fm = FileManager.default
+        for url in [part, target, recordURL] { try? fm.removeItem(at: url) }
+    }
+
+    // MARK: private
+
+    private func fail(_ reason: ModelFetchFailure) -> ModelFetchOutcome {
+        log(.failed(model: model, reason: reason))
+        return .failed(reason)
+    }
+
+    /// Puts the transfer's bytes in the .part file: the whole file when it starts at 0, appended when it starts where
+    /// the .part ends. Anything else (the server ignored the range in some other way) starts over from what it sent.
+    /// False when the bytes were not usable (they start somewhere else): the .part is removed.
+    private func assemble(_ transfer: ModelTransfer, onDisk: Int) throws -> Bool {
+        let fm = FileManager.default
+        defer { try? fm.removeItem(at: transfer.file) }
+        if transfer.startsAt == 0 || transfer.startsAt != onDisk {
+            if fm.fileExists(atPath: part.path) { try fm.removeItem(at: part) }
+            guard transfer.startsAt == 0 else { return false }
+            try fm.moveItem(at: transfer.file, to: part)
+            return true
+        }
+        let reader = try FileHandle(forReadingFrom: transfer.file)
+        let writer = try FileHandle(forWritingTo: part)
+        defer { try? reader.close(); try? writer.close() }
+        try writer.seekToEnd()
+        while let chunk = try reader.read(upToCount: 1 << 20), !chunk.isEmpty { try writer.write(contentsOf: chunk) }
+        return true
+    }
+
+    private func hash(_ url: URL) -> String? {
+        guard let reader = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? reader.close() }
+        var hasher = makeHasher()
+        while let chunk = try? reader.read(upToCount: 1 << 20), !chunk.isEmpty { hasher.update(chunk) }
+        return hasher.finish()
+    }
+
+    private func size(of url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue
+    }
+
+    private func loadRecord() -> ModelFetchRecord? {
+        (try? Data(contentsOf: recordURL)).flatMap { try? JSONDecoder().decode(ModelFetchRecord.self, from: $0) }
+    }
+
+    private func save(_ record: ModelFetchRecord) {
+        if let data = try? JSONEncoder().encode(record) { try? data.write(to: recordURL, options: .atomic) }
+    }
+}
+
+// MARK: - Delete All and Delete Lite Data
+
+/// Settings > "Keep downloaded model files" (on by default): the model files are public, pinned and hold nothing of
+/// his, and her mind is 2.5 GB to fetch again. Off: Delete All and Delete Lite Data remove them too. The setting
+/// itself survives Delete All (DeleteAll.keptKeys), so the wipe does what the setting said.
+public enum ModelKeep {
+    public static let key = "amika.models.keepOnDelete"
+    public static let defaultKeep = true
+
+    /// Whether a wipe removes the downloaded model files, given the stored setting (nil: never set).
+    public static func removesFiles(setting: Bool?) -> Bool { !(setting ?? defaultKeep) }
+}
+
+// MARK: - words on screen
+
+public enum MindDownloadText {
+    public static let title = "Her mind on this iPhone"
+
+    public static func megabytes(_ bytes: Int) -> String {
+        bytes >= 1_000_000_000 ? String(format: "%.1f GB", Double(bytes) / 1e9) : "\(Int((Double(bytes) / 1e6).rounded())) MB"
+    }
+
+    /// Before the download: size and licence, Wi-Fi unless he allows cellular (App Review 4.2.3(ii)).
+    public static func ask(bytes: Int, licence: String) -> String {
+        "Amika's mind is a \(megabytes(bytes)) download (licence: \(licence)). It downloads once, over Wi-Fi unless you allow cellular, and stays on this iPhone. Until then she answers as \"lite\"."
+    }
+
+    public static let notChosen = "Her mind for this iPhone is not chosen yet. Until it is, she answers as \"lite\"."
+    public static let waitForWiFi = "Waiting for Wi-Fi to download her mind."
+    public static let offline = "Offline. Her mind downloads when this iPhone is back online."
+    public static let checksum = "The download did not match its checksum twice. Nothing was kept. Try again later."
+    public static let ready = "Her mind is on this iPhone."
+    public static let allowCellular = "Allow cellular"
+    public static let keepFiles = "Keep downloaded model files"
+    public static let keepFilesFooter = "Her voice and mind are public model files with nothing of yours in them. When this is on, Delete All keeps them so they need not download again."
+
+    public static func progress(done: Int, of total: Int) -> String {
+        let percent = total > 0 ? Int((Double(done) / Double(total) * 100).rounded(.down)) : 0
+        return "Downloading her mind: \(min(percent, 100))% of \(megabytes(total))"
+    }
+
+    /// The one line Home shows while she has no mind.
+    public static func homeLine(gate: MindDownloadGate, done: Int?, total: Int) -> String {
+        if let done { return progress(done: done, of: total) }
+        switch gate {
+        case .notChosen: return notChosen
+        case .ask(let bytes, _): return "Her mind (\(megabytes(bytes))) is ready to download in Settings. Until then she answers as \"lite\"."
+        case .waitForWiFi: return waitForWiFi
+        case .offline: return offline
+        case .go: return progress(done: 0, of: total)
+        }
+    }
+}
+
+// MARK: - SHA-256 (FIPS 180-4), streaming, Foundation only
+
+public struct SHA256Stream: ModelHasher {
+    private static let k: [UInt32] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ]
+    private var h: [UInt32] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
+    private var buffer: [UInt8] = []
+    private var length: UInt64 = 0
+
+    public init() {}
+
+    public static func hex(_ data: Data) -> String {
+        var hasher = SHA256Stream()
+        hasher.update(data)
+        return hasher.finish()
+    }
+
+    public mutating func update(_ data: Data) {
+        length &+= UInt64(data.count)
+        buffer.append(contentsOf: data)
+        var offset = 0
+        while buffer.count - offset >= 64 {
+            block(buffer, at: offset)
+            offset += 64
+        }
+        if offset > 0 { buffer.removeFirst(offset) }
+    }
+
+    public mutating func finish() -> String {
+        let bits = length &* 8
+        var tail = buffer
+        tail.append(0x80)
+        while tail.count % 64 != 56 { tail.append(0) }
+        for shift in stride(from: 56, through: 0, by: -8) { tail.append(UInt8(truncatingIfNeeded: bits >> UInt64(shift))) }
+        var offset = 0
+        while offset < tail.count {
+            block(tail, at: offset)
+            offset += 64
+        }
+        buffer = []
+        return h.map { String(format: "%08x", $0) }.joined()
+    }
+
+    private mutating func block(_ bytes: [UInt8], at offset: Int) {
+        var w = [UInt32](repeating: 0, count: 64)
+        for i in 0..<16 {
+            let j = offset + i * 4
+            w[i] = UInt32(bytes[j]) << 24 | UInt32(bytes[j + 1]) << 16 | UInt32(bytes[j + 2]) << 8 | UInt32(bytes[j + 3])
+        }
+        for i in 16..<64 {
+            let s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3)
+            let s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10)
+            w[i] = w[i - 16] &+ s0 &+ w[i - 7] &+ s1
+        }
+        var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7]
+        for i in 0..<64 {
+            let s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)
+            let ch = (e & f) ^ (~e & g)
+            let t1 = hh &+ s1 &+ ch &+ Self.k[i] &+ w[i]
+            let s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)
+            let maj = (a & b) ^ (a & c) ^ (b & c)
+            let t2 = s0 &+ maj
+            hh = g; g = f; f = e; e = d &+ t1; d = c; c = b; b = a; a = t1 &+ t2
+        }
+        h[0] &+= a; h[1] &+= b; h[2] &+= c; h[3] &+= d; h[4] &+= e; h[5] &+= f; h[6] &+= g; h[7] &+= hh
+    }
+
+    private func rotr(_ x: UInt32, _ n: UInt32) -> UInt32 { (x >> n) | (x << (32 - n)) }
+}

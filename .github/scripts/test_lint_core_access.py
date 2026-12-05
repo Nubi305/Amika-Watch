@@ -56,5 +56,44 @@ def test_an_app_type_with_the_same_name_is_the_apps_own(tmp_path, monkeypatch):
     assert run(tmp_path, monkeypatch, CORE, "enum Hidden { static let x = 2 }\nlet h = Hidden.x\n") == []
 
 
+INITS = """public struct Start: Sendable {
+    public var plan: Int
+}
+
+public struct Made {
+    public var a: Int
+    public init(a: Int) { self.a = a }
+}
+
+public struct Later {
+    public var a: Int
+}
+
+public extension Later {
+    init(b: Int) { self.a = b }
+}
+
+public final class Box {
+    public init() {}
+}
+
+public enum Raw: Int {
+    case one = 1
+}
+"""
+
+
+def test_a_public_struct_built_through_its_implicit_initializer_is_found(tmp_path, monkeypatch):
+    # CI run 47510274805: "'PocketTurnStart' initializer is inaccessible due to 'internal' protection level".
+    found = run(tmp_path, monkeypatch, INITS, "let s = Start(plan: 1).plan\n")
+    assert found == ["AmikaPhone/App.swift:1: AmikaCore's Start has no public init (its implicit one is internal)"]
+
+
+def test_public_inits_in_the_type_or_a_public_extension_pass_and_so_do_enums(tmp_path, monkeypatch):
+    app = ("let m = Made(a: 1)\nlet l = Later(b: 2)\nlet b = Box()\nlet r = Raw(rawValue: 1)\n"
+           "let t: Start? = nil\nlet x = Foo.Start(plan: 1)\n")
+    assert run(tmp_path, monkeypatch, INITS, app) == []
+
+
 def test_the_lead_is_clean(capsys):
     assert lint.main() == 0

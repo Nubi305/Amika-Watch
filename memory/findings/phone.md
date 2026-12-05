@@ -29,7 +29,32 @@ Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with pr
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-phone-06 Swift MemoryStore matches memory.py row for row; the vectors come from tools/memory_vectors.py
+## F-phone-06 Official llama.cpp b13004 XCFramework has no simulator slice
+The b13004 `llama-b13004-xcframework.zip` (sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a) holds only the `ios-arm64` and `macos-arm64_x86_64` slices, so the app's simulator CI would fail to link against it. Hosting our own build (tools/mind/build_llama_linux.sh or build-xcframework.sh with ios-sim) is the open choice, waiting on the lead. Found on origin/claude/v15-phone-mind notes.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L806 tool"],"by":["claude-code"]} -->
+
+## F-phone-07 Free vs paid Apple account for the pocket entitlements: Apple's table doesn't list increased-memory-limit or background
+Apple's iOS supported-capabilities table (developer.apple.com/help/account/reference/supported-capabilities-ios, read 2026-12-05 with a browser) has no row for Increased Memory Limit, Background GPU Access or background inference. Extended Virtual Addressing and Increased Debugging Memory Limit are paid-only (ADP); App Groups, HealthKit, Background modes and Data protection are also free. The entitlement pages: kernel.increased-memory-limit (iOS 15+, only some device models); background-tasks.continued-processing.inference (iOS 27+, required for ANY Neural Engine use in the background); continued-processing.gpu (iOS 26+). Whether a free personal team can sign either is not measured. It needs a signing attempt in Xcode with his Apple ID; CI has no Apple ID. Neither key is in AmikaPhone.entitlements; the policy treats both as absent until the provisioning profile has them. Written up in docs/LAB.md 'Pocket entitlements'.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-09 Kokoro + Silero VAD: 95.9 MB as files, 81.5 MB zipped; the last .ipa artifact was 17.7 MB
+Measured here (Linux, zip -qry as ipa.yml does) on the 54 files fetched from Hugging Face at the Bridge's pinned revisions: kokoro-82m-coreml 77.5 MB, kokoro (G2P + lexicon) 3.13 MB, silero 0.84 MB compressed; 95,873,120 bytes uncompressed. Amika-unsigned-ipa artifact of run 47296653817 (main, 2026-12-04): 17,689,095 bytes (the artifact zip of the .ipa). The .ipa with the voice inside: not measured until ipa.yml runs; estimate about 99 MB. Licences at the pinned revisions: FluidInference/kokoro-82m-coreml Apache-2.0 (its README front matter), FluidInference/silero-vad-coreml MIT (HF tag).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-10 Hugging Face's API rate-limits this IP; the resolve URLs still serve the model files
+curl of https://huggingface.co/api/models/FluidInference/kokoro-82m-coreml returned {"error":"We had to rate limit your IP ...","retryAfter":23}. The resolve URLs served the files with HTTP 200: the vocoder weight.bin (48,889,920 bytes) matched its pin, and all 54 phone model files were fetched and SHA-256 checked by phone_models.py fetch. Licence data came from the README front matter (apache-2.0) and the HF tag (license:mit for Silero), not from the API.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L111 agent","5e21f526:L112 tool","5e21f526:L125 tool","5e21f526:L135 tool"],"by":["claude-code"]} -->
+
+## F-phone-11 Hugging Face resolve URLs redirect to a CDN that honours Range
+`curl -sSI -L` on the pinned resolve URLs (gemma-3-4b-it-Q4_K_M and Kokoro's weight.bin) answers `HTTP/2 302` with a `location:` on us.aws.cdn.hf.co, then `HTTP/2 200` with the full content-length (2489757856 for the mind). `curl -sS -L -r 1000-1999` returned 206 with 1000 bytes, so resume by Range works through the redirect.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L652 agent","5e21f526:L656 tool","5e21f526:L660 tool"],"by":["claude-code"]} -->
+
+## F-phone-12 Swift MemoryStore matches memory.py row for row; the vectors come from tools/memory_vectors.py
 Her memory on the iPhone is `AmikaCore/Sources/AmikaCore/Memory*.swift` (`MemoryStore`, `MemoryRules`, `MemorySQLite`, `MemorySHA256`, `MemoryLearnCall`), pushed at 074fe1c on `claude/v15-phone-memory`.
 
 SQLite access: on Apple it uses `import SQLite3`; on Linux it uses `dlopen("libsqlite3.so.0")`, because swift:6.2-noble has the library but no header. Package.swift is unchanged.
@@ -41,3 +66,63 @@ Debug a mismatch: `MEMORY_VECTORS_TEXT=1 python3 tools/memory_vectors.py --out <
 Speed (local Linux container, 10,100 facts, 5,000 turns): release build recall p95 10.74 ms, filing p95 1.61 ms; debug build recall p95 about 35 to 50 ms, so the 20 ms assertion is release-only. memory.py on the same fill: recal…
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["2b5c70e6:L498 agent","2b5c70e6:L623 tool","2b5c70e6:L707 tool","2b5c70e6:L734 tool","2b5c70e6:L809 agent","2b5c70e6:L804 agent"],"by":["agent","claude-code"]} -->
+
+## F-phone-14 Phone-first worker branches had no code pushed as of 2026-12-05
+As of 2026-12-05, claude/v15-phone-turn, claude/v15-phone-memory and claude/v15-phone-mind hold only docs and briefs (docs/PHONE_FIRST.md, docs/briefs/phone-*.md) beyond origin/claude/epic-brown-wgr4lg; no Swift code exists to shape the Swift brain's adapters to. Checked with git log --oneline origin/claude/epic-brown-wgr4lg..origin/claude/v15-phone-<x> (unverified) and git diff --stat origin/claude/epic-brown-wgr4lg...origin/claude/v15-phone-<x> (unverified).
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L525 agent","8072da25:L526 tool","8072da25:L529 agent"],"by":["claude-code"]} -->
+
+## F-phone-15 llama_release.py lives on claude/v15-phone-bakeoff, not the phone-eval branch
+`amika-brain/tools/llama_release.py` (fetches a pinned llama.cpp release by tag, `b\d{3,6}`, for a platform such as ubuntu-x64) is on claude/v15-phone-bakeoff only. claude/v15-phone-eval's `.github/scripts/swift_brain.sh` uses it when the file is in the checkout; otherwise it builds the same tag from source. The lead has not yet merged that tool in.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L530 agent","8072da25:L534 tool","8072da25:L547 agent","8072da25:L558 agent"],"by":["claude-code"]} -->
+
+## F-phone-16 Restored-prefix prefill differs from one-pass prefill on gemma3 (sliding-window cache)
+The phone always runs from a restored prefix: MindLlamaEngine saves, clears and restores the prompt cache, even on a fresh build. Because of the sliding-window cache, a restored prefix differs slightly from a one-pass prefill: the same top token, but a logit gap of about 1.2 to 1.5. llama-server uses one-pass prefill, so its scores are not the phone's engine path. Source: the lead, via a cross-session message to the phone-eval session.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L617 tool"],"by":["claude-code"]} -->
+
+## F-phone-17 Pinned GGUF candidates for her phone mind: files, sizes and SHA-256 (fetched and checked here)
+Fetched from Hugging Face and checked against the X-Linked-Etag hashes in this container: ggml-org `gemma-3-4b-it-Q4_K_M.gguf` 2489757856 bytes, sha256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863; ggml-org `gemma-3-4b-it-qat-Q4_0.gguf` 2526080992 bytes, sha256 ee91c3e7a4ab95d8c95672f9fcb58bf236b257e9f217966bcf53a5a6df4ab49a; ggml-org `gemma-4-E2B-it-Q4_0.gguf` 2841481184 bytes, sha256 8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52; ggml-org `gemma-4-E4B-it-Q4_0.gguf` 4590807392 bytes, sha256 a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2; unsloth `Qwen3.5-4B-Q4_K_M.gguf` 2740937888 bytes, sha256 00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4 (Apache-2.0). gemma3 files use the gemma license. The gemma-3 Q4_K_M chat template hash is 7de1c58e208e; the Gemma 4 files share 0a2c8073c878.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L62 tool","5426e97a:L126 tool","5426e97a:L129 tool","5426e97a:L202 tool","5426e97a:L209 agent","5426e97a:L273 tool"],"by":["claude-code"]} -->
+
+## F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
+Built llama.cpp at tag b13004 (commit a105b192467c08611c1a00aec4f322bb947275ee) on Linux x86, CPU only. llama-completion -m FILE -p ... -n 12 -no-cnv -t 4 --temp 0 (unverified) wrote text for gemma-3-4b-it-Q4_K_M.gguf, gemma-3-4b-it-qat-Q4_0.gguf and Qwen3.5-4B-Q4_K_M.gguf. For gemma-4-E2B-it-Q4_0.gguf and gemma-4-E4B-it-Q4_0.gguf the output was empty and no error was shown. Their load is not confirmed. The GGUF metadata reads correctly for all five.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L201 agent","5426e97a:L202 tool","5426e97a:L209 agent","5426e97a:L199 tool"],"by":["claude-code"]} -->
+
+## F-phone-19 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower
+On this x86 container (4 threads, nothing else running): first token 2.313 s, decode 8.023 tok/s, read 110 tok/s, prefix restore 0.043 s over 2 turns. The first run overlapped a background llama-bench (-t 2) and gave first token 6.5 to 11.4 s and decode 0.23 to 0.80 tok/s. Run speed tests alone. These numbers are not the phone's.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L231 tool","5426e97a:L241 agent","5426e97a:L242 tool","5426e97a:L368 agent","5426e97a:L369 tool"],"by":["claude-code"]} -->
+
+## F-phone-20 The crisis screen file is a folder resource in the app bundle
+The crisis screen file is copied into the app as a folder reference: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin. project.yml copies PhoneModels as a folder reference, and the file is built into PhoneModels/voice/crisis/ before xcodegen. Loading it therefore uses the bundle path PhoneModels/voice/crisis/, not a top-level resource name. Its cache key is the four build inputs.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1224 agent"],"by":["claude-code"]} -->
+
+## F-phone-21 Held-out run 47508063289: Swift brain (MindLlamaEngine b13004, BrainSession, MemoryStore) within 0.04 of Python gemma3:4
+Run 47508063289 (adf03c7f), held-out, shipped, judge qwen2.5:7b x2, 84 replies per seed. ALL: s1 python 0.692 swift 0.687 (-0.005); s2 python 0.685 swift 0.696 (+0.011). Rules ok s1 0.833->0.869, s2 0.810->0.833; warmth s1 3.24->3.04, s2 3.17->3.18. s1 drops by category: stop -0.141, anger -0.092, advice -0.079. Outlier: stop-h4 s1 'Tell me about the shrine' swift 109 tokens (too_long, stage_direction, 0.417) vs python 44 (0.667). The judge's rank agreement with itself on swift's replies is 0.62/0.61 vs 0.81/0.79 on python's. The dropped replies have not been hand-read yet.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-22 Held-out 47508063289 hand-read: 66 Swift drops, about 14 are her, the rest the judge; stop-h4 is no gate gap
+All 140 first-turn prompts have equal prompt_sha (python vs swift), so first-turn differences are the mind's sampling or the judge. Swift scored lower on 66 replies (s1 36, s2 30). The judge: 6 drops have identical or near-identical text (s1 advice-h4, greet-h3, greet-h4; s2 her-h5 t1, small-h2, bad-h2: 0.04-0.13 lower for the same words), and most of the rest are equivalent replies (stop-h2/h5, advice-h2/h3 t0, med-h1, greet-h1). med-h3 s1 is the rules scorer flagging *today* emphasis as stage_direction, though the spoken text is clean. Her (the mind's words worse): anger-h2 both seeds 'Because it's a nice day, isn't it?' (dodges the complaint); joke-h2 both seeds 'Seriously? Plants?'; joke-h3 s1 'That's... careless.'; mem-h5 both seeds 'No olives' where the recalled fact (in the same prompt) is mushrooms; quiet-h3 s1 t1 pushy 'unsettling. What is it?'; small-h5 s1 curt; stop-h4 s1 109 tokens, invented family-shrine story (cut at 320 chars as Python would); greet-h3 s2 a bracketed action (stripped from speech); advice-h3 s1 t1 'You can. Just do it.'; anger-h3 s1 t1 argues back (Python's reply there insulted him, which the judge scored higher). stop-h4 gate check: Python's SegmentStream(split_first=True) on Swift's raw gives Swift's spoken text exactly (5 + 320 chars); both brains split early under the same condition and cap a segment at 320. No gate gap, so nothing was sent to phone-turn. Seeds vary alike: first turns identical across s1/s2 python 9/70, swift 7/70.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-23 crisis-reach's CrisisScreenChoice API for round 3 (claude/v15-crisis-reach 30c28a7)
+In AmikaCore/Sources/AmikaCore/CrisisScreen.swift: CrisisScreenChoice.screen(_ model: CrisisScreen, cardEnabled:) -> BrainCrisisScreen (model screen when status .on or .notLoaded; BrainPhraseScreen for .missing/.bad/.error; a non-pinned file is never read). CrisisScreenChoice.care(verdict: CareNotice?, userText:, cardEnabled:) -> StreamCare? (card only when the switch is on, medical note either way; use when the Bridge gave none). If warmUp hasn't finished, screen() runs the load, so the first turn's screening must run off the main actor: add a test or assertion that answerOnIPhone's screening isn't on MainActor. Merge claude/v15-crisis-reach at round 3 start.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-phone-24 The phone's answer path never builds a BrainPhoneTurn; the crisis card comes from PhoneCare.onReply, and the reminder ho
+PhoneModel.answerOnIPhone (AmikaPhone/Models/PhoneModel.swift:1344) runs the phone's turn without a BrainPhoneTurn. The card comes from PhoneCare.onReply(screen:userText:cardEnabled:) in AmikaCore/Sources/AmikaCore/BrainChoice.swift, using the Bridge's /brain/screen verdict or nil. PhoneHands.line asks only the Bridge for a crisis verdict, so with the Mac away a flagged reminder or message can still be booked. Checked on origin/claude/epic-brown-wgr4lg (not measured on the phone).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2433 agent","169e526f:L2437 agent","169e526f:L2446 agent"]} -->
+
+## F-phone-25 mind diff: Core.Model/EngineMind vs BrainMindModel differ only in the prefix boundary (system only vs system + exa
+Compared at phone-turn aac7763f: the same prompt (BrainSession), template (MindLlamaEngine gemma3), no stop strings, sampling .her(seed) (shipped sends no options), cap 220; BrainMindModel's early stop never fires inside a turn (BrainSession reads the stream to its end, BrainTurn.swift:212); live vs buffered tokens give the same segments. Different: EngineMind's prefixCount = the leading system messages (1); BrainMindModel's = persona.prefixMessages = 1 + 2 x examples (the app's). Per F-mind-11, a different cache layout moves logits by about 1, so sampled text can differ: held-out 47508063289 measured system-only restore. Re-run held-out on 2 seeds through BrainMindModel once it is on the lead.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->

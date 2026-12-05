@@ -37,6 +37,9 @@ def settings(log_dir: Path):
     # BONJOUR off: a test that runs the app's lifespan must not multicast on the build machine's network.
     return load_settings({"BRIDGE_API_KEY": API_KEY, "BRIDGE_LOG_DIR": str(log_dir), "TALK_TIMEOUT_S": "1", "BONJOUR": "off",
                           "CRISIS_GUARD": "off",  # no model in tests; tests/test_crisis.py puts a fake guard in
+                          # An empty model folder, as on CI: a machine where the Bridge downloaded its models (the
+                          # user's Mac) must not load the real crisis screen into tests that assume none (F-build-77).
+                          "MODEL_DIR": str(log_dir.parent / "models"),
                           "WATCHDOG_STALL_S": "0",  # off: a slow test must never os._exit the test run
                           "DIGEST_MODE": "mock",  # MockInbox: tests only (the default is "none", no made-up mail)
                           "BACKUP_DIR": str(log_dir.parent / "backups")})

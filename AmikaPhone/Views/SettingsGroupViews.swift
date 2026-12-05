@@ -1,0 +1,274 @@
+import AmikaCore
+import SwiftUI
+
+/// Settings' root is a short list of groups, each pushing its own screen, as iOS Settings does. One long Form of
+/// about 30 screens at the largest text sizes was a real problem to find anything in (lead, run 47485494026; the
+/// DynamicType test failed reaching into it for about 10 runs: F-ci-37, F-ci-39, F-ci-48, F-ci-53, F-apps-19, F-apps-32).
+/// Every section stays its own View, so a section moves between groups whole.
+enum SettingsGroup: String, CaseIterable, Identifiable {
+    case bridge, hourly, voice, mind, privacy, appearance, about
+
+    var id: String { rawValue }
+
+    /// The row's title on the root and the pushed screen's navigation title.
+    var title: String {
+        switch self {
+        case .bridge: "Bridge & Pairing"
+        case .hourly: "Hourly & Watch"
+        case .voice: "Voice & Listening"
+        case .mind: "Her Mind"
+        case .privacy: "Privacy & Data"
+        case .appearance: "Appearance"
+        case .about: "About & Debug"
+        }
+    }
+
+    /// The root row's identifier (UI tests: SettingsNav.open).
+    var identifier: String { "settingsGroup.\(rawValue)" }
+}
+
+/// One group's screen: its sections in their own Form, synced to the Watch on every change.
+struct SettingsGroupScreen: View {
+    let group: SettingsGroup
+    @Bindable var model: PhoneModel
+
+    var body: some View {
+        Form {
+            switch group {
+            case .bridge:
+                BridgeSettingsSection(model: model)
+                MessageSourcesSettingsSection(model: model)
+            case .hourly:
+                HourlySettingsSection(model: model)
+                WatchTalkSettingsSection(model: model)
+            case .voice:
+                VoiceSettingsSection(model: model)
+                VoiceAtHourSettingsSection(model: model)  // voice at :00 (docs/VOICE.md)
+                PresenceSettingsSection(model: model)  // presence: "Mm." while she thinks (docs/PRESENCE.md)
+                AlwaysListeningSettingsSection(model: model)
+            case .mind:
+                AmikaArtSettingsSection()
+                BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
+                LiteSettingsSection(model: model)
+                MindDownloadSection()  // her mind's download: size, licence, Wi-Fi (ModelDownloadViews.swift)
+                MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
+                DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
+            case .privacy:
+                PrivacySettingsSection(model: model)
+                CrisisSettingsSection(model: model)
+                DeleteAllSection(model: model)
+            case .appearance:
+                AppearanceSettingsSection()
+            case .about:
+                AboutSettingsSection()
+                DebugSettingsSection(model: model)
+            }
+        }
+        .onChange(of: model.settings) { model.pushSettings() }
+        .headerProminence(.increased)
+        .amikaScreenBackground()
+        .navigationTitle(group.title)
+    }
+}
+
+struct BridgeSettingsSection: View {
+    @Bindable var model: PhoneModel
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        Section("Bridge") {
+            // Pairing first: it is this screen's main step, and as the section's last row it sat below the fold, out
+            // of the lazy Form's tree, so a test waiting for it found nothing (lead run 47514814572,
+            // PairingUITests.testSettingsPairBridgeOpensTheScanner). The address and key below are the fallback.
+            NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
+                .accessibilityIdentifier("pairBridgeButton")
+            // Placeholders in the palette's secondary text colour: the system placeholder grey has no
+            // element of its own and is the likeliest "Contrast failed" with no element in Settings dark
+            // (CI run 47009983251).
+            TextField("http://192.168.1.10:8000", text: $model.bridgeURL,
+                      prompt: Text("http://192.168.1.10:8000").foregroundStyle(Color(palette.textSecondary)), axis: .vertical)
+                .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                .onChange(of: model.bridgeURL) { _, url in
+                    let oneLine = url.filter { !$0.isNewline }
+                    if oneLine != url { model.bridgeURL = oneLine }
+                }
+            SecureField("Bridge API key", text: $model.apiKey,
+                        prompt: Text("Bridge API key").foregroundStyle(Color(palette.textSecondary)))
+            Button("Save & Test Connection") {
+                model.saveConnection()
+                Task { await model.testConnection() }
+            }
+            // Title over value, so a long status never squeezes the title at large text sizes; no row
+            // icons here, which the audit flagged as only partly scaling (D-25).
+            StatusRow(title: "Bridge", value: model.bridgeStatus)
+            StatusRow(title: "OpenAmika", value: OpenAmikaStatus.text(model.openAmikaStatus))
+            ConnectionHelpRows(model: model)  // phone-wiring: clock, hints, "Bridge moved?"
+            if let warning = model.urlWarning {
+                Text(warning).font(.footnote).foregroundStyle(.amikaText)
+            }
+            PublicWiFiNote()  // resilience: this Wi-Fi is not home (spec 20.1 threat 7)
+        }
+    }
+}
+
+struct MessageSourcesSettingsSection: View {
+    @Bindable var model: PhoneModel
+
+    var body: some View {
+        Section("Message sources") {
+            Toggle("Gmail", isOn: $model.settings.gmail)
+            Toggle("Outlook", isOn: $model.settings.outlook)
+            // D-45: no iMessage switch (it needs a Mac Bridge that v1 does not have).
+            NavigationLink("Accounts") { MailAccountsScreen(model: model) }
+                .accessibilityIdentifier("mailAccountsLink")
+        }
+    }
+}
+
+struct HourlySettingsSection: View {
+    @Bindable var model: PhoneModel
+
+    var body: some View {
+        Section("Hourly") {
+            Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)
+            Toggle("Hourly Digest", isOn: $model.settings.hourlyDigest)
+            Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
+            QuietHoursLink(model: model)
+            Toggle("Haptics only", isOn: $model.settings.hapticsOnly)
+            // Wrist part 1: an hour with no new message that needs you.
+            Picker("Hour with nothing new", selection: $model.settings.nothingNewHour) {
+                ForEach(NothingNewHour.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .accessibilityIdentifier("nothingNewHourPicker")
+        }
+    }
+}
+
+struct WatchTalkSettingsSection: View {
+    @Bindable var model: PhoneModel
+
+    var body: some View {
+        Section {
+            Picker("Talk mode", selection: $model.settings.talkMode) {
+                ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .accessibilityIdentifier("talkModePicker")
+            Text(model.settings.talkMode.detail).font(.footnote)
+            LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
+            if let problem = model.ideaRelay.lastError { Text(problem).font(.footnote) }  // refused, dropped or Bridge off
+        } header: {
+            Text("Watch Talk")
+        } footer: {
+            Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.")
+        }
+    }
+}
+
+struct VoiceSettingsSection: View {
+    @Bindable var model: PhoneModel
+
+    var body: some View {
+        Section("Voice") {
+            Toggle("Amika voice", isOn: $model.settings.voice)
+            Picker("Voice speed", selection: $model.settings.voiceSpeed) {
+                ForEach(VoiceSpeed.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+            }
+            Toggle("Voice during workouts", isOn: $model.settings.voiceDuringWorkout)
+            Toggle("Amika voice with VoiceOver", isOn: $model.settings.voiceWithVoiceOver)
+            Toggle("Haptics", isOn: $model.settings.haptics)
+        }
+    }
+}
+
+struct AmikaArtSettingsSection: View {
+    var body: some View {
+        Section {
+            ArtPackRow()
+            Live2DToggle()
+        } header: {
+            Text("Amika")
+        } footer: {
+            Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
+        }
+    }
+}
+
+struct PrivacySettingsSection: View {
+    @Bindable var model: PhoneModel
+
+    var body: some View {
+        Section("Privacy") {
+            Toggle("Health Context", isOn: $model.settings.healthContext)
+            FaceIDLockToggle()
+        }
+    }
+}
+
+struct CrisisSettingsSection: View {
+    @Bindable var model: PhoneModel
+    /// The crisis screen's status (PhoneCrisisScreen, read off main at launch): phrases only is never silent.
+    @State private var screenStatus = PhoneCrisisScreen.shared.status
+
+    var body: some View {
+        Section {
+            CrisisSettingsRows(settings: $model.settings)
+            Text(CrisisScreenChoice.settingsLine(screenStatus))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("crisisScreenStatus")
+                .task {
+                    // Still loading when Settings opened: look again until the launch's load has ended.
+                    while screenStatus == .notLoaded, !Task.isCancelled {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        screenStatus = PhoneCrisisScreen.shared.status
+                    }
+                }
+        } header: {
+            Text("Crisis support")
+        } footer: {
+            Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.")
+        }
+    }
+}
+
+struct AppearanceSettingsSection: View {
+    @AppStorage("amikaTheme") var theme = AmikaTheme.pink.rawValue
+
+    var body: some View {
+        Section("Appearance") {
+            // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
+            Picker("Theme", selection: $theme) {
+                ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+            }
+            .accessibilityIdentifier("themePicker")
+        }
+    }
+}
+
+struct AboutSettingsSection: View {
+    var body: some View {
+        Section("About") {
+            LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
+            ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
+            SideloadExpiryRow()
+        }
+    }
+}
+
+struct DebugSettingsSection: View {
+    let model: PhoneModel
+
+    var body: some View {
+        Section("Debug") {
+            NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
+                .accessibilityIdentifier("labLink")
+            NavigationLink("Lab: her two minds") { BrainLabScreen(model: model) }  // docs/LAB.md, docs/PHONE_BRAIN.md
+                .accessibilityIdentifier("brainLabLink")
+            NavigationLink("Debug Info") { DebugScreen(model: model) }
+                .accessibilityIdentifier("debugInfoLink")
+            NavigationLink("Feedback & My Data") { FeedbackScreen(model: model) }
+                .accessibilityIdentifier("feedbackLink")
+            WatchLinkRows()  // resilience: activation, paired, Watch app installed (spec 17.6)
+        }
+    }
+}

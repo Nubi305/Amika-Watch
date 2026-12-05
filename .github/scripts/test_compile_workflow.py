@@ -1,0 +1,56 @@
+"""compile.yml: the cheap macOS compile a worker branch can start before the lead's deciding run (F-build-75)."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPILE = yaml.safe_load((ROOT / ".github" / "workflows" / "compile.yml").read_text(encoding="utf-8"))
+CI = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+REQUEST = "docs/compile/REQUEST.md"
+
+
+def triggers(flow: dict) -> dict:
+    return flow.get("on", flow.get(True))  # PyYAML reads the key `on` as True
+
+
+def test_only_the_request_file_starts_it_and_ci_yml_ignores_that_push():
+    push = triggers(COMPILE)["push"]
+    assert push["paths"] == [REQUEST] and push["branches"] == ["claude/**"]
+    assert (ROOT / REQUEST).is_file()
+    # A push that changes only the request file must not start a deciding run (R-011).
+    assert "docs/**" in triggers(CI)["push"]["paths-ignore"]
+
+
+def step_named(job: dict, part: str) -> dict:
+    return next(step for step in job["steps"] if part in step.get("name", ""))
+
+
+def test_it_compiles_both_apps_with_every_test_target_and_runs_no_test_unless_a_probe_asks():
+    job = COMPILE["jobs"]["apple"]
+    assert job["runs-on"].startswith("macos") and job["timeout-minutes"] <= 60
+    builds = [step for step in job["steps"] if "build-for-testing" in step.get("run", "")]
+    script = "\n".join(step["run"] for step in builds)
+    for scheme, platform in (("AmikaPhone", "iOS Simulator"), ("AmikaWatch", "watchOS Simulator")):
+        assert f"xcodebuild build-for-testing -scheme {scheme} -destination \"generic/platform={platform}\"" in script
+    assert script.count("set -o pipefail") == 2  # a compile error fails the step through the tee
+    # The Watch compiles even when the iPhone did not, so one run names both apps' errors.
+    assert step_named(job, "AmikaWatch")["if"] == "success() || failure()"
+    # Tests run in the probe step alone, and only the names compile_probe.py prints from the request's last line.
+    everything = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "xcodebuild test " not in everything and everything.count("test-without-building") == 1
+    probe = step_named(job, "Probe (")
+    assert "test-without-building" in probe["run"]
+    assert 'ONLY=$(python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md)' in probe["run"]
+    assert 'if [ -z "$ONLY" ]; then echo "no probe asked"; exit 0; fi' in probe["run"]
+    assert "-retry-tests-on-failure" not in probe["run"]  # evidence, run once
+    assert "steps.phone.outcome == 'success'" in probe["if"] and step_named(job, "AmikaPhone")["id"] == "phone"
+    assert probe["timeout-minutes"] <= 35 and "set -o pipefail" in probe["run"]
+    shots = step_named(job, "Probe screenshots")
+    assert "steps.probe.outcome != 'skipped'" in shots["if"] and "SCREENSHOT-BEGIN" in shots["run"]
+
+
+def test_one_run_per_branch_at_a_time():
+    assert COMPILE["concurrency"]["group"] == "compile-${{ github.ref }}"
+    assert COMPILE["permissions"] == {"contents": "read"}

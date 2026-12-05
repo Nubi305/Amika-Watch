@@ -233,6 +233,11 @@ def create_app(
     async def reply(body: ReplyRequest):
         if not body.confirmed:
             return JSONResponse(ReplyResponse(success=False, error="confirmation_required").model_dump(), status_code=400)
+        # A reply whose words the crisis screening flags is not sent (crisis-reach brief): 409, the draft is kept.
+        from .crisis import HELD_FOR_CARE, held_for_care
+        if await held_for_care(ctx.state, body.text):
+            log_event(logger, "reply", event="reply", thread_id=body.thread_id, source=body.source, status=HELD_FOR_CARE)
+            return JSONResponse(ReplyResponse(success=False, error=HELD_FOR_CARE).model_dump(), status_code=409)
         feed = ctx.state.get("digest_feed")
         if feed is not None:  # live: Gmail send in the thread / Graph reply; moves the thread to WAITING
             code, error = await feed.reply(body.thread_id, body.source, body.text)

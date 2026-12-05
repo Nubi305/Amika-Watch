@@ -1,6 +1,6 @@
 # Task: phone-mind (branch claude/v15-phone-mind)
 
-The goal (docs/PHONE_FIRST.md): her mind runs on his iPhone 17 Pro Max (iOS 27.2.1, 12 GB), with no Mac. Today the
+The goal (docs/PHONE_FIRST.md): her mind runs on the user's iPhone 17 Pro Max (iOS 27.2.1, 12 GB), with no Mac. Today the
 iPhone's only model is Apple's Foundation Models with a 1,600-character prompt (F-phone-04). The lead chose llama.cpp
 (MIT): the same GGUF runs on the phone and in Linux CI, so the score CI gives is the phone's score (F-phone-05). Her
 first model is gemma3:4b as a Q4_K_M GGUF; phone-bakeoff may replace it with a Gemma 4 file. Your code must not
@@ -50,7 +50,7 @@ care which.
   - stated as runner time × 0.59–0.63 (Geekbench 6 single-core, M1 → A19 Pro), labelled as a proxy, not the phone
     (F-phone-03).
   - The simulator can't use the GPU: say so.
-- **Not measured:** anything on his phone. The Lab gets it (phone-pocket).
+- **Not measured:** anything on the user's phone. The Lab gets it (phone-pocket).
 - AmikaCore `swift test` on Linux, `check_all.sh`, `check_guards.py`, `swiftc -parse` on app files you touch.
 
 ## Files you own

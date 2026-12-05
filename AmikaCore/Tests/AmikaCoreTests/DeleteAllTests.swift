@@ -69,6 +69,18 @@ struct DeleteAllTests {
         #expect(DeleteAll.knownStoringCalls.values.contains(.artPack))
     }
 
+    @Test func deleteAllRemovesHerMemoryOnThePhone() throws {
+        // phone-turn round 3: her MemoryStore on the iPhone (DeleteAll.Store.memory) and the crisis screen's last turn.
+        let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let start = try #require(source.range(of: "func wipeThisPhone("))
+        let rest = source[start.upperBound...]
+        let body = rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+        #expect(body.contains("PhoneHerMind.shared.wipe()") && body.contains("PhoneCrisisScreen.shared.forget()"))
+        let herMind = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
+        #expect(herMind.contains("PhoneMemoryFiles.deleteAll()"))
+        #expect(DeleteAll.knownStoringCalls.values.contains(.memory))
+    }
+
     @Test func aBusyOpenAmikaOffersDeleteAnyway() {
         // Review N4: only a busy OpenAmika gets the force button; everything else is retried as it is.
         func response(_ memory: String, deleted: Bool = false, error: String = "") -> DeleteDataResponse {

@@ -30,14 +30,16 @@ def test_one_intel_runner_free_models_and_no_torch():
     # The main job; the first-word measurement (first_word: true), the crisis-guard measurement (crisis: true), her
     # tone alone (her_tone: true) and the barge-in check alone (barge_in: true), each a job of its own that runs only
     # when asked; first_word, her_tone and barge_in each skip the main job.
-    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "her-tone", "barge-in", "voice-gaps", "fast-mind-plan",
-                          "fast-mind", "draft", "pause-set", "listen-ahead"]
+    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "crisis-screen", "crisis-screen-arm", "her-tone", "barge-in", "voice-gaps",
+                          "fast-mind-plan", "fast-mind", "draft", "pause-set", "listen-ahead"]
     # every job on the Intel runner but the fast-mind plan, which only reads its input, and the pause set (Linux)
-    assert all(job["runs-on"] == "macos-15-intel" for name, job in jobs.items() if name not in ("fast-mind-plan", "pause-set"))
+    # (and the phone's crisis screen, on the arm64 runner: a proxy for the iPhone's CPU)
+    assert all(job["runs-on"] == "macos-15-intel" for name, job in jobs.items()
+               if name not in ("fast-mind-plan", "pause-set", "crisis-screen-arm"))
     assert jobs["fast-mind-plan"]["runs-on"].startswith("ubuntu") and "steps" in jobs["fast-mind-plan"]
     assert jobs["crisis-guard"]["if"] == "inputs.crisis"
     # nightly (no inputs) the main job runs and none of first-word, her-tone or barge-in does
-    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead }}"
+    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm }}"
     assert jobs["first-word"]["if"] == "inputs.first_word"
     assert jobs["her-tone"]["if"] == "inputs.her_tone"
     assert "ollama" not in str(jobs["her-tone"]).lower()  # Kokoro alone
@@ -83,6 +85,30 @@ def test_the_crisis_guard_job_runs_ollama_as_setup_mac_does_and_never_fails_the_
     assert "OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve" in step["run"]
     assert "--notices" in step["run"] and "--turns 30" in step["run"] and "--wait-ms 1500" in step["run"]
     assert not any("crisis_guard_check.py" in str(s.get("run", "")) for s in load()["jobs"]["intel-mac"]["steps"])
+
+
+def test_the_crisis_screen_job_runs_alone_with_her_model_and_pinned_files_and_never_fails_the_run():
+    job = load()["jobs"]["crisis-screen"]
+    assert job["if"] == "inputs.crisis_screen" and job["runs-on"] == "macos-15-intel"
+    step = [s for s in job["steps"] if "crisis_screen_check.py" in str(s.get("run", ""))][0]
+    assert step["continue-on-error"] is True and step["timeout-minutes"] < job["timeout-minutes"]
+    assert "OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve" in step["run"]
+    assert "tools/get_crisis_screen_model.py" in step["run"] and "--her gemma3:4b" in step["run"]
+    assert "${{ inputs" not in step["run"] and "secrets." not in str(job)
+    assert not any("crisis_screen_check.py" in str(s.get("run", "")) for s in load()["jobs"]["intel-mac"]["steps"])
+
+
+def test_the_phone_crisis_screen_job_runs_alone_on_arm64_and_proves_the_pinned_export_and_parity():
+    job = load()["jobs"]["crisis-screen-arm"]
+    assert job["if"] == "inputs.crisis_screen_arm" and job["runs-on"] == "macos-15"
+    text = str(job)
+    assert "tools/get_crisis_screen_model.py" in text and "tools/export_crisis_screen.py" in text
+    assert "-k real_export" in text  # the export's SHA-256 is the one pinned in Swift
+    # Parity and the turn test (b), with the real file
+    assert "swift test -c release --filter CrisisScreen 2>&1" in text and "CRISIS_SCREEN_FILE=" in text
+    assert "ollama" not in text.lower() and "secrets." not in text and "${{ inputs" not in text
+    # It fails the run when the parity fails (the judge), unlike the Intel measurement jobs.
+    assert not any(s.get("continue-on-error") for s in job["steps"])
 
 
 def test_the_first_word_job_runs_ollama_as_setup_mac_does_and_takes_its_passes_from_an_input():
@@ -163,6 +189,8 @@ def test_the_listen_ahead_jobs_judge_the_pause_set_on_linux_and_first_sound_old_
     assert listen["runs-on"] == "macos-15-intel"
     body = str(listen["steps"])
     assert "--listen both" in body and "--rounds 8" in body and "tools/first_sound.py" in body
+    # Measured as shipped: his Mac does not renice Ollama (F-mac-43), so neither does the job (round 2 missed, F-voice-15)
+    assert "--nice-new" not in body
     assert "OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1" in body
     assert "tools/llama_log.py" in body and "--first-sound" in body  # the tokens each Talk read after the cache
     assert "${{ inputs" not in body and "secrets." not in body

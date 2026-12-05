@@ -60,6 +60,14 @@ $WinSwUrl = 'https://github.com/winsw/winsw/releases/download/v2.14.2/WinSW.NET4
 $WinSwSha256 = '362b15af2f8914e56f79b47f464b3ed3b51e11c7aba13a3d33cb536e7e0cdb69'
 
 function Say([string]$Text) { Write-Host $Text }
+# taskkill /T fails on a process of the tree that is already exiting ("could not be terminated"). Windows PowerShell
+# 5.1 turns a native command's stderr into an error, which 'Stop' makes fatal (install-windows, CI run 47505213291,
+# F-build-76): a kill that finds the process gone is not the script's failure, so it is caught and LASTEXITCODE reset.
+function Stop-ProcessTree([int]$Id) {
+    $ErrorActionPreference = 'Continue'
+    try { & taskkill.exe /T /F /PID $Id 2>$null | Out-Null } catch { Write-Verbose "taskkill $Id failed: $_" }
+    $global:LASTEXITCODE = 0
+}
 function Step([string]$Text) { Write-Host ''; Write-Host "== $Text" }
 function Fail([string]$Text, [int]$Code = 1) { Write-Host "PROBLEM  $Text" -ForegroundColor Red; exit $Code }
 function Test-Admin {
@@ -169,11 +177,11 @@ function Stop-Bridge {
     $bat = Join-Path $Here 'start-bridge.bat'
     Get-CimInstance Win32_Process -Filter "Name = 'cmd.exe'" -ErrorAction SilentlyContinue |
         Where-Object { $_.CommandLine -and $_.CommandLine -like "*$bat*" } |
-        ForEach-Object { & taskkill.exe /T /F /PID $_.ProcessId 2>$null | Out-Null }
+        ForEach-Object { Stop-ProcessTree $_.ProcessId }
     $port = [int](Get-EnvValue 'BRIDGE_PORT' '8000')
     Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
         $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue
-        if ($p -and $p.ProcessName -like 'python*') { & taskkill.exe /T /F /PID $p.Id 2>$null | Out-Null }
+        if ($p -and $p.ProcessName -like 'python*') { Stop-ProcessTree $p.Id }
     }
     if (Get-Service $ServiceName -ErrorAction SilentlyContinue) { Stop-Service $ServiceName -ErrorAction SilentlyContinue }
 }
