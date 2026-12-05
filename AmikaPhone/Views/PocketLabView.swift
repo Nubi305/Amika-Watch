@@ -43,8 +43,9 @@ struct PocketLabView: View {
                     .disabled(!running)
                     .accessibilityIdentifier("pocketExport")
                 if let exported {
-                    ShareLink(item: exported.url) {
-                        Text("Share pocket-day.json").fixedSize(horizontal: false, vertical: true)
+                    // Shared as text, never written to a file: nothing is left on the phone for Delete All to miss.
+                    ShareLink(item: exported.text) {
+                        Text("Share the JSON").fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityIdentifier("pocketShare")
                     // The file's own text, for the UI test that no word of his is in it (numbers and codes only).
@@ -68,7 +69,6 @@ struct PocketLabView: View {
     }
 
     private struct ExportFile {
-        var url: URL
         var text: String
     }
 
@@ -79,10 +79,7 @@ struct PocketLabView: View {
 
     private func makeExport() -> ExportFile? {
         guard let data = PhonePocket.shared.exportJSON() else { return nil }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pocket-day.json")
-        // Readable while the phone is locked after its first unlock, like the rest of the app's files.
-        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        return ExportFile(url: url, text: String(decoding: data, as: UTF8.self))
+        return ExportFile(text: String(decoding: data, as: UTF8.self))
     }
 
     private func engineLine() -> String {

@@ -242,7 +242,7 @@ app no timer). The screen shows:
 - **B9**: battery used while unplugged, and that rate scaled to 60 Talks (target 5% or less). Also the Talks or readings at `serious` heat or worse (target: none in 10 minutes of continuous talk).
 - **B10**: peak memory footprint.
 
-**Export the day as JSON** gives `pocket-day.json`: numbers, true/false and the codes above only. It never holds
+**Export the day as JSON** shows the JSON and shares it as text (no file is left on the phone): numbers, true/false and the codes above only. It never holds
 your words, her replies, a turn id or a clock time; times are seconds from the day's start. AmikaCore
 PocketLabTests checks every string in it. **Stop and clear the day** deletes it.
 
