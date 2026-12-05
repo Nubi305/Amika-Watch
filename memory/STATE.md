@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T06:07:05.748Z"
+through: "2026-12-05T13:02:32.684Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,103 +11,93 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Phone-first goal: report and plan in docs/PHONE_FIRST.md (F-phone-01..05); user said Ok; 8 workers started 06:06 UTC from 48498344. Deciding run 47474147288 timed out on the iPhone UI step; suite sharded (F-ci-84), deciding run 47485494026 running. Next steps: - Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC):…
+- **Last step**: Two of the four CI failures are fixed locally; none of this is pushed yet. A full local check (`check_all`) is running, and I'm waiting on the lead's test run (probe 47522393927) for evidence on the rest. | Failure from run 47514814572 | Cause | Fix | |---|---|---| | Two footer contrast failures (Her Mind: art footer; Moments footer measured 3.33:1) | The default grey that iOS gives section footers | Every Settings section footer now uses the app's palette text colour (`.amikaText`), as Delete All's footer already did. That touches files other workers own (Moments, Lite, Her mind, Your day,…
 
 ## Goal (pinned)
-**Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
-**Why:** The user wants her to work with only the phone and Watch; the Mac becomes optional.
-**Done when:** A free on-device model meets the Mac's bars on the phone (held-out within 0.04 of gemma3:4b; week, follow-up, memory-long and crisis bars; first sound measured on an iPhone-class device or simulator), crisis-reach's screen runs on-device with no regression, and iOS background limits, battery and heat over a day, memory and download size are solved or reported, with 'not measured' where only the real phone can show it.
-_Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes or clears it)._
+**Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
+**Why:** Spec 1.1: 'Your AI companion Amika, on your wrist AND on your phone. She speaks to you on your Watch, tells you the time every hour, gives you an hourly digest of what messages still need you, and uses your Phone camera to see when you ask her to look.' For the user's own personal use, sideloaded with Xcode, not the App Store.
+**Done when:** All of spec section 13 is true, checked on a real Watch and iPhone: Amika on the complication and full-screen Watch app; every hour the Watch taps and Amika speaks the time and digest on the Watch speaker; the digest shows NEEDS REPLY vs WAITING for Gmail and Outlook; a reply dictated on the Watch sends; Talk works and is heard on the Watch; Look works (Phone takes the photo, Amika says what she sees on the Watch, the photo is deleted, Photos library empty); the Phone app shows full Live2D Amika, full chat and camera view; the Phone speaks when the Watch is off-wrist; quiet hours respected; no crash when Bridge, iPhone or internet is down; battery drain within section 8.2; no API keys in git or on the Watch. Bridge tests (pytest) and Swift tests (xcodebuild test) pass.
+_Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
+- [ ] T-150 Lead: send the evidence from probe run 47522393927 (the failing lines and the Settings root screenshot), promised about 40 minutes after 12:58 UTC; the agent's fixes for the Settings failures wait on it (also D-290, D-248, D-265, D-260, D-266)
+- [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
+- [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
-- [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
+- [ ] T-151 [in progress] check_all is running in the background on the local commit 4209c86 (checkall log: /tmp/claude-0/s/415220326351/scratchpad/checkall.log; exit code is written to /tmp/claude-0/s/415220326351/scratchpad/checkall.exit). Uncommitted: AmikaPhoneUITests/MindDownloadUITests.swift (reach() now searches below then above; prints on-screen elements and adds a screenshot when text is clipped). When check_all passes: commit the test file, push claude/v15-phone-amika with `[skip ci]`, confirm with git ls-remote origin claude/v15-phone-amika, and report the commits to the lead.
+- [ ] T-154 Read the lead's probe run 47522393927 log and screenshots once they arrive. Name the clipped text on the Settings root list at the largest text size and the element-less clips in the Her Mind download test; fix each at its cause, widen no audit rule (D-210), and use palette colours for contrast.
+- [ ] T-155 The lead's bar: run a probe on claude/v15-phone-amika that runs the four failing tests green (apple dynamic and apple rest failures, wc-pair failure, and the Her Mind download test's failures in run 47514814572). Report the probe run ids and the commit list in the final message. The wc-pair failure has not been examined yet.
+- [ ] T-125 Wait for the lead's deciding run on 9b7191e; read AUDIT-THREAD-REPLY, AUDIT-EVIDENCE-SHIFT-ALL for wiring-thread and DynamicType timing/Pair reach; fix from that evidence; check_all; push [skip ci]; report
+- [ ] T-152 If run 47485494026's 'dynamic' shard runs long, tune the drags as the agent told the lead: fast drags with a slow final approach, or a shorter hold. The slow-drag cost (about 43 drags to reach the bottom of Settings at accessibilityXXXL) is an estimate, not measured.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
-- [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379),…
-- [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL…
-- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
-- [ ] T-140 Review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md) and merge on bars met
-- [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
-- [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
-- [ ] T-145 [in progress] Fifteen Fable sessions (tag fable) are running: perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife. Review workflow wddgmqjmj covers story, lite, watch-interaction, studio; lite and watch-interaction are merged at 4bf6a56. Merge each that passes review.
-- [ ] T-146 [in progress] Check whether Opus runs again; the weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus if they fail on Fable.
-- [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
-- [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
-- [ ] T-124 [as of 2026-12-04] Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified) on the fixed code and gate on that exit code, not a pipe (F-tools-16).
+- [ ] T-127 [as of 2026-12-04] [blocked] Mac app (T-072): the one Touch Bar change in AmikaMacUITests/MacAuditRules.swift waits on the lead's choice in T-051.
 - [ ] T-116 [as of 2026-12-04] Before committing memory/ files, check git diff HEAD~1 HEAD -- memory/STATE.md (F-tools-14).
+- [ ] T-146 [as of 2026-12-04] Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own (F-ci-21).
+- [ ] T-001 [as of 2026-12-03] Commit and push M1 Bridge; fast-forward main once tests pass
+- [ ] T-002 [as of 2026-12-03] M2: Swift app code (Watch + Phone) on the mock Bridge; shared logic in a Swift package with XCTest (runs on the user's Mac only)
+- [ ] T-003 [as of 2026-12-03] Ask user: vision route V1 or V2 (D-06)
+- [ ] T-004 [as of 2026-12-03] User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
+- [ ] T-005 [as of 2026-12-03] M2b: Look from Watch when the iPhone is locked (Time Sensitive notification), real-device check
 
 ## Tasks (the agent's own list)
-_Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
+_Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [in progress] #5 Get macOS CI green (xcodebuild iOS + watchOS + UI tests)
 - [in progress] #9 Alive Amika: blink/breath/sway preview from the locked look, then the full living set
 - [in progress] #10 Integrate session branches (review each, merge, CI green, ff main)
 - [in progress] #13 Mac install path: build/install with Xcode on the user's Mac; OpenAmika on Mac
 - [in progress] #15 Merge open branches as reviews pass (desktop, ci-guards, design, alive-art-b); fast-forward main on green
-- [in progress] #18 iPhone 17 Pro Max on iOS 27: phone-brain and device-day workers (review and merge)
-- [in progress] #19 Wave 3: memory-life, trust-care, look-her, own-voice (review and merge each)
-- [in progress] #20 Wave 4: install-week, mail-truth, intel-waits, wrist (review and merge each)
-- [in progress] #22 Wave 6: device-truth, watch-reply open; first-word, mouth-everywhere, phone-amika, her-tone (b23d9384, early deep_done not shipped) merged
-- [in progress] #27 listen-ahead merged locally 06e607f3 (ears 1.84→0.54 s; Intel first sound 1.96–2.97 s sooner); round 2: dropped-turn read cost; check_all running; push after run 47474147288
-- [to do] #28 crisis-reach (session_01E2FzvkFbWcPMVeTej6HUA2): Intel crisis screen; blind set kept by lead in scratchpad/blind (today 9/30, 1/29 false)
-- [to do] #30 her-warmth (session_01E2FzvmWicWbEU7sJVdYnx4): held-out +0.04, warmth +0.3, anger ≥0.60, silence ≥0.70, prompt no longer
-- [in progress] #31 Phone-first plan written (docs/PHONE_FIRST.md, 0a0f0784 local); waiting for the user's go to start 8 workers + crisis-reach round 2
-- [to do] #32 Deciding run 47485494026 on 0cc07275 (two iPhone shards + listen-ahead Swift); check-in 07:02 UTC
-- [done] #26 her-day rounds 4+5 merged and pushed (31415634, [skip ci]); deciding run waits for phone-amika's wiring-thread fix
-- [done] #25 Wave 8 done: fast-mind (not shipped, tools merged 04c156f3), her-day rounds 4+5 merged; lead pushed at 4835c23c
-- [done] #29 Deciding run 47474147288: apple timed out at 115 min (no test failure known); suite sharded (0cc07275); next deciding run 47485494026
-- … 15 done earlier
+- [in progress] #16 New wave: art-proof, seams, character, presence, motion (review and merge each)
+- [in progress] #17 Her real art: rebuild the private pack with the fixed exporter and show one preview
+- [done] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES
+- [done] #14 Start the app-screen pieces after design/pairing/redteam/perf merge
+- [done] #11 Launch dependent sessions after merges: streaming, alerts, installer, moments, red team
+- … 7 done earlier
 
 ## Files
-- `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; sent to fast-mind, report pending (T-140)
-- `docs/DECISIONS.md`: decisions log; D-06 vision route still open
-- `docs/PLAN.md`: milestone plan (M1 Bridge done, M2 code complete, M2b and M3 next)
-- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes on the Mac (T-004)
-- `docs/briefs/mac-app.md`: brief for the native Mac app the desktop session builds under D-52
-- `docs/briefs/CONTINUATIONS.md`: lists the stopped work restarted as -b branches on Fable
-- `docs/briefs/dayinlife.md`: brief for the end-to-end day with Amika; Fable session dayinlife
-- `docs/OPENAMIKA_ON_MAC.md`: study of OpenAmika on a Mac (done; findings in F-setup-02)
-- `AmikaPhone/Views/HomeStageViews.swift`: Home header grouped in one padded container; composer placeholder its own wrapping Text (local, not pushed)
-- `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed)
-- `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed)
-- `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed)
+- AmikaPhoneUITests/MindDownloadUITests.swift: reach() searches below, then above; prints on-screen elements and adds describeElementless shot when text is clipped. Uncommitted, swiftc -parse OK (L3165).
+- Shared/CrisisCardView.swift: CrisisSettingsRows shows the Helpline country title above the picker so the picker gets the full row width; committed in 4209c86 (L3101, L3118).
+- AmikaPhone/Views/PhoneBrainViews.swift: Her mind footer draws .amikaText; committed in 4209c86 (L3088-L3098).
+- AmikaPhone/Interaction/HeartRelay.swift, AmikaPhone/Views/DayContextViews.swift, AmikaPhone/Views/LiteViews.swift, AmikaPhone/Views/ModelDownloadViews.swift, AmikaPhone/Views/PresenceSettingsSection.swift, AmikaPhone/Views/SettingsGroupViews.swift, AmikaPhone/Views/VoiceSettingsViews.swift: every Settings section footer uses .amikaText (palette text, not system grey); committed in 4209c86 (L3083).
+- AmikaPhone/Services/Notifications.swift: AppNavigator gains settingsPath and openDeleteAll(); the storage banner's Delete All uses it. Pushed in 5bd74e9 (L2930, L2946).
+- AmikaPhoneUITests/ResilienceUITests.swift: storage banner test checks the Settings tab is selected, Privacy & Data opens, and the Delete All row is tappable; pushed in 5bd74e9 (L2939).
+- docs/PHONE_HOME.md: documents the banner's direct Delete All path (AppNavigator.openDeleteAll, settingsPath); pushed in 5bd74e9 (L2943).
+- memory/.records.jsonl, memory/STATE.md: notes commits; last pushed as 5eb19a0 (L2984).
 
 ## Done (recent)
-- [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
-- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
-- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
-- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
-- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
-- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
-- [x] Lead merged lite and watch-interaction at 4bf6a56.
-- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
+- [x] Storage banner's Delete All opens Settings > Privacy & Data directly (commit 5bd74e9, pushed with notes 5eb19a0), as the lead decided (L2922, L2946).
+- [x] Pushed claude/v15-phone-amika to f1590af: Settings root of seven groups, the merge of the lead's 30e0f524 as 006e3a9, and the three UI test files switched to SettingsNav (L2895).
+- [x] Notes commit e859946 pushed (L2916).
+- [x] Read run 47514814572: apple (dynamic) and apple (rest) failed, and so did wc-pair; the first Settings-group CI run (L3139).
+- [x] Merged the lead's origin/claude/epic-brown-wgr4lg (fb088c1) into claude/v15-phone-amika (L3028).
+- [x] Local commit 4209c86 (not pushed): Settings footers in palette text, and the Helpline country title above its picker (L3118).
+- [x] T-153 Lead's D-290 MindDownloadSection merged into the Settings Her Mind group (AmikaPhone/Views/SettingsGroupViews.swift), L2832.
+- [x] ResilienceAuditTests line 136 path fix committed before the merge (L2813). The earlier check_all run b8n3cmty8 was stopped with pkill (L2813).
 
 ## Open questions
-- User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
-- User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
-- User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
-- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
+- User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27. [as of 2026-12-03]
+- User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that. [as of 2026-12-03]
+- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Not decided (T-057). [as of 2026-12-04]
+- User: T-003 vision route V1 or V2 (D-06) is still unasked; the agent must ask the user, per the notes. [as of 2026-12-04]
 
 ## Key context
-- Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
-- Lead branch claude/epic-brown-wgr4lg at 4835c23c (pushed, [skip ci]); main was last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-art-proof at a56191f; claude/v15-mac-brain at 3ababe6; claude/v15-phone-amika head a4ee68a; claude/v15-design at af0b2bb0.
-- macos-15 runner image has only the 26.2 SDK (F-ci-83). The daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
-- Stop hook refuses to end a turn with unpushed commits (F-git-01).
-- shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
-- [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
-- [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
-- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
-- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
-- [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
-- [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
+- Branches: lead's origin/claude/epic-brown-wgr4lg (fb088c1 merged in). Working claude/v15-phone-amika; push only that branch. Lead's rules: push only `[skip ci]` while the lead runs (R-010: do not push while a macOS run is in progress; R-011: runner jam limits).
+- Lead's bar for the four failing tests (cross-session message, L2922-L3023 window): fix at the cause, widen no audit rule (D-210), contrast uses palette colours (as DeleteAllSection does), every change gets its tests (R-003).
+- Run 47514814572 (first CI run of Settings groups, head 5eb19a0 era): apple (dynamic) failure 145657982010, apple (rest) failure 145657982025, wc-pair failure 145657982027. Settings footers measured 3.33:1 contrast in the Her Mind screen (AUDIT-MEASURED AUDIT-MIND-ASK-default, L3142). Clipped text in MindDownloadUITests with no element name (AUDIT-MIND-ASK-default 'Text clipped').
+- Lead's probe run 47522393927 (compile.yml probe step, D-364; a push that changes docs/compile/REQUEST.md without [skip ci] starts compile.yml). Its probe runs only the iPhone UI tests the request names, once, after the build.
+- check_all: `bash .github/scripts/check_all.sh`; check_guards: `python3 .github/scripts/check_guards.py`; parse: `/opt/swift/usr/bin/swiftc -parse`. Linux Swift toolchain: `/opt/swift/usr/bin`, not on PATH (F-build-65).
+- Settings root: PhoneSettingsView (AmikaPhone/Views/PhoneViews.swift); 7 group rows with ids settingsGroup.<bridge|hourly|voice|mind|privacy|appearance|about>, each pushing SettingsGroupScreen in AmikaPhone/Views/SettingsGroupViews.swift. UI tests open a group with `SettingsNav.open(.group, in:)` (AmikaPhoneUITests/SettingsNav.swift); do not tap app.tabBars.buttons["Settings"] directly.
+- DynamicType reach budget 90 s; test testAReachForAMissingIdentifierGivesUpWithinTheBudget. The Settings reach test has failed about 10 runs: F-ci-37, F-ci-39, F-ci-48, F-ci-53, F-apps-19, F-apps-32.
+- Lead's deciding run 47485494026 ran the 'dynamic' shard (DynamicType, PhoneWiring, Pairing) and the 'rest' shard from commit 0cc07275. Run 47474147288 hit its 115-minute iOS step limit; DynamicTypeUITests alone took 42 min in an earlier run.
+- Bash tool moves commands past about 120 s to background (F-tools-31, F-tools-39); foreground waits past 600 s are moved too (F-tools-47, F-tools-50). Use a background run and read its output file (also F-tools-42, F-tools-34)
+- Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min [as of 2026-12-03].
+- Pinned goal and done-when are in the project's GOAL section; the librarian does not change it.
+- Branches: lead origin/claude/epic-brown-wgr4lg; working claude/v15-phone-amika. Lead pushed 30e0f524 (phone wave incl. D-290, memory, mind, eval, bake-off, crisis-reach r1).
 
 ## Changed by the checks
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10…" was dropped (self-check, L6234: "299253d8 Merge claude/v15-trust-care: context orders withheld (event kept), honesty hedges repaired, crisis backstop misses carded, her words on a flagged turn…")
