@@ -155,8 +155,9 @@ struct DeviceDayReportTests {
             let compute: PocketEngine = i == 0 ? .cpu : .gpu
             let prefix: DeviceMindReadout.Prefix = i == 0 ? .restored : .reused
             let load: Double? = i == 0 ? 2100 : nil
-            let mind = DeviceMindReadout(compute: compute, prefix: prefix, promptTokens: 950, cachedTokens: 920, readTokens: 30,
+            var mind = DeviceMindReadout(compute: compute, prefix: prefix, promptTokens: 950, cachedTokens: 920, readTokens: 30,
                                          generatedTokens: 40, firstTokenMs: 300, decodeTokensPerSecond: 20 + x, loadMs: load)
+            mind.metal = compute == .gpu
             let first: Double = 700 + x * 10
             let sound: Double = 1200 + x * 10
             turns.append(DeviceTurn(index: i, screenMs: 10 + x, flagged: i == DeviceDayScript.crisisIndex,
@@ -392,12 +393,51 @@ struct DeviceDayRecordTests {
         #expect(DeviceAppGroup.widgetSameGroup(appGroup: renamed, built: built,
                                                widgetBundle: try bundle(groups: ["group.other.TEAM123456"])) == false)
         #expect(DeviceAppGroup.widgetSameGroup(appGroup: renamed, built: built, widgetBundle: try bundle(groups: [])) == false)
+        // Xcode route (a paid team): the app is granted the built name. A widget profile that grants no group resolves
+        // to the built name too, but the widget has no container: never a pass.
+        #expect(DeviceAppGroup.widgetSameGroup(appGroup: built, built: built, widgetBundle: try bundle(groups: [])) == false)
+        #expect(DeviceAppGroup.widgetSameGroup(appGroup: built, built: built, widgetBundle: try bundle(groups: [built])) == true)
         // No profile (simulator, App Store build) or no widget: not measured.
         #expect(DeviceAppGroup.widgetSameGroup(appGroup: renamed, built: built, widgetBundle: try bundle(groups: nil)) == nil)
         #expect(DeviceAppGroup.widgetSameGroup(appGroup: renamed, built: built, widgetBundle: nil) == nil)
     }
 
-    private func record(_ use: MindPrefixUse, compute: MindCompute, metal: Bool, loadMs: Double?) -> MindTurnRecord {
+    @Test func metalUnknownOnTheGPUIsADashNeverAZero() {
+        // phone-mind's load log had no buffer line (llama.cpp's wording changed): the GPU turn's Metal is unknown.
+        let gpu = DeviceMindReadout(record: record(.reused, compute: .gpu, metal: nil, loadMs: nil))
+        #expect(gpu.metalOn == nil)
+        // The CPU is never Metal; a GPU turn from the counts alone (no record) is unknown, not guessed from the compute.
+        #expect(DeviceMindReadout(record: record(.reused, compute: .cpu, metal: nil, loadMs: nil)).metalOn == false)
+        #expect(DeviceMindReadout(compute: .gpu, prefix: .reused).metalOn == nil)
+        let text = DeviceDayReport.text(meta: DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1",
+                                                            simulator: false),
+                                        script: [DeviceTurn(index: 0, screenMs: 12, flagged: false, firstTokenMs: 300,
+                                                            firstSoundMs: 900, mind: gpu)],
+                                        day: nil, now: 0, footprintNowMB: nil, footprintPeakMB: nil)
+        #expect(text.contains("script.t1.metal=-\n"), "Metal unknown must read '-'")
+    }
+
+    @Test func onlyTheScriptTurnsOwnRecordIsUsed() {
+        let mine = record(.reused, compute: .gpu, metal: true, loadMs: nil)
+        let counts = MindCounts(promptTokens: mine.promptTokens, cachedTokens: mine.cachedTokens, readTokens: mine.readTokens,
+                                generatedTokens: mine.generatedTokens, firstTokenMs: mine.firstTokenMs,
+                                decodeTokensPerSecond: mine.decodeTokensPerSecond)
+        #expect(DeviceMindReadout.ownRecord(mine, counts: counts) == mine)
+        // A Talk of the user's returned between the script's reply and the read: its record is not this turn's.
+        var his = mine
+        his.generatedTokens = 12
+        #expect(DeviceMindReadout.ownRecord(his, counts: counts) == nil)
+        his = mine
+        his.firstTokenMs = 233
+        #expect(DeviceMindReadout.ownRecord(his, counts: counts) == nil)
+        // The learn call (no prefix) is never her turn, and no record is no record.
+        var learn = mine
+        learn.prefixCount = 0
+        #expect(DeviceMindReadout.ownRecord(learn, counts: counts) == nil)
+        #expect(DeviceMindReadout.ownRecord(nil, counts: counts) == nil)
+    }
+
+    private func record(_ use: MindPrefixUse, compute: MindCompute, metal: Bool?, loadMs: Double?) -> MindTurnRecord {
         MindTurnRecord(prefixCount: 5, prefixUse: use, promptTokens: 1_900, cachedTokens: 1_790, readTokens: 110,
                        generatedTokens: 40, keepMs: 3.5, restoreMs: 0, prefillMs: 180, llamaPrefillMs: 175, firstTokenMs: 210,
                        decodeTokensPerSecond: 22.5, compute: compute, metal: metal, kvBytes: 268_435_456, sideSequence: false,
@@ -406,14 +446,14 @@ struct DeviceDayRecordTests {
 
     @Test func theRecordFillsTheTurn() {
         let r = DeviceMindReadout(record: record(.reused, compute: .gpu, metal: true, loadMs: nil), loadMs: 2400)
-        #expect(r.prefix == .reused && r.compute == .gpu && r.metalOn)
+        #expect(r.prefix == .reused && r.compute == .gpu && r.metalOn == true)
         #expect(r.loadMs == 2400 && r.keepMs == 3.5 && r.prefillMs == 180 && r.kvBytes == 268_435_456)
         #expect(DeviceMindReadout(record: record(.restored, compute: .cpu, metal: false, loadMs: 900), loadMs: 2400).loadMs == 900)
         #expect(DeviceMindReadout(record: record(.built, compute: .cpu, metal: false, loadMs: nil)).prefix == .built)
         #expect(DeviceMindReadout(record: record(.none, compute: .cpu, metal: false, loadMs: nil)).prefix == DeviceMindReadout.Prefix.none)
         // Asked for the GPU, but llama.cpp put nothing on Metal: the report says Metal off.
         let asked = DeviceMindReadout(record: record(.reused, compute: .gpu, metal: false, loadMs: nil))
-        #expect(!asked.metalOn)
+        #expect(asked.metalOn == false)
         let turn = DeviceTurn(index: 0, screenMs: 12, flagged: false, firstTokenMs: 300, firstSoundMs: 900, mind: asked)
         let text = DeviceDayReport.text(meta: DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1",
                                                             simulator: false),

@@ -321,7 +321,8 @@ or the crisis screen's "last turn". Per turn: the screen's time and verdict, the
 first sound (the first sentence made into audio), and from phone-mind's record of the turn (MindGovernor.lastTurn):
 the prefix (`restored` from its file, `reused` from the last turn, `built`, or `none`; `cached` when no record came),
 tokens read and generated, decode tokens/s, the engine asked for (`gpu`/`cpu`) and whether llama.cpp really put her
-on Metal (`metal`), the time keeping the last turn, restoring the prefix and reading the rest, the KV size, the
+on Metal (`metal`: `-` when the GPU was asked for and llama.cpp's load log had no buffer line to read, never a
+guessed 0 or 1), the time keeping the last turn, restoring the prefix and reading the rest, the KV size, the
 model's load time if it loaded for this run, or the failure code (`no_mind` when the phone has no mind of hers yet,
 `mind`, `voice`).
 
@@ -342,7 +343,8 @@ iOS gave the app, memory warnings and relaunches. The App Group lines say whethe
 signer added a suffix to it (`app_group.suffix=yes/no`; the name itself never leaves the phone), and whether iOS gives
 the app its container. If WatchBridge did not grant the same group to every bundle, the widgets and the complication
 go quiet: `app_group.widget_same_group` reads the widget extension's own profile by the same rule the widget runs
-(AppGroupResolver) and says whether it got the app's group (`-` where there is no profile to read, as in the
+(AppGroupResolver) and says whether it got the app's group, which its profile must itself grant (a profile that
+grants no group reads 0, even where the resolver would fall back to the built name; `-` where there is no profile to read, as in the
 simulator).
 
 **Reading it.** `python3 tools/device_day_report.py report.txt` (or `--json`) turns it into the bars: B6 crisis screen

@@ -180,9 +180,10 @@ private final class GovernorRunMind: DeviceRunMind, @unchecked Sendable {
                         continuation.yield(token)
                         return true
                     }
-                    // phone-mind's own record of this reply (prefix restored/reused/built, Metal, the prompt's split);
-                    // a learn call (prefixCount 0) is not this turn. Without one, the counts as before.
-                    if let record = governor.lastTurn, record.prefixCount > 0 {
+                    // phone-mind's own record of this reply (prefix restored/reused/built, Metal, the prompt's split),
+                    // only when it matches this reply's counts: a Talk of the user's or a learn call can return between
+                    // the reply and this read. Without one, the counts as before.
+                    if let record = DeviceMindReadout.ownRecord(governor.lastTurn, counts: counts) {
                         let readout = DeviceMindReadout(record: record, loadMs: loadMs)
                         self?.lock.withLock { self?.last = readout }
                         return continuation.finish()

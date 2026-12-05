@@ -228,7 +228,7 @@ struct MindLlamaEngineTests {
             #expect(r.prefixUse == t.use && r.cachedTokens == t.kept && r.readTokens == t.counts.readTokens
                     && r.promptTokens == t.counts.promptTokens && r.generatedTokens == t.counts.generatedTokens
                     && r.firstTokenMs == t.counts.firstTokenMs && r.decodeTokensPerSecond == t.counts.decodeTokensPerSecond, "turn \(i + 1)")
-            #expect(r.isTalk && !r.sideSequence && r.compute == .cpu && !r.metal && r.kvBytes == t.kvBytes && r.kvBytes > 0, "turn \(i + 1)")
+            #expect(r.isTalk && !r.sideSequence && r.compute == .cpu && r.metal == false && r.kvBytes == t.kvBytes && r.kvBytes > 0, "turn \(i + 1)")
             #expect(r.keepMs >= 0 && r.restoreMs == 0 && r.prefillMs > 0 && r.llamaPrefillMs > 0 && r.stop == .length, "turn \(i + 1)")
         }
         // The window cut (12 turns, then the newest 6) rereads the history it keeps, once, and still reuses her prefix.

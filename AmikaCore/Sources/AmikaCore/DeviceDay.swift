@@ -54,7 +54,8 @@ public struct DeviceMindReadout: Codable, Sendable, Equatable {
     public var decodeTokensPerSecond: Double
     /// The model load this turn waited for; nil when it was loaded already.
     public var loadMs: Double?
-    /// llama.cpp put her model on Metal (its load log named a Metal buffer); nil: not told (then `compute == .gpu`).
+    /// llama.cpp put her model on Metal (its load log named a Metal buffer); nil: not told, or the log had no buffer
+    /// line to read.
     public var metal: Bool?
     /// phone-mind's split of the prompt's time: keeping the last turn's KV, restoring her prefix, reading the rest.
     public var keepMs: Double?
@@ -63,8 +64,21 @@ public struct DeviceMindReadout: Codable, Sendable, Equatable {
     /// The KV buffers llama.cpp allocated.
     public var kvBytes: Int64?
 
-    /// Metal on for this turn: phone-mind's own flag when there is one.
-    public var metalOn: Bool { metal ?? (compute == .gpu) }
+    /// Metal on for this turn: phone-mind's own flag when there is one; off on the CPU; nil (unknown, '-' in the
+    /// report) on the GPU without the flag. Never guessed from the compute asked for.
+    public var metalOn: Bool? { metal ?? (compute == .cpu ? false : nil) }
+
+    /// phone-mind's record, only when it is this reply's own: the governor keeps the last reply that returned, and a
+    /// Talk of the user's can return between this reply and the read. The engine makes the record from the same counts
+    /// its reply returns, so every count and the first-token time must match; otherwise nil (the counts are used).
+    public static func ownRecord(_ record: MindTurnRecord?, counts: MindCounts) -> MindTurnRecord? {
+        guard let record, record.isTalk, record.promptTokens == counts.promptTokens,
+              record.cachedTokens == counts.cachedTokens, record.readTokens == counts.readTokens,
+              record.generatedTokens == counts.generatedTokens, record.firstTokenMs == counts.firstTokenMs,
+              record.decodeTokensPerSecond == counts.decodeTokensPerSecond
+        else { return nil }
+        return record
+    }
 
     /// phone-mind's record of the turn (MindGovernor.lastTurn), as the report shows it.
     public init(record r: MindTurnRecord, loadMs fallbackLoadMs: Double? = nil) {
@@ -262,7 +276,11 @@ extension DeviceAppGroup {
         guard let widgetBundle,
               FileManager.default.fileExists(atPath: widgetBundle.appendingPathComponent("embedded.mobileprovision").path)
         else { return nil }
-        return AppGroupResolver.group(built: built, bundleURL: widgetBundle) == appGroup
+        // The resolver falls back to the built name when the profile grants no group; the widget would then have no
+        // container at all, so its profile must grant the name it resolves to.
+        let granted = AppGroupResolver.grantedGroups(bundleURL: widgetBundle)
+        guard let group = AppGroupResolver.resolve(built: built, granted: granted), granted.contains(group) else { return false }
+        return group == appGroup
     }
 }
 
@@ -340,7 +358,7 @@ public enum DeviceDayReport {
             put("\(k).first_sound_ms", num(t.firstSoundMs))
             put("\(k).prefix", t.mind?.prefix.rawValue ?? "-")
             put("\(k).compute", t.mind?.compute.rawValue ?? "-")
-            put("\(k).metal", t.mind.map { flag($0.metalOn) } ?? "-")
+            put("\(k).metal", t.mind?.metalOn.map(flag) ?? "-")
             put("\(k).prompt_tokens", int(t.mind?.promptTokens))
             put("\(k).cached_tokens", int(t.mind?.cachedTokens))
             put("\(k).read_tokens", int(t.mind?.readTokens))
