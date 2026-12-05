@@ -346,3 +346,63 @@ later send failure turns the recorded Talk into `not_delivered`.
   unknown (`widgetSameGroup: nil`).
 - Not reviewed: c44c687 (Device day), 41be0823 (docs), and phone-mind's B-1/B-2/B-3/B-6 and P-2, which are the
   core review's items.
+
+## Round 5: phone-turn's rounds 8 and 9 (head 5bfb5ed; 5c4cb63, ebeca9e, f8a58c9), 20:50 UTC
+
+Run on Linux against that tree: my round 1 and round 3 tests pass; a probe of `TurnVerdicts.verdict(_:_:within:)`
+with a screen that stalls 5 s returned the phrase backstop's card within the wait. The app's wiring is read only
+(AmikaPhone does not build here). Nothing on a device was measured. Failing tests for what is open:
+`docs/reviews/tests-on-lead/FableAppReviewRound5Tests.swift` (copy into `AmikaCore/Tests/AmikaCoreTests/`; 2 tests,
+6 issues on 5bfb5ed).
+
+### Crisis first
+- **Closed: the Mac line before a flagged turn.** `MacAway.careFirst`: Mac away, her mind ready by the plan, a card
+  on the verdict: no away line, her own turn answers with the crisis note, and the card goes on every ending through
+  `screened: verdict`. Without her mind the fixed line stays with the card (by design).
+- **Closed: the unbounded screen for Lite and error replies.** `onPhone` waits at most 2 s, then the phrase
+  backstop. A turn the screen would flag but the phrases miss gets no card if the screen takes over 2 s (inherent to
+  the bound; how long the screen takes cold on his phone is not measured).
+- **Open, small (read only):** her own path still awaits `turnVerdict(id, heard)` with no bound
+  (`PhoneModel.swift:1428`). A screen that stalls holds the whole turn with nothing shown.
+- **Open (2c, unchanged):** the Apple-model prompt (`PhoneBrain.snapshots(for:)`) gets no crisis note; the card
+  shows, her words are not steered.
+- **New 1 (bug; source test fails):** `PhoneModel.swift:1438-1440` gives `careFirst` the plan's `herReady` and
+  `MacAway.answer` the raw `herMind.ready`. A flagged Mac request, Lite mode, her model made but kept unloaded by
+  the plan (low memory, heat, battery): `answer` returns nil for a care-first turn that `careFirst` then refuses, the
+  guard returns false, and the turn goes to Lite after `brain.started` and `answeredHere` were booked. The card
+  still shows (Lite's replies pass `onPhone`), but the Apple model answers a Mac request with no Mac line and no
+  crisis note, and the pocket day counts her mind as the one that answered. Pass `herReady` to both.
+
+### What a stopped turn shows, speaks and keeps (round 9)
+- **In order:** after Stop nothing more is queued for the iPhone's voice or sent to the Watch except the turn's end
+  (`run`'s `if stopped` and `stoppedHere`); the card rides that end. `PhoneStreamVoice.startedWords` counts a
+  sentence when it begins to play; the away line's words are taken off before her turn is cut.
+- **New 2 (bug; read only):** `StreamingRelay.run` calls `voice.begin()` only when `speakHere`, and only `begin()`
+  zeroes `startedWords`. A turn the Watch speaks (or a silent typed turn) after a turn the iPhone spoke: `markStopped`
+  sees the old count above zero and keeps it for the new turn (`StreamingRelay.swift:427`), and `PhoneModel` cuts her
+  history, memory and learn turn at that many words. The comment says nil when the Watch spoke it. Record the count
+  only when this turn speaks here, or zero it at the start of every run.
+- **New 3 (small, privacy; read only):** Stop before her first sentence starts playing on the iPhone, her model
+  already finished (a one-sentence reply while its voice is being made, up to 6 s): nothing is speaking and the
+  count is 0, so `heardAtStop` stays nil and the turn is kept whole. Her history, memory and the learn queue hold a
+  reply he never heard; a flagged turn keeps her whole reply where D-413 means an empty one.
+- **New 4 (small; read only):** Stop while her model is still writing: the cut is by the text yielded so far
+  (`BrainOnIPhone.swift:172`), which can run a sentence ahead of what played. `PhoneModel` reads `herEnding.kept`
+  right after `producer.value`, before the chain task has called `finished`, so the app's cut by spoken words is
+  usually skipped and the learn call gets nil for that turn. Nothing he did not hear is learned from; her history
+  may hold up to a sentence more than he heard.
+
+### Finding 1, talk read as a Mac request
+- **Round 3's seven sentences: closed** (my test passes).
+- **Still open (bug; test fails):** request words that are also talk, beside a word of ordinary talk: "do I have",
+  "find the", "write a", "tell me the", "set a" with "meeting", "appointment", "weather". 5 of 10 new made-up
+  sentences read as `.tools`. The harm is smaller than before: a flagged turn now gets care first; an unflagged
+  one with the Mac away opens with the fixed Mac line, then her reply. Six plain requests still read as the Mac's.
+
+### Closed
+- The never-paired line: `MacAway.line(for:paired:)` says no Mac is set up and promises nothing.
+- Round 4's merge bug: `herTurnForAway` reads `herReady` (`PhoneModel.swift:1445`).
+
+### Not reviewed
+Round 9's core changes beyond the app's wiring (BrainSession's flagged turns, the learn call's tests): the core
+review's items.
