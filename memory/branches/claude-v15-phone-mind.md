@@ -954,3 +954,9 @@ GitHub reads [skip ci] from the head commit only. When the lead's merge is the n
 Why: push 46ace43a started ci.yml (run 47576357415, cancelled)
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-mind-80401 Learn call in a side sequence on the M1 proxy: read tokens equal, peak RSS 1.0504x (bar 1.05x missed by 1.24 MB)
+Mind run 47581414656 (proxy, M1 virtual, CPU 2 threads, gemma-3-4b Q4_K_M, 8 turns, reuse on). With a learn call after each turn in a second sequence: her next turn reads the same tokens as without (~105-113), and every reply is byte-identical. Peak RSS 3,163,947,008 vs today 3,012,100,096 = 1.0504x, just over the 1.05x bar (side sequence alone 1.009x; KV 266 MB -> 388 MB). Learn call 12.5-23.5 s (median 17.6 s) for ~180 read + 22-67 generated. Next turn's first token median 5,471 ms after a learn call vs 5,923 without (noise on a shared runner). One run only. Not measured: the iPhone (A19 Pro, Metal, jetsam headroom, battery, heat), background learn calls.
+Why: Mind run 47581414656, proxy job
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
