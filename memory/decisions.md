@@ -1996,3 +1996,9 @@ Why: the commit message: 'llama-server is out of CI'; the lead's terms say llama
 Rejected: scoring llama-server runs as the phone's brain.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1134 agent","8072da25:L1122 tool"],"by":["claude-code"]} -->
+
+## D-328 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
+1) The eval's Keeper glue moves into AmikaCore as MemoryStoreBrainMemory (AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift, owned by phone-eval), tested to do brain.py _archive (addTurn, learnFrom on a talk, statedName); AmikaPhoneTurnKit imports it and the app uses the same file. 2) PhoneEval's tests run in CI as a job phone-eval appended at the end of mind.yml (build_llama_linux.sh, then PhoneEval's tests); update mind.yml's test if any; tell phone-mind. 3) Held-out run (seeds 1,2; python,swift; gguf phone) first; report run id, both scores, gap per seed. 4) Round 2: learn=on via MemoryStore.learnInferred / MemoryLearnCall, then memory-long, follow-up, week (healthy plant), crisis, each python vs swift in one window; unrun bars named 'not measured'.
+Why: Lead's message 08:43 UTC (R-006 decisions)
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

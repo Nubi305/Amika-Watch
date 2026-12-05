@@ -213,6 +213,13 @@ def test_the_swift_setup_checks_the_gguf_and_runs_the_phones_engine():
     assert "BRAIN_EXE=" in script and not re.search(r"secrets\.|API_KEY|token", script, re.I)
 
 
+def test_the_swift_setup_reads_the_brains_whole_answer_before_showing_its_first_line():
+    # 47503796982: `| head -1` closed the pipe before the brain answered "bye"; its write then failed (exit 132)
+    script = (Path(__file__).resolve().parent / "swift_brain.sh").read_text(encoding="utf-8")
+    assert not re.search(r"\|\s*head\b", script)
+    assert script.count('{"id":2,"op":"bye"}') == 2 and script.count("echo \"${out%%$'\\n'*}\"") == 2
+
+
 def test_phone_names_the_phones_pinned_gguf():
     pick = "\n".join(str(s.get("run", "")) for s in load()["jobs"]["pick"]["steps"])
     # the GGUF phone-mind pins (tools/mind/fetch_test_models.sh)

@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 294 decisions
+- `decisions.md`: 295 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -332,6 +332,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-325 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
   - D-326 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
   - D-327 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
+  - D-328 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -520,7 +521,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 82 findings
+- `findings/ci.md`: 83 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -603,6 +604,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-87 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
   - F-ci-86 A push touching only docs/mind/** starts only mind.yml
   - F-ci-88 Character report heading named only the model, so python and python-pipe looked identical
+  - F-ci-89 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
 - `findings/crisis.md`: 5 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -722,7 +724,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
   - F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
   - F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
-- `findings/phone.md`: 17 findings
+- `findings/phone.md`: 18 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -740,6 +742,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-17 Pinned GGUF candidates for her phone mind: files, sizes and SHA-256 (fetched and checked here)
   - F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
   - F-phone-19 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower
+  - F-phone-20 MindGovernorTests.resignActiveCutsAGPUReplyAndNoGPUWorkFollows flaked once under check_all load
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands

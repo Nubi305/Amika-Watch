@@ -23,7 +23,9 @@ if [ "$GGUF" = "ollama" ]; then
   echo "== amika-phone-turn (wiring: Ollama's model, not the phone's engine)"
   swift_build "$ROOT/AmikaCore" amika-phone-turn
   exe="$ROOT/AmikaCore/.build/release/amika-phone-turn"
-  printf '{"id":1,"op":"hello"}\n{"id":2,"op":"bye"}\n' | "$exe" | head -1
+  # the whole answer read, then its first line shown (a pipe to head closes under the brain's next line: run 47503796982)
+  out=$(printf '{"id":1,"op":"hello"}\n{"id":2,"op":"bye"}\n' | "$exe")
+  echo "${out%%$'\n'*}"
   echo "BRAIN_EXE=$exe" >> "$GITHUB_ENV"
   echo "BRAIN_ARGS=--mind-url http://127.0.0.1:11434" >> "$GITHUB_ENV"
   exit 0
@@ -51,7 +53,9 @@ swift_build "$ROOT/AmikaCore/PhoneEval" amika-phone-turn-mind
 exe="$ROOT/AmikaCore/PhoneEval/.build/release/amika-phone-turn-mind"
 mkdir -p "$RUNNER_TEMP/mind-state"
 cmd="$exe --gguf $file --sha $sha --state $RUNNER_TEMP/mind-state --threads $(nproc) --ctx $NUM_CTX"
-printf '{"id":1,"op":"hello"}\n{"id":2,"op":"bye"}\n' | LD_LIBRARY_PATH="$lib" $cmd | head -1
+# the whole answer read, then its first line shown (a pipe to head closes under the brain's next line: run 47503796982)
+out=$(printf '{"id":1,"op":"hello"}\n{"id":2,"op":"bye"}\n' | LD_LIBRARY_PATH="$lib" $cmd)
+echo "${out%%$'\n'*}"
 # llama.cpp's libraries name each other by a build path that is gone; the brain finds them here
 echo "LD_LIBRARY_PATH=$lib" >> "$GITHUB_ENV"
 echo "BRAIN_EXE=$cmd" >> "$GITHUB_ENV"

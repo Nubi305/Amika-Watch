@@ -96,3 +96,8 @@ Built llama.cpp at tag b13004 (commit a105b192467c08611c1a00aec4f322bb947275ee) 
 On this x86 container (4 threads, nothing else running): first token 2.313 s, decode 8.023 tok/s, read 110 tok/s, prefix restore 0.043 s over 2 turns. The first run overlapped a background llama-bench (-t 2) and gave first token 6.5 to 11.4 s and decode 0.23 to 0.80 tok/s. Run speed tests alone. These numbers are not the phone's.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L231 tool","5426e97a:L241 agent","5426e97a:L242 tool","5426e97a:L368 agent","5426e97a:L369 tool"],"by":["claude-code"]} -->
+
+## F-phone-20 MindGovernorTests.resignActiveCutsAGPUReplyAndNoGPUWorkFollows flaked once under check_all load
+check_all on claude/v15-phone-eval (2026-12-05 ~09:45 UTC): resignActiveCutsAGPUReplyAndNoGPUWorkFollows failed after 61.4 s at MindGovernorTests.swift:168 (after.contains(.load(.cpu, 4)) false); alone it passed 3/3 in 0.02 s. The change under test touched only swift_brain.sh and a Python test. Phone-mind's test; told the lead.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
