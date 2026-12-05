@@ -150,11 +150,18 @@ extension BrainPhoneTurn {
                           finished: @escaping @Sendable (BrainPhoneTurnResult) -> Void = { _ in }) -> AsyncThrowingStream<String, Error> {
         let box = UncheckedBox(self)
         return AsyncThrowingStream { go in
-            let task = Task {
-                let spoken = SpokenSoFar()
+            let spoken = SpokenSoFar()
+            // His Stop or barge-in ends the stream: what had reached him by then is what he heard (D-2).
+            let heard = HeardWords()
+            // After the turn before has ended on her session (B-4): it may still be keeping its words.
+            let task = chain.then {
                 let result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
                                                   extra: extra, turnId: turnId) { event in
                     if let grown = spoken.take(event) { go.yield(grown) }
+                }
+                // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory.
+                if let words = heard.words, result.turn.kept != nil {
+                    box.value.session.heard(turnId, words: words)
                 }
                 finished(result)
                 if result.turn.segments.isEmpty {
@@ -164,17 +171,23 @@ extension BrainPhoneTurn {
                     go.finish()
                 }
             }
-            go.onTermination = { _ in task.cancel() }
+            go.onTermination = { ending in
+                if case .cancelled = ending { heard.stop(at: spoken.sent) }
+                task.cancel()
+            }
         }
     }
 }
 
 /// Her spoken text so far from her turn's events: the first sentence (`surface`), then the rest (`deep`).
 final class SpokenSoFar: @unchecked Sendable {
+    private let lock = NSLock()
     private var text = ""
+    private var _sent = ""
 
     /// The text once it grew, else nil.
     func take(_ event: BrainEvent) -> String? {
+        lock.lock(); defer { lock.unlock() }
         switch event {
         case .surface(_, let reply, _) where !reply.isEmpty:
             text = reply
@@ -183,8 +196,20 @@ final class SpokenSoFar: @unchecked Sendable {
         default:
             return nil
         }
+        _sent = text
         return text
     }
+
+    /// What was handed on so far.
+    var sent: String { lock.withLock { _sent } }
+}
+
+/// Where his Stop or barge-in cut her reply, in words (nil: it was not cut).
+final class HeardWords: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _words: Int?
+    var words: Int? { lock.withLock { _words } }
+    func stop(at text: String) { lock.withLock { if _words == nil { _words = BrainHeard.words(text) } } }
 }
 
 /// Carries a value that is used from one task at a time (her session runs one turn at a time).

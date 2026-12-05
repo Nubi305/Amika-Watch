@@ -305,7 +305,21 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
         let start = clock()
         var text = ""
         lock.lock(); inside = true; lock.unlock()
-        defer { lock.lock(); inside = false; lock.unlock() }
+        // fable-review-core B-5: a stop asked through `keepGoing` alone (no cut) reaches the prompt read too. A
+        // watcher on a thread of its own reads it while the call is in the governor and cuts through `cut()`, which
+        // does nothing once the call is out.
+        let done = LearnStop()
+        let watcher = Thread { [weak self] in
+            while !done.isSet {
+                if !keepGoing() { self?.cut() }  // again until the call is out: it may not be in the engine yet
+                usleep(10_000)
+            }
+        }
+        watcher.start()
+        defer {
+            done.set()
+            lock.lock(); inside = false; lock.unlock()
+        }
         let (counts, why) = try governor.reply(Self.request(prompt, maxTokens: maxTokens)) { token in
             text += token
             return keepGoing()
