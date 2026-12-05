@@ -159,7 +159,7 @@ struct WatchTalkSettingsSection: View {
         } header: {
             Text("Watch Talk")
         } footer: {
-            Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.")
+            Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.").foregroundStyle(.amikaText)
         }
     }
 }
@@ -188,7 +188,7 @@ struct AmikaArtSettingsSection: View {
         } header: {
             Text("Amika")
         } footer: {
-            Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
+            Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.").foregroundStyle(.amikaText)
         }
     }
 }
@@ -226,7 +226,7 @@ struct CrisisSettingsSection: View {
         } header: {
             Text("Crisis support")
         } footer: {
-            Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.")
+            Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.").foregroundStyle(.amikaText)
         }
     }
 }
