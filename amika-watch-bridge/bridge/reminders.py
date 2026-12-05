@@ -31,9 +31,10 @@ from . import backstop
 if TYPE_CHECKING:  # bridge/schemas.py imports Reminder from here
     from .schemas import Care
 
-CANNOT_SET = "I can't set that one yet. Tell me a time today or tomorrow, like 4pm or in 20 minutes."
+CANNOT_SET = "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am."
 DEFAULT_TEXT = "your reminder"
-MAX_AHEAD = timedelta(hours=48)  # today or tomorrow: a notification booked further out is not what she promises
+# This week: "next Friday at 7" said on a Friday is 7 days and some hours ahead. Further out is not what she promises.
+MAX_AHEAD = timedelta(days=8)
 MAX_TEXT = 120
 
 _INTENT = re.compile(r"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in))\b", re.I)
@@ -48,6 +49,12 @@ _BARE = re.compile(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\W|$)",
 _NAMED = re.compile(r"\b(?:at\s+)?(noon|midday|midnight)\b", re.I)
 _TOMORROW = re.compile(r"\btomorrow\b", re.I)
 _TONIGHT = re.compile(r"\b(tonight|this evening)\b", re.I)
+_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+# "on Friday", "this Friday", "next Friday", or a weekday beside the time ("Friday at 7", "at 7pm Friday"): the coming
+# one ("next" on that very day: a week on). A weekday elsewhere is what to be reminded of ("about Sunday dinner").
+_WEEKDAY = re.compile(r"\b(?:(on|this|next)\s+)?(" + "|".join(_DAYS) + r")\b(?!'s)", re.I)
+_TIME_AFTER = re.compile(r"\s+(?:at|by|\d|noon|midday|midnight)", re.I)
+_TIME_BEFORE = re.compile(r"(?:\d|[ap]\.?m\.?|noon|midday|midnight|o'?clock)\s+$", re.I)
 
 
 class Reminder(BaseModel):
@@ -116,15 +123,45 @@ def _clock(hour: int, minute: int, suffix: str, now: datetime, day_offset: Optio
     options = []
     for days in ([day_offset] if day_offset is not None else [0, 1]):
         for h in candidates:
-            moment = (base + timedelta(days=days)).replace(hour=h, minute=minute)
-            if moment > now:
+            # The wall time on that day, then read back through UTC: a time the clocks skip (02:30 the night they go
+            # forward) rings at the time it becomes, and every comparison is in real time.
+            moment = _real((base + timedelta(days=days)).replace(hour=h, minute=minute))
+            if _utc(moment) > _utc(now):
                 options.append(moment)
-    return min(options) if options else None
+    return min(options, key=_utc) if options else None
+
+
+def _utc(moment: datetime) -> datetime:
+    return moment.astimezone(dt_timezone.utc)
+
+
+def _real(moment: datetime) -> datetime:
+    """The same instant, its offset made right for its zone."""
+    return _utc(moment).astimezone(moment.tzinfo)
+
+
+def _day_words(text: str):
+    """The first weekday that names the day of the reminder (see _WEEKDAY), or None."""
+    for found in _WEEKDAY.finditer(text):
+        if found.group(1) or _TIME_AFTER.match(text, found.end()) or _TIME_BEFORE.search(text[:found.start()]):
+            return found
+    return None
+
+
+def _weekday(found, now: datetime) -> int:
+    """Days from today to the weekday found."""
+    ahead = (_DAYS.index(found.group(2).lower()) - now.weekday()) % 7
+    if ahead == 0 and (found.group(1) or "").lower() == "next":
+        ahead = 7
+    return ahead
 
 
 def _when(text: str, now: datetime) -> tuple[Optional[datetime], str]:
     """The time asked for and the text with the time words taken out."""
-    day_offset = 1 if _TOMORROW.search(text) else None
+    day = None if _TOMORROW.search(text) else _day_words(text)
+    if day is not None:
+        text = text[:day.start()] + " " + text[day.end():]
+    day_offset = 1 if _TOMORROW.search(text) else (_weekday(day, now) if day is not None else None)
     evening = bool(_TONIGHT.search(text))
     if day_offset is None and evening:
         day_offset = 0
@@ -135,7 +172,8 @@ def _when(text: str, now: datetime) -> tuple[Optional[datetime], str]:
         if amount is None or amount <= 0:
             return None, rest
         minutes = amount * (60 if found.group(2).lower().startswith("h") else 1)
-        return now + timedelta(minutes=minutes), rest[:found.start()] + " " + rest[found.end():]
+        # Real elapsed time: 20 minutes is 20 minutes on the night the clocks change too.
+        return (_utc(now) + timedelta(minutes=minutes)).astimezone(now.tzinfo), rest[:found.start()] + " " + rest[found.end():]
     found = _NAMED.search(rest)
     if found:
         noon = found.group(1).lower() != "midnight"
@@ -183,14 +221,17 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
         return None
     local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
     moment, rest = _when(text, local_now)
-    if moment is None or moment <= local_now or moment - local_now > MAX_AHEAD:
+    if moment is None or _utc(moment) <= _utc(local_now) or _utc(moment) - _utc(local_now) > MAX_AHEAD:
         return ReminderAnswer(text=CANNOT_SET)
     joiner, what = _what(rest)
     reminder = Reminder(id=str(uuid.uuid4()), at=moment.strftime("%H:%M"), day=moment.strftime("%Y-%m-%d"),
                         fire_at=moment.isoformat(timespec="seconds"), text=what)
     when = f"at {_spoken_time(moment)}"
-    if moment.date() != local_now.date():
+    days = (moment.date() - local_now.date()).days
+    if days == 1:
         when = f"tomorrow {when}"
+    elif days > 1:
+        when = f"on {moment.strftime('%A')} {when}"
     line = (f"Okay. I'll remind you {when}." if what == DEFAULT_TEXT
             else f"Okay. I'll remind you {when} {joiner} {_you(what)}.")
     return ReminderAnswer(text=line, reminder=reminder)

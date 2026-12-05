@@ -12,8 +12,9 @@ public enum DeleteAll {
     public static let confirmWord = "DELETE"
     /// UserDefaults keys that survive: how to reach the Bridge, the Face ID lock (a wipe never lowers security:
     /// review N3; the Bridge key stays in the Keychain, so an unlocked app would still reach the Bridge), and which
-    /// Delete All the Watch already did (so the queued copy of the same one does not wipe again). None is Amika's data.
-    public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey]
+    /// Delete All the Watch already did (so the queued copy of the same one does not wipe again), and whether to keep
+    /// the downloaded model files (ModelKeep: the wipe must do what that setting says). None is Amika's data.
+    public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey, ModelKeep.key]
     /// The Watch keeps the id of the last `delete_all` it carried out. The iPhone sends it twice (now and queued:
     /// review N6), and a copy that arrives later must not wipe what came after.
     public static let handledKey = "amika.watchDeleteAllID"
@@ -98,6 +99,13 @@ public enum DeleteAll {
         /// iPhone Application Support/Diagnostics: MetricKit's crash, hang and launch reports as they came
         /// (AmikaPhone/Services/DeviceDiagnostics.swift). Deleted by DeviceDiagnostics.deleteAll() in Delete All.
         case diagnostics
+        /// iPhone Application Support/PhoneModels: her mind's file, downloaded from its pinned URL (public model
+        /// files, nothing personal; AmikaPhone/Services/ModelDownloads.swift). MindDownload.wipe() in Delete All removes
+        /// it when Settings > "Keep downloaded model files" is off (ModelKeep), and always forgets his consent.
+        case phoneModels
+        /// iPhone Application Support/Mind: her prefix KV state (AmikaPhone/Services/PhoneMind.swift; her persona,
+        /// nothing of his, rebuilt at the next reply). Deleted by PhoneMindFiles.deleteAll() in Delete All.
+        case mindState
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -135,6 +143,8 @@ public enum DeleteAll {
         "Shared/PresencePlayer.swift FileManager.default.urls(for:": .presenceClips,
         "Shared/PresencePlayer.swift .write(to:": .presenceClips,
         "AmikaPhone/Services/DeviceDiagnostics.swift FileManager.default.urls(for:": .diagnostics,
+        "AmikaPhone/Services/ModelDownloads.swift FileManager.default.urls(for:": .phoneModels,
+        "AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:": .mindState,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.

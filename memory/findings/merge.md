@@ -87,3 +87,12 @@ After merging origin/claude/epic-brown-wgr4lg into claude/v15-fast-mind (b712a52
 Merging origin/claude/v15-phone-mind into claude/v15-phone-pocket conflicts in AmikaPhone/Models/PhoneModel.swift at wipeThisPhone: one side has `PhonePocket.shared.deleteAll()`, the other `PhoneMindFiles.deleteAll()`. Both lines stay. The merge also conflicts in memory/findings/phone.md, memory/decisions.md, memory/findings/build.md and memory/STATE.md (notes only).
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L733 tool","58cc6f4e:L743 tool","58cc6f4e:L746 agent"],"by":["claude-code"]} -->
+## F-merge-16 Decision ids D-271 to D-273 are saved on three branches
+phone-memory saved D-271..D-273, phone-mind saved D-271..D-274, and claude/v15-phone-turn saved D-273 ("Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors"). The ids were not renumbered; the lead sorts them when the branches are joined.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L806 tool","722d2df1:L844 agent"],"by":["claude-code"]} -->
+
+## F-merge-17 Lead merge into claude/v15-crisis-reach conflicts in intel-mac.yml and its workflow test when both add a skip input
+Merging the lead's 0cc0727 conflicted in `.github/workflows/intel-mac.yml` (the main job's `if:` line) and in `.github/scripts/test_intel_mac_workflow.py` (the jobs list and skip asserts), because both sides added a skip input (`crisis_screen` and `listen_ahead`). Resolved by keeping both inputs in the `if:` and both job names in the list; the workflow tests then passed (12). Merge commit c27d030.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1488 tool","169e526f:L1496 tool","169e526f:L1498 agent","169e526f:L1502 tool","169e526f:L1504 agent","169e526f:L1514 tool"],"by":["claude-code"]} -->

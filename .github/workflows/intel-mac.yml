@@ -27,6 +27,10 @@ on:
         description: "Also measure the small crisis guards next to her model (the crisis-guard job, beside the main one, about 40 min)"
         type: boolean
         default: false
+      crisis_screen:
+        description: "Only the crisis screen (docs/CRISIS.md \"The screen\"): its time and memory beside her model, its sets (the crisis-screen job, about 25 min); the main job is skipped"
+        type: boolean
+        default: false
       her_tone:
         description: "Only her tone on Kokoro (the her-tone job, about 15 min); the main job is skipped"
         type: boolean
@@ -58,7 +62,7 @@ concurrency:
 
 jobs:
   intel-mac:
-    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead }}
+    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen }}
     runs-on: macos-15-intel
     timeout-minutes: 120
     env:
@@ -426,6 +430,64 @@ jobs:
           path: |
             ${{ runner.temp }}/crisis-guard.json
             ${{ runner.temp }}/crisis-guard.log
+          if-no-files-found: warn
+
+  # crisis-screen: the Bridge's crisis screen for the Intel tier (docs/CRISIS.md "The screen", docs/briefs/crisis-reach.md):
+  # a small encoder (BAAI/bge-small-en-v1.5, MIT, pinned by SHA-256) and the adapter in git, numpy only. With her model
+  # (gemma3:4b) loaded and writing, the time the screen adds to a turn, the memory it takes, and its sets scored on
+  # this Mac. Only when asked (crisis_screen: true), alone. The screen itself never touches the network: the base
+  # files are fetched first by tools/get_crisis_screen_model.py, as setup-mac.sh would.
+  crisis-screen:
+    if: inputs.crisis_screen
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Ollama (the official macOS build; Homebrew's if that cannot be fetched)
+        run: |
+          mkdir -p "$HOME/ollama" && cd "$HOME/ollama"
+          if curl -fsSL --retry 3 -o ollama.tgz https://github.com/ollama/ollama/releases/latest/download/ollama-darwin.tgz \
+             && tar -xzf ollama.tgz && [ -x ./ollama ]; then
+            echo "$HOME/ollama" >> "$GITHUB_PATH"; export PATH="$HOME/ollama:$PATH"
+          else
+            echo "::warning::the official build could not be fetched: Homebrew's"
+            brew install ollama
+          fi
+          ollama --version || true
+      - name: Crisis screen next to her model (crisis-screen; never fails the run)
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          pkill -x ollama || true
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null || break; sleep 1; done
+          (OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama-screen.log" 2>&1 &)
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
+          python -m venv "$RUNNER_TEMP/screen-venv"
+          "$RUNNER_TEMP/screen-venv/bin/python" -m pip install -q -r amika-watch-bridge/requirements.txt
+          cd amika-watch-bridge
+          ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 || echo "::warning::could not pull gemma3:4b"
+          "$RUNNER_TEMP/screen-venv/bin/python" tools/get_crisis_screen_model.py --dir "$RUNNER_TEMP/models" \
+            || echo "::warning::the pinned screen files were not fetched"
+          "$RUNNER_TEMP/screen-venv/bin/python" tools/crisis_screen_check.py --base "$(ls -d "$RUNNER_TEMP"/models/crisis-screen/*)" \
+            --her gemma3:4b --turns 30 --tokens 60 --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/crisis-screen.json" 2>&1 \
+            | tee "$RUNNER_TEMP/crisis-screen.log" || echo "not measured: crisis_screen_check.py failed"
+          ollama ps || true
+      - name: Keep the crisis screen numbers (an artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crisis-screen
+          path: |
+            ${{ runner.temp }}/crisis-screen.json
+            ${{ runner.temp }}/crisis-screen.log
           if-no-files-found: warn
 
   # her-tone: does Kokoro sound different per tone, and does any tone cost her first sound (docs/VOICE.md, "Her tone")?

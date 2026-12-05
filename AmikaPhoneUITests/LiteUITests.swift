@@ -36,11 +36,44 @@ final class LiteChatUITests: XCTestCase {
         XCTAssertTrue(status.exists, "Settings must say whether her voice is downloaded")
         // The rows under the status are built lazily: when the status is the last row on screen they do not exist
         // yet (lead run 47031428070), so scroll until each is reachable.
-        let download = app.buttons["liteVoiceDownload"]
-        for _ in 0..<4 where !(download.exists && download.isHittable) { app.swipeUp() }
-        XCTAssertTrue(download.exists, "a fresh install offers the download")
+        if (status.value as? String ?? status.label).contains("In the app") {
+            // phone-ship: the voice came with the app (PhoneModels/voice); nothing to download.
+            XCTAssertFalse(app.buttons["liteVoiceDownload"].exists, "a bundled voice offers no download")
+        } else {
+            let download = app.buttons["liteVoiceDownload"]
+            for _ in 0..<4 where !(download.exists && download.isHittable) { app.swipeUp() }
+            XCTAssertTrue(download.exists, "a fresh install without the bundled voice offers the download")
+        }
         let bargeIn = app.switches["liteBargeIn"]
         for _ in 0..<4 where !(bargeIn.exists && bargeIn.isHittable) { app.swipeUp() }
         XCTAssertTrue(bargeIn.exists)
+    }
+
+    /// phone-ship: with no Bridge at all (-AmikaUITest pairs none), her voice speaks from the Kokoro files in the app.
+    /// Needs a build that ran `phone_models.py fetch PhoneModels/voice` first (ipa.yml does; ci.yml once the lead adds
+    /// the step): otherwise it is skipped, saying so.
+    func testHerVoiceWorksFromTheBundledKokoroWithNoBridge() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaVoiceCheck"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        let status = app.descendants(matching: .any)["liteVoiceStatus"]
+        for _ in 0..<8 where !status.exists { app.swipeUp() }
+        XCTAssertTrue(status.exists)
+        let text = (status.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? status.label
+        guard text.contains("In the app") else {
+            throw XCTSkip("this build has no bundled voice (PhoneModels/voice was not fetched): status \(text)")
+        }
+        let check = app.buttons["liteVoiceCheck"]
+        for _ in 0..<4 where !(check.exists && check.isHittable) { app.swipeUp() }
+        check.tap()
+        let result = app.staticTexts["liteVoiceCheckResult"]
+        let spoke = NSPredicate(format: "label BEGINSWITH %@", "Spoke")
+        expectation(for: spoke, evaluatedWith: result)
+        waitForExpectations(timeout: 60)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "phone-voice-bundled"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 }
