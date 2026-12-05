@@ -4,6 +4,10 @@ import Foundation
 // ollama.py `messages`): the context guarded, her prompt in the brain's order, her reply read as it is written, and
 // every gate in the brain's order. Memory (phone-memory) and the model (phone-mind) come in through protocols, so
 // plain Swift drives it (phone-eval's Linux executable, the parity replay in AmikaCoreTests). docs/briefs/phone-turn.md.
+//
+// The one difference from Python, agreed with the lead: amika-brain keeps (archives) a turn only once the Bridge sends
+// `protect` and `speech_done`; the phone has no Bridge, so `turn()` keeps it (`BrainMemory.keep`) at its end. The
+// character eval protects every turn, so the recorded turns are the same either way.
 
 /// One message of her prompt (Ollama's chat format).
 public struct BrainMessage: Equatable, Sendable, Codable {
