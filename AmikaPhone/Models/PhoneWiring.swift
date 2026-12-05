@@ -51,11 +51,13 @@ final class PhoneWiring {
         let defaults = UserDefaults.standard
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITestResetCaches") {
             for key in [ChatCache.key, DigestCache.key, CameraLog.key] { defaults.removeObject(forKey: key) }
+            PhonePrivateFiles.file(PrivateFiles.chat).remove()
         }
         guard persists else { return }
         let now = Date()
         restoring = true
-        let lines = ChatCache.decode(defaults.data(forKey: ChatCache.key), now: now)
+        // His and her words: in a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
+        let lines = ChatCache.decode(PhonePrivateFiles.read(PrivateFiles.chat, migrating: ChatCache.key), now: now)
         if !lines.isEmpty, model.chat.isEmpty { model.setChat(lines.map(ChatLine.init(cached:))) }
         if let cached = DigestCache.decode(defaults.data(forKey: DigestCache.key), now: now) { model.setDigest(cached.digest) }
         cameraLog = CameraLog.decode(defaults.data(forKey: CameraLog.key), now: now)
@@ -66,7 +68,7 @@ final class PhoneWiring {
     /// PhoneModel.chat's didSet.
     func chatChanged(_ lines: [ChatLine]) {
         guard persists, !restoring, Date() >= saveNothingUntil else { return }
-        UserDefaults.standard.set(ChatCache.encode(lines.map(\.cached), now: Date()), forKey: ChatCache.key)
+        PhonePrivateFiles.write(PrivateFiles.chat, lines.isEmpty ? nil : ChatCache.encode(lines.map(\.cached), now: Date()))
     }
 
     /// GET /chat/history into Chat. Quiet when it fails, unless the user pulled to refresh.
@@ -119,6 +121,7 @@ final class PhoneWiring {
     func wipe() {
         wipes += 1
         saveNothingUntil = Date().addingTimeInterval(30)  // longer than any Bridge call still in flight (10 s)
+        PhonePrivateFiles.file(PrivateFiles.chat).remove()
         cameraLog = CameraLog(now: Date())
         mailSources = nil
         debug = nil

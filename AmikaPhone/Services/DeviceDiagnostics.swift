@@ -38,8 +38,12 @@ final class DeviceDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked S
     }
 
     private func keep(_ payloads: [MXDiagnosticPayload]) {
+        let deletedAt = UserDefaults.standard.object(forKey: DiagnosticPayloadReader.deletedAtKey) as? Double
         for payload in payloads {
-            _ = try? store.save(payload.jsonRepresentation(), receivedAt: Date())
+            let json = payload.jsonRepresentation()
+            // From before Delete All (MetricKit hands its past payloads to the next launch again): not saved again.
+            guard !DiagnosticPayloadReader.fromBeforeDelete(json, deletedAt: deletedAt) else { continue }
+            _ = try? store.save(json, receivedAt: Date())
         }
         excludeFromBackup()
     }
@@ -59,7 +63,11 @@ final class DeviceDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked S
     func shareText() -> String { store.shareText(now: Date()) }
 
     /// The Debug screen's Delete Diagnostics, and Delete All (PhoneModel.wipeThisPhone).
-    func deleteAll() { store.deleteAll() }
+    /// The time is kept (DeleteAll.keptKeys), so the next launch does not save the deleted reports again.
+    func deleteAll() {
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: DiagnosticPayloadReader.deletedAtKey)
+        store.deleteAll()
+    }
 
     /// The UI tests launch with -AmikaUITestBridge: no MetricKit there, and nothing of a real run shows.
     static var underUITest: Bool { ProcessInfo.processInfo.arguments.contains("-AmikaUITestBridge") }

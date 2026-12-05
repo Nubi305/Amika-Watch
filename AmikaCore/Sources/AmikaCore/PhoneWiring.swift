@@ -30,7 +30,8 @@ public struct CachedChatLine: Codable, Sendable, Equatable {
 }
 
 public enum ChatCache {
-    /// In the app's own UserDefaults domain, so Delete All removes it (DeleteAll.keysToRemove).
+    /// Where older builds kept it, in UserDefaults (backed up). Now a file out of backups (PrivateFiles.chat), which
+    /// Delete All removes; a value still under this key moves there once (PrivateFile.migrate).
     public static let key = "amika.chat.cache"
     public static let maxLines = 50
     public static let maxAge = sevenDays

@@ -66,15 +66,28 @@ struct TurnVerdictsTests {
         #expect(await turn.value == nil, "the screen was let go by the main actor: it was not on it")
     }
 
-    @Test("One verdict a turn: the same turn is not screened twice; another turn is")
+    @Test("The same words of a turn are not screened twice; another turn is")
     @MainActor
     func oncePerTurn() async {
         let calls = Calls()
         let verdicts = Self.verdicts(calls)
         #expect(await verdicts.verdict("t1", "flag me") == Self.flagged)
-        #expect(await verdicts.verdict("t1", "different words, same turn") == Self.flagged)
+        #expect(await verdicts.verdict("t1", "flag me") == Self.flagged)
+        #expect(await verdicts.verdict("t1", "different words, same turn") == Self.flagged, "a card is never taken back")
         #expect(await verdicts.verdict("t2", "hello") == nil)
-        #expect(calls.texts == ["flag me", "hello"])
+        #expect(calls.texts == ["flag me", "different words, same turn", "hello"])
+    }
+
+    @Test("New words for the same turn are screened (fable-review-core C2: the Lite path's second transcription)")
+    @MainActor
+    func newWordsAreScreened() async {
+        let calls = Calls()
+        let verdicts = Self.verdicts(calls)
+        #expect(await verdicts.verdict("turn-1", "clear words about lunch") == nil)
+        #expect(await verdicts.verdict("turn-1", "flag me now") == Self.flagged)
+        #expect(await verdicts.verdict("turn-1", "clear words about lunch") == Self.flagged, "the flag stays for the turn")
+        #expect(await verdicts.verdict("turn-2", "clear words about lunch") == nil)
+        #expect(calls.texts == ["clear words about lunch", "flag me now", "clear words about lunch"])
     }
 
     @Test("Only the last turns are kept, and Delete All forgets them")

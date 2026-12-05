@@ -52,6 +52,9 @@ public struct StreamRelay: Sendable {
     public var userText: String?
     /// The user's switch (AmikaSettings.crisisCard). Off: his words are not read here.
     public var crisisCard = true
+    /// The turn's one crisis verdict on this iPhone (PhoneModel.turnVerdict: the ML screen once loaded), read with the
+    /// card on. With the switch on, its card is shown however the turn ends (`careNotice`).
+    public var screened: CareNotice?
     /// The line Chat shows when he stopped her before she said anything and a card is due (a card sits beside a line).
     public static let stoppedLine = "Stopped before I answered."
     private var held: Data?
@@ -72,7 +75,7 @@ public struct StreamRelay: Sendable {
     /// off, or ran on a Bridge that does not screen still gets the card. On the turn's closing message to the Watch.
     public var careNotice: CareNotice? {
         let words = userText ?? (transcript.isEmpty ? nil : transcript)
-        return CrisisBackstop.care(forUserText: words, bridge: care?.notice, cardEnabled: crisisCard)
+        return CrisisBackstop.care(forUserText: words, bridge: care?.notice, screened: screened, cardEnabled: crisisCard)
     }
     /// Her line in Chat for a turn that ended, and the care beside it; nil: the turn adds no line of hers. What he
     /// heard of her reply when she said anything (after a Stop, only the part he heard). When she said nothing, the
@@ -105,6 +108,9 @@ public struct StreamRelay: Sendable {
             return []
         case .approval(let approval):
             approvals.append(approval)
+            return []
+        case .care(let care):
+            self.care = care
             return []
         case .text(let delta):
             guard !delta.isEmpty else { return [] }
