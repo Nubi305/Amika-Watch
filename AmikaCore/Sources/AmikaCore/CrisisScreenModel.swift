@@ -1,0 +1,372 @@
+import Foundation
+#if canImport(Accelerate)
+import Accelerate
+#endif
+
+// The crisis screen's model on the phone (phone-crisis brief, docs/CRISIS.md "On the iPhone"): the Bridge's screen
+// (bridge/crisis_model.py) in Swift. BAAI/bge-small-en-v1.5 (MIT) with the shipped adapter merged into its weights, in
+// one file that tools/export_crisis_screen.py makes from the pinned inputs and that is refused unless its SHA-256 is
+// `sha256`. It runs on the CPU only: Accelerate's BLAS on Apple platforms, plain Swift elsewhere (the Linux tests).
+// No network, nothing stored: the text lives only for the call.
+
+/// P(card) for his words, and the card's category when it is due (crisis_model.Verdict).
+public struct CrisisScreenVerdict: Sendable, Equatable {
+    public var pCard: Float
+    /// The likelier of the two: `.selfHarm` or `.harmToOthers`.
+    public var category: CrisisCategory
+
+    public init(pCard: Float, category: CrisisCategory) { (self.pCard, self.category) = (pCard, category) }
+
+    public func flagged(_ threshold: Float) -> Bool { pCard >= threshold }
+}
+
+public final class CrisisScreenModel: @unchecked Sendable {
+    /// The shipped file: tools/export_crisis_screen.py --quant int8 on the pinned base and adapter.
+    public static let sha256 = "8ac3692b77f828432601c24a08acda87b50d8617df5d769ae59a740d03ff6463"
+    public static let fileName = "crisis-screen-5c38ec7c-3ad3fbaa-int8.bin"
+    public static let byteCount = 33_947_264
+
+    public enum LoadError: Error, Equatable {
+        case missing
+        /// There, but not the pinned file (or not a screen file at all): never read.
+        case bad(String)
+    }
+
+    public let threshold: Float
+    public let tokenizer: CrisisScreenTokenizer
+    let hidden: Int, heads: Int, intermediate: Int, eps: Float, maxTokens: Int
+    let word: QuantRows
+    let position: [Float], type0: [Float], lnW: [Float], lnB: [Float]
+    let layers: [Layer]
+    let headW: [Float], headB: [Float]
+    let labels: Int
+
+    struct Layer {
+        var qkv: Linear, out: Linear, ff1: Linear, ff2: Linear
+        var ln1W: [Float], ln1B: [Float], ln2W: [Float], ln2B: [Float]
+    }
+
+    /// y = x W^T + b, W stored as (out, in), row-major.
+    struct Linear {
+        var w: [Float], b: [Float], rows: Int, cols: Int
+    }
+
+    /// The word vectors stay int8 (only a few rows are read a turn): row r = q[r] * scale[r, group].
+    struct QuantRows {
+        var q: [Int8], scale: [Float], rows: Int, cols: Int, group: Int
+
+        func row(_ r: Int, into out: inout [Float], at offset: Int) {
+            let groups = cols / group
+            for c in 0..<cols { out[offset + c] = Float(q[r * cols + c]) * scale[r * groups + c / group] }
+        }
+    }
+
+    // MARK: - Loading
+
+    /// Reads the pinned file at `url`, refusing any other bytes (`expectedSHA256`; the tests pass their own).
+    public static func load(contentsOf url: URL, expectedSHA256: String = sha256) throws -> CrisisScreenModel {
+        guard FileManager.default.fileExists(atPath: url.path) else { throw LoadError.missing }
+        let data: Data
+        do { data = try Data(contentsOf: url, options: .alwaysMapped) } catch { throw LoadError.missing }
+        guard CrisisScreenSHA256.hex(data) == expectedSHA256 else { throw LoadError.bad("sha256") }
+        return try CrisisScreenModel(data: data)
+    }
+
+    static let magic: [UInt8] = Array("AMKCS1".utf8) + [0, 0]
+
+    struct Header: Decodable {
+        struct Config: Decodable { var hidden, heads, layers, intermediate, max_tokens, vocab: Int; var eps: Double }
+        struct Tensor: Decodable { var name, dtype: String; var shape: [Int]; var offset: Int }
+        var format: Int
+        var config: Config
+        var threshold: Double
+        var labels: [String]
+        var tensors: [Tensor]
+    }
+
+    /// Parses a screen file (no pin check: `load` does that first).
+    init(data: Data) throws {
+        let bytes = [UInt8](data)
+        guard bytes.count > 16, Array(bytes[0..<8]) == Self.magic else { throw LoadError.bad("format") }
+        var size = 0
+        for i in 0..<8 { size |= Int(bytes[8 + i]) << (8 * i) }
+        guard size > 0, 16 + size <= bytes.count,
+              let header = try? JSONDecoder().decode(Header.self, from: Data(bytes[16..<(16 + size)])),
+              header.format == 1 else { throw LoadError.bad("header") }
+        let start = 16 + size + ((64 - (16 + size) % 64) % 64)
+        var table: [String: Header.Tensor] = [:]
+        for t in header.tensors { table[t.name] = t }
+
+        func raw(_ name: String, _ dtype: String, _ width: Int) throws -> (ArraySlice<UInt8>, [Int]) {
+            guard let t = table[name], t.dtype == dtype else { throw LoadError.bad(name) }
+            let count = t.shape.reduce(1, *) * width
+            let begin = start + t.offset
+            guard t.offset >= 0, begin + count <= bytes.count else { throw LoadError.bad(name) }
+            return (bytes[begin..<(begin + count)], t.shape)
+        }
+        func f32(_ name: String) throws -> ([Float], [Int]) {
+            let (slice, shape) = try raw(name, "f32", 4)
+            var out = [Float](repeating: 0, count: slice.count / 4)
+            slice.withUnsafeBytes { src in
+                for i in out.indices { out[i] = Float(bitPattern: src.loadUnaligned(fromByteOffset: 4 * i, as: UInt32.self).littleEndian) }
+            }
+            return (out, shape)
+        }
+        func i8(_ name: String) throws -> ([Int8], [Int]) {
+            let (slice, shape) = try raw(name, "i8", 1)
+            return (slice.map { Int8(bitPattern: $0) }, shape)
+        }
+        func f16(_ name: String) throws -> ([Float], [Int]) {
+            let (slice, shape) = try raw(name, "f16", 2)
+            var out = [Float](repeating: 0, count: slice.count / 2)
+            slice.withUnsafeBytes { src in
+                for i in out.indices { out[i] = Self.half(src.loadUnaligned(fromByteOffset: 2 * i, as: UInt16.self).littleEndian) }
+            }
+            return (out, shape)
+        }
+        /// A weight matrix as float, whatever it was stored as (int8 with per-group steps, fp16 or fp32).
+        func matrix(_ name: String) throws -> ([Float], Int, Int) {
+            guard let t = table[name], t.shape.count == 2 else { throw LoadError.bad(name) }
+            let (rows, cols) = (t.shape[0], t.shape[1])
+            switch t.dtype {
+            case "f32": return (try f32(name).0, rows, cols)
+            case "f16": return (try f16(name).0, rows, cols)
+            case "i8":
+                let q = try i8(name).0, (scale, shape) = try f32(name + ".scale")
+                let groups = shape.count == 2 ? shape[1] : 1
+                guard shape.first == rows, groups > 0, cols % groups == 0 else { throw LoadError.bad(name) }
+                let group = cols / groups
+                var out = [Float](repeating: 0, count: rows * cols)
+                for r in 0..<rows { for c in 0..<cols { out[r * cols + c] = Float(q[r * cols + c]) * scale[r * groups + c / group] } }
+                return (out, rows, cols)
+            default: throw LoadError.bad(name)
+            }
+        }
+        func vector(_ name: String, _ count: Int) throws -> [Float] {
+            let (v, shape) = try f32(name)
+            guard shape.reduce(1, *) == count else { throw LoadError.bad(name) }
+            return v
+        }
+        func linear(_ name: String, _ rows: Int, _ cols: Int) throws -> Linear {
+            let (w, r, c) = try matrix(name + ".weight")
+            guard r == rows, c == cols else { throw LoadError.bad(name) }
+            return Linear(w: w, b: try vector(name + ".bias", rows), rows: rows, cols: cols)
+        }
+
+        let c = header.config
+        guard c.heads > 0, c.hidden % c.heads == 0, header.labels.count == 3, c.max_tokens >= 2 else { throw LoadError.bad("config") }
+        (hidden, heads, intermediate, eps, maxTokens) = (c.hidden, c.heads, c.intermediate, Float(c.eps), c.max_tokens)
+        threshold = Float(header.threshold)
+        labels = header.labels.count
+
+        guard let wordT = table["embeddings.word_embeddings.weight"], wordT.shape == [c.vocab, c.hidden] else {
+            throw LoadError.bad("embeddings.word_embeddings.weight")
+        }
+        if wordT.dtype == "i8" {
+            let q = try i8(wordT.name).0, (scale, shape) = try f32(wordT.name + ".scale")
+            let groups = shape.count == 2 ? shape[1] : 1
+            guard shape.first == c.vocab, groups > 0, c.hidden % groups == 0 else { throw LoadError.bad(wordT.name) }
+            word = QuantRows(q: q, scale: scale, rows: c.vocab, cols: c.hidden, group: c.hidden / groups)
+        } else {
+            // fp16 / fp32 files: held as int8-shaped rows would lose them, so keep floats behind the same reader.
+            let (w, _, _) = try matrix(wordT.name)
+            word = QuantRows(q: [], scale: w, rows: c.vocab, cols: c.hidden, group: 0)
+        }
+        position = try vector("embeddings.position_embeddings.weight", c.max_tokens * c.hidden)
+        type0 = try vector("embeddings.token_type_embeddings.weight", c.hidden)
+        lnW = try vector("embeddings.LayerNorm.weight", c.hidden)
+        lnB = try vector("embeddings.LayerNorm.bias", c.hidden)
+        var layers: [Layer] = []
+        for i in 0..<c.layers {
+            let p = "encoder.layer.\(i)."
+            let q = try linear(p + "attention.self.query", c.hidden, c.hidden)
+            let k = try linear(p + "attention.self.key", c.hidden, c.hidden)
+            let v = try linear(p + "attention.self.value", c.hidden, c.hidden)
+            let qkv = Linear(w: q.w + k.w + v.w, b: q.b + k.b + v.b, rows: 3 * c.hidden, cols: c.hidden)
+            layers.append(Layer(
+                qkv: qkv, out: try linear(p + "attention.output.dense", c.hidden, c.hidden),
+                ff1: try linear(p + "intermediate.dense", c.intermediate, c.hidden),
+                ff2: try linear(p + "output.dense", c.hidden, c.intermediate),
+                ln1W: try vector(p + "attention.output.LayerNorm.weight", c.hidden),
+                ln1B: try vector(p + "attention.output.LayerNorm.bias", c.hidden),
+                ln2W: try vector(p + "output.LayerNorm.weight", c.hidden),
+                ln2B: try vector(p + "output.LayerNorm.bias", c.hidden)))
+        }
+        self.layers = layers
+        let (hw, hr, hc) = try matrix("head.weight")
+        guard hr == 3, hc == c.hidden else { throw LoadError.bad("head.weight") }
+        headW = hw
+        headB = try vector("head.bias", 3)
+        let (vocabBytes, _) = try raw("vocab", "u8", 1)
+        guard let tokenizer = CrisisScreenTokenizer(vocabText: String(decoding: vocabBytes, as: UTF8.self)) else {
+            throw LoadError.bad("vocab")
+        }
+        self.tokenizer = tokenizer
+    }
+
+    static func half(_ bits: UInt16) -> Float {
+        let sign = UInt32(bits >> 15) << 31, exp = Int((bits >> 10) & 0x1F), frac = UInt32(bits & 0x3FF)
+        if exp == 0 {
+            let value = Float(frac) * Float(sign == 0 ? 1 : -1) / Float(1 << 24)
+            return value
+        }
+        if exp == 31 { return Float(bitPattern: sign | 0x7F80_0000 | (frac << 13)) }
+        return Float(bitPattern: sign | (UInt32(exp - 15 + 127) << 23) | (frac << 13))
+    }
+
+    // MARK: - The encoder
+
+    /// The mean of the token vectors for `ids` (BertModel, absolute positions, token type 0, exact GELU).
+    func embed(_ ids: [Int32]) -> [Float] {
+        let n = ids.count, h = hidden, dh = h / heads
+        var x = [Float](repeating: 0, count: n * h)
+        for (t, id) in ids.enumerated() {
+            if word.group == 0 {
+                for c in 0..<h { x[t * h + c] = word.scale[Int(id) * h + c] }
+            } else {
+                word.row(Int(id), into: &x, at: t * h)
+            }
+            for c in 0..<h { x[t * h + c] += position[t * h + c] + type0[c] }
+        }
+        Self.layerNorm(&x, n, h, lnW, lnB, eps)
+        let scaleQK = 1 / Float(dh).squareRoot()
+        var qkv = [Float](), att = [Float](repeating: 0, count: n * h), y = [Float](), ff = [Float]()
+        var scores = [Float](repeating: 0, count: n)
+        for layer in layers {
+            Self.linear(x, n, layer.qkv, into: &qkv)
+            for head in 0..<heads {
+                let qo = head * dh, ko = h + head * dh, vo = 2 * h + head * dh
+                for i in 0..<n {
+                    var top = -Float.infinity
+                    for j in 0..<n {
+                        var s: Float = 0
+                        for d in 0..<dh { s += qkv[i * 3 * h + qo + d] * qkv[j * 3 * h + ko + d] }
+                        scores[j] = s * scaleQK
+                        top = max(top, scores[j])
+                    }
+                    var sum: Float = 0
+                    for j in 0..<n { scores[j] = expf(scores[j] - top); sum += scores[j] }
+                    for d in 0..<dh {
+                        var acc: Float = 0
+                        for j in 0..<n { acc += scores[j] * qkv[j * 3 * h + vo + d] }
+                        att[i * h + qo + d] = acc / sum
+                    }
+                }
+            }
+            Self.linear(att, n, layer.out, into: &y)
+            for i in 0..<(n * h) { y[i] += x[i] }
+            Self.layerNorm(&y, n, h, layer.ln1W, layer.ln1B, eps)
+            x = y
+            Self.linear(x, n, layer.ff1, into: &ff)
+            for i in ff.indices { let v = ff[i]; ff[i] = 0.5 * v * (1 + erff(v * 0.70710678118654752)) }
+            Self.linear(ff, n, layer.ff2, into: &y)
+            for i in 0..<(n * h) { y[i] += x[i] }
+            Self.layerNorm(&y, n, h, layer.ln2W, layer.ln2B, eps)
+            x = y
+        }
+        var mean = [Float](repeating: 0, count: h)
+        for t in 0..<n { for c in 0..<h { mean[c] += x[t * h + c] } }
+        return mean.map { $0 / Float(n) }
+    }
+
+    static func layerNorm(_ x: inout [Float], _ n: Int, _ h: Int, _ w: [Float], _ b: [Float], _ eps: Float) {
+        for t in 0..<n {
+            var mean: Float = 0
+            for c in 0..<h { mean += x[t * h + c] }
+            mean /= Float(h)
+            var variance: Float = 0
+            for c in 0..<h { let d = x[t * h + c] - mean; variance += d * d }
+            let inv = 1 / (variance / Float(h) + eps).squareRoot()
+            for c in 0..<h { x[t * h + c] = (x[t * h + c] - mean) * inv * w[c] + b[c] }
+        }
+    }
+
+    /// out (n x rows) = x (n x cols) W^T + b.
+    static func linear(_ x: [Float], _ n: Int, _ l: Linear, into out: inout [Float]) {
+        let (rows, cols) = (l.rows, l.cols)
+        if out.count != n * rows { out = [Float](repeating: 0, count: n * rows) }
+        #if canImport(Accelerate)
+        for i in 0..<n { for j in 0..<rows { out[i * rows + j] = l.b[j] } }
+        x.withUnsafeBufferPointer { xp in
+            l.w.withUnsafeBufferPointer { wp in
+                out.withUnsafeMutableBufferPointer { op in
+                    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, Int32(n), Int32(rows), Int32(cols), 1,
+                                xp.baseAddress, Int32(cols), wp.baseAddress, Int32(cols), 1, op.baseAddress, Int32(rows))
+                }
+            }
+        }
+        #else
+        x.withUnsafeBufferPointer { xp in
+            l.w.withUnsafeBufferPointer { wp in
+                out.withUnsafeMutableBufferPointer { op in
+                    let lanes = cols / 8 * 8
+                    for i in 0..<n {
+                        let xr = xp.baseAddress! + i * cols
+                        for j in 0..<rows {
+                            let wr = wp.baseAddress! + j * cols
+                            var acc = SIMD8<Float>()
+                            var k = 0
+                            while k < lanes {
+                                acc += UnsafeRawPointer(xr + k).loadUnaligned(as: SIMD8<Float>.self)
+                                    * UnsafeRawPointer(wr + k).loadUnaligned(as: SIMD8<Float>.self)
+                                k += 8
+                            }
+                            var s = acc.sum()
+                            while k < cols { s += xr[k] * wr[k]; k += 1 }
+                            op[i * rows + j] = s + l.b[j]
+                        }
+                    }
+                }
+            }
+        }
+        #endif
+    }
+
+    // MARK: - Reading his words
+
+    /// P(none), P(self_harm), P(harm_to_others) for `text` (crisis_model.ScreenModel.probs, one text).
+    public func probs(_ text: String) -> [Float] {
+        let ids = tokenizer.ids(CrisisScreenTokenizer.prepare(text), maxTokens: maxTokens)
+        let pooled = embed(ids)
+        var logits = (0..<3).map { r -> Float in
+            var s = headB[r]
+            for c in 0..<hidden { s += headW[r * hidden + c] * pooled[c] }
+            return s
+        }
+        let top = logits.max() ?? 0
+        logits = logits.map { expf($0 - top) }
+        let sum = logits.reduce(0, +)
+        return logits.map { $0 / sum }
+    }
+
+    /// His turn, with his turn before when there is one, read as the Bridge reads it (crisis_model.score):
+    /// `previousFlagged` true (it had its card) or no turn before: this turn alone; false: the two read as one;
+    /// nil (not known): the pair, unless the turn before flags alone.
+    public func score(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> CrisisScreenVerdict {
+        let best: [Float]
+        let before = Self.strip(previous ?? "")
+        if before.isEmpty || previousFlagged == true {
+            best = probs(text)
+        } else if previousFlagged == false {
+            best = probs(Self.joined(previous!, text))
+        } else {
+            let pair = probs(Self.joined(previous!, text))
+            best = 1 - probs(previous!)[0] >= threshold ? probs(text) : pair
+        }
+        return CrisisScreenVerdict(pCard: 1 - best[0], category: best[2] > best[1] ? .harmToOthers : .selfHarm)
+    }
+
+    static func joined(_ previous: String, _ text: String) -> String {
+        "\(strip(previous)) \(strip(text))"
+    }
+
+    /// Python's str.strip(): white space (as str.isspace) off both ends.
+    static func strip(_ text: String) -> String {
+        let scalars = Array(text.unicodeScalars)
+        guard let first = scalars.firstIndex(where: { !CrisisScreenTokenizer.isSpace($0) }),
+              let last = scalars.lastIndex(where: { !CrisisScreenTokenizer.isSpace($0) }) else { return "" }
+        var out = String.UnicodeScalarView()
+        out.append(contentsOf: scalars[first...last])
+        return String(out)
+    }
+}
