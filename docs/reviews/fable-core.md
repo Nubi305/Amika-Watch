@@ -360,7 +360,7 @@ eedb04b9 in a worktree with this branch's judge. Linux only; Apple's ICU is not 
 | Memory and the learn call | 545 | 545 | 0 |
 
 `FableRound3ParityTests` (3 tests) pass at eedb04b9, with this branch's other parity tests as taken (10 Swift Testing
-tests, 17 XCTests). **The three round-3 items are closed.** parity-guard reported 29 on seed 8; this run gives 32.
+tests and 9 XCTests under the filter `FableRound3Parity|FableReview|MemReview`). **The three round-3 items are closed.** parity-guard reported 29 on seed 8; this run gives 32.
 Every crisis, guard, bridge, untrusted, context-line, honesty, recall, story, canon and day kind is at 0 on all three seeds.
 
 What still differs, by kind (seed 7 / 8 / 9):
