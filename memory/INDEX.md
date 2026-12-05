@@ -20,9 +20,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check (finding, tools, 2026-12-05)
 - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-05)
 - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-05)
+- F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us (finding, mind, 2026-12-05)
 - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression (finding, mind, 2026-12-05)
 - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway (finding, mind, 2026-12-05)
-- F-mind-04 Speculative decoding for gemma3 4B on the Intel runner: no gain with a 1B or 270M draft (run 47466626439) (finding, mind, 2026-12-05)
 
 ## Every entry
 
@@ -622,13 +622,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-13 Merging the lead's notes into a branch can give two decisions one number
   - F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers
   - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
-- `findings/mind.md`: 6 findings
+- `findings/mind.md`: 7 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
   - F-mind-04 Speculative decoding for gemma3 4B on the Intel runner: no gain with a 1B or 270M draft (run 47466626439)
   - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
   - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
+  - F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after

@@ -46,3 +46,28 @@ gemma3:4b in fast-mind run 47448429000 (job log of the gemma3n:e2b pair; macos-1
 - The ~55 tokens (F-mac-34): this run cannot count them. Ollama's prompt_eval_count counts the whole prompt (~2650 in every way, F-mac-40), and no llama_log ran. 'before' read the prompt in 0.93 s median (block 1); at 45-100 ms per token that is about 10-20 tokens, not 55. A llama_log pass is needed to say which tokens they are.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
+Intel-mac run 47477661178, job listen-ahead: first_sound.py --listen both --rounds 8. Hardware: i7-8700B, 4 cores, gemma3:4b, Kokoro ONNX, base.en. Old and new ran in alternating blocks, compared within a block.
+
+How much sooner new was than old, median of 4 blocks:
+- none: 1.96 s sooner (worst block 0.26)
+- before: 2.97 s sooner (worst block 1.47)
+- during: 2.38 s sooner (worst block 1.67)
+
+Why:
+- Her voice hold was 0.0 s in every new Talk. Her first sound is 4 to 12 s after her ears start, so it never waits for the confirm.
+- The real gain is the 1.25 s earlier ears plus block drift. Block 1 old ran on a cold runner: old none 24.67 s.
+
+A Talk right after a dropped speculative turn was 1.29 s sooner than none (median of blocks; block 4 was 0.97 s slower). Why:
+- llama-server keeps reading the dropped prompt after the client stop (the stop lands in 0.07 s client-side).
+- That read slows the next Talk's ears (7.72 s vs 0.69 s), then serves as its cache: 12 tokens read vs 250.
+
+Tokens read after the cache, from llama_log:
+- before: 23 (21 to 24); F-mac-34 said ~55, F-mind-06 estimated 10 to 20
+- none: ~250
+- during: 198 to 224
+
+Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm over the network, the user's devices.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
