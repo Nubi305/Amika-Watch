@@ -316,6 +316,15 @@ class AmikaBrain(Brain):
         self._cut_note = self._cut_note or getattr(turn, "cut_note_taken", "")
         if hasattr(turn, "window_before"):
             self._window_first = turn.window_before  # type: ignore[attr-defined]
+        # his ears stopped the reading ahead for this turn, which never reaches its `end`: the reading ahead is
+        # queued again (it waits for the next quiet moment), so a drop never leaves it stopped for good
+        context = getattr(self, "_preread_context", None)
+        if context is not None:
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                return
+            self._preread_later(context)
 
     def _forget_turn(self, turn: Turn) -> None:
         self._undo_provisional(turn)
@@ -393,6 +402,7 @@ class AmikaBrain(Brain):
     def _preread_later(self, context: str) -> None:
         if not self.preread:
             return
+        self._preread_context = context  # a dropped provisional turn starts it again from here (`_undo_provisional`)
         self._stop_preread()
         self._preread_task = asyncio.get_running_loop().create_task(self._read_ahead(self.epoch, context))
 

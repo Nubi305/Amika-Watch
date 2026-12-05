@@ -70,3 +70,8 @@ Measured on the Intel runner (i7-8700B, 4 cores; gemma3:4b; Kokoro ONNX; 24 Talk
 The Bridge's clean_spoken in amika-watch-bridge/bridge/emotion.py keeps the words of a starred span ('You have *taste*.' gives 'You have taste.'). The agent's reading (unverified, not tested) is that its fallback path reads '*smiles*' as 'smiles'. Not changed in round five.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2038 agent","a5fab8da:L2039 tool","a5fab8da:L2145 agent"],"by":["claude-code"]} -->
+
+## F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers
+112 finished Talks and 112 with a 0.4 to 1.4 s pause mid-thought, Kokoro stock voices, room noise. His last word to her ears median 0.544 s (bar 0.7 s: met), worst 0.687 s. The Watch's confirmed end median 1.836 s. Finished Talks confirmed from the provisional start 112 of 112. Provisional starts 138.8 per 100 Talks; dropped (he went on) 49.1 per 100. Her ears on dropped clips 24.21 s per 100 Talks. Her ears on the provisional clip median 0.481 s. Same words from the provisional clip as the whole clip 195 of 201. 25 Talks were cut by the Watch's own 1.5 s end, which the old rule does too. Not measured: a real Watch microphone and the WatchConnectivity hop, her brain's time on dropped turns.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1561 tool","f42112dc:L1590 tool","f42112dc:L1599 tool"],"by":["claude-code"]} -->

@@ -87,3 +87,53 @@ def test_a_newer_provisional_clip_replaces_the_older(oa, log_dir):
 
 def test_confirm_needs_the_key(client):
     assert client.post("/talk/confirm", json={"session_id": "s1"}).status_code == 401
+
+
+def test_her_brain_is_told_the_turn_is_provisional_and_an_ordinary_turn_is_not(oa, log_dir):
+    client, _ = live_client(oa, log_dir)
+    with client:
+        turn = Background(lambda: client.post("/audio/stream", json=provisional(), headers=AUTH))
+        assert wait_for(lambda: "message" in oa.brain.names())
+        assert client.post("/talk/confirm", json={"session_id": "s1"}, headers=AUTH).json() == {"confirmed": True}
+        turn.join()
+        parse(client.post("/audio/stream", json={**provisional(), "provisional": False}, headers=AUTH).text)
+    messages = [d for e, d in oa.brain.events if e == "message"]
+    assert messages[0].get("provisional") is True and "provisional" not in messages[1]
+
+
+def test_the_crisis_screen_runs_on_a_provisional_turn_at_once_and_its_care_rides_on_the_confirmed_turn(oa, log_dir):
+    """The lead's must: the screen starts on the clip so far, before the confirm; a flagged provisional turn, once
+    confirmed, carries its care like any flagged turn. bridge/crisis.py is called, not changed (a stand-in here)."""
+    from care_fakes import CARE, FakeScreen
+
+    client, _ = live_client(oa, log_dir)
+    state = client.app.state.ctx.state
+    screen = state["crisis_screen"] = FakeScreen(word="dog")  # "What is my dog's name?"
+    try:
+        with client:
+            turn = Background(lambda: client.post("/audio/stream", json=provisional(), headers=AUTH))
+            assert wait_for(lambda: len(screen.turns) == 1)  # screened at once, while held
+            assert "protect" not in oa.brain.names() and turn.result is None
+            client.post("/talk/confirm", json={"session_id": "s1"}, headers=AUTH)
+            done = parse(turn.join().text)[-1]
+            assert done[0] == "done" and done[1]["care"] == CARE and done[1]["text"]
+            assert screen.turns[0].finished == 1
+    finally:
+        state.pop("crisis_screen", None)
+
+
+def test_a_dropped_provisional_turn_cancels_its_screening_and_shows_no_care(oa, served):
+    from care_fakes import FakeScreen
+
+    url, app = served
+    state = app.state.ctx.state
+    screen = state["crisis_screen"] = FakeScreen(word="dog")
+    try:
+        with httpx.Client(base_url=url, headers=AUTH, timeout=10) as http:
+            with http.stream("POST", "/audio/stream", json=provisional()) as r:
+                assert r.status_code == 200
+                assert wait_for(lambda: len(screen.turns) == 1 and "message" in oa.brain.names())
+            assert wait_for(lambda: screen.turns[0].cancelled == 1, 3.0)  # he went on: the screening is let go
+            assert screen.turns[0].finished == 0 and http.get("/chat/history").json()["turns"] == []
+    finally:
+        state.pop("crisis_screen", None)

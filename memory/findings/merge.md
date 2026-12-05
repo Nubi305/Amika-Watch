@@ -77,3 +77,8 @@ Merging origin/claude/epic-brown-wgr4lg (4223b52) into claude/v15-her-day: memor
 Merging the lead's 3141563 (from claude/epic-brown-wgr4lg, 31 commits ahead) into claude/v15-phone-amika (merge a8b7095) conflicted only in memory/decisions.md and memory/STATE.md. Both sides had added new D-numbers (lead D-265 to D-259 region, agent D-265 to D-256 region). Resolved by keeping both sides' entries; memory/STATE.md was kept as the agent's own version (git checkout --ours). Then `node .context-librarian/cli.mjs sync` was run.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2270 agent","01e77706:L2274 tool","01e77706:L2281 agent","01e77706:L2282 tool","01e77706:L2285 agent","01e77706:L2286 agent","01e77706:L2287 tool"],"by":["claude-code"]} -->
+
+## F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
+After merging origin/claude/epic-brown-wgr4lg into claude/v15-fast-mind (b712a52): F-build-49 and F-tools-44 each name two different notes (this branch's exclude_if contract finding and the lead's M2 Swift finding; this branch's artifact-zip proxy finding and the lead's weekly usage limit). Both kept, not renumbered; flagged with context-librarian flag_problem (id 483). Conflicts in memory/ notes were resolved by removing the markers; STATE.md was taken from the lead and its dropped Done lines restored.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1803 tool","f42112dc:L1806 agent","f42112dc:L1810 agent","f42112dc:L1813 agent","f42112dc:L1826 agent"],"by":["claude-code"]} -->

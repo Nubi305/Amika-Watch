@@ -97,3 +97,25 @@ def test_a_provisional_turn_with_no_follow_up_does_not_look_again(start, clients
     assert _wait(lambda: client.ended.is_set())
     client.sio.call("protect", {}, timeout=5)
     assert marks == [False]
+
+
+def test_a_dropped_provisional_turn_does_not_leave_her_reading_ahead_stopped(start, clients, fake_ollama):
+    """The lead's must: his ears stop the reading ahead for the provisional turn, which never reaches its `end`; after
+    the drop the next idle reading ahead still starts, on the history without the dropped turn."""
+    from test_brain_protocol import BRIDGE, read_aheads
+
+    brain, url, _store = start(ollama_mind(fake_ollama), preread_idle_s=0.05)
+    client = clients(url)
+    client.say("Hello", "t1", BRIDGE)
+    assert _wait(lambda: brain.prereads["done"] == 1)
+    with brain.activity("ear"):  # his clip so far reaches her ears: the reading ahead is stopped
+        pass
+    fake_ollama.script = lambda body: LONG
+    fake_ollama.delay_s = 0.05
+    client.sio.emit("message", {"text": "I was thinking maybe we could", "turn_id": "p1", "context": BRIDGE,
+                                "channel": "voice", "voice": True, "provisional": True})
+    assert _wait(lambda: any(c["messages"][-1]["content"].endswith("maybe we could") for c in fake_ollama.chats))
+    assert client.sio.call("interrupt", {"turn_id": "p1"}, timeout=5) == {"ok": True, "state": "dropped"}
+    assert _wait(lambda: brain.prereads["done"] == 2, 5.0), brain.prereads  # it starts again in the quiet
+    last = read_aheads(fake_ollama)[-1]["messages"]
+    assert not any("maybe we could" in m["content"] for m in last)  # the dropped turn is not in what it read
