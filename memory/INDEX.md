@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 407 decisions
+- `decisions.md`: 409 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -446,6 +446,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-405 The user approved the memory.py role fix, the junk-fact filter and her-warmth's pushes to its branch
   - D-406 Delete All wipes the iPhone first; the Mac is asked after, only if paired; waiting words live in backup-excluded files
   - D-407 The user's yes to two scorer changes: D-243's ordinary first words, and "Don't say that." counted as minimizing in a cri
+  - D-408 Phone memory files are readable while the phone is locked (iOS and watchOS)
+  - D-409 Phone-memory q20 fix: the current role holder is resolved at recall, newest filing wins
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -891,13 +893,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
 - `findings/memory.md`: 1 finding
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
-- `findings/memory-eval.md`: 6 findings
+- `findings/memory-eval.md`: 7 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
+  - F-memory-eval-08 memory-long q20 (boss at the new job): recall already holds the answer; the miss is the model's choice
 - `findings/merge.md`: 22 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -953,7 +956,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-31 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
   - F-mind-77900 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
   - F-mind-77901 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
-- `findings/phone.md`: 30 findings
+- `findings/phone.md`: 31 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -984,6 +987,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-30 Learn-call JSON grammar: keep a maxTokens cap
   - F-phone-31 Week 47522913764: swift s2 d7-03 'Inkwell' for Halden is a one-seed sampling miss; 'Boil' invented is a name-rule false
   - F-phone-32 Memory-long 47527457310: with MindSampling.json the swift learn call parses 60/60 and keeps 149 facts a seed; learn-on c
+  - F-phone-33 Phone memory release-build speed at 6481080 (Linux container, not CI, not the phone)
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands

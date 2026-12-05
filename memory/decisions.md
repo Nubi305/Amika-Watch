@@ -2817,3 +2817,17 @@ Read as "yes both" to these two, not to the her-warmth and phone-memory session 
 Why: Asked by name ('D-243 ... and counting "Don't say that." in crisis replies as dismissive ... Reply "yes both" or "no"');
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-408 Phone memory files are readable while the phone is locked (iOS and watchOS)
+Decision: each time her memory opens, on iOS and watchOS, MemoryStore sets `MemoryStore.fileProtection` = `.completeUntilFirstUserAuthentication` on the store's folder and on its `.sqlite3`, `-wal` and `-shm` files that exist. Files SQLite creates later take the folder's class. macOS and Linux make no protection call. A test checks the source on every platform and reads each file's attribute on an iOS or watchOS device.
+Why: the lead's message: "a Watch Talk on a locked phone can read and write them. If that isn't set, set it in the app-side opener with a test".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L820 tool","2b5c70e6:L822 agent","2b5c70e6:L829 agent","2b5c70e6:L842 agent","2b5c70e6:L860 agent"],"by":["claude-code"]} -->
+
+## D-409 Phone-memory q20 fix: the current role holder is resolved at recall, newest filing wins
+Decision: for the memory-long q20 fix, the current holder of a role is resolved at recall. The newest filing of a role wins. An "old", "former" or "ex-" marker kept at filing (step 2) excludes that person. Steps 1, 2 and 4 of the plan stand. Nothing stored is changed after the fact.
+Why: the lead's cross-session message: "Keep what's filed as it was said. Resolve the current holder at recall instead... a wrong guess costs one answer, not his history."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L1052 tool"],"by":["claude-code"]} -->
