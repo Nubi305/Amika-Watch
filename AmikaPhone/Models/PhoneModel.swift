@@ -510,6 +510,7 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         var held = confirmedTalks.removeValue(forKey: id)  // listen-ahead: the turn the Mac started at his pause
         defer { held?.cancel() }  // answered another way: the held turn is closed unread
         heldTalks.removeValue(forKey: id)?.cancel()
@@ -568,6 +569,7 @@ final class PhoneModel {
 
     private func answerText(id: String, sessionId: String, text: String) async {
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: text, pcm: nil, sampleRate: AudioFormat.uploadSampleRate, fromWatch: true) { return }  // phone brain
         if case .lite(let why) = await liteRoute() { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
         if streams, await streamToWatch(id: id, sessionId: sessionId, text: text, pcm: nil) { return }  // v1.5 streaming
@@ -1255,6 +1257,7 @@ extension PhoneModel {
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         let id = UUID().uuidString, sessionId = TurnOrigin.phoneSessionId(turnId: id)
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
@@ -1395,6 +1398,7 @@ extension PhoneModel {
         let bridge = macAway ? nil : try? client()
         let screening: Task<BrainScreenResponse?, Never>? = bridge.map { b in Task { try? await b.brainScreen(heard) } }
         var holds = false
+        let herEnding = HerTurnEnding()
         var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: heard)
         let snapshots: AsyncThrowingStream<String, Error>
         if let awayLine {
@@ -1404,8 +1408,9 @@ extension PhoneModel {
             repair = nil
             var here = context()
             if !fromWatch { here.device = "phone" }
+            let ending = herEnding
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                          turnId: id)
+                                          turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)
@@ -1446,6 +1451,7 @@ extension PhoneModel {
         _ = await producer.value
         brain.ended(id)
         screening?.cancel()
+        if relay.hasSentAnything { await herMind.replied(herEnding.kept, verdict: verdict) }  // her reply went out: learn later
         guard relay.hasSentAnything else {
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn
             // The Mac is not there either: Lite's error path (never a canned refusal in her voice).

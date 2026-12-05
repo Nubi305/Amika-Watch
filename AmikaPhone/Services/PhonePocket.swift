@@ -265,7 +265,10 @@ final class PhonePocket {
         let started = open[id]?.startedAt
         Task { @MainActor [weak self] in
             guard let self else { return }
+            // The crisis screen's file is read before her model is touched (free once it is loaded): a Talk inside
+            // the launch read must not start a ~3 GB load beside it. It never blocks the turn if it fails.
             let start = await PocketTurn.start(conditions(), mind: mind, liteAvailable: lite,
+                                              ready: PocketTurn.screenReady(PhoneCrisisScreen.shared),
                                               now: { ProcessInfo.processInfo.systemUptime })
             lastPlan = start.plan
             let p = start.plan

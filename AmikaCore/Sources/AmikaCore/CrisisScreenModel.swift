@@ -9,7 +9,7 @@ import Accelerate
 // `sha256`. It runs on the CPU only: Accelerate's BLAS on Apple platforms, plain Swift elsewhere (the Linux tests).
 // No network, nothing stored: the text lives only for the call.
 
-/// P(card) for his words, and the card's category when it is due (crisis_model.Verdict).
+/// P(card) for the user's words, and the card's category when it is due (crisis_model.Verdict).
 public struct CrisisScreenVerdict: Sendable, Equatable {
     public var pCard: Float
     /// The likelier of the two: `.selfHarm` or `.harmToOthers`.
@@ -79,6 +79,17 @@ public final class CrisisScreenModel: @unchecked Sendable {
     /// Reads the pinned file at `url`, refusing any other bytes (`expectedSHA256`; the tests pass their own).
     public static func load(contentsOf url: URL, expectedSHA256: String = sha256) throws -> CrisisScreenModel {
         guard FileManager.default.fileExists(atPath: url.path) else { throw LoadError.missing }
+        // The file is mapped, hashed and parsed in place: each tensor is converted once into its final buffer, with
+        // no whole-file copy (the load's peak is the weights plus one tensor). On Apple platforms the mapping is let go
+        // when the load returns, not when an outer autorelease pool drains.
+        #if canImport(Darwin)
+        return try autoreleasepool { try mappedLoad(url, expectedSHA256) }
+        #else
+        return try mappedLoad(url, expectedSHA256)
+        #endif
+    }
+
+    private static func mappedLoad(_ url: URL, _ expectedSHA256: String) throws -> CrisisScreenModel {
         let data: Data
         do { data = try Data(contentsOf: url, options: .alwaysMapped) } catch { throw LoadError.missing }
         guard CrisisScreenSHA256.hex(data) == expectedSHA256 else { throw LoadError.bad("sha256") }
@@ -99,7 +110,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
 
     /// Parses a screen file (no pin check: `load` does that first).
     init(data: Data) throws {
-        let bytes = [UInt8](data)
+        let bytes = data.startIndex == 0 ? data : Data(data)  // read in place (indices from 0), never copied whole
         guard bytes.count > 16, Array(bytes[0..<8]) == Self.magic else { throw LoadError.bad("format") }
         var size = 0
         for i in 0..<8 { size |= Int(bytes[8 + i]) << (8 * i) }
@@ -110,7 +121,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
         var table: [String: Header.Tensor] = [:]
         for t in header.tensors { table[t.name] = t }
 
-        func raw(_ name: String, _ dtype: String, _ width: Int) throws -> (ArraySlice<UInt8>, [Int]) {
+        func raw(_ name: String, _ dtype: String, _ width: Int) throws -> (Data, [Int]) {
             guard let t = table[name], t.dtype == dtype else { throw LoadError.bad(name) }
             let count = t.shape.reduce(1, *) * width
             let begin = start + t.offset
@@ -337,7 +348,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
         #endif
     }
 
-    // MARK: - Reading his words
+    // MARK: - Reading the user's words
 
     /// P(none), P(self_harm), P(harm_to_others) for `text` (crisis_model.ScreenModel.probs, one text).
     public func probs(_ text: String) -> [Float] {
@@ -354,7 +365,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
         return logits.map { $0 / sum }
     }
 
-    /// His turn, with his turn before when there is one, read as the Bridge reads it (crisis_model.score):
+    /// The user's turn, with their turn before when there is one, read as the Bridge reads it (crisis_model.score):
     /// `previousFlagged` true (it had its card) or no turn before: this turn alone; false: the two read as one;
     /// nil (not known): the pair, unless the turn before flags alone.
     public func score(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> CrisisScreenVerdict {

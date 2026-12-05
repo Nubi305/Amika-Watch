@@ -7,7 +7,7 @@ import Foundation
 // counts as equal (precomposed and decomposed) stay two pieces, as in Python.
 
 public struct CrisisScreenTokenizer: Sendable {
-    /// As the Bridge: his words are short; a longer text is cut here (the phrase backstop still reads all of it).
+    /// As the Bridge: the user's words are short; a longer text is cut here (the phrase backstop still reads all of it).
     public static let maxTokens = 128
 
     let vocab: [[UInt8]: Int32]

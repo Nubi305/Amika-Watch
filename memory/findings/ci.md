@@ -533,3 +533,21 @@ A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` start
 AUDIT-MEASURED for Settings-bridge gave 16.96:1 over one line for 'Wrong IP? Use the Mac's current address, or Re-scan' (the element the audit named), and the same element still produced AUDIT [Settings-bridge] Contrast failed at frame (16.0, 729.67, 370.0, 52.0). So a measured ratio above 4.5:1 does not clear the audit's failure on a text whose frame does not shift.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3316 tool"],"by":["claude-code"]} -->
+
+## F-ci-105 amika-brain.yml's tests job has no pydantic, so test_context_vectors_are_current fails
+Run 47519931852 (head 07571773) failed its `tests` job (145673768418) with `ModuleNotFoundError: No module named 'pydantic'` from record_context.py, under amika-brain/tests/test_brain_swift.py:32 (`test_context_vectors_are_current`); result `1 failed, 1084 passed, 5 skipped`. The job's install line (`pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1 pillow==13.0.0`) does not add pydantic, which record_context.py needs. The two other amika-brain jobs passed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3920 tool","fa7f166a:L3922 tool","fa7f166a:L3931 agent","fa7f166a:L3932 tool"],"by":["claude-code"]} -->
+
+## F-ci-106 Probe 47531554516 (lead 3da3deaa): Crisis 3/3 and Pairing 4/4 green; DT XXXL, MindDownload x2, SettingsGroups dark red;
+Probe run 47531554516 on lead 3da3deaa (phone-amika round 5) named DT XXXL, MindDownloadUITests, SettingsGroupsUITests, CrisisUITests and PairingUITests (about ten tests).
+- Green: CrisisUITests 3/3, PairingUITests 4/4.
+- DynamicTypeUITests/testKeyTextsAtAccessibilityXXXL: Digest -902 "Invalid target app" twice, with app state 4 and a springboard notification-permission alert up (the -902 retry does not clear it); Settings key text clipped on an element-less node.
+- MindDownloadUITests (both tests, 610 s and 255 s): element-less "Text clipped" and "Dynamic Type unsupported" at line 78; contrast failed on 'Read the licence' and 'Allow cellular'; mindDownloadStatus not reachable in Settings.
+- SettingsGroupsUITests dark: the picker's value label 'United States (default)' clipped on Settings-privacy; the page moved up 52 pt between evidence and audit.
+- The light test had just started when the step hit its 35-minute limit. xcodebuild was killed, wrote no result bundle, and the screenshots step printed nothing.
+Fix on the lead: compile.yml's probe step stops xcodebuild with SIGINT at 31 minutes so it can end its bundle (watchdog output to a file, trap with "|| true" under the step's -e shell, checked with a fake xcodebuild: a short run ends at once with no leftover process, a long one is stopped at the limit). Whether the real xcodebuild writes a readable bundle on SIGINT is not measured until a probe runs long.
+A probe should hold about 25 minutes of tests; MindDownload alone took 14 minutes.
+Why: The probe's evidence and why it printed no screenshots; compile.yml now stops a long probe with SIGINT at 31 min
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
