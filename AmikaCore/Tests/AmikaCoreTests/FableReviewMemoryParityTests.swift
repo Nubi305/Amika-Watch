@@ -12,7 +12,7 @@ final class MemReviewParityTests: XCTestCase {
     }
 
     func testFollowUpIsRaisedOnEmojiGreeting() throws {
-        let folder = URL(fileURLWithPath: "/tmp/claude-0/s/730671473914/scratchpad/mem-review/swtmp/" + UUID().uuidString)
+        let folder = URL(fileURLWithPath: NSTemporaryDirectory() + "fable-review-mem/" + UUID().uuidString)
         let t0 = 1795000000.0
         final class Now: @unchecked Sendable { var t = 0.0 }
         let now = Now()
