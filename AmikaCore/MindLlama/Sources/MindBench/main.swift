@@ -11,7 +11,7 @@ import MindLlama
 //   MindBench speed --model GGUF --sha SHA256 --turns eval_turns.json [--runs 5] [--new 250] [--threads 2] [--out JSON]
 //       a restored prefix, then 250 new tokens read: time to first token and decode speed (the runner proxy)
 //
-// Numbers only: no words of his. The recorded turns are the eval's made-up conversations.
+// Numbers only: no words of the user's. The recorded turns are the eval's made-up conversations.
 
 struct Turns: Decodable {
     struct Turn: Decodable {
