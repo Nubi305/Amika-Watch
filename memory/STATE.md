@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T11:17:58.765Z"
+through: "2026-12-05T11:39:33.970Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I've hand-read every reply that scored lower under the Swift brain in the held-out run. Most of the drops come from the judge; about 14 are her, meaning the model wrote a worse reply. The long stop-h4 reply is not a gap in the turn rules. Results are reported to the lead, and the branch is pushed after check_all passed (exit 0). **The judge:** - All 140 first-turn prompts are byte-identical between the two brains, so a first-turn drop comes from the model's sampling or from the judge, not from the turn logic. - Of the 66 lower-scoring replies (36 on seed 1, 30 on seed 2), six have the same…
+- **Last step**: Now the new file: (then ran Write, Bash)
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -27,7 +27,11 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-157 Round 2 (lead's step 4), not started: learn=on for swift via MemoryStore.learnInferred / MemoryLearnCall (not implemented yet, not measured), then memory-long, follow-up, week (healthy plant) and crisis, each python vs swift in one window; any bar not run is reported as 'not measured' by name.
+- [ ] T-157 [in progress] Round 2 re-run on the app's path (lead's go, L2427). `AmikaCore/Sources/AmikaPhoneTurnKit/Governor.swift` does not compile: `lock()`/`unlock()` are called from async code (L2481). Replace them with an async-safe locking pattern, then run `cd AmikaCore && PATH=/opt/swift/usr/bin:$PATH swift build --target AmikaPhoneTurnKit`.
+- [ ] T-160 Then point the eval's Swift brain at CoreTurn with MindGovernor and BrainMindModel. Today `AmikaCore/PhoneEval/Sources/amika-phone-turn-mind/main.swift` wraps the bare engine (EngineMind, system-only prefix), which is not the app's path.
+- [ ] T-161 Re-run held-out seeds 1 and 2, python vs swift, through the governor path. Report both runs beside 47508063289, and name the prefix boundary each used (system only in 47508063289; system plus examples, `BrainPersona.prefixMessages`, in the app).
+- [ ] T-162 Round 2 on the same path: memory-long (use the new count of answers in her prompt that her reply left out or contradicted, and the anger-category dodge count), follow-up, week (healthy plant) and crisis, each python vs swift in one window. Any bar not run is reported as 'not measured' by name.
+- [ ] T-163 Push the local merge 1f3dbbf5 and the Governor work after check_all passes. Intermediate pushes get `[skip ci]` (R-011); dispatch ci.yml only for a deciding run.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -60,39 +64,38 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `memory/findings/phone.md`: F-phone-22 saved (hand-read of held-out run 47508063289: 66 lower Swift replies, about 14 her, the rest the judge; stop-h4 is no gate gap), L2241; F-phone-21 saved earlier.
-- `memory/ARCHIVE.md`, memory/INDEX.md (unverified): F-phone-20 retired as covered by F-build-73, L2108 to L2109.
-- `memory/decisions.md`: note-id citations removed from decision lines during the comment cleanup, L2093; D-338 to D-343 numbers are the librarian's and will be renumbered by the lead at merge.
-- `AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift`, `AmikaCore/Tests/AmikaCoreTests/BrainMemoryStoreTests.swift`, `AmikaCore/Sources/AmikaPhoneTurnKit/Core.swift`, `AmikaCore/Tests/AmikaPhoneTurnTests/CoreTests.swift`, `.github/scripts/test_mind_phone_eval.py`: comments and test names changed to 'the lead's decision' and 'they' for the user, with no note ids, L2093 (local merge 9ff88838,…
-- `memory/findings/tools.md`, `memory/findings/build.md`, `memory/findings/merge.md`, `memory/decisions.md`: merge conflict markers from the lead's 0578bd73 removed (both sides kept) and the librarian's sync run, L2072.
-- `memory/.records.jsonl`: librarian's notes file pushed as a notes-only commit, L2052.
-- /tmp/claude-0/s/718606403280/scratchpad/drops.txt (unverified): hand-read input, the 66 Swift-lower replies in run 47508063289 by item, L2128.
-- `/tmp/claude-0/s/718606403280/scratchpad/check10.log`: check_all on 9ff88838, exit 0 (L2261).
-- `/tmp/claude-0/s/718606403280/scratchpad/check9.log`: check_all #9 on fa2a4930, exit 0, 1638 tests in 266 suites (L2027).
+- `AmikaCore/Sources/AmikaPhoneTurnKit/Governor.swift`: new (L2460), a governor-backed mind for the eval through BrainMindModel. Does not compile yet: NSLock lock/unlock in async code (L2481).
+- `AmikaCore/Sources/AmikaPhoneTurnKit/Core.swift`: CoreTurn now takes `any TurnModel` and a name parameter (L2471), so the eval can use the governor path. Only Governor.swift failed the build.
+- Local merge commit 1f3dbbf5 on claude/v15-phone-eval (not pushed): the lead's b797eff0 (BrainMindModel, phone-turn round 2) merged; conflict markers removed from memory/findings/tools.md, build.md, merge.md, phone.md, decisions.md and ARCHIVE.md, then `node .context-librarian/cli.mjs sync` (L2438).
+- `testkit/evals/amika_evals/character/memory_long.py`: adds a count of answers where her prompt held the answer but her reply left it out or contradicted it (the lead's mem-h5 question). Pushed to claude/v15-phone-eval with [skip ci] (L2410).
+- `testkit/evals/tests/test_memory_long.py`: test for that count; 7 passed under `amika-watch-bridge/.venv/bin/python` (L2382).
+- `memory/findings/phone.md`: F-phone-23 saved (L2341), the mind diff: Core.Model/EngineMind and BrainMindModel differ only in the prefix boundary. Earlier: F-phone-22 (hand-read of run 47508063289).
+- `memory/findings/` (topic character): anger-dodge finding saved (L2390): answered<=2 on python 6/12, swift 7/12.
 
 ## Done (recent)
-- [x] T-159 Hand-read of the Swift replies that scored lower in run 47508063289 finished (F-phone-22). The judge drives most drops; her own drops are listed in that note. Reported to the lead (L2244).
-- [x] Lead's 0578bd73 merged into claude/v15-phone-eval as 9ff88838 (L2063 to L2112). F-phone-20 retired as covered by F-build-73.
+- [x] T-159 Hand-read of the Swift replies that scored lower in run 47508063289 finished (F-phone-22); the judge drives most drops, and her own drops are listed there. Reported to the lead (L2244).
+- [x] Memory-long in-prompt-but-missed count pushed to claude/v15-phone-eval with [skip ci]; check_all ALL PASSED (L2406, L2410).
+- [x] Anger-dodge counts and the mind-diff answer sent to the lead (L2334, L2411); the lead approved the plan and pointed to BrainMindModel at b797eff0 (L2427).
+- [x] Lead's b797eff0 (BrainMindModel) merged locally as 1f3dbbf5 (L2438); MindGovernor already conforms to BrainMindBackend (BrainStoreConformance.swift, L2438).
 - [x] T-158 check_all #9 exit 0 (1638 tests in 266 suites, L2027); fa2a4930 and the F-phone-21 notes pushed to claude/v15-phone-eval with [skip ci] (L2031) (also R-011)
+- [x] Lead's 0578bd73 merged into claude/v15-phone-eval as 9ff88838 (L2063 to L2112). F-phone-20 retired as covered by F-build-73.
 - [x] check_all #10 on 9ff88838: exit 0 (L2261); notes commit with F-phone-22 pushed to claude/v15-phone-eval with [skip ci] (L2266).
 - [x] Lead's items 1 to 3 answered to the parent session (L2244): hand-read, stop-h4 checked (no gate gap, nothing sent to phone-turn), F-phone-20 covered and merged.
-- [x] T-154 check_all #8 exit 0 (1637 tests in 266 suites, L1886). Committed and pushed 30c96e21 to claude/v15-phone-eval with `[skip ci]`: MemoryStoreBrainMemory in AmikaCore, plus the phone-eval job in mind.yml.
-- [x] T-156 Held-out run 47508063289 (on adf03c7f) read and reported to the lead (L2010). Shipped brain, judge qwen2.5:7b x2, 84 replies per seed. Seed 1: python 0.692, swift 0.687, gap -0.005. Seed 2: python 0.685, swift 0.696, gap +0.011. Rules ok seed 1 0.833 to 0.869 (python to swift), seed 2 0.810 to 0.833.
-- [x] T-155 phone-mind (session_01E2FzvkGMu3TTHLq54NUN8D) and the lead were messaged: mind.yml has a phone-eval job; the lead's D-335 steps 1 and 2 are done (L2010, L2011).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057). Hand-read of run 47508063289 found it in both brains' her-h5 and her-h2 replies.
+- Lead: confirm D-288 (Hugging Face as the one public host for the phone's model weights); it is still awaiting the lead's confirmation.
 
 ## Key context
-- check_all: `.github/scripts/check_all.sh` with `export PATH=/opt/swift/usr/bin:$PATH`. It runs past 10 minutes: run it in the background with run_in_background and read the log; never start a second copy. Last exit 0 at check #10 on 9ff88838 (L2261).
-- Foreground waits over 600 s move to the background (F-tools-50 / E176): use a background wait and read its output file.
-- Held-out run 47508063289 on adf03c7f: heldout, seeds 1,2, models gemma3:4b, brains python and swift, gguf phone. Report at /tmp/claude-0/s/718606403280/scratchpad/report.log. Swift brain = llama.cpp b13004, MindLlamaEngine, BrainSession, MemoryStore; CPU, 4 threads, ctx 4096. Both brains cap a reply at 220 tokens (ANSWER_TOKENS in amika-brain/amika_brain/ollama.py).
-- Hand-read facts: all 140 first-turn prompts are byte-identical between python and swift (prompt_sha); first turns identical across seeds: python 9/70, swift 7/70. Swift's stop-h4 reply is 326 characters, cut at MAX_SEGMENT_CHARS 320 by SegmentStream(split_first=True), the same as Python's; no gate gap.
-- Lead's branch merged: claude/epic-brown-wgr4lg at 0578bd73 (merged into claude/v15-phone-eval as 9ff88838). Lead renumbers D-332..D-343 and F-ci-/F-build- notes at merge; the lead's convention is that the user is 'they' in notes, comments and docs (D-337).
-- MindGovernorTests.resignActiveCutsAGPUReplyAndNoGPUWorkFollows: the race is F-build-73 (retired F-phone-20 points there); it passed 3/3 alone.
+- Prefix boundary: the eval's Core.Model/EngineMind keeps only the system message as the cached prefix; BrainMindModel uses `persona.prefixMessages` = 1 + 2 x examples. Per F-mind-11, a different cache layout can move logits by about 1, so sampled text can differ.
+- Held-out run 47508063289 on adf03c7f: heldout, seeds 1,2, models gemma3:4b, brains python and swift, gguf phone; judge qwen2.5:7b x2; 84 replies per seed. Seed 1: python 0.692, swift 0.687, gap -0.005. Seed 2: python 0.685, swift 0.696, gap +0.011. Report at /tmp/claude-0/s/718606403280/scratchpad/report.log.
+- Python tests: run them with amika-watch-bridge/.venv/bin/python -m pytest (unverified) (the `PY` in .github/scripts/check_all.sh). Plain `python3 -m pytest` fails: `ModuleNotFoundError: No module named 'aiohttp'` (L2380).
+- Swift build: `export PATH=/opt/swift/usr/bin:$PATH` first. Background check_all takes over 10 minutes: run it with run_in_background and read its log; never start a second copy. Last exit 0 at check #10 on 9ff88838 (L2261); the memory-long commit passed ALL PASSED (L2406).
+- Compile error seen: `instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead` (Governor.swift:88 and :93, L2481).
+- Anger dodges (judge answered<=2, run 47508063289): python 6/12 (anger-h2, h4, h5 on both seeds); swift 7/12 (anger-h1 both seeds, anger-h2 both at 1.0 'Because it's a nice day, isn't it?', anger-h4 s1, anger-h5 both). Both brains answer 'You told my sister about the surprise' with 'You told her? Why?'.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)

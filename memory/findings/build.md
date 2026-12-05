@@ -305,7 +305,7 @@ record_turns.py first left `kept` None on every turn: the Bridge's protect and s
 ## F-build-63 Brain tests need the bridge venv's pytest, not a scratchpad venv
 Run amika-brain tests with `cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider`. A venv without pytest fails with `No module named pytest`.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2524 tool","f42112dc:L2536 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2524 tool","f42112dc:L2536 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-64 lint_isolation rejects an unmarked closure passed to pathUpdateHandler from @MainActor code
 python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/ModelDownloads.swift:305: closure passed to pathUpdateHandler from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing `monitor.pathUpdateHandler = { @Sendable [weak self] path in`; the lint then printed 'Framework callbacks in @MainActor code: all @Sendable or reviewed'.
@@ -363,7 +363,7 @@ Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue
 ## F-build-74 Swift 6.2: NSLock.lock() is unavailable in async functions; one var line with several defaulted names breaks the memberw
 swift build (Linux, Swift 6.2.4) refused lock.lock()/unlock() inside an async func: 'instance method lock is unavailable from asynchronous contexts'. Fix in CrisisScreen.swift: the async screen(_:) calls a synchronous care(for:) that takes the lock. Also: a struct line 'var q: [Int8] = [], scale: [Float] = [], ..., rows: Int, cols: Int' failed with 'return from initializer without initializing all stored properties'; one property per line fixed it.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"missed":["2026-12-05 known_failure"],"by":["agent"]} -->
 
 ## F-build-75 Swift 6 on Xcode 26.3 refuses two UI-test patterns: waitForExpectations, and an audit handler that changes a local var
 LiteUITests' waitForExpectations(timeout:) gave 'sending value of non-Sendable type LiteChatUITests risks causing data races'; MindDownloadUITests' performAccessibilityAudit handler appended to a local var used after it ('sending value of non-Sendable type (XCUIAccessibilityAuditIssue) -> Bool'). Fixes, as the files that compile do: let e = expectation(for:evaluatedWith:) then XCTWaiter.wait(for: [e], timeout:) (OnboardingUITests), and a final class box @unchecked Sendable for what the handler collects (CrisisUITests.Counted). Linux swiftc -parse cannot catch either; only the macOS apple job compiles the UI tests.
