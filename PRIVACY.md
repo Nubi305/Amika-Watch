@@ -12,8 +12,9 @@ It describes the code on this branch. Where something is not built yet, it says 
   Health Context on, your latest heart rate, steps and workout.
 - **Not kept:** your voice audio, photos, mail bodies and attachments. They stay in memory for the moment they are
   used and are never written to disk by Amika's code. Photos never go to your Photos library.
-- **Not collected:** location (the apps do not read it; your time zone is sent with each turn), contacts, calendars,
-  and anything for analytics. There are no ads, no tracking and no crash-reporting service in the code.
+- **Not collected:** location (the apps do not read it; your time zone is sent with each turn), contacts, and
+  anything for analytics. Your calendar is read on the iPhone only when you ask her about it, or when you turn
+  Calendar on (see the table); Amika never changes it. There are no ads, no tracking and no crash-reporting service in the code.
 
 ## Where each kind of data lives
 
@@ -26,6 +27,8 @@ It describes the code on this branch. Where something is not built yet, it says 
 | iPhone mic while her lite voice plays (barge-in, on by default when her voice is downloaded) | Memory on the iPhone: 256 ms chunks into Silero VAD on device | Seconds: only while her reply plays, plus 1 s | Nothing is kept: no audio, no text, no counts. Off: Settings > Lite Amika > "Stop her when I talk". | <!-- AmikaPhone/Services/LiteVoice.swift (BargeInListener); docs/LITE.md -->
 | Her lite voice's model files (Kokoro, Silero VAD; no personal data) | Bridge: `MODEL_DIR`. iPhone: app storage (LiteModels). | Until deleted | Delete All or Delete Lite Data removes the iPhone copy; delete `MODEL_DIR` by hand on the PC. | <!-- bridge/model_files.py; AmikaPhone/Services/LiteVoice.swift -->
 | Amika's art (her look, made on your PC; not data about you) | PC: `ART_PACK_DIR` (never in git). iPhone and Watch: app storage (ArtPack), excluded from backup. Served only on your LAN or tailnet. | Until deleted, or two checks in a row find no art on the PC | Delete All or Settings > Amika > Remove Downloaded Art clears the iPhone and Watch copies. The PC keeps it, so the devices fetch it again at the next connection; to remove it for good, delete the folder on the PC. | <!-- bridge/art_pack.py; AmikaPhone/Services/ArtPackSync.swift; AmikaWatch/Services/ArtPackReceiver.swift; docs/ALIVE.md -->
+| Reminders, timers and alarms she sets on the iPhone (Mac away, or the iPhone as her mind) | iPhone: its own notifications and AlarmKit alarms, and a list of up to 64 of them (time, kind, the words of the reminder) in the app's settings so she can list and cancel them | Until it rings, you cancel it, or Delete All | Delete All removes the list, her alarms and timers, and her pending notifications | <!-- AmikaPhone/Services/PhoneHands.swift; AmikaCore/Sources/AmikaCore/Hands.swift (HandsLedger) -->
+| Your calendar when you ask her about it (Mac away, or the iPhone as her mind) | Read on the iPhone with EventKit, read-only; the permission is asked the first time you ask | The turn only: her answer, like any reply, may be kept with her lite turns | Nothing of the calendar is kept; turn off access in iOS Settings > Privacy > Calendars | <!-- AmikaPhone/Services/PhoneHands.swift; AmikaCore/Sources/AmikaCore/HandsCalendar.swift -->
 | Lite Amika turns (PC asleep) | iPhone (at most 50 turns), then the Bridge's chat history | Until sent to the Bridge | iPhone: Settings > Lite Amika > Delete Lite Data. Bridge: Delete All. | <!-- AmikaPhone/Models/PhoneModel.swift; bridge/lite_history.py -->
 | Mail: sender, subject, snippet, how it was sorted | Bridge memory only; the iPhone's memory | Dropped once older than 24 hours | Delete All, or it ages out | <!-- bridge/messages.py; bridge/mail_sources.py -->
 | The latest digest and her last line, on the Watch | Watch app storage: at most 10 threads (sender, subject, a snippet of at most 120 characters) | Until the next one replaces it | No Watch Delete All yet (in progress). Removing the app removes it. | <!-- AmikaWatch/ViewModels/WatchViewModel.swift; AmikaCore/Sources/AmikaCore/WCMessage.swift -->
