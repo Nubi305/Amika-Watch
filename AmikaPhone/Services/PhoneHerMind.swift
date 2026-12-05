@@ -26,14 +26,18 @@ enum PhoneMemoryFiles {
 /// iOS data protection for HerMemoryFiles: the folder made with the class and kept out of backups; opening is left to
 /// iOS (it refuses a shut class itself; before the first unlock MemoryStore's open throws).
 struct PhoneProtectedFolders: ProtectedFolders {
+    /// A new folder gets the class as it is made; one that is there keeps its own (reprotect sets it again).
     func make(_ folder: URL, protection: DataProtection) throws {
         var folder = folder
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
                                                 attributes: [.protectionKey: Self.ios(protection)])
-        try FileManager.default.setAttributes([.protectionKey: Self.ios(protection)], ofItemAtPath: folder.path)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
+    }
+
+    func reprotect(_ folder: URL, protection: DataProtection) throws {
+        try FileManager.default.setAttributes([.protectionKey: Self.ios(protection)], ofItemAtPath: folder.path)
     }
 
     func opening(_ file: URL) throws {}
@@ -87,7 +91,9 @@ final class PhoneHerMind {
         guard let persona = try? BrainPersona.bundled(.main) else { return Self.log.error("her mind: no persona in the app") }
         let store: MemoryStore
         do {
-            store = try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders())
+            store = try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {
+                Self.log.error("her mind: memory folder's protection not set again")  // never a path; the store still opens
+            })
         } catch {
             // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
             return Self.log.error("her mind: memory store not opened")  // never his words or a path
