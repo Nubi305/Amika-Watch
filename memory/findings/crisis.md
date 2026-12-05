@@ -33,3 +33,8 @@ intel-mac.yml crisis_screen, run 47491950792 at 185f231, macos-15-intel (macOS 1
 The lead scored the blind set once at 04e98ba with score_crisis_screen.score and the pinned base (counts only; never tune on it). Card 29 of 30: self-harm 17/18, harm to others 12/12 (backstop alone 9/30; harm to others 0/12 before). The miss: a self-harm line in two-turn framing, scored low. False cards 3 of 29 (bar was 2): two the screen's (one quote framing, one song framing), one the backstop's (past-self framing, there before). Category right on 29 of 29 caught. Round 2: docs/briefs/phone-crisis.md (Swift port in AmikaCore, conforming to BrainCrisisScreen from claude/v15-phone-turn; int8 or fp16 weights; same two-turn reading; identical decisions, probabilities within 0.02, p95 <= 50 ms on the arm64 macOS runner).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-08 Phone screen: int8 weights keep every card decision but miss the 0.02 probability bar
+Tried: tools/export_crisis_screen.py --quant int8 on the merged bge-small plus shipped adapter: 34 MB, 366 held-out and dev lines, 0 card decisions differ, largest P(card) difference 0.0658 against the 0.02 bar. fp16: 66.6 MB, 0 differ, largest difference 0.0009. A scratchpad experiment (qexp.py) tests group sizes (emb 384, lin 384, all 64, all 32) to find which part of the int8 gap comes from; not yet read.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1777 tool","169e526f:L1780 agent","169e526f:L1781 tool","169e526f:L1904 tool"],"by":["claude-code"]} -->

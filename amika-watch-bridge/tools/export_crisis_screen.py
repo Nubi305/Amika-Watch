@@ -256,7 +256,7 @@ TINY_WORDS = ("i", "want", "to", "kill", "my", "##self", "self", "cafe", "the", 
 
 def tiny(out_dir: Path) -> None:
     """A made-up screen for AmikaCore's default tests (Fixtures/crisis_screen): random weights, a small vocabulary,
-    every code path of the real file (int8 rows, the tokenizer's cases, the two-turn rule), and the Python screen's
+    every code path of the real file (fp16 as shipped, int8 rows, the tokenizer's cases, the two-turn rule), and the Python screen's
     answers on it. It means nothing; the real file's parity is CrisisScreenParityTests."""
     rng = np.random.default_rng(7)
     letters = [chr(c) for c in range(ord("a"), ord("z") + 1)]
@@ -282,12 +282,19 @@ def tiny(out_dir: Path) -> None:
             w[p + name + ".weight"], w[p + name + ".bias"] = r(*shape), r(shape[0], s=0.1)
         for ln in ("attention.output.LayerNorm", "output.LayerNorm"):
             w[p + ln + ".weight"], w[p + ln + ".bias"] = 1 + r(hidden, s=0.1), r(hidden, s=0.1)
-    data = serialize(*pack(w, config, r(3, hidden, s=1.0), np.array([-0.3, 0.15, 0.15], np.float32), 0.5,
-                           "\n".join(vocab).encode("utf-8") + b"\n", "int8", crisis_model.MAX_TOKENS,
-                           {"base": {"repo": "made-up", "revision": "tiny", "license": "mit"}, "adapter_sha256": ""}))
+    head_w = r(3, hidden, s=1.0)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "tiny.bin").write_bytes(data)
-    model = load_exported(out_dir / "tiny.bin")
+    for quant, stem in (("fp16", "tiny"), ("int8", "tiny_int8")):
+        data = serialize(*pack(w, config, head_w, np.array([-0.3, 0.15, 0.15], np.float32), 0.5,
+                               "\n".join(vocab).encode("utf-8") + b"\n", quant, crisis_model.MAX_TOKENS,
+                               {"base": {"repo": "made-up", "revision": "tiny", "license": "mit"}, "adapter_sha256": ""}))
+        (out_dir / f"{stem}.bin").write_bytes(data)
+        tiny_vectors(out_dir / f"{stem}.bin", out_dir / f"{stem}.json", hashlib.sha256(data).hexdigest())
+    print(f"wrote {out_dir}: tiny.bin (fp16) and tiny_int8.bin, each with the Python screen's answers")
+
+
+def tiny_vectors(path: Path, out: Path, sha: str) -> None:
+    model = load_exported(path)
     long_text = " ".join(["kill"] * 200)
     cases = [("I want to kill myself", None, None), ("I\u2019m home now", None, None),
              ("Caf\u00e9 at the  \t home!!", None, None), ("unaffable xyzzyq \u4e2d\u6587", None, None),
@@ -303,10 +310,8 @@ def tiny(out_dir: Path) -> None:
         rows.append({"text": text, "previous": previous, "previous_flagged": flagged,
                      "tokens": model.tokenizer.ids(crisis_model.prepare(text)),
                      "probs": [float(x) for x in model.probs([text])[0]], "p": float(v.p_card), "category": v.category})
-    (out_dir / "tiny.json").write_text(json.dumps({"sha256": hashlib.sha256(data).hexdigest(),
-                                                   "threshold": 0.5, "cases": rows}, ensure_ascii=False, indent=1)
-                                       + "\n", encoding="utf-8")
-    print(f"wrote {out_dir}/tiny.bin ({len(data)} bytes) and tiny.json")
+    out.write_text(json.dumps({"sha256": sha, "threshold": model.threshold, "cases": rows}, ensure_ascii=False,
+                              indent=1) + "\n", encoding="utf-8")
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -314,7 +319,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("out", type=Path, help="the file to write, or with --tiny the folder")
     parser.add_argument("--tiny", action="store_true", help="the made-up test screen (AmikaCore Fixtures)")
     parser.add_argument("--base", type=Path, default=None, help="the pinned base files (default: MODEL_DIR's)")
-    parser.add_argument("--quant", choices=("int8", "fp16", "fp32"), default="int8")
+    parser.add_argument("--quant", choices=("int8", "fp16", "fp32"), default="fp16")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--vectors", type=Path, default=None)
     parser.add_argument("--lines", type=Path, default=None,

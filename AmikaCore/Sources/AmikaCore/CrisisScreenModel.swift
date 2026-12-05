@@ -21,10 +21,10 @@ public struct CrisisScreenVerdict: Sendable, Equatable {
 }
 
 public final class CrisisScreenModel: @unchecked Sendable {
-    /// The shipped file: tools/export_crisis_screen.py --quant int8 on the pinned base and adapter.
-    public static let sha256 = "8ac3692b77f828432601c24a08acda87b50d8617df5d769ae59a740d03ff6463"
-    public static let fileName = "crisis-screen-5c38ec7c-3ad3fbaa-int8.bin"
-    public static let byteCount = 33_947_264
+    /// The shipped file: tools/export_crisis_screen.py (fp16: int8 moved P(card) by up to 0.066) on the pinned base and adapter.
+    public static let sha256 = "6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef"
+    public static let fileName = "crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin"
+    public static let byteCount = 66_605_760
 
     public enum LoadError: Error, Equatable {
         case missing
@@ -51,13 +51,26 @@ public final class CrisisScreenModel: @unchecked Sendable {
         var w: [Float], b: [Float], rows: Int, cols: Int
     }
 
-    /// The word vectors stay int8 (only a few rows are read a turn): row r = q[r] * scale[r, group].
+    /// The word vectors stay as stored (only a few rows are read a turn): fp16 halves, or int8 with a step per group
+    /// (row r = q[r] * scale[r, group]), or fp32.
     struct QuantRows {
-        var q: [Int8], scale: [Float], rows: Int, cols: Int, group: Int
+        var q: [Int8] = []
+        var scale: [Float] = []
+        var half: [UInt16] = []
+        var full: [Float] = []
+        var rows: Int
+        var cols: Int
+        var group: Int = 0
 
         func row(_ r: Int, into out: inout [Float], at offset: Int) {
-            let groups = cols / group
-            for c in 0..<cols { out[offset + c] = Float(q[r * cols + c]) * scale[r * groups + c / group] }
+            if !half.isEmpty {
+                for c in 0..<cols { out[offset + c] = CrisisScreenModel.half(half[r * cols + c]) }
+            } else if !q.isEmpty {
+                let groups = cols / group
+                for c in 0..<cols { out[offset + c] = Float(q[r * cols + c]) * scale[r * groups + c / group] }
+            } else {
+                for c in 0..<cols { out[offset + c] = full[r * cols + c] }
+            }
         }
     }
 
@@ -167,10 +180,15 @@ public final class CrisisScreenModel: @unchecked Sendable {
             let groups = shape.count == 2 ? shape[1] : 1
             guard shape.first == c.vocab, groups > 0, c.hidden % groups == 0 else { throw LoadError.bad(wordT.name) }
             word = QuantRows(q: q, scale: scale, rows: c.vocab, cols: c.hidden, group: c.hidden / groups)
+        } else if wordT.dtype == "f16" {
+            let (slice, _) = try raw(wordT.name, "f16", 2)
+            var half = [UInt16](repeating: 0, count: slice.count / 2)
+            slice.withUnsafeBytes { src in
+                for i in half.indices { half[i] = src.loadUnaligned(fromByteOffset: 2 * i, as: UInt16.self).littleEndian }
+            }
+            word = QuantRows(half: half, rows: c.vocab, cols: c.hidden)
         } else {
-            // fp16 / fp32 files: held as int8-shaped rows would lose them, so keep floats behind the same reader.
-            let (w, _, _) = try matrix(wordT.name)
-            word = QuantRows(q: [], scale: w, rows: c.vocab, cols: c.hidden, group: 0)
+            word = QuantRows(full: try matrix(wordT.name).0, rows: c.vocab, cols: c.hidden)
         }
         position = try vector("embeddings.position_embeddings.weight", c.max_tokens * c.hidden)
         type0 = try vector("embeddings.token_type_embeddings.weight", c.hidden)
@@ -198,7 +216,8 @@ public final class CrisisScreenModel: @unchecked Sendable {
         headW = hw
         headB = try vector("head.bias", 3)
         let (vocabBytes, _) = try raw("vocab", "u8", 1)
-        guard let tokenizer = CrisisScreenTokenizer(vocabText: String(decoding: vocabBytes, as: UTF8.self)) else {
+        guard let tokenizer = CrisisScreenTokenizer(vocabText: String(decoding: vocabBytes, as: UTF8.self)),
+              let top = tokenizer.vocab.values.max(), Int(top) < c.vocab else {
             throw LoadError.bad("vocab")
         }
         self.tokenizer = tokenizer
@@ -221,11 +240,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
         let n = ids.count, h = hidden, dh = h / heads
         var x = [Float](repeating: 0, count: n * h)
         for (t, id) in ids.enumerated() {
-            if word.group == 0 {
-                for c in 0..<h { x[t * h + c] = word.scale[Int(id) * h + c] }
-            } else {
-                word.row(Int(id), into: &x, at: t * h)
-            }
+            word.row(Int(id), into: &x, at: t * h)
             for c in 0..<h { x[t * h + c] += position[t * h + c] + type0[c] }
         }
         Self.layerNorm(&x, n, h, lnW, lnB, eps)

@@ -7,6 +7,7 @@ import hashlib
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -133,3 +134,78 @@ def test_the_shipped_adapter_is_one_lora_of_rank_16_on_every_block():
     adapter = np.load(crisis_model.ADAPTER_PATH)
     a_keys = [k for k in adapter.files if k.endswith(".A")]
     assert len(a_keys) == 12 * len(trainer.TARGETS) and all(adapter[k].shape[0] == 16 for k in a_keys)
+
+
+# --- the phone's file (tools/export_crisis_screen.py, AmikaCore CrisisScreenModel.swift) ------------------------------
+
+import export_crisis_screen as exporter  # noqa: E402
+
+FIXTURES = ROOT.parent / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "crisis_screen"
+SWIFT_MODEL = ROOT.parent / "AmikaCore" / "Sources" / "AmikaCore" / "CrisisScreenModel.swift"
+
+
+def test_the_merge_for_the_phone_equals_the_bridges_merge():
+    rng = np.random.default_rng(3)
+    adapter = {"x.A": rng.standard_normal((16, 24)).astype(np.float16),
+               "x.B": rng.standard_normal((20, 16)).astype(np.float16), "scale": np.float32(2.0)}
+    exact = exporter.exact_delta(adapter, "x")
+    assert np.allclose(exact, crisis_model.lora_deltas(adapter)["x"], atol=1e-5)
+    # The rank-1 terms are exact in float64, so the order they are added in cannot change the float32 weight.
+    reverse = sum(np.multiply.outer(adapter["x.B"][:, r].astype(np.float64), adapter["x.A"][r].astype(np.float64))
+                  for r in reversed(range(16))) * 2.0
+    assert np.array_equal(exact.astype(np.float32), reverse.astype(np.float32))
+
+
+@pytest.mark.parametrize("quant", ["fp16", "int8", "fp32"])
+def test_a_written_file_reads_back(quant):
+    rng = np.random.default_rng(5)
+    header = {"format": 1, "config": {}, "threshold": 0.5, "labels": ["none", "self_harm", "harm_to_others"]}
+    w = rng.standard_normal((6, 64)).astype(np.float32)
+    tensors = [("w", w), ("vocab", np.frombuffer(b"[UNK]\n", dtype=np.uint8))]
+    if quant == "int8":
+        q, scale = exporter.quantize_rows(w)
+        tensors = [("w", q), ("w.scale", scale)] + tensors[1:]
+        assert np.abs(q.astype(np.float32) * scale[:, None] - w).max() <= scale.max() / 2 + 1e-6
+    elif quant == "fp16":
+        tensors = [("w", w.astype(np.float16))] + tensors[1:]
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "x.bin"
+        data = exporter.serialize(header, tensors)
+        path.write_bytes(data)
+        assert data == exporter.serialize(header, tensors)  # no time, no randomness: the same bytes
+        back_header, back = exporter.read(path)
+    assert back_header["threshold"] == 0.5 and bytes(back["vocab"]) == b"[UNK]\n"
+    for name, value in tensors:
+        assert np.array_equal(back[name], value)
+        assert next(t for t in back_header["tensors"] if t["name"] == name)["offset"] % exporter.ALIGN == 0
+
+
+def test_the_swift_tests_made_up_models_are_the_tools_own(tmp_path):
+    exporter.tiny(tmp_path)
+    for name in ("tiny.bin", "tiny.json", "tiny_int8.bin", "tiny_int8.json"):
+        assert (tmp_path / name).read_bytes() == (FIXTURES / name).read_bytes(), name
+
+
+def test_the_swift_pin_and_name_are_the_shipped_export():
+    text = SWIFT_MODEL.read_text(encoding="utf-8")
+    sha = text.split('public static let sha256 = "')[1].split('"')[0]
+    assert len(sha) == 64 and set(sha) <= set("0123456789abcdef")
+    assert f'crisis-screen-{crisis_model.BASE_PIN["revision"][:8]}-{crisis_model.ADAPTER_SHA256[:8]}-fp16.bin' in text
+    vectors = __import__("json").loads((FIXTURES / "parity.json").read_text(encoding="utf-8"))
+    assert vectors["adapter_sha256"] == crisis_model.ADAPTER_SHA256
+    assert vectors["base_revision"] == crisis_model.BASE_PIN["revision"]
+    assert len(vectors["lines"]) == sum(len(v) for v in exporter.all_sets().values())
+
+
+def test_the_real_export_is_the_pinned_one(tmp_path):
+    """With the base files (CRISIS_SCREEN_DIR, as test_crisis_screen's real-model test): the export's SHA-256 is the
+    one pinned in Swift. ci and the arm64 job run it too, so Linux and macOS make the same bytes."""
+    import os
+    folder = os.environ.get("CRISIS_SCREEN_DIR")
+    if not folder:
+        pytest.skip("CRISIS_SCREEN_DIR not set: the base files are not here")
+    out = tmp_path / "screen.bin"
+    assert exporter.main(["--base", folder, str(out)]) == 0
+    text = SWIFT_MODEL.read_text(encoding="utf-8")
+    assert hashlib.sha256(out.read_bytes()).hexdigest() in text

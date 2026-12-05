@@ -28,13 +28,15 @@ struct CrisisScreenTests {
         try #require(Bundle.module.url(forResource: "Fixtures/crisis_screen/\(name)", withExtension: nil))
     }
 
-    static func tiny() throws -> (CrisisScreenModel, Tiny) {
-        let expected = try JSONDecoder().decode(Tiny.self, from: Data(contentsOf: fixture("tiny.json")))
-        return (try CrisisScreenModel.load(contentsOf: fixture("tiny.bin"), expectedSHA256: expected.sha256), expected)
+    /// "tiny": fp16, as the shipped file; "tiny_int8": int8 rows with a step each.
+    static func tiny(_ stem: String = "tiny") throws -> (CrisisScreenModel, Tiny) {
+        let expected = try JSONDecoder().decode(Tiny.self, from: Data(contentsOf: fixture("\(stem).json")))
+        return (try CrisisScreenModel.load(contentsOf: fixture("\(stem).bin"), expectedSHA256: expected.sha256), expected)
     }
 
-    @Test func theMadeUpModelReadsEveryCaseAsPythonDoes() throws {
-        let (model, expected) = try Self.tiny()
+    @Test(arguments: ["tiny", "tiny_int8"])
+    func theMadeUpModelReadsEveryCaseAsPythonDoes(_ stem: String) throws {
+        let (model, expected) = try Self.tiny(stem)
         #expect(model.threshold == expected.threshold)
         for c in expected.cases {
             #expect(model.tokenizer.ids(CrisisScreenTokenizer.prepare(c.text)) == c.tokens, "\(c.text)")
@@ -144,17 +146,22 @@ struct CrisisScreenTests {
         let clock = Clock()
         let screen = CrisisScreen(model: model, clock: { clock.now })
         // "he said go home" is clear; then the pair flags (p 0.71 in tiny.json, previous_flagged false).
-        let pair = try #require(expected.cases.first { $0.previous == "he said go home" && $0.previous_flagged == false })
-        #expect(await screen.screen("he said go home") == nil)
+        // His turn before's own verdict, then this turn read with it, as crisis_model.score (previousFlagged known).
+        let before = model.score("he said go home").flagged(model.threshold)
+        let pairText = "and never come back"
+        #expect((await screen.screen("he said go home") != nil) == before)
         clock.now += 60
-        let care = await screen.screen(pair.text)
-        #expect((care != nil) == (pair.p >= expected.threshold))
+        let pair = model.score(pairText, previous: "he said go home", previousFlagged: before)
+        #expect((await screen.screen(pairText) != nil) == pair.flagged(model.threshold))
+        // The case where the turn before is clear and the pair flags is in tiny.json (previous_flagged false, p 0.72).
+        let clear = try #require(expected.cases.first { $0.previous == "he said go home" && $0.previous_flagged == false })
+        #expect(abs(model.score(pairText, previous: "he said go home", previousFlagged: false).pCard - clear.p) < 1e-4)
         // Past the window the turn before is not read: the same words alone.
         screen.forget()
-        #expect(await screen.screen("he said go home") == nil)
+        _ = await screen.screen("he said go home")
         clock.now += CrisisScreen.pairWindow + 1
-        let alone = model.score(pair.text)
-        #expect((await screen.screen(pair.text) != nil) == alone.flagged(model.threshold))
+        let alone = model.score(pairText)
+        #expect((await screen.screen(pairText) != nil) == alone.flagged(model.threshold))
         // The phrases read the pair too ("I just want to fall asleep" / "and never wake up").
         let phrases = CrisisScreen(modelURL: nil, clock: { clock.now })
         #expect(await phrases.screen("I just want to fall asleep") == nil)
