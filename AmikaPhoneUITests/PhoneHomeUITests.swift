@@ -286,8 +286,12 @@ final class PhoneHomeUITests: XCTestCase {
     /// homeInput (Chat history when the composer is hidden), run the text-clipped audit, print AUDIT-HOME-BISECT
     /// <section hidden> issues=<n> elementless=<n>. The section whose removal clears the element-less issue holds the
     /// text. Evidence: it fails only when Home cannot be reached; the clip itself fails
-    /// testEverythingReachableAndNothingClippedAtTheLargestTextSize.
-    func testBisectTheElementlessClippedTextAtTheLargestTextSize() {
+    /// testEverythingReachableAndNothingClippedAtTheLargestTextSize. Run 47437996197 found the Home chips this way.
+    /// Opt-in (11 launches): skipped unless the test runner has AMIKA_HOME_BISECT=1 (xcodebuild passes
+    /// TEST_RUNNER_AMIKA_HOME_BISECT=1 through as AMIKA_HOME_BISECT).
+    func testBisectTheElementlessClippedTextAtTheLargestTextSize() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["AMIKA_HOME_BISECT"] == "1",
+                          "opt-in: set TEST_RUNNER_AMIKA_HOME_BISECT=1 to bisect Home's sections")
         let sections = ["none", "banner", "header", "lines", "actions", "composer", "chips", "approvals", "sparks",
                         "helpers", "journal"]
         for section in sections {
