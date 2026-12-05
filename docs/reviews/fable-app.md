@@ -214,7 +214,7 @@ any decode), and the shortened prompt misses the cross-turn KV reuse for that tu
 ### phone-turn (findings 1, 2, 6, 8, 15)
 No fix commit on `origin/claude/v15-phone-turn` at 17:40 UTC (head 707c970).
 
-## Round 3: phone-turn's fixes (head 3af9a7e), reviewed at 18:40 UTC
+## Round 3: phone-turn's fixes (head 3af9a7e), reviewed at 18:20 UTC
 
 Read on `origin/claude/v15-phone-turn`. Run here on Linux against that tree: the round 1 tests for findings 1 and 2
 now pass (mine and their copies in `FableAppReviewTurnTests`); 92 tests of the touched suites ran, and the only
@@ -278,3 +278,9 @@ between the two is only stopped by the folder being gone.
 ### Not reviewed in this round
 5bd71d3 (a stopped reply cut to what he heard, turns serialized on her session, keepGoing in the prompt read) and
 94a50a1's learn rules: they answer the core review's items (D-1, D-2, B-4, B-5, C1, C2), not this one's.
+
+### phone-ship 4f5677a (the nit under finding 9), read at 18:35 UTC
+**Closed:** `LandedTransferStore` now removes every unrecorded file in `landed/` at `take()` and `keep()`, so a file
+left by an app that ended between `take()` and `assemble` goes at the next transfer. One transfer runs at a time and
+the fetcher finishes `assemble` before it asks for the next, so the sweep cannot remove a file still being read.
+Read only; its test was not run here.
