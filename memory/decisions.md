@@ -1665,3 +1665,10 @@ Why: the lead replied on claude/v15-phone-eval: "use b13004, Package.swift targe
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent","8072da25:L522 tool","8072da25:L539 agent","8072da25:L547 agent"],"by":["agent","claude-code"]} -->
+
+## D-276 Swift brain's llama-server path is wiring only until phone-mind pushes MindLlamaEngine; its scores are labelled not the
+Decision: `amika-phone-turn`'s mind keeps llama-server for wiring only. Its name is labelled 'one-pass prefill: wiring only, not the phone's engine path' (LlamaServerMind.swift). Once phone-mind pushes, the mind is built on MindLlamaEngine, and until then llama-server scores are reported as not the phone's.
+Why: the lead's message: "Your swift brain must use that same engine path, not llama-server's one-pass, or B1 scores something his phone never does... Until then, keep llama-server for wiring only, and label its scores as not the phone's."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code"]} -->

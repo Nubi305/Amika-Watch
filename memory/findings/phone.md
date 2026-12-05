@@ -39,3 +39,8 @@ As of 2026-12-05, claude/v15-phone-turn, claude/v15-phone-memory and claude/v15-
 `amika-brain/tools/llama_release.py` (fetches a pinned llama.cpp release by tag, `b\d{3,6}`, for a platform such as ubuntu-x64) is on claude/v15-phone-bakeoff only. claude/v15-phone-eval's `.github/scripts/swift_brain.sh` uses it when the file is in the checkout; otherwise it builds the same tag from source. The lead has not yet merged that tool in.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L530 agent","8072da25:L534 tool","8072da25:L547 agent","8072da25:L558 agent"],"by":["claude-code"]} -->
+
+## F-phone-08 Restored-prefix prefill differs from one-pass prefill on gemma3 (sliding-window cache)
+The phone always runs from a restored prefix: MindLlamaEngine saves, clears and restores the prompt cache, even on a fresh build. Because of the sliding-window cache, a restored prefix differs slightly from a one-pass prefill: the same top token, but a logit gap of about 1.2 to 1.5. llama-server uses one-pass prefill, so its scores are not the phone's engine path. Source: the lead, via a cross-session message to the phone-eval session.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L617 tool"],"by":["claude-code"]} -->
