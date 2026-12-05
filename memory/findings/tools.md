@@ -183,7 +183,7 @@ Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folder
 ## F-tools-42 A chained sleep longer than the Bash limit is blocked
 sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
 
-<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"]} -->
 
 ## F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
 testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.
@@ -223,7 +223,7 @@ SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name 
 ## F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
 Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
 `gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.

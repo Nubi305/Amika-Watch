@@ -2165,3 +2165,10 @@ Memory: keep MemoryStoreBrainMemory (phone-eval, AmikaCore/Sources/AmikaCore/Bra
 Why: The held-out bar (run 47508063289) holds for the phone only if the eval runs the app's path; two adapters per job were w
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-353 Push the lead's merge alone with [skip ci], then the docs-only compile request
+Decision: the crisis-reach branch's push range included the lead's code (27 files changed), so the lead's merge commit was pushed first as 7c4f30d [skip ci], then the docs-only commit c64d606 (docs/compile/REQUEST.md, docs/CRISIS.md, memory) was pushed.
+Why: the push range included the lead's code, which would trigger ci.yml (L2804).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2804 agent","169e526f:L2805 agent","169e526f:L2810 tool"],"by":["claude-code"]} -->

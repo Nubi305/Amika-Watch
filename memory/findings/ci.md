@@ -462,3 +462,8 @@ project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `
 `.github/scripts/test_xcodegen_fetches_llama.py` checks that each workflow running xcodegen fetches the llama XCFramework before it. Run with `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts/test_xcodegen_fetches_llama.py`: 3 passed on the merged tree. Workflows that run xcodegen: art-proof.yml, ci.yml, ipa.yml, mac-app.yml, mind.yml, testflight.yml, unwired.yml.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1839 agent","fa7f166a:L1840 tool"],"by":["claude-code"]} -->
+
+## F-ci-92 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
+compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md (plus workflow_dispatch) and runs the apple and apple-watch compile of both apps. ci.yml's paths-ignore is docs/**, memory/**, **/*.md and AMIKA_WATCH_SPEC.md, so a push that only changes those does not start ci.yml. A push whose range includes code (such as a merged lead branch) starts ci.yml, so push the code merge alone with [skip ci] first. Run 47518887652 on c64d606 passed (apple job success).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
