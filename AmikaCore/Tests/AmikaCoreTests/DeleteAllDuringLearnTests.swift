@@ -178,6 +178,72 @@ struct DeleteAllDuringLearnTests {
         try? FileManager.default.removeItem(at: folder)
     }
 
+    /// Her model: the first call holds until `release`; every call is counted with the words it was given.
+    final class CountingModel: BrainModel, @unchecked Sendable {
+        let started = LearnTestFlag(), release = LearnTestFlag()
+        private let lock = NSLock()
+        private var _asked: [String] = []
+        var asked: [String] { lock.withLock { _asked } }
+        func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+            let first = lock.withLock { _asked.append(messages.last?.content ?? ""); return _asked.count == 1 }
+            return AsyncThrowingStream { go in
+                Thread { [started, release] in
+                    go.yield(#"[casual_smile]"I think so. "#)
+                    if first {
+                        started.set()
+                        while !release.isSet { usleep(2000) }
+                    }
+                    go.yield(#"[casual_smile]"Tell me more."#)
+                    go.finish()
+                }.start()
+            }
+        }
+    }
+
+    /// Two turns, the second waiting behind the first; `between` runs while it waits. Returns how the second ended
+    /// and what her model was asked.
+    static func waitingTurn(_ between: (MemoryStore) -> Void) async throws -> (Error?, [String]) {
+        let store = try BrainMemoryStoreTests.store()
+        let model = CountingModel()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
+                                   model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
+        let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
+        let context = BrainTalkContext(time: "18:00")
+        let one = turn.snapshots("How was the market today?", verdict: nil, context: context, turnId: "a")
+        let first = Task { for try await _ in one {} }
+        while !model.started.isSet { try await Task.sleep(for: .milliseconds(5)) }
+        let two = turn.snapshots("Do you remember my cousin Velmorra?", verdict: nil, context: context, turnId: "b")
+        let second = Task { () -> Error? in
+            do { for try await _ in two {}; return nil } catch { return error }
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        between(store)
+        model.release.set()
+        _ = try? await first.value
+        let ended = await second.value
+        await turn.settled()
+        store.close()
+        MemoryRules.forgetCachedText()
+        return (ended, model.asked)
+    }
+
+    @Test("A turn that waited through Delete All is dropped before her model: its message was said before Delete All")
+    func waitingTurnDropped() async throws {
+        let (ended, asked) = try await Self.waitingTurn { store in
+            store.close()  // Delete All
+            MemoryRules.forgetCachedText()
+        }
+        #expect((ended as? BrainTurnFailed)?.reason == BrainTurnFailed.deleted)
+        #expect(asked.count == 1 && !asked.joined().contains("Velmorra"), "her model never got the waiting message")
+    }
+
+    @Test("A memory warning alone (her store open) drops no turn: the waiting turn runs whole")
+    func memoryWarningDropsNothing() async throws {
+        let (ended, asked) = try await Self.waitingTurn { _ in MemoryRules.forgetCachedText() }
+        #expect(ended == nil)
+        #expect(asked.count == 2 && asked[1].contains("Velmorra"))
+    }
+
     @Test("The app's Delete All keeps this order: the governor forgets, then her mind's wipe drops the learner first")
     func appOrder() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

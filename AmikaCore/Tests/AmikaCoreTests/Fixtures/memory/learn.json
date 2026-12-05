@@ -101,6 +101,118 @@
    "facts": [
     "One."
    ]
+  },
+  {
+   "raw": "{\"facts\": [\"His sister's name is not mentioned.\", \"He has a cat called Pip.\", \"His job is UNKNOWN.\", \"His address is Not Specified.\", \"His age is not known.\", \"He runs on Sundays.\", \"He likes tea.\", \"He lives in Ostrava.\", \"He plays the oboe.\", \"He has a brother called Tomas.\"]}",
+   "facts": [
+    "He has a cat called Pip.",
+    "He runs on Sundays.",
+    "He likes tea.",
+    "He lives in Ostrava.",
+    "He plays the oboe."
+   ]
+  },
+  {
+   "raw": "{\"facts\": [\"His favourite band: unknown\", \"He knows Lena.\", \"Not mentioned\"]}",
+   "facts": [
+    "He knows Lena."
+   ]
   }
- ]
+ ],
+ "learn_empty": {
+  "phrases": [
+   "not mentioned",
+   "not specified",
+   "not known",
+   "not stated",
+   "unknown",
+   "unspecified"
+  ],
+  "cases": [
+   {
+    "fact": "His job is unknown.",
+    "empty": true
+   },
+   {
+    "fact": "His job is Unknown.",
+    "empty": true
+   },
+   {
+    "fact": "HIS JOB IS NOT KNOWN.",
+    "empty": true
+   },
+   {
+    "fact": "his pet is not specified",
+    "empty": true
+   },
+   {
+    "fact": "Not mentioned",
+    "empty": true
+   },
+   {
+    "fact": "He knows a lot.",
+    "empty": false
+   },
+   {
+    "fact": "He is known for his jokes.",
+    "empty": false
+   },
+   {
+    "fact": "He mentioned his sister.",
+    "empty": false
+   },
+   {
+    "fact": "He is not mentioning it.",
+    "empty": false
+   },
+   {
+    "fact": "His job is İ unknown",
+    "empty": true
+   },
+   {
+    "fact": "His job is unKnown.",
+    "empty": false
+   },
+   {
+    "fact": "His job is unknow n.",
+    "empty": false
+   },
+   {
+    "fact": "",
+    "empty": false
+   },
+   {
+    "fact": "He likes tea.",
+    "empty": false
+   },
+   {
+    "fact": "His name is unspecified.",
+    "empty": true
+   },
+   {
+    "fact": "His age is UNSPECIFIED",
+    "empty": true
+   },
+   {
+    "fact": "His job is not stated.",
+    "empty": true
+   },
+   {
+    "fact": "Not Stated",
+    "empty": true
+   },
+   {
+    "fact": "He stated his plans.",
+    "empty": false
+   },
+   {
+    "fact": "He specified the date.",
+    "empty": false
+   },
+   {
+    "fact": "He is not stating it.",
+    "empty": false
+   }
+  ]
+ }
 }

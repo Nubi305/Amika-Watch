@@ -1529,6 +1529,13 @@ extension PhoneModel {
         brain.ended(id)
         screening?.cancel()
         let shown = relay.careNotice
+        // Delete All came during this turn: nothing of it is kept (WipeFence), Chat's line nor her learner, and a turn
+        // her mind dropped because Delete All came while it waited (BrainTurnFailed.deleted, review fable-core round 7)
+        // goes to neither the Mac nor Lite: his message was said before Delete All. The check comes before her learner
+        // (round 5): a turn that outlasts Delete All and ends once the next turn has made her mind again would hand his
+        // words from before Delete All to the new learner. Not measured on the iPhone: these orders need a reply
+        // outlasting Delete All, or a turn waiting behind one.
+        guard brain.current(id) else { return true }
         // D-2 (review round 2): a Stop while she still spoke a reply her model had finished: her turn keeps what he
         // heard (her history, her memory), and her learn call gets the turn as he heard it. The Mac's line said before
         // her reply (MacAway.withHer) is not hers to cut. Round 10: a turn the Watch spoke is cut by what the Watch
@@ -1546,11 +1553,6 @@ extension PhoneModel {
             await liteUnavailable(id: id, sessionId: sessionId, why: liteSwitch.reason ?? .pcAsleep, userText: heard, original: nil)
             return true
         }
-        // Delete All came during this turn: nothing of it is kept (WipeFence), Chat's line nor her learner. The check
-        // comes first (review fable-core round 5): a turn that outlasts Delete All and ends once the next turn has made
-        // her mind again would hand his words from before Delete All to the new learner (learn-queue.json, then her
-        // new memory). Not measured on the iPhone: that order needs a reply outlasting Delete All and a new turn.
-        guard brain.current(id) else { return true }
         // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1).
         await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : verdict)
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label)) }

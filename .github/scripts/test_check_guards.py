@@ -548,3 +548,21 @@ def test_xctwaiter_and_a_comment_naming_wait_for_expectations_pass(tmp_path):
                   "        let e = expectation(for: NSPredicate(value: true), evaluatedWith: nil)\n"
                   "        XCTAssertEqual(XCTWaiter.wait(for: [e], timeout: 1), .completed)\n    }\n}\n")
     assert g.no_wait_for_expectations_in_ui_tests(tmp_path) == []
+
+
+def test_an_int_product_or_shift_past_32_bits_fails(tmp_path):
+    bad = tmp_path / "AmikaCore" / "Sources" / "AmikaCore" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text("enum Bad {\n    static func f(_ m: Int) -> Bool { m < 86_400 * 1_000_000 }\n"
+                   "    static func g(_ v: Int) -> Double { Double(v) / Double(1 << 53) }\n}\n")
+    problems = g.no_int_that_overflows_on_the_watch(tmp_path)
+    assert len(problems) == 2 and "Bad.swift:2:" in problems[0] and "Bad.swift:3:" in problems[1], problems
+
+
+def test_a_64_bit_type_on_the_line_a_small_product_a_float_and_a_comment_pass(tmp_path):
+    ok = tmp_path / "Shared" / "Ok.swift"
+    ok.parent.mkdir(parents=True)
+    ok.write_text("enum Ok {\n    static let a: UInt64 = 2_900 * 1_048_576\n    static let b = Int64(86_400) * 1_000_000\n"
+                  "    static let c = 200 * 1_048_576\n    static let d = 0.5 * 3_000_000_000.0\n"
+                  "    // 86_400 * 1_000_000 does not fit an Int on the Watch\n    static let e = 1 << 20\n}\n")
+    assert g.no_int_that_overflows_on_the_watch(tmp_path) == []

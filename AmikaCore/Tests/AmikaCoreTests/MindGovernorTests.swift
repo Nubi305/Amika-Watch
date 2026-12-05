@@ -125,14 +125,14 @@ struct MindGovernorTests {
         #expect(first.loadMs != nil && engine.lastTurn?.loadMs == nil)  // this reply waited for the GPU load
         first.loadMs = nil
         #expect(first == engine.lastTurn && first.isTalk && first.prefixUse == .restored)
-        #expect(first.compute == .gpu && first.metal && first.generatedTokens == 3 && first.stop == .end)
+        #expect(first.compute == .gpu && first.metal == true && first.generatedTokens == 3 && first.stop == .end)
         mind.appWillResignActive()
         _ = try mind.reply(request) { _ in true }  // the learn call, in the background: the CPU
         let learn = try #require(mind.lastTurn)
         #expect(learn.loadMs != nil)  // the switch to the CPU
         _ = try mind.reply(request) { _ in true }
         #expect(mind.lastTurn?.loadMs == nil)  // already loaded
-        #expect(!learn.isTalk && learn.prefixUse == MindPrefixUse.none && learn.compute == .cpu && !learn.metal)
+        #expect(!learn.isTalk && learn.prefixUse == MindPrefixUse.none && learn.compute == .cpu && learn.metal == false)
         engine.failNext = true
         #expect(throws: MindError.decodeFailed(-1)) { try mind.reply(request) { _ in true } }
         #expect(mind.lastTurn == nil)  // a reply that threw leaves no record, never the one before it

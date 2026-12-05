@@ -119,7 +119,8 @@ public struct AliveRandom: Sendable, Equatable {
     }
 
     /// Uniform in [0, 1).
-    public mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
+    // 0x1p53 is 2^53 as a Double: `1 << 53` is an Int, and the Watch's Int is 32 bits (arm64_32), where it is 0.
+    public mutating func unit() -> Double { Double(next() >> 11) / 0x1p53 }
 
     public mutating func uniform(_ range: ClosedRange<Double>) -> Double {
         range.lowerBound + unit() * (range.upperBound - range.lowerBound)
