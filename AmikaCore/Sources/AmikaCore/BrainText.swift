@@ -234,8 +234,11 @@ public struct BrainClock: Equatable, Sendable, Codable {
             if let tz, !(tz == rest.count - 1 && rest[tz] == "Z") {
                 let zone = Array(rest[(tz + 1)...])
                 guard ![0, 1, 3].contains(zone.count), let offset = hhmmssff(zone) else { return nil }
-                let micro = ((offset[0] * 60 + offset[1]) * 60 + offset[2]) * 1_000_000 + offset[3]
-                guard micro < 86_400 * 1_000_000 else { return nil }
+                // Int64: the Watch's Int is 32 bits (arm64_32), where a day in microseconds does not fit (IPA run
+                // 47570501236 failed to archive on it).
+                let seconds = (Int64(offset[0]) * 60 + Int64(offset[1])) * 60 + Int64(offset[2])
+                let micro = seconds * 1_000_000 + Int64(offset[3])
+                guard micro < Int64(86_400) * 1_000_000 else { return nil }
             }
         }
         guard time[0] < 24, time[1] < 60, time[2] < 60 else { return nil }
