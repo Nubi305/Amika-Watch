@@ -399,12 +399,40 @@ public enum MemoryRules {
         ("edly", ""), ("ed", ""), ("ly", ""), ("es", ""), ("s", ""),
     ]
 
+    /// The words and texts `stem` and `stems` have seen lately, to be quick: his words, so they go when her memory of
+    /// him goes (`forgetCachedText`: Delete All, a store closed, a memory warning). At most 50,000 words and 40,000 texts.
     private final class Cache: @unchecked Sendable {
         let lock = NSLock()
         var stem: [String: String] = [:]
         var stems: [String: Set<String>] = [:]
+        var observer: NSObjectProtocol?
     }
     private static let cache = Cache()
+
+    /// Drops every word and text the stem caches hold (they hold his words as their keys).
+    public static func forgetCachedText() {
+        cache.lock.lock()
+        cache.stem = [:]
+        cache.stems = [:]
+        cache.lock.unlock()
+    }
+
+    /// Whether the stem caches hold `word` in any of their keys (Delete All's test: none of his).
+    static func cacheHolds(_ word: String) -> Bool {
+        cache.lock.lock(); defer { cache.lock.unlock() }
+        let word = word.lowercased()
+        return cache.stem.keys.contains { $0.lowercased().contains(word) } || cache.stems.keys.contains { $0.lowercased().contains(word) }
+    }
+
+    /// The system's memory warning (UIApplication.didReceiveMemoryWarningNotification, by its name: AmikaCore has no
+    /// UIKit) drops the caches too. Watched once, from the first MemoryStore opened.
+    static func forgetCachedTextOnMemoryWarning() {
+        cache.lock.lock(); defer { cache.lock.unlock() }
+        guard cache.observer == nil else { return }
+        cache.observer = NotificationCenter.default.addObserver(
+            forName: memoryWarning, object: nil, queue: nil) { _ in MemoryRules.forgetCachedText() }
+    }
+    static let memoryWarning = Notification.Name("UIApplicationDidReceiveMemoryWarningNotification")
 
     private static let vowels: Set<Unicode.Scalar> = ["a", "e", "i", "o", "u"]
 
