@@ -250,42 +250,39 @@ final class DynamicTypeUITests: XCTestCase {
         return reached
     }
 
-    /// Moves the list so the key text sits whole between the bars and no text is cut by the top bar's lower edge.
-    /// Settings' root passed the clipped audit at its top and failed it (one issue, no element, frame zero) once
-    /// scrolled to its last row, in runs 47514814572, 47531554516 and 47538123209. In the last, the full-resolution
-    /// shot shows two cut texts: 'Voice & Listening' half under the top bar, and 'About & Debug', the key text, cut
-    /// at its foot where the list ends, about 6 pt above the tab bar (the 'g' of Debug is cut). Which of the two the
-    /// audit counted is not known; this clears both and AUDIT-DT-STRADDLE prints each move.
-    /// The drag adds 12 pt for touch slop: in run 47538123209 a 63 pt drag moved the list 53 pt and a 10 pt drag not at
-    /// all, so 'Voice & Listening' stayed 6 pt under the bar.
+    /// Moves the list so no text is cut by the top bar's lower edge, preferring to move it down (the cut text comes out
+    /// whole below the bar) while the key text stays in view, even if that cuts the key text's foot at the list's end.
+    /// Evidence, Settings' root at accessibilityXXXL (one element-less 'Text clipped' when it fails):
+    /// - its top state passes in every run, with 'About & Debug' cut at the list's end, about 6 pt above the tab bar;
+    /// - it failed with a row cut by the top bar and About cut at its foot (run 47538123209), and with only 'Her Mind'
+    ///   cut by the top bar and About whole, the list at its end (run 47545200417; both fullres shots in the logs).
+    /// So the top bar's cut is the likelier cause, not the foot's: an inference from four states, not shown. Pair passed
+    /// in run 47545200417 with a text cut by the top bar, but mostly hidden under it (143 to 360, bar at 298).
+    /// Every drag adds 12 pt for touch slop (run 47538123209: 63 pt asked moved 53, and 10 pt did not move the list).
     private func clearBars(_ app: XCUIApplication, keeping key: XCUIElement, screen: String) {
         let bar = app.navigationBars.firstMatch
         guard bar.exists else { return }
         for _ in 0..<4 {
             let barBottom = bar.frame.maxY
-            let listEnd = AuditRules.tabBarFrame(app).minY - 8  // where the list's content is cut (shot, run 47538123209)
+            // Where the list's content is cut (shot, run 47538123209); the window's foot when the tab bar has minimised
+            // (run 47545200417, Lab: tab bar frame zero, so the list's end read -8).
+            let tabBar = AuditRules.tabBarFrame(app)
+            let listEnd = (tabBar.isEmpty ? app.windows.firstMatch.frame.maxY : tabBar.minY) - 8
             let keyFrame = key.exists ? key.frame : .zero
-            var dy: CGFloat = 0
-            var why = ""
-            if !keyFrame.isEmpty, keyFrame.maxY > listEnd {
-                dy = -(keyFrame.maxY - listEnd + 4)
-                why = "key text foot \(Int(keyFrame.maxY)) below the list's end \(Int(listEnd))"
+            let texts = MainActor.assumeIsolated { Self.textFramesOnMain(app) }
+            guard let cut = texts.first(where: { $0.frame.minY < barBottom - 1 && $0.frame.maxY > barBottom + 1 }) else { return }
+            let down = barBottom - cut.frame.minY + 4  // the cut text comes out whole below the bar
+            let up = -(cut.frame.maxY - barBottom + 4)  // or goes whole under it
+            let dy: CGFloat
+            if keyFrame.isEmpty || keyFrame.minY + down < listEnd - 40 {
+                dy = down
+            } else if keyFrame.minY + up > barBottom {
+                dy = up
             } else {
-                let texts = MainActor.assumeIsolated { Self.textFramesOnMain(app) }
-                guard let cut = texts.first(where: { $0.frame.minY < barBottom - 1 && $0.frame.maxY > barBottom + 1 }) else { return }
-                let up = -(cut.frame.maxY - barBottom + 4)  // the cut text goes under the bar
-                let down = barBottom - cut.frame.minY + 4  // or comes out below it
-                if keyFrame.isEmpty || keyFrame.minY + up > barBottom {
-                    dy = up
-                } else if keyFrame.maxY + down < listEnd {
-                    dy = down
-                } else {
-                    print("AUDIT-DT-STRADDLE [\(screen)] '\(cut.label)' frame=\(cut.frame) cut by the bar (\(Int(barBottom))), and no move keeps the key text whole")
-                    return
-                }
-                why = "'\(cut.label)' frame=\(cut.frame) cut by the bar at \(Int(barBottom))"
+                print("AUDIT-DT-STRADDLE [\(screen)] '\(cut.label)' frame=\(cut.frame) cut by the bar (\(Int(barBottom))), and no move keeps the key text in view")
+                return
             }
-            print("AUDIT-DT-STRADDLE [\(screen)] \(why): list moved \(Int(dy)) pt")
+            print("AUDIT-DT-STRADDLE [\(screen)] '\(cut.label)' frame=\(cut.frame) cut by the bar at \(Int(barBottom)): list moved \(Int(dy)) pt")
             let drag = dy + (dy < 0 ? -12 : 12)
             let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: barBottom + 150))
             start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: drag)),

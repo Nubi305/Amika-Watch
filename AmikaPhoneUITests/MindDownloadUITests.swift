@@ -68,7 +68,11 @@ final class MindDownloadUITests: XCTestCase {
         func clear() -> Bool {
             guard element.exists && element.isHittable else { return false }
             let top = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : 0
-            return element.frame.minY >= top && element.frame.maxY < AuditRules.tabBarFrame(app).minY
+            let bottom = AuditRules.tabBarFrame(app).minY
+            // Taller than the space between the bars (the ask's words at the largest size, probe run 47545200417:
+            // never 'clear', and the swipes ended with it out of the lazy list): its top below the bar is enough.
+            if element.frame.height >= bottom - top { return element.frame.minY >= top }
+            return element.frame.minY >= top && element.frame.maxY < bottom
         }
         for _ in 0..<8 where !clear() { app.swipeUp() }
         for _ in 0..<16 where !clear() { app.swipeDown() }
