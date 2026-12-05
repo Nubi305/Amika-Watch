@@ -49,7 +49,9 @@ struct PocketMindGovernorTests {
         let backends = adapter.backends(liteAvailable: true)
         let loaded = await adapter.loadedEngine()
         let plan = PocketPolicy.plan(PocketConditions(app: .background, backends: backends, loaded: loaded, modelBytes: adapter.modelBytes))
-        let ready = await PocketReload.prepare(plan, mind: adapter, backends: backends, now: { ProcessInfo.processInfo.systemUptime })
+        // A clock that stands still: this checks the path, not the time. On the real clock a full suite's load (a task
+        // can wait over 30 s to resume) passed loadBudget's 20 s and fell back to Lite (phone-eval, check_all on 71117b8b).
+        let ready = await PocketReload.prepare(plan, mind: adapter, backends: backends, now: { 0 })
         #expect(plan.engine == .cpu && ready.engine == .cpu && !ready.fellBack)
         #expect(engine.calls == [.load(.cpu, plan.threads)])
     }

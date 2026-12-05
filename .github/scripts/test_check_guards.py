@@ -527,3 +527,24 @@ def test_ui_snapshot_after_a_closed_assume_isolated_is_still_caught(tmp_path):
         "        return f != nil\n    }\n}\n")
     problems = g.ui_snapshot_on_main_actor(tmp_path)
     assert len(problems) == 1 and "Bad.swift:4" in problems[0], problems
+
+
+def test_wait_for_expectations_in_a_ui_test_fails(tmp_path):
+    """Probe run 47561575276: DeviceDayUITests' waitForExpectations stopped the Mac compile (F-build-75)."""
+    bad = tmp_path / "AmikaPhoneUITests" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text("import XCTest\nfinal class Bad: XCTestCase {\n    func test() {\n"
+                   "        expectation(for: NSPredicate(value: true), evaluatedWith: nil)\n"
+                   "        waitForExpectations(timeout: 1)\n    }\n}\n")
+    problems = g.no_wait_for_expectations_in_ui_tests(tmp_path)
+    assert len(problems) == 1 and "Bad.swift:5:" in problems[0], problems
+
+
+def test_xctwaiter_and_a_comment_naming_wait_for_expectations_pass(tmp_path):
+    ok = tmp_path / "AmikaWatchUITests" / "Ok.swift"
+    ok.parent.mkdir(parents=True)
+    ok.write_text("import XCTest\nfinal class Ok: XCTestCase {\n    func test() {\n"
+                  "        // XCTWaiter, not waitForExpectations( : F-build-75\n"
+                  "        let e = expectation(for: NSPredicate(value: true), evaluatedWith: nil)\n"
+                  "        XCTAssertEqual(XCTWaiter.wait(for: [e], timeout: 1), .completed)\n    }\n}\n")
+    assert g.no_wait_for_expectations_in_ui_tests(tmp_path) == []
