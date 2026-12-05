@@ -700,11 +700,20 @@ def system_voice_moves_her_mouth(root: Path) -> list[str]:
     return problems
 
 
+def no_wait_for_expectations_in_ui_tests(root: Path) -> list[str]:
+    """F-build-75: Swift 6 on Xcode 26.3 refuses waitForExpectations in a UI test ("sending value of non-Sendable type
+    ... risks causing data races"); the Mac compile fails, and Linux never builds UI tests. Use
+    XCTWaiter.wait(for:timeout:) with the expectation, as LiteUITests does (phone-amika, probe run 47561575276)."""
+    return scan_code(root, ["AmikaPhoneUITests", "AmikaWatchUITests", "AmikaMacUITests"],
+                     re.compile(r"\bwaitForExpectations\s*\("),
+                     "Swift 6 refuses it in UI tests, F-build-75: use XCTWaiter.wait(for:timeout:)")
+
+
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
           ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth,
           no_modifiers_on_views_that_may_be_empty, ui_tests_show_no_notification_banners,
-          no_view_that_fits_on_iphone]
+          no_view_that_fits_on_iphone, no_wait_for_expectations_in_ui_tests]
 
 
 def run(root: Path) -> list[str]:

@@ -610,3 +610,13 @@ Why: The probe's evidence and why it printed no screenshots; compile.yml now sto
 On the lead with phone-turn's 707c970 merged (Linux, 4 cores), full `swift test` failed 3 of 4 runs on PhoneTurnRound4Tests "While the screen holds its thread, the main actor keeps running" (41-44 s); the suite alone passes 3 of 3, and the full suite with `--skip cutWhileReading` passes 3 of 3. In failing runs about 30 unrelated tests each took 40.4 s: the cooperative pool stalled. Likely cause (not proven): MindGovernorLearnMindTests.cutWhileReading parks a pool thread in the fake engine's usleep loop and mind.cut() -> governor.stop() blocks another until the fake's 30 s timeout. Sent to phone-turn (cut never blocks; blocking fakes on a dedicated Thread; full suite 5 of 5). The lead's push waits for it (R-003).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-108 test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain still flakes under check_all load
+On 2026-12-05 (parity-guard, 2c2fa7d) check_all quick failed only in amika-brain pytest at tests/test_ollama.py:210 (assert any(line.startswith('persona read:') ...)); tests/test_ollama.py alone passed 3 of 3 right after, and the full amika-brain pytest passed earlier the same day (1116 passed). D-073's fix does not cover it under load.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-109 Intel Mac nightly: test_context_vectors_are_current needs fastapi, and the job hit its 120-minute limit three nights run
+Scheduled run 47552362990 (head 73a7e5b1) failed the intel-mac step "amika-brain's tests on macOS x86_64" on one test: tests/test_brain_swift.py::test_context_vectors_are_current, ModuleNotFoundError 'fastapi' from bridge/moments.py via tools/record_context.py (1 failed, 1085 passed, 4 skipped). It is F-ci-105 on the Intel runner: that step installs amika-brain's set without the Bridge's. The fix deselects that one test there, as amika-brain.yml's tests job does; amika-brain.yml's with-the-bridge job runs it. Separately, the job was cancelled at timeout-minutes 120 on three nightly runs in a row (47285520640, 47394787733, 47552362990): the slot checks took 44 min (19:16 to 20:00) and the memory step was cut at 20:13, so the numbers step never ran. The job limit is now 180. The first-word job was already raised to 180 (D-224). test_intel_mac_workflow.py now holds both.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

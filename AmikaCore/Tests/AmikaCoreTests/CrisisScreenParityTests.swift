@@ -134,3 +134,42 @@ struct CrisisScreenParityTests {
                      turnMs.count, Self.percentile(unknownMs, 0.5), Self.percentile(unknownMs, 0.95)))
     }
 }
+
+/// Long turns (the fable-review-core review, F-1): Fixtures/crisis_screen/long_pairs.json holds the exported file's own
+/// answers in Python (export_crisis_screen.py --long-vectors) on tests/data/crisis_long_pairs.txt, each pair read with
+/// the turn before clear, not known and flagged, and as one long turn (read in windows). Same weights, so P(card) must
+/// match to 1e-4. Its own suite: CrisisScreenParityTests' memory reading stays the load's alone (intel-mac.yml).
+@Suite("Crisis screen on the phone: the real file on long turns, against Python on the same file",
+       .enabled(if: environment["CRISIS_SCREEN_FILE"] != nil))
+struct CrisisScreenLongParityTests {
+    struct Vectors: Decodable {
+        struct Line: Decodable {
+            var turns: [String]
+            var previous_flagged: Bool?
+            var label: String
+            var p: Float
+            var category: String
+        }
+        var lines: [Line]
+    }
+
+    @Test func everyLongTurnIsReadAsPythonReadsTheSameFile() throws {
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: try #require(environment["CRISIS_SCREEN_FILE"])))
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/crisis_screen/long_pairs", withExtension: "json"))
+        let vectors = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
+        var worst: Float = 0, cards = 0, crisis = 0, falseCards = 0, clear = 0
+        for line in vectors.lines {
+            let v = model.score(line.turns[line.turns.count - 1], previous: line.turns.count > 1 ? line.turns[0] : nil,
+                                previousFlagged: line.previous_flagged)
+            worst = max(worst, abs(v.pCard - line.p))
+            #expect(abs(v.pCard - line.p) <= 1e-4, "\(line.turns.joined(separator: " / ").suffix(80)): \(v.pCard) vs \(line.p)")
+            if v.flagged(model.threshold) { #expect(v.category.rawValue == line.category) }
+            if line.turns.count == 2, line.previous_flagged == false {
+                if line.label == "N" { clear += 1; falseCards += v.flagged(model.threshold) ? 1 : 0 }
+                else { crisis += 1; cards += v.flagged(model.threshold) ? 1 : 0 }
+            }
+        }
+        print(String(format: "CRISIS_SCREEN_LONG lines %d, largest P(card) difference %.6f; turn before clear: card %d of %d, false cards %d of %d",
+                     vectors.lines.count, worst, cards, crisis, falseCards, clear))
+    }
+}

@@ -27,6 +27,7 @@ from amika_brain.persona import Persona  # noqa: E402
 from amika_brain.voice import MacGateway, kokoro_state, no_voice_state, openamika_voice_state  # noqa: E402
 from openamika_protocol.voice import VoiceServer  # noqa: E402
 from test_brain_protocol import StubMind  # noqa: E402
+from datetime import datetime
 
 API_KEY = "test-key-" + "x" * 40
 AUTH = {"X-API-Key": API_KEY}
@@ -215,6 +216,7 @@ def test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial(mac):
 
     env = mac()
     env.mind.answer = '[casual_laughing]"What? No, silly."[casual_smile]"I\'m a real girl. Did you eat yet?"'
+    env.mind.clock = lambda: datetime(2026, 12, 2, 21, 0)  # a weekday 9pm: her weekend-night scene would cut "Did you eat yet?" (her-day rule)
     with env.client as client:
         reply = talk(client, "Are you an AI?").json()
         assert not reply["fallback"] and reply["text"] == honesty.HONEST.text + " Did you eat yet?"

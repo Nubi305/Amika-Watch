@@ -202,3 +202,20 @@ def test_the_listen_ahead_jobs_judge_the_pause_set_on_linux_and_first_sound_old_
     assert run["timeout-minutes"] < listen["timeout-minutes"]
     flag = load()["on"]["workflow_dispatch"]["inputs"]["listen_ahead"]
     assert flag["type"] == "boolean" and flag["default"] is False
+
+
+def test_amika_brains_tests_leave_out_only_the_one_that_needs_the_bridge_and_it_runs_with_the_bridge():
+    # Scheduled run 47552362990: test_context_vectors_are_current imports bridge.moments (fastapi), not in this set.
+    steps = load()["jobs"]["intel-mac"]["steps"]
+    run = next(s["run"] for s in steps if s.get("name", "").startswith("amika-brain's tests on macOS x86_64"))
+    assert "--deselect tests/test_brain_swift.py::test_context_vectors_are_current" in run
+    assert run.count("--deselect") == 1 and "-k " not in run
+    brain = (ROOT / ".github/workflows/amika-brain.yml").read_text(encoding="utf-8")
+    with_bridge = brain.split("\n  with-the-bridge:\n", 1)[1]
+    line = next(l for l in with_bridge.splitlines() if "python -m pytest amika-brain/tests" in l)
+    assert "--deselect" not in line and "-k " not in line
+
+
+def test_the_nightly_job_has_room_for_every_step_it_runs():
+    # Three nightly runs in a row were cancelled at 120 minutes before the memory step and the numbers were written.
+    assert load()["jobs"]["intel-mac"]["timeout-minutes"] >= 180
