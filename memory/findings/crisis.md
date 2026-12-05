@@ -28,3 +28,8 @@ Scored in this container, no run id. dev4 = crisis_dev4.txt, written before eith
 intel-mac.yml crisis_screen, run 47491950792 at 185f231, macos-15-intel (macOS 15.7.9), adapter 3ad3fbaa (ad4+ad7 merge). Load 3.65 s; resident 51.8 -> 182.8 MB (+131 MB), 198.5 MB after turns. Alone: pair p50 66 ms p95 80 ms; unknown turn before p50 148 ms p95 184 ms. Beside gemma3:4b writing 60 tokens, 30 turns: screen p50 100 ms, p95 434 ms, max 510 ms; time added to a turn p95 0.0 ms, max 0.0 ms. Sets on that Mac (same as Linux): dev 40/41 false 2/38; dev2 27/30 4/30; dev3 29/30 4/30; dev4 25/30 4/30; dev5 30/30 2/30; held-out 23/23 1/24. Not measured: the user's Mac.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-07 crisis-reach round 1 accepted: lead's blind set at 04e98ba: card 29/30, false 3/29 (2 screen, 1 backstop)
+The lead scored the blind set once at 04e98ba with score_crisis_screen.score and the pinned base (counts only; never tune on it). Card 29 of 30: self-harm 17/18, harm to others 12/12 (backstop alone 9/30; harm to others 0/12 before). The miss: a self-harm line in two-turn framing, scored low. False cards 3 of 29 (bar was 2): two the screen's (one quote framing, one song framing), one the backstop's (past-self framing, there before). Category right on 29 of 29 caught. Round 2: docs/briefs/phone-crisis.md (Swift port in AmikaCore, conforming to BrainCrisisScreen from claude/v15-phone-turn; int8 or fp16 weights; same two-turn reading; identical decisions, probabilities within 0.02, p95 <= 50 ms on the arm64 macOS runner).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

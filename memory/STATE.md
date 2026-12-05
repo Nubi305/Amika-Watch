@@ -6,7 +6,7 @@ newest: 2026-12-05
 ---
 # State
 
-> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
@@ -28,10 +28,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-153 Lead: score the crisis screen's round 1 blind set once the agent reports round 1 (round 1 stays portable, D-277); the lead's phone-crisis port in AmikaCore (docs/briefs/phone-crisis.md on claude/v15-phone-mind) depends on it.
 
 ## Next
-- [ ] T-158 [in progress] check_all.sh is running in the background on claude/v15-crisis-reach head c27d030 (the lead merge, after the shipped-adapter commit): output in /tmp/claude-0/-home-user-Amika-Watch/169e526f-7ca2-5625-b444-5f2d728e3099/tasks/bqbv5dhrr.output, log /tmp/claude-0/s/578307323653/scratchpad/check_all.log, ends with exit=. Do not start a second copy. Push claude/v15-crisis-reach only if exit is 0 (R-003, R-004); the last pushed head is 211c376.
-- [ ] T-157 Report round 1 to the lead after the push: adapter is the weight merge of ad4_s0 and ad7_s0 (rank 16, one LoRA, merges into plain weights), tokenizer files pinned, numpy only; held-out chosen with held-out in view (say so); dev5 is the fresh number, 30/30 with 2/30 false; scores are from this container, no run id.
-- [ ] T-159 [blocked] Run the Intel crisis_screen check on the final adapter (intel-mac.yml, `crisis_screen` input) for numbers on that Mac; blocked until T-158 pushes, and it uses the Intel runner, so only for this measurement (R-011).
-- [ ] T-152 T-140, T-125, T-142, T-143, T-005, T-006: review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md); merge phone-amika's F-ci-82 fix and dispatch the deciding run; read the lead's ci.yml run on 419bea4; then Heart B5 follow-up, M2b and M3.
+- [ ] T-160 Round 2 (phone-crisis): wait for the lead to merge 04e98ba, then read docs/briefs/phone-crisis.md (origin claude/v15-phone-mind) and BrainPhoneTurn.swift (claude/v15-phone-turn, read-only); Swift port of crisis_model in AmikaCore conforming to BrainCrisisScreen; int8/fp16 size; same previous_flagged reading; parity tests vs Python on held-out and dev sets; p95 on arm64 runner.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
