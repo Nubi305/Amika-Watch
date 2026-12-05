@@ -116,3 +116,13 @@ Compared at phone-turn aac7763f: the same prompt (BrainSession), template (MindL
 The crisis screen file is copied into the app as a folder reference: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin. project.yml copies PhoneModels as a folder reference, and the file is built into PhoneModels/voice/crisis/ before xcodegen. Loading it therefore uses the bundle path PhoneModels/voice/crisis/, not a top-level resource name. Its cache key is the four build inputs.
 
 <!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-phone-25 Swift turn tests deadlock Swift's shared pool when they block on CoreTurn.turn
+CoreTurn.turn blocks its caller on a semaphore while her turn (BrainSession, BrainMindModel) runs as a Task. In swift-testing every sync test runs on the shared cooperative pool (4 threads on a 4-core box): with enough turn tests blocking at once, no pool thread is left for the turns and the whole AmikaCore test run hangs (seen here: 30 min at 0% CPU, 0 tests finished). The executable is safe (its channel runs on the main thread). Fix: the turn tests are async and await each channel line from a thread of its own (Tests/AmikaPhoneTurnTests/OffPool.swift answer()).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-26 The phone's engine has no JSON mode: the swift learn call is read as written
+Python's learn call (ollama.py facts) asks Ollama for format json (grammar-constrained), temperature 0, 200 tokens. MindSampling and MindLlamaEngine have no grammar, and the app has no caller of MemoryLearnCall yet. The eval's swift learn call (CoreTurn.learnNow, c2345a4f) asks the governor with MemoryLearnCall.prompt, prefixCount 0, MindSampling.greedy(maxTokens: 200), then MemoryLearnCall.parse (a fenced answer parses as nothing), then learnInferred(said:). Asked the lead whether phone-mind should add a JSON grammar; memory-long reports 'learned' (facts the learn call kept, both brains) and the swift raw answers (LEARN RAW lines).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
