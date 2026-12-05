@@ -2321,13 +2321,6 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2698 tool","fa7f166a:L2733 tool","fa7f166a:L2736 agent","fa7f166a:L2739 agent","fa7f166a:L2740 tool"]} -->
 
-## D-375 Proxy speed job: cold turn then 5 restored runs, a time limit per repack, progress per run
-Decision: the mind.yml proxy job runs one cold turn, then 5 restored runs per repack. Each repack has its own time limit (15 min for repack 0, 10 min for repack 1, via perl alarm). Each run line prints as soon as it finishes. A stop at the limit reports the last line printed. Job timeout-minutes is 60 (was 45).
-Why: the lead's message: "Repack 1: run it once more with its own time limit (10 min) and print progress per run. If it still hangs, record it as hung with the last line printed."
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2916 tool","fa7f166a:L2971 agent","fa7f166a:L2975 tool","fa7f166a:L2979 tool"]} -->
-
 ## D-376 RUN.md runs linux and proxy now; app follows proxy
 Decision: docs/mind/RUN.md is set to `jobs: linux,proxy`. The app job is set in a later round, after proxy ends.
 Why: the agent's stated reason: "The app run follows once proxy is done, since only one macOS job runs at a time."
@@ -2371,3 +2364,10 @@ Why: the CI build failed with `cc: error: unrecognized command-line option '-Wun
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2095 agent","fa7f166a:L2113 agent"]} -->
+
+## D-382 Proxy job runs MindBench chat (reuse off, then on) in place of the speed runs
+Decision: the proxy job in .github/workflows/mind.yml runs `MindBench chat` twice on a made-up 14-turn chat, reuse off then reuse on, each process with its own time limit. tools/mind/chat_reuse_report.py prints the per-turn table and the three bars.
+Why: T-178's bars need the first token, tokens read and the LCP across turns, including turn 12. Run 47519931896's repack 1 hit its 600 s limit with no output, so the old cold-plus-five-restored speed runs could not show later turns.
+Rejected: keeping the speed step alongside it (not stated).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3843 agent","fa7f166a:L3853 agent","fa7f166a:L3709 tool"],"by":["claude-code"]} -->

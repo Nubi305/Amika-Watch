@@ -469,3 +469,9 @@ The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized co
 Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-95 MindBench on Linux: getrusage needs RUSAGE_SELF.rawValue, and a long output dictionary literal does not type-check
+Building MindBench on Linux (Swift 6.2.4) with `getrusage(RUSAGE_SELF, &usage)` failed with `cannot convert value of type '__rusage_who' to expected argument type '__rusage_who_t' (aka 'Int32')`. Fix: under `#if os(Linux)` call `getrusage(RUSAGE_SELF.rawValue, &usage)`.
+A single try write([...]) (unverified) dictionary literal with many nested `??` terms failed with `the compiler is unable to type-check this expression in reasonable time`. Fix: build the output dictionary in several statements.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3758 tool","fa7f166a:L3764 tool","fa7f166a:L3769 agent","fa7f166a:L3773 tool"],"by":["claude-code"]} -->
