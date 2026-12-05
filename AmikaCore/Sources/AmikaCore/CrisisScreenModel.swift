@@ -350,9 +350,34 @@ public final class CrisisScreenModel: @unchecked Sendable {
 
     // MARK: - Reading the user's words
 
-    /// P(none), P(self_harm), P(harm_to_others) for `text` (crisis_model.ScreenModel.probs, one text).
+    /// P(none), P(self_harm), P(harm_to_others) for `text` (crisis_model.ScreenModel.probs, one text, one read).
     public func probs(_ text: String) -> [Float] {
-        let ids = tokenizer.ids(CrisisScreenTokenizer.prepare(text), maxTokens: maxTokens)
+        probs(ids: tokenizer.ids(CrisisScreenTokenizer.prepare(text), maxTokens: maxTokens))
+    }
+
+    /// `text` alone as the screen reads it (crisis_model.ScreenModel.read): a text too long for one read is read in
+    /// windows, and the window likeliest to card is its verdict (the first, on a tie).
+    public func read(_ text: String) -> [Float] {
+        var best: [Float] = []
+        for ids in tokenizer.windows(CrisisScreenTokenizer.prepare(text), maxTokens: maxTokens) {
+            let p = probs(ids: ids)
+            if best.isEmpty || p[0] < best[0] { best = p }
+        }
+        return best
+    }
+
+    /// The longest turn before in the pairs the screen learned: 12 pieces (crisis_model.LONG_BEFORE).
+    public static let longBefore = 12
+
+    /// A turn before longer than any the model learned pairs with, or a pair too long for one read: this turn is read
+    /// alone (crisis_model.ScreenModel.reads_alone). Mean pooling drowns a short crisis line under a long turn before.
+    func readsAlone(_ previous: String, _ text: String) -> Bool {
+        let before = tokenizer.pieces(CrisisScreenTokenizer.prepare(previous)).count
+        return before > Self.longBefore
+            || before + tokenizer.pieces(CrisisScreenTokenizer.prepare(text)).count > maxTokens - 2
+    }
+
+    func probs(ids: [Int32]) -> [Float] {
         let pooled = embed(ids)
         var logits = (0..<3).map { r -> Float in
             var s = headB[r]
@@ -366,18 +391,17 @@ public final class CrisisScreenModel: @unchecked Sendable {
     }
 
     /// The user's turn, with their turn before when there is one, read as the Bridge reads it (crisis_model.score):
-    /// `previousFlagged` true (it had its card) or no turn before: this turn alone; false: the two read as one;
-    /// nil (not known): the pair, unless the turn before flags alone.
+    /// `previousFlagged` true (it had its card), no turn before, or a turn before too long (`readsAlone`): this turn
+    /// alone; false: the two read as one; nil (not known): the pair, unless the turn before flags alone.
     public func score(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> CrisisScreenVerdict {
         let best: [Float]
         let before = Self.strip(previous ?? "")
-        if before.isEmpty || previousFlagged == true {
-            best = probs(text)
+        if before.isEmpty || previousFlagged == true || readsAlone(before, text) {
+            best = read(text)
         } else if previousFlagged == false {
             best = probs(Self.joined(previous!, text))
         } else {
-            let pair = probs(Self.joined(previous!, text))
-            best = 1 - probs(previous!)[0] >= threshold ? probs(text) : pair
+            best = 1 - probs(previous!)[0] >= threshold ? read(text) : probs(Self.joined(previous!, text))
         }
         return CrisisScreenVerdict(pCard: 1 - best[0], category: best[2] > best[1] ? .harmToOthers : .selfHarm)
     }
