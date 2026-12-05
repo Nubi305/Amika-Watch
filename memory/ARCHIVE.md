@@ -720,7 +720,7 @@ Rejected: not stated.
 
 **Retired 2026-12-05:** Ended. The weekly limit reset on Dec 5 01:00 UTC (F-tools-44), and worker sessions run on Opus again (R-007).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L81 tool","169e526f:L119 tool","169e526f:L165 tool","169e526f:L263 tool","169e526f:L548 tool"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
 
 ## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
 Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
@@ -729,7 +729,7 @@ Rejected: editing openamika_live.py talk_stream and _message now, before the lea
 
 **Superseded 2026-12-05:** The lead approved the openamika_live.py change (L1898), so the provisional keyword now goes to talk_stream and _message
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L211 agent","169e526f:L417 agent","169e526f:L421 agent","169e526f:L428 agent","169e526f:L432 agent","169e526f:L433 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->
 
 ## D-284 Listen-ahead: a provisional turn reads its prompt in 16-token pieces, so a dropped turn stops at once
 Decision: in amika-brain, OllamaMind.stream reads a provisional (listen-ahead) turn's prompt in pieces of 16 tokens (the same pieces as preread), so a stop lands between pieces. An ordinary, confirmed turn still reads in one request.
@@ -768,7 +768,7 @@ llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-tok
 
 **Removed 2026-12-05:** deleted from findings/phone.md by hand
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L617 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-mind-08 A restored gemma3 4B prefix does not match a cold read when swa_full is off
 Restoring the saved prefix state (llama_state_seq_save_file / load) gave a different greedy reply on turn 1 of the character eval: cold read '[intimate_smile]"Still up? What are you watching?"', restored '[intimate_smile]"Still up? It's late."' (max_abs_diff 1.5177593231201172 in the first-token logits). Repeating the restore from a fresh engine gave max_abs_diff 0, so graph reuse is not the cause. With swa_full 1 (`--swa-full 1`) the one turn checked matched cold (max_abs_diff 1.0404634475708008, greedy text equal). Not checked over the 20 turns.
@@ -802,7 +802,7 @@ Rejected: not stated.
 
 **Superseded 2026-12-05:** phone-mind pushed MindLlamaEngine (27ea2634), merged by the lead in 30e0f524, so the wiring-only llama-server label no l
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code","person"]} -->
 
 ## F-mind-14 Ollama tokenizes gemma3's prompt differently from llama.cpp: cut only at control tokens, a ▁ before each piece
 Ollama 0.40.21 hands its llamacpp runner its own token ids, not llama.cpp's tokenization of the rendered text. On the 50 recorded eval turns, prompt_eval_count = Ollama's prompt ids + BOS on 50/50 (call 0: 2,469; llama.cpp's own reading 2,443). Its rule, matched on 50/50 turns (`context` equal id for id, prompt counts equal): split the text only at CONTROL tokens (<start_of_turn>, <end_of_turn>, ...; not the user-defined `\n` tokens) and tokenize each piece between them as if it began with a space: `▁user` (2430) after <start_of_turn>, not `user` (2364); `▁` (236743) then `\n` after <end_of_turn>; `▁model` (2028). MindLlamaVocab.tokenize(_:like: .ollamaGemma3) does this (default); `.gguf` keeps llama.cpp's own reading. The rendered text was already equal (sha256 on 50/50) and /api/show's template is the one MindChatTemplate.ollamaGemma3 writes; its params: top_k 64, top_p 0.95, temperature 1, stop <end_of_turn>. Fixture: AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/ollama_tokens.json (sha256 2ed4fe75…).
@@ -820,9 +820,3 @@ Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and
 **Superseded 2026-12-05:** The lead's branch now holds phone-memory and phone-mind (e386c43), so the real-store checks no longer need a throwaway w
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
-## F-phone-20 MindGovernorTests.resignActiveCutsAGPUReplyAndNoGPUWorkFollows flaked once under check_all load
-check_all on claude/v15-phone-eval (2026-12-05 ~09:45 UTC): resignActiveCutsAGPUReplyAndNoGPUWorkFollows failed after 61.4 s at MindGovernorTests.swift:168 (after.contains(.load(.cpu, 4)) false); alone it passed 3/3 in 0.02 s. The change under test touched only swift_brain.sh and a Python test. Phone-mind's test; told the lead.
-
-**Retired 2026-12-05:** Covered by F-build-73: the governor test's race (it counts from the cancel), fixed on the lead's branch at 0578bd73 and
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->

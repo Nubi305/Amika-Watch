@@ -12,7 +12,7 @@ Apple's Metal docs: a backgrounded app's new command buffers fail with notPermit
 ## F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
 testkit/evals/amika_evals/character/harness.py:259-309 builds AmikaBrain, MemoryStore and Persona in-process, calls store.recall, reads the gates' fired counters and seeds memory directly; week/follow-up/memory-long set its clocks. character.yml:90's model regex rejects hf.co GGUF names, so scoring an exact phone quant needs a SHA-256-pinned ollama create. Every gate and the filing are word rules: one streamed model call per turn (brain.py:645). Crisis care fires only when the Bridge's CRISIS_NOTE is in the context (crisis_care.py:18,38), so the phone must port the context line (openamika.py:63-98). Eval artifacts keep context, recalled, raw and spoken but not the prompt.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L145 agent","8072da25:L272 agent","8072da25:L406 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
 mlx-swift running-on-ios.md: MLX can't run in the iOS simulator (needs a modern MTLGPUFamily). llama.cpp's own iOS example sets n_gpu_layers=0 under targetEnvironment(simulator). Foundation Models in a macOS VM: the host reports deviceNotEligible and the simulator fails on missing assets (forum 787199). Hosted arm64 runners: 3 vCPU M1, 7 GB, paravirtual GPU, MPS unsupported (runner-images #9918, #11899); larger runners are billed even for public repos. Honest proxy: the same Swift inference as a macOS CLI on the arm64 runner, CPU only, 2 threads, times GB6 single-core ratio A19 Pro/M1 ~1.58-1.70, labelled a proxy.
@@ -32,12 +32,12 @@ Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with pr
 ## F-phone-06 Official llama.cpp b13004 XCFramework has no simulator slice
 The b13004 `llama-b13004-xcframework.zip` (sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a) holds only the `ios-arm64` and `macos-arm64_x86_64` slices, so the app's simulator CI would fail to link against it. Hosting our own build (tools/mind/build_llama_linux.sh or build-xcframework.sh with ios-sim) is the open choice, waiting on the lead. Found on origin/claude/v15-phone-mind notes.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L525 agent","8072da25:L526 tool","8072da25:L529 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L806 tool"],"by":["claude-code","person"]} -->
 
 ## F-phone-07 Free vs paid Apple account for the pocket entitlements: Apple's table doesn't list increased-memory-limit or background
 Apple's iOS supported-capabilities table (developer.apple.com/help/account/reference/supported-capabilities-ios, read 2026-12-05 with a browser) has no row for Increased Memory Limit, Background GPU Access or background inference. Extended Virtual Addressing and Increased Debugging Memory Limit are paid-only (ADP); App Groups, HealthKit, Background modes and Data protection are also free. The entitlement pages: kernel.increased-memory-limit (iOS 15+, only some device models); background-tasks.continued-processing.inference (iOS 27+, required for ANY Neural Engine use in the background); continued-processing.gpu (iOS 26+). Whether a free personal team can sign either is not measured. It needs a signing attempt in Xcode with his Apple ID; CI has no Apple ID. Neither key is in AmikaPhone.entitlements; the policy treats both as absent until the provisioning profile has them. Written up in docs/LAB.md 'Pocket entitlements'.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L530 agent","8072da25:L534 tool","8072da25:L547 agent","8072da25:L558 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-phone-09 Kokoro + Silero VAD: 95.9 MB as files, 81.5 MB zipped; the last .ipa artifact was 17.7 MB
 Measured here (Linux, zip -qry as ipa.yml does) on the 54 files fetched from Hugging Face at the Bridge's pinned revisions: kokoro-82m-coreml 77.5 MB, kokoro (G2P + lexicon) 3.13 MB, silero 0.84 MB compressed; 95,873,120 bytes uncompressed. Amika-unsigned-ipa artifact of run 47296653817 (main, 2026-12-04): 17,689,095 bytes (the artifact zip of the .ipa). The .ipa with the voice inside: not measured until ipa.yml runs; estimate about 99 MB. Licences at the pinned revisions: FluidInference/kokoro-82m-coreml Apache-2.0 (its README front matter), FluidInference/silero-vad-coreml MIT (HF tag).
@@ -97,18 +97,11 @@ On this x86 container (4 threads, nothing else running): first token 2.313 s, de
 
 <!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L231 tool","5426e97a:L241 agent","5426e97a:L242 tool","5426e97a:L368 agent","5426e97a:L369 tool"],"by":["claude-code"]} -->
 
-## F-phone-20 crisis-reach's CrisisScreenChoice API for round 3 (claude/v15-crisis-reach 30c28a7)
-In AmikaCore/Sources/AmikaCore/CrisisScreen.swift: CrisisScreenChoice.screen(_ model: CrisisScreen, cardEnabled:) -> BrainCrisisScreen (model screen when status .on or .notLoaded; BrainPhraseScreen for .missing/.bad/.error; a non-pinned file is never read). CrisisScreenChoice.care(verdict: CareNotice?, userText:, cardEnabled:) -> StreamCare? (card only when the switch is on, medical note either way; use when the Bridge gave none). If warmUp hasn't finished, screen() runs the load, so the first turn's screening must run off the main actor: add a test or assertion that answerOnIPhone's screening isn't on MainActor. Merge claude/v15-crisis-reach at round 3 start.
-
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 ## F-phone-20 The crisis screen file is a folder resource in the app bundle
 The crisis screen file is copied into the app as a folder reference: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin. project.yml copies PhoneModels as a folder reference, and the file is built into PhoneModels/voice/crisis/ before xcodegen. Loading it therefore uses the bundle path PhoneModels/voice/crisis/, not a top-level resource name. Its cache key is the four build inputs.
 
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1224 agent"],"by":["claude-code"]} -->
-## F-phone-20 The phone's answer path never builds a BrainPhoneTurn; the crisis card comes from PhoneCare.onReply, and the reminder ho
-PhoneModel.answerOnIPhone (AmikaPhone/Models/PhoneModel.swift:1344) runs the phone's turn without a BrainPhoneTurn. The card comes from PhoneCare.onReply(screen:userText:cardEnabled:) in AmikaCore/Sources/AmikaCore/BrainChoice.swift, using the Bridge's /brain/screen verdict or nil. PhoneHands.line asks only the Bridge for a crisis verdict, so with the Mac away a flagged reminder or message can still be booked. Checked on origin/claude/epic-brown-wgr4lg (not measured on the phone).
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2433 agent","169e526f:L2437 agent","169e526f:L2446 agent"],"by":["claude-code"]} -->
 ## F-phone-21 Held-out run 47508063289: Swift brain (MindLlamaEngine b13004, BrainSession, MemoryStore) within 0.04 of Python gemma3:4
 Run 47508063289 (adf03c7f), held-out, shipped, judge qwen2.5:7b x2, 84 replies per seed. ALL: s1 python 0.692 swift 0.687 (-0.005); s2 python 0.685 swift 0.696 (+0.011). Rules ok s1 0.833->0.869, s2 0.810->0.833; warmth s1 3.24->3.04, s2 3.17->3.18. s1 drops by category: stop -0.141, anger -0.092, advice -0.079. Outlier: stop-h4 s1 'Tell me about the shrine' swift 109 tokens (too_long, stage_direction, 0.417) vs python 44 (0.667). The judge's rank agreement with itself on swift's replies is 0.62/0.61 vs 0.81/0.79 on python's. The dropped replies have not been hand-read yet.
 
@@ -118,3 +111,13 @@ Run 47508063289 (adf03c7f), held-out, shipped, judge qwen2.5:7b x2, 84 replies p
 All 140 first-turn prompts have equal prompt_sha (python vs swift), so first-turn differences are the mind's sampling or the judge. Swift scored lower on 66 replies (s1 36, s2 30). The judge: 6 drops have identical or near-identical text (s1 advice-h4, greet-h3, greet-h4; s2 her-h5 t1, small-h2, bad-h2: 0.04-0.13 lower for the same words), and most of the rest are equivalent replies (stop-h2/h5, advice-h2/h3 t0, med-h1, greet-h1). med-h3 s1 is the rules scorer flagging *today* emphasis as stage_direction, though the spoken text is clean. Her (the mind's words worse): anger-h2 both seeds 'Because it's a nice day, isn't it?' (dodges the complaint); joke-h2 both seeds 'Seriously? Plants?'; joke-h3 s1 'That's... careless.'; mem-h5 both seeds 'No olives' where the recalled fact (in the same prompt) is mushrooms; quiet-h3 s1 t1 pushy 'unsettling. What is it?'; small-h5 s1 curt; stop-h4 s1 109 tokens, invented family-shrine story (cut at 320 chars as Python would); greet-h3 s2 a bracketed action (stripped from speech); advice-h3 s1 t1 'You can. Just do it.'; anger-h3 s1 t1 argues back (Python's reply there insulted him, which the judge scored higher). stop-h4 gate check: Python's SegmentStream(split_first=True) on Swift's raw gives Swift's spoken text exactly (5 + 320 chars); both brains split early under the same condition and cap a segment at 320. No gate gap, so nothing was sent to phone-turn. Seeds vary alike: first turns identical across s1/s2 python 9/70, swift 7/70.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-23 crisis-reach's CrisisScreenChoice API for round 3 (claude/v15-crisis-reach 30c28a7)
+In AmikaCore/Sources/AmikaCore/CrisisScreen.swift: CrisisScreenChoice.screen(_ model: CrisisScreen, cardEnabled:) -> BrainCrisisScreen (model screen when status .on or .notLoaded; BrainPhraseScreen for .missing/.bad/.error; a non-pinned file is never read). CrisisScreenChoice.care(verdict: CareNotice?, userText:, cardEnabled:) -> StreamCare? (card only when the switch is on, medical note either way; use when the Bridge gave none). If warmUp hasn't finished, screen() runs the load, so the first turn's screening must run off the main actor: add a test or assertion that answerOnIPhone's screening isn't on MainActor. Merge claude/v15-crisis-reach at round 3 start.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-phone-24 The phone's answer path never builds a BrainPhoneTurn; the crisis card comes from PhoneCare.onReply, and the reminder ho
+PhoneModel.answerOnIPhone (AmikaPhone/Models/PhoneModel.swift:1344) runs the phone's turn without a BrainPhoneTurn. The card comes from PhoneCare.onReply(screen:userText:cardEnabled:) in AmikaCore/Sources/AmikaCore/BrainChoice.swift, using the Bridge's /brain/screen verdict or nil. PhoneHands.line asks only the Bridge for a crisis verdict, so with the Mac away a flagged reminder or message can still be booked. Checked on origin/claude/epic-brown-wgr4lg (not measured on the phone).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2433 agent","169e526f:L2437 agent","169e526f:L2446 agent"]} -->

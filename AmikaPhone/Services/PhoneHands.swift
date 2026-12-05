@@ -33,13 +33,17 @@ final class PhoneHands {
     /// Her fixed line for this turn, after booking or cancelling what it asks; nil when the hands do not take the
     /// turn (not a hands request, the Mac does it, or the crisis screening flagged it: D-138, nothing is booked and
     /// her brain answers). `bridge`: the Bridge while the Mac is there, for its crisis verdict on his words.
-    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?) async -> String? {
+    /// `screened`: the phone's own verdict on his words, made once for the turn before the hands (CrisisScreenChoice,
+    /// with the card on whatever his switch says): with the Mac away it is the only one, and a crisis it saw holds the
+    /// hands even when the Bridge saw none (HandsVet.care).
+    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice? = nil) async -> String? {
         guard let intent = Hands.intent(text), Hands.onPhone(choice, macAway: macAway) else { return nil }
-        var care: StreamCare?
+        var bridgeCare: StreamCare?
         if !macAway, let bridge {
             let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
-            care = screen?.screened == true ? screen?.care : nil
+            bridgeCare = screen?.screened == true ? screen?.care : nil
         }
+        let care = HandsVet.care(bridge: bridgeCare, screened: screened)
         let id = UUID().uuidString
         func decide() -> HandsReply? {
             Hands.reply(to: text, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
