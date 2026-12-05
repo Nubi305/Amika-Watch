@@ -712,3 +712,12 @@ Rejected: not stated.
 **Retired 2026-12-05:** Duplicate of D-258 (the librarian filed the same decision from the session summary).
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1364 agent","3ac173c4:L1360 tool","3ac173c4:L1412 agent"],"by":["claude-code"]} -->
+
+## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
+Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
+Why: the brief (docs/briefs/listen-ahead.md) names streaming.py and the Bridge's Talk route as the agent's files; the lead's answer on openamika_live.py was not given (asked at L1012).
+Rejected: editing openamika_live.py talk_stream and _message now, before the lead answers.
+
+**Superseded 2026-12-05:** The lead approved the openamika_live.py change (L1898), so the provisional keyword now goes to talk_stream and _message
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->

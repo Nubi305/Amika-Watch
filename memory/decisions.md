@@ -1618,15 +1618,15 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
 
-## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
-Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
-Why: the brief (docs/briefs/listen-ahead.md) names streaming.py and the Bridge's Talk route as the agent's files; the lead's answer on openamika_live.py was not given (asked at L1012).
-Rejected: editing openamika_live.py talk_stream and _message now, before the lead answers.
-
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"]} -->
-
 ## D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
 Decision: the judge reports Talks that the Watch's own 1.5 s end cuts inside his pause (old and new alike) as their own row, not as listen-ahead early starts; the early bar (0) counts only listen-ahead's own early starts.
 Why: the first judge run reported 2 early Talks, mid-17-am_michael and mid-23-am_michael; in both the Watch's 1.5 s end came inside his pause, which the old rule also does. Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1569 tool","f42112dc:L1576 agent","f42112dc:L1584 agent","f42112dc:L1590 tool","f42112dc:L1599 tool"],"by":["claude-code"]} -->
+
+## D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
+Decision: openamika_live.py passes `provisional` to talk_stream and _message, so her brain knows the turn is provisional. In amika-brain's brain.py, a provisional turn dropped before protect restores the cut note and window, and `_preread_later` keeps `_preread_context` so the next idle read-ahead still starts. The crisis screen starts at once on a provisional turn, and its care rides on the confirmed turn.
+Why: the lead's two musts on the listen-ahead design: 'The crisis screen still runs on the provisional turn, at once.' and 'A dropped turn must not leave her reading ahead stopped for good: the next idle read-ahead still starts.' The lead also approved the openamika_live change (L1898).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->

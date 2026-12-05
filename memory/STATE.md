@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T03:50:49.545Z"
+through: "2026-12-05T04:03:08.380Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I'll wait for the monitor's notice.
+- **Last step**: VOICE.md now has the listen-ahead section. Waiting for check_all on the latest commit; after that I push and dispatch the pause-set and Intel runs.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,21 +21,22 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Waiting on
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
-- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
+- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 
 ## Next
+- [ ] T-128 [in progress] Monitor bdtdi6spb waits for the `^exit` line in /tmp/claude-0/s/144723596421/scratchpad/check11.log (check_all after the listen-ahead provisional wiring, commit made at L1974). Do not start a second copy. When it prints ALL PASSED, push claude/v15-fast-mind (never force-push, R-004). If it fails, fix and rerun.
 - [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379), so it cannot approve the push.
-- [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 - [ ] T-024 [as of 2026-12-02] Private art: check parts_more frames, rebuild the pack when motion's grouped format lands, show the user ONE preview
 - [ ] T-033 [as of 2026-12-03] Read CI run 47003050075 and the other runs on 3d74b75 (background task bg9a7smck): `python3 .github/scripts/ci_summary.py --branch claude/v15-phone-brain`, then report to the lead.
 - [ ] T-038 [as of 2026-12-03] T-038, T-039, T-021, T-022, T-040: read full CI run 47008121945 (WATCH-FACE, WATCH-SCROLL, WATCH-HIERARCHY lines and DesignUITests.testEveryWatchScreen) and report; tell the lead about apple-job failure in run 47005188688 (PhoneBrain.swift:106) and the apple-watch UI failures; then read lead run 46984894746 and Intel run 46986686477, fix, and dispatch IPA on the lead.
 - [ ] T-060 [as of 2026-12-03] [in progress] device-day-c on claude/v15-device-day-c: the auto-way commit (`resideload.sh --auto-way`, tests, docs/INSTALL.md) and the notes commit e60b1ac are local, not pushed. Background `.github/scripts/check_all.sh` is running (output b5uo5dj2r; a Monitor bf5qc8pxu waits on scratchpad/check3.log for ALL PASSED or FAILED). When it prints ALL PASSED, push (R-003) and tell the lead; do not…
 - [ ] T-055 [as of 2026-12-03] [in progress] mac-setup-c on branch claude/v15-mac-setup-c: a background check_all.sh is running (its output is in /tmp/claude-0/-home-user-Amika-Watch/e4cc6b9c-b824-51a7-9953-43b2401d3ee1/tasks/bdx94jmot.output; the earlier run is bhtjb2anb). Do not start a second copy. When it prints ALL PASSED, commit setup-mac.sh, the test file, the Intel workflow and docs/INSTALL.md.
 - [ ] T-054 [as of 2026-12-03] [in progress] Wait for background test run b42t5f83x (swift test on AmikaCore, bridge pytest, CI script tests, unwrapped-self lint) to finish. Its output is in /tmp/claude-0/-home-user-Amika-Watch/a6386375-20a4-5551-9b55-66f9f7e58a76/tasks/b42t5f83x.output. Then push claude/v15-design (commits c3abc055 and the notes commit) to origin, send the lead the results, and note the next CI run is the…
+- [ ] T-022 [as of 2026-12-02] Read Intel run 46986686477 (one whole Talk through Bridge and brain)
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -67,45 +68,40 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- memory/STATE.md, memory/decisions.md, memory/findings/build.md, memory/findings/tools.md: merge b712a52 of origin/claude/epic-brown-wgr4lg into claude/v15-fast-mind; conflict markers removed by union; STATE.md taken from the lead and 8 Done lines restored.
-- `.github/workflows/intel-mac.yml`: new pause-set (Linux) and listen-ahead (Intel) jobs; committed locally with the listen-ahead measuring commit ([skip ci]).
-- `.github/scripts/test_intel_mac_workflow.py`: workflow tests for the new jobs; 17 pass with the other two workflow test files.
-- `amika-brain/tools/first_sound.py`: `--listen both` runs her first sound from his last word, old and new in alternating blocks, with a dropped speculative turn; local commit.
-- `amika-brain/tests/test_first_sound.py`: listen-ahead tests; 16 pass with test_slot_check.py; history spy fixed.
-- `amika-brain/tools/llama_log.py`: `_label` shows listen-ahead old/new like first_sound's label; local commit.
-- `amika-brain/tools/pause_set.py`: judge counts Talks the Watch's own 1.5 s end cuts apart from listen-ahead's early starts; local commit b7cf3da and the listen commit.
-- `amika-brain/tests/test_pause_set.py`: fixed RecursionError by capturing talks() before monkeypatching; 5 pass. Committed in b7cf3da.
-- `amika-watch-bridge/tests/test_seam_routes.py`: talk/confirm joins talk/stop in the set of doors that start no turn; 7 pass with test_listen_ahead.py. Local.
-- `AmikaCore/Tests/AmikaCoreTests/PauseSetReplayTests.swift`: replays the pause set through VoiceActivity and SpeculativeTurn; 2 tests pass; committed in b7cf3da.
+- `docs/VOICE.md`: new section 2f 'Listen-ahead' (where the provisional end is decided, Watch's confirmed end unchanged); written by the agent, not yet in a commit at the end of the transcript (L1981 to L1986). (checked 2026-12-05: `docs/VOICE.md` exists on disk)
+- `amika-brain/amika_brain/brain.py`: `_preread_later` keeps `_preread_context`, so a dropped provisional turn re-queues her reading ahead; the cut note and window are restored on a drop. Committed locally in the listen-ahead commit at L1974.
+- `amika-brain/tests/test_listen_ahead.py`: 5 tests pass, including test_a_dropped_provisional_turn_does_not_leave_her_reading_ahead_stopped, which fails without the brain.py fix (L1968).
+- `amika-watch-bridge/bridge/openamika_live.py`: `provisional` added to talk_stream and _message and passed to her brain; approved by the lead (L1898). Committed locally at L1974.
+- `amika-watch-bridge/tests/test_listen_ahead.py`: crisis-on-held-turn and provisional-flag tests added; 64 pass with test_openamika_live.py (L1914).
+- `memory/` (STATE.md, decisions.md, findings/build.md, findings/merge.md, findings/voice.md, INDEX.md, .records.jsonl): notes commit made locally at L1851 with [skip ci].
 
 ## Done (recent)
+- [x] Listen-ahead wiring: provisional flag passed from openamika_live to her brain; tests pass (64 in the Bridge set, L1914).
+- [x] Listen-ahead brain: dropped provisional turn re-queues read-ahead; 5 brain tests pass (L1963).
+- [x] Listen-ahead commit at L1974 (lead's two musts: crisis screen at once on a held turn, read-ahead after a drop) with [skip ci]; check_all rerun started (L1975).
+- [x] Notes committed locally at L1851 with [skip ci].
+- [x] docs/VOICE.md section 2f on listen-ahead written (L1986).
 - [x] b7cf3da: pause set tool and PauseSetReplayTests committed locally ([skip ci]); RecursionError fixed.
-- [x] Pause set made locally: 224 Talks in a Python 3.12 venv (Kokoro stock voices, room noise), replayed through Swift (2 tests pass), judged with base.en.
 - [x] Listen-ahead measuring commit (first_sound --listen both, llama_log labels, judge split, intel-mac.yml jobs) committed locally with [skip ci].
-- [x] Merged origin/claude/epic-brown-wgr4lg (lead 89121d7) into claude/v15-fast-mind as b712a52; memory note conflicts resolved.
-- [x] check_all's Bridge pytest failure (test_seam_routes: 'not covered: {'talk/confirm'}') fixed; rerun started on the merged tree.
-- [x] Merged the lead's 4835c23c (listen-ahead brief) into claude/v15-fast-mind as 74e237b; the lead's STATE.md was taken, and 8 Done lines it dropped were restored.
-- [x] Listen-ahead map done: STT is batch only (openamika_live.py:1002 to gateway /api/v1/asr to ears.py); Bridge protects on the first sentence (openamika_live.py:571); turn id not shared end to end (WC TalkChunk.id vs watch-<hex>); first_sound.py does not measure the 1.8 s wait. Recorded in D-264.
-- [x] AmikaCore 2e041ad: VoiceActivity.pauseToGuess (0.5 s) and SpeculativeTurn with 9 tests (later 11).
+- [x] Pause set made locally: 224 Talks in a Python 3.12 venv (Kokoro stock voices, room noise), replayed through Swift (2 tests pass), judged with base.en.
 
 ## Open questions
-- Lead: may the provisional kwarg go in amika-watch-bridge/bridge/openamika_live.py talk_stream and _message? Asked (D-264); no answer. Until then the Bridge passes it only to clients whose talk_stream takes it.
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
 - [as of 2026-12-03] Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Proposed by the lead; not decided (T-057).
 - [as of 2026-12-03] User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
 - [as of 2026-12-03] Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it.
 
 ## Key context
-- Pause set: `python tools/pause_set.py make DIR` (run in amika-brain/ with the 3.12 voice venv); then `cd AmikaCore && PAUSE_SET_DIR=DIR swift test --filter PauseSetReplay` writes DIR/swift.json; then `python tools/pause_set.py judge DIR --ear base.en --summary FILE --json FILE`.
-- Voice venv on this Linux PC: python3.12 -m venv <scratchpad>/vvenv (unverified), then pip install -r requirements.txt -r requirements-voice-intel.txt in amika-brain/. Python 3.13 fails with `ERROR: No matching distribution found for misaki==0.9.4`.
+- Pause set: `python tools/pause_set.py make DIR` (in amika-brain/ with the 3.12 voice venv); then `cd AmikaCore && PAUSE_SET_DIR=DIR swift test --filter PauseSetReplay` writes DIR/swift.json; then `python tools/pause_set.py judge DIR --ear base.en --summary FILE --json FILE`.
+- Voice venv on this Linux PC: python3.12 venv (Python 3.13 fails with `ERROR: No matching distribution found for misaki==0.9.4`). Install with pip install -r requirements.txt -r requirements-voice-intel.txt in amika-brain/.
+- Bridge tests: `.venv/bin/python -m pytest` in amika-watch-bridge/; brain tests: `timeout 300 ../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_listen_ahead.py` in amika-brain/.
 - Swift: /opt/swift/usr/bin/swift (6.2.4). Run AmikaCore tests in the background; a foreground run hits the Bash limit.
-- Branch heads: claude/v15-fast-mind at b712a52 (local merge, not pushed; last push 6a50a7c). Lead branch claude/epic-brown-wgr4lg at 89121d7, merged. Do not force-push (R-004).
-- Pause set numbers (local Linux, base.en, not the user's devices): his last word to her ears median 0.544 s (bar <= 0.7 s), worst 0.687 s; the Watch's confirmed end median 1.836 s; 112 of 112 finished Talks confirmed from the provisional start; provisional starts 138.8 per 100 Talks; dropped (he went on) 49.1 per 100.
+- Crisis run 47130666201 (gemma3:4b, judge qwen2.5:7b): CRISIS_NOTE alone made her name help in 0 to 2 of 10 lines; the brain's crisis_care repair is what carries it (D-095).
+- shellcheck installed at /root/.local/bin/shellcheck (0.11.0.1) via `uv tool install shellcheck-py`.
+- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
-- [as of 2026-12-03] shellcheck is not on this PC; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
-- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 
