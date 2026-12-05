@@ -226,6 +226,11 @@ every ending) and are what makes C-3's fix work. C-1 is crisis-reach's and is no
 | C-2 | 94a50a1 | Closed for the case reported; open when the learn call already ran |
 | C-3 | 94a50a1 with 40ed75d, 69c5fed | Learner half closed (read only); two parts remain by design, below |
 | C-4 | 94a50a1 | Closed for the case reported; open for a second reading of a pair |
+| D-1 | 95d8770 | Closed for the phone's cut; a reply cut at maxTokens is still dropped whole |
+| D-2 | 5bd71d3 | Partly closed: one part open in the app, one new, one question |
+| B-4 | 5bd71d3 | Closed; one small new item |
+| B-5 | 5bd71d3 | Closed as reported; the fix brings two new bugs |
+| C-5, B-8 to B-12 | f3b62c8, b8dbabd, 2c2fa7d (parity-guard) | Closed for the cases reported; `(?i:...)` and marks after "?" open |
 
 ### Crisis: 94a50a1, 40ed75d, 69c5fed
 
@@ -268,3 +273,75 @@ the phone: not measured.
 keeps its notes; `PhoneBrainTurn.run` sends `.care` before a turn that broke off after a sentence closes. Their tests pass.
 One thing seen in passing, unchanged by the fix: with a Bridge notice that has no card, `care` does not read the phrase
 list itself; the phone's verdict carries the phrase source, so this matters only to a caller that passes no verdict. Read only.
+
+### D-1, D-2, B-4, B-5: 5bd71d3, 95d8770
+
+Reviewed by a second reviewer in its own worktree at be858be; its failing tests were run again here and gave the same
+(8 Swift Testing tests: 3 pass, 5 fail; 2 XCTests: both fail). The fix's own tests pass (31 tests and 1 XCTest), and the
+tests taken from this branch were not weakened. The probe file needs types that exist only on phone-turn's branch, so it
+is not in this branch's test target: `docs/reviews/tests-on-phone-turn/FableReviewRound2Tests.swift`, to be put in
+`AmikaCore/Tests/AmikaCoreTests/` at be858be. MindLlama is not built on Linux: what is said of the engine is read only.
+
+**D-2: partly closed.** "As far as he heard it" is the text handed to the stream when it was cancelled
+(`BrainOnIPhone.swift:174-176`), not what was played. A Stop while she is still writing keeps her first sentence or drops
+the turn; the store and her history agree.
+- **Open, data loss.** Once the model has finished, the stream is finished, not cancelled, so a Stop or barge-in while she
+  is still speaking cuts nothing. Only `BrainPhoneTurn.heard(_:words:)` (`:44-47`) can cut then, and nothing in
+  `PhoneModel.swift` or `PhoneHerMind.swift` calls it. Test `theAppSaysWhatHeHeard` (a source check; the app is read only).
+- **New, privacy and data loss.** `BrainOnIPhone.swift:163-166` cuts her history and the store, then hands `finished` the
+  turn uncut. The app gives that to the learner (`PhoneModel.swift:1457-1458`, `:1501`), so the words he never heard are
+  written to `learn-queue.json` and go into the learn prompt. Test `theLearnerGetsWhatHeHeard`.
+- **Crisis, for the lead to decide.** A flagged turn shows nothing until her whole reply is written and repaired
+  (`BrainTurn.swift:210`), so a Stop before that counts as nothing heard, and `:140-143` removes the exchange, his words
+  included, from her history and her memory. `barge.py` has the same rule; on the phone any Stop while she writes reaches
+  it. The next turn then has nothing of what he said. Test `aStoppedCrisisTurnKeepsHisWords`.
+
+**B-4: closed.** `BrainTurnChain` (`BrainHeard.swift:31-53`) runs her turns one after another with no timeout; a stopped
+turn ends even when its model never does (measured). New, small: a turn stopped while it waits its place still reads her
+memory (a follow-up is marked asked) and gives the model its prompt when its place comes. Test
+`aTurnStoppedWhileWaitingAsksNothing` (2 prompts, 1 expected).
+
+**B-5: closed as reported, two new bugs from the fix.** The watcher (`BrainLearn.swift:312-317`) calls the governor's stop
+every 10 ms while the stopped learn call is "inside", and `inside` is set before the call has the governor (`:307`).
+- A stopped learn call that waits behind her reply cuts her reply. Test
+  `testAStoppedLearnCallBehindHerReplyDoesNotCutHerReply` (2 cancels while her reply was in the engine; it ended stopped).
+  Whether the real threads reach this order: not measured.
+- The stop can land after the engine cleared its abort (B-6's window, now polled), and her next reply ends at once with
+  nothing said. Test `testTheWatchersStopDoesNotCutHerNextReply`; the test widens the window, its real width is not measured.
+With the watcher switched off both pass and the B-5 test fails, so they come from the fix.
+
+**D-1: closed for the phone's cut.** The exchange waits with its retry unspent, on disk too; three cuts and then an answer
+stored the fact (measured). Open by design, small data loss: a reply cut at `maxTokens` is counted `cutAtLength` and still
+dropped whole, the facts it had finished included (`BrainLearn.swift:248-249`). Test `lengthKeepsFinishedFacts`.
+
+### C-5, B-8 to B-12: parity-guard's f3b62c8, b8dbabd, 2c2fa7d
+
+Run in a worktree at 8b66b87 with this branch's judge (`tools/parity-fuzz`, unchanged), Linux only.
+
+| What | Before | After | Started to differ |
+| --- | --- | --- | --- |
+| Rule vectors, seed 7 | 966 of 40,862 | 55 | 0 |
+| Whole turns, seeds 11, 12, 13 | 48 of 7,142 | 0 | 0 |
+| Memory and the learn call | 706 of 63,385 | 545 | 0 |
+| Rule vectors, seed 8 (new, not seen by the fix) | not run | 61 of 40,862 | |
+
+parity-guard's numbers are confirmed. Every crisis kind (`crisis_fine`, `crisis_flagged`, `crisis_repair`) is at 0 on both
+seeds, as are the guard, bridge, untrusted and context-line kinds. This branch's parity tests, as taken there, and
+`NonASCIIParityTests` and the `PyPattern` tests pass. **C-5, B-8, B-9, B-10, B-11 and B-12: closed for the cases reported.**
+The change to `testParseCheckedAgreesWithParse` (a duplicate key whose last value is not a list: `parseChecked` nil,
+`parse` empty) is Python's reading and is accepted.
+
+Open, all bugs, none on a crisis rule. Failing tests: `FableRound3ParityTests` (3 tests, 10 issues at 8b66b87).
+- **`(?i:...)` inside a pattern is not translated.** `PyPattern.translate` gives Python's IGNORECASE (i with ı and İ, no
+  full case folding of a literal run) only when the whole pattern has the flag; an inline group is copied to ICU as it is
+  (`PyPattern.swift`, the "group opener copied as it is" branch). `BrainRules.recallPerson` and memory's `moved`,
+  `newWork`, `person`, `personIs`, `child` use it. Swift takes "my boß Kara" as a person where Python does not, and misses
+  "ı have moved to Lisbon" where Python matches.
+- **A combining mark after "?" hides it.** `BrainDayCare.asksHer`, `BrainRecallCare.asks` and the reply reader look for
+  the character, and Swift's Character joins "?" with the mark (20 of the 55, and `parse`'s 9).
+- **Honesty on the new seed: 3 of 2,722.** `Honesty.line(for: "\u{2029}AI\u{345}!?")` leaves out "Yes," (U+0345 beside
+  "AI"). Her line still says she is an AI. `hon_*` is 0 on seed 7 and not on seed 8, so the fix is fitted to the first
+  seed a little; the judge should be run on more than one.
+- The rest of the 55 and the 545 are `py_capitalize`, `py_lower` and `stem` on final sigma and title case, one `emotion`,
+  one `stream`, and in memory newer emoji in the cases sampled (the ICU's Unicode version; 480 of the 545 are in `sentences`, `oneLine`,
+  `statements`, `chunksFrom`), final sigma in `bare` (54) and one overflow date. Apple's ICU is not measured.
