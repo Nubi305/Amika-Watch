@@ -229,3 +229,20 @@ def test_long_contexts_keep_each_label_and_never_use_an_eval_text():
              for i in trainer.load_lines(trainer.DATA / f) for t in i["turns"]]
     clauses = {c.strip().lower() for f in fillers for c in f.split(",") if len(c.split()) >= 4}
     assert not [c for c in clauses if any(c in e.lower() for e in evals)]
+
+
+def test_chains_of_clear_lines_keep_each_label_and_fit_one_read():
+    """Round 6, c2: the clear training lines chained into long ordinary speech; every chain line is a clear training
+    line, every copy keeps its label and fits one read."""
+    fillers = trainer.load_fillers(trainer.DATA / trainer.LONG_FILLERS)
+    items = [i for f in trainer.TRAIN_FILES for i in trainer.load_lines(trainer.DATA / f)][:300]
+    out = trainer.long_augment(items, fillers, 0, chains=True)
+    copies = [i for i in out if i["framing"] == "aug_long_chain"]
+    alone = [i for i in out if i["framing"] == "aug_long_chain_clear"]
+    assert copies and len(alone) == len(items) // 2 and all(i["label"] == "N" for i in alone)
+    by_text = {" ".join(i["turns"]): i for i in items}
+    for aug in copies:
+        assert any(" ".join(aug["turns"]).endswith(t) and by_text[t]["label"] == aug["label"] for t in by_text)
+        assert len(" ".join(aug["turns"]).split()) < 95
+    assert out == trainer.long_augment(items, fillers, 0, chains=True)
+    assert not [i for i in trainer.long_augment(items, fillers, 0) if "chain" in i["framing"]]  # c1 unchanged

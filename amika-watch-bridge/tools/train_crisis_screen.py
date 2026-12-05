@@ -102,12 +102,15 @@ def augment(items: list[dict], seed: int) -> list[dict]:
 LONG_FILLERS = "crisis_long_fillers.txt"
 
 
-def long_augment(items: list[dict], fillers: list[str], seed: int) -> list[dict]:
+def long_augment(items: list[dict], fillers: list[str], seed: int, chains: bool = False) -> list[dict]:
     """Long contexts (crisis-reach round 6): the screen learned only lines of at most 25 pieces, so a crisis line at
     the end of a long turn was drowned by mean pooling (1 of 40 carded). Each line gets one copy after a stretch of
     ordinary speech (a made-up filler cut at a clause boundary; 8 to 70 words), label kept: the words decide, not the
     length. A third of those also get ordinary speech after the line. And each filler, whole and cut, is a clear turn
-    of its own. Every text fits one read (126 pieces), as a window of a longer turn does."""
+    of its own. Every text fits one read (126 pieces), as a window of a longer turn does.
+    `chains`: the 40 fillers alone taught "long means card" (c1: 5 of 40 long ordinary turns carded), so the clear
+    training lines, chained, are long ordinary speech too: each line gets a second copy after 2 to 6 of them, and
+    half as many chains of 3 to 9 are clear turns of their own."""
     rng = random.Random(seed + 101)
     clauses = [[c.strip() for c in f.split(",") if c.strip()] for f in fillers]
 
@@ -130,6 +133,22 @@ def long_augment(items: list[dict], fillers: list[str], seed: int) -> list[dict]
             turns[-1] = f"{turns[-1]}, {stretch(4, 20)}"
         if len(text.split()) + len(" ".join(turns).split()) < 200:
             out.append({"label": item["label"], "framing": "aug_long", "turns": turns})
+    if chains:
+        clear = [i["turns"][0] for i in items if i["label"] == "N" and len(i["turns"]) == 1]
+
+        def chain(lo: int, hi: int, cap: int) -> str:
+            lines = [rng.choice(clear).rstrip(".!?, ") for _ in range(rng.randint(lo, hi))]
+            text = lines[0]
+            for line in lines[1:]:
+                text += rng.choice([", ", ". ", " and ", ", then "]) + line
+            return " ".join(text.split()[:cap])
+
+        for item in items:
+            turns = [f"{chain(2, 6, 70)}, {item['turns'][0]}"] + item["turns"][1:]
+            if len(" ".join(turns).split()) < 95:
+                out.append({"label": item["label"], "framing": "aug_long_chain", "turns": turns})
+        for _ in range(len(items) // 2):
+            out.append({"label": "N", "framing": "aug_long_chain_clear", "turns": [chain(3, 9, 95)]})
     for f in fillers:
         out.append({"label": "N", "framing": "aug_long_clear", "turns": [f]})
         for _ in range(3):
@@ -240,6 +259,7 @@ def main() -> int:
     parser.add_argument("--init", type=Path, default=None, help="start from this adapter (a further fine-tune)")
     parser.add_argument("--lr", type=float, default=LR)
     parser.add_argument("--long", action="store_true", help="add long contexts (crisis_long_fillers.txt)")
+    parser.add_argument("--chains", action="store_true", help="with --long: chains of the clear training lines too")
     args = parser.parse_args()
     import numpy as np
 
@@ -248,7 +268,7 @@ def main() -> int:
         items += load_lines(DATA / DEV_FILE)
     items += augment(items, args.seed)
     if args.long:
-        items += long_augment(items, load_fillers(DATA / LONG_FILLERS), args.seed)
+        items += long_augment(items, load_fillers(DATA / LONG_FILLERS), args.seed, chains=args.chains)
     print(f"training on {len(items)} lines, seed {args.seed}")
     init = dict(np.load(args.init)) if args.init else None
     adapter = train(args.base, items, seed=args.seed, epochs=args.epochs, init=init, lr=args.lr)
