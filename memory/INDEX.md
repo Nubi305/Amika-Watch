@@ -285,7 +285,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-273 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
   - D-274 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
   - D-275 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
-  - D-276 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
+  - D-276 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
   - D-277 Crisis-reach round 1 stays portable for the Swift phone port
   - D-278 crisis-reach: ship the weight average of two fine-tunes (ad4 + ad7) as one rank-16 adapter
 - `findings/apps.md`: 33 findings
