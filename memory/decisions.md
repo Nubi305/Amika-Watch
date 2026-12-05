@@ -2364,3 +2364,9 @@ Why: the lead's round 4 ask: a Watch Talk while the iPhone is locked must work; 
 Rejected: `.complete` (the file stays shut while the phone is locked, so the Watch Talk cannot recall or file).
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2315 agent","722d2df1:L2320 tool","722d2df1:L2323 tool","722d2df1:L2329 agent","722d2df1:L2398 agent"]} -->
+
+## D-381 Cross-turn KV reuse on gemma is judged by the user's eval bars with reuse on vs off, not by bit-identical greedy replies
+Reuse (MindLlamaEngine reuseAcrossTurns) ships on only if, on the same commit, the Swift brain with reuse on meets the user's bars: held-out within 0.04 of python on both seeds, week, follow-up, memory-long and crisis (B5, D-367), and its scores are within the spread of reuse off across seeds. Until that run, reuse stays off. The tiny-model identity test and the kept/read token accounting stay as tests. Rejected: leaving reuse off for good (the first token grows with the conversation, 4.9 s to 29.7 s on the proxy); keeping the bit-identical bar (unreachable on gemma without losing the saving).
+Why: phone-mind's proxy run 47528450478: with reuse the first token stays flat (turn 12 7.2 s vs turn 2 7.1 s; without it gro
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
