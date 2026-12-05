@@ -1656,3 +1656,24 @@ Why: the code comment says a session's network rules are fixed when it is made, 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L226 agent","5e21f526:L227 agent","5e21f526:L237 agent"],"by":["claude-code"]} -->
+
+## D-275 Her mind pinned to gemma-3-4b-it-Q4_K_M (provisional), downloaded not bundled
+Decision: PhoneModels/phone_models.json pins her mind to ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, file gemma-3-4b-it-Q4_K_M.gguf, 2,489,757,856 bytes, SHA-256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863, licence Gemma Terms of Use. It is downloaded, not bundled.
+Why: the lead's provisional pick (phone-bakeoff). Hugging Face's headers matched the lead's size and SHA-256 (x-linked-size 2489757856, x-linked-etag 882e8d2d...).
+Rejected: QAT Q4_0 (2,526,080,992 bytes), the lead's alternative.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L553 agent","5e21f526:L554 agent","5e21f526:L556 tool","5e21f526:L564 agent","5e21f526:L568 tool"],"by":["claude-code"]} -->
+
+## D-276 Model download redirects: only hf.co or huggingface.co hosts (lead's rule)
+Decision: a model file's bytes may come only over https from hf.co or huggingface.co or a host under them. AmikaCore PhoneModelManifest.allowsRedirect enforces this; AmikaPhone/Services/ModelDownloads.swift refuses other redirects where iOS asks and checks the final URL; LiteVoice's download path checks the same rule; phone_models.py has a redirect test.
+Why: Hugging Face answers the pinned resolve URLs with a 302 to us.aws.cdn.hf.co (checked with curl). The lead set the rule 2026-12-05 (round 2 of phone-ship).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L651 agent","5e21f526:L656 tool","5e21f526:L663 agent","5e21f526:L671 agent","5e21f526:L696 agent"],"by":["claude-code"]} -->
+
+## D-277 LiteVoice's verified record kept in a file next to the voice files, not in UserDefaults
+Decision: LiteVoice's record of verified voice files (LiteVoiceRecord in AmikaCore) is kept in a file in the models folder, read once from UserDefaults for older builds. Kept voice files therefore stay usable through Delete All when Keep downloaded model files is on.
+Why: Delete All cleared the UserDefaults verified record (LiteVoice.swift removeObject), so kept files downloaded again. The lead asked for the fix in round 2 ("kept voice files keep their verified record through Delete All, as the mind's sidecar does").
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L195","5e21f526:L196","5e21f526:L675 agent","5e21f526:L685 tool","5e21f526:L688 agent","5e21f526:L689 tool"],"by":["claude-code"]} -->

@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-05T06:45:50.459Z"
+through: "2026-12-05T07:03:26.589Z"
 newest: 2026-12-05
 ---
 # State
 
-> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: phone-ship built on claude/v15-phone-ship: PhoneModels/phone_models.json + phone_models.py, AmikaCore ModelFetch.swift (+15 tests), app ModelDownloads.swift/ModelDownloadViews.swift, LiteVoice bundled-first, ipa.yml/check_ipa.py size + table + 200 MB limit, MindDownloadUITests (seeded audits), mind set to gemma-3-4b-it-Q4_K_M (provisional, lead's message). Full check_all run 3 in flight; earlier full run passed all but one UI-test key-path lint (fixed, quick run ALL PASSED). Next steps: - phone-ship: after check_all passes, push claude/v15-phone-ship and report to the lead (send_message…
+- **Last step**: Adding tests for the record, then the Python fetch's redirect check: (then ran Bash)
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -20,24 +20,24 @@ newest: 2026-12-05
 _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-147 Lead: confirm Hugging Face as the one public host for the phone's model weights (D-271), and place the compact mind-download card on Home and onboarding with phone-amika. Phone-ship's download screens wait on this.
+- [ ] T-147 Lead: place the compact mind-download card on Home and onboarding with phone-amika (Hugging Face is confirmed as the one host, D-271, with the lead's limits). Phone-ship's Home and onboarding card waits on this.
+- [ ] T-151 Lead: add the phone-ship voice fetch step (`phone_models.py fetch PhoneModels/voice`) to ci.yml and ipa.yml at integration, cached. Until then the bundled-voice UI test skips and the .ipa size is not measured.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
-- [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
+- [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-150 phone-ship: after check_all passes, push claude/v15-phone-ship and report to the lead (send_message session_01E2Fzvjg9MPV57DYBrUApSA)
+- [ ] T-152 [in progress] Phone-ship round 2 (lead's message, 2026-12-05): uncommitted edits are in place and parse, but AmikaCore `swift test` has not run on them. Remaining: run `/opt/swift/usr/bin/swift test --package-path AmikaCore` in the background (F-build-03), then `.github/scripts/check_all.sh` on a stable tree, then commit, push with [skip ci], and report to the lead. Round 2 covers: the redirect rule (PhoneModelManifest.allowsRedirect in AmikaCore ModelFetch.swift; checked in AmikaPhone/Services/ModelDownloads.swift and LiteVoice.swift; the Python fetch test), LiteVoiceRecord (voice…
+- [ ] T-153 Phone-ship: add the PRIVACY.md row for the model files the lead asked for (phone-ship may edit PRIVACY.md): no data about him, kept by default through Delete All, the Settings switch decides; his consent to the download always goes. Then include it in the round-2 commit.
+- [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
 - [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379),…
 - [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL…
 - [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
-- [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
-- [ ] T-148 [in progress] Phone-ship: wait for the background check_all.sh run (task bcdx29zhm, log /tmp/claude-0/s/763356630052/scratchpad/check2.log, ends with an rc= line; Monitor bi9fb5ym7 waits for it). Do not start a second copy. The ipa.yml cache step and the THIRD_PARTY_NOTICES.md section were edited after it started; rerun the affected tests if it passes.
-- [ ] T-149 Phone-ship: on rc=0, run git diff HEAD~1 HEAD -- memory/STATE.md before committing memory/ files (T-116), commit the phone-ship files, push claude/v15-phone-ship, and send the lead a summary that says the .ipa size, the on-device download and the Swift app code are not measured until macOS CI and ipa.yml run.
 - [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
 - [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
 - [ ] T-145 [in progress] Fable sessions (tag fable) are running: perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife. Review workflow wddgmqjmj covers story, lite, watch-interaction, studio; lite and watch-interaction are merged at 4bf6a56. Merge each that passes review.
@@ -63,30 +63,23 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `memory/STATE.md`: phone-ship's state at the end of this check; the full check run and quick-run result added
-- `.github/workflows/ipa.yml`: fetches her voice files (phone_models.py fetch PhoneModels/voice) before xcodegen, caches them keyed on the manifest's hash, and runs check_ipa with the model list (uncommitted; not run on macOS)
-- `.github/scripts/check_ipa.py` and `.github/scripts/test_check_ipa.py`: 200 MB size limit; every bundled model file must be in the .ipa; 23 tests pass (uncommitted)
-- `AmikaPhone/Services/ModelDownloads.swift`: background URLSession transport with a Wi-Fi-only and a cellular session, resume, SHA-256 check, her mind's download model (uncommitted; only swiftc -parse has run on it)
-- `AmikaPhone/Views/ModelDownloadViews.swift`: Settings section 'Her mind on this iPhone' with size, licence and the Wi-Fi/cellular choice (uncommitted)
-- `AmikaPhone/Services/LiteVoice.swift`, `AmikaPhone/Views/LiteViews.swift`, `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhone/Models/PhoneModel.swift`, `AmikaPhone/AmikaPhoneApp.swift`: Kokoro voice read from the bundled files, Delete All hooks, Settings section wired (uncommitted)
-- `AmikaCore/Sources/AmikaCore/ModelFetch.swift` and `AmikaCore/Tests/AmikaCoreTests/ModelFetchTests.swift`: resumable, SHA-256-checked model download; the filtered run passed (uncommitted)
-- `AmikaCore/Sources/AmikaCore/DeleteAll.swift`: keeps ModelKeep.key; new store .phoneModels listed for the app's new file write (uncommitted)
-- `.github/scripts/phone_models.py` and `.github/scripts/test_phone_models.py`: writes and checks the manifest from the Bridge's pins, fetches the voice files; 14 tests pass (untracked)
-- `PhoneModels/phone_models.json` and `PhoneModels/.gitignore`: the phone's model manifest (54 files; Kokoro and Silero bundled; mind pending) and voice/ kept out of git (untracked)
-- `project.yml`: bundles the PhoneModels folder into AmikaPhone as a resource (uncommitted)
-- `AmikaPhoneUITests/LiteUITests.swift` and `AmikaPhoneUITests/MindDownloadUITests.swift`: UI tests for the bundled voice and the download card, no network (uncommitted)
-- `THIRD_PARTY_NOTICES.md`: notice for the bundled Kokoro (Apache-2.0) and Silero (MIT) files (uncommitted; lead to review)
-- `memory/decisions.md` and `memory/findings/phone.md`: D-271, D-272, F-phone-06 saved; `memory/.records.jsonl` and `memory/INDEX.md` changed by the save tool (check before commit)
+- `AmikaPhoneUITests/MindDownloadUITests.swift`: the key paths on XCUIElement (`.exists`, `.frame`) changed to closures (`filter { $0.exists }.map { $0.frame }`) to pass the lint in test_art_proof.py; seeded audits and no network (committed in 0904b82).
+- `PhoneModels/phone_models.json`: mind entry set to `gemma-3-4b-it-Q4_K_M` (ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e), 2,489,757,856 bytes, SHA-256 882e8d2d…, licence Gemma Terms of Use; committed in 0904b82 and pushed.
+- `AmikaCore/Sources/AmikaCore/ModelFetch.swift` and `AmikaCore/Tests/AmikaCoreTests/ModelFetchTests.swift`: round 2 (uncommitted, swift test not yet run): PhoneModelManifest.allowsRedirect (only https on hf.co or huggingface.co or a host under them) and LiteVoiceRecord (voice verified record in a file in the models folder, read once from UserDefaults for older builds). (checked 2026-12-05:…
+- `AmikaPhone/Services/ModelDownloads.swift`: round 2 (uncommitted; only swiftc -parse has run): the redirect is refused where iOS asks and the final URL is checked against allowsRedirect.
+- `AmikaPhone/Services/LiteVoice.swift`: round 2 (uncommitted; swiftc -parse ok): uses LiteVoiceRecord, so the verified record survives Delete All; download path checks redirects.
+- `.github/scripts/phone_models.py` and `.github/scripts/test_phone_models.py`: `set-file mind` wrote the mind entry; round 2 adds a redirect test; 15 tests pass (uncommitted round-2 edits).
+- `memory/STATE.md`, `memory/.records.jsonl`, `memory/INDEX.md`, `memory/decisions.md`, `memory/findings/phone.md`: notes committed in f557e4f on claude/v15-phone-ship.
 
 ## Done (recent)
+- [x] T-150 phone-ship: pushed claude/v15-phone-ship at c464222 (all commits [skip ci]) and reported to the lead; the lead's cross-session reply followed (L649).
+- [x] T-148 phone-ship: full check_all.sh run 3 on the final tree: rc=0, ALL PASSED (AmikaCore 1518 tests in 245 suites), commit 0904b82.
+- [x] T-149 phone-ship: committed the phone-ship files (328cf75, 0904b82), pushed, and sent the lead the summary with the not-measured items (also T-116)
+- [x] Mind pinned: gemma-3-4b-it-Q4_K_M URL, size and SHA-256 checked against Hugging Face headers (x-linked-size 2489757856, x-linked-etag 882e8d2d…), matching the lead's pick (L556).
 - [x] T-051 T-051, T-072, T-127: desktop-c reached 18 of 18 Mac UI tests in run 47052876123; its code is merged, and the Mac app Touch Bar item is closed by the same result.
 - [x] Phone-ship: PhoneModels/phone_models.json written and checked (54 files); voice files fetched from Hugging Face, 95,873,120 bytes, SHA-256 matched the Bridge's pins.
 - [x] Phone-ship: Kokoro and Silero are 81.5 MB zipped; last .ipa artifact 17,689,095 bytes (run 47296653817), about 99 MB with the voice, under 200 MB. Bundled in the app (D-272).
 - [x] Phone-ship: lead replied 'yes, your default as written' on the mind-download card, with two additions (audits up to AX5 with a UI test, and plain words on size, Wi-Fi and 'lite').
-- [x] Phone-ship: the lead's 0cc0727 (iPhone UI suite in two shards) is already contained in claude/v15-phone-ship.
-- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
-- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
-- [x] Phone-ship UI-test key-path lint fixed; a quick check_all run printed ALL PASSED (transcript L1 summary).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -95,16 +88,16 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Phone-ship worker session session_01E2FzvkRcmGX211n4FLZzwD on branch claude/v15-phone-ship; lead session session_01E2Fzvjg9MPV57DYBrUApSA (branch claude/epic-brown-wgr4lg).
-- Kokoro: FluidInference/kokoro-82m-coreml at revision 2a6fab11d9a58509115c37b56a82a1b3357893b9 (Apache-2.0). Silero: FluidInference/silero-vad-coreml at revision b419383c55c110e2c9271fa6ee0ea83d03c70d96 (MIT).
-- macos-15 runner has only the 26.2 SDK (F-ci-83); the apps need 26.5, so the apple job stays on macos-26.
-- Before pushing, run .github/scripts/check_all.sh; after it, run /opt/swift/usr/bin/swift test --package-path AmikaCore on its own and report the exit code (F-ci-23).
-- Do not push while a macOS run is in progress (R-010); push with [skip ci] while the macOS runner jam stands (R-011).
+- Pushed head of claude/v15-phone-ship is f557e4f (notes only on top of c464222, the code that passed check_all run 3). Round-2 edits are uncommitted.
+- Redirect facts (curl -sI -L and -r 1000-1999 on 2026-12-05): pinned huggingface.co resolve URLs answer 302 to us.aws.cdn.hf.co, which returns 200 with full size and 206 for Range requests. Lead's rule: bytes come only from https on hf.co or huggingface.co or a host under them.
+- Mind URL: https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/gemma-3-4b-it-Q4_K_M.gguf; licence Gemma Terms of Use (https://ai.google.dev/gemma/terms); provisional, one command swaps it once scored.
+- Kokoro: FluidInference/kokoro-82m-coreml at 2a6fab11d9a58509115c37b56a82a1b3357893b9 (Apache-2.0). Silero: FluidInference/silero-vad-coreml at b419383c55c110e2c9271fa6ee0ea83d03c70d96 (MIT). Voice bundle 95,873,120 bytes, SHA-256 checked.
+- Size: ipa 17,689,095 bytes last measured (run 47296653817); Kokoro and Silero add 81.5 MB zipped; estimate about 99 MB, under 200 MB. The lead says the crisis screen must keep the total at or under 200 MB and phone-crisis aims for int8. Not measured.
+- Before pushing: run .github/scripts/check_all.sh and make no edits while it runs (F-ci-31). Run swift test on AmikaCore on its own and report the exit code (F-ci-23). Do not push while a macOS run is in progress (R-010); push with [skip ci] while the jam stands (R-011).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
-- Re-read per Talk on the Intel run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 

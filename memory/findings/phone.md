@@ -38,3 +38,8 @@ Measured here (Linux, zip -qry as ipa.yml does) on the 54 files fetched from Hug
 curl of https://huggingface.co/api/models/FluidInference/kokoro-82m-coreml returned {"error":"We had to rate limit your IP ...","retryAfter":23}. The resolve URLs served the files with HTTP 200: the vocoder weight.bin (48,889,920 bytes) matched its pin, and all 54 phone model files were fetched and SHA-256 checked by phone_models.py fetch. Licence data came from the README front matter (apache-2.0) and the HF tag (license:mit for Silero), not from the API.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L111 agent","5e21f526:L112 tool","5e21f526:L125 tool","5e21f526:L135 tool"],"by":["claude-code"]} -->
+
+## F-phone-08 Hugging Face resolve URLs redirect to a CDN that honours Range
+`curl -sSI -L` on the pinned resolve URLs (gemma-3-4b-it-Q4_K_M and Kokoro's weight.bin) answers `HTTP/2 302` with a `location:` on us.aws.cdn.hf.co, then `HTTP/2 200` with the full content-length (2489757856 for the mind). `curl -sS -L -r 1000-1999` returned 206 with 1000 bytes, so resume by Range works through the redirect.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L652 agent","5e21f526:L656 tool","5e21f526:L660 tool"],"by":["claude-code"]} -->
