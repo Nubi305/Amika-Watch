@@ -242,12 +242,24 @@ def _f(value, digits: int = 2) -> str:
     return "-" if value is None else f"{value:.{digits}f}" if isinstance(value, float) else str(value)
 
 
+def _brain_lines(meta: dict) -> list:
+    """phone-eval: for any brain but today's in-process one, what ran: the brain, and its mind (the engine, llama.cpp's
+    build and the GGUF's SHA-256 when it is the phone's), turn and memory as the brain named them."""
+    brain = meta.get("brain") or {}
+    if brain.get("kind", "python") == "python":
+        return []
+    pieces = brain.get("pieces") or {}
+    named = "; ".join(f"{k}: {pieces[k]}" for k in ("mind", "turn", "memory") if pieces.get(k)) or "pieces not reported"
+    return [f"Her brain: {brain['kind']} ({named}).", ""]
+
+
 def markdown(report: dict) -> str:
     meta, summary = report["meta"], report["summary"]
     o = summary["overall"]
     out = [f"## Amika's character: {meta['variant']['name']} on the {meta['set']} set (seed {meta['seed']})", "",
            f"Her mind: {meta['model']} (Ollama {meta.get('ollama', '?')}); judge: {meta.get('judge_model') or 'none'}"
            f" x{meta.get('judge_passes', 0)}; {o['conversations']} conversations, {o['replies']} replies.", "",
+           *_brain_lines(meta),
            "| category | convs | replies | score | rules ok | warmth (1-5) | answered (1-5) | tokens mean | tokens worst | broke |",
            "|---|---|---|---|---|---|---|---|---|---|"]
     for name, b in [("ALL", o)] + list(summary["by_category"].items()):

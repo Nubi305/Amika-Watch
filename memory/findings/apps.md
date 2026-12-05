@@ -145,7 +145,7 @@ In run 47352586384 (apple job 145108948920) the Home test reached homeInput at f
 ## F-apps-27 Notifications during iPhone UI tests: which launches book them (static read, not measured)
 Under the launch argument `-AmikaUITest` the app asks for no notification permission and schedules nothing: HourlyClipRenderer.attach (AmikaPhone/Services/HourlyClipRenderer.swift), BedtimePhone.plan and planAfterDeleteAll (AmikaPhone/Interaction/HeartRelay.swift) all return early. But ArtProofUITests, DesignUITests, PetUITests and FirstEveningUITests launch without that flag. Those launches book the hourly notifications at launch and on each return to the foreground, plus the repeating bedtime notification, and fetch alerts. FirstEveningUITests answers the permission prompt with Allow. HourlyClipRenderer's willPresent shows hourly notifications as banner, list and sound while the app is open. So a banner could drop over the app at each :00 in later tests. The thread test failed at 16:00:36 UTC, on the hour; the log's batched timestamps do not confirm the timing. Not measured.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L1235 tool","01e77706:L1238 tool","01e77706:L1252 tool","01e77706:L1257 tool","01e77706:L1269 tool","01e77706:L1276 tool","01e77706:L1311 agent","01e77706:L1318 agent","01e77706:L1323 agent","01e77706:L1354 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1221 agent","01e77706:L1222 tool","01e77706:L1225 tool","01e77706:L1235 tool","01e77706:L1238 tool","01e77706:L1252 tool","01e77706:L1257 tool","01e77706:L1269 tool","01e77706:L1276 tool"],"by":["claude-code"]} -->
 
 ## F-apps-28 Run 47352586384: 'Yes, 7 works.' sat 42 pt lower in the failing audit; cause not found
 On the thread screen, the screenshot was identical in the passing and failing runs, but in the failing run's audit 'Yes, 7 works.' was at y 451 rather than y 409. So the screen shifted after the screenshot and before the audit, and the contrast was measured on something that moved. No cause found. D-235's shift print is meant to show this on the next run.
@@ -155,7 +155,7 @@ On the thread screen, the screenshot was identical in the passing and failing ru
 ## F-apps-29 PhoneHome AX5 element-less clip is in Home's chips (bisect, run 47437996197); Home doesn't drift
 Run 47437996197 on 4223b525. The AX5 section bisect (one relaunch per hidden section, text-clipped audit at homeInput) gave issues: none 2, banner 2, header 2, lines 2, actions 1, composer 2, chips 0, approvals 2, sparks 2, helpers 2, journal 2. Every issue: auditType 131072, 'Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.', no element. So the clipped text is in the status chips ('Watch not connected', '2 need you'), which sit in a ViewThatFits with both an HStack and a VStack copy. Drift: 10 s at homeInput with the frame unchanged (both iterations), so Home doesn't scroll by itself; the audit does. Same run, also failed on both iterations: Onboarding 'Test Connection' contrast (557 at evidence, 577 at audit, 4 s later) and DynamicType's pairBridgeButton lazy-row race (D-170). apple-watch and bridge green. main not moved.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["01e77706:L1997 agent","01e77706:L2007 agent","01e77706:L2008 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped
 An attempt to stop Onboarding's walk after an audit failure used throw XCTSkip(...); the agent saw it could mark a failed test as skipped. Replaced with a private AuditFailed error (OnboardingUITests.swift), which stops the test and keeps it failed.
@@ -175,4 +175,4 @@ DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilityS
 ## F-apps-33 lint_isolation rejects beginBackgroundTask closures in @MainActor code that are not @Sendable
 `.github/scripts/lint_isolation.py` failed on `AmikaPhone/Services/PhonePocket.swift:101` and `:264` with: closure passed to beginBackgroundTask from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing the expiration handler as `{ @Sendable [weak self] in` and hopping to the main actor inside it.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["01e77706:L2452 tool","01e77706:L2462 tool","01e77706:L2467 tool","01e77706:L2478 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L374 tool","58cc6f4e:L377 tool","58cc6f4e:L383 agent","58cc6f4e:L384 tool"],"by":["claude-code"]} -->

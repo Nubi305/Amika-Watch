@@ -11,6 +11,9 @@ What is read, by layout (this repository's Swift: 4-space indents, `}` closing a
   public when marked public/open, or when declared in a `public extension`, or a `case` of a public enum.
 - In app code, `Type.member` where Type is an AmikaCore type: flagged when `member` is declared in AmikaCore for that
   type and never publicly. A bare mention of an AmikaCore type that is not public is flagged too.
+- In app code, `Type(` where Type is an AmikaCore struct, class or actor with no public `init`: its implicit
+  memberwise (or no-argument) initializer is internal, so the app cannot build one: "'PocketTurnStart' initializer
+  is inaccessible due to 'internal' protection level" (AmikaPhone/Services/PhonePocket.swift, CI run 47510274805).
 Not seen: instance members (`value.member`), which need types; members of nested types.
 
     python3 .github/scripts/lint_core_access.py
@@ -30,6 +33,9 @@ TOP = re.compile(r"^(?P<mods>(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|open|interna
 MEMBER = re.compile(r"^    (?P<mods>(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|open|internal|fileprivate|private|static|class|final|"
                     r"nonisolated|mutating|override|lazy|weak|unowned|indirect|convenience|required)\s+)*)"
                     r"(?P<kind>let|var|func|case|enum|struct|class|typealias)\s+(?P<name>[A-Za-z_]\w*)")
+INIT = re.compile(r"^    (?P<mods>(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|open|internal|fileprivate|private|nonisolated|"
+                  r"override|convenience|required)\s+)*)init[?!]?\s*[(<]")
+BUILT = ("struct", "class", "actor")  # kinds whose implicit initializer is internal even when the type is public
 
 
 def strip(line: str) -> str:
@@ -38,8 +44,15 @@ def strip(line: str) -> str:
 
 def read_core() -> tuple[dict[str, bool], dict[str, dict[str, bool]]]:
     """(type -> is public, type -> {member -> declared public anywhere})."""
+    types, members, _ = read_core_inits()
+    return types, members
+
+
+def read_core_inits() -> tuple[dict[str, bool], dict[str, dict[str, bool]], dict[str, bool]]:
+    """read_core's two tables, and struct/class/actor type -> has a public init (declared in it or an extension)."""
     types: dict[str, bool] = {}
     members: dict[str, dict[str, bool]] = {}
+    inits: dict[str, bool] = {}
     for path in sorted(CORE.rglob("*.swift")):
         current = None
         default_public = False
@@ -54,10 +67,20 @@ def read_core() -> tuple[dict[str, bool], dict[str, dict[str, bool]]]:
                 public = bool(re.search(r"\b(public|open)\b", top.group("mods")))
                 if top.group("kind") != "extension":
                     types[current] = types.get(current, False) or public
+                if top.group("kind") in BUILT:
+                    inits.setdefault(current, False)
                 default_public = top.group("kind") == "extension" and public
                 enum_public = top.group("kind") == "enum" and public
                 continue
             if current is None:
+                continue
+            i = INIT.match(strip(line))
+            if i:
+                explicit = re.search(r"\b(public|open|internal|fileprivate|private)\b", i.group("mods"))
+                if re.search(r"\b(public|open)\b", i.group("mods")) or (not explicit and default_public):
+                    inits[current] = True
+                elif current not in inits:
+                    inits[current] = False  # an extension's init, seen before its type's own file
                 continue
             m = MEMBER.match(strip(line))
             if not m:
@@ -68,11 +91,12 @@ def read_core() -> tuple[dict[str, bool], dict[str, dict[str, bool]]]:
                 (kind == "case" and enum_public)
             table = members.setdefault(current, {})
             table[name] = table.get(name, False) or public
-    return types, members
+    built = {name for name in inits if name in types}  # declared as a struct/class/actor somewhere, not only extended
+    return types, members, {name: inits[name] for name in built}
 
 
 def problems() -> list[str]:
-    types, members = read_core()
+    types, members, inits = read_core_inits()
     app_declared: set[str] = set()
     files = [p for d in APP_DIRS if (ROOT / d).is_dir() for p in sorted((ROOT / d).rglob("*.swift"))]
     for path in files:
@@ -80,7 +104,7 @@ def problems() -> list[str]:
             top = TOP.match(line)
             if top and top.group("kind") != "extension":
                 app_declared.add(top.group("name"))
-    use = re.compile(r"\b(" + "|".join(sorted(map(re.escape, types), key=len, reverse=True)) + r")\b(?:\.([a-z_]\w*))?") if types else None
+    use = re.compile(r"\b(" + "|".join(sorted(map(re.escape, types), key=len, reverse=True)) + r")\b(?:\.([a-z_]\w*))?(\()?") if types else None
     found = []
     for path in files:
         for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
@@ -94,6 +118,10 @@ def problems() -> list[str]:
                     found.append(f"{where}: AmikaCore's {name} is not public")
                 elif member and member in members.get(name, {}) and not members[name][member]:
                     found.append(f"{where}: {name}.{member} is not public in AmikaCore")
+                elif not member and m.group(3) and m.start() > 0 and code[m.start() - 1] == "." :
+                    continue  # `Other.Name(`: a nested or another module's type of the same name
+                elif not member and m.group(3) and inits.get(name) is False:
+                    found.append(f"{where}: AmikaCore's {name} has no public init (its implicit one is internal)")
     return sorted(set(found))
 
 

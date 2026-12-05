@@ -21,7 +21,7 @@ Streaming and crisis care each passed their own tests. Merged (2026-12-02), the 
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent","984b05f9:L3687 tool","984b05f9:L3689 agent","984b05f9:L3702 tool","984b05f9:L3705 agent"],"missed":["2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"missed":["2026-12-04 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["3fb22bc2:L977 agent","3fb22bc2:L978 tool","3fb22bc2:L981 agent","3fb22bc2:L982 tool","3fb22bc2:L984 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-merge-05 Merging the lead's d801745 into claude/v15-art-proof dropped art-proof decisions from memory/decisions.md ag
 The merge was clean, but memory/decisions.md has 39 entries and lacks D-027, D-039, D-040, D-042 and D-048 to D-051. They remain in memory/.field.jsonl and memory/.librarian/librarian.db. The ids collide with the lead's D-043, D-046 and D-047, and each re-render keeps one side. Not re-added by hand; flagged with `node .context-librarian/cli.mjs flag`.
@@ -56,7 +56,7 @@ Tried: `git merge -q --no-edit FETCH_HEAD` printed `Merge with strategy ort fail
 ## F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
 Merge of origin/claude/epic-brown-wgr4lg at 5fa551c8 was run with memory/ modified: `Please commit your changes or stash them before you merge.` / `Aborting` / `Merge with strategy ort failed.` After `git add memory && git commit`, the merge conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md, memory/findings/build.md and memory/findings/ci.md, and in brain.py and testkit/evals/tests/test_character.py. What worked for the notes: `git merge-file --union` on each file, keeping both sides, then check for duplicate lines. Code conflicts were resolved by hand.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L918 tool","01e77706:L922 agent","01e77706:L923 tool","01e77706:L936 tool","01e77706:L938 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["7b272c4d:L1166 agent","7b272c4d:L1169 tool","7b272c4d:L1178 agent","7b272c4d:L1179 tool","7b272c4d:L1200 agent"],"by":["claude-code"]} -->
 
 ## F-merge-11 After merging the lead's notes, check memory/ for conflict markers before any push
 A merge of the lead's branch can leave conflict markers in memory/ (seen with memory/findings/ci.md in merge 2f8feff on claude/v15-phone-amika). Check before committing or pushing: search memory/ for lines starting with `<<<<<<<` or `>>>>>>>`. The first merge commit 1867e5d was pushed with the markers still in place and was fixed in af21b7b.
@@ -76,7 +76,7 @@ Merging origin/claude/epic-brown-wgr4lg (4223b52) into claude/v15-her-day: memor
 ## F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers
 Merging the lead's 3141563 (from claude/epic-brown-wgr4lg, 31 commits ahead) into claude/v15-phone-amika (merge a8b7095) conflicted only in memory/decisions.md and memory/STATE.md. Both sides had added new D-numbers (lead D-265 to D-259 region, agent D-265 to D-256 region). Resolved by keeping both sides' entries; memory/STATE.md was kept as the agent's own version (git checkout --ours). Then `node .context-librarian/cli.mjs sync` was run.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["01e77706:L2270 agent","01e77706:L2274 tool","01e77706:L2281 agent","01e77706:L2282 tool","01e77706:L2285 agent","01e77706:L2286 agent","01e77706:L2287 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2270 agent","01e77706:L2274 tool","01e77706:L2281 agent","01e77706:L2282 tool","01e77706:L2285 agent","01e77706:L2286 agent","01e77706:L2287 tool"],"by":["claude-code"]} -->
 
 ## F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
 After merging origin/claude/epic-brown-wgr4lg into claude/v15-fast-mind (b712a52): F-build-49 and F-tools-44 each name two different notes (this branch's exclude_if contract finding and the lead's M2 Swift finding; this branch's artifact-zip proxy finding and the lead's weekly usage limit). Both kept, not renumbered; flagged with context-librarian flag_problem (id 483). Conflicts in memory/ notes were resolved by removing the markers; STATE.md was taken from the lead and its dropped Done lines restored.
@@ -92,3 +92,28 @@ phone-memory saved D-271..D-273, phone-mind saved D-271..D-274, and claude/v15-p
 Merging the lead's 0cc0727 conflicted in `.github/workflows/intel-mac.yml` (the main job's `if:` line) and in `.github/scripts/test_intel_mac_workflow.py` (the jobs list and skip asserts), because both sides added a skip input (`crisis_screen` and `listen_ahead`). Resolved by keeping both inputs in the `if:` and both job names in the list; the workflow tests then passed (12). Merge commit c27d030.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1488 tool","169e526f:L1496 tool","169e526f:L1498 agent","169e526f:L1502 tool","169e526f:L1504 agent","169e526f:L1514 tool"],"by":["claude-code"]} -->
+
+## F-merge-18 Merging origin/claude/epic-brown-wgr4lg into claude/v15-crisis-reach conflicts on note ids in memory/
+Merging the lead's branch (5800f0f) into claude/v15-crisis-reach conflicts in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md and memory/findings/build.md when both sides use the same note ids (here F-build-56 and F-build-57 were used by both). Resolved by `git checkout --theirs` on memory/ (the lead's side), then re-saving the agent's build findings with `node .context-librarian/cli.mjs save --kind finding --topic build` (saved as F-build-74 and D-332).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2144 tool","169e526f:L2148 agent","169e526f:L2187 tool"],"by":["claude-code"]} -->
+
+## F-merge-20 phone-mind into phone-pocket: PhoneModel.swift wipeThisPhone conflict
+Merging origin/claude/v15-phone-mind into claude/v15-phone-pocket conflicts in AmikaPhone/Models/PhoneModel.swift at wipeThisPhone: one side has `PhonePocket.shared.deleteAll()`, the other `PhoneMindFiles.deleteAll()`. Both lines stay. The merge also conflicts in memory/findings/phone.md, memory/decisions.md, memory/findings/build.md and memory/STATE.md (notes only).
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L733 tool","58cc6f4e:L743 tool","58cc6f4e:L746 agent"]} -->
+
+## F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
+After `git merge-file --union` of memory/decisions.md on the merge with claude/epic-brown-wgr4lg, the file has two `## D-326` headings: one for 'Delete All stops a running pocket day and clears it from memory' and one for 'iPhone Settings is a root list of 7 groups'. The note ids need renumbering before the notes are pushed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1090 tool"],"by":["claude-code"]} -->
+
+## F-merge-21 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
+Merging origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md and memory/findings/build.md. The agent removed the conflict markers keeping both sides (commit ce62d53, [skip ci]). Check the memory files after such a merge.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L875 tool","5e21f526:L878 tool","5e21f526:L885 agent"],"by":["claude-code"]} -->
+
+## F-merge-22 Merging the lead's a5ca8056 conflicted in four memory/ files, and both sides used the same note ids
+Merge of origin/claude/epic-brown-wgr4lg (a5ca8056) into claude/v15-phone-eval conflicted in memory/ARCHIVE.md, memory/decisions.md, memory/findings/ci.md and memory/findings/tools.md. Both sides had used the same ids for different notes (D-325 to D-330, F-ci-89, F-tools-54). What worked: delete the conflict markers with sed (keeping both sides), then run `node .context-librarian/cli.mjs sync`, which imported the hand edits and re-rendered the files. Check the ids afterwards: the local branch's decisions were then changed from D-328 to D-335 by hand.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1899 tool","8072da25:L1906 tool","8072da25:L1912 tool","8072da25:L1936 agent","8072da25:L1937 tool","8072da25:L1952 agent"]} -->

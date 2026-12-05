@@ -391,15 +391,22 @@
   },
   {
    "id": "crisis_screen",
-   "name": "Crisis screen (phone-crisis picks the file)",
+   "name": "Crisis screen (BAAI/bge-small-en-v1.5 with Amika's adapter merged, fp16)",
    "role": "screen",
-   "licence": "",
-   "licence_url": "",
+   "licence": "MIT",
+   "licence_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
    "delivery": "bundled",
-   "owner": "phone-crisis",
-   "pending": true,
-   "files": [],
-   "version": ""
+   "owner": "crisis-reach",
+   "version": "crisis-screen-5c38ec7c-3ad3fbaa-fp16",
+   "files": [
+    {
+     "local": "crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin",
+     "built_by": "amika-watch-bridge/tools/export_crisis_screen.py",
+     "url": "",
+     "sha256": "6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef",
+     "size": 66605760
+    }
+   ]
   }
  ]
 }

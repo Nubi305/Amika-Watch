@@ -371,12 +371,12 @@ The first-word job of Intel run 47284277246 (on claude/v15-first-word at 288f39e
 ## F-ci-73 Lead run 47329011475 (12aa76fe): apple 40 passed, 1 failed; one element-less Text clipped at AX5 left
 Deciding run 47329011475 on 12aa76fe (phone-amika's three Home fixes and mouth-everywhere): bridge, apple-watch, install-macos, install-windows, install-lint, latency and silero-vad succeeded; wc-pair printed not measured as before. apple: 40 passed, 1 failed on both tries: PhoneHomeUITests testEverythingReachableAndNothingClippedAtTheLargestTextSize (PhoneHomeUITests.swift:231), 'AUDIT-DT-CLIPPED [Home] (homeInput) Text clipped' with no element (label '', frame zero), the same line as run 47296620287 before phone-amika's composer change, so the clipped text is not shown to be the composer. The empty 40x4 node, the chip contrast and the dark, look-window and wiring-home audits passed. Passed on retry: DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning (iPhone) and FirstRunUITests testFirstRunThenDemoMode (Watch). The test's HOME-AX5 frame prints are dropped by ci.yml's grep (it keeps error:, Test Case, TEST, BUILD, AUDIT, ALIVE). main stays at 2ed4045e; sent to phone-amika.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L832 tool","01e77706:L878 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
 
 ## F-ci-74 ci.yml's log grep drops Home test prints that do not start with AUDIT-
 ci.yml pipes each iOS test step through `grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE"` then `awk 'NR<=2500'` (ci.yml line 136). A print such as HOME-AX5 ... (unverified) is dropped, so the CI log shows no frames for it. Any Home evidence print must start with `AUDIT-` to reach the log.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L832 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
 
 ## F-ci-75 intel-mac.yml her_tone dispatch runs only the her-tone job, about 15 minutes
 Dispatching intel-mac.yml with `inputs[her_tone]=true` skips the main job and crisis-guard, and the her-tone job alone (job 144873308659) finished success in about 15 minutes on the Intel runner (run 47283129574, head c156949). Use it for a Kokoro-only Intel measurement instead of the roughly 100-minute full run.
@@ -426,7 +426,7 @@ The apps target needs the 26.5 SDK, and the macos-15 runner image (macos-15-arm6
 ## F-ci-84 The iPhone UI suite outgrew its 115-minute step; now two shards
 Deciding run 47474147288 (89121d7b): apple stopped at the iOS step's 115-minute limit with no test failure shown; the run before (47457820967) spent 110 minutes there, 101 of them UI tests (DynamicTypeUITests 2538 s, Onboarding 690, PhoneHome 584, PhoneWiring 462, Crisis 356). Its grep|awk filter buffered output, so a stopped step showed only 10 test lines. Fix 0cc07275: the apple job is a matrix, shard dynamic runs DynamicType, PhoneWiring and Pairing, shard rest skips exactly those; grep --line-buffered and awk fflush(); artifacts apple-results-<shard>; test_ci_time_limits.py checks it. Deciding run 47485494026 judges it.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["01e77706:L2382 tool","01e77706:L2385 tool","01e77706:L2394 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-ci-85 Run 47485494026 (0cc07275): DynamicType failed both iterations, each miss 8-13 min; the dynamic shard hit 115 min
 Lead run 47485494026 on 0cc07275: apple (rest) green; apple (dynamic) red. All 16 PhoneWiringUITests and PairingUITests passed. AUDIT-THREAD-REPLY before == after (32,357.67,338,22), so D-266's Reply rebuild holds. DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize failed in iteration 1 (3267 s) and iteration 2 (2636 s). xcodebuild printed TEST FAILED at 07:43:22, then the step hit its 115-min limit. Unreached in iteration 1: Pair at default (:74, :88), the Settings key text at accessibilityXXXL (:88), the Lab link at XXXL (:65) with 3 Lab texts clipped at top (:112), and the Lab key text at XXXL (:88). Pair at XXXL was reached. Iteration 2 was the same except Pair at default was reached. Every AUDIT-DT-UNREACHED line shows Settings at its top ('Settings'@161/298). Each miss took 8-13 min, about 128 slow drags, so D-266's early exit never fired (probably app.cells.firstMatch is absent in the Settings Form, making listSignature nil; not checked). 64 slow drags at about a third of a screen each (F-ci-48) cover about 21 of Settings' roughly 30 screens at XXXL. Sent to phone-amika: split Settings into sub-screens, split the test by size, and add a 90 s wall-clock budget per reach. Main not moved.
@@ -447,3 +447,30 @@ ci.yml has paths-ignore `docs/**`, `memory/**`, `**/*.md`, so a docs-only push d
 In run 47490543858 the report's `# her brain:` heading read `gemma3:4b` for both python and python-pipe blocks. Fixed in .github/workflows/character.yml line 243 to `echo "# her brain: $model ($slug)"` and covered by a test in .github/scripts/test_character_workflow.py. Not yet pushed; check_all running on the earlier tree.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L721 tool","8072da25:L742 agent","8072da25:L755 agent"],"by":["claude-code"]} -->
+
+## F-ci-89 The job log of a running job returns 404 BlobNotFound until the job ends
+`gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` returned `<Error><Code>BlobNotFound</Code>` with HTTP 404 while app job 145606773267 of run 47498404082 was still running. Read the job's log after the job completes; the step statuses are readable during the run through gh api .../runs/<id>/jobs.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1601 agent","fa7f166a:L1602 tool","fa7f166a:L1604 agent"]} -->
+
+## F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
+project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `find build/dd-sim -name "Amika.app"` therefore can return the Watch app. In mind.yml, the simulator app is now set to build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app and the device app is found under build/dd-ios/Build/Products as *-iphoneos/Amika.app.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1720 tool","fa7f166a:L1726 agent","fa7f166a:L1709 agent"],"by":["claude-code"]} -->
+
+## F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
+`.github/scripts/test_xcodegen_fetches_llama.py` checks that each workflow running xcodegen fetches the llama XCFramework before it. Run with `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts/test_xcodegen_fetches_llama.py`: 3 passed on the merged tree. Workflows that run xcodegen: art-proof.yml, ci.yml, ipa.yml, mac-app.yml, mind.yml, testflight.yml, unwired.yml.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1839 agent","fa7f166a:L1840 tool"],"by":["claude-code"]} -->
+
+## F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
+Run 47503796982 (held-out, python vs swift): every swift shard failed in setup. The GGUF sha checked OK and llama.cpp b13004 and amika-phone-turn-mind built; the hello was answered, but | head -1 closed the pipe before the brain wrote its bye reply, and Channel's FileHandle write try! crashed (Illegal instruction). Fixed: read the whole answer into a variable, show its first line; a test forbids a pipe to head in swift_brain.sh. The run was cancelled; no scores from it.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
+Lead deciding run 47514814572 on b797eff0: changes, bridge, install-lint, latency, install-macos, install-windows, silero-vad, phone-memory and apple-watch green; apple (dynamic) and apple (rest) red, both failing each test in both iterations. Compile errors had stopped every run since 0f71ec15 (the Settings root list of groups), so these screens met the UI tests here first.
+Dynamic shard: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL, one 'Text clipped' with no element (label '', frame zero) on Settings' root list once scrolled to its last row (About & Debug); the audit at its top found none. Before the restructure the same test passed with Settings scrolled far down (key 'Appearance', AUDIT-DT-SCALE 85.67), so a collapsed large title or the minimised tab bar alone is not the cause (inference). PairingUITests.testSettingsPairBridgeOpensTheScanner :47: Pair Bridge was the Bridge section's last row, below the fold of the lazy Form.
+Rest shard: SettingsGroupsUITests light, Her Mind footer 'Amika's art downloads from your Mac...' Contrast nearly passed; dark, Privacy 'United States (default)' Text clipped (a UILabel). MindDownloadUITests both tests: the Moments footer 'At most 3 moments a day...' measured 3.33:1, element-less Text clipped on Her Mind, and mindDownloadCellular / modelsKeepOnDelete not reachable in Settings. PocketUITests: no pocket.b10.peak, no pocketTasks. Onboarding passed on retry only (Test Connection moved 20 pt during the audit; one audit timed out, -56). Main not moved.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

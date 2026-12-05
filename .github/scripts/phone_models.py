@@ -4,12 +4,15 @@
 Each model has a name, version, licence, how it reaches the iPhone (bundled in the .ipa, or downloaded by the app)
 and its files, each with URL, SHA-256 and size. The voice and VAD files are the Bridge's own pins
 (amika-watch-bridge/bridge/model_manifest.json): this script writes them from it and `check` fails when the two
-disagree. Her mind (phone-bakeoff picks it) and the crisis screen (phone-crisis) are listed as `pending` until their
-owners fill in URL, SHA-256, size and licence: `set-file` does that in one line.
+disagree. Her mind (phone-bakeoff picks it) is filled in with `set-file`. The crisis screen is built in CI, not
+downloaded (crisis-reach: tools/export_crisis_screen.py on pinned inputs; .github/scripts/build_crisis_screen.sh): its
+entry has no URL, only `built_by`, and its name, size and SHA-256 are AmikaCore CrisisScreenModel's constants, which
+`check` compares.
 
     python3 .github/scripts/phone_models.py write               regenerate the manifest from the Bridge's
     python3 .github/scripts/phone_models.py check               exit 1 on any problem (CI and check_all run it)
     python3 .github/scripts/phone_models.py fetch DIR           download every bundled file into DIR, SHA-256 checked
+                                                                (the built screen must be there; --without-built skips it)
     python3 .github/scripts/phone_models.py table [IPA]         the per-asset table (Markdown); with an .ipa, measured
     python3 .github/scripts/phone_models.py set-file MODEL --url U --sha256 H --size N --licence L [--licence-url U]
 
@@ -32,6 +35,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "PhoneModels" / "phone_models.json"
 BRIDGE = ROOT / "amika-watch-bridge" / "bridge" / "model_manifest.json"
 ALLOWED_HOSTS = ["huggingface.co"]
+SCREEN_SWIFT = ROOT / "AmikaCore" / "Sources" / "AmikaCore" / "CrisisScreenModel.swift"
+SCREEN_BUILDER = "amika-watch-bridge/tools/export_crisis_screen.py"
+SCREEN_BASE = "https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
 # The .ipa's ceiling (App Store asks before a cellular download above it; docs/PHONE_FIRST.md B11).
 IPA_LIMIT_BYTES = 200 * 1000 * 1000
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -54,10 +60,26 @@ PENDING = [
     {"id": "mind", "name": "Her mind (GGUF; phone-bakeoff picks the file)", "role": "mind", "licence": "",
      "licence_url": "", "delivery": "downloaded", "owner": "phone-bakeoff", "pending": True,
      "files": [{"local": "mind/model.gguf", "url": "", "sha256": "", "size": 0}]},
-    {"id": "crisis_screen", "name": "Crisis screen (phone-crisis picks the file)", "role": "screen", "licence": "",
-     "licence_url": "", "delivery": "bundled", "owner": "phone-crisis", "pending": True, "files": []},
 ]
 ROLES = {"voice", "vad", "mind", "screen"}
+
+
+def screen_pin(source: Path | None = None) -> dict:
+    """The crisis screen's file as AmikaCore pins it (CrisisScreenModel.fileName, .byteCount, .sha256)."""
+    text = (source or SCREEN_SWIFT).read_text()
+    name = re.search(r'static let fileName = "([^"]+)"', text).group(1)
+    size = int(re.search(r"static let byteCount = ([0-9_]+)", text).group(1).replace("_", ""))
+    sha = re.search(r'static let sha256 = "([0-9a-f]{64})"', text).group(1)
+    return {"local": f"crisis/{name}", "built_by": SCREEN_BUILDER, "url": "", "sha256": sha, "size": size}
+
+
+def screen_model(source: Path | None = None) -> dict:
+    """Bundled; built in CI from BAAI/bge-small-en-v1.5 (MIT) at its pinned revision and the adapter in git (trained
+    on made-up lines only), merged and written as fp16 (int8 moved P(card) by up to 0.066: crisis-reach)."""
+    pin = screen_pin(source)
+    return {"id": "crisis_screen", "name": "Crisis screen (BAAI/bge-small-en-v1.5 with Amika's adapter merged, fp16)",
+            "role": "screen", "licence": "MIT", "licence_url": SCREEN_BASE, "delivery": "bundled",
+            "owner": "crisis-reach", "version": pin["local"].split("/", 1)[1].removesuffix(".bin"), "files": [pin]}
 DELIVERIES = {"bundled", "downloaded"}
 
 
@@ -76,6 +98,7 @@ def build(bridge: list[dict], existing: dict | None = None) -> dict:
     kept = {m["id"]: m for m in (existing or {}).get("models", [])}
     for meta in PENDING:
         models.append(kept.get(meta["id"], {**meta, "version": ""}))
+    models.append(screen_model())
     return {"schema": 1, "allowed_hosts": ALLOWED_HOSTS, "ipa_limit_bytes": IPA_LIMIT_BYTES, "models": models}
 
 
@@ -115,10 +138,19 @@ def problems(manifest: dict, bridge: list[dict] | None = None) -> list[str]:
             locals_.add(local)
             if pending and not f.get("url"):
                 continue
-            url = f.get("url", "")
-            host = re.match(r"^https://([^/]+)/", url)
-            if not host or host.group(1) not in hosts:
-                found.append(f"{mid}: {local}: URL {url!r} is not https on an allowed host")
+            if f.get("built_by"):
+                # Built in CI, never downloaded by the app: no URL; its builder must be in the repo.
+                if f.get("url"):
+                    found.append(f"{mid}: {local}: a built file has no URL")
+                if not (ROOT / f["built_by"]).is_file():
+                    found.append(f"{mid}: {local}: builder {f['built_by']} is not in the repo")
+                if model.get("delivery") != "bundled":
+                    found.append(f"{mid}: a built file must be bundled")
+            else:
+                url = f.get("url", "")
+                host = re.match(r"^https://([^/]+)/", url)
+                if not host or host.group(1) not in hosts:
+                    found.append(f"{mid}: {local}: URL {url!r} is not https on an allowed host")
             if not HEX64.match(f.get("sha256", "")):
                 found.append(f"{mid}: {local}: sha256 is not 64 lowercase hex digits")
             if not isinstance(f.get("size"), int) or f["size"] <= 0:
@@ -163,15 +195,21 @@ def redirect_allowed(url: str) -> bool:
     return any(host == h or host.endswith("." + h) for h in ("hf.co", "huggingface.co"))
 
 
-def fetch(manifest: dict, dest: Path, opener=urllib.request.urlopen) -> int:
+def fetch(manifest: dict, dest: Path, opener=urllib.request.urlopen, built: bool = True) -> int:
     """Downloads every bundled file into dest/<local>; a file already there with the right SHA-256 is kept. Any
-    mismatch removes the file and exits 1: a wrong byte never reaches the .ipa."""
+    mismatch removes the file and exits 1: a wrong byte never reaches the .ipa. A built file (the crisis screen) is
+    never downloaded: it must already be there (build_crisis_screen.sh), with its pinned size and SHA-256, or this
+    exits 1; `built=False` leaves it out (a build without the screen: the app's phrases screen alone)."""
     total = 0
     for f in bundled_files(manifest):
         target = dest / f["local"]
+        if f.get("built_by") and not built:
+            continue
         if target.exists() and target.stat().st_size == f["size"] and sha256_of(target) == f["sha256"]:
             total += f["size"]
             continue
+        if f.get("built_by"):
+            raise SystemExit(f"{f['local']}: not there or not the pinned bytes; build it first ({f['built_by']})")
         target.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
             with opener(f["url"]) as response:
@@ -204,7 +242,7 @@ def table(manifest: dict, ipa: str | None = None) -> list[str]:
     for m in manifest["models"]:
         files = m.get("files") or [{"local": "(none yet)", "size": 0}]
         for f in files:
-            delivery = "pending" if m.get("pending") else m["delivery"]
+            delivery = "pending" if m.get("pending") else m["delivery"] + (" (built in CI)" if f.get("built_by") else "")
             got = stored.get(f["local"])
             inside = f"{got[0] / 1e6:.2f}" if got else ("not in this .ipa" if ipa else "not measured")
             lines.append(f"| {m['id']} | {f['local']} | {delivery} | {m.get('licence') or 'pending'} | "
@@ -219,6 +257,7 @@ def main(argv: list[str]) -> int:
     sub.add_parser("check")
     p_fetch = sub.add_parser("fetch")
     p_fetch.add_argument("dest")
+    p_fetch.add_argument("--without-built", action="store_true", help="leave out files built in CI (the crisis screen)")
     p_table = sub.add_parser("table")
     p_table.add_argument("ipa", nargs="?")
     p_set = sub.add_parser("set-file")
@@ -247,7 +286,7 @@ def main(argv: list[str]) -> int:
             print(f"phone_models.json: ok ({sum(len(m['files']) for m in manifest['models'])} files)")
         return 1 if found else 0
     if args.cmd == "fetch":
-        total = fetch(manifest, Path(args.dest))
+        total = fetch(manifest, Path(args.dest), built=not args.without_built)
         print(f"bundled model files in {args.dest}: {total} bytes ({total / 1e6:.1f} MB), SHA-256 checked")
         return 0
     if args.cmd == "table":

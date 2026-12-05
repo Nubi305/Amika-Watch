@@ -58,3 +58,14 @@ def test_the_iphone_suite_runs_in_two_shards_that_cover_every_class_once():
     assert "grep --line-buffered" in run and "fflush()" in run
     upload = next(s for s in job["steps"] if s.get("name") == "Upload results")
     assert "${{ matrix.shard }}" in upload["with"]["name"]
+
+
+def test_her_phone_memory_is_held_to_python_in_a_release_build_on_linux():
+    """phone-memory (D-306): MemoryStore's parity with memory.py and its 20 ms speed bar, asserted under -c release
+    only, run on Linux beside the macOS shards. The tee must not hide a failing test (pipefail through shell: bash)."""
+    job = yaml.safe_load(CI.read_text(encoding="utf-8"))["jobs"]["phone-memory"]
+    assert job["runs-on"].startswith("ubuntu") and job["needs"] == "changes"
+    step = next(s for s in job["steps"] if "swift test" in (s.get("run") or ""))
+    assert '-c release --filter "MemoryStoreTests|MemoryParity"' in step["run"]
+    assert step.get("shell") == "bash" and step["timeout-minutes"] < job["timeout-minutes"]
+    assert any("libsqlite3-dev" in (s.get("run") or "") for s in job["steps"])

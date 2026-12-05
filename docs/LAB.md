@@ -289,7 +289,7 @@ Whatever the result, staying on a free Apple ID or moving to the paid program is
 shows what each allows.
 
 **Not measured:** whether a personal (free) team can sign either entitlement. The table does not answer it. Only a
-signing attempt in Xcode with his Apple ID settles it: add the key, build to his iPhone, and see whether Xcode's
+signing attempt in Xcode with their Apple ID settles it: add the key, build to their iPhone, and see whether Xcode's
 automatic signing accepts the profile. CI has no Apple ID, so CI cannot try it. The paid program ($99 a year)
 signs every capability in the table. Until a build is signed with them, the policy treats both entitlements as
 absent: no Neural Engine in the background, and the default memory limit.

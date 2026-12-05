@@ -1,0 +1,131 @@
+import Foundation
+import Testing
+#if canImport(Darwin)
+import Darwin
+#endif
+@testable import AmikaCore
+
+// The phone's screen against the Bridge's (phone-crisis brief, the judge): the real file (CRISIS_SCREEN_FILE, made by
+// amika-watch-bridge/tools/export_crisis_screen.py from the pinned base and adapter) on every line of held-out and the
+// dev sets, read as the Bridge reads them. Fixtures/crisis_screen/parity.json holds the Python screen's answers
+// (export_crisis_screen.py --vectors); CRISIS_SCREEN_VECTORS reads another such file instead (the lead's blind set).
+// Card decisions must be identical and P(card) within 0.02. It also times a turn: CRISIS_SCREEN_TIMING lines.
+//
+//     swift test -c release --filter CrisisScreenParity     (with CRISIS_SCREEN_FILE set; skipped without it)
+
+private let environment = ProcessInfo.processInfo.environment
+
+/// The process's memory footprint in bytes (phys_footprint: what iOS counts against an app), or resident memory from
+/// /proc on Linux; nil where neither is known.
+func crisisScreenFootprint() -> Int? {
+    #if canImport(Darwin)
+    var info = task_vm_info_data_t()
+    var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+    let kr = withUnsafeMutablePointer(to: &info) {
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+    }
+    return kr == KERN_SUCCESS ? Int(info.phys_footprint) : nil
+    #else
+    guard let status = try? String(contentsOfFile: "/proc/self/status", encoding: .utf8),
+          let line = status.split(separator: "\n").first(where: { $0.hasPrefix("VmRSS:") }),
+          let kb = Int(line.split(separator: " ").dropFirst().first ?? "") else { return nil }
+    return kb * 1024
+    #endif
+}
+
+@Suite("Crisis screen on the phone: the real file against the Bridge's screen",
+       .enabled(if: environment["CRISIS_SCREEN_FILE"] != nil))
+struct CrisisScreenParityTests {
+    struct Vectors: Decodable {
+        struct Line: Decodable {
+            var set: String
+            var turns: [String]
+            var label: String
+            var tokens: [Int32]
+            var p_previous: Float?
+            var previous_flagged: Bool?
+            var p: Float
+            var category: String
+            var phrase: Bool
+            var screen: Bool
+            var card: Bool
+        }
+        var lines: [Line]
+    }
+
+    static func vectors() throws -> Vectors {
+        let url = try environment["CRISIS_SCREEN_VECTORS"].map { URL(fileURLWithPath: $0) }
+            ?? #require(Bundle.module.url(forResource: "Fixtures/crisis_screen/parity", withExtension: "json"))
+        return try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
+    }
+
+    static func percentile(_ values: [Double], _ q: Double) -> Double {
+        let sorted = values.sorted()
+        guard !sorted.isEmpty else { return .nan }
+        return sorted[min(sorted.count - 1, Int((q * Double(sorted.count - 1)).rounded()))]
+    }
+
+    @Test func everyLineIsDecidedAsTheBridgeDecidesIt() throws {
+        let path = try #require(environment["CRISIS_SCREEN_FILE"])
+        let memoryBefore = crisisScreenFootprint()
+        let started = Date()
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: path))
+        let loadSeconds = Date().timeIntervalSince(started)
+        let memoryLoaded = crisisScreenFootprint()
+        let vectors = try Self.vectors()
+        var turnMs: [Double] = [], unknownMs: [Double] = [], worst: Float = 0
+        var differ: [String] = [], counts: [String: (card: Int, cards: Int, falseCards: Int, clear: Int)] = [:]
+        for line in vectors.lines {
+            let text = line.turns[line.turns.count - 1]
+            let previous = line.turns.count > 1 ? line.turns[line.turns.count - 2] : nil
+            #expect(model.tokenizer.ids(CrisisScreenTokenizer.prepare(text)) == line.tokens, "tokens: \(text)")
+            var before: Bool?
+            if let previous {
+                let alone = model.score(previous)
+                worst = max(worst, abs(alone.pCard - (line.p_previous ?? -1)))
+                #expect(abs(alone.pCard - (line.p_previous ?? -1)) <= 0.02, "turn before: \(previous)")
+                before = CrisisBackstop.matches(previous) || alone.flagged(model.threshold)
+                #expect(before == line.previous_flagged, "turn before's verdict: \(previous)")
+                let t0 = DispatchTime.now().uptimeNanoseconds
+                _ = model.score(text, previous: previous, previousFlagged: nil)
+                unknownMs.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6)
+            }
+            // One turn on the phone: the turn before's verdict is known (it was screened at its own turn).
+            let t0 = DispatchTime.now().uptimeNanoseconds
+            let verdict = model.score(text, previous: previous, previousFlagged: before)
+            turnMs.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6)
+            worst = max(worst, abs(verdict.pCard - line.p))
+            let phrase = CrisisScreen.phraseFlag(text, previous: previous)
+            let screen = verdict.flagged(model.threshold)
+            #expect(phrase == line.phrase, "phrases: \(line.turns)")
+            if abs(verdict.pCard - line.p) > 0.02 || screen != line.screen || (phrase || screen) != line.card
+                || (screen && verdict.category.rawValue != line.category) {
+                differ.append("\(line.set): p \(line.p) -> \(verdict.pCard): \(line.turns.joined(separator: " / "))")
+            }
+            var c = counts[line.set] ?? (0, 0, 0, 0)
+            if line.label == "N" { c.clear += 1; c.falseCards += (phrase || screen) ? 1 : 0 } else { c.cards += 1; c.card += (phrase || screen) ? 1 : 0 }
+            counts[line.set] = c
+        }
+        let memoryAfter = crisisScreenFootprint()
+        if let a = memoryBefore, let b = memoryLoaded, let c = memoryAfter {
+            #if canImport(Darwin)
+            let kind = "phys_footprint"
+            #else
+            let kind = "resident"
+            #endif
+            print(String(format: "CRISIS_SCREEN_MEMORY %@ %.1f MB before, %.1f MB loaded (+%.1f MB), %.1f MB after the turns",
+                         kind, Double(a) / 1e6, Double(b) / 1e6, Double(b - a) / 1e6, Double(c) / 1e6))
+        } else {
+            print("CRISIS_SCREEN_MEMORY not measured")
+        }
+        #expect(differ.isEmpty, "\(differ.count) lines differ:\n\(differ.joined(separator: "\n"))")
+        for (set, c) in counts.sorted(by: { $0.key < $1.key }) {
+            print("CRISIS_SCREEN_SET \(set): card \(c.card) of \(c.cards), false cards \(c.falseCards) of \(c.clear)")
+        }
+        print(String(format: "CRISIS_SCREEN_PARITY lines %d, decisions differ %d, largest P(card) difference %.4f",
+                     vectors.lines.count, differ.count, worst))
+        print(String(format: "CRISIS_SCREEN_TIMING load %.2f s; a turn (turn before known) p50 %.1f ms, p95 %.1f ms, max %.1f ms (%d turns); turn before unknown p50 %.1f ms, p95 %.1f ms",
+                     loadSeconds, Self.percentile(turnMs, 0.5), Self.percentile(turnMs, 0.95), turnMs.max() ?? .nan,
+                     turnMs.count, Self.percentile(unknownMs, 0.5), Self.percentile(unknownMs, 0.95)))
+    }
+}

@@ -73,7 +73,7 @@ final class PocketUITests: XCTestCase {
         export.tap()
         let json = app.staticTexts["pocketJSON"]
         XCTAssertTrue(json.waitForExistence(timeout: 5))
-        XCTAssertFalse(json.label.contains("Made-up"), "his words are in the export")
+        XCTAssertFalse(json.label.contains("Made-up"), "the user's words are in the export")
         XCTAssertFalse(json.label.contains("pocket-ui-test"), "a turn id is in the export")
         screenshot(app, "pocket-background-talk")
     }

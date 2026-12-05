@@ -22,6 +22,14 @@ $RuleNames = @('Amika Bridge', 'Amika Bridge mDNS')
 $ServiceExe = Join-Path $Here '.tools\AmikaBridgeService.exe'
 
 function Say([string]$Text) { Write-Host $Text }
+# taskkill /T fails on a process of the tree that is already exiting ("could not be terminated"). Windows PowerShell
+# 5.1 turns a native command's stderr into an error, which 'Stop' makes fatal (install-windows, CI run 47505213291,
+# F-build-76): a kill that finds the process gone is not the script's failure, so it is caught and LASTEXITCODE reset.
+function Stop-ProcessTree([int]$Id) {
+    $ErrorActionPreference = 'Continue'
+    try { & taskkill.exe /T /F /PID $Id 2>$null | Out-Null } catch { Write-Verbose "taskkill $Id failed: $_" }
+    $global:LASTEXITCODE = 0
+}
 function Test-Admin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
     return (New-Object Security.Principal.WindowsPrincipal $id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -68,11 +76,11 @@ $bat = Join-Path $Here 'start-bridge.bat'
 $stopped = $false
 Get-CimInstance Win32_Process -Filter "Name = 'cmd.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -and $_.CommandLine -like "*$bat*" } |
-    ForEach-Object { & taskkill.exe /T /F /PID $_.ProcessId 2>$null | Out-Null; $stopped = $true }
+    ForEach-Object { Stop-ProcessTree $_.ProcessId; $stopped = $true }
 $port = [int](Get-EnvValue 'BRIDGE_PORT' '8000')
 Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
     $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue
-    if ($p -and $p.ProcessName -like 'python*') { & taskkill.exe /T /F /PID $p.Id 2>$null | Out-Null; $stopped = $true }
+    if ($p -and $p.ProcessName -like 'python*') { Stop-ProcessTree $p.Id; $stopped = $true }
 }
 if ($stopped) { Say 'stopped  the Bridge' }
 
