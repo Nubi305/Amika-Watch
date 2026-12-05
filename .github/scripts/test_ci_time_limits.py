@@ -40,3 +40,21 @@ def test_both_app_jobs_keep_the_lead_and_main_gate():
     for name in ("apple", "apple-watch"):
         gate = macos_jobs()[name]["if"]
         assert "refs/heads/claude/epic-brown-wgr4lg" in gate and "refs/heads/main" in gate and "github.event_name != 'push'" in gate
+
+
+def test_the_iphone_suite_runs_in_two_shards_that_cover_every_class_once():
+    """Run 47474147288: the whole iPhone suite ran past its 115-minute step. The "dynamic" shard runs only the SLOW
+    classes and "rest" skips exactly those, so each class runs in one shard; a stopped shard still shows its lines."""
+    job = macos_jobs()["apple"]
+    assert job["strategy"]["fail-fast"] is False
+    assert job["strategy"]["matrix"]["shard"] == ["dynamic", "rest"]
+    slow = job["env"]["SLOW"].split()
+    assert slow and len(set(slow)) == len(slow)
+    ui = Path(__file__).resolve().parents[2] / "AmikaPhoneUITests"
+    for name in slow:
+        assert any(f"class {name}" in f.read_text(encoding="utf-8") for f in ui.glob("*.swift")), name
+    run = next(s["run"] for s in job["steps"] if "-scheme AmikaPhone" in (s.get("run") or ""))
+    assert "-only-testing:AmikaPhoneUITests/$c" in run and "-skip-testing:AmikaPhoneUITests/$c" in run
+    assert "grep --line-buffered" in run and "fflush()" in run
+    upload = next(s for s in job["steps"] if s.get("name") == "Upload results")
+    assert "${{ matrix.shard }}" in upload["with"]["name"]
