@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T04:32:40.223Z"
+through: "2026-12-05T05:05:54.860Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The full check (`check_all.sh`) is running in the background; I'll push and start the tune runs once it exits 0.
+- **Last step**: her-warmth: commits 969bbc8 (persona lines on anger/insult/silence/asks; examples reordered, end on Stop., night-market example dropped; prompt 8,573 chars vs 8,581) and b15f914 (now-lean copies synced, lead approved; variant warmth-quiet-last) pushed after check_all exit 0. Tune runs in flight, same window: mine 47482030253 (shipped,warmth-quiet-last, seeds 1,2), lead 47482032163 (shipped, seeds 1,2). Next: compare by category, read dropped replies, then held-out 2 seeds against lead, cost run for tokens, week/follow-up/memory-long/crisis.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,7 +20,6 @@ newest: 2026-12-05
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-147 Lead: answer the her-warmth worker's question (sent at L122) whether it may add tune variant folders testkit/evals/character/variants/warmth-* (unverified) (persona files only); until then it tunes by editing the shipped persona on `claude/v15-her-warmth`.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
@@ -28,21 +27,20 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-148 [in progress] Read the background `.github/scripts/check_all.sh` run on `claude/v15-her-warmth` (Bash task bgjsgiquc, log /tmp/claude-0/s/096234784059/scratchpad/check1.log, waiter output /tmp/claude-0/-home-user-Amika-Watch/1e93b0ad-97a3-5225-b570-a5084253b9ed/tasks/bbxdfrgio.output). Do not start a second copy. Gate on its own exit code, not a pipe. Only on exit 0 commit the persona edits and push `claude/v15-her-warmth`.
-- [ ] T-149 After the push: run the character held-out and tune evals on her persona (the brief's bars: ALL and warmth, anger, silence, joke, spoken, about_her), read per-reply lines with the `lines` subcommand (F-tools-43), read by hand every reply whose score dropped, and report every number with its run id.
-- [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
-- [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
+- [ ] T-149 [in progress] Tune runs for her warmth persona on `claude/v15-her-warmth` are in flight: mine 47482030253 (shipped and warmth-quiet-last, seeds 1,2) and the lead's 47482032163 (shipped, seeds 1,2). When they finish, compare by category, read the dropped replies with the `lines` subcommand (F-tools-43), then run held-out on 2 seeds against the lead, a cost run for tokens, and week, follow-up, memory-long and crisis. Report every number with its run id.
 - [ ] T-145 [in progress] Fifteen Fable sessions (tag fable) are running: perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife. Review workflow wddgmqjmj covers story, lite, watch-interaction, studio; lite and watch-interaction are merged at 4bf6a56. Merge each that passes review.
 - [ ] T-146 [in progress] Check whether Opus runs again; the weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus if they fail on Fable.
+- [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
+- [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-140 Review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md) and merge on bars met
+- [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
 - [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379),…
 - [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL…
 - [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
-- [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
 - [ ] T-124 [as of 2026-12-04] Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified) on the fixed code and gate on that exit code, not a pipe (F-tools-16).
 - [ ] T-116 [as of 2026-12-04] Before committing memory/ files, check git diff HEAD~1 HEAD -- memory/STATE.md (F-tools-14).
 - [ ] T-126 [as of 2026-12-04] Send the lead the fix commit as the final message, as the lead asked; the lead puts it in the next deciding run. Say the three causes are not measured until that run.
@@ -70,31 +68,26 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `amika-brain/amika_brain/persona/persona.md`: her-warmth edits, uncommitted on `claude/v15-her-warmth`: dropped 'or not feel like talking', one question at most, 'warm, never servile', stay on what he said when he goes quiet, steady answer to insults, weekend line no longer names TikTok/Instagram/X.
-- `amika-brain/amika_brain/persona/examples.json`: her-warmth edit, uncommitted: 13 exchanges, last one names no topic so it cannot carry into his silence.
-- `amika-brain/amika_brain/persona/format.md`: her-warmth edit, uncommitted: removed the example lines 'Yeah, I can hear you.', the casual_shy line and the casual_caring/casual_worried line.
-- `amika-brain/tests/test_persona.py`: her-warmth edit, uncommitted: new test test_her_last_example_opens_no_topic_and_her_prompt_is_no_longer_than_before_her_warmth; persona and Ollama tests pass.
-- `amika-brain/amika_brain/persona/README.md`: her-warmth edit, uncommitted: example count and notes updated to thirteen.
+- `amika-brain/amika_brain/persona/persona.md`, `examples.json`, `format.md`, `amika-brain/tests/test_persona.py` and `amika-brain/amika_brain/persona/README.md`: her-warmth edits committed as `969bbc8` (persona lines on anger, insult, silence and asks; examples reordered to end on 'Stop.'; night-market example dropped; prompt 8,573 characters, was 8,581) and pushed to `claude/v15-her-warmth`…
+- `testkit/evals/character` variant `warmth-quiet-last` and now-lean copies: added and synced in `b15f914` and pushed; the lead approved it.
 - `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; sent to fast-mind, report pending (T-140).
 - `docs/DECISIONS.md`: decisions log; D-06 vision route still open.
 - `docs/PLAN.md`: milestone plan (M1 Bridge done, M2 code complete, M2b and M3 next).
-- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes (T-004 was dropped from the lists; still the user's step).
+- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes (T-004).
 - `AmikaPhone/Views/HomeStageViews.swift`: Home header grouped in one padded container; composer placeholder its own wrapping Text (local, not pushed).
 - `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed).
 - `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed).
 - `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed).
-- `replies.jsonl`: written (L88)
-- `a.zip`: written (L78)
 
 ## Done (recent)
+- [x] T-148 Check on `claude/v15-her-warmth`: `.github/scripts/check_all.sh` exited 0; persona edits committed and pushed as `969bbc8` and `b15f914`.
+- [x] T-147 Lead answered the her-warmth worker: it may use the variant `warmth-quiet-last` and sync the now-lean copies (`b15f914`).
 - [x] T-051 Desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not. T-072 and T-127 closed by the same result.
 - [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix; fast-mind not shipped, gemma3:4b stays (D-263).
 - [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
-- [x] Her-warmth worker (session 1e93b0ad) read the lead's held-out run 47449967690 and drafted the persona edits on `claude/v15-her-warmth` (base ddb2ec7); test_persona and test_ollama pass (139 passed, 1 skipped).
 - [x] Lead merged lite and watch-interaction at 4bf6a56.
-- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
 - [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
-- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
+- [x] Her-warmth worker (session 1e93b0ad) read the lead's held-out run 47449967690 and drafted the persona edits on `claude/v15-her-warmth` (base ddb2ec7); test_persona and test_ollama pass (139 passed, 1 skipped).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open.
@@ -103,15 +96,15 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Her-warmth branch `claude/v15-her-warmth` at ddb2ec7 (brief commit); persona edits are uncommitted and not pushed. Brief: docs/briefs/her-warmth.md. The worker owns amika-brain/amika_brain/persona.py and persona/; ask the lead before changing a gate (day_care, canon_care, recall_care, honesty, crisis_care), brain.py, the eval scoring or the model pick.
+- Her-warmth branch `claude/v15-her-warmth`: persona edits committed `969bbc8` and `b15f914`, pushed after check_all exit 0. Brief: docs/briefs/her-warmth.md. The worker owns amika-brain/amika_brain/persona.py and persona/; ask the lead before changing a gate (day_care, canon_care, recall_care, honesty, crisis_care), brain.py, the eval scoring or the model pick.
+- Her-warmth tune runs in flight: 47482030253 (worker: shipped and warmth-quiet-last, seeds 1,2) and 47482032163 (lead: shipped, seeds 1,2).
 - Lead's held-out run 47449967690 (branch claude/epic-brown-wgr4lg at 4223b52, gemma3:4b, seeds 1 and 2): ALL 0.687 and 0.688; warmth 3.15 and 3.18; answered 3.79 and 3.77. Weakest: anger 0.496 (warmth 2.33), silence 0.583 (warmth 2.33), spoken 0.600, joke 0.617, about_her 0.629.
-- Artifact zip download (gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip (unverified)) is refused by the agent proxy with Forbidden; read job logs instead: gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified).
-- Bash calls past 120 s move to the background; a chained sleep N; ... (unverified) is blocked. Wait with run_in_background or an until-loop instead.
-- amika-brain tests: `pip install -q -r requirements.txt` first (aiohttp missing otherwise), then `python -m pytest tests/test_persona.py tests/test_ollama.py -q -p no:cacheprovider`.
+- Macos runner jam (T-087): ci.yml dispatched only for deciding runs; Linux workflows (character, amika-brain) are not affected.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
+- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
+- Account weekly usage limit reset Dec 5 01:00 UTC (F-tools-44); Opus status per T-146.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
-- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
