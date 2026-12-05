@@ -217,6 +217,16 @@ final class VoicePlayer: NSObject {
 
     // Voice at :00 follow-up (spec 16.4-e): AirPods lost mid-reply pause her until the user picks the Watch speaker.
     var isSpeaking: Bool { node.isPlaying || speech.isSpeaking }
+    /// The system voice is reading her text (no voice of hers came).
+    var readsText: Bool { speech.isSpeaking }
+    /// Samples of her voice the node has played since it started (round 10, WatchHeardWords); 0 when it is not
+    /// playing. Read before `stop()`/`reset()`: stopping the node loses it. The node's clock also runs while it waits
+    /// for a late chunk, so this may count a little ahead (not measured on a Watch).
+    var playedFrames: Int {
+        guard node.isPlaying, let nodeTime = node.lastRenderTime, let playerTime = node.playerTime(forNodeTime: nodeTime),
+              playerTime.sampleRate > 0 else { return 0 }
+        return max(0, Int(Double(playerTime.sampleTime) / playerTime.sampleRate * Double(AudioFormat.replySampleRate)))
+    }
 
     func pauseForRoute() {
         if node.isPlaying { node.pause() }

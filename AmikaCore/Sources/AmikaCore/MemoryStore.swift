@@ -182,6 +182,10 @@ public final class MemoryStore: @unchecked Sendable {
     /// the ids of facts written, and only those are read again. Nil: read every fact on the next call.
     private var index: FactIndex?
     private var saidCache: [String: Set<String>] = [:]
+    /// Round 10: a fact written again with the same text moves only its time, and fact_history keeps no row for that
+    /// (memory.py's rule): its time before, by the time of the write, so `takeBack` can give it back rather than delete
+    /// a fact he said earlier. The newest few writes only, in memory: after a relaunch such a fact is deleted, as before.
+    private var refreshed: [(writtenAt: Double, key: String, at: Double)] = []
     private var meaningCache: [String: Set<String>] = [:]
     /// Sets the data protection class on her folder and files (`protect`; tests pass one that throws).
     private let protecting: (_ folder: URL, _ files: [URL]) throws -> Void
@@ -392,6 +396,9 @@ public final class MemoryStore: @unchecked Sendable {
         if let old, changed {
             try write("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
                       [.text(k), old[0], old[1], old[2], .real(at)])
+        } else if let old, let was = old[2].real, was != at {
+            refreshed.append((at, k, was))
+            if refreshed.count > 64 { refreshed.removeFirst(refreshed.count - 64) }
         }
         try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, NULL) "
                   + "ON CONFLICT(key) DO UPDATE SET kind = excluded.kind, text = excluded.text, at = excluded.at, "
@@ -641,9 +648,21 @@ public final class MemoryStore: @unchecked Sendable {
                                       [key, .real(at)]).first {
                     try write("UPDATE facts SET kind = ?, text = ?, at = ?, vec = NULL WHERE key = ?", [old[1], old[2], old[3], key])
                     try write("DELETE FROM fact_history WHERE id = ?", [old[0]])
+                } else if let i = refreshed.lastIndex(where: { $0.writtenAt == at && $0.key == key.text }) {
+                    // Written again with the same text: it was his before this write, and only its time goes back.
+                    try write("UPDATE facts SET at = ? WHERE key = ?", [.real(refreshed[i].at), key])
+                    refreshed.remove(at: i)
                 } else {
                     try write("DELETE FROM facts WHERE key = ?", [key])
                 }
+                count += 1
+            }
+            // A new job's write renames his old work people ("old ...") without moving their time: their lines come
+            // back too. A line written over since (its time after this write's) is another turn's and stays.
+            for old in try read("SELECT h.id, h.kind, h.text, h.key FROM fact_history h JOIN facts f ON f.key = h.key "
+                                + "WHERE h.replaced_at = ? AND f.at < ? ORDER BY h.id DESC", [.real(at), .real(at)]) {
+                try write("UPDATE facts SET kind = ?, text = ?, vec = NULL WHERE key = ?", [old[1], old[2], old[3]])
+                try write("DELETE FROM fact_history WHERE id = ?", [old[0]])
                 count += 1
             }
             count += Int(try read("SELECT COUNT(*) FROM threads WHERE said_at = ?", [.real(at)])[0][0].int ?? 0)
@@ -1093,6 +1112,7 @@ public final class MemoryStore: @unchecked Sendable {
         meaningCache = [:]
         bareCache = [:]
         saidCache = [:]
+        refreshed = []
     }
 
     /// How many of his texts she holds in memory beside the file (Delete All's test: none).

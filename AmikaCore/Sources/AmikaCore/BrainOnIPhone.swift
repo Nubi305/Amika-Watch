@@ -261,9 +261,10 @@ public enum BrainOnIPhone {
     /// her model, and the crisis screen the app screens with (its verdict is made once a turn, before the hands).
     /// After a restart her name for him is the one he told her before (brain.py's start: the "name" fact).
     public static func turn(persona: BrainPersona, store: MemoryStore, model: BrainModel, screen: BrainCrisisScreen,
-                            maxTurns: Int = 12, clock: @escaping () -> BrainClock) -> BrainPhoneTurn {
+                            maxTurns: Int = 12, learnsAtKeep: Bool = true, clock: @escaping () -> BrainClock) -> BrainPhoneTurn {
         if persona.userName.isEmpty { persona.userName = BrainPersona.plainName(store.statedNameFact()) }
-        let session = BrainSession(persona: persona, memory: MemoryStoreBrainMemory(store: store), model: model,
+        let memory = MemoryStoreBrainMemory(store: store, learnsAtKeep: learnsAtKeep)
+        let session = BrainSession(persona: persona, memory: memory, model: model,
                                    maxTurns: maxTurns, clock: clock)
         return BrainPhoneTurn(session: session, screen: screen)
     }

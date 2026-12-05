@@ -58,6 +58,8 @@ public struct StreamRelay: Sendable {
     /// The line Chat shows when he stopped her before she said anything and a card is due (a card sits beside a line).
     public static let stoppedLine = "Stopped before I answered."
     private var held: Data?
+    /// The held chunk begins a sentence of this many words (round 10, `sentence_words`).
+    private var heldWords: Int?
     /// The audio messages handed out, by chunk index, for `chunk_missing` (spec 22.3 TTS step 4).
     private var sentAudio: [Int: TalkReplyChunk] = [:]
     private var resent: Set<Int> = []
@@ -130,11 +132,14 @@ public struct StreamRelay: Sendable {
             }
             if let audio = sentence.audio {
                 audioBytes += audio.count
+                // Round 10: the sentence's first chunk carries its words, for the Watch's count at a Stop.
+                let words = BrainHeard.words(sentence.text)
                 var pieces = AudioChunker.split(audio)
                 let last = pieces.removeLast()
-                if let held { out.append(audioChunk(held, now: now)) }
-                out += pieces.map { audioChunk($0, now: now) }
+                if let held { out.append(audioChunk(held, words: heldWords, now: now)) }
+                out += pieces.enumerated().map { audioChunk($1, words: $0 == 0 ? words : nil, now: now) }
                 held = last
+                heldWords = pieces.isEmpty ? words : nil
             }
             if !out.isEmpty { sentSomething = true }
             return out
@@ -207,8 +212,9 @@ public struct StreamRelay: Sendable {
         phase = .idle
         var final: TalkReplyChunk
         if let held {
-            final = audioChunk(held, now: now)
+            final = audioChunk(held, words: heldWords, now: now)
             self.held = nil
+            heldWords = nil
             final.audioTotalChunks = audioChunksSent
         } else {
             // No voice at all (the Watch reads the text with the system voice), or it was dropped by a Stop.
@@ -224,8 +230,9 @@ public struct StreamRelay: Sendable {
         return final
     }
 
-    private mutating func audioChunk(_ data: Data, now: TimeInterval) -> TalkReplyChunk {
+    private mutating func audioChunk(_ data: Data, words: Int? = nil, now: TimeInterval) -> TalkReplyChunk {
         var out = chunk(text: "", audio: data, now: now)
+        out.sentenceWords = words
         out.audioChunkIndex = audioChunksSent
         audioChunksSent += 1
         sentAudio[out.audioChunkIndex] = out

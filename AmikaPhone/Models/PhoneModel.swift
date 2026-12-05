@@ -379,7 +379,12 @@ final class PhoneModel {
             if assemblers[id] == nil, !finishedTalks.contains(id) {
                 assemblers[id] = (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), sessionId)
             }
-        case .talkInterrupted(let id, _):
+        case .talkInterrupted(let id, _, let heardWords):
+            // Round 10: her turn the Watch spoke is cut to what it had played, at the turn's end or now if it ended.
+            if case .cut(let words) = watchStops.stopped(id, heardWords: heardWords), let herTurn = PhoneHerMind.shared.turn {
+                let mind = PhoneHerMind.shared
+                Task { await mind.heardCut(id, kept: await herTurn.heardKept(id, words: words)) }
+            }
             assemblers[id] = nil
             talkRates[id] = nil
             finishedTalks.insert(id)
@@ -741,6 +746,8 @@ final class PhoneModel {
     @ObservationIgnored var streamingIds: Set<String> = []
     /// Turns the Watch stopped; a streamed turn checks it right before it starts.
     @ObservationIgnored var stoppedTurns: Set<String> = []
+    /// Her turns the Watch speaks, and its Stop for each (round 10, AmikaCore WatchStops).
+    @ObservationIgnored var watchStops = WatchStops()
     /// A turn typed or spoken on the iPhone is under way (recording included): what is typed meanwhile is queued.
     @ObservationIgnored var phoneTurnActive = false
     /// Each turn's one crisis verdict (turnVerdict), by turn id, screened off the main actor: a turn the iPhone's
@@ -1505,6 +1512,7 @@ extension PhoneModel {
         let speaks = fromWatch ? PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
             : settings.voice && !settings.quietHours.contains(Date(), calendar: .current)
         let label = BrainChoice.label(iPhoneWasChosen: true)
+        if fromWatch, !speaks { watchStops.began(id) }  // the Watch plays her reply: its Stop says how far (round 10)
         let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
                                              crisisCard: settings.crisisCard, screened: verdict, mode: label) { chunk in
@@ -1519,11 +1527,14 @@ extension PhoneModel {
         let shown = relay.careNotice
         // D-2 (review round 2): a Stop while she still spoke a reply her model had finished: her turn keeps what he
         // heard (her history, her memory), and her learn call gets the turn as he heard it. The Mac's line said before
-        // her reply (MacAway.withHer) is not hers to cut. A turn the Watch spoke is not cut here (its position is not
-        // known on the iPhone).
+        // her reply (MacAway.withHer) is not hers to cut. Round 10: a turn the Watch spoke is cut by what the Watch
+        // says had begun to play (`heard_words` on its Stop; WatchStops); a Stop after the turn ended is cut then.
+        let awayWords = herTurnForAway != nil ? BrainHeard.words(awayLine ?? "") : 0
+        let watchStop = watchStops.ended(id, awayWords: awayWords, herTurn: herEnding.kept != nil)
         if let spoken = streaming.heardWords(id), herEnding.kept != nil, let herTurn = herMind.turn {
-            let words = max(0, spoken - (herTurnForAway != nil ? BrainHeard.words(awayLine ?? "") : 0))
-            herEnding.kept = await herTurn.heardKept(id, words: words)
+            herEnding.kept = await herTurn.heardKept(id, words: max(0, spoken - awayWords))
+        } else if let watchStop, herEnding.kept != nil, let herTurn = herMind.turn {
+            herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)
         }
         if relay.hasSentAnything { await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : verdict) }
         guard relay.hasSentAnything else {
