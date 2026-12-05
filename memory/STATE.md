@@ -88,6 +88,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [x] Round 2 of claude/v15-phone-turn pushed as 57a1ac6 (epic-brown merged to a5ca805); check_all ALL PASSED (AmikaCore 1639 tests in 268 suites, Bridge pytest 3653 passed/20 skipped, amika-brain pytest 1113 passed/1 skipped, Swift turn equal to Python on 280/280 recorded turns).
 - [x] The lead accepted round 2 and merged it locally as 297a4527 (its notes renumbered D-348..D-351 and F-build-79..86).
 - [x] Round 3 received from the lead (cross-session message) and saved as D-335 and D-336; reported to the lead that it waits for the lead's 'pushed'.
+- [x] T-159 Hand-read of the Swift replies that scored lower in run 47508063289 finished (F-phone-22). The judge drives most drops; her own drops are listed in that note. Reported to the lead (L2244).
+- [x] Lead's 0578bd73 merged into claude/v15-phone-eval as 9ff88838 (L2063 to L2112). F-phone-20 retired as covered by F-build-73.
+- [x] T-158 check_all #9 exit 0 (1638 tests in 266 suites, L2027); fa2a4930 and the F-phone-21 notes pushed to claude/v15-phone-eval with [skip ci] (L2031) (also R-011)
+- [x] check_all #10 on 9ff88838: exit 0 (L2261); notes commit with F-phone-22 pushed to claude/v15-phone-eval with [skip ci] (L2266).
+- [x] Lead's items 1 to 3 answered to the parent session (L2244): hand-read, stop-h4 checked (no gate gap, nothing sent to phone-turn), F-phone-20 covered and merged.
+- [x] T-154 check_all #8 exit 0 (1637 tests in 266 suites, L1886). Committed and pushed 30c96e21 to claude/v15-phone-eval with `[skip ci]`: MemoryStoreBrainMemory in AmikaCore, plus the phone-eval job in mind.yml.
+- [x] T-156 Held-out run 47508063289 (on adf03c7f) read and reported to the lead (L2010). Shipped brain, judge qwen2.5:7b x2, 84 replies per seed. Seed 1: python 0.692, swift 0.687, gap -0.005. Seed 2: python 0.685, swift 0.696, gap +0.011. Rules ok seed 1 0.833 to 0.869 (python to swift), seed 2 0.810 to 0.833.
+- [x] T-155 phone-mind (session_01E2FzvkGMu3TTHLq54NUN8D) and the lead were messaged: mind.yml has a phone-eval job; the lead's D-335 steps 1 and 2 are done (L2010, L2011).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).

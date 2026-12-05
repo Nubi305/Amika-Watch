@@ -38,6 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 328 decisions
+- `decisions.md`: 311 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -366,6 +367,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-360 swift_brain.sh reads the brain's whole answer before showing its first line
   - D-361 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-341 step 2)
   - D-362 BrainChoice's herMind reason: her own mind on the iPhone makes the iPhone answer
+  - D-338 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
+  - D-339 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
+  - D-340 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
+  - D-341 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
+  - D-342 swift_brain.sh reads the brain's whole answer before showing its first line
+  - D-343 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-341 step 2)
+  - D-344 Code comments and test names cite no D- or F- note ids
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -795,6 +803,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-17 phone-mind MindGovernor API at 5692162
   - F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
 - `findings/phone.md`: 22 findings
+- `findings/phone.md`: 20 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -817,6 +826,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-22 Held-out 47508063289 hand-read: 66 Swift drops, about 14 are her, the rest the judge; stop-h4 is no gate gap
   - F-phone-23 crisis-reach's CrisisScreenChoice API for round 3 (claude/v15-crisis-reach 30c28a7)
   - F-phone-24 The phone's answer path never builds a BrainPhoneTurn; the crisis card comes from PhoneCare.onReply, and the reminder ho
+  - F-phone-23 mind diff: Core.Model/EngineMind vs BrainMindModel differ only in the prefix boundary (system only vs system + exa
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
