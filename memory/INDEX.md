@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo (finding, tools, 2026-12-05)
 - F-tools-52 GitHub is unreachable from this session (finding, tools, 2026-12-05)
 - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work (finding, tools, 2026-12-05)
 - F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-45 Cancelling stale queued CI runs is refused by the permission check (finding, tools, 2026-12-05)
 - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
 - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
-- F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 290 decisions
+- `decisions.md`: 293 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -328,6 +328,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-319 Eval records carry prompt_sha
   - D-320 Swift phone brain uses llama.cpp b13004; Package.swift changes limited to targets
   - D-321 Swift brain's llama-server path is wiring only until phone-mind pushes MindLlamaEngine; its scores are labelled not the
+  - D-322 Pinned GGUF files can be her model in character.yml (NAME=URL@SHA256[@LIKE])
+  - D-323 Phone speed is a proxy on GitHub's arm64 macOS runner, not the iPhone
+  - D-324 llama.cpp pinned to one release, b13004, for both the Linux load check and the macOS proxy
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -714,7 +717,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
   - F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
   - F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
-- `findings/phone.md`: 14 findings
+- `findings/phone.md`: 17 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -729,6 +732,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-14 Phone-first worker branches had no code pushed as of 2026-12-05
   - F-phone-15 llama_release.py lives on claude/v15-phone-bakeoff, not the phone-eval branch
   - F-phone-16 Restored-prefix prefill differs from one-pass prefill on gemma3 (sliding-window cache)
+  - F-phone-17 Pinned GGUF candidates for her phone mind: files, sizes and SHA-256 (fetched and checked here)
+  - F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
+  - F-phone-19 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
@@ -738,7 +744,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
-- `findings/tools.md`: 44 findings
+- `findings/tools.md`: 45 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -783,6 +789,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
   - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
   - F-tools-52 GitHub is unreachable from this session
+  - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format

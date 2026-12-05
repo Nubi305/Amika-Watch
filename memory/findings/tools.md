@@ -234,3 +234,8 @@ Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) wi
 `gh api repos/ggml-org/llama.cpp/releases/latest` answered: "GitHub access to this repository is not enabled for this session". curl to https://github.com/ggml-org/llama.cpp/releases/latest and https://api.github.com/repos/ggml-org/llama.cpp/releases/latest both returned 403. So llama.cpp release assets and digests cannot be fetched from this session.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L375 tool","8072da25:L379 tool"],"by":["claude-code"]} -->
+
+## F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
+Hugging Face API answered 'We had to rate limit your IP ... make sure you pass a HF_TOKEN' for google/gemma-3-4b-it-qat-q4_0-gguf and bartowski/google_gemma-3-4b-it-GGUF; ggml-org and unsloth repos answered. `curl -sI` on a resolve URL returned the X-Linked-Etag and size. `gh api repos/ggml-org/llama.cpp/releases/tags/b13004` returned 403 'GitHub access to this repository is not enabled for this session'. gh api repos/nubi305/amika-watch/... (unverified) works. `git ls-remote --tags https://github.com/ggml-org/llama.cpp` works for tag and commit checks.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L62 tool","5426e97a:L286 tool","5426e97a:L289 tool","5426e97a:L400 tool","5426e97a:L408 agent"],"by":["claude-code"]} -->
