@@ -18,7 +18,11 @@ from typing import Optional
 from .persona import Segment
 
 _I = re.IGNORECASE
-_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
+# a sentence; an ellipsis that runs on in small letters is inside it ("Just... nineteen." is one sentence, so leaving
+# out the other value leaves no "Just..." behind: week run 47384609642, seed 1, d1-05)
+_SENTENCE = re.compile(r"(?:[^.!?…]|(?:\.{2,}|…)(?=\s*[a-z]))+[.!?…]*")
+# what is left of a sentence that only led into the one left out: "Just...", "Well—"
+_LEAD = re.compile(r"^\W*\w+(?:\W+\w+)?\s*(?:\.{2,}|…|—|-)\s*$")
 _HERS = re.compile(r"\b(?:i|i'm|i've|i'd|i'll|my|me|mine)\b", _I)
 _HIS = re.compile(r"\b(?:you|your|you're|you've|you'd|yours)\b", _I)
 # hers said to be his too: his age, birthday or home are his to tell (memory), not hers to share
@@ -117,15 +121,19 @@ def repair(segments: list[Segment], key: str, values: dict, character: str) -> t
     fired = False
     for segment in segments:
         parts = []
-        for sentence in _SENTENCE.findall(segment.text.replace("’", "'")):
+        sentences = _SENTENCE.findall(segment.text.replace("’", "'"))
+        for index, sentence in enumerate(sentences):
             # any of hers given as his, whichever was asked ("April eighth. You're eighteen.", run 47332527831)
             given = bool(_HIS.search(sentence) and not _HERS.search(sentence)
                          and any(_says(sentence, k, v) for k, v in values.items()))
             given = given or bool(_SAME.search(sentence))  # "April 8th. The same as you." (week run 47324361290)
             if _other(sentence, key, value, known) or given:
                 fired = True
+                if parts and _LEAD.match(parts[-1]):
+                    parts.pop()  # "Well... nineteen.": the lead-in goes with what it led into
                 continue
-            parts.append(sentence.strip())
+            if sentence.strip():
+                parts.append(sentence.strip())
         if parts:
             kept.append(Segment(" ".join(parts), segment.tone))
     if not any(_says(s.text, key, value) for s in kept):

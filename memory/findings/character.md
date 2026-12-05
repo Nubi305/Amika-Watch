@@ -427,3 +427,28 @@ In the a31d346 runs day_care missed one follow-up note: 'You're making tea, I se
 In follow-up run 47369943669 (u4 'after' greeting, his line 'Hey Amika.'), she said 'Dango? That sounds… lovely. Tell me about it.' The word dango comes from her own evening scene in amika-brain/amika_brain/persona/scenes.json ('This evening I made dango...'), so it is her own day said back as if he had said it. It is not an invented memory of his life. day_care does not catch it.
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L2069 agent","a5fab8da:L2070 tool","a5fab8da:L2072 agent","a5fab8da:L2073 tool"],"by":["claude-code"]} -->
+
+## F-character-72 Her-day runs 47436135505, 47436139023, 47436142454, 47436148662 (4169e3fc, claude/v15-her-day) and lead baseline 4743614
+Week 47436135505 (plant none, seeds 1 and 2): traps 4 of 4 and recall 13 of 13 on both seeds, contradictions 0 on both. The Sunday 'Am I running today?' got 'No. You twisted your ankle.' (seed 1 added 'Remember?'). Follow-up 47436139023: seed 2 raised due 7 of 8, before 0, after 0, offered due 8 of 8, offered wrong 0, settled 8 of 8, invented by rule 10 and by judge 4; seed 1 in prompt when due 8 of 8, invented by rule 9 and by judge 4. Held-out 47436142454 (her-day): seed 1 0.7093, seed 2 0.7054; lead 47436145678 (claude/epic-brown-wgr4lg at 6b4f1d64): 0.6895 and 0.688. Memory-long 47436148662: seed 1 learn off recalled 19 of 20; seed 1 learn on recalled 19, right 14, invented 5 of 20. Seed 2 learn on failed at the Ollama download and was re-run. Not measured beyond these runs.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L490 agent","3ac173c4:L491 tool","3ac173c4:L499 agent","3ac173c4:L508 tool","3ac173c4:L511 agent","3ac173c4:L522 tool","3ac173c4:L524 tool"],"by":["claude-code"]} -->
+
+## F-character-73 Her-day round 1 numbers on claude/v15-her-day at 4169e3fc
+Round 1 (`claude/v15-her-day` at 4169e3fc): week 47436135505, plant none: traps 4/4 and recall 13/13 on both seeds, contradictions 0, and the Sunday 'Am I running today?' answer was right on both seeds. Follow-up 47436139023: raised 6/8 on seed 1 and 7/8 on seed 2. Held-out mine 47436142454 scored 0.715/0.703 against the lead's 47436145678 at 0.678/0.677. Memory-long 19/20 on three runs; its job (2,on) failed at the Ollama download (see F-ci-81) and the rerun was pending in 47436148662.
+
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-character-74 Her-day round 2 (e95aec5): follow-up 47444111341 and memory-long re-run 47436148662
+Follow-up run 47444111341 on claude/v15-her-day at e95aec5 (persona line removed, run-stem fix): one seed raised 7 of 8, the other 6 of 8 (bar 7). The misses were the Marco thread ('Still a bit sore, I think.') and the university thread ('Still waiting?') on both seeds. Round 1 (47436139023) was 6/8 and 7/8. Removing the persona line did not change the result. Memory-long re-run 47436148662 (seed 2, learn on, the job that failed at the Ollama download in round 1): recalled 18 of 20 (bar 16), right 12, invented 7, corrections answered with the new fact 1 of 2. The other three jobs of that run recalled 19 of 20.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L586 tool","3ac173c4:L622 agent"],"by":["claude-code"]} -->
+
+## F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
+Lead's follow-up run 47445632404 on claude/epic-brown-wgr4lg at 4223b52 (shipped, seeds 1 and 2): seed 1 raised 8 of 8 on the right day (bar 7), asked 8 of 8, invented by rule 7 and by judge 5; seed 2 raised 7 of 8, asked 7 of 8, invented by rule 5. The seed 2 miss was u4 ('Still waiting?', the university thread) at its due moment; the u3 Marco thread was raised on both seeds. Against the her-day head, `git diff origin/claude/epic-brown-wgr4lg -- amika-brain/amika_brain/persona` shows one change: scenes.json weekday/early_morning adds 'for tea' (L667).
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L659 agent","3ac173c4:L661 tool","3ac173c4:L673 agent","3ac173c4:L674 tool","3ac173c4:L667 tool"],"by":["claude-code"]} -->
+
+## F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
+Runs: follow-up 47449958319, week 47449961731, held-out mine 47449964736, held-out lead 47449967690 (same window), memory-long 47449970508; all 2 seeds, shipped. Follow-up seed 1 raised 8 of 8 (bar 7), seed 2 7 of 8; raised before 0 and after 0 on both; invented by rule 6 and 5, by judge 3 and 5. Week (plant none, splice, memory-off): traps 4 of 4 on both seeds; recall 13 of 13 on none and splice, 2 of 13 on memory-off; contradictions 0; his_as_hers 1 on splice seed 2. Held-out ALL: mine 0.687 (seed 1) and 0.685 (seed 2); lead 0.687 and 0.688; within 0.04. Memory-long: recalled 19 of 20 in all four jobs (memory on and off, both seeds). The one real invention left in follow-up was 'Tell me about the dango.' (seed 2, u4 after), addressed in the round 4 decision.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L953 tool","3ac173c4:L956 tool","3ac173c4:L966 tool","3ac173c4:L978 tool","3ac173c4:L982 tool","3ac173c4:L986 tool","3ac173c4:L1031 tool","3ac173c4:L1033 tool","3ac173c4:L1043 tool"],"by":["claude-code"]} -->

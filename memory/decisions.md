@@ -1513,3 +1513,53 @@ Why: run 47437996197's bisect pinned the element-less clipped text at AX5 to the
 Rejected: keeping ViewThatFits with its copy hidden: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1878 agent","01e77706:L1879 agent","01e77706:L1880 tool","01e77706:L1887 tool","01e77706:L2057 agent"],"by":["claude-code"]} -->
+
+## D-249 Bridge clean_spoken follows D-238 for starred spans
+amika-watch-bridge/bridge/emotion.py: **bold** keeps its words; a single *starred* span after a word in the same sentence is said, one at the start, after sentence punctuation or alone is dropped ('*smiles* Hi.' says 'Hi.'). Fixes F-voice-11.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-250 canon_care: a replaced answer leaves no lead-in fragment
+An ellipsis followed by a small letter stays inside its sentence ('Just... nineteen.' is one sentence), and a kept lead-in ending in an ellipsis or dash just before a cut sentence goes with it. Replay: d1-05 'Nineteen. Just... nineteen.' now 'Eighteen.' on both week seed-1 plants that had it.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
+Decision: the failed memory (2, on) job of run 47436148662 is re-run with rerun-failed-jobs, not scored.
+Why: the failure was the Ollama download (tar "premature end"), before the eval, so it says nothing about the model.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L496 agent","3ac173c4:L497 agent"],"by":["claude-code"]} -->
+
+## D-252 day_care cuts short echoes of her day; offers stay
+day_care.given: a sentence of 2 words or fewer (fillers aside) that shares a word of her day, has no you, and is asked back ('?') or noted ('I see') is cut, unless an offer: an offer word (want, some, more, ready...), a one-word drink ('Tea?'), her reply already speaking of her day as hers, or he asked her something (asks_her). A 'You're/You were/You look' line sharing one day word is cut. Three-letter day words count (bed, tea), not three-letter stems of longer words. scenes.json weekday early morning now says 'boiling water for tea'. Replayed over all 576 replies of runs 47384609642, 47384627380, 47384643859: 11 cuts on spoken text, all read as real echoes; the earlier false cut 'Do you want me to dim the lamp?' now stays. Miss: 'Damp hair.' (no question mark). Rejected: cutting every short day-word question (cut 'Curry tonight?', 'Miso soup?' offers and 'Scroll. Mostly.' answers).
+Why: her-day item 1: 'You're home. Dango?', 'Hello. Sunburnt?', 'You're making tea.' (follow-up 47384627380, week 47384609642
+
+<!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## D-253 Called-off plans carry the day he said them in her recall (no persona line)
+memory.recall line(): a 'He said' fact with no event day, said before today, that calls off a plan (out of, can't, cancelled, no longer...) reads 'He told you on Wed: "..."'. No persona line (tried in round 1, removed in round 2). Rejected: a day on every life fact (pushed the ankle fact out of her recall budget in a local replay of week seed 2).
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text
+Decision: scenes.json weekday/early_morning stays at the lead's text, with no 'for tea' line. day_care.day_words adds 'tea' and 'coffee' to her day words when her day says boiling water (_BREWING), so 'You're making tea.' is still cut.
+Why: the lead's follow-up run 47445632404 got 8 of 8 on seed 1, so the T-140 condition was met. The only prompt difference from the lead was the 'for tea' line, and F-general-01 says a prompt change anywhere shifts other threads' replies.
+Rejected: keeping 'for tea' in scenes.json (round 2, run 47444111341, raised 7 and 6 of 8).
+Result: 1008 tests passed, 1 skipped; replay gave 13 cuts, all real echoes; follow-up prompts byte-identical to the lead's. Measured on 0df49b9 (same code, round 3): follow-up 47449958319 raised 8 of 8 (seed 1) and 7 of 8 (seed 2); held-out 47449964736 0.687 and 0.685 vs lead 47449967690 0.687 and 0.688; week 47449961731 traps 4 of 4 and recall 13 of 13 on none and splice.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["3ac173c4:L803 tool","3ac173c4:L805 tool","3ac173c4:L809 agent","3ac173c4:L811 tool","3ac173c4:L815 agent","3ac173c4:L953 tool","3ac173c4:L956 tool","3ac173c4:L978 tool","3ac173c4:L982 tool","3ac173c4:L1038 agent"],"by":["claude-code"]} -->
+
+## D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his
+Decision: day_care.py gets `_ASKS_HIM`, which matches a sentence that asks him for his account of her day ('Tell me about ...', 'How was the ...', no 'you' needed). Such a sentence that shares a word of her day is cut, and `_own` no longer counts it as her day spoken as hers. Tests added in tests/test_day_care.py; 'Tell me about your day.' and 'How was the interview?' stay.
+Why: follow-up run 47449958319 (seed 2, u4 after) said "You're back. Good. Tell me about the dango.", an invented line that the round 3 day check did not cut.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1046 agent","3ac173c4:L1054 agent","3ac173c4:L1058 agent","3ac173c4:L1065 agent","3ac173c4:L1070 tool","3ac173c4:L1075 agent","3ac173c4:L1076 tool","3ac173c4:L1097 agent","3ac173c4:L1113 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["3ac173c4:L1046 agent","3ac173c4:L1054 agent","3ac173c4:L1058 agent","3ac173c4:L1065 agent","3ac173c4:L1070 tool","3ac173c4:L1075 agent","3ac173c4:L1076 tool","3ac173c4:L1097 agent","3ac173c4:L1113 agent"],"by":["claude-code","person"]} -->
+
+## D-256 Name care: no surname added to a person he named
+recall_care.trim_names runs on every turn in the stream (brain.name_fired counts it): a capitalised word right after a person or pet he named ('my sister Ines', 'a cat called Pepper') is left out, and a sentence giving a 'full name/surname/last name' with a word nothing she was given holds is left out. Replay over 576 replies: 2 cuts, both 'Ines. Her full name is Ines Ishikawa.' (week 47384609642 seed 2). Rejected: any unknown capital after any known name ('Kyoto Station', 'Riverside Park' would lose words).
+
+<!-- librarian {"since":"2026-12-04","evidence":[]} -->

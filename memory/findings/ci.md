@@ -407,3 +407,8 @@ Run 47385559777 on 3b468817 (D-236 notification isolation plus audit evidence). 
 Run 47417221050 on 7ac16341 (honest-week, her-tone, phone-amika D-244/D-245). Green: apple-watch, bridge, installers, latency, silero-vad. wc-pair: experiment, not measured (watch_app=false). apple failed one test on both iterations: PhoneHomeUITests AX5, the element-less 'Text clipped' at homeInput. Both of D-244/D-245 took effect (AUDIT-HOME-COMPOSER: field (32,237,338,125), placeholder 125 pt tall, field top 237 under band top 234.7), so neither was the cause. AUDIT-HOME-MOVED again shows Home going from 237 to 1563 during the audit; AUDIT-SYSTEM shows the clock only. Onboarding bridge-failed contrast failed once and passed on retry. main not moved. Next: test whether Home drifts to the top by itself, and bisect Home's sections.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-81 memory-long's Ollama download can fail with tar "premature end"
+Run 47436148662, job memory (2, on), failed before any eval ran: the Ollama download ended with tar "premature end". This is an infrastructure fault, not a result. Re-run the failed job with gh api -X POST repos/nubi305/amika-watch/actions/runs/<run>/rerun-failed-jobs (unverified).
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L491 tool","3ac173c4:L496 agent","3ac173c4:L497 agent"],"by":["claude-code"]} -->

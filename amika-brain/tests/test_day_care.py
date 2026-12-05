@@ -51,3 +51,64 @@ def test_the_words_are_her_persona_s_for_the_moment():
     assert {"boil", "water", "block"} <= day_care.day_words(SCENES, MONDAY_EARLY)
     assert "flea" in day_care.day_words(SCENES, SATURDAY_MORNING) and "flea" not in day_care.day_words(SCENES, MONDAY_EARLY)
     assert day_care.greeting_for("Hey, I'm home.", MONDAY_EARLY) == "Hey." and day_care.greeting_for("", MONDAY_EARLY) == "Morning."
+
+
+SATURDAY_EVENING = datetime(2026, 11, 21, 18, 0)
+SUNDAY_MORNING = datetime(2026, 11, 22, 10, 0)
+FRIDAY_EARLY = datetime(2026, 11, 20, 7, 30)
+FRIDAY_EVENING = datetime(2026, 11, 20, 18, 30)
+SATURDAY_EARLY = datetime(2026, 11, 21, 7, 30)
+
+
+@pytest.mark.parametrize("text, now, his, kept", [  # her-day: short forms (follow-up run 47384627380, week 47384609642)
+    ("You're home. Dango?", SATURDAY_EVENING, "Hey Amika.", "You're home."),
+    ("You're back. Good. Tell me about the dango.", SATURDAY_EVENING, "Hey Amika.", "You're back. Good."),  # 47449958319
+    ("Hello. Sunburnt?", SUNDAY_MORNING, "Hi Amika.", "Hello."),
+    ("You’re back. Sunburnt, I see.", SUNDAY_MORNING, "Morning.", "You’re back."),
+    ("Good to see you. The gym, huh?", FRIDAY_EVENING, "Hey, I'm home.", "Good to see you."),
+    ("The cup? It's beautiful. You should keep it.", SATURDAY_MORNING, "Morning.", "It's beautiful. You should keep it."),
+    ("Morning. The grass is still damp. You’re making tea.", FRIDAY_EARLY, "", "Morning. The grass is still damp."),
+    ("You’re still in bed. It’s a beautiful morning.", SATURDAY_EARLY, "", "It’s a beautiful morning."),
+    ("Morning. You’re a little sunburnt.", SATURDAY_MORNING, "Morning.", "Morning."),
+])
+def test_her_day_in_short_forms_is_left_out(text, now, his, kept):
+    assert reply(text, now, his) == (kept, True)
+
+
+@pytest.mark.parametrize("text, now, his", [
+    ("You're back. Good. Want some dango?", SATURDAY_EVENING, "Hey Amika."),       # an offer
+    ("Tea?", FRIDAY_EARLY, "Morning."),                                              # a drink, asked: an offer
+    ("Morning. Tea's ready. Want some?", FRIDAY_EARLY, "Morning."),
+    ("I made dango this evening. Dango?", SATURDAY_EVENING, "Hey."),                 # made hers first
+    ("Good morning. The shopping's still on the counter. Curry tonight?", datetime(2026, 11, 19, 8, 0), "Morning."),
+    ("You look exhausted. Do you want me to dim the lamp?", datetime(2026, 11, 19, 21, 0), "I'm wiped. Night."),
+    ("Scroll. Mostly. It's comforting.", datetime(2026, 11, 18, 23, 30), "What do you do at night when I'm asleep?"),
+    ("Just scrolling. What's up?", datetime(2026, 11, 20, 23, 10), "Hey."),          # hers, not asked back
+    ("You're up early.", FRIDAY_EARLY, "Morning."),                                   # nothing of her day
+    ("Tell me about your day.", SATURDAY_EVENING, "Hey Amika."),                      # nothing of her day
+    ("How was the interview?", SATURDAY_EVENING, "Hey Amika."),                       # his news, not hers
+    ("I made dango. How was the dango?", SATURDAY_EVENING, "I ate one."),             # hers first
+])
+def test_offers_and_her_own_short_answers_stay(text, now, his):
+    assert reply(text, now, his) == (text, False)
+
+
+def test_an_offer_earlier_in_her_reply_makes_a_short_question_an_offer():
+    day = day_care.day_words(SCENES, datetime(2026, 11, 16, 8, 0))
+    said = [Segment("Tea's ready.", "casual_happy")]
+    assert day_care.repair([Segment("Miso soup?", "casual_neutral")], day, ["Morning."], "Morning.", False, said)[1] is False
+    assert day_care.repair([Segment("Miso soup?", "casual_neutral")], day, ["Morning."], "Morning.")[1] is True
+
+
+def test_three_letter_words_of_her_day_count_but_not_a_stem_of_a_longer_word():
+    assert {"bed"} <= day_care.day_words(SCENES, SATURDAY_EARLY) and {"tea", "coffee"} <= day_care.day_words(SCENES, FRIDAY_EARLY)  # boiling water
+    assert "ear" not in day_care.day_words(SCENES, FRIDAY_EARLY)  # "early"
+    assert day_care.asks_her("What do you do at night?") and not day_care.asks_her("Hey.")
+
+
+def test_an_inflected_three_letter_word_of_her_day_counts():
+    """Follow-up run 47436139023, seed 2: "You were running?" on a weekday evening (her run by the river)."""
+    thursday_evening = datetime(2026, 11, 19, 18, 0)
+    assert "run" in day_care.day_words(SCENES, thursday_evening)
+    assert reply("Hey. You were running? That sounds intense.", thursday_evening, "Hey Amika.") == \
+        ("Hey. That sounds intense.", True)

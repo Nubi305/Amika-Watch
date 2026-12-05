@@ -169,3 +169,8 @@ After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cl
 A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"by":["claude-code"]} -->
+
+## F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
+Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L70 tool"]} -->
