@@ -466,7 +466,7 @@ project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `
 ## F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
 Run 47503796982 (held-out, python vs swift): every swift shard failed in setup. The GGUF sha checked OK and llama.cpp b13004 and amika-phone-turn-mind built; the hello was answered, but | head -1 closed the pipe before the brain wrote its bye reply, and Channel's FileHandle write try! crashed (Illegal instruction). Fixed: read the whole answer into a variable, show its first line; a test forbids a pipe to head in swift_brain.sh. The run was cancelled; no scores from it.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
 
 ## F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
 Lead deciding run 47514814572 on b797eff0: changes, bridge, install-lint, latency, install-macos, install-windows, silero-vad, phone-memory and apple-watch green; apple (dynamic) and apple (rest) red, both failing each test in both iterations. Compile errors had stopped every run since 0f71ec15 (the Settings root list of groups), so these screens met the UI tests here first.
@@ -521,5 +521,33 @@ Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for gen
 
 ## F-ci-102 Probes 47522393927 and 47525851874: Pairing and Pocket green; DT Settings clip is under the XXXL Demo banner; MindDownlo
 First probe (D-364), compile run 47522393927 on fb088c10: PairingUITests.testSettingsPairBridgeOpensTheScanner passed with Pair Bridge first in the Bridge section. Failed: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (Settings key text clipped, element-less; the on-screen lines and fullres-dt-settings-key-text show the Demo Mode banner 3 lines and 234 pt tall at accessibilityXXXL, the first row settingsGroup.voice (y 118-273) under it and a large 'Settings' title half-hidden at its edge; also a new 'Amika: text-clipped audit could not run ... Code=-902 Invalid target app'), MindDownloadUITests x2 (mindDownloadCellular / modelsKeepOnDelete not reachable; Text clipped at :75), SettingsGroupsUITests light (Contrast) and dark (Text clipped), PocketUITests x2 on the old test code. Second probe, run 47525851874 on d047b645 (58b85d3d reveal()): PocketUITests both passed (132 s, 90 s). The probe costs about 17 min end to end for two tests; the first, with six names, about 37 min.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-103 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"]} -->
+
+## F-ci-104 Probe 47522393927: a Settings contrast failure measured 16.96:1 and still failed
+AUDIT-MEASURED for Settings-bridge gave 16.96:1 over one line for 'Wrong IP? Use the Mac's current address, or Re-scan' (the element the audit named), and the same element still produced AUDIT [Settings-bridge] Contrast failed at frame (16.0, 729.67, 370.0, 52.0). So a measured ratio above 4.5:1 does not clear the audit's failure on a text whose frame does not shift.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3316 tool"],"by":["claude-code"]} -->
+
+## F-ci-105 amika-brain.yml's tests job has no pydantic, so test_context_vectors_are_current fails
+Run 47519931852 (head 07571773) failed its `tests` job (145673768418) with `ModuleNotFoundError: No module named 'pydantic'` from record_context.py, under amika-brain/tests/test_brain_swift.py:32 (`test_context_vectors_are_current`); result `1 failed, 1084 passed, 5 skipped`. The job's install line (`pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1 pillow==13.0.0`) does not add pydantic, which record_context.py needs. The two other amika-brain jobs passed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3920 tool","fa7f166a:L3922 tool","fa7f166a:L3931 agent","fa7f166a:L3932 tool"],"by":["claude-code"]} -->
+
+## F-ci-106 Probe 47531554516 (lead 3da3deaa): Crisis 3/3 and Pairing 4/4 green; DT XXXL, MindDownload x2, SettingsGroups dark red;
+Probe run 47531554516 on lead 3da3deaa (phone-amika round 5) named DT XXXL, MindDownloadUITests, SettingsGroupsUITests, CrisisUITests and PairingUITests (about ten tests).
+- Green: CrisisUITests 3/3, PairingUITests 4/4.
+- DynamicTypeUITests/testKeyTextsAtAccessibilityXXXL: Digest -902 "Invalid target app" twice, with app state 4 and a springboard notification-permission alert up (the -902 retry does not clear it); Settings key text clipped on an element-less node.
+- MindDownloadUITests (both tests, 610 s and 255 s): element-less "Text clipped" and "Dynamic Type unsupported" at line 78; contrast failed on 'Read the licence' and 'Allow cellular'; mindDownloadStatus not reachable in Settings.
+- SettingsGroupsUITests dark: the picker's value label 'United States (default)' clipped on Settings-privacy; the page moved up 52 pt between evidence and audit.
+- The light test had just started when the step hit its 35-minute limit. xcodebuild was killed, wrote no result bundle, and the screenshots step printed nothing.
+Fix on the lead: compile.yml's probe step stops xcodebuild with SIGINT at 31 minutes so it can end its bundle (watchdog output to a file, trap with "|| true" under the step's -e shell, checked with a fake xcodebuild: a short run ends at once with no leftover process, a long one is stopped at the limit). Whether the real xcodebuild writes a readable bundle on SIGINT is not measured until a probe runs long.
+A probe should hold about 25 minutes of tests; MindDownload alone took 14 minutes.
+Why: The probe's evidence and why it printed no screenshots; compile.yml now stops a long probe with SIGINT at 31 min
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

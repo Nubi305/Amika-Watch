@@ -720,7 +720,7 @@ Rejected: not stated.
 
 **Retired 2026-12-05:** Ended. The weekly limit reset on Dec 5 01:00 UTC (F-tools-44), and worker sessions run on Opus again (R-007).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L81 tool","169e526f:L119 tool","169e526f:L165 tool","169e526f:L263 tool","169e526f:L548 tool"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
 
 ## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
 Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
@@ -729,7 +729,7 @@ Rejected: editing openamika_live.py talk_stream and _message now, before the lea
 
 **Superseded 2026-12-05:** The lead approved the openamika_live.py change (L1898), so the provisional keyword now goes to talk_stream and _message
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L211 agent","169e526f:L417 agent","169e526f:L421 agent","169e526f:L428 agent","169e526f:L432 agent","169e526f:L433 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->
 
 ## D-284 Listen-ahead: a provisional turn reads its prompt in 16-token pieces, so a dropped turn stops at once
 Decision: in amika-brain, OllamaMind.stream reads a provisional (listen-ahead) turn's prompt in pieces of 16 tokens (the same pieces as preread), so a stop lands between pieces. An ordinary, confirmed turn still reads in one request.
@@ -803,9 +803,12 @@ Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
 
-## F-crisis-14 Phone crisis screen memory on arm64: +294 MB peak at load, ~122 MB held
-Run 47515334589 (intel-mac.yml crisis_screen_arm, macos-15 arm64 runner, task_info phys_footprint): 12.2 MB before the load, 306.6 MB right after CrisisScreenModel.load (+294.4 MB), 133.8 MB after 366 turns with the model still held. Load 0.41 s; a turn p50 20.8 / p95 33.6 ms. Parity: 366 lines, 0 decisions differ, max dP 0.0009. Cause of the load peak not measured (likely the file read plus float32 copies). On the iPhone itself and app launch time: not measured (real phone only).
+## R-007 Use the opus model
+Run the work on the Opus model. User said: "Use opus" [L404].
 
-**Superseded 2026-12-05:** Run 47515334589's memory lines held two models (the turn test read the real file in the same process) and the whole-file; replaced by F-crisis-17
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L474 person","e2f266b5:L482 person","L404","L404"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-05:** The user, 2026-12-05: 'fable 5.2 is available it can review work or anything u might need it for'; replaced by R-013
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-05","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person","agent"]} -->

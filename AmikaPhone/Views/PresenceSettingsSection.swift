@@ -14,7 +14,7 @@ struct PresenceSettingsSection: View {
             Toggle("While she thinks", isOn: $model.settings.presence)
                 .accessibilityIdentifier("presenceToggle")
         } footer: {
-            Text(AmikaSettings.presenceExplanation + " " + keptLine)
+            Text(AmikaSettings.presenceExplanation + " " + keptLine).foregroundStyle(.amikaText)
         }
     }
 

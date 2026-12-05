@@ -8,7 +8,9 @@ final class SettingsGroupsUITests: XCTestCase {
     private let groups: [SettingsNav.Group] = [.bridge, .hourly, .voice, .mind, .privacy, .appearance, .about]
 
     override func setUp() {
-        continueAfterFailure = false
+        // Every group is audited and its evidence printed: stopping at the first failure ended the test inside the
+        // audit, before describeElementless (probe run 47522393927: no AUDIT-EVIDENCE-SHIFT-ALL for Settings-bridge).
+        continueAfterFailure = true
     }
 
     private func launch(scheme: String) -> XCUIApplication {

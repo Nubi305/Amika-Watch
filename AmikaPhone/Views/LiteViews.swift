@@ -74,7 +74,7 @@ struct LiteSettingsSection: View {
         } header: {
             Text("Lite Amika")
         } footer: {
-            Text("When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back. Every lite reply is labelled \"lite\". \(LiteText.voiceFooter) While she speaks, this iPhone's mic listens only for when you start talking.")
+            Text("When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back. Every lite reply is labelled \"lite\". \(LiteText.voiceFooter) While she speaks, this iPhone's mic listens only for when you start talking.").foregroundStyle(.amikaText)
         }
     }
 }

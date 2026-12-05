@@ -510,6 +510,7 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         var held = confirmedTalks.removeValue(forKey: id)  // listen-ahead: the turn the Mac started at his pause
         defer { held?.cancel() }  // answered another way: the held turn is closed unread
         heldTalks.removeValue(forKey: id)?.cancel()
@@ -568,6 +569,7 @@ final class PhoneModel {
 
     private func answerText(id: String, sessionId: String, text: String) async {
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: text, pcm: nil, sampleRate: AudioFormat.uploadSampleRate, fromWatch: true) { return }  // phone brain
         if case .lite(let why) = await liteRoute() { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
         if streams, await streamToWatch(id: id, sessionId: sessionId, text: text, pcm: nil) { return }  // v1.5 streaming
@@ -728,9 +730,9 @@ final class PhoneModel {
     @ObservationIgnored var stoppedTurns: Set<String> = []
     /// A turn typed or spoken on the iPhone is under way (recording included): what is typed meanwhile is queued.
     @ObservationIgnored var phoneTurnActive = false
-    /// Each turn's one crisis verdict (turnVerdict), by turn id: a turn the iPhone's mind passes on to Lite is not
-    /// screened twice. The newest few only.
-    @ObservationIgnored var turnVerdicts: [(id: String, care: CareNotice?)] = []
+    /// Each turn's one crisis verdict (turnVerdict), by turn id, screened off the main actor: a turn the iPhone's
+    /// mind passes on to Lite is not screened twice. The newest few only.
+    let verdicts = TurnVerdicts { text in await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(text) }
 }
 
 // MARK: - Lite Amika (docs/LITE.md)
@@ -957,6 +959,7 @@ extension PhoneModel {
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
+        verdicts.forget()  // the turns' verdicts
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
@@ -1254,6 +1257,7 @@ extension PhoneModel {
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         let id = UUID().uuidString, sessionId = TurnOrigin.phoneSessionId(turnId: id)
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
@@ -1394,6 +1398,7 @@ extension PhoneModel {
         let bridge = macAway ? nil : try? client()
         let screening: Task<BrainScreenResponse?, Never>? = bridge.map { b in Task { try? await b.brainScreen(heard) } }
         var holds = false
+        let herEnding = HerTurnEnding()
         var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: heard)
         let snapshots: AsyncThrowingStream<String, Error>
         if let awayLine {
@@ -1403,8 +1408,9 @@ extension PhoneModel {
             repair = nil
             var here = context()
             if !fromWatch { here.device = "phone" }
+            let ending = herEnding
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                          turnId: id)
+                                          turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)
@@ -1445,6 +1451,7 @@ extension PhoneModel {
         _ = await producer.value
         brain.ended(id)
         screening?.cancel()
+        if relay.hasSentAnything { await herMind.replied(herEnding.kept, verdict: verdict) }  // her reply went out: learn later
         guard relay.hasSentAnything else {
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn
             // The Mac is not there either: Lite's error path (never a canned refusal in her voice).
@@ -1468,21 +1475,10 @@ extension PhoneModel {
     /// The turn's one crisis verdict on his words (crisis-reach's CrisisScreenChoice on the bundled screen), made once
     /// per turn id: the hands, her brain and the card all get this one. Read with the card on, on purpose: the holds
     /// apply whatever his card switch says, as the Bridge's flags do; the switch decides only what is shown.
-    /// Off the main actor: until the screen's warm-up has read its model, the first turn's screen reads it.
+    /// Off the main actor (AmikaCore TurnVerdicts, tested on Linux): until the screen's warm-up has read its model, the
+    /// first turn's screen reads it.
     func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
-        if let made = turnVerdicts.first(where: { $0.id == id }) { return made.care }
-        let care = await Self.screenOffMain(text)
-        turnVerdicts = Array((turnVerdicts + [(id: id, care: care)]).suffix(8))
-        return care
-    }
-
-    nonisolated static func screenOffMain(_ text: String) async -> CareNotice? {
-        await Task.detached(priority: .userInitiated) {
-            #if DEBUG
-            dispatchPrecondition(condition: .notOnQueue(.main))  // never the main thread: a model load would freeze the UI
-            #endif
-            return await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(text)
-        }.value
+        await verdicts.verdict(id, text)
     }
 
     /// After every turn: the turns waiting for her brain go to the Mac, and the Mac is timed when it is due.
