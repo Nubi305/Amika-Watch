@@ -27,7 +27,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-152 When check_all (log scratchpad/checkall6.log) exits 0: push claude/v15-phone-turn [skip ci], then report round 2 adapters to the lead via send_message @parent
+- [ ] T-153 Wait for the lead's reply on phone-turn round 2
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
