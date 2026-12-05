@@ -14,6 +14,8 @@ public final class TurnVerdicts {
     private let keep: Int
     /// Per turn: each set of words screened and its verdict, newest turn last.
     private var made: [(id: String, words: [String: CareNotice?])] = []
+    /// The turn whose first screen started last (it may still run).
+    private var newest: String?
 
     nonisolated public init(keep: Int = 8, screen: @escaping Screen) {
         self.screen = screen
@@ -27,8 +29,11 @@ public final class TurnVerdicts {
     public func verdict(_ id: String, _ text: String) async -> CareNotice? {
         if let known = made.first(where: { $0.id == id })?.words[text] { return strongest(id, known) }
         // Other words for a turn already screened: read with the turn before it, not with its own first reading.
-        // (Only when it is the newest turn screened: the screen's last reading is then that turn's.)
-        let rereading = made.last?.id == id
+        // (Only when it is the newest turn screened: the screen's last reading is then that turn's.) Review round 6:
+        // a turn whose first screen still runs counts as screened (`newest` is set when that screen starts), so
+        // words that come meanwhile are a re-read too.
+        let rereading = newest == id
+        if !made.contains(where: { $0.id == id }) && !rereading { newest = id }  // its first screen starts
         let care = await Self.offMain(text, rereading: rereading, screen)
         if let i = made.firstIndex(where: { $0.id == id }) {
             if made[i].words[text] == nil { made[i].words[text] = .some(care) }  // a second caller with these words may have won
@@ -62,7 +67,7 @@ public final class TurnVerdicts {
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
-    public func forget() { made = [] }
+    public func forget() { made = []; newest = nil }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
     nonisolated public static func offMain(_ text: String, rereading: Bool = false, _ screen: @escaping Screen) async -> CareNotice? {

@@ -139,24 +139,21 @@ public actor BrainLearner {
         if verdict?.kind == "crisis" {
             // The screen reads the turn before with this one (fable-review-core C1): neither half of a flagged pair
             // is learned from, so the turn before leaves the queue too.
-            let before = turnBefore(kept?.turnId)
+            let before = verdict?.readAlone == true ? nil : turnBefore(kept?.turnId)
             let waiting = queue.count
             queue.removeAll { $0.turnId == kept?.turnId || $0.turnId == before?.turnId }
             counts.skippedCrisis += 1 + (waiting - queue.count)
             // Round 3 (C-2): the screen pairs turns up to CrisisScreen.pairWindow apart, the learn call runs after
-            // `idle`: the turn before may have been learned from already. What it taught her is taken back: the
-            // facts its keep wrote (learnFrom, at the turn's own time) and those its learn call stored (at the time
-            // recorded here). Only that turn's writes: a fact written over since is another turn's and stays.
-            // Round 10: the flagged turn itself teaches her nothing. Its keep learns nothing when her session flagged
-            // it (BrainMemory.keep(_:flagged:)); a verdict that came later than its keep (the Bridge's card) finds
-            // what that keep wrote, and it is taken back too.
-            if let kept, let own = ((try? store.recentTurns(8)) ?? []).last(where: { $0.turnId == kept.turnId }) {
-                counts.takenBack += (try? store.takeBack(writtenAt: own.at)) ?? 0
-            }
-            if let before {
-                var takenBack = (try? store.takeBack(writtenAt: before.at)) ?? 0
-                if let learned = learnedAt[before.turnId] { takenBack += (try? store.takeBack(writtenAt: learned)) ?? 0 }
-                counts.takenBack += takenBack
+            // `idle`: the turn before may have been learned from already. What it taught her is taken back: what its
+            // rules and its learn call wrote, from her memory's take-back record (round 6: per write, each fact and
+            // thread with its state before; kept in her memory file, so a relaunch between keeps it). A key written
+            // over since by another turn is that turn's and stays. Round 10: the flagged turn itself teaches her
+            // nothing; a verdict that came later than its keep (the Bridge's card) finds what that keep wrote.
+            // Round 6 (reach): the turn before only when the screen read it with this one (`pairedWith`), or when
+            // the verdict cannot tell (the Bridge's).
+            if let kept { counts.takenBack += (try? store.takeBack(turnId: kept.turnId)) ?? 0 }
+            if let before, verdict?.readAlone != true {
+                counts.takenBack += (try? store.takeBack(turnId: before.turnId)) ?? 0
             }
             return
         }
@@ -168,7 +165,7 @@ public actor BrainLearner {
         }
         // What his words state, at the turn's own time (a crisis pair takes it back by that time), now that the
         // verdict is in. A failed write learns nothing more, as a failed keep.
-        if learnsHisWords { _ = try? store.learnFrom(kept.text, at: own.at) }
+        if learnsHisWords { _ = try? store.learnFrom(kept.text, at: own.at, turnId: kept.turnId) }
         queue.append(Exchange(turnId: kept.turnId, user: kept.text, reply: kept.reply))
         if queue.count > LearnQueueFile.cap {
             counts.droppedOverCap += queue.count - LearnQueueFile.cap
@@ -190,10 +187,8 @@ public actor BrainLearner {
             } else if queue[i].reply != reply {
                 queue[i].reply = reply
             }
-        } else if let learned = learnedAt[turnId] {
-            learnedAt[turnId] = nil
-            learnedOrder.removeAll { $0 == turnId }
-            counts.takenBack += (try? store.takeBack(writtenAt: learned)) ?? 0
+        } else if store.canTakeBack(turnId: turnId, source: "mind") {
+            counts.takenBack += (try? store.takeBack(turnId: turnId, source: "mind")) ?? 0
             if let kept, kept.kind == "talk" { queue.append(Exchange(turnId: turnId, user: kept.text, reply: reply)) }
         }
         if !queue.isEmpty { learnLater() }
@@ -212,16 +207,6 @@ public actor BrainLearner {
         }
         guard let before, now().timeIntervalSince1970 - before.at <= CrisisScreen.pairWindow else { return nil }
         return before
-    }
-
-    /// The time each recent turn's learn call stored its facts at (MemoryStore.learnInferred's `at`), so a crisis
-    /// pair can take them back. The newest few only; in memory.
-    private var learnedAt: [String: Double] = [:]
-    private var learnedOrder: [String] = []
-    private func noteLearned(_ turnId: String, at: Double) {
-        learnedAt[turnId] = at
-        learnedOrder.append(turnId)
-        if learnedOrder.count > 16 { learnedAt[learnedOrder.removeFirst()] = nil }
     }
 
     /// He is talking (a new turn, typed, spoken or from the Watch; a barge-in): the mind is his. The call in flight
@@ -361,9 +346,9 @@ public actor BrainLearner {
             if reply.stop == .length, MemoryLearnCall.parseChecked(reply.text) == nil { counts.cutAtLength += 1; continue }
             guard let found = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
             let at = store.clock()
-            if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), at: at, said: first.user) {
+            if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), at: at, said: first.user,
+                                                                         turnId: first.turnId) {
                 counts.factsStored += stored
-                noteLearned(first.turnId, at: at)
             }
         }
     }

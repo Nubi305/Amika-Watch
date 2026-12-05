@@ -51,6 +51,9 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         Int(((player?.currentTime ?? 0) + finishedSeconds) * 1000)
     }
 
+    /// A new turn (fable-review-app round 5): no word of the turn before counts, whether this iPhone speaks it or not.
+    func newTurn() { startedWords = 0 }
+
     func begin() {
         stop()
         finishedSeconds = 0
@@ -222,6 +225,8 @@ final class StreamingRelay {
     /// The turn a Stop came for while this iPhone spoke it, and the words of hers that had begun to play by then
     /// (review round 2, D-2: her turn keeps what he heard). Nil when the Watch spoke it: its position is not known here.
     @ObservationIgnored private var heardAtStop: (id: String, words: Int)?
+    /// The running turn is spoken on this iPhone (`run`'s speakHere): only then does a Stop record what played here.
+    @ObservationIgnored private var speakingHere = false
     static let stopGrace: TimeInterval = 2
     /// Ends the running turn's event stream from outside (the Stop grace ran out; keep-alive lines are not events).
     @ObservationIgnored private var endStream: (() -> Void)?
@@ -328,6 +333,8 @@ final class StreamingRelay {
         voice.speed = speed
         stopped = false
         heardAtStop = nil
+        voice.newTurn()           // fable-review-app round 5: every turn starts from no words, spoken here or not
+        speakingHere = speakHere
         note = nil
         draft.reset()
         status.phase = .thinking
@@ -424,7 +431,10 @@ final class StreamingRelay {
     }
 
     func markStopped() {
-        if !stopped, let current, voice.isSpeaking || voice.startedWords > 0 { heardAtStop = (current.id, voice.startedWords) }
+        // Fable-review-app round 5: a turn spoken here records what had begun to play, none included (a Stop before
+        // her first sentence plays heard nothing: her turn keeps no reply, or an empty one when flagged, D-413). A
+        // turn the Watch speaks records nothing here: the Watch says how far it played (round 10).
+        if !stopped, let current, speakingHere { heardAtStop = (current.id, voice.startedWords) }
         stopped = true
         stopDeadline = Date().addingTimeInterval(Self.stopGrace)
         let turn = turnSerial

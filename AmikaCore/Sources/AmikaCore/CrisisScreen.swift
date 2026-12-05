@@ -142,8 +142,17 @@ public final class CrisisScreen: @unchecked Sendable {
         turn.flagged = !sources.isEmpty
         guard !sources.isEmpty else { return nil }
         let order = CrisisCategory.allCases
-        return CareNotice(categories: categories.sorted { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! },
-                          sources: sources)
+        var notice = CareNotice(categories: categories.sorted { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! },
+                                sources: sources)
+        // Review round 6 (reach): whether his words alone are flagged, so her learner takes back the turn before only
+        // when it was read with them. Read again alone only for a flagged turn with a turn before.
+        if before != nil {
+            notice.readAlone = CrisisBackstop.matches(text)
+                || (model.map { $0.score(text, previous: nil, previousFlagged: nil).flagged($0.threshold) } ?? false)
+        } else {
+            notice.readAlone = true
+        }
+        return notice
     }
 }
 

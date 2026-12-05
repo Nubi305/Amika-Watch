@@ -164,6 +164,50 @@ public final class MemoryStore: @unchecked Sendable {
             BEGIN INSERT INTO facts_written (id) VALUES (old.id); END;
         DELETE FROM facts_written;
         """
+    /// The take-back record (review round 6, C-2): per write of learnFrom or learnInferred, each fact, thread and
+    /// history row it touched and its state before (absent, or the whole row). Written by this connection's own
+    /// (TEMP) triggers inside the write's transaction, while `recording` holds the write; kept in her memory file (a
+    /// take-back after a relaunch finds it), only for CrisisScreen.pairWindow after the write, and gone with the file
+    /// at Delete All. No AUTOINCREMENT: sqlite_sequence stays as memory.py's.
+    static let takeBackSchema = """
+        CREATE TABLE IF NOT EXISTS takeback (
+            wid INTEGER NOT NULL, written_at REAL NOT NULL, turn_id TEXT, source TEXT NOT NULL, recorded_at REAL NOT NULL,
+            tbl TEXT NOT NULL, key TEXT NOT NULL, existed INTEGER NOT NULL,
+            rid INTEGER, kind TEXT, text TEXT, at REAL, event_on TEXT, person TEXT, vec BLOB,
+            state TEXT, asked_at REAL, settled_at REAL,
+            UNIQUE (wid, tbl, key)
+        );
+        """
+    static let takeBackLog = """
+        CREATE TEMP TABLE IF NOT EXISTS recording (wid INTEGER NOT NULL, written_at REAL NOT NULL, turn_id TEXT,
+            source TEXT NOT NULL, recorded_at REAL NOT NULL);
+        DELETE FROM recording;
+        CREATE TEMP TRIGGER IF NOT EXISTS takeback_facts_insert AFTER INSERT ON main.facts BEGIN
+            INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed)
+            SELECT wid, written_at, turn_id, source, recorded_at, 'facts', new.key, 0 FROM recording; END;
+        CREATE TEMP TRIGGER IF NOT EXISTS takeback_facts_update AFTER UPDATE ON main.facts BEGIN
+            INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, event_on, person, vec)
+            SELECT wid, written_at, turn_id, source, recorded_at, 'facts', old.key, 1, old.id, old.kind, old.text, old.at,
+                   old.event_on, old.person, old.vec FROM recording; END;
+        CREATE TEMP TRIGGER IF NOT EXISTS takeback_facts_delete AFTER DELETE ON main.facts BEGIN
+            INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, event_on, person, vec)
+            SELECT wid, written_at, turn_id, source, recorded_at, 'facts', old.key, 1, old.id, old.kind, old.text, old.at,
+                   old.event_on, old.person, old.vec FROM recording; END;
+        CREATE TEMP TRIGGER IF NOT EXISTS takeback_threads_insert AFTER INSERT ON main.threads BEGIN
+            INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed)
+            SELECT wid, written_at, turn_id, source, recorded_at, 'threads', new.key, 0 FROM recording; END;
+        CREATE TEMP TRIGGER IF NOT EXISTS takeback_threads_update AFTER UPDATE ON main.threads BEGIN
+            INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, text, at, event_on, state, asked_at, settled_at)
+            SELECT wid, written_at, turn_id, source, recorded_at, 'threads', old.key, 1, old.id, old.text, old.said_at,
+                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording; END;
+        CREATE TEMP TRIGGER IF NOT EXISTS takeback_threads_delete AFTER DELETE ON main.threads BEGIN
+            INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, text, at, event_on, state, asked_at, settled_at)
+            SELECT wid, written_at, turn_id, source, recorded_at, 'threads', old.key, 1, old.id, old.text, old.said_at,
+                   old.event_on, old.state, old.asked_at, old.settled_at FROM recording; END;
+        CREATE TEMP TRIGGER IF NOT EXISTS takeback_history_insert AFTER INSERT ON main.fact_history BEGIN
+            INSERT OR IGNORE INTO takeback (wid, written_at, turn_id, source, recorded_at, tbl, key, existed)
+            SELECT wid, written_at, turn_id, source, recorded_at, 'fact_history', CAST(new.id AS TEXT), 0 FROM recording; END;
+        """
     static let addedColumns: [(String, String)] = [("event_on", "TEXT"), ("person", "TEXT"), ("vec", "BLOB")]
     /// The tables Delete All empties and the import copies.
     static let tables = ["turns", "facts", "fact_history", "threads", "meta"]
@@ -182,10 +226,6 @@ public final class MemoryStore: @unchecked Sendable {
     /// the ids of facts written, and only those are read again. Nil: read every fact on the next call.
     private var index: FactIndex?
     private var saidCache: [String: Set<String>] = [:]
-    /// Round 10: a fact written again with the same text moves only its time, and fact_history keeps no row for that
-    /// (memory.py's rule): its time before, by the time of the write, so `takeBack` can give it back rather than delete
-    /// a fact he said earlier. The newest few writes only, in memory: after a relaunch such a fact is deleted, as before.
-    private var refreshed: [(writtenAt: Double, key: String, at: Double)] = []
     private var meaningCache: [String: Set<String>] = [:]
     /// Sets the data protection class on her folder and files (`protect`; tests pass one that throws).
     private let protecting: (_ folder: URL, _ files: [URL]) throws -> Void
@@ -262,6 +302,8 @@ public final class MemoryStore: @unchecked Sendable {
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path.path)
         do { try protecting(folder, files); pendingProtection = false } catch { pendingProtection = true }
         try db.script(MemoryStore.changeLog)
+        try db.script(MemoryStore.takeBackSchema)
+        try db.script(MemoryStore.takeBackLog)
         self.db = db
         index = nil
         try backfill()
@@ -390,15 +432,19 @@ public final class MemoryStore: @unchecked Sendable {
         let text = MemoryRules.oneLine(rawText)
         if text.isEmpty || key.isEmpty { return false }
         let at = at ?? clockFunction()
+        // A write of its own, recorded for a take-back, unless it is part of learnFrom's or learnInferred's.
+        return try atomically { try recording(at: at, turnId: nil, source: "rules") {
+            try learnRecorded(key: key, kind: kind, text: text, at: at, eventOn: eventOn, person: person)
+        } }
+    }
+
+    private func learnRecorded(key: String, kind: String, text: String, at: Double, eventOn: String?, person: String?) throws -> Bool {
         let k = Py.prefix(key, 120)
         let old = try read("SELECT kind, text, at FROM facts WHERE key = ?", [.text(k)]).first
         let changed = old.map { !Py.eq($0[1].text ?? "", text) } ?? false
         if let old, changed {
             try write("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
                       [.text(k), old[0], old[1], old[2], .real(at)])
-        } else if let old, let was = old[2].real, was != at {
-            refreshed.append((at, k, was))
-            if refreshed.count > 64 { refreshed.removeFirst(refreshed.count - 64) }
         }
         try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, NULL) "
                   + "ON CONFLICT(key) DO UPDATE SET kind = excluded.kind, text = excluded.text, at = excluded.at, "
@@ -434,6 +480,11 @@ public final class MemoryStore: @unchecked Sendable {
     @discardableResult
     public func retire(key: String, at: Double? = nil) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
+        let at = at ?? clockFunction()
+        return try atomically { try recording(at: at, turnId: nil, source: "rules") { try retireRecorded(key: key, at: at) } }
+    }
+
+    private func retireRecorded(key: String, at: Double?) throws -> Bool {
         guard let row = try read("SELECT kind, text, at FROM facts WHERE key = ?", [.text(key)]).first else { return false }
         try write("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
                   [.text(key), row[0], row[1], row[2], .real(at ?? clockFunction())])
@@ -543,10 +594,10 @@ public final class MemoryStore: @unchecked Sendable {
     /// Everything the rules find in one message of his: the core facts and the older rules, the people, and what he
     /// told her about his life (with the day of an event), corrections first retiring what they replace.
     @discardableResult
-    public func learnFrom(_ userText: String, at: Double? = nil) throws -> Int {
+    public func learnFrom(_ userText: String, at: Double? = nil, turnId: String? = nil) throws -> Int {
         lock.lock(); defer { lock.unlock() }
-        return try atomically {
-            let at = at ?? clockFunction()
+        let at = at ?? clockFunction()
+        return try atomically { try recording(at: at, turnId: turnId, source: "rules") {
             let saidOn = day(at)
             var count = 0
             var keys = Set<String>()
@@ -580,7 +631,7 @@ public final class MemoryStore: @unchecked Sendable {
                 }
             }
             return count
-        }
+        } }
     }
 
     // MARK: threads
@@ -632,41 +683,93 @@ public final class MemoryStore: @unchecked Sendable {
         return settled
     }
 
-    /// Takes back the facts and threads one write left (fable-review-core round 3, C-2: the first half of a crisis pair
-    /// was learned from before the second half came). A write is found by its time: learnFrom and learnInferred give
-    /// every fact and thread one `at`, so a fact whose `at` is still `at` is that write's, and one written over since
-    /// is another turn's and stays. A fact the write replaced gets its old text back (fact_history, `replaced_at`);
-    /// a new one goes. Returns how many facts and threads were taken back.
+    /// Runs `body` as one write whose every change to facts, threads and their history is recorded with its state
+    /// before (the take-back record, `takeBackSchema`), in the caller's transaction. Records older than
+    /// CrisisScreen.pairWindow go first: no take-back reaches them. A write inside another write is part of it.
+    private func recording<T>(at: Double, turnId: String?, source: String, _ body: () throws -> T) throws -> T {
+        if !(try read("SELECT 1 FROM recording LIMIT 1")).isEmpty { return try body() }
+        let now = clockFunction()
+        try write("DELETE FROM takeback WHERE recorded_at < ?", [.real(now - CrisisScreen.pairWindow)])
+        let wid = (try read("SELECT COALESCE(MAX(wid), 0) + 1 FROM takeback").first?.first?.int) ?? 1
+        try write("INSERT INTO recording (wid, written_at, turn_id, source, recorded_at) VALUES (?, ?, ?, ?, ?)",
+                  [.int(wid), .real(at), turnId.map { .text(Py.prefix($0, 80)) } ?? .null, .text(source), .real(now)])
+        defer { _ = try? write("DELETE FROM recording") }
+        return try body()
+    }
+
+    /// Takes back what the writes at `at` changed (learnFrom and learnInferred give a write one `at`), from the
+    /// take-back record. Returns how many facts and threads were given back their state before.
     @discardableResult
     public func takeBack(writtenAt at: Double) throws -> Int {
+        try takeBack(writes: "written_at = ?", [.real(at)])
+    }
+
+    /// Takes back what the writes for turn `turnId` changed: `source` "rules" (learnFrom: his words), "mind" (her learn
+    /// call, learnInferred), or nil for both (fable-review-core round 6, C-2).
+    @discardableResult
+    public func takeBack(turnId: String, source: String? = nil) throws -> Int {
+        if let source { return try takeBack(writes: "turn_id = ? AND source = ?", [.text(Py.prefix(turnId, 80)), .text(source)]) }
+        return try takeBack(writes: "turn_id = ?", [.text(Py.prefix(turnId, 80))])
+    }
+
+    /// Whether a write for turn `turnId` (of `source`) is still in the take-back record.
+    public func canTakeBack(turnId: String, source: String? = nil) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        let rows = (try? read("SELECT 1 FROM takeback WHERE turn_id = ? AND (? IS NULL OR source = ?) LIMIT 1",
+                              [.text(Py.prefix(turnId, 80)), source.map { .text($0) } ?? .null, source.map { .text($0) } ?? .null])) ?? []
+        return !rows.isEmpty
+    }
+
+    /// Rows in the take-back record (tests: Delete All and the pair window leave none).
+    var takeBackRecords: Int {
+        lock.lock(); defer { lock.unlock() }
+        return Int((try? read("SELECT COUNT(*) FROM takeback"))?.first?.first?.int ?? 0)
+    }
+
+    /// Takes back exactly what the recorded writes matching `filter` changed (fable-review-core round 6, C-2): each
+    /// fact and thread they touched gets its state before back (a fact said again keeps its earlier time, a fact a
+    /// correction retired comes back, a thread they settled or forgot is as it was), one that did not exist goes,
+    /// and history rows they wrote go. Newest write first. A key a later write (not taken back here) touched since is
+    /// that write's, and stays.
+    private func takeBack(writes filter: String, _ params: [MemoryValue]) throws -> Int {
         lock.lock(); defer { lock.unlock() }
         return try atomically {
+            let wids = try read("SELECT DISTINCT wid FROM takeback WHERE \(filter) ORDER BY wid DESC", params).compactMap { $0[0].int }
+            if wids.isEmpty { return 0 }
+            let set = wids.map(String.init).joined(separator: ", ")
             var count = 0
-            for row in try read("SELECT key FROM facts WHERE at = ?", [.real(at)]) {
-                let key = row[0]
-                if let old = try read("SELECT id, kind, text, at FROM fact_history WHERE key = ? AND replaced_at = ? ORDER BY id DESC LIMIT 1",
-                                      [key, .real(at)]).first {
-                    try write("UPDATE facts SET kind = ?, text = ?, at = ?, vec = NULL WHERE key = ?", [old[1], old[2], old[3], key])
-                    try write("DELETE FROM fact_history WHERE id = ?", [old[0]])
-                } else if let i = refreshed.lastIndex(where: { $0.writtenAt == at && $0.key == key.text }) {
-                    // Written again with the same text: it was his before this write, and only its time goes back.
-                    try write("UPDATE facts SET at = ? WHERE key = ?", [.real(refreshed[i].at), key])
-                    refreshed.remove(at: i)
-                } else {
-                    try write("DELETE FROM facts WHERE key = ?", [key])
+            for wid in wids {
+                let rows = try read("SELECT tbl, key, existed, rid, kind, text, at, event_on, person, vec, state, asked_at, settled_at "
+                                    + "FROM takeback WHERE wid = ? ORDER BY rowid", [.int(wid)])
+                for r in rows {
+                    let tbl = r[0].text ?? "", key = r[1]
+                    let later = try read("SELECT 1 FROM takeback WHERE tbl = ? AND key = ? AND wid > ? AND wid NOT IN (\(set)) LIMIT 1",
+                                         [r[0], key, .int(wid)])
+                    if !later.isEmpty { continue }
+                    let existed = (r[2].int ?? 0) != 0
+                    switch tbl {
+                    case "facts":
+                        try write("DELETE FROM facts WHERE key = ?", [key])
+                        if existed {
+                            try write("INSERT INTO facts (id, key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                      [r[3], key, r[4], r[5], r[6], r[7], r[8], r[9]])
+                        }
+                        count += 1
+                    case "threads":
+                        try write("DELETE FROM threads WHERE key = ?", [key])
+                        if existed {
+                            try write("INSERT INTO threads (id, key, text, said_at, event_on, state, asked_at, settled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                      [r[3], key, r[5], r[6], r[7], r[10], r[11], r[12]])
+                        }
+                        count += 1
+                    case "fact_history":
+                        try write("DELETE FROM fact_history WHERE id = ?", [.int(Int64(key.text ?? "") ?? -1)])
+                    default:
+                        break
+                    }
                 }
-                count += 1
             }
-            // A new job's write renames his old work people ("old ...") without moving their time: their lines come
-            // back too. A line written over since (its time after this write's) is another turn's and stays.
-            for old in try read("SELECT h.id, h.kind, h.text, h.key FROM fact_history h JOIN facts f ON f.key = h.key "
-                                + "WHERE h.replaced_at = ? AND f.at < ? ORDER BY h.id DESC", [.real(at), .real(at)]) {
-                try write("UPDATE facts SET kind = ?, text = ?, vec = NULL WHERE key = ?", [old[1], old[2], old[3]])
-                try write("DELETE FROM fact_history WHERE id = ?", [old[0]])
-                count += 1
-            }
-            count += Int(try read("SELECT COUNT(*) FROM threads WHERE said_at = ?", [.real(at)])[0][0].int ?? 0)
-            try write("DELETE FROM threads WHERE said_at = ?", [.real(at)])
+            try write("DELETE FROM takeback WHERE wid IN (\(set))")
             return count
         }
     }
@@ -713,10 +816,10 @@ public final class MemoryStore: @unchecked Sendable {
     /// relation?, corrects?}. `said`: his words in that exchange; a name, number or day his words do not have came
     /// from her reply, and is not kept.
     @discardableResult
-    public func learnInferred(_ items: [MemoryJSON], at: Double? = nil, said: String? = nil) throws -> Int {
+    public func learnInferred(_ items: [MemoryJSON], at: Double? = nil, said: String? = nil, turnId: String? = nil) throws -> Int {
         lock.lock(); defer { lock.unlock() }
-        return try atomically {
-            let at = at ?? clockFunction()
+        let at = at ?? clockFunction()
+        return try atomically { try recording(at: at, turnId: turnId, source: "mind") {
             var count = 0
             for entry in items {
                 var item: [String: MemoryJSON]
@@ -749,7 +852,7 @@ public final class MemoryStore: @unchecked Sendable {
                 count += try learn(key: key, kind: "learned", text: text, at: at, eventOn: eventOn) ? 1 : 0
             }
             return count
-        }
+        } }
     }
     static let personName = PyRegex(MemoryRules.nameWord + #"(?:\s[A-Z][a-z'\-]+)?"#)
 
@@ -1112,7 +1215,6 @@ public final class MemoryStore: @unchecked Sendable {
         meaningCache = [:]
         bareCache = [:]
         saidCache = [:]
-        refreshed = []
     }
 
     /// How many of his texts she holds in memory beside the file (Delete All's test: none).

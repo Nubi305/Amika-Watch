@@ -1435,7 +1435,9 @@ extension PhoneModel {
         }
         // One crisis verdict for the turn, before the hands (D-273): the same one holds the hands, gives her the crisis
         // note and the card when the Bridge gave none. With the Mac away it is the only one.
-        let verdict = await turnVerdict(id, heard)
+        // Bounded as a reply made here waits (fable-review-app round 5): a screen that stalls gives the phrase
+        // backstop's verdict after TurnVerdicts.replyWait, and its own is kept for the turn when it comes.
+        let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
@@ -1444,7 +1446,7 @@ extension PhoneModel {
         let careShown = verdict?.showsCard == true
         let careFirst = MacAway.careFirst(choice, macAway: macAway, careShown: careShown, herMindReady: herReady)
         let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway, paired: paired, careShown: careShown,
-                                                   herMindReady: herMind.ready)
+                                                   herMindReady: herReady)
         guard choice.brain == .iPhone || awayLine != nil || careFirst else { return false }
         // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
         // Ready as the pocket plan says (herReady, fable-app round 4): low memory, critical heat or a flat battery keep
@@ -1521,6 +1523,9 @@ extension PhoneModel {
         }
         producer.cancel()  // after a Stop the model need not finish; normally it already has
         _ = await producer.value
+        // Fable-review-app round 5: a Stop while her model still wrote ends her turn on its own task; her turn as her
+        // session kept it (herEnding) is read once that has run, so it is cut below by what played, not left whole.
+        if herTurnForAway != nil || answerer.mind == .her || careFirst, let herTurn = herMind.turn { await herTurn.settled() }
         brain.ended(id)
         screening?.cancel()
         let shown = relay.careNotice

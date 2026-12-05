@@ -53,7 +53,7 @@ public final class MemoryStoreBrainMemory: BrainMemory {
         let at = at ?? store.clock()
         try store.addTurn(turnId: turn.turnId, userText: turn.text, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind, at: at)
         guard turn.kind == "talk", !flagged else { return "" }
-        if learns { _ = try store.learnFrom(turn.text, at: at) }
+        if learns { _ = try store.learnFrom(turn.text, at: at, turnId: turn.turnId) }
         return MemoryRules.statedName(turn.text)
     }
 }

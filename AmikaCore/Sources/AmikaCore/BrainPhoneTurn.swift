@@ -63,7 +63,9 @@ public final class BrainPhoneTurn {
         return kept.value
     }
 
-    /// Every turn and cut queued so far has run.
+    /// Every turn and cut queued so far has run. On its caller's executor (the app awaits it on the main actor with
+    /// her turn held there; see heardKept).
+    nonisolated(nonsending)
     public func settled() async { await chain.settled() }
 
     /// `includeHealth`: his Health Context switch. `extra`: the day parts (`BrainContextLine.dayParts`).

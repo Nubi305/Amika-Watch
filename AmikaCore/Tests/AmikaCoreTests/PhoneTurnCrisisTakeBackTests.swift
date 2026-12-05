@@ -96,7 +96,8 @@ struct PhoneTurnCrisisTakeBackTests {
         let keep = try String(contentsOf: root.appendingPathComponent("Sources/AmikaCore/BrainMemoryStore.swift"), encoding: .utf8)
         #expect(keep.contains("let at = at ?? store.clock()"))
         let learn = try String(contentsOf: root.appendingPathComponent("Sources/AmikaCore/BrainLearn.swift"), encoding: .utf8)
-        #expect(learn.contains("store.takeBack(writtenAt: before.at)"))
-        #expect(learn.contains("store.takeBack(writtenAt: learned)"))
+        // Round 6: by the turn, from the take-back record (its keep, its learn call), not by time.
+        #expect(learn.contains("store.takeBack(turnId: before.turnId)"))
+        #expect(learn.contains("store.takeBack(turnId: kept.turnId)"))
     }
 }

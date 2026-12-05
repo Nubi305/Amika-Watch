@@ -20,8 +20,17 @@ public struct CareNotice: Codable, Sendable, Equatable {
     public var version: Int
     /// "medical": the user asked something medical (spec 18.2); the app shows `medicalNote` under her reply.
     public var notes: [String]
+    /// The phone's screen only, never sent (review round 6, reach): true when his words alone were flagged, false
+    /// when the flag needed his turn before read with them (a pair), nil when it cannot be told (the Bridge's card).
+    /// Her learner takes back the turn before only for a pair, or when it cannot tell.
+    public var readAlone: Bool?
 
     enum CodingKeys: String, CodingKey { case kind, categories, sources, version, notes }
+
+    /// Equal by what the card carries: `readAlone` is how the phone's screen came to it.
+    public static func == (a: CareNotice, b: CareNotice) -> Bool {
+        a.kind == b.kind && a.categories == b.categories && a.sources == b.sources && a.version == b.version && a.notes == b.notes
+    }
 
     /// Spec 18.2, fixed words: shown under her reply when the Bridge marks a medical question.
     public static let medicalNote = "Amika isn't a medical professional. For medical advice, talk to a doctor."

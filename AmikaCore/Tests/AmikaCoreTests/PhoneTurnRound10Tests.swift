@@ -572,6 +572,7 @@ struct HeardKeptMainActorRound10Tests {
         _ = try await HerTurnWatchCutRound10Tests.finish(turn, "How was the market?", id: "m1")
         let mind = MainMind(turn)
         if let herTurn = mind.turn {  // as the app: PhoneHerMind.shared.turn, a main actor's
+            await herTurn.settled()   // fable-review-app round 5: the app waits for her turn before reading it
             let kept = await herTurn.heardKept("m1", words: 5)
             #expect(kept?.reply == "The market was busy today.")
         }
