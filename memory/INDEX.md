@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found (finding, tools, 2026-12-05)
 - F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works (finding, tools, 2026-12-05)
 - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo (finding, tools, 2026-12-05)
 - F-tools-52 GitHub is unreachable from this session (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-47 A foreground wait longer than 600 s is moved to the background (finding, tools, 2026-12-05)
 - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
 - F-tools-45 Cancelling stale queued CI runs is refused by the permission check (finding, tools, 2026-12-05)
-- F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -38,6 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 303 decisions
+- `decisions.md`: 306 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -341,6 +342,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-332 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
   - D-333 Linux parity job prints logit gaps to its log and fails on swift test failure
   - D-334 tools/mind/buildllamalinux.sh passes one compiler family (clang and clang++ when both exist) to…
+  - D-332 phone-crisis: the phone's screen file is fp16 (66.6 MB), built at app build time, not kept in git
+  - D-333 compile.yml: a worker branch compiles both apps with every test target before the lead's deciding run
+  - D-334 phone-pocket adapter: PocketMindHost wraps phone-mind's MindGovernor through its own protocol; phone-mind's types stay o
+  - D-335 phone-pocket: merge the lead's branch before reporting round 2 item 2
+  - D-336 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
+  - D-337 Notes, comments and docs refer to the user as they, not he/his
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -383,6 +390,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/build.md`: 69 findings
+- `findings/build.md`: 71 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -452,6 +460,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
   - F-build-74 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
   - F-build-75 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+  - F-build-74 Swift 6.2: NSLock.lock() is unavailable in async functions; one var line with several defaulted names breaks the memberw
+  - F-build-75 Swift 6 on Xcode 26.3 refuses two UI-test patterns: waitForExpectations, and an audit handler that changes a local var
+  - F-build-76 Windows installers: taskkill /T on a tree with a child already exiting failed uninstall.ps1 (exit 1)
+  - F-build-77 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
 - `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -622,11 +634,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-94 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
   - F-ci-95 mind.yml: phone-eval must stay the last job
 - `findings/crisis.md`: 5 findings
+- `findings/crisis.md`: 10 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
   - F-crisis-05 crisis-reach: dev4 (fresh) shows the screen confuses near-twin wording; ad6 (6 epochs, +train4) worse than ad4
   - F-crisis-06 crisis-reach: final Intel run on the shipped adapter: adds 0 ms p95, +131 MB, same verdicts as Linux (run 47491950792)
+  - F-crisis-07 crisis-reach round 1 accepted: lead's blind set at 04e98ba: card 29/30, false 3/29 (2 screen, 1 backstop)
+  - F-crisis-08 Phone screen: int8 weights keep every card decision but miss the 0.02 probability bar
+  - F-crisis-09 Phone crisis screen parity and timing on this Linux PC with the fp16 file
+  - F-crisis-10 Phone crisis screen timing on the arm64 macOS runner (a proxy, run 47500222673)
+  - F-crisis-11 The phone's Swift crisis screen on the lead's blind set: card 29/30, false 3/29, the same decisions as Python
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -712,7 +730,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
-- `findings/merge.md`: 16 findings
+- `findings/merge.md`: 19 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -729,6 +747,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
   - F-merge-16 Decision ids D-271 to D-273 are saved on three branches
   - F-merge-17 Lead merge into claude/v15-crisis-reach conflicts in intel-mac.yml and its workflow test when both add a skip input
+  - F-merge-18 Merging origin/claude/epic-brown-wgr4lg into claude/v15-crisis-reach conflicts on note ids in memory/
+  - F-merge-20 phone-mind into phone-pocket: PhoneModel.swift wipeThisPhone conflict
+  - F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
 - `findings/mind.md`: 16 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -746,6 +767,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
   - F-mind-17 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
   - F-mind-18 AmikaPhone with MindLlama builds for the simulator, launches there (llama.framework loads), and builds unsigned for iOS
+  - F-mind-17 phone-mind MindGovernor API at 5692162
+  - F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
 - `findings/phone.md`: 17 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
@@ -773,7 +796,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
-- `findings/tools.md`: 46 findings
+- `findings/tools.md`: 47 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -820,6 +843,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-52 GitHub is unreachable from this session
   - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
   - F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works
+  - F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

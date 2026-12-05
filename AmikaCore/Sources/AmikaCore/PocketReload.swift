@@ -11,9 +11,12 @@ import Foundation
 public protocol PocketMindHost: AnyObject, Sendable {
     /// The engine her model is loaded on now, nil if none.
     func loadedEngine() async -> PocketEngine?
-    /// Loads her model on `engine` (weights memory-mapped, the saved prefix restored) with `threads` CPU threads,
-    /// moving it if it is on another engine. Throws on failure; the model is then not loaded.
-    func load(_ engine: PocketEngine, threads: Int) async throws
+    /// Loads her model on `engine` (weights memory-mapped) with `threads` CPU threads, moving it if it is on another
+    /// engine, and returns the engine it loaded on: the mind may refuse the GPU (app not active, phone hot) and load
+    /// the CPU instead. Her saved prefix is restored at the first reply (phone-mind: tens of ms), not here. Throws on
+    /// failure; the model is then not loaded.
+    @discardableResult
+    func load(_ engine: PocketEngine, threads: Int) async throws -> PocketEngine
     /// The app is leaving the foreground: no Metal call may follow (phone-mind's resign-active rule).
     func leaveGPU() async
 }
@@ -45,13 +48,13 @@ public enum PocketReload {
             guard plan.reload || current != plan.engine else {
                 return PocketReady(plan: plan, engine: plan.engine, loadMs: nil, fellBack: false)
             }
-            try await mind.load(plan.engine, threads: plan.threads)
+            let got = try await mind.load(plan.engine, threads: plan.threads)
             let took = now() - start
             if took > loadBudget, backends.contains(.foundationLite) {
                 // Loaded, but too late for this turn: the model stays for the next one.
                 return PocketReady(plan: plan, engine: .foundationLite, loadMs: took * 1000, fellBack: true)
             }
-            return PocketReady(plan: plan, engine: plan.engine, loadMs: took * 1000, fellBack: false)
+            return PocketReady(plan: plan, engine: got, loadMs: took * 1000, fellBack: got != plan.engine)
         } catch {
             let fallback: PocketEngine = backends.contains(.foundationLite) ? .foundationLite : .none
             return PocketReady(plan: plan, engine: fallback, loadMs: (now() - start) * 1000, fellBack: true)

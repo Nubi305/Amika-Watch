@@ -9,8 +9,10 @@ import AmikaCore
 /// - The wake: a background task from a turn's first sign (talk_start, a chunk, a typed turn) to its last reply chunk,
 ///   by AmikaCore PocketWake's rule, ticked every second, ended in the expiration handler. Never one left open.
 /// - The engine by state: AmikaCore PocketPolicy, from the readings here (app state, heat, os_proc_available_memory,
-///   the entitlements in this build's own provisioning profile, battery). phone-mind's engines take the plan through
-///   PocketMindHost once they land; until then the plan is logged and recorded, and today's paths answer the turn.
+///   the entitlements in this build's own provisioning profile, battery), through AmikaCore PocketTurn. With phone-mind's
+///   PhoneMind attached (`attachMind`), its engines and her measured size reach the policy and the chosen engine is
+///   loaded before the turn (PocketReload); with none attached (`mind` nil, today), lite is the only engine, nothing
+///   is loaded, and today's paths answer the turn.
 /// - The Lab's pocket day (PocketLabView): one record of numbers per Talk, while it is switched on.
 ///
 /// PhoneConnectivityManager calls `received` for every Watch message and `sent` for every message to the Watch.
@@ -32,6 +34,10 @@ final class PhonePocket {
     private(set) var lastPlan: PocketPlan?
     /// UI tests: how many background tasks ended, and how (the simulator test reads it on the Lab screen).
     private(set) var endedTasks: [PocketWake.EndReason] = []
+    /// phone-mind's governor seen through the adapter: nil until PhoneMind exists (her model downloaded).
+    private(set) var mind: PocketMindAdapter?
+    /// Apple's lite model as a fallback: today's builds always offer it (PhoneModel.answerOnIPhone).
+    private let liteAvailable = true
 
     private struct Turn {
         var startedAt: TimeInterval
@@ -39,6 +45,8 @@ final class PhonePocket {
         var background: Bool
         var relaunched: Bool
         var plan: PocketPlan
+        /// The engine made ready for this turn; nil without a mind (or while it is still loading).
+        var ready: PocketReady?
         var lastWordAt: TimeInterval?
         var firstVoiceAt: TimeInterval?
         var here = false
@@ -64,7 +72,7 @@ final class PhonePocket {
             if open[id] == nil, case .talkRequest = message { startTurn(id) }
             if open[id] == nil, case .textRequest = message {
                 startTurn(id)
-                open[id]?.lastWordAt = now  // a typed turn: his last word is the message itself
+                open[id]?.lastWordAt = now  // a typed turn: their last word is the message itself
             }
             if case .talkRequest(let chunk) = message, chunk.isFinal, open[id]?.lastWordAt == nil { open[id]?.lastWordAt = now }
             apply(wake.activity(turn: id, at: now))
@@ -75,7 +83,7 @@ final class PhonePocket {
     }
 
     func sent(_ message: WCMessage) {
-        if case .speechEnded(let id, _) = message { open[id]?.lastWordAt = now }  // the iPhone heard him stop
+        if case .speechEnded(let id, _) = message { open[id]?.lastWordAt = now }  // the iPhone heard them stop
         guard case .talkReply(let chunk) = message, let event = PocketWake.event(for: message) else { return }
         if chunk.audioChunk != nil, open[chunk.id]?.firstVoiceAt == nil { open[chunk.id]?.firstVoiceAt = now }
         switch event {
@@ -135,7 +143,18 @@ final class PhonePocket {
 
     // MARK: - The engine by state
 
-    func conditions(loaded: PocketEngine? = nil, backends: Set<PocketEngine>? = nil) -> PocketConditions {
+    /// Attaches phone-mind's governor (PhoneMind.governor, through its PocketGovernorPort conformance), or detaches it.
+    func attachMind(_ governor: PocketGovernorPort?) {
+        mind = governor.map { PocketMindAdapter(governor: $0) }
+    }
+
+    /// The plan a Talk would get now, with what the mind knows (the Lab screen).
+    func planNow() async -> PocketPlan {
+        PocketPolicy.plan(await PocketTurn.conditions(conditions(), mind: mind, liteAvailable: liteAvailable))
+    }
+
+    /// The phone's own readings. Engines: lite only here; PocketTurn adds the mind's, and what it has loaded.
+    func conditions() -> PocketConditions {
         let device = UIDevice.current
         let level = device.batteryLevel  // -1 when unknown (the simulator)
         return PocketConditions(
@@ -143,8 +162,8 @@ final class PhonePocket {
             thermal: PocketThermal(rawValue: ProcessInfo.processInfo.thermalState.rawValue) ?? .nominal,
             availableMemory: Self.availableMemory(),
             entitlements: Self.entitlements,
-            backends: backends ?? [.foundationLite],  // phone-mind's engines are not in this build yet
-            loaded: loaded,
+            backends: liteAvailable ? [.foundationLite] : [],
+            loaded: nil,
             battery: level < 0 ? nil : Double(level),
             charging: device.batteryState == .charging || device.batteryState == .full,
             lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
@@ -194,7 +213,7 @@ final class PhonePocket {
         save()
     }
 
-    /// The memory limit now: os_proc_available_memory plus the footprint (numbers only), so his phone shows whether
+    /// The memory limit now: os_proc_available_memory plus the footprint (numbers only), so their phone shows whether
     /// increased-memory-limit took effect, whatever the docs say.
     private func recordLimit() {
         guard var current = day else { return }
@@ -235,14 +254,26 @@ final class PhonePocket {
     private func startTurn(_ id: String) {
         let relaunched = launchedInBackground && !relaunchCounted
         relaunchCounted = true
-        let plan = PocketPolicy.plan(conditions())
+        let plan = PocketPolicy.plan(conditions())  // today's plan at once; replaced below with the mind's view
         lastPlan = plan
-        AmikaLog.link.info("pocket: plan \(plan.engine.rawValue, privacy: .public) threads=\(plan.threads, privacy: .public) why=\(plan.why.joined(separator: ","), privacy: .public)")
         if open.count >= 16, let oldest = open.min(by: { $0.value.startedAt < $1.value.startedAt })?.key {
             open[oldest] = nil  // a late resend of a turn that already ended opened this one: never let them pile up
         }
         open[id] = Turn(startedAt: now, locked: !UIApplication.shared.isProtectedDataAvailable,
                         background: UIApplication.shared.applicationState != .active, relaunched: relaunched, plan: plan)
+        let mind = mind, lite = liteAvailable
+        let started = open[id]?.startedAt
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let start = await PocketTurn.start(conditions(), mind: mind, liteAvailable: lite,
+                                              now: { ProcessInfo.processInfo.systemUptime })
+            lastPlan = start.plan
+            let p = start.plan
+            AmikaLog.link.info("pocket: plan \(p.engine.rawValue, privacy: .public) threads=\(p.threads, privacy: .public) why=\(p.why.joined(separator: ","), privacy: .public) ready=\(start.ready?.engine.rawValue ?? "-", privacy: .public) loadMs=\(start.ready?.loadMs ?? -1, privacy: .public)")
+            guard open[id]?.startedAt == started else { return }  // the turn ended (or another took its id) meanwhile
+            open[id]?.plan = start.plan
+            open[id]?.ready = start.ready
+        }
     }
 
     private func finishTurn(_ id: String, answered: Bool, taskEnd: PocketWake.EndReason? = nil) {
@@ -251,9 +282,9 @@ final class PhonePocket {
         let c = conditions()
         var firstVoice: Double?
         if let word = turn.lastWordAt, let voice = turn.firstVoiceAt { firstVoice = max(0, (voice - word) * 1000) }
-        // Until phone-mind lands, the engine that answered is the iPhone's Foundation Models (answeredHere) or the Mac;
-        // a Mac turn is recorded as `none` (no engine on this phone answered it).
-        let engine: PocketEngine = turn.here ? .foundationLite : .none
+        // The engine made ready for the turn; without a mind, the iPhone's Foundation Models (answeredHere) or the Mac,
+        // a Mac turn recorded as `none` (no engine on this phone answered it).
+        let engine = PocketTurnStart(plan: turn.plan, ready: turn.ready).engine(answeredHere: turn.here)
         current.add(PocketTalkRecord(
             t: Date().timeIntervalSince1970 - current.startedAt, firstVoiceMs: firstVoice,
             locked: turn.locked, background: turn.background, relaunched: turn.relaunched, engine: engine,
