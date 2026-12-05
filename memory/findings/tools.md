@@ -168,7 +168,7 @@ After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cl
 ## F-tools-39 Bash tool moves commands past 120 s to background
 A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
 Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
@@ -183,7 +183,7 @@ Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folder
 ## F-tools-42 A chained sleep longer than the Bash limit is blocked
 sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
 
-<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure"]} -->
 
 ## F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
 testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.

@@ -266,3 +266,13 @@ cd AmikaCore && PAUSE_SET_DIR=DIR /opt/swift/usr/bin/swift test --filter PauseSe
 Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in tests/test_seam_routes.py::test_the_talk_doors_the_iphone_uses_are_the_ones_the_talk_path_tests_cover (1 failed, 3598 passed, 19 skipped). Fix: talk/confirm joins talk/stop in the set of doors that start no turn; test_seam_routes.py and test_listen_ahead.py then pass (7 tests).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
+
+## F-build-56 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
+On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"by":["claude-code"]} -->
+
+## F-build-57 MemoryStore.swift: a throwing operator inside a ternary needs its own try
+`swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L234 tool","2b5c70e6:L238 tool","2b5c70e6:L240 agent"],"by":["claude-code"]} -->
