@@ -427,3 +427,8 @@ The apps target needs the 26.5 SDK, and the macos-15 runner image (macos-15-arm6
 Deciding run 47474147288 (89121d7b): apple stopped at the iOS step's 115-minute limit with no test failure shown; the run before (47457820967) spent 110 minutes there, 101 of them UI tests (DynamicTypeUITests 2538 s, Onboarding 690, PhoneHome 584, PhoneWiring 462, Crisis 356). Its grep|awk filter buffered output, so a stopped step showed only 10 test lines. Fix 0cc07275: the apple job is a matrix, shard dynamic runs DynamicType, PhoneWiring and Pairing, shard rest skips exactly those; grep --line-buffered and awk fflush(); artifacts apple-results-<shard>; test_ci_time_limits.py checks it. Deciding run 47485494026 judges it.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-85 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
+lint_isolation (docs/ISOLATION.md) fails with `closure passed to addObserver from @MainActor code is not @Sendable` on each observer line in PhoneMind.swift (lines 64 to 73). Fix: mark each closure `{ @Sendable _ in` and hop inside, or add `// isolation: <reason>`. The scripts pytest step fails too (test_lint_isolation.py::test_the_repository_passes).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L977 agent","fa7f166a:L978 tool","fa7f166a:L981 agent","fa7f166a:L983 tool"],"by":["claude-code"]} -->

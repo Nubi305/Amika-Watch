@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 246 decisions
+- `decisions.md`: 249 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -284,6 +284,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-272 SHA-256 written in plain Swift for AmikaCore
   - D-273 Test fixture for the tokenizer is a vocab-only gemma3 GGUF cut from the pinned file
   - D-274 Killed the 20-turn parity run to add logit diagnostics
+  - D-275 Her prompt follows Ollama's gemma3 template (MindChatTemplate), not the GGUF's embedded template
+  - D-276 PhoneMind.swift held out of the phone-mind push until Delete All covers her prefix state
+  - D-277 Build the llama.cpp simulator slice here from the pinned commit
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -324,7 +327,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 50 findings
+- `findings/build.md`: 51 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -375,6 +378,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-54 Swift pause-set replay works with PAUSE_SET_DIR on this PC
   - F-build-55 seam_routes test fails when the Swift client calls a door the Talk-path list lacks
   - F-build-56 llama.cpp b13004 builds only the `llama` target with examples off
+  - F-build-57 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -452,7 +456,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
-- `findings/ci.md`: 78 findings
+- `findings/ci.md`: 79 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -531,6 +535,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves
   - F-ci-83 macos-15 runner image has only the 26.2 SDK
   - F-ci-84 The iPhone UI suite outgrew its 115-minute step; now two shards
+  - F-ci-85 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)

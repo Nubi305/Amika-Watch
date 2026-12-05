@@ -1658,3 +1658,24 @@ Why: the agent at L497: "Killing the running 20-turn job (it lacks the logit dat
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L486 tool","fa7f166a:L497 agent","fa7f166a:L498 agent"],"by":["claude-code"]} -->
+
+## D-275 Her prompt follows Ollama's gemma3 template (MindChatTemplate), not the GGUF's embedded template
+Decision: MindChatTemplate.ollamaGemma3 is the default renderer; MindLlamaVocab.render uses it, and the GGUF's embedded chat template is no longer used for her prompt.
+Why: the lead says rendering must follow Ollama's template, not the GGUF's own (L789); the token-parity judge is Ollama's ids.
+Rejected: the GGUF's built-in template through llama.cpp, the engine's earlier render (L823).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L789 agent","fa7f166a:L792 agent","fa7f166a:L793 tool","fa7f166a:L805 agent","fa7f166a:L823 agent","fa7f166a:L838 agent"],"by":["claude-code"]} -->
+
+## D-276 PhoneMind.swift held out of the phone-mind push until Delete All covers her prefix state
+Decision: AmikaPhone/Services/PhoneMind.swift is removed from the index and moved to the scratchpad until Delete All lists her prefix state (Application Support/Mind). The lead is asked for two additions to DeleteAll.swift (L912).
+Why: check_all's everyStoringCallInTheAppsIsAListedStore failed on `AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:`.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L873 agent","fa7f166a:L877 agent","fa7f166a:L912 agent","fa7f166a:L922 agent"],"by":["claude-code"]} -->
+
+## D-277 Build the llama.cpp simulator slice here from the pinned commit
+Decision: the ios-sim slice is built from the pinned llama.cpp b13004 commit by tools/mind/fetch_llama_xcframework.sh; ios-arm64 and macOS come from the official release zip, pinned by SHA-256.
+Why: the official zip has no simulator slice (F-phone-06), and the lead's plan (D-271) said to do this next (L912). Not measured yet: the script has not been run.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L925 agent","fa7f166a:L938 agent","fa7f166a:L912 agent"],"by":["claude-code"]} -->
