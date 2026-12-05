@@ -948,3 +948,9 @@ Consequence, not measured: on a long day every turn past the limit trims again, 
 Why: The lead asked for a finding with the test numbers (fable-review-core B-7, fable-review-app's context item).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-80406 A merge pushed as the head commit carries no [skip ci]
+GitHub reads [skip ci] from the head commit only. When the lead's merge is the newest commit and no notes commit goes on top, the push starts ci.yml (run 47576357415 on claude/v15-phone-mind, cancelled within a minute). Before pushing a merge, check `git log -1 --format=%s` has [skip ci]; if not, put an empty-free notes commit on top or amend the merge message.
+Why: push 46ace43a started ci.yml (run 47576357415, cancelled)
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
