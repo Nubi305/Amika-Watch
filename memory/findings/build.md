@@ -331,3 +331,13 @@ Under check_all load, `aStreamEndedEarlyStopsTheReply` failed with `Expectation 
 After merging the lead's branch at 21eb30d into claude/v15-phone-turn, check_all.sh hung in the Bridge pytest step and hit the 1 h tool limit. Bridge pytest run alone passed (3653 passed, 20 skipped) in about 6 min. The check was re-run to scratchpad/checkall6.log. Treat a check_all hang as a possible load or timing issue to recheck alone before assuming a code failure.
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-69 AmikaCore test helper names must be unique across test files
+After merging the lead's branch, swift test failed with `invalid redeclaration of 'FakeMind'`: both Tests/AmikaCoreTests/PocketTests.swift:264 and BrainMindModelTests.swift declare FakeMind. Fixed by renaming ours to `BrainFakeMind` (sed in BrainMindModelTests.swift); swift test then passed 1592 tests in 259 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1399 tool","722d2df1:L1407 agent","722d2df1:L1409 agent","722d2df1:L1410 tool"],"by":["claude-code"]} -->
+
+## F-build-70 Bridge pytest rejects --timeout
+cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider -x --timeout=120 (unverified) failed with `python -m pytest: error: unrecognized arguments: --timeout=120`; pytest-timeout is not in the Bridge venv. Run without --timeout; the Bridge suite takes about 6 min (368.92 s).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"],"by":["claude-code"]} -->
