@@ -621,7 +621,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
-- `findings/merge.md`: 14 findings
+- `findings/merge.md`: 15 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -636,6 +636,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-13 Merging the lead's notes into a branch can give two decisions one number
   - F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers
   - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
+  - F-merge-16 Lead merge into claude/v15-crisis-reach conflicts in intel-mac.yml and its workflow test when both add a skip input
 - `findings/mind.md`: 7 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up

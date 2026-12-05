@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-05T06:07:30.026Z"
+through: "2026-12-05T06:43:21.647Z"
 newest: 2026-12-05
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Round 1's screen still isn't finished: the retrained adapter (ad6) is about two of six epochs in and nothing new has been scored. - **Training:** a leftover copy from an earlier run (ad5, seed 1) was training at the same time and halving the speed. I stopped it, so ad6 now has the whole CPU. Once it's done it gets scored on all the dev sets, the held-out set and dev4. - **Round 2 (iPhone):** the lead's heads-up doesn't change round 1. The screen already uses only plain operations: the adapter can be merged into plain weights, the vocab file is pinned, and it uses standard BERT steps with a…
+- **Last step**: The crisis screen now meets both measured bars, but this round isn't finished until `check_all.sh` passes, I push, and the final Intel run is done. | Set | Bar | Card | False cards | |---|---|---|---| | Held-out | 23/23 caught, at most 1 false | 23/23 | 1/24 | | dev5 | blind bar: at least 27/30 caught, at most 2/29 false | 30/30 | 2/30 | These scores are from this container, so they have no run id. - **Final adapter:** the shipped adapter blends two earlier training runs into a single adapter. It costs the same per turn as one adapter and can still be written in Swift for round 2.…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -25,14 +25,12 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-153 Lead: score the crisis screen's round 1 blind set once the agent reports round 1 (round 1 stays portable, see D-277 decision); the lead's phone-crisis port in AmikaCore (docs/briefs/phone-crisis.md on claude/v15-phone-mind) depends on it.
+- [ ] T-153 Lead: score the crisis screen's round 1 blind set once the agent reports round 1 (round 1 stays portable, D-277); the lead's phone-crisis port in AmikaCore (docs/briefs/phone-crisis.md on claude/v15-phone-mind) depends on it.
 
 ## Next
-- [ ] T-154 [in progress] Retrain of the crisis screen adapter ad6_s0 (tools/train_crisis_screen.py --base .../bge --out .../ad6_s0.npz --seed 0 --epochs 6 (unverified)) is at epoch 2 of 6 (loss 0.0794), log in /tmp/claude-0/s/578307323653/scratchpad/run6.txt. The stray ad5_s1 copy was killed so ad6 has all 4 cores. Do not start another copy.
-- [ ] T-155 When ad6_s0 finishes: score it on dev, dev2, dev3, dev4 and held-out (tools/score_crisis_screen.py). Ship it only if held-out false cards beat ad4_s0's 2 of 24 and the dev sets hold; otherwise keep ad4_s0 and say so in the notes.
-- [ ] T-156 Write the 'The screen' section of docs/CRISIS.md (T-151).
-- [ ] T-157 Report round 1 to the lead as planned, stating it stays portable: LoRA mergeable into plain weights, tokenizer files pinned, no numpy-only tricks.
-- [ ] T-158 Any new commit on claude/v15-crisis-reach: run .github/scripts/check_all.sh in the background and push only after it exits 0 (R-003, R-004). Notes-only commits may go out with [skip ci].
+- [ ] T-158 [in progress] check_all.sh is running in the background on claude/v15-crisis-reach head c27d030 (the lead merge, after the shipped-adapter commit): output in /tmp/claude-0/-home-user-Amika-Watch/169e526f-7ca2-5625-b444-5f2d728e3099/tasks/bqbv5dhrr.output, log /tmp/claude-0/s/578307323653/scratchpad/check_all.log, ends with exit=. Do not start a second copy. Push claude/v15-crisis-reach only if exit is 0 (R-003, R-004); the last pushed head is 211c376.
+- [ ] T-157 Report round 1 to the lead after the push: adapter is the weight merge of ad4_s0 and ad7_s0 (rank 16, one LoRA, merges into plain weights), tokenizer files pinned, numpy only; held-out chosen with held-out in view (say so); dev5 is the fresh number, 30/30 with 2/30 false; scores are from this container, no run id.
+- [ ] T-159 [blocked] Run the Intel crisis_screen check on the final adapter (intel-mac.yml, `crisis_screen` input) for numbers on that Mac; blocked until T-158 pushes, and it uses the Intel runner, so only for this measurement (R-011).
 - [ ] T-152 T-140, T-125, T-142, T-143, T-005, T-006: review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md); merge phone-amika's F-ci-82 fix and dispatch the deciding run; read the lead's ci.yml run on 419bea4; then Heart B5 follow-up, M2b and M3.
 
 ## Still open, off the lists
@@ -68,24 +66,31 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `amika-watch-bridge/bridge/crisis_model.py` and `amika-watch-bridge/bridge/crisis_screen_adapter.npz`: still interim adapter ad4_s0; ad6_s0 not shipped (see next).
-- `/tmp/claude-0/s/578307323653/scratchpad/run6.txt`: training log for ad6_s0 (epoch lines; scored only after it finishes).
-- `memory/` notes: committed and pushed in 6293a63 and 876243d lineage ('Notes [skip ci]').
-- `amika-watch-bridge/tests/data/crisis_dev4.txt`: fourth dev set, 60 made-up lines, never trained or tuned on; committed e5c7ab1, pushed with 876243d.
-- `amika-watch-bridge/tests/test_crisis_screen_tools.py`: dev4 added to the no-overlap test; 10 passed.
-- `tools/score_crisis_screen.py`: DEV4_FILE added; dev4 scored as 'dev4', not in training.
-- `amika-watch-bridge/tests/data/crisis_train4.txt`: fourth training set (in TRAIN_FILES of tools/train_crisis_screen.py); used by the ad6_s0 retrain.
-- `docs/CRISIS.md`: 'The screen' section still to write (T-151).
+- `bridge/crisis_screen_adapter.npz`: now the weight merge of ad4_s0 and ad7_s0 (rank 16, sha256 3ad3fbaa...), replacing the interim ad4_s0 (decision D-278).
+- `bridge/crisis_model.py`: `ADAPTER_SHA256` set to 3ad3fbaaba076492b8ff2a47eaf070cc672d9bbdb65d9dc0d92d08c2e3d325a3 for the merged adapter.
+- `docs/CRISIS.md`: 'The screen' section written (model and licence, checksums, failure handling, what a flagged turn stops, numbers and how far to trust them, what is not measured); adapter 2.7 MB; training lines 938.
+- `tools/merge_crisis_adapters.py`: new; `OUT.npz A.npz B.npz` averages adapters' merged weights into one LoRA of rank n*r; reproduces the shipped file byte for byte.
+- `tests/test_crisis_screen_tools.py`: dev5 added to the no-overlap test; merge-average test added; with tests/test_crisis_screen.py: 47 passed, 1 skipped; real-model test passed with CRISIS_SCREEN_DIR set.
+- `tests/data/crisis_dev5.txt`: new fresh dev set (18 self-harm, 12 harm to others, 30 clear, made up), written after the adapter was chosen and scored once.
+- `tests/data/crisis_train5.txt`: minimal-pairs training set; four idiom lines replaced after the no-overlap test failed; committed aeee17b, pushed in 211c376.
+- `tools/train_crisis_screen.py`: TRAIN_FILES adds crisis_train5.txt; usage text says the shipped adapter is two runs merged.
+- `tools/score_crisis_screen.py` and `tools/crisis_screen_check.py`: DEV5_FILE added and dev5 scored.
+- `.github/workflows/intel-mac.yml` and `.github/scripts/test_intel_mac_workflow.py`: merged the lead's 0cc0727; the main job's `if:` skips for both crisis_screen and listen_ahead; 12 workflow tests pass.
+- `memory/`: notes; merge c27d030 took the lead's side for memory/ conflicts; crisis findings F-crisis-02 to F-crisis-05 still on disk.
+- `/tmp/claude-0/s/578307323653/scratchpad/`: scratch only: ad6_s0.npz, ad7_s0.npz, soup47.npz, soup467.npz, final_soup47.txt, run7.txt.
+- `amika-watch-bridge/tools/merge_crisis_adapters.py`: written (L1444)
+- `amika-watch-bridge/tests/data/crisis_dev5.txt`: written (L1425)
+- `amika-watch-bridge/tests/data/crisis_train5.txt`: written (L1332)
 
 ## Done (recent)
+- [x] T-154 ad6_s0 retrain finished (6 epochs): dev 36/41 false 2/38, held-out 22/23 false 2/24; worse than ad4_s0, not shipped.
+- [x] T-155 Scored: ad4_s0 on dev4 26/30 false 6/30; ad7_s0 (10 epochs, with crisis_train5.txt) dev 40/41 false 3/38, held-out 22/23 false 1/24; shipped the weight average of ad4 and ad7 (D-278): held-out 23/23 false 1/24, dev5 30/30 false 2/30.
+- [x] T-156 'The screen' section of docs/CRISIS.md written (was T-151).
+- [x] Pushed claude/v15-crisis-reach to 211c376 (crisis_train5.txt) after check_all.sh exited 0.
+- [x] Merged the lead's 0cc0727 into claude/v15-crisis-reach (merge c27d030 [skip ci]); both crisis_screen and listen_ahead skip the main Intel job.
 - [x] Crisis-reach: check_all.sh ALL PASSED; pushed 876243d, which includes dev4 (crisis_dev4.txt, e5c7ab1); branch is in sync with origin/claude/v15-crisis-reach.
 - [x] Character runs compared: mine 47482485367 (6b6f0f9) seed 1 0.621, seed 2 0.777; lead 47482543823 (89121d7) seed 1 0.633, seed 2 0.802; gap is run-to-run noise (F-crisis-03).
 - [x] Stray background training (ad5_s1, PIDs 2984 and 3446) killed; ad6_s0 now alone on the CPU.
-- [x] Read the lead's cross-session message: merged docs/briefs/phone-crisis.md is a Swift port of the screen in AmikaCore, CPU only, p95 ≤ 50 ms on arm64; round 1 stays as planned.
-- [x] T-151 Intel run 47481278539 passed on claude/v15-crisis-reach (ad4_s0): screen adds p95 0.0 ms beside gemma3:4b; +143.8 MB resident (F-crisis-02).
-- [x] Pushed head 6b6f0f9 (notes) after check_all.sh exited 0 (ALL PASSED); the notes push waited for the Intel run to finish (R-010).
-- [x] dev4 written (crisis_dev4.txt, committed locally e5c7ab1) and added to the no-overlap test (10 passed).
-- [x] Lead progress message sent (not the final report): setup-mac.sh getter, backstop kept as is, Intel numbers, retrain plan.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -94,16 +99,16 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Branch claude/v15-crisis-reach: head 876243d, in sync with origin. Push rule: check_all.sh must exit 0 before a push (R-003); Stop hook refuses to end a turn with unpushed commits (F-git-01).
-- Interim adapter ad4_s0 (ADAPTER_SHA256 a86409ab...) is still what bridge/crisis_model.py ships. Scores: dev 41/41 with 4/38 false; dev2 30/30 with 5/30; dev3 28/30 with 5/30; held-out 23/23 with 2/24 false.
-- dev3 is spent (D-272); dev4 (60 made-up lines: 18 self-harm, 12 harm-to-others, 30 clear) is the honest final number; crisis_heldout.json is never tuned on.
-- Retrain ad6_s0 started under scratchpad /tmp/claude-0/s/578307323653/scratchpad; it reads the TRAIN_FILES in tools/train_crisis_screen.py, including amika-watch-bridge/tests/data/crisis_train4.txt.
+- Branch claude/v15-crisis-reach: HEAD c27d030 (local, not pushed yet); origin at 211c376. Push rule: check_all.sh must exit 0 before a push (R-003); Stop hook refuses to end a turn with unpushed commits (F-git-01).
+- Shipped adapter scores (this container, no run id): held-out 23/23 false 1/24 (screen alone 1); dev5 30/30 false 2/30; dev 40/41 false 2/38; dev2 27/30 false 4/30; dev3 29/30 false 4/30; dev4 25/30 false 4/30.
+- Interim adapter ad4_s0 (ADAPTER_SHA256 a86409ab...) is what the Intel crisis_screen run 47481278539 measured; the shipped blend has not been measured on the Intel runner yet.
+- Scratch adapters: /tmp/claude-0/s/578307323653/scratchpad/ad4_s0.npz, ad6_s0.npz, ad7_s0.npz, soup47.npz. The merge tool reproduces soup47.npz byte for byte.
 - shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
+- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
-- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
 
