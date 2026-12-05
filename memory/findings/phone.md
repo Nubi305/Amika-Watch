@@ -111,3 +111,8 @@ All 140 first-turn prompts have equal prompt_sha (python vs swift), so first-tur
 Compared at phone-turn aac7763f: the same prompt (BrainSession), template (MindLlamaEngine gemma3), no stop strings, sampling .her(seed) (shipped sends no options), cap 220; BrainMindModel's early stop never fires inside a turn (BrainSession reads the stream to its end, BrainTurn.swift:212); live vs buffered tokens give the same segments. Different: EngineMind's prefixCount = the leading system messages (1); BrainMindModel's = persona.prefixMessages = 1 + 2 x examples (the app's). Per F-mind-11, a different cache layout moves logits by about 1, so sampled text can differ: held-out 47508063289 measured system-only restore. Re-run held-out on 2 seeds through BrainMindModel once it is on the lead.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-24 The crisis screen file is a folder resource in the app bundle
+The crisis screen file is copied into the app as a folder reference: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin. project.yml copies PhoneModels as a folder reference, and the file is built into PhoneModels/voice/crisis/ before xcodegen. Loading it therefore uses the bundle path PhoneModels/voice/crisis/, not a top-level resource name. Its cache key is the four build inputs.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->

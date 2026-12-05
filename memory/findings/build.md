@@ -383,12 +383,58 @@ Why: check_all on 8b13a422 failed test_crisis.py's always-late-guard test (sourc
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-build-78 amika-phone-turn cannot find libllama through its RUNPATH
+## F-build-78 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
+Deciding run 47510274805 (0578bd73) failed every macOS build on one error: AmikaPhone/Services/PhonePocket.swift:287 'PocketTurnStart' initializer is inaccessible due to 'internal' protection level. phone-pocket's AmikaCore struct had public fields but only Swift's implicit memberwise init, which is never public; AmikaCore's tests use @testable import and so compiled. Fixed: PocketTurnStart gets a public init; AppFacingAPITests (plain import AmikaCore) builds one and fails on Linux without it; lint_core_access.py now flags app code calling Type( on an AmikaCore struct/class/actor with no public init (it found exactly this one site). compile.yml existed but phone-pocket merged before it did.
+Why: Every apple job and wc-pair in 47510274805 failed on one compile error that Linux could not see
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-79 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
+Writing BrainMindModel over phone-mind's MindGovernor, `swift test` on Linux (Swift 6.2.4) failed with `error: capture of 'request' with non-Sendable type 'Backend.Request' in a '@Sendable' closure` and `capture of 'backend' with non-Sendable type 'Backend' in a '@Sendable' closure`. Fixed by making BrainMindBackend and its associated types Sendable (`Request: Sendable`, `Counts: Sendable`, `Stop: Sendable`) and capturing `backend = self.backend` in onTermination.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L1464 tool","8072da25:L1469 agent","8072da25:L1475 agent","8072da25:L1480 tool"],"by":["person"]} -->
+
+## F-build-80 Phone turn adapters pass on the real MemoryStore and MindGovernor
+On claude/v15-phone-turn, merged with origin/claude/epic-brown-wgr4lg (e386c43), AmikaCore holds BrainStoreConformance.swift (empty extensions), BrainStoreRealTests.swift and BrainMindRealTests.swift. `swift test --filter "BrainMindReal|BrainStoreReal|BrainParity|BrainMindModel|BrainStoreMemory|BrainPhoneTurn|MindGovernor|MemoryStore"` gave 38 tests in 8 suites passed. Earlier, in a throwaway worktree with phone-memory 074fe1c and phone-mind 9348a6a, 22 tests in 5 suites passed. The barge-in cancel is the path that stops the engine; a break after a few tokens from a 10,000-token engine can see .end. Real llama.cpp and iOS build: not measured.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1491 agent","722d2df1:L1498 agent","722d2df1:L1513 tool"],"by":["claude-code"]} -->
+
+## F-build-81 BrainMindModelTests barge-in test races under check_all load
+Under check_all load, `aStreamEndedEarlyStopsTheReply` failed with `Expectation failed: (mind.stops → 0) == 1` and `(brainModel.last?.stop == .stopped → false)` in BrainMindModelTests.swift (check_all run bughz5d4f: 1524 Swift tests in 249 suites, 2 issues). The fake engine emitted tokens with a 2 ms delay and finished before the stop arrived. Standalone runs of the BrainMindModel suite passed, so only the load run showed it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1213 tool","722d2df1:L1217 tool"]} -->
+
+## F-build-82 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
+After merging the lead's branch at 21eb30d into claude/v15-phone-turn, check_all.sh hung in the Bridge pytest step and hit the 1 h tool limit. Bridge pytest run alone passed (3653 passed, 20 skipped) in about 6 min. The check was re-run to scratchpad/checkall6.log. Treat a check_all hang as a possible load or timing issue to recheck alone before assuming a code failure.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"]} -->
+
+## F-build-83 AmikaCore test helper names must be unique across test files
+After merging the lead's branch, swift test failed with `invalid redeclaration of 'FakeMind'`: both Tests/AmikaCoreTests/PocketTests.swift:264 and BrainMindModelTests.swift declare FakeMind. Fixed by renaming ours to `BrainFakeMind` (sed in BrainMindModelTests.swift); swift test then passed 1592 tests in 259 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1399 tool","722d2df1:L1407 agent","722d2df1:L1409 agent","722d2df1:L1410 tool"]} -->
+
+## F-build-84 Bridge pytest rejects --timeout
+cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider -x --timeout=120 (unverified) failed with `python -m pytest: error: unrecognized arguments: --timeout=120`; pytest-timeout is not in the Bridge venv. Run without --timeout; the Bridge suite takes about 6 min (368.92 s).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"]} -->
+
+## F-build-85 aStreamEndedEarlyStopsTheReply failed under the full AmikaCore suite; waits lengthened
+Full `swift test` (checkall7: 1592 tests in 259 suites) recorded 2 issues: aStreamEndedEarlyStopsTheReply() at BrainMindModelTests.swift:78:9 `(mind.stops → 0) == 1` and at :79:9 `(brainModel.last?.stop == .stopped → false)`. Fix: the stream-end wait went from 200 x 5 ms to 3,000 x 10 ms, and the barge-in wait (comment "waits (up to 10 s) to be stopped") now allows 60 s. checkall8 then passed (1592 tests in 259 suites, rc=0). Related: F-build-81.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1440 tool","722d2df1:L1444 agent","722d2df1:L1467 tool"],"by":["claude-code"]} -->
+
+## F-build-86 AmikaCore test count after phone-turn round 2
+After phone-turn round 2 (pushed 57a1ac6, epic-brown merged to a5ca805), check_all reported ALL PASSED with AmikaCore 1639 tests in 268 suites. Earlier full runs on this branch: 1592 tests in 259 suites (checkall8).
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-87 amika-phone-turn cannot find libllama through its RUNPATH
 On this build the libllama that amika-phone-turn links against is not found through its RUNPATH. Run amika-phone-turn with LD_LIBRARY_PATH set to the llama.cpp lib directory. Reported to the lead.
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"]} -->
 
-## F-build-79 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
+## F-build-88 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
 check_all after merging 30e0f524 (7196de25): 1632 Swift tests in 265 suites passed. The evals pytest step failed once with `1 failed, 359 passed` (a KeyError in test_phone_names_the_phones_pinned_gguf), because the lead's pick job's first step has no run. Fixed by reading every step's run in .github/scripts/test_character_workflow.py; 17 tests then pass.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1464 tool","8072da25:L1469 agent","8072da25:L1475 agent","8072da25:L1480 tool"]} -->

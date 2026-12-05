@@ -16,13 +16,15 @@ It fails (exit 1, one line per problem) unless the .ipa has:
   art compiled into Assets.car is not seen (CI never has the git-ignored PrivateAssets, so it cannot be compiled in);
 - a size of at most 200 MB (the .ipa file itself, compressed; docs/PHONE_FIRST.md B11, phone-ship);
 - with --models: every bundled model file of the manifest at Payload/<name>.app/PhoneModels/voice/<local>, its size
-  as pinned (phone_models.py fetched and SHA-256 checked it before the archive).
+  and SHA-256 as pinned (phone_models.py fetched or build_crisis_screen.sh built it; checked again here, in the .ipa).
+- the iPhone app's parts: her voice and VAD, the crisis screen, llama.framework and the rest, compressed and installed.
 It prints the .ipa's size, the iPhone and Watch apps' sizes (compressed and as installed) and, with --models, the
 per-asset table. Standard library only.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import plistlib
@@ -102,8 +104,36 @@ def sizes(archive: zipfile.ZipFile, prefix: str, exclude: str | None = None) -> 
     return packed, unpacked
 
 
+# The parts of the iPhone app the size bar is about (the lead's round 3): each as compressed in the .ipa / installed.
+PARTS = [
+    ("her voice and VAD (bundled models)", "PhoneModels/voice", "PhoneModels/voice/crisis"),
+    ("crisis screen (bundled model)", "PhoneModels/voice/crisis", None),
+    ("llama.framework (her mind's engine)", "Frameworks/llama.framework", None),
+]
+
+
+def parts(archive: zipfile.ZipFile, app: str) -> list[str]:
+    lines, counted = [], [0, 0]
+    for label, sub, exclude in PARTS:
+        packed, unpacked = sizes(archive, f"{app}/{sub}", f"{app}/{exclude}" if exclude else None)
+        counted[0] += packed
+        counted[1] += unpacked
+        lines.append(f"  {label}: " + (f"{mb(packed)} compressed, {mb(unpacked)} installed" if unpacked else "not in this .ipa"))
+    packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")
+    lines.append(f"  the rest of the iPhone app: {mb(packed - counted[0])} compressed, {mb(unpacked - counted[1])} installed")
+    return lines
+
+
 def mb(n: int) -> str:
     return f"{n / 1e6:.1f} MB"
+
+
+def sha256_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> str:
+    digest = hashlib.sha256()
+    with archive.open(info) as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def check_models(archive: zipfile.ZipFile, app: str, manifest: dict, problems: list[str]) -> None:
@@ -118,6 +148,8 @@ def check_models(archive: zipfile.ZipFile, app: str, manifest: dict, problems: l
                 problems.append(f"bundled model file missing: {name}")
             elif info.file_size != f["size"]:
                 problems.append(f"bundled model file {name} is {info.file_size} bytes, pinned {f['size']}")
+            elif sha256_member(archive, info) != f["sha256"]:
+                problems.append(f"bundled model file {name} is not the pinned bytes (SHA-256)")
 
 
 def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES) -> tuple[list[str], list[str]]:
@@ -153,6 +185,7 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
             packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")
             summary.append(f"iPhone app  {app}  {phone_id}  without the Watch app: {mb(packed)} compressed, "
                            f"{mb(unpacked)} installed")
+            summary.extend(parts(archive, app))
         for appex in check_extensions(archive, names, app, "iPhone app", problems, phone_id):
             summary.append(f"  extension {appex}")
         watches = bundles(names, f"{app}/Watch", ".app")
