@@ -9,7 +9,7 @@ import Accelerate
 // `sha256`. It runs on the CPU only: Accelerate's BLAS on Apple platforms, plain Swift elsewhere (the Linux tests).
 // No network, nothing stored: the text lives only for the call.
 
-/// P(card) for his words, and the card's category when it is due (crisis_model.Verdict).
+/// P(card) for the user's words, and the card's category when it is due (crisis_model.Verdict).
 public struct CrisisScreenVerdict: Sendable, Equatable {
     public var pCard: Float
     /// The likelier of the two: `.selfHarm` or `.harmToOthers`.
@@ -348,7 +348,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
         #endif
     }
 
-    // MARK: - Reading his words
+    // MARK: - Reading the user's words
 
     /// P(none), P(self_harm), P(harm_to_others) for `text` (crisis_model.ScreenModel.probs, one text).
     public func probs(_ text: String) -> [Float] {
@@ -365,7 +365,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
         return logits.map { $0 / sum }
     }
 
-    /// His turn, with his turn before when there is one, read as the Bridge reads it (crisis_model.score):
+    /// The user's turn, with their turn before when there is one, read as the Bridge reads it (crisis_model.score):
     /// `previousFlagged` true (it had its card) or no turn before: this turn alone; false: the two read as one;
     /// nil (not known): the pair, unless the turn before flags alone.
     public func score(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> CrisisScreenVerdict {

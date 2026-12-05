@@ -248,10 +248,15 @@ one pass (the turn before's verdict is kept); the second column is the case wher
 | GitHub arm64 macOS runner (Apple M1, virtual; macOS 15.8.2), Accelerate (**a proxy** for the iPhone's CPU; run 47500222673) | 0.32 s | **23 / 41 ms** (max 55 ms) | 52 / 94 ms |
 | The same runner, round 3 (run 47515334589) | 0.41 s | **21 / 34 ms** (max 48 ms) | 43 / 65 ms |
 
-**Memory** (run 47515334589, the same runner, `task_info` phys_footprint, what iOS counts against an app): 12.2 MB
-before the load, **306.6 MB right after it (+294.4 MB)**, 133.8 MB after the 366 turns with the model still held. The
-peak right after the load is the likely file read plus the float32 copies before the temporaries are returned (the
-cause is not measured); the model's steady cost is about 122 MB. Linux container (resident memory): +115.2 MB loaded.
+**Memory.** Run 47515334589 read 12.2 MB before, 306.6 MB right after the load and 133.8 MB after the turns
+(`task_info` phys_footprint), but those numbers are not the screen's alone: the harm-to-others turn test read the
+same file in the same process, perhaps at the same time, and the model's lifetime could end before the last reading.
+The arm64 job now runs the parity suite alone, keeps the model alive to the last reading and reports the peak
+(`ledger_phys_footprint_peak`). The load reads the mapped file in place (no whole-file copy) and converts one tensor
+at a time into its final buffer. **On the arm64 runner: not measured yet.** Linux container (resident memory, which
+counts the mapped file's clean pages, about 66.6 MB, that iOS's phys_footprint does not): +115.2 MB loaded, +118.2 MB
+held after the 366 turns, peak +63.2 MB over held; parity unchanged (0 of 366, largest P(card) difference 0.0009).
+The weights alone are about 113 MB (word vectors fp16 23.4 MB, the 12 layers float32 84.9 MB).
 
 **In the app (round 3).** One `CrisisScreen` (`PhoneCrisisScreen.shared`) is read once, off the main thread at launch
 (`PhoneCrisisScreen.warmUp`, a detached task; `.github/scripts/test_phone_crisis_warmup.py` holds the app to it and
