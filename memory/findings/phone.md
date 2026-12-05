@@ -29,3 +29,13 @@ PhoneBrain.swift and LiteAmika.swift use only SystemLanguageModel.default; the p
 Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with prefix save/restore (llama_state_seq_save_file) and runs the same GGUF as Ollama in Linux CI; its XCFramework has no speculative loop (LLAMA_BUILD_COMMON=OFF). mlx-swift-lm (MIT) has savePromptCache, speculative/MTP drafts, gemma4 and qwen3_5. Gemma 4 E2B/E4B are Apache-2.0 (Apr 2026); Gemma 3 4B Q4_K_M 2.49 GB under the Gemma terms. iPhone 17 Pro, Gemma 4 E2B (john-rocky/apple-silicon-llm-bench, Jul 2026): decode LiteRT-LM 61.1, MLX 49.1, llama.cpp Q4_K_M 38.8 tok/s; MLX 45.7->25.1 tok/s over 10 min unplugged; Google's official E2B QAT GGUF fails to load in llama.cpp. Apple Foundation Models: no fee, closed weights, no version pinning, guardrails throw on self-harm by default, adapters unsupported from OS 27, can't run on hosted runners. Per-app memory about 6,144 MB on a 12 GB iPhone 17 Pro Max even with increased-memory-limit (forum 834805, one developer). No published phone speed for Gemma 3 4B.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-06 Phone-first worker branches had no code pushed as of 2026-12-05
+As of 2026-12-05, claude/v15-phone-turn, claude/v15-phone-memory and claude/v15-phone-mind hold only docs and briefs (docs/PHONE_FIRST.md, docs/briefs/phone-*.md) beyond origin/claude/epic-brown-wgr4lg; no Swift code exists to shape the Swift brain's adapters to. Checked with git log --oneline origin/claude/epic-brown-wgr4lg..origin/claude/v15-phone-<x> (unverified) and git diff --stat origin/claude/epic-brown-wgr4lg...origin/claude/v15-phone-<x> (unverified).
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L525 agent","8072da25:L526 tool","8072da25:L529 agent"],"by":["claude-code"]} -->
+
+## F-phone-07 llama_release.py lives on claude/v15-phone-bakeoff, not the phone-eval branch
+`amika-brain/tools/llama_release.py` (fetches a pinned llama.cpp release by tag, `b\d{3,6}`, for a platform such as ubuntu-x64) is on claude/v15-phone-bakeoff only. claude/v15-phone-eval's `.github/scripts/swift_brain.sh` uses it when the file is in the checkout; otherwise it builds the same tag from source. The lead has not yet merged that tool in.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L530 agent","8072da25:L534 tool","8072da25:L547 agent","8072da25:L558 agent"],"by":["claude-code"]} -->

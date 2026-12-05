@@ -1658,3 +1658,10 @@ Why: F-general-03: prompt differences, or Ollama's prompt cache, shifted replies
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L426 tool","8072da25:L430 agent","8072da25:L437 agent"],"by":["claude-code"]} -->
+
+## D-275 Swift phone brain uses llama.cpp b13004; Package.swift changes limited to targets
+Decision: the Swift brain's mind is llama.cpp b13004, set in `.github/scripts/swift_brain.sh`. It is the prebuilt release through `llama_release.py` when that file is in the checkout, otherwise the same tag built from source. The phone-eval change to AmikaCore/Package.swift adds targets only. Sampling is to be checked against `ollama show --parameters` later.
+Why: the lead replied on claude/v15-phone-eval: "use b13004, Package.swift targets only".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent","8072da25:L522 tool","8072da25:L539 agent","8072da25:L547 agent"],"by":["agent","claude-code"]} -->
