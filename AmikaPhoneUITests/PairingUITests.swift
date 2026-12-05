@@ -42,7 +42,7 @@ final class PairingUITests: XCTestCase {
 
     func testSettingsPairBridgeOpensTheScanner() throws {
         let app = launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.bridge, in: app)
         let pair = app.buttons["pairBridgeButton"]
         XCTAssertTrue(pair.waitForExistence(timeout: 5))
         pair.tap()
@@ -107,7 +107,7 @@ final class PairingUITests: XCTestCase {
 
     func testFaceIDLockToggleIsInSettings() {
         let app = launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.privacy, in: app)
         let toggle = app.switches["faceIDLockToggle"]
         var swipes = 0
         while !toggle.exists && swipes < 8 {

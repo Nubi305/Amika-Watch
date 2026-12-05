@@ -19,7 +19,7 @@ final class LiteChatUITests: XCTestCase {
     func testSettingsExplainsLiteAmika() {
         let app = XCUIApplication()
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.mind, in: app)
         let header = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Lite Amika")).firstMatch
         for _ in 0..<6 where !header.exists { app.swipeUp() }
         XCTAssertTrue(header.exists, "Settings must say whether Lite Amika runs on this iPhone")
@@ -30,7 +30,7 @@ final class LiteChatUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.mind, in: app)
         let status = app.descendants(matching: .any)["liteVoiceStatus"]
         for _ in 0..<8 where !status.exists { app.swipeUp() }
         XCTAssertTrue(status.exists, "Settings must say whether her voice is downloaded")

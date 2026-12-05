@@ -446,138 +446,22 @@ struct CameraView: View {
     }
 }
 
-/// Screen 5 (spec 4.2): Bridge connection + every setting, synced to the Watch.
+/// Screen 5 (spec 4.2): Bridge connection + every setting, synced to the Watch. The root is a short list of groups
+/// that push their own screens (SettingsGroupViews.swift); the settings themselves are synced from there.
 struct PhoneSettingsView: View {
     @Bindable var model: PhoneModel
-    @AppStorage("amikaTheme") var theme = AmikaTheme.pink.rawValue
-    @Environment(\.amikaPalette) private var palette
 
     var body: some View {
         NavigationStack {
             Form {
                 SideloadExpiryWarning()  // spec 16.14: only in the last day before the install expires
-                Section("Bridge") {
-                    // Placeholders in the palette's secondary text colour: the system placeholder grey has no
-                    // element of its own and is the likeliest "Contrast failed" with no element in Settings dark
-                    // (CI run 47009983251).
-                    TextField("http://192.168.1.10:8000", text: $model.bridgeURL,
-                              prompt: Text("http://192.168.1.10:8000").foregroundStyle(Color(palette.textSecondary)), axis: .vertical)
-                        .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .onChange(of: model.bridgeURL) { _, url in
-                            let oneLine = url.filter { !$0.isNewline }
-                            if oneLine != url { model.bridgeURL = oneLine }
-                        }
-                    SecureField("Bridge API key", text: $model.apiKey,
-                                prompt: Text("Bridge API key").foregroundStyle(Color(palette.textSecondary)))
-                    Button("Save & Test Connection") {
-                        model.saveConnection()
-                        Task { await model.testConnection() }
-                    }
-                    // Title over value, so a long status never squeezes the title at large text sizes; no row
-                    // icons here, which the audit flagged as only partly scaling (D-25).
-                    StatusRow(title: "Bridge", value: model.bridgeStatus)
-                    StatusRow(title: "OpenAmika", value: OpenAmikaStatus.text(model.openAmikaStatus))
-                    ConnectionHelpRows(model: model)  // phone-wiring: clock, hints, "Bridge moved?"
-                    if let warning = model.urlWarning {
-                        Text(warning).font(.footnote).foregroundStyle(.amikaText)
-                    }
-                    PublicWiFiNote()  // resilience: this Wi-Fi is not home (spec 20.1 threat 7)
-                    NavigationLink { PairingView(model: model) } label: { Text("Pair Bridge").font(.body) }
-                        .accessibilityIdentifier("pairBridgeButton")
-                }
-                Section("Hourly") {
-                    Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)
-                    Toggle("Hourly Digest", isOn: $model.settings.hourlyDigest)
-                    Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
-                    QuietHoursLink(model: model)
-                    Toggle("Haptics only", isOn: $model.settings.hapticsOnly)
-                    // Wrist part 1: an hour with no new message that needs you.
-                    Picker("Hour with nothing new", selection: $model.settings.nothingNewHour) {
-                        ForEach(NothingNewHour.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    .accessibilityIdentifier("nothingNewHourPicker")
-                }
                 Section {
-                    ArtPackRow()
-                    Live2DToggle()
-                } header: {
-                    Text("Amika")
-                } footer: {
-                    Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
-                }
-                Section("Voice") {
-                    Toggle("Amika voice", isOn: $model.settings.voice)
-                    Picker("Voice speed", selection: $model.settings.voiceSpeed) {
-                        ForEach(VoiceSpeed.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                    ForEach(SettingsGroup.allCases) { group in
+                        NavigationLink { SettingsGroupScreen(group: group, model: model) } label: { Text(group.title) }
+                            .accessibilityIdentifier(group.identifier)
                     }
-                    Toggle("Voice during workouts", isOn: $model.settings.voiceDuringWorkout)
-                    Toggle("Amika voice with VoiceOver", isOn: $model.settings.voiceWithVoiceOver)
-                    Toggle("Haptics", isOn: $model.settings.haptics)
                 }
-                VoiceAtHourSettingsSection(model: model)  // voice at :00 (docs/VOICE.md)
-                PresenceSettingsSection(model: model)  // presence: "Mm." while she thinks (docs/PRESENCE.md)
-                Section {
-                    Picker("Talk mode", selection: $model.settings.talkMode) {
-                        ForEach(TalkMode.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    .accessibilityIdentifier("talkModePicker")
-                    Text(model.settings.talkMode.detail).font(.footnote)
-                    LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
-                    if let problem = model.ideaRelay.lastError { Text(problem).font(.footnote) }  // refused, dropped or Bridge off
-                } header: {
-                    Text("Watch Talk")
-                } footer: {
-                    Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.")
-                }
-                Section("Privacy") {
-                    Toggle("Health Context", isOn: $model.settings.healthContext)
-                    FaceIDLockToggle()
-                }
-                Section {
-                    CrisisSettingsRows(settings: $model.settings)
-                } header: {
-                    Text("Crisis support")
-                } footer: {
-                    Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.")
-                }
-                DeleteAllSection(model: model)
-                Section("Message sources") {
-                    Toggle("Gmail", isOn: $model.settings.gmail)
-                    Toggle("Outlook", isOn: $model.settings.outlook)
-                    // D-45: no iMessage switch (it needs a Mac Bridge that v1 does not have).
-                    NavigationLink("Accounts") { MailAccountsScreen(model: model) }
-                        .accessibilityIdentifier("mailAccountsLink")
-                }
-                DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
-                BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
-                LiteSettingsSection(model: model)
-                MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
-                Section("Appearance") {
-                    // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
-                    Picker("Theme", selection: $theme) {
-                        ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
-                    }
-                    .accessibilityIdentifier("themePicker")
-                }
-                Section("About") {
-                    LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
-                    ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
-                    SideloadExpiryRow()
-                }
-                Section("Debug") {
-                    NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
-                        .accessibilityIdentifier("labLink")
-                    NavigationLink("Lab: her two minds") { BrainLabScreen(model: model) }  // docs/LAB.md, docs/PHONE_BRAIN.md
-                        .accessibilityIdentifier("brainLabLink")
-                    NavigationLink("Debug Info") { DebugScreen(model: model) }
-                        .accessibilityIdentifier("debugInfoLink")
-                    NavigationLink("Feedback & My Data") { FeedbackScreen(model: model) }
-                        .accessibilityIdentifier("feedbackLink")
-                    WatchLinkRows()  // resilience: activation, paired, Watch app installed (spec 17.6)
-                }
-                AlwaysListeningSettingsSection(model: model)
             }
-            .onChange(of: model.settings) { model.pushSettings() }
             .headerProminence(.increased)
             .amikaScreenBackground()
             .navigationTitle("Settings")
@@ -587,7 +471,7 @@ struct PhoneSettingsView: View {
 
 /// Settings > Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29): type DELETE, then the Bridge (and its
 /// backups), this iPhone and the Watch are wiped. The text is AmikaCore's `DeleteAll.confirmation`, word for word.
-private struct DeleteAllSection: View {
+struct DeleteAllSection: View {
     let model: PhoneModel
     @State private var asking = false
     @State private var typed = ""
@@ -657,7 +541,7 @@ private struct DeleteAllSection: View {
 }
 
 /// A Settings status line: title over value, both scaling with Dynamic Type, read as one element.
-private struct StatusRow: View {
+struct StatusRow: View {
     let title: String
     let value: String
 

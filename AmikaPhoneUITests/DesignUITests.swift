@@ -51,9 +51,8 @@ final class DesignUITests: XCTestCase {
     /// Steal list #38: the three themes are offered in Settings.
     func testThemePickerOffersThreeThemes() {
         let app = launch(scheme: "light")
-        app.tabBars.buttons["Settings"].tap()
-        // Appearance sits below a dozen sections now (Day context, Her mind, Lite, Moments): 6 swipes stopped short
-        // of it (CI run 47009983251). Any element type: a menu Picker in a Form is not always a button.
+        SettingsNav.open(.appearance, in: app)
+        // Settings > Appearance (SettingsNav). Any element type: a menu Picker in a Form is not always a button.
         let picker = app.descendants(matching: .any)["themePicker"].firstMatch
         for _ in 0..<24 where !(picker.exists && picker.isHittable) { app.swipeUp() }
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "no Theme picker")

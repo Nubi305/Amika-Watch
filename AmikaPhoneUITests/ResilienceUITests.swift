@@ -44,7 +44,7 @@ final class ResilienceUITests: XCTestCase {
 
     func testDebugShowsAFailedWatchConnectivityActivation() {
         let app = launch(["-AmikaUITestWatchLinkFailed"])
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.about, in: app)
         let problem = app.staticTexts["watchLinkProblem"]
         for _ in 0..<10 where !problem.exists { app.swipeUp() }
         XCTAssertTrue(problem.exists, "a failed activation must be shown in Settings > Debug")
