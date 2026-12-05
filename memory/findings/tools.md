@@ -254,3 +254,8 @@ A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swif
 A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"]} -->
+
+## F-tools-57 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
+Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions].' Also refused: a single Bash call that appended a line to docs/compile/REQUEST.md, committed it and pushed without [skip ci] to start compile.yml. Worked: nothing; the agent stopped and reported to the lead and the user instead of trying another route. The user must allow these Bash actions, or someone else runs them.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1266 tool","5e21f526:L1376 tool","5e21f526:L1272 agent","5e21f526:L1388 agent"],"by":["claude-code"]} -->

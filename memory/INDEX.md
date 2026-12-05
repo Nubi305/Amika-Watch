@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-57 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session (finding, tools, 2026-12-05)
 - F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again (finding, tools, 2026-12-05)
 - F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found (finding, tools, 2026-12-05)
 - F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message (finding, tools, 2026-12-05)
 - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived (finding, tools, 2026-12-05)
 - F-tools-47 A foreground wait longer than 600 s is moved to the background (finding, tools, 2026-12-05)
-- F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -730,7 +730,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
-- `findings/merge.md`: 20 findings
+- `findings/merge.md`: 21 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -751,6 +751,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-20 phone-mind into phone-pocket: PhoneModel.swift wipeThisPhone conflict
   - F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
   - F-merge-21 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
+  - F-merge-22 Keeping both sides of a notes conflict doubles task lines in memory/STATE.md
 - `findings/mind.md`: 16 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -796,7 +797,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
-- `findings/tools.md`: 48 findings
+- `findings/tools.md`: 49 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -845,6 +846,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works
   - F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
   - F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
+  - F-tools-57 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

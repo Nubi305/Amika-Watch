@@ -112,3 +112,8 @@ After `git merge-file --union` of memory/decisions.md on the merge with claude/e
 Merging origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md and memory/findings/build.md. The agent removed the conflict markers keeping both sides (commit ce62d53, [skip ci]). Check the memory files after such a merge.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L875 tool","5e21f526:L878 tool","5e21f526:L885 agent"]} -->
+
+## F-merge-22 Keeping both sides of a notes conflict doubles task lines in memory/STATE.md
+Merging the lead's branch (0578bd7) into claude/v15-phone-ship conflicted in memory/STATE.md, memory/decisions.md, memory/findings/build.md, memory/findings/merge.md and memory/findings/tools.md. Resolving every conflict by keeping both sides (removing the markers) doubled the task lines in memory/STATE.md. Worked: `git checkout origin/claude/epic-brown-wgr4lg -- memory/STATE.md` took the lead's copy whole (dee345d, then c750318). Check task ids for duplicates after any merge of memory/STATE.md.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1339 agent","5e21f526:L1358 agent","5e21f526:L1359 agent"],"by":["claude-code"]} -->
