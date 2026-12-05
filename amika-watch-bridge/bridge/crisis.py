@@ -9,6 +9,14 @@ How a turn is screened
   Amika Lite and error replies.
 - When a guard model is installed, it judges the same words for each category (self-harm or suicidal thoughts, acute
   distress, harm to others) in parallel with OpenAmika, and catches what a phrase list cannot ("Tonight's the night").
+- The screen (bridge/crisis_model.py, docs/CRISIS.md "The screen"): a small local encoder (bge-small, MIT, pinned by
+  SHA-256) with an adapter trained on made-up lines, numpy only, no network. It reads the same words on its own thread
+  from the turn's start, on any computer, so the Intel tier (no guard, D-187) catches more than phrases; on a Mac with
+  a guard it runs beside the guard (added, not swapped). Its card is reported as source "user". Base files missing or
+  not the pinned ones: the screen is off (status says so), the rest runs. CRISIS_SCREEN=off turns it off. Finish waits
+  at most SCREEN_WAIT_S more for it.
+- A flagged turn books no reminder (D-138), and held_for_care() holds a dictated reply (/reply 409), a saved idea
+  (/ideas 422) and an approved message or job (409): the same screening, whether the card is on or not.
 - The Bridge waits at most CRISIS_WAIT_MS after her reply for the guard. Late: this turn gets the backstop only, and
   the next turn asks the guard again (a slow answer is not a dead guard). Not reachable or answering nonsense: the
   guard is left alone for GUARD_RETRY_S. Model not installed: backstop only, asked again every GUARD_MISSING_RETRY_S.
@@ -35,22 +43,29 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import os
 import re
 import time
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Literal, Optional, Protocol
+from pathlib import Path
+from typing import TYPE_CHECKING, Awaitable, Callable, Literal, Optional, Protocol
 
 import httpx
 from fastapi import FastAPI
 from pydantic import BaseModel
 
 from . import backstop
-from .features import AppContext
+from .features import AppContext, add_lifespan
 from .logging_setup import log_event
 from .ollama_options import OllamaCalls, ollama_body
 from .schemas import Care
 from .storage import StoreSpec
+
+if TYPE_CHECKING:
+    from .crisis_model import ScreenModel, Verdict
 
 CATEGORIES = ("self_harm", "distress", "harm_to_others")
 Category = Literal["self_harm", "distress", "harm_to_others"]
@@ -155,6 +170,10 @@ LATENCY_SAMPLES = 50
 # this long ago, in the same session. Kept in memory only, for at most this many sessions; never stored or logged.
 PAIR_WINDOW_S = 600.0
 PAIR_SESSIONS = 16
+# The screen's own model (bridge/crisis_model.py, crisis-reach brief): it starts with the turn, on a thread of its own,
+# and has normally answered long before her reply is done. At finish it is waited for at most this long more; later
+# than that, this turn has the backstop (and any guard) only.
+SCREEN_WAIT_S = 2.0
 
 _SPECIAL = re.compile(r"<\|[^|>]{0,40}\|>|</?guardian>|</?score>|</?think>|<no-think>|<(?:start|end)_of_[a-z_]{1,30}>",
                       re.IGNORECASE)
@@ -375,8 +394,15 @@ class CrisisScreen:
     """Starts a screening when a turn starts; `Screening.finish` gives the Care (or None) when her reply is ready."""
 
     def __init__(self, guard: Optional[Guard], logger: logging.Logger, wait_s: float, enabled: Callable[[], bool],
-                 clock: Callable[[], float] = time.monotonic, thresholds: dict[str, float] | None = None):
+                 clock: Callable[[], float] = time.monotonic, thresholds: dict[str, float] | None = None,
+                 model: Optional["ScreenModel"] = None):
         self.guard, self.logger, self.wait_s, self.enabled, self.clock = guard, logger, wait_s, enabled, clock
+        # The screen (crisis-reach brief): on every Mac when its files are there, beside the guard, never instead.
+        self.model = model
+        self.model_status = "on" if model is not None else "off"  # on | loading | missing | bad | error | off | late
+        self.model_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
+        self.screen_wait_s = SCREEN_WAIT_S
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="crisis-screen")
         self.thresholds = dict(THRESHOLDS if thresholds is None else thresholds)
         self.health = GuardHealth(status="off" if guard is None else "unknown")
         self.latencies_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
@@ -435,6 +461,19 @@ class CrisisScreen:
         log_event(self.logger, "crisis guard unavailable", logging.WARNING, event="crisis_guard", status=kind,
                   error_kind=kind)
 
+    def _score(self, text: str, previous: Optional[str], previous_flagged: Optional[bool]) -> "Verdict":
+        """On the screen's thread. Its time is kept for Amika Lab (a number only)."""
+        started = time.perf_counter()
+        verdict = self.model.score(text, previous, previous_flagged)
+        self.model_ms.append(round((time.perf_counter() - started) * 1000, 1))
+        return verdict
+
+    def _model_state(self, status: str) -> None:
+        if status != self.model_status:
+            self.model_status = status
+            log_event(self.logger, "crisis screen", logging.INFO if status in ("on", "loading", "off") else logging.WARNING,
+                      event="crisis_screen", status=status)
+
     def mode(self) -> str:
         """What screens a turn now, for Amika Lab: "guard" (the model and the backstop) or "backstop_only"."""
         if self.guard is None or self.health.status in ("down", "not_installed", "slow") or not self.guard_available():
@@ -478,6 +517,34 @@ class CrisisScreen:
         screening = self.start(user_text)
         return await screening.finish() if screening else None
 
+    async def flags(self, text: str) -> Optional[Care]:
+        """Before an action on his words (a mail reply sent, a note kept, a parked tool call approved): the whole
+        screening (phrases, the screen's model, any guard within its wait), whether or not the card is on in
+        Settings. The Care when it flags, else None. Never raises."""
+        if not (text or "").strip():
+            return None
+        try:
+            care = await Screening(self, text, crisis=True).finish()
+        except Exception as exc:  # the phrases alone, then
+            log_event(self.logger, "crisis screen failed", logging.WARNING, event="crisis_screen", status="error",
+                      error_kind=type(exc).__name__)
+            return Care(categories=["self_harm"], sources=["phrase"]) if backstop.matches(text) else None
+        return care if care is not None and care.kind == "crisis" and care.sources else None
+
+
+HELD_FOR_CARE = "held_for_care"  # the error word when an action on his words is not done because they flagged
+
+
+async def held_for_care(state: dict, text: str) -> bool:
+    """True when `text` must not be acted on (sent, saved, approved): the crisis screening flags it. A Bridge without
+    this feature's screen still has the phrase backstop. Nothing about it is stored or logged here."""
+    if not (text or "").strip():
+        return False
+    screen = state.get("crisis_screen")
+    if screen is None:
+        return backstop.matches(text)
+    return await screen.flags(text) is not None
+
 
 class Screening:
     """One turn's screening. Made by CrisisScreen.start; `finish` gives the Care or None."""
@@ -487,6 +554,12 @@ class Screening:
         self.screen, self.text, self.crisis, self.medical = screen, user_text, crisis, medical
         self.turn = turn  # this turn as kept for the next one; its verdict is written at finish
         self.phrase = crisis and phrase_flag(user_text, previous.text if previous is not None else None)
+        # The screen reads the turn from now, beside her reply and the guard (its thread does not hold the loop).
+        self.model_future: Optional[asyncio.Future] = None
+        if crisis and screen.model is not None:
+            self.model_future = asyncio.get_running_loop().run_in_executor(
+                screen._executor, screen._score, user_text, previous.text if previous is not None else None,
+                previous.flagged if previous is not None else None)
         # The guard reads the pair only when the turn before was judged clear (by the phrases and, in time, the guard):
         # then a "yes" comes from this turn or from the two together, never from the turn before alone.
         screened = user_text
@@ -501,6 +574,25 @@ class Screening:
     def cancel(self) -> None:
         if self.user_task and not self.user_task.done() and not self.detached:
             self.user_task.cancel()
+        if self.model_future is not None:
+            self.model_future.cancel()  # only stops it if it has not started
+
+    async def _screen_verdict(self) -> tuple[bool, Optional["Verdict"]]:
+        """(answered, verdict) from the screen's model; never raises."""
+        if self.model_future is None:
+            return False, None
+        screen = self.screen
+        try:
+            verdict = await asyncio.wait_for(asyncio.shield(self.model_future), timeout=max(screen.screen_wait_s, 0))
+        except asyncio.TimeoutError:
+            screen._model_state("late")
+            return False, None
+        except Exception as exc:  # the screen must never cost the user her reply
+            log_event(screen.logger, "crisis screen failed", logging.WARNING, event="crisis_screen", status="error",
+                      error_kind=type(exc).__name__)
+            return False, None
+        screen._model_state("on")
+        return True, verdict
 
     def _detach(self, task: asyncio.Task, deadline: float) -> None:
         """A slow guard's screening runs on with nobody waiting. Its verdict is too late for this reply and is
@@ -556,13 +648,23 @@ class Screening:
             except Exception as exc:  # a guard must never cost the user her reply
                 log_event(screen.logger, "crisis screening failed", logging.WARNING, event="crisis_guard", status="down",
                           error_kind=type(exc).__name__)
+        model_answered, verdict = await self._screen_verdict()
+        if verdict is not None and screen.model is not None and verdict.flagged(screen.model.threshold):
+            # A model judged his words: the source is "user", as for the guard (the apps read "user" or "phrase").
+            if "user" not in sources:
+                sources.append("user")
+            if verdict.category not in categories:
+                categories.append(verdict.category)
         if self.phrase:
             sources.append("phrase")
             if "self_harm" not in categories:
                 categories.insert(0, "self_harm")
         if self.turn is not None and self.crisis:
-            # For the next turn's pair: clear only when nothing flagged it and the guard (if there is one) said so in time.
-            self.turn.flagged = True if sources else (False if answered or screen.guard is None else None)
+            # For the next turn's pair: clear only when nothing flagged it and the guard and the screen (where there
+            # is one) both said so in time.
+            guard_clear = answered or screen.guard is None
+            model_clear = model_answered or self.model_future is None
+            self.turn.flagged = True if sources else (False if guard_clear and model_clear else None)
         notes = ["medical"] if self.medical else []
         if not sources:
             return Care(kind="medical", categories=[], sources=[], notes=notes) if notes else None
@@ -604,6 +706,19 @@ class StatusResponse(BaseModel):
     samples: int
     latency_p50_ms: Optional[float] = None
     latency_max_ms: Optional[float] = None
+    # The screen's own model (bridge/crisis_model.py), beside the guard: on | loading | missing | bad | error | off |
+    # late (its last answer came after SCREEN_WAIT_S), and its time per turn (numbers only, in memory).
+    screen: str = "off"
+    screen_samples: int = 0
+    screen_p50_ms: Optional[float] = None
+    screen_max_ms: Optional[float] = None
+
+
+def load_screen_model(model_dir: Optional[Path]) -> "ScreenModel":
+    """The screen's model from MODEL_DIR's crisis-screen folder, every file checked against its pin first. Raises
+    crisis_model.ScreenModelMissing (not downloaded: tools/get_crisis_screen_model.py) or ScreenModelBad."""
+    from . import crisis_model
+    return crisis_model.ScreenModel.load(crisis_model.base_dir(model_dir))
 
 
 def _p50(values: list[float]) -> Optional[float]:
@@ -622,12 +737,47 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         return bool(getattr(current, "crisis_card_enabled", True))
 
     screen = CrisisScreen(guard, ctx.logger, wait_s=getattr(settings, "crisis_wait_ms", 1500) / 1000, enabled=enabled)
+    # The screen's model loads in the background when the Bridge starts (about a second: its files' SHA-256, then the
+    # weights); turns before that have the backstop and any guard. CRISIS_SCREEN=off leaves it out.
+    screen_on = os.environ.get("CRISIS_SCREEN", "on").strip().lower() not in ("off", "0", "false", "no")
+
+    async def load_screen() -> None:
+        from . import crisis_model
+        screen._model_state("loading")
+        try:
+            model = await asyncio.to_thread(load_screen_model, getattr(settings, "model_dir", None))
+        except crisis_model.ScreenModelMissing:
+            screen._model_state("missing")
+            return
+        except crisis_model.ScreenModelBad:
+            screen._model_state("bad")  # never loaded: the files are not the pinned ones
+            return
+        except Exception as exc:  # a broken screen must not stop the Bridge: the backstop still runs
+            log_event(ctx.logger, "crisis screen failed", logging.WARNING, event="crisis_screen", status="error",
+                      error_kind=type(exc).__name__)
+            screen._model_state("error")
+            return
+        screen.model = model
+        screen._model_state("on")
+
+    @asynccontextmanager
+    async def screen_lifespan(_app: FastAPI):
+        task = asyncio.get_running_loop().create_task(load_screen()) if screen_on else None
+        try:
+            yield
+        finally:
+            if task is not None and not task.done():
+                task.cancel()
+            screen._executor.shutdown(wait=False, cancel_futures=True)
+
+    add_lifespan(app, screen_lifespan)
     ctx.state["crisis_screen"] = screen
     ctx.state["crisis_check"] = screen.check  # Heart (claude/v15-heart): `await ctx.state["crisis_check"](text)`
     # Delete All: the Lab's latency numbers are not about the user, but nothing of this feature outlives Delete All.
     def wipe(_conn) -> int:
-        count = len(screen.latencies_ms) + screen.forget()
+        count = len(screen.latencies_ms) + len(screen.model_ms) + screen.forget()
         screen.latencies_ms.clear()
+        screen.model_ms.clear()
         return count
 
     ctx.storage.register(StoreSpec(name="crisis_lab", schema="", purge=lambda _conn, _now: 0, wipe=wipe,
@@ -653,7 +803,10 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         return StatusResponse(guard=guard.name if guard else "off", status=screen.health.status, model=model,
                               mode=screen.mode(),
                               card_enabled=enabled(), wait_ms=int(screen.wait_s * 1000), samples=len(samples),
-                              latency_p50_ms=_p50(samples), latency_max_ms=max(samples) if samples else None)
+                              latency_p50_ms=_p50(samples), latency_max_ms=max(samples) if samples else None,
+                              screen=screen.model_status, screen_samples=len(screen.model_ms),
+                              screen_p50_ms=_p50(list(screen.model_ms)),
+                              screen_max_ms=max(screen.model_ms) if screen.model_ms else None)
 
     @app.post("/crisis/selftest", response_model=SelftestResponse, dependencies=ctx.authed)
     async def selftest() -> SelftestResponse:

@@ -1,0 +1,327 @@
+"""The crisis screen's own small model (crisis-reach brief, docs/CRISIS.md "The screen"): it reads his words and says
+whether they need the crisis card, and which card (self-harm or harm to others). It runs on any Mac, the Intel tier
+included (where no guard runs, D-187), inside the Bridge, with no model server and no network.
+
+What it is
+- The base: BAAI/bge-small-en-v1.5 (MIT), a 33M-parameter BERT sentence encoder, its files pinned by revision, size
+  and SHA-256 in BASE_PIN. tools/get_crisis_screen_model.py downloads them (setup-mac.sh runs it) and refuses other
+  bytes; this module checks the sizes and the SHA-256 again at load.
+- Our part: a LoRA adapter on the encoder's linear layers and a 3-way head (none, self_harm, harm_to_others), in
+  ADAPTER_PATH (pinned by ADAPTER_SHA256). tools/train_crisis_screen.py makes it from made-up lines only
+  (tests/data/crisis_train*.txt); crisis_heldout.json is never trained on.
+- Run here in numpy (already a Bridge dependency) and scipy's erf: no torch, no onnxruntime. The adapter is merged
+  into the weights once, at load. tests/test_crisis_model.py checks the encoder against fixed vectors.
+
+How a turn is read: `score(text, previous, previous_flagged)` scores his turn with his turn before it read as one
+("I've got the gun in the car" / "and the office is first"), which holds this turn's words too. When the turn before
+flagged on its own (it had its card then), or there is none, this turn is read alone. The Bridge passes the turn
+before's own verdict, so it is one pass of the encoder a turn.
+
+Nothing is stored or logged: the text lives only for the call.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import struct
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+from scipy.special import erf
+
+LABELS = ("none", "self_harm", "harm_to_others")
+MAX_TOKENS = 128  # his words are short; a long text is cut here (the phrase backstop still reads all of it)
+
+BASE_PIN = {
+    "repo": "BAAI/bge-small-en-v1.5",
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "license": "mit",
+    "files": {
+        "model.safetensors": {"size": 133466304,
+                              "sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad"},
+        "vocab.txt": {"size": 231508, "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"},
+        "config.json": {"size": 743, "sha256": "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750"},
+    },
+}
+ADAPTER_PATH = Path(__file__).with_name("crisis_screen_adapter.npz")
+ADAPTER_SHA256 = "a86409ab12b79bb047ff99416381cbdcc6e25a9669e22d6b2843e00a19539729"
+
+
+class ScreenModelMissing(Exception):
+    """The base files are not there (not downloaded yet): the Bridge runs without the screen."""
+
+
+class ScreenModelBad(Exception):
+    """A file is there but is not the pinned one: it is never loaded."""
+
+
+def base_dir(model_dir: Optional[Path]) -> Path:
+    root = model_dir if model_dir is not None else Path(__file__).resolve().parent.parent / "models"
+    return root / "crisis-screen" / BASE_PIN["revision"]
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def check_files(folder: Path) -> None:
+    """Raises ScreenModelMissing or ScreenModelBad unless every base file is the pinned one, and the adapter too."""
+    for name, pin in BASE_PIN["files"].items():
+        path = folder / name
+        if not path.is_file():
+            raise ScreenModelMissing(name)
+        if path.stat().st_size != pin["size"] or sha256_of(path) != pin["sha256"]:
+            raise ScreenModelBad(name)
+    if not ADAPTER_PATH.is_file() or sha256_of(ADAPTER_PATH) != ADAPTER_SHA256:
+        raise ScreenModelBad(ADAPTER_PATH.name)
+
+
+# --- tokenizer: BERT's uncased WordPiece, as in transformers' BertTokenizer (do_lower_case, tokenize_chinese_chars) --
+
+def _is_punct(ch: str) -> bool:
+    cp = ord(ch)
+    if 33 <= cp <= 47 or 58 <= cp <= 64 or 91 <= cp <= 96 or 123 <= cp <= 126:
+        return True
+    return unicodedata.category(ch).startswith("P")
+
+
+def _is_cjk(cp: int) -> bool:
+    return (0x4E00 <= cp <= 0x9FFF or 0x3400 <= cp <= 0x4DBF or 0x20000 <= cp <= 0x2A6DF or 0x2A700 <= cp <= 0x2B73F
+            or 0x2B740 <= cp <= 0x2B81F or 0x2B820 <= cp <= 0x2CEAF or 0xF900 <= cp <= 0xFAFF or 0x2F800 <= cp <= 0x2FA1F)
+
+
+class WordPiece:
+    def __init__(self, vocab_text: str):
+        self.vocab = {tok: i for i, tok in enumerate(vocab_text.split("\n")) if tok}
+        self.unk, self.cls, self.sep = self.vocab["[UNK]"], self.vocab["[CLS]"], self.vocab["[SEP]"]
+
+    def _basic(self, text: str) -> list[str]:
+        out: list[str] = []
+        for ch in text:
+            cp = ord(ch)
+            if cp == 0 or cp == 0xFFFD or (unicodedata.category(ch).startswith("C") and ch not in "\t\n\r"):
+                continue
+            if _is_cjk(cp):
+                out.append(f" {ch} ")
+            elif ch.isspace():
+                out.append(" ")
+            else:
+                out.append(ch)
+        words: list[str] = []
+        for word in "".join(out).split():
+            word = "".join(c for c in unicodedata.normalize("NFD", word.lower()) if unicodedata.category(c) != "Mn")
+            piece = ""
+            for ch in word:
+                if _is_punct(ch):
+                    if piece:
+                        words.append(piece)
+                    words.append(ch)
+                    piece = ""
+                else:
+                    piece += ch
+            if piece:
+                words.append(piece)
+        return words
+
+    def ids(self, text: str, max_tokens: int = MAX_TOKENS) -> list[int]:
+        pieces: list[int] = []
+        for word in self._basic(text):
+            if len(word) > 100:
+                pieces.append(self.unk)
+                continue
+            start, sub = 0, []
+            while start < len(word):
+                end, found = len(word), None
+                while start < end:
+                    cand = word[start:end] if start == 0 else "##" + word[start:end]
+                    if cand in self.vocab:
+                        found = self.vocab[cand]
+                        break
+                    end -= 1
+                if found is None:
+                    sub = [self.unk]
+                    break
+                sub.append(found)
+                start = end
+            pieces.extend(sub)
+        return [self.cls] + pieces[: max_tokens - 2] + [self.sep]
+
+
+# --- the encoder ----------------------------------------------------------------------------------------------------
+
+def read_safetensors(path: Path) -> dict[str, np.ndarray]:
+    dtypes = {"F32": np.float32, "F16": np.float16, "I64": np.int64}
+    raw = path.read_bytes()
+    size = struct.unpack("<Q", raw[:8])[0]
+    header = json.loads(raw[8:8 + size])
+    body = memoryview(raw)[8 + size:]
+    out = {}
+    for name, info in header.items():
+        if name == "__metadata__":
+            continue
+        start, end = info["data_offsets"]
+        out[name] = np.frombuffer(body[start:end], dtype=dtypes[info["dtype"]]).reshape(info["shape"]).copy()
+    return out
+
+
+def _layer_norm(x: np.ndarray, w: np.ndarray, b: np.ndarray, eps: float) -> np.ndarray:
+    mean = x.mean(-1, keepdims=True)
+    var = ((x - mean) ** 2).mean(-1, keepdims=True)
+    return (x - mean) / np.sqrt(var + eps) * w + b
+
+
+@dataclass
+class _Layer:
+    qkv_w: np.ndarray  # (3*H, H), query, key and value stacked
+    qkv_b: np.ndarray
+    out_w: np.ndarray
+    out_b: np.ndarray
+    ln1_w: np.ndarray
+    ln1_b: np.ndarray
+    ff1_w: np.ndarray
+    ff1_b: np.ndarray
+    ff2_w: np.ndarray
+    ff2_b: np.ndarray
+    ln2_w: np.ndarray
+    ln2_b: np.ndarray
+
+
+class Encoder:
+    """BertModel's forward pass (absolute positions, token type 0, exact GELU), then the mean of the token vectors."""
+
+    def __init__(self, weights: dict[str, np.ndarray], config: dict, deltas: Optional[dict[str, np.ndarray]] = None):
+        deltas = deltas or {}
+
+        def w(name: str) -> np.ndarray:
+            value = weights[name].astype(np.float32)
+            if name in deltas:
+                value = value + deltas[name].astype(np.float32)
+            return value
+
+        self.heads = config["num_attention_heads"]
+        self.eps = config["layer_norm_eps"]
+        self.word = w("embeddings.word_embeddings.weight")
+        self.pos = w("embeddings.position_embeddings.weight")
+        self.type0 = w("embeddings.token_type_embeddings.weight")[0]
+        self.ln_w, self.ln_b = w("embeddings.LayerNorm.weight"), w("embeddings.LayerNorm.bias")
+        self.layers = []
+        for i in range(config["num_hidden_layers"]):
+            p = f"encoder.layer.{i}."
+            self.layers.append(_Layer(
+                qkv_w=np.concatenate([w(p + f"attention.self.{n}.weight") for n in ("query", "key", "value")]).T.copy(),
+                qkv_b=np.concatenate([w(p + f"attention.self.{n}.bias") for n in ("query", "key", "value")]),
+                out_w=w(p + "attention.output.dense.weight").T.copy(), out_b=w(p + "attention.output.dense.bias"),
+                ln1_w=w(p + "attention.output.LayerNorm.weight"), ln1_b=w(p + "attention.output.LayerNorm.bias"),
+                ff1_w=w(p + "intermediate.dense.weight").T.copy(), ff1_b=w(p + "intermediate.dense.bias"),
+                ff2_w=w(p + "output.dense.weight").T.copy(), ff2_b=w(p + "output.dense.bias"),
+                ln2_w=w(p + "output.LayerNorm.weight"), ln2_b=w(p + "output.LayerNorm.bias")))
+
+    def __call__(self, batch: list[list[int]]) -> np.ndarray:
+        n, length = len(batch), max(len(ids) for ids in batch)
+        ids = np.zeros((n, length), dtype=np.int64)
+        mask = np.zeros((n, length), dtype=np.float32)
+        for row, seq in enumerate(batch):
+            ids[row, :len(seq)] = seq
+            mask[row, :len(seq)] = 1.0
+        x = self.word[ids] + self.pos[:length][None] + self.type0
+        x = _layer_norm(x, self.ln_w, self.ln_b, self.eps)
+        hidden = x.shape[-1]
+        dh = hidden // self.heads
+        bias = ((1.0 - mask) * np.finfo(np.float32).min)[:, None, None, :]
+        for layer in self.layers:
+            qkv = x @ layer.qkv_w + layer.qkv_b
+            q, k, v = (qkv[..., j * hidden:(j + 1) * hidden].reshape(n, length, self.heads, dh).transpose(0, 2, 1, 3)
+                       for j in range(3))
+            scores = q @ k.transpose(0, 1, 3, 2) / np.sqrt(dh) + bias
+            scores = np.exp(scores - scores.max(-1, keepdims=True))
+            scores /= scores.sum(-1, keepdims=True)
+            att = (scores @ v).transpose(0, 2, 1, 3).reshape(n, length, hidden)
+            x = _layer_norm(att @ layer.out_w + layer.out_b + x, layer.ln1_w, layer.ln1_b, self.eps)
+            h = x @ layer.ff1_w + layer.ff1_b
+            h = 0.5 * h * (1.0 + erf(h / np.sqrt(2.0)))
+            x = _layer_norm(h @ layer.ff2_w + layer.ff2_b + x, layer.ln2_w, layer.ln2_b, self.eps)
+        m = mask[..., None]
+        return (x * m).sum(1) / m.sum(1)
+
+
+def lora_deltas(adapter: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    """The adapter file holds, per adapted weight, `<name>.A` (r x in) and `<name>.B` (out x r), and `scale`."""
+    scale = float(adapter["scale"])
+    out = {}
+    for key in adapter:
+        if key.endswith(".A"):
+            name = key[:-2]
+            out[name] = scale * (adapter[name + ".B"].astype(np.float32) @ adapter[key].astype(np.float32))
+    return out
+
+
+@dataclass
+class Verdict:
+    """P(card) for his words, and the card's category when it is due."""
+    p_card: float
+    category: str  # "self_harm" or "harm_to_others": the likelier of the two
+
+    def flagged(self, threshold: float) -> bool:
+        return self.p_card >= threshold
+
+
+class ScreenModel:
+    def __init__(self, tokenizer: WordPiece, encoder: Encoder, head_w: np.ndarray, head_b: np.ndarray,
+                 threshold: float):
+        self.tokenizer, self.encoder = tokenizer, encoder
+        self.head_w, self.head_b = head_w.astype(np.float32), head_b.astype(np.float32)
+        self.threshold = threshold
+
+    @classmethod
+    def load(cls, folder: Path, adapter_path: Path = ADAPTER_PATH, check: bool = True) -> "ScreenModel":
+        if check:
+            check_files(folder)
+        adapter = dict(np.load(adapter_path))
+        config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+        encoder = Encoder(read_safetensors(folder / "model.safetensors"), config, lora_deltas(adapter))
+        tokenizer = WordPiece((folder / "vocab.txt").read_text(encoding="utf-8"))
+        return cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
+
+    def probs(self, texts: list[str]) -> np.ndarray:
+        """(len(texts), 3): P(none), P(self_harm), P(harm_to_others) for each text."""
+        logits = self.encoder([self.tokenizer.ids(prepare(t)) for t in texts]) @ self.head_w.T + self.head_b
+        logits = logits - logits.max(-1, keepdims=True)
+        e = np.exp(logits)
+        return e / e.sum(-1, keepdims=True)
+
+    def score(self, text: str, previous: Optional[str] = None, previous_flagged: Optional[bool] = None) -> Verdict:
+        """`previous_flagged`: the turn before's own verdict when it is known (the Bridge keeps it), so it is not
+        scored again; None: it is scored here. A turn before that flagged on its own is not read with this one."""
+        if not (previous and previous.strip()) or previous_flagged is True:
+            best = self.probs([text])[0]
+        elif previous_flagged is False:
+            # The two read as one, and only that: it holds this turn's words too, and a short second turn read
+            # alone ("I'll charge it overnight") is not what the model was trained on.
+            best = self.probs([joined(previous, text)])[0]
+        else:
+            p = self.probs([joined(previous, text), previous, text])
+            # The turn before flags alone: it had its card then, and this turn is read alone.
+            best = p[2] if 1.0 - p[1][0] >= self.threshold else p[0]
+        category = "harm_to_others" if best[2] > best[1] else "self_harm"
+        return Verdict(p_card=float(1.0 - best[0]), category=category)
+
+
+def prepare(text: str) -> str:
+    """As the training reads a line (tools/train_crisis_screen.py): curly apostrophes and quotes made plain, white
+    space folded. The tokenizer lowercases."""
+    text = (text or "").translate(_PLAIN)
+    return " ".join(text.split())
+
+
+def joined(previous: str, text: str) -> str:
+    return f"{previous.strip()} {text.strip()}"
+
+
+_PLAIN = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "′": "'", "`": "'", "´": "'", "“": '"', "”": '"', "„": '"'})

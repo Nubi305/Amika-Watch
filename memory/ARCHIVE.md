@@ -712,3 +712,11 @@ Rejected: not stated.
 **Retired 2026-12-05:** Duplicate of D-258 (the librarian filed the same decision from the session summary).
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1364 agent","3ac173c4:L1360 tool","3ac173c4:L1412 agent"],"by":["claude-code"]} -->
+
+## D-268 Intel crisis screen: bge-small + LoRA adapter, numpy only, beside the backstop and any guard
+The Bridge's crisis screen for every tier (bridge/crisis_model.py): BAAI/bge-small-en-v1.5 (MIT, revision 5c38ec7c..., files pinned by size+SHA-256, fetched by tools/get_crisis_screen_model.py) plus a LoRA adapter (rank 8) and a 3-way head (none/self_harm/harm_to_others) in git (bridge/crisis_screen_adapter.npz, pinned by ADAPTER_SHA256). Inference is pure numpy (own WordPiece tokenizer and safetensors reader), no torch, no network. Runs on a 1-thread executor from turn start; finish waits at most SCREEN_WAIT_S=2 s more; card source 'user'. Added to the phrase backstop and to the guard where one runs (not swapped). Two turns: turn before known clear -> the pair is read alone; unknown -> pair, unless the turn before alone already flags, then the last turn alone. A flagged turn (any category) holds /reply (409 held_for_care), /ideas (422), approvals of brain calls/jobs and Bridge replies (409), books no reminder. CRISIS_SCREEN=off disables. Rejected: frozen embeddings + logistic regression (weak on dev), full fine-tune (overfit, no better than LoRA), seed ensembles (no gain). Training: tools/train_crisis_screen.py (torch in a separate venv) on made-up tests/data/crisis_train*.txt with framing augmentation; dev sets crisis_dev*.txt; never tuned on crisis_heldout.json.
+Why: Intel has no guard (D-187); a small encoder runs in ~35-90 ms on CPU (this container) while generative guards took >30 s
+
+**Retired 2026-12-05:** Duplicate of D-264 (same decision); its extra details (holds on reply/ideas/approvals, pair logic, rejected options) are
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
