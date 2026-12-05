@@ -1,0 +1,95 @@
+import Foundation
+
+// Review fable-app item 12 (docs/reviews/fable-app.md): his words that wait on the iPhone (the turns waiting for her
+// brain on the Mac, the Chat cache, what her hands booked, his cached core facts) were in UserDefaults, which goes into iCloud and computer
+// backups. They now live in small files in one folder that is kept out of backups and readable only once he has
+// unlocked the phone since it started (completeUntilFirstUserAuthentication, as her memory: HerMemoryFiles). A value
+// still in UserDefaults from an older build moves to its file once, and the key goes.
+// The app's PhoneProtectedFolders sets the class and the backup flag on the folder; the tests fake it (Linux has no
+// data protection). Not measured: iOS applying the class and leaving the folder out of a real backup.
+
+/// One small file of his in the private folder.
+public struct PrivateFile: Sendable {
+    public static let protection = DataProtection.completeUntilFirstUserAuthentication
+
+    public let folder: URL
+    public let name: String
+    public var url: URL { folder.appendingPathComponent(name) }
+
+    public init(folder: URL, name: String) {
+        self.folder = folder
+        self.name = name
+    }
+
+    /// The folder made (with its class, out of backups) before the first write; a write that fails keeps nothing.
+    public func write(_ data: Data?, files: ProtectedFolders) {
+        guard let data else { remove(); return }
+        do {
+            try files.make(folder, protection: Self.protection)
+            try data.write(to: url, options: Self.writing)
+        } catch {
+            remove()  // never a half-written file of his; the caller's state stays in memory for this run
+        }
+    }
+
+    public func read() -> Data? { try? Data(contentsOf: url) }
+
+    public func remove() { try? FileManager.default.removeItem(at: url) }
+
+    /// Once: what an older build left in UserDefaults under `key` moves to this file (unless the file is already
+    /// there), and the key is removed either way. Returns the file's data after the move.
+    @discardableResult
+    public func migrate(from defaults: UserDefaults, key: String, files: ProtectedFolders) -> Data? {
+        if let old = defaults.data(forKey: key) {
+            if read() == nil { write(old, files: files) }
+            defaults.removeObject(forKey: key)
+        }
+        return read()
+    }
+
+    static var writing: Data.WritingOptions {
+        #if os(iOS) || os(watchOS) || os(visionOS)
+        [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        #else
+        [.atomic]
+        #endif
+    }
+}
+
+/// The files kept there, by name (one folder: Delete All removes it whole).
+public enum PrivateFiles {
+    public static let folderName = "Private"
+    public static let outbox = "phone-brain-outbox.json"
+    public static let chat = "chat-cache.json"
+    public static let hands = "hands-ledger.json"
+    /// His core facts from the last good recall (PhoneMemoryCache), for when the Mac is away.
+    public static let memoryCache = "phone-memory-cache.json"
+    public static let all = [outbox, chat, hands, memoryCache]
+}
+
+/// Delete All and a turn in flight (review fable-app item 12): a turn that began before a wipe files nothing after it.
+/// `start` when the turn begins, `wipe` at Delete All, and `current` before anything of the turn is kept.
+public struct WipeFence: Sendable, Equatable {
+    /// How many turn ids are remembered; an id forgotten (or never started) counts as current.
+    public static let remembered = 64
+
+    public private(set) var generation = 0
+    private var started: [String: Int] = [:]
+    private var order: [String] = []
+
+    public init() {}
+
+    public mutating func start(_ id: String) {
+        if started[id] == nil { order.append(id) }
+        started[id] = generation
+        if order.count > Self.remembered {
+            let gone = order.removeFirst()
+            started[gone] = nil
+        }
+    }
+
+    public mutating func wipe() { generation += 1 }
+
+    /// False when Delete All came after this turn began.
+    public func current(_ id: String) -> Bool { started[id].map { $0 == generation } ?? true }
+}

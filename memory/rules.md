@@ -36,14 +36,6 @@ Standing instructions and preferences from the user. Follow them unless the user
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
 
-## R-007 Use the opus model
-Run the work on the Opus model. User said: "Use opus" [L404].
-
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["e2f266b5:L474 person","e2f266b5:L482 person","L404","L404"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L404 person"],"missed":["2026-12-03 repeat"],"by":["claude-code","person"]} -->
-
 ## R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
 Per the lead's rule, as restated by the assistant at L456: never push during a macOS run, because a push cancels the running macOS job (the IPA archive was the case named). The lead's own words are not in this transcript; only this restatement is shown. Push after the running macOS run completes.
 
@@ -59,3 +51,8 @@ Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are ru
 The user, 2026-12-05: "From now on, start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it prints into the worker's first message."
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L29890 person"],"by":["agent"]} -->
+
+## R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
+The user's words, 2026-12-05: "be unreasonably ambitious use as many agents as you need. Nothing is off limits let's make this an amazing companion nothing off Limits fable 5.2 is available it can review work or anything u might need it for". Opus stays the model for building (R-007); Fable 5.2 (claude-fable-5-2) may be used to review work, or for anything else it is needed for.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L31039 person"],"by":["agent"]} -->

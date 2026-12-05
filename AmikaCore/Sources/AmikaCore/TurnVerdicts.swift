@@ -12,20 +12,34 @@ public final class TurnVerdicts {
 
     private let screen: Screen
     private let keep: Int
-    private var made: [(id: String, care: CareNotice?)] = []
+    /// Per turn: each set of words screened and its verdict, newest turn last.
+    private var made: [(id: String, words: [String: CareNotice?])] = []
 
     nonisolated public init(keep: Int = 8, screen: @escaping Screen) {
         self.screen = screen
         self.keep = max(1, keep)
     }
 
-    /// The verdict for turn `id`: screened the first time (off the main actor), the same one after.
+    /// The verdict for turn `id` on `text`: screened the first time these words come for the turn (off the main
+    /// actor), the same one after. New words for the same turn (the Lite path's second transcription) are screened
+    /// too, and a card once given for the turn is never taken back (fable-review-core C2: a hit on the id alone
+    /// ignored the words).
     public func verdict(_ id: String, _ text: String) async -> CareNotice? {
-        if let earlier = made.first(where: { $0.id == id }) { return earlier.care }
+        if let known = made.first(where: { $0.id == id })?.words[text] { return strongest(id, known) }
         let care = await Self.offMain(text, screen)
-        if let raced = made.first(where: { $0.id == id }) { return raced.care }  // a second caller of the same turn won
-        made = Array((made + [(id: id, care: care)]).suffix(keep))
+        if let i = made.firstIndex(where: { $0.id == id }) {
+            if made[i].words[text] == nil { made[i].words[text] = .some(care) }  // a second caller with these words may have won
+            return strongest(id, made[i].words[text] ?? care)
+        }
+        made = Array((made + [(id: id, words: [text: care])]).suffix(keep))
         return care
+    }
+
+    /// `care`, or a card the turn was given on other words when `care` has none.
+    private func strongest(_ id: String, _ care: CareNotice?) -> CareNotice? {
+        if care?.showsCard == true { return care }
+        let words = made.first(where: { $0.id == id })?.words.values ?? [:].values
+        return words.compactMap { $0 }.first(where: \.showsCard) ?? care
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
