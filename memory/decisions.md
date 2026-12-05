@@ -2841,3 +2841,9 @@ The Lab's Device day (Settings > About & Debug > Lab > On this phone > Device da
 fable-app review items 3, 4, 6, 13 and the B8 overcount, fixed on claude/v15-phone-pocket. PocketWake.idleLimit = PocketReload.loadBudget + voiceBudget(6) + 4 = 30 s, counted from the last progress (chunk, load ready, reply snapshot, sentence voice: PocketWake.progress); every open turn released (idle, out_of_time, expired) gets .tellWatch -> talk_timeout to the Watch first. PhoneConnectivityManager.send counts sent only after PocketDelivery.drop (activated, reachable); drops counted by reason in PocketDay.drops; a later sendMessage error unanswers the recorded Talk (not_delivered). answerOnIPhone awaits MindDownload.readyChecked() and uses PocketTurn.herMindReady(mindMade:plan:) (gpu/cpu only); PocketTurn.start takes mindWhenReady. deliver holds a PocketHandover (performExpiringActivity) until PhonePocket.received.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-412 R-010's scope: a push that starts no run in the running run's group may go during a macOS run
+The lead reads R-010 by its reason. A push to claude/epic-brown-wgr4lg may go while a macOS run is in progress when it cannot start a run in that run's concurrency group: its head commit says [skip ci], or the running workflow has no push trigger (intel-mac.yml: schedule and workflow_dispatch only). A push that would start ci.yml, compile.yml, mind.yml or ipa.yml on the lead still waits for a running one of the same workflow. Applied 2026-12-05 for scheduled Intel Mac run 47552362990 (started 18:13 UTC), pushing tested 71117b8b with [skip ci]. Workers' [skip ci] pushes to their own branches were already read this way (phone-mind, 18:25 UTC).
+Why: R-010's reason is that a push cancels the running macOS job; intel-mac.yml has no push trigger and a push whose head say
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
