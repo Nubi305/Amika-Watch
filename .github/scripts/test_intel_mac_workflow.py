@@ -30,13 +30,13 @@ def test_one_intel_runner_free_models_and_no_torch():
     # The main job; the first-word measurement (first_word: true), the crisis-guard measurement (crisis: true), her
     # tone alone (her_tone: true) and the barge-in check alone (barge_in: true), each a job of its own that runs only
     # when asked; first_word, her_tone and barge_in each skip the main job.
-    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "her-tone", "barge-in", "voice-gaps", "fast-mind-plan", "fast-mind"]
+    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "her-tone", "barge-in", "voice-gaps", "fast-mind-plan", "fast-mind", "draft"]
     # every job on the Intel runner but the fast-mind plan, which only reads its input
     assert all(job["runs-on"] == "macos-15-intel" for name, job in jobs.items() if name != "fast-mind-plan")
     assert jobs["fast-mind-plan"]["runs-on"].startswith("ubuntu") and "steps" in jobs["fast-mind-plan"]
     assert jobs["crisis-guard"]["if"] == "inputs.crisis"
     # nightly (no inputs) the main job runs and none of first-word, her-tone or barge-in does
-    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind }}"
+    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft }}"
     assert jobs["first-word"]["if"] == "inputs.first_word"
     assert jobs["her-tone"]["if"] == "inputs.her_tone"
     assert "ollama" not in str(jobs["her-tone"]).lower()  # Kokoro alone
@@ -135,3 +135,16 @@ def test_the_fast_mind_job_pairs_each_candidate_with_the_first_model_on_one_runn
     assert long["if"] == "steps.screen.outputs.go == 'yes'" and long["timeout-minutes"] < job["timeout-minutes"]
     fast = load()["on"]["workflow_dispatch"]["inputs"]["fast_mind"]
     assert fast["type"] == "boolean" and fast["default"] is False
+
+
+def test_the_draft_job_times_gemma3_4b_plain_and_with_each_free_draft_on_one_runner():
+    job = load()["jobs"]["draft"]
+    assert job["if"] == "inputs.draft" and job["runs-on"] == "macos-15-intel"
+    body = str(job["steps"])
+    assert "tools/draft_check.py" in body and "-md \"$draft\"" in body and "--port 8081" in body and "--port 8082" in body
+    assert "ggml-org/gemma-3-4b-it-GGUF" in body and "gemma-3-1b-it-GGUF" in body and "gemma-3-270m-it-GGUF" in body
+    assert "${{ inputs" not in body and "secrets." not in body  # R-001: free models; github.token reads a public release
+    run = [s for s in job["steps"] if "draft_check.py" in str(s.get("run", ""))][0]
+    assert run["timeout-minutes"] < job["timeout-minutes"]
+    draft = load()["on"]["workflow_dispatch"]["inputs"]["draft"]
+    assert draft["type"] == "boolean" and draft["default"] is False

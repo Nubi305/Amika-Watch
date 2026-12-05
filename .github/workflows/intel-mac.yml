@@ -43,6 +43,10 @@ on:
         description: "Only the fast-mind bake-off (docs/briefs/fast-mind.md): `models`' first against each other, one Intel job a pair, about 2 h"
         type: boolean
         default: false
+      draft:
+        description: "Only speculative decoding for gemma3 4B (llama.cpp's llama-server, a small draft model; the draft job, about 1 h)"
+        type: boolean
+        default: false
 
 concurrency:
   group: intel-mac-${{ github.ref }}
@@ -50,7 +54,7 @@ concurrency:
 
 jobs:
   intel-mac:
-    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind }}
+    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft }}
     runs-on: macos-15-intel
     timeout-minutes: 120
     env:
@@ -748,4 +752,85 @@ jobs:
         with:
           name: fast-mind-${{ matrix.pair.slug }}
           path: ${{ runner.temp }}/fast-mind/
+          if-no-files-found: warn
+
+  # draft (docs/briefs/fast-mind.md, step 4): no free model beat gemma3:4b on every bar, so: does a small draft model
+  # make gemma3 4B write faster on this CPU through llama.cpp's own llama-server (speculative decoding; Ollama has no
+  # draft models)? Her real prompt, two servers in turn Talk by Talk: plain, and with each draft (gemma 3 1B, 270M; the
+  # same tokenizer). The GGUFs are ggml-org's on Hugging Face (Q4_K_M main), llama.cpp its latest macOS x64 release.
+  draft:
+    if: inputs.draft
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    env:
+      HF_HOME: ${{ github.workspace }}/.cache/hf
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: amika-brain/requirements.txt
+      - name: Install amika-brain (her persona and prompt) and the Hugging Face client
+        working-directory: amika-brain
+        run: python -m pip install -r requirements.txt "$(grep -E '^huggingface-hub==' requirements-voice-intel.txt)"
+      - name: llama.cpp (its latest macOS x64 release) and the GGUFs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$HOME/llama" && cd "$HOME/llama"
+          url=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/ggml-org/llama.cpp/releases/latest \
+            | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["tag_name"], file=sys.stderr); print(next(a["browser_download_url"] for a in r["assets"] if a["name"].endswith("bin-macos-x64.zip")))')
+          curl -fsSL --retry 3 -o llama.zip "$url" && unzip -q llama.zip
+          server=$(find "$HOME/llama" -name llama-server -type f | head -1); chmod +x "$server"
+          echo "LLAMA_SERVER=$server" >> "$GITHUB_ENV"
+          "$server" --version || true
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import re
+          from huggingface_hub import hf_hub_download, list_repo_files
+          def pick(repo, quants):
+              files = list_repo_files(repo)
+              for q in quants:
+                  for f in files:
+                      if f.endswith(".gguf") and q.lower() in f.lower() and "mmproj" not in f.lower():
+                          return hf_hub_download(repo, f)
+              raise SystemExit(f"no {quants} GGUF in {repo}: {files}")
+          print("MAIN_GGUF=" + pick("ggml-org/gemma-3-4b-it-GGUF", ["Q4_K_M"]))
+          print("DRAFT_1B=" + pick("ggml-org/gemma-3-1b-it-GGUF", ["Q4_K_M", "Q8_0"]))
+          print("DRAFT_270M=" + pick("ggml-org/gemma-3-270m-it-GGUF", ["Q8_0", "Q4_K_M"]))
+          PY
+          ls -la "$HF_HOME"/hub/*/snapshots/*/ || true
+      - name: Plain against each draft, her prompt, Talk by Talk in turn
+        timeout-minutes: 90
+        working-directory: amika-brain
+        run: |
+          mkdir -p "$RUNNER_TEMP/draft"
+          threads=$(sysctl -n hw.physicalcpu)
+          for pair in "1b=$DRAFT_1B" "270m=$DRAFT_270M"; do
+            name="${pair%%=*}"; draft="${pair#*=}"
+            pkill -f llama-server || true; sleep 2
+            ("$LLAMA_SERVER" -m "$MAIN_GGUF" -c 4096 -np 1 -t "$threads" --port 8081 > "$RUNNER_TEMP/draft/plain-$name.log" 2>&1 &)
+            ("$LLAMA_SERVER" -m "$MAIN_GGUF" -md "$draft" -c 4096 -cd 4096 -np 1 -t "$threads" -td "$threads" \
+              --draft-max 16 --port 8082 > "$RUNNER_TEMP/draft/draft-$name.log" 2>&1 &)
+            for port in 8081 8082; do
+              for _ in $(seq 180); do curl -fs "http://127.0.0.1:$port/health" > /dev/null && break; sleep 1; done
+            done
+            python tools/draft_check.py --plain http://127.0.0.1:8081 --draft http://127.0.0.1:8082 --rounds 3 \
+              --draft-model "gemma-3-$name" --label "draft gemma 3 $name, $threads threads" --summary "$GITHUB_STEP_SUMMARY" \
+              --json "$RUNNER_TEMP/draft/draft-$name.json" || echo "not measured: draft_check failed for $name"
+            ps -axo rss,command | grep "[l]lama-server" | awk '{printf "%.0f MB  %s\n", $1/1024, $0}' | cut -c1-160 || true
+            grep -i -E "draft|accept|error" "$RUNNER_TEMP/draft/draft-$name.log" | tail -15 || true
+          done
+          pkill -f llama-server || true
+      - name: Keep the numbers (an artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: draft
+          path: ${{ runner.temp }}/draft/
           if-no-files-found: warn
