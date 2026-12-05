@@ -52,7 +52,7 @@ public enum BrainWords {
         let suffixes: [(String, String)] = [("ies", "y"), ("ied", "y"), ("sses", "ss"), ("ness", ""), ("ments", ""), ("ment", ""),
                                             ("ing", ""), ("edly", ""), ("ed", ""), ("ly", ""), ("es", ""), ("s", "")]
         let scalars = Array(w.unicodeScalars)
-        for (suffix, keep) in suffixes where w.hasSuffix(suffix) && scalars.count - suffix.count >= 3 {
+        for (suffix, keep) in suffixes where w.pyEndsWith(suffix) && scalars.count - suffix.count >= 3 {
             if suffix == "s" && w.pyEndsWithAny(["ss", "us", "is"]) { break }
             if suffix == "es" && !PyRe(#"(ss|sh|ch|x|z|o)es$"#).found(w) { continue }
             var base = Array(scalars.prefix(scalars.count - suffix.count)) + Array(keep.unicodeScalars)
@@ -98,7 +98,7 @@ public enum BrainContextGuard {
         let flat = text.decomposedStringWithCompatibilityMapping.unicodeScalars.filter {
             ![.nonspacingMark, .enclosingMark, .format].contains($0.properties.generalCategory)
         }
-        return String(String.UnicodeScalarView(flat)).replacingOccurrences(of: "’", with: "'").pyLower.pySplit().joined(separator: " ")
+        return String(String.UnicodeScalarView(flat)).replacingOccurrences(of: "’", with: "'", options: .literal).pyLower.pySplit().joined(separator: " ")
     }
 
     public static func givesOrders(_ text: String) -> Bool {
@@ -108,7 +108,7 @@ public enum BrainContextGuard {
     }
 
     public static func guarded(_ context: String) -> String {
-        guard context.contains("UNTRUSTED") else { return context }
+        guard context.pyHas("UNTRUSTED") else { return context }
         return BrainRules.guardField.sub(context) { m in
             guard givesOrders(m.group(2) ?? "") else { return m.group(0)! }
             if let label = m.group(1) { return "\(label)UNTRUSTED \"\(BrainRules.guardEventWithheld)\"" }
@@ -179,7 +179,7 @@ public enum BrainRecallCare {
 
     /// Does he ask her to remember something of his or of theirs?
     public static func asks(_ text: String) -> Bool {
-        let t = text.replacingOccurrences(of: "’", with: "'")
+        let t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
         guard BrainRules.recallHis.found(t) else { return false }
         return BrainRules.recallAsks.found(t) || (t.unicodeScalars.contains("?") && BrainRules.recallPoints.found(t))
             || (t.unicodeScalars.contains("?") && BrainRules.recallParticular.found(t) && !BrainRules.recallGuess.found(t))
@@ -266,7 +266,7 @@ public enum BrainStoryCare {
         let mine = words.filter { !PyRe(#"\b"# + $0 + #"\b"#, [.i]).found(his) }
         guard !mine.isEmpty else { return false }
         let story = PyRe(#"\b(?:"# + mine.joined(separator: "|") + #")\b"#, [.i])
-        return BrainRules.storySentence.findall(reply.replacingOccurrences(of: "’", with: "'"))
+        return BrainRules.storySentence.findall(reply.replacingOccurrences(of: "’", with: "'", options: .literal))
             .contains { story.found($0) && !BrainRules.storyHers.found($0) }
     }
 
@@ -318,7 +318,7 @@ public enum BrainCanonCare {
 
     /// Which of her fixed answers he asks for, if any.
     public static func asks(_ text: String, _ values: Values) -> String? {
-        let t = text.replacingOccurrences(of: "’", with: "'")
+        let t = text.replacingOccurrences(of: "’", with: "'", options: .literal)
         return BrainRules.canonAsks.first { values.has($0.0) && $0.1.found(t) }?.0
     }
 
@@ -371,7 +371,7 @@ public enum BrainCanonCare {
         let all: [String] = ["age", "birthday", "home"].filter(values.has)
         for segment in segments {
             var parts: [String] = []
-            for sentence in BrainRules.canonSentence.findall(segment.text.replacingOccurrences(of: "’", with: "'")) {
+            for sentence in BrainRules.canonSentence.findall(segment.text.replacingOccurrences(of: "’", with: "'", options: .literal)) {
                 var given = BrainRules.canonHis.found(sentence) && !BrainRules.canonHers.found(sentence) && all.contains { says(sentence, $0, values) }
                 given = given || BrainRules.canonSame.found(sentence)
                 if other(sentence, key, values, known: known) || given {
@@ -417,7 +417,7 @@ public enum BrainDayCare {
     static func echo(_ sentence: String) -> Bool { sentence.unicodeScalars.contains("?") || BrainRules.dayAside.found(sentence) }
 
     static func given(_ sentenceIn: String, day: Set<String>, his: Set<String>, own: Bool = false) -> Bool {
-        let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'")
+        let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'", options: .literal)
         if BrainRules.dayHers.found(BrainRules.dayAside.sub(sentence, " ")) { return false }
         let shared = BrainWords.stems(sentence).intersection(day).subtracting(his)
         if shared.isEmpty { return false }
@@ -432,7 +432,7 @@ public enum BrainDayCare {
     }
 
     static func ownDay(_ sentenceIn: String, day: Set<String>) -> Bool {
-        let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'")
+        let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'", options: .literal)
         if BrainRules.dayHers.found(BrainRules.dayAside.sub(sentence, " ")) || BrainRules.dayOffer.found(sentence) || BrainRules.dayReady.found(sentence) {
             return true
         }

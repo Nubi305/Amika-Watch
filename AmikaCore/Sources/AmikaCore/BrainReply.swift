@@ -24,7 +24,7 @@ public enum BrainReply {
     public static func tagged(_ segments: [BrainSegment]) -> String {
         var out: [String] = []
         for segment in segments {
-            if segment.joined, let last = out.last, last.hasSuffix("\"") {
+            if segment.joined, let last = out.last, last.pyEndsWith("\"") {
                 let before = last.unicodeScalars.count >= 2 ? String(last.unicodeScalars[last.unicodeScalars.index(last.unicodeScalars.endIndex, offsetBy: -2)]) : ""
                 let gap = (!before.isEmpty && "。！？、，".contains(before)) || before.isEmpty ? "" : " "
                 out[out.count - 1] = String(last.dropLast()) + gap + segment.text + "\""
@@ -40,21 +40,21 @@ public enum BrainReply {
     public static func resolveEmotion(_ tag: String?, fallback: String? = nil) -> String {
         var t = (tag ?? "").pyStrip().pyLower.pyStrip("[]【】")
         t = PyRe(#"[\s\-/.]+"#).sub(t, "_")
-        let head = t.components(separatedBy: ",").first ?? ""
+        let head = String(String.UnicodeScalarView(t.unicodeScalars.prefix { $0 != "," }))  // t.split(",")[0]
         t = PyRe(#"_?\d+(?:_\d+)?$"#).sub(head, "").pyStrip("_")
         if t.isEmpty { return fallback ?? BrainRules.defaultEmotion }
         var register = "casual", emotion = t
         for r in BrainRules.registers {
             if t == r { return "\(r)_neutral" }
-            if t.hasPrefix(r + "_") {
+            if t.pyStartsWith(r + "_") {
                 register = r
-                emotion = String(t.dropFirst(r.count + 1))
+                emotion = t.pyDropFirst(r.pyLen + 1)
                 break
             }
         }
         emotion = BrainRules.emotionAliases[emotion] ?? emotion
         let available = BrainRules.emotionSets[register] ?? []
-        let bare = emotion.hasPrefix("very_") ? String(emotion.dropFirst(5)) : emotion
+        let bare = emotion.pyStartsWith("very_") ? emotion.pyDropFirst(5) : emotion
         for candidate in [emotion, bare, BrainRules.emotionNearest[register]?[bare] ?? ""] where available.contains(candidate) {
             return "\(register)_\(candidate)"
         }
@@ -87,7 +87,7 @@ public enum BrainReply {
 
     static func guessTone(_ text: String) -> String {
         if text.unicodeScalars.contains("?") { return "casual_smile" }
-        if text.contains("!") { return "casual_happy" }
+        if text.pyHas("!") { return "casual_happy" }
         return BrainRules.defaultEmotion
     }
 
@@ -220,7 +220,8 @@ public final class BrainSegmentStream {
         let ends = #"[.!?…]+(?=\s+\S)|[。！？]+(?=\S)"# + (clause ? #"|[,;:—–]+(?=\s+\S)|[、，]+(?=\S)"# : "")
         for m in PyRe(ends).finditer(inner) {
             let head = inner.u16(0, m.end())
-            let count = { (c: Character) in head.filter { $0 == c }.count }
+            // by code point, as Python's str.count: "(" with a combining mark after it is still "("
+            let count = { (c: Unicode.Scalar) in head.unicodeScalars.filter { $0 == c }.count }
             if count("(") != count(")") || count("*") % 2 == 1 || count("（") != count("）") { continue }
             if PyStr.hasWords(BrainReply.cleanSpoken(head)) { return m.end() }
         }

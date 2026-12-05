@@ -192,3 +192,52 @@ struct PyPatternScopeTests {
         #expect(PyPattern.translate(#"\p{L}x"#, ignoreCase: true) == #"\p{L}[xX]"#)
     }
 }
+
+// Round 4's stream case (the judge, seed 7): persona.py's SegmentStream counts "(" by code point when it looks for
+// the end of her first sentence; "(" + U+0345 counted as no "(" left the brackets unbalanced, so Swift gave the
+// first sentence late, with the next one.
+@Suite("Parity: the first sentence is given as soon as it ends, a mark beside a bracket or not")
+struct StreamFirstSentenceParityTests {
+    @Test func aMarkAfterABracketDoesNotHoldTheFirstSentence() {
+        let reader = BrainSegmentStream(splitFirst: "sentence")
+        let chunks = ["[casua", "l", "_", "sm", "ile,0.3] \"(\u{345}yawns) Amika: H", "i", " ", "there! O", "kay\u{300D}", " "]
+        var steps: [[String]] = []
+        for c in chunks { steps.append(reader.feed(c).map(\.text)) }
+        steps.append(reader.finish().map(\.text))
+        // Python: [[], [], [], [], [], [], [], ["Hi there!"], ["Okay"], [], []]
+        #expect(steps == [[], [], [], [], [], [], [], ["Hi there!"], ["Okay"], [], []])
+    }
+}
+
+// Round 4's helpers (the judge's py_lower, py_capitalize and stem kinds): Python 3.13's str.lower() and
+// str.capitalize() on the cases the judge found, each expectation what Python gives.
+@Suite("Parity: str.lower and str.capitalize as Python gives them (final sigma, title case)")
+struct PyCaseParityTests {
+    @Test func lowerGivesFinalSigma() {
+        #expect("ΑΣ".pyLower == "ας")
+        #expect("ΑΣ ΣΑ".pyLower == "ας σα")
+        #expect(" a bΣ \u{AD}".pyLower == " a bς \u{AD}")
+        #expect("ΑΣ\u{301}".pyLower == "ας\u{301}")
+        #expect("Σ".pyLower == "σ")
+        #expect("aΣ\u{345}b".pyLower == "aσ\u{345}b")
+        #expect("ǅX".pyLower == "ǆx")
+        #expect("İ".pyLower == "i\u{307}")
+        #expect("ß".pyLower == "ß" && "ﬁne".pyLower == "ﬁne")
+    }
+
+    @Test func capitalizeGivesTitleCase() {
+        #expect("ß".pyCapitalize == "Ss")
+        #expect("ﬁne".pyCapitalize == "Fine")
+        #expect("ǅX".pyCapitalize == "ǅx")
+        #expect("ᾈa".pyCapitalize == "ᾈa")
+        #expect("ῼa".pyCapitalize == "ῼa")
+        #expect("ΑΣ".pyCapitalize == "Ας")
+        #expect("ΑΣ ΣΑ".pyCapitalize == "Ας σα")
+        #expect("İ".pyCapitalize == "İ")
+        #expect("aΣ\u{345}b".pyCapitalize == "Aσ\u{345}b")
+    }
+
+    @Test func stemLowersAsPython() {
+        #expect(MemoryRules.stem("ΣΑΣ") == "σας")
+    }
+}
