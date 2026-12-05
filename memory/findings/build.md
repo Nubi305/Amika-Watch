@@ -359,3 +359,8 @@ resignActiveCutsAGPUReplyAndNoGPUWorkFollows took mark = engine.calls.count afte
 Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue) while check_all quick ran beside it; 0/30 a
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-74 Swift 6.2: NSLock.lock() is unavailable in async functions; one var line with several defaulted names breaks the memberw
+swift build (Linux, Swift 6.2.4) refused lock.lock()/unlock() inside an async func: 'instance method lock is unavailable from asynchronous contexts'. Fix in CrisisScreen.swift: the async screen(_:) calls a synchronous care(for:) that takes the lock. Also: a struct line 'var q: [Int8] = [], scale: [Float] = [], ..., rows: Int, cols: Int' failed with 'return from initializer without initializing all stored properties'; one property per line fixed it.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

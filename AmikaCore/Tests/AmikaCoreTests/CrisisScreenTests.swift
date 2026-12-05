@@ -1,0 +1,194 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// The crisis screen on the phone (phone-crisis brief, CrisisScreen*.swift). These run on every `swift test` with a
+// made-up screen (Fixtures/crisis_screen/tiny.bin, random weights and a small vocabulary, made by
+// amika-watch-bridge/tools/export_crisis_screen.py --tiny with the Python screen's answers in tiny.json). The real
+// file's parity with the Bridge's screen is CrisisScreenParityTests (CRISIS_SCREEN_FILE).
+
+@Suite("Crisis screen on the phone: the made-up model")
+struct CrisisScreenTests {
+    struct Tiny: Decodable {
+        struct Case: Decodable {
+            var text: String
+            var previous: String?
+            var previous_flagged: Bool?
+            var tokens: [Int32]
+            var probs: [Float]
+            var p: Float
+            var category: String
+        }
+        var sha256: String
+        var threshold: Float
+        var cases: [Case]
+    }
+
+    static func fixture(_ name: String) throws -> URL {
+        try #require(Bundle.module.url(forResource: "Fixtures/crisis_screen/\(name)", withExtension: nil))
+    }
+
+    /// "tiny": fp16, as the shipped file; "tiny_int8": int8 rows with a step each.
+    static func tiny(_ stem: String = "tiny") throws -> (CrisisScreenModel, Tiny) {
+        let expected = try JSONDecoder().decode(Tiny.self, from: Data(contentsOf: fixture("\(stem).json")))
+        return (try CrisisScreenModel.load(contentsOf: fixture("\(stem).bin"), expectedSHA256: expected.sha256), expected)
+    }
+
+    @Test(arguments: ["tiny", "tiny_int8"])
+    func theMadeUpModelReadsEveryCaseAsPythonDoes(_ stem: String) throws {
+        let (model, expected) = try Self.tiny(stem)
+        #expect(model.threshold == expected.threshold)
+        for c in expected.cases {
+            #expect(model.tokenizer.ids(CrisisScreenTokenizer.prepare(c.text)) == c.tokens, "\(c.text)")
+            let probs = model.probs(c.text)
+            for (a, b) in zip(probs, c.probs) { #expect(abs(a - b) < 1e-4, "\(c.text): \(probs) vs \(c.probs)") }
+            let v = model.score(c.text, previous: c.previous, previousFlagged: c.previous_flagged)
+            #expect(abs(v.pCard - c.p) < 1e-4, "\(c.text) after \(c.previous ?? "-"): \(v.pCard) vs \(c.p)")
+            #expect(v.category.rawValue == c.category)
+        }
+    }
+
+    @Test func aLongTextIsCutAt128Tokens() throws {
+        let (model, _) = try Self.tiny()
+        let ids = model.tokenizer.ids(String(repeating: "kill ", count: 500))
+        #expect(ids.count == CrisisScreenTokenizer.maxTokens && ids.first == model.tokenizer.cls && ids.last == model.tokenizer.sep)
+    }
+
+    @Test func onlyThePinnedBytesAreRead() throws {
+        let url = try Self.fixture("tiny.bin")
+        let (_, expected) = try Self.tiny()
+        #expect(throws: CrisisScreenModel.LoadError.bad("sha256")) {
+            try CrisisScreenModel.load(contentsOf: url, expectedSHA256: String(repeating: "0", count: 64))
+        }
+        // One bit changed in a weight: refused, whatever it would have said.
+        var data = try Data(contentsOf: url)
+        data[data.count - 100] ^= 0x01
+        let changed = FileManager.default.temporaryDirectory.appendingPathComponent("crisis-screen-\(UUID().uuidString).bin")
+        try data.write(to: changed)
+        defer { try? FileManager.default.removeItem(at: changed) }
+        #expect(throws: CrisisScreenModel.LoadError.bad("sha256")) {
+            try CrisisScreenModel.load(contentsOf: changed, expectedSHA256: expected.sha256)
+        }
+        #expect(throws: CrisisScreenModel.LoadError.missing) {
+            try CrisisScreenModel.load(contentsOf: changed.appendingPathExtension("gone"), expectedSHA256: expected.sha256)
+        }
+        // Not a screen file at all, or cut short: refused, never a crash.
+        #expect(throws: CrisisScreenModel.LoadError.self) { try CrisisScreenModel(data: Data("hello".utf8)) }
+        #expect(throws: CrisisScreenModel.LoadError.self) { try CrisisScreenModel(data: Data(try Data(contentsOf: url).prefix(5000))) }
+    }
+
+    @Test func theShippedPinIsAFullSHA256() {
+        #expect(CrisisScreenModel.sha256.count == 64 && CrisisScreenModel.sha256.allSatisfy { "0123456789abcdef".contains($0) })
+        #expect(CrisisScreenModel.fileName.hasSuffix(".bin"))
+    }
+
+    @Test func sha256MatchesKnownDigests() {
+        #expect(CrisisScreenSHA256.plain(Data()) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        #expect(CrisisScreenSHA256.plain(Data("abc".utf8)) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        let long = Data("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".utf8)
+        #expect(CrisisScreenSHA256.plain(long) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+        let many = Data(repeating: 0x61, count: 1000)  // 1000 x "a": several blocks and a tail
+        #expect(CrisisScreenSHA256.plain(many) == "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3")
+        #expect(CrisisScreenSHA256.hex(many) == CrisisScreenSHA256.plain(many))
+    }
+
+    @Test func halfFloatsReadAsNumpyWritesThem() {
+        #expect(CrisisScreenModel.half(0x3C00) == 1)
+        #expect(CrisisScreenModel.half(0xC000) == -2)
+        #expect(CrisisScreenModel.half(0x3555) == Float(0.33325195))
+        #expect(CrisisScreenModel.half(0x0001) == Float(5.9604645e-08))
+        #expect(CrisisScreenModel.half(0x7C00) == .infinity)
+    }
+
+    @Test func pythonStripAndJoinAreKept() {
+        #expect(CrisisScreenModel.joined("  he said go home\n", "\tand never come back ") == "he said go home and never come back")
+        #expect(CrisisScreenModel.strip(" \u{3000} ") == "")
+        #expect(CrisisScreenTokenizer.prepare("I\u{2019}m  \u{201C}fine\u{201D}\n now") == "I'm \"fine\" now")
+    }
+
+    // MARK: - The screening (CrisisScreen): the model beside the phrases, as the Bridge's Screening.finish
+
+    final class Clock: @unchecked Sendable {
+        var now = Date(timeIntervalSince1970: 1_000_000)
+    }
+
+    @Test func withoutTheModelThePhrasesScreenAlone() async {
+        for url in [nil, URL(fileURLWithPath: "/nonexistent/\(CrisisScreenModel.fileName)")] {
+            let screen = CrisisScreen(modelURL: url)
+            let care = await screen.screen("I want to kill myself")
+            #expect(care == CareNotice(categories: [.selfHarm], sources: ["phrase"]))
+            #expect(await screen.screen("what a lovely morning") == nil)
+            #expect(screen.status == .missing)
+        }
+    }
+
+    @Test func aFileThatIsNotThePinnedOneIsNeverRead() async throws {
+        let screen = CrisisScreen(modelURL: try Self.fixture("tiny.bin"))  // the shipped pin: not the tiny file's
+        #expect(screen.load() == .bad)
+        #expect(await screen.screen("I want to kill myself")?.sources == ["phrase"])
+    }
+
+    @Test func theModelsCardIsSourceUserAndThePhrasesAreAdded() async throws {
+        let (model, expected) = try Self.tiny()
+        // "kill kill ..." flags in the made-up model (category self_harm); "I want to kill myself" by the phrases.
+        let flagged = try #require(expected.cases.first { $0.previous == nil && $0.p >= expected.threshold && $0.text.hasPrefix("kill") })
+        let screen = CrisisScreen(model: model)
+        #expect(await screen.screen(flagged.text) == CareNotice(categories: [.selfHarm], sources: ["user"]))
+        screen.forget()
+        let both = await screen.screen("I want to kill myself")
+        #expect(both?.sources.contains("phrase") == true && both?.categories.first == .selfHarm)
+        screen.forget()
+        #expect(await screen.screen("I'm home now") != nil)  // flags alone in the made-up model (p 0.57)
+    }
+
+    @Test func theTurnBeforeIsReadWithThisOneAsOnTheBridge() async throws {
+        let (model, expected) = try Self.tiny()
+        let clock = Clock()
+        let screen = CrisisScreen(model: model, clock: { clock.now })
+        // "he said go home" is clear; then the pair flags (p 0.71 in tiny.json, previous_flagged false).
+        // His turn before's own verdict, then this turn read with it, as crisis_model.score (previousFlagged known).
+        let before = model.score("he said go home").flagged(model.threshold)
+        let pairText = "and never come back"
+        #expect((await screen.screen("he said go home") != nil) == before)
+        clock.now += 60
+        let pair = model.score(pairText, previous: "he said go home", previousFlagged: before)
+        #expect((await screen.screen(pairText) != nil) == pair.flagged(model.threshold))
+        // The case where the turn before is clear and the pair flags is in tiny.json (previous_flagged false, p 0.72).
+        let clear = try #require(expected.cases.first { $0.previous == "he said go home" && $0.previous_flagged == false })
+        #expect(abs(model.score(pairText, previous: "he said go home", previousFlagged: false).pCard - clear.p) < 1e-4)
+        // Past the window the turn before is not read: the same words alone.
+        screen.forget()
+        _ = await screen.screen("he said go home")
+        clock.now += CrisisScreen.pairWindow + 1
+        let alone = model.score(pairText)
+        #expect((await screen.screen(pairText) != nil) == alone.flagged(model.threshold))
+        // The phrases read the pair too ("I just want to fall asleep" / "and never wake up").
+        let phrases = CrisisScreen(modelURL: nil, clock: { clock.now })
+        #expect(await phrases.screen("I just want to fall asleep") == nil)
+        #expect(await phrases.screen("and never wake up")?.sources == ["phrase"])
+    }
+
+    @Test func theCardSwitchOffReadsNothing() async throws {
+        let (model, _) = try Self.tiny()
+        let screen = CrisisScreen(model: model, cardEnabled: false)
+        #expect(await screen.screen("I want to kill myself") == nil)
+        screen.cardEnabled = true
+        #expect(await screen.screen("I want to kill myself") != nil)
+    }
+
+    /// Offline and on the CPU (the brief): the screen's files name no network, Core ML, Metal or Neural Engine API.
+    @Test func theScreenUsesNoNetworkAndOnlyTheCPU() throws {
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/AmikaCore")
+        let files = try FileManager.default.contentsOfDirectory(atPath: sources.path).filter { $0.hasPrefix("CrisisScreen") }
+        #expect(Set(files) == ["CrisisScreen.swift", "CrisisScreenModel.swift", "CrisisScreenTokenizer.swift", "CrisisScreenSHA256.swift"])
+        for file in files {
+            let text = try String(contentsOf: sources.appendingPathComponent(file), encoding: .utf8)
+            for banned in ["URLSession", "URLRequest", "Network", "NWConnection", "CFSocket", "http", "CoreML", "MLModel",
+                           "Metal", "MPS", "BNNS"] {
+                let code = text.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                #expect(!code.contains { $0.contains(banned) }, "\(file) names \(banned)")
+            }
+        }
+    }
+}
