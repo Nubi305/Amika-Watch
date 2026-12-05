@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
-- `decisions.md`: 357 decisions
+- `decisions.md`: 360 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -396,6 +396,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-387 MindDownload test reaches its switches by searching down, then up
   - D-388 Pocket: the crisis screen's file is read before her model is loaded
   - D-389 Lead's aStreamEndedEarlyStopsTheReply test is left unchanged and reported
+  - D-390 AmikaPhone does not link AmikaPhoneTurnKit; a guard test keeps it so
+  - D-391 swift-brain test runs only a build newer than AmikaCore's sources
+  - D-392 Phone learn call uses phone-mind's JSON grammar, not free text
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -862,7 +865,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-24 Cross-turn KV: what BrainSession's layout keeps append-only and what breaks it (estimate, nothing changed)
   - F-mind-25 MindLlamaLog cut loses the budget mark after large model loads
   - F-mind-26 Proxy first-token breakdown (run 47519931896): prefill 18.2 tok/s restored, 20.2 cold; restore 25–228 ms; repack 1 stopp
-- `findings/phone.md`: 27 findings
+- `findings/phone.md`: 30 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -890,6 +893,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-27 Held-out on the app's path (run 47520861050): swift within 0.04 on both seeds, prefix system + 12 examples
   - F-phone-28 Swift turn tests deadlock Swift's shared pool when they block on CoreTurn.turn
   - F-phone-29 Round 2 at c2345a4f: follow-up, crisis, memory-long python vs swift; the swift learn call parses 0/60 (every answer fenc
+  - F-phone-30 Learn-call JSON grammar: keep a maxTokens cap
+  - F-phone-31 Week 47522913764: swift s2 d7-03 'Inkwell' for Halden is a one-seed sampling miss; 'Boil' invented is a name-rule false
+  - F-phone-32 Memory-long 47527457310: with MindSampling.json the swift learn call parses 60/60 and keeps 149 facts a seed; learn-on c
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands

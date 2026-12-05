@@ -2423,3 +2423,24 @@ Why: "It's the lead's test, so I'll leave it alone, report it, and rerun the ful
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1343 agent","58cc6f4e:L1347 agent"],"by":["claude-code"]} -->
+
+## D-390 AmikaPhone does not link AmikaPhoneTurnKit; a guard test keeps it so
+Decision: AmikaPhone does not link AmikaPhoneTurnKit. The semaphore stays inside the eval's CoreTurn. `.github/scripts/test_phone_turn_kit.py` fails if project.yml names the kit or an app folder imports it.
+Why: the lead asked whether AmikaPhone links the kit; project.yml lists only the AmikaCore and MindLlama products, and no app file imports AmikaPhoneTurnKit.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L3091 tool","8072da25:L3099 tool","8072da25:L3183 agent"],"by":["claude-code"]} -->
+
+## D-391 swift-brain test runs only a build newer than AmikaCore's sources
+Decision: testkit/evals/tests/test_brains.py takes the newer of the release and debug `amika-phone-turn` builds and fails, with the rebuild command, when it is older than any file in AmikaCore/Sources. check_all.sh builds the debug product (step "amika-phone-turn build") just before "evals pytest".
+Why: F-build-89: the test picked `.build/release/amika-phone-turn` first whatever its age, so it ran stale code after AmikaCore changed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L3129 agent","8072da25:L3135 agent","8072da25:L3140 agent"],"by":["claude-code"]} -->
+
+## D-392 Phone learn call uses phone-mind's JSON grammar, not free text
+Decision: the phone's learn call (GovernorModel learnCall in AmikaPhoneTurnKit/Governor.swift) asks for MindSampling.json(maxTokens: MemoryLearnCall.maxTokens), which carries a JSON grammar, instead of greedy free text.
+Why: Round 2 (F-phone-31) parsed 0 of 60 swift learn answers per seed because every answer came back as a json code fence; phone-mind's grammar (ea6d2431) keeps fences out, as Ollama's format json does for the Python brain.
+Rejected: not stated. Status: committed and pushed at 6daaed01 (check_all exit=0). The with-grammar re-count is memory-long run 47527457310, done: swift learn parses 60/60 per seed and keeps 149 facts a seed (F-phone-32).
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L3324 tool","8072da25:L3343 agent","8072da25:L3348 tool","8072da25:L3363 tool","8072da25:L3370 agent","8072da25:L3371 tool","8072da25:L3666 tool","8072da25:L3684 agent"],"by":["claude-code"]} -->
