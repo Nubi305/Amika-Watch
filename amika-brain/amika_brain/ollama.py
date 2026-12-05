@@ -511,7 +511,7 @@ class OllamaMind:
                   "man that will still be true next month and that a close friend would remember (his name, people and "
                   "pets in his life, his work, where he lives, lasting likes and dislikes, plans with a date). Not his "
                   "mood today, not small talk, nothing about the woman. Write each as one short sentence starting with "
-                  "\"He\" or \"His\", or with the name of the person or pet it is about; write a plan's day as YYYY-MM-DD. If there is nothing, give an empty list.\n"
+                  "\"He\" or \"His\"; write a plan's day as YYYY-MM-DD. If there is nothing, give an empty list.\n"
                   "Answer with JSON only: {\"facts\": [\"...\"]}\n\n"
                   f"He said: {json.dumps(user_text[:1200])}\nShe said: {json.dumps(reply_text[:600])}")
         messages = [{"role": "user", "content": prompt}]
