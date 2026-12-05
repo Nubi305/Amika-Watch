@@ -1368,7 +1368,11 @@ extension PhoneModel {
         let herMind = PhoneHerMind.shared
         herMind.prepareIfReady()  // her GGUF came and was checked since the last turn: her mind is made now, once
         liteAvailability = lite.availability
-        let macAway = liteSwitch.mode == .lite  // known before this turn; the turn never waits for a /health probe
+        // Known before this turn. With her mind ready, a Mac never paired or not heard from is away too (MacPresence):
+        // LiteSwitch starts .full at each launch, which does not mean the Mac is there.
+        let paired = UserDefaults.standard.string(forKey: "amika.bridgeURL") != nil && !apiKey.isEmpty
+        let presence = MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)
+        var macAway = liteSwitch.mode == .lite || (herMind.ready && presence == .away)
         guard brain.answerer(text: nil, herMindReady: herMind.ready, liteAvailable: liteAvailability.isAvailable,
                              macAway: macAway).choice.brain == .iPhone else { return false }
         brain.started(id, brain: .iPhone)  // his message is whole: on a spoken turn the clock includes hearing it here
@@ -1379,9 +1383,16 @@ extension PhoneModel {
             spoken = words
         }
         let heard = text ?? spoken ?? ""
-        // A Look, mail, approvals, her tools: the Mac's, whatever the setting says (MacNeed, broad on purpose).
+        // A Look, mail, approvals, her tools when he asks for them: the Mac's, whatever the setting says (MacNeed).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
-        let answerer = brain.answerer(text: heard, herMindReady: herMind.ready, liteAvailable: true, macAway: macAway)
+        var answerer = brain.answerer(text: heard, herMindReady: herMind.ready, liteAvailable: true, macAway: macAway)
+        if MacPresence.probeFirst(presence, need: MacNeed.of(heard), herMindReady: herMind.ready), !macAway {
+            // He asked for the Mac's part and nothing is known: one /health (3 s), never the turn's Bridge timeouts.
+            let health = try? await client().withTimeout(LiteSwitch.probeTimeout).health()
+            if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
+            macAway = liteSwitch.mode == .lite
+            answerer = brain.answerer(text: heard, herMindReady: herMind.ready, liteAvailable: true, macAway: macAway)
+        }
         let choice = answerer.choice
         // One crisis verdict for the turn, before the hands (D-273): the same one holds the hands, gives her the crisis
         // note and the card when the Bridge gave none. With the Mac away it is the only one.
@@ -1392,7 +1403,9 @@ extension PhoneModel {
                                                      screened: verdict)
         let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway)
         guard choice.brain == .iPhone || awayLine != nil else { return false }
-        if awayLine != nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
+        // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
+        let herTurnForAway = handsLine == nil && awayLine != nil && herMind.ready ? herMind.turn : nil
+        if awayLine != nil, herTurnForAway == nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
         if macAway { Task { _ = await liteRoute() } }  // time to see if the Mac is back: in the background
         if streaming.isBusy {
             stopAmika()  // he talked over her: the older turn ends first
@@ -1406,7 +1419,15 @@ extension PhoneModel {
         let herEnding = HerTurnEnding()
         var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: heard)
         let snapshots: AsyncThrowingStream<String, Error>
-        if let awayLine {
+        if let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
+            repair = nil
+            var here = context()
+            if !fromWatch { here.device = "phone" }
+            let ending = herEnding
+            snapshots = MacAway.withHer(awayLine, herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here),
+                                                                    includeHealth: settings.healthContext, extra: [MacAway.contextNote(need)],
+                                                                    turnId: id) { ending.kept = $0.turn.kept })
+        } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
         } else if answerer.mind == .her, let herTurn = herMind.turn {
             // Her own mind: her brain keeps her rules (honesty included) and files the turn in her memory here.

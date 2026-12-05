@@ -50,6 +50,55 @@ public struct TurnAnswerer: Sendable, Equatable {
     }
 }
 
+// MARK: - is the Mac there
+
+/// Whether the Mac is there for a turn, known before the turn (the app review's finding: LiteSwitch starts `.full` at
+/// each launch, so "not in Lite" did not mean the Mac was there, and with her mind ready a turn that needed the Mac
+/// waited out the Bridge's timeouts against a Mac that was not there).
+public enum MacPresence: Sendable, Equatable {
+    case there, away, unknown
+
+    /// A Bridge answer or /health this recent says the Mac is there.
+    public static let fresh: TimeInterval = 300
+
+    /// `paired`: a Bridge was set up on this iPhone (its address and key). Never paired: away.
+    public static func of(paired: Bool, lite: LiteSwitch, now: TimeInterval) -> MacPresence {
+        guard paired else { return .away }
+        if lite.mode == .lite { return .away }
+        return now - lite.lastBridgeTry <= fresh ? .there : .unknown
+    }
+
+    /// Whether the turn asks /health first (LiteSwitch.probeTimeout, 3 s): only with her mind ready, a turn he asked
+    /// the Mac's part of, and nothing known. Every other turn waits for no Bridge.
+    public static func probeFirst(_ presence: MacPresence, need: MacNeed?, herMindReady: Bool) -> Bool {
+        herMindReady && need != nil && presence == .unknown
+    }
+}
+
+extension MacAway {
+    /// For her prompt when she answers a turn whose Mac part can't be done (BrainContextLine `extra`): the app has
+    /// said so already, she answers the rest and never says she did it.
+    public static func contextNote(_ need: MacNeed) -> String {
+        "his Mac can't be reached now, so \(need.line); the app has just told him so in its own words before yours: " +
+            "don't repeat it, never say you did it, and answer the rest of what he said"
+    }
+
+    /// The fixed true line, then her own reply to the rest, as one reply of hers: the line first, then the line with
+    /// each snapshot of hers after it. Her mind failing ends the reply with the line alone; Stop and barge-in end hers.
+    public static func withHer(_ line: String, _ her: AsyncThrowingStream<String, Error>) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { go in
+            go.yield(line)
+            let task = Task {
+                do {
+                    for try await said in her where !said.isEmpty { go.yield(line + " " + said) }
+                } catch {}
+                go.finish()
+            }
+            go.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
 extension BrainSetting {
     /// The picker's title: with her mind on this iPhone, the Mac is the optional bigger brain.
     public func title(herMind: Bool) -> String { herMind && self == .mac ? "Bigger brain (Mac)" : title }
