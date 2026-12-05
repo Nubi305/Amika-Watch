@@ -382,8 +382,23 @@ func reuseCost() throws {
         try trial("C forget", on) { on.forgetHeld() }
         try trial("B restore", off) {}
     }
+    // Medians per path (the lead's bar: medians, not one turn): first token, prefill ms and tok/s.
+    func median(_ xs: [Double]) -> Double {
+        let v = xs.sorted()
+        return v.isEmpty ? 0 : (v.count % 2 == 1 ? v[v.count / 2] : (v[v.count / 2 - 1] + v[v.count / 2]) / 2)
+    }
+    var medians: [String: Any] = [:]
+    for path in ["A reuse", "B restore", "C forget"] {
+        let mine = rows.filter { ($0["path"] as? String) == path }
+        let first = median(mine.compactMap { $0["first_token_ms"] as? Double })
+        let prefill = median(mine.compactMap { $0["prefill_ms"] as? Double })
+        let tps = median(mine.compactMap { $0["prefill_tps"] as? Double })
+        medians[path] = ["first_token_ms": first, "prefill_ms": prefill, "prefill_tps": tps, "trials": mine.count]
+        let line = "median \(path): first token \(Int(first)) ms, prefill \(Int(prefill)) ms, \(String(format: "%.1f", tps)) tok/s over \(mine.count) trials\n"
+        FileHandle.standardError.write(Data(line.utf8))
+    }
     try write(["engine": MindLlamaConfig.llamaBuild, "threads": threads, "warm": warm, "prompt_tokens": prompt.count,
-               "kept": lcp, "rows": rows])
+               "kept": lcp, "rows": rows, "medians": medians])
 }
 
 /// Where a restored prefix's logits come from: a fresh engine restoring, the same engine restoring after it built.

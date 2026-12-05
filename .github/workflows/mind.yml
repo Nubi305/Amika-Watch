@@ -7,6 +7,7 @@
 #   new tokens after a restored prefix. A proxy for the iPhone, not the iPhone (F-phone-03): times x 0.59-0.63.
 # - app (macOS 15): tools/mind/fetch_llama_xcframework.sh with no cache (time and size), then AmikaPhone built with
 #   MindLlama linked, for the simulator (installed and launched) and for iOS devices unsigned (no tests).
+# - sim (macOS 15): MindBench built for the iOS simulator and run in it (simctl spawn): reuse on vs off, one process.
 # Runs only when docs/mind/ changes on the phone-mind branch: its `jobs:` line names the jobs. A docs-only
 # push does not start ci.yml (paths-ignore), and a workflow off the default branch cannot be dispatched. macOS
 # runners are shared (R-010, R-011): at most one macOS job of this workflow at a time, never with a push in flight.
@@ -260,6 +261,73 @@ jobs:
 
   # phone-eval (docs/briefs/phone-eval.md; appended by phone-eval, the lead's decision): AmikaCore/PhoneEval's tests, the
   # character eval's Swift brain on MindLlamaEngine through MindGovernor (a fake engine: no model needed).
+  # The iPhone simulator build path (the lead, after run 47532186464): MindBench built for the simulator against
+  # llama.xcframework's simulator slice (built from the pinned commit, as the app's), run inside a booted simulator
+  # with simctl spawn: reusecost, reuse on and off alternating in one process. The simulator runs on this Mac's CPU
+  # (llama.cpp CPU only there, F-phone-03): the phone's build path, not the phone. A step that cannot run says so.
+  sim:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',sim,')
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Her GGUF (pinned SHA-256)
+        run: |
+          mkdir -p AmikaCore/MindLlama/.models
+          curl -fsSL --retry 5 -o AmikaCore/MindLlama/.models/gemma-3-4b-it-Q4_K_M.gguf \
+            https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/gemma-3-4b-it-Q4_K_M.gguf
+          echo "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863  AmikaCore/MindLlama/.models/gemma-3-4b-it-Q4_K_M.gguf" | shasum -a 256 -c
+      - name: Xcode 26 (Swift 6.2)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: llama.xcframework (release slices + simulator slice from the pinned commit)
+        run: |
+          brew list cmake >/dev/null 2>&1 || brew install cmake
+          tools/mind/fetch_llama_xcframework.sh 2>&1 | tail -5
+      - name: MindBench for the iOS simulator (SwiftPM, arm64 simulator triple)
+        run: |
+          set -o pipefail
+          cd AmikaCore/MindLlama
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          swift build -c release --product MindBench --triple arm64-apple-ios26.0-simulator --sdk "$SDK" 2>&1 | tail -15
+          bin=$(find .build -path "*simulator*" -name MindBench -type f -perm -u+x | head -1)
+          [ -n "$bin" ] || { echo "MindBench for the simulator: no binary built; not measured" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          dir=$(dirname "$bin")
+          ls "$dir" | head -20
+          file "$bin" && otool -l "$bin" | grep -A4 LC_BUILD_VERSION | head -6
+          # arm64 simulator code must carry a signature: ad hoc, the framework first.
+          for f in "$dir"/*.framework; do [ -e "$f" ] && codesign --force --sign - --timestamp=none "$f"; done
+          codesign --force --sign - --timestamp=none "$bin"
+          echo "BIN=$PWD/$bin" >> "$GITHUB_ENV"
+      - name: Reuse on vs off in the simulator, alternating in one process (reusecost, 2 threads, 1500 s limit)
+        shell: bash
+        run: |
+          cd AmikaCore/MindLlama
+          SIM=$(python3 ../../.github/scripts/pick_simulator.py iOS iPhone)
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          log="$RUNNER_TEMP/sim-cost.log"
+          set +e
+          # The simulator's processes see this Mac's files: the GGUF and the output by absolute path.
+          perl -e 'alarm shift; exec @ARGV' 1500 xcrun simctl spawn "$SIM" "$BIN" reusecost \
+            --model "$PWD/.models/gemma-3-4b-it-Q4_K_M.gguf" --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
+            --turns "$PWD/Tests/MindLlamaTests/Fixtures/eval_turns.json" --warm 3 --trials 6 --threads 2 \
+            --out "$RUNNER_TEMP/sim-cost.json" 2>&1 | while IFS= read -r line; do
+              echo "$line" >> "$log"
+              case "$line" in "warm "*|"A "*|"B "*|"C "*|"median "*|MindBench*|*dyld*|*rror*) echo "$(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
+            done
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" != 0 ]; then
+            echo "sim reusecost: stopped with exit $code (limit, launch or error); not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          grep -m3 "buffer size\|system_info" "$log" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo "Not measured here: the real phone, Metal, the phone's memory and battery." | tee -a "$GITHUB_STEP_SUMMARY"
+
   phone-eval:
     needs: plan
     if: contains(needs.plan.outputs.jobs, ',phone-eval,')
