@@ -54,3 +54,8 @@ Until the lead says the macOS runners have cleared: put `[skip ci]` on intermedi
 Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running ... Every code push to a claude/** branch adds a full ci.yml (apple + apple-watch, about 1 h each)."
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6085 tool"],"by":["claude-code"]} -->
+
+## R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
+The user, 2026-12-05: "From now on, start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it prints into the worker's first message."
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L29890 person"],"by":["agent"]} -->

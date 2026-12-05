@@ -1,7 +1,7 @@
 // swift-tools-version: 6.2
 // PhoneEval: the character eval's Swift brain on her phone's own engine (docs/briefs/phone-eval.md). The channel and
-// its pieces are AmikaCore's AmikaPhoneTurnKit; her mind is MindLlama's MindLlamaEngine through MindGovernor, the
-// restored-prefix path the phone runs (llama-server's one-pass prefill differs on gemma3's sliding window). A package of
+// its pieces are AmikaCore's AmikaPhoneTurnKit; her mind is MindLlama's MindLlamaEngine under MindGovernor, read by her
+// turn through BrainMindModel as the app reads it, her persona's whole prefix restored. A package of
 // its own because MindLlama depends on AmikaCore, so AmikaCore cannot depend on MindLlama.
 import Foundation
 import PackageDescription
@@ -19,14 +19,15 @@ let package = Package(
     platforms: [.macOS("15.0")],
     dependencies: [.package(path: ".."), .package(path: "../MindLlama")],
     targets: [
-        .target(name: "PhoneEngineMind", dependencies: [
+        .target(name: "PhoneMind", dependencies: [
             .product(name: "AmikaPhoneTurnKit", package: "AmikaCore"), .product(name: "AmikaCore", package: "AmikaCore"),
             .product(name: "MindLlama", package: "MindLlama")]),
-        .executableTarget(name: "amika-phone-turn-mind", dependencies: ["PhoneEngineMind",
+        .executableTarget(name: "amika-phone-turn-mind", dependencies: ["PhoneMind",
             .product(name: "AmikaPhoneTurnKit", package: "AmikaCore")],
                          linkerSettings: linkLlama),
-        .testTarget(name: "PhoneEngineMindTests", dependencies: ["PhoneEngineMind",
-            .product(name: "AmikaPhoneTurnKit", package: "AmikaCore"), .product(name: "AmikaCore", package: "AmikaCore")],
+        .testTarget(name: "PhoneMindTests", dependencies: ["PhoneMind",
+            .product(name: "AmikaPhoneTurnKit", package: "AmikaCore"), .product(name: "AmikaCore", package: "AmikaCore"),
+            .product(name: "MindLlama", package: "MindLlama")],
                     linkerSettings: linkLlama),
     ]
 )

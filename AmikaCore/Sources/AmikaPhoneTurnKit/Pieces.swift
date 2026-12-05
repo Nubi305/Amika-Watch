@@ -97,6 +97,19 @@ public protocol EvalTurn: AnyObject {
     func archive(id: String, user: String, reply: String, raw: String, storeNow: Double) throws
     /// Delete All: her memory and her history gone.
     func deleteAll() throws -> [String: Int]
+    /// brain.py `learn`: after a Talk is archived, her mind is asked what the exchange says about them (the learn call).
+    func startLearning(_ on: Bool) throws
+    /// An archived Talk waits for its learn call.
+    var learnWaiting: Bool { get }
+    /// brain.py `_learn`: the waiting learn calls, at the mind's minute `now`; what each answered is kept.
+    func learnNow(now: Date) throws -> [String: JSON]
+}
+
+public extension EvalTurn {
+    /// A turn without a learn call refuses learn=on, so a run with it off is never reported as on.
+    func startLearning(_ on: Bool) throws { if on { throw MindError("\(name) has no learn call") } }
+    var learnWaiting: Bool { false }
+    func learnNow(now: Date) throws -> [String: JSON] { [:] }
 }
 
 // ------------------------------------------------------------------------------------------------ stubs
