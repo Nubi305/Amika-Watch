@@ -482,3 +482,18 @@ A single try write([...]) (unverified) dictionary literal with many nested `??` 
 Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-94 Thread.sleep is unavailable inside async Swift tests on Linux
+Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on Linux Swift 6.2: "error: class method 'sleep' is unavailable from asynchronous contexts". Use a gate (a DispatchSemaphore that the test releases) instead.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"]} -->
+
+## F-build-95 On Linux a @MainActor test is not on the main thread
+On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not show the main thread: the assertion "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" failed. Test the off-main guarantee with a gate that holds until the main actor is free, and check the real thread only on the phone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"]} -->
+
+## F-build-96 check_all evals test test_the_swift_brain_answers_the_harness_on_every_flow failed once, then passed after a rebuild
+A full check_all run on claude/v15-phone-amika failed once at the evals pytest step: `FAILED testkit/evals/tests/test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow`, with `FAILED: evals pytest`; the Swift tests before it passed (1700 tests in 280 suites). `swift build --product amika-phone-turn` reported the product up to date, and then `python -m pytest -q testkit/evals/tests/test_brains.py -k swift_brain` gave 3 passed. The cause is not settled. The test is skipped when amika-phone-turn is not built (SWIFT_BUILT in test_brains.py:204).
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3197 tool","01e77706:L3200 tool","01e77706:L3209 tool","01e77706:L3217 tool"],"by":["claude-code"]} -->

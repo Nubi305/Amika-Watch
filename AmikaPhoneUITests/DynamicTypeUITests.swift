@@ -130,13 +130,29 @@ final class DynamicTypeUITests: XCTestCase {
     private func auditClipped(_ app: XCUIApplication, screen: String, at place: String) {
         AuditRules.settle(app, timeout: 5)
         let clipped = Collected()  // a class, not a captured var: the handler closure is `sending` (Swift 6)
-        do {
+        func run() throws {
             try app.performAccessibilityAudit(for: .textClipped) { issue in
                 let element = issue.element
                 let line = "AUDIT-DT-CLIPPED [\(screen)] (\(place)) \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)"
                 print(line)
                 clipped.items.append(element?.label ?? issue.compactDescription)
                 return true  // collected here so the failure message can name the screen and the text
+            }
+        }
+        do {
+            try run()
+        } catch let error as NSError where error.domain == "com.apple.accessibilityAudit" && error.code == -902 {
+            // "Invalid target app" (probe run 47522393927, on the first screen right after launch): the audit lost the
+            // app. Say what was in front, bring the app back, and try once more; a second loss fails the test.
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let alerts = springboard.alerts.allElementsBoundByIndex.map { $0.label }
+            print("AUDIT-DT-RETRY [\(screen)] (\(place)) -902: app state=\(app.state.rawValue) (4 = foreground) springboard alerts=\(alerts) | \(error.localizedDescription)")
+            if app.state != .runningForeground { app.activate() }
+            AuditRules.settle(app, timeout: 5)
+            do {
+                try run()
+            } catch {
+                XCTFail("\(screen): text-clipped audit could not run at accessibilityXXXL, twice (state \(app.state.rawValue)): \(error)")
             }
         } catch {
             XCTFail("\(screen): text-clipped audit could not run at accessibilityXXXL: \(error)")

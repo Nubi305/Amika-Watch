@@ -1,0 +1,191 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// The turn's one crisis verdict is screened off the main thread (D-335; the lead's round 4 for phone-turn).
+/// All text here is made up.
+@Suite("The turn's crisis verdict: once a turn, never on the main thread")
+struct TurnVerdictsTests {
+    final class Calls: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _texts: [String] = []
+        private var _onMain: [Bool] = []
+        func add(_ text: String, onMain: Bool) { lock.lock(); _texts.append(text); _onMain.append(onMain); lock.unlock() }
+        var texts: [String] { lock.lock(); defer { lock.unlock() }; return _texts }
+        var onMain: [Bool] { lock.lock(); defer { lock.unlock() }; return _onMain }
+    }
+
+    static let flagged = CareNotice(categories: [.distress], sources: ["user"])
+
+    /// A model load blocks the thread it is on; says whether that thread is the main one.
+    static func blockThisThread() -> Bool {
+        Thread.sleep(forTimeInterval: 0.05)
+        return Thread.isMainThread
+    }
+
+    /// A screen that waits until it is let go: a model load holding the thread it is on.
+    final class Gate: @unchecked Sendable {
+        private let lock = NSLock()
+        private let go = DispatchSemaphore(value: 0)
+        private var _waiting = false
+        var waiting: Bool { lock.lock(); defer { lock.unlock() }; return _waiting }
+        func hold(within seconds: Double) -> Bool {
+            lock.lock(); _waiting = true; lock.unlock()
+            return go.wait(timeout: .now() + seconds) == .success
+        }
+        func letGo() { go.signal() }
+    }
+
+    static func verdicts(_ calls: Calls, keep: Int = 8) -> TurnVerdicts {
+        TurnVerdicts(keep: keep) { text in
+            calls.add(text, onMain: Self.blockThisThread())
+            return text.contains("flag") ? Self.flagged : nil
+        }
+    }
+
+    @Test("Asked from the main actor, the screen never runs on the main thread")
+    @MainActor
+    func screensOffTheMainThread() async {
+        let calls = Calls()
+        let care = await Self.verdicts(calls).verdict("t1", "please flag this")
+        #expect(care == Self.flagged)
+        #expect(calls.onMain == [false])
+    }
+
+    /// The test that fails if the screen ran on the main actor: the screen holds until the main actor lets it go.
+    /// On the main actor it would hold the main actor itself, time out, and give the flagged verdict.
+    @Test("While the screen holds its thread, the main actor keeps running")
+    @MainActor
+    func mainActorIsFreeWhileScreening() async throws {
+        let gate = Gate()
+        let verdicts = TurnVerdicts { _ in gate.hold(within: 3) ? nil : Self.flagged }
+        let turn = Task { @MainActor in await verdicts.verdict("t1", "hello") }
+        let start = Date()
+        while !gate.waiting, Date().timeIntervalSince(start) < 10 { try await Task.sleep(for: .milliseconds(5)) }
+        gate.letGo()  // the main actor, while the screen holds
+        #expect(await turn.value == nil, "the screen was let go by the main actor: it was not on it")
+    }
+
+    @Test("One verdict a turn: the same turn is not screened twice; another turn is")
+    @MainActor
+    func oncePerTurn() async {
+        let calls = Calls()
+        let verdicts = Self.verdicts(calls)
+        #expect(await verdicts.verdict("t1", "flag me") == Self.flagged)
+        #expect(await verdicts.verdict("t1", "different words, same turn") == Self.flagged)
+        #expect(await verdicts.verdict("t2", "hello") == nil)
+        #expect(calls.texts == ["flag me", "hello"])
+    }
+
+    @Test("Only the last turns are kept, and Delete All forgets them")
+    @MainActor
+    func keepsTheLastAndForgets() async {
+        let calls = Calls()
+        let verdicts = Self.verdicts(calls, keep: 2)
+        for id in ["a", "b", "c"] { _ = await verdicts.verdict(id, id) }
+        _ = await verdicts.verdict("c", "c")  // kept
+        _ = await verdicts.verdict("a", "a")  // dropped: screened again
+        #expect(calls.texts == ["a", "b", "c", "a"])
+        verdicts.forget()
+        _ = await verdicts.verdict("a", "a")
+        #expect(calls.texts == ["a", "b", "c", "a", "a"])
+    }
+
+    @Test("The app asks through TurnVerdicts with the bundled screen read with the card on")
+    func theAppUsesIt() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        #expect(model.contains("TurnVerdicts { text in await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(text) }"))
+        #expect(model.contains("await verdicts.verdict(id, text)"))
+        #expect(model.contains("verdicts.forget()"))
+        #expect(!model.contains("Task.detached(priority: .userInitiated)"), "one way to screen: TurnVerdicts")
+    }
+}
+
+/// Her memory opens while the phone is locked after he unlocked it once: a Watch Talk with the phone in his pocket
+/// recalls and files. The lock is a fake (Linux has no data protection); iOS itself is not measured here.
+@Suite("Her memory with the phone locked: complete until first unlock")
+struct HerMemoryLockedTests {
+    /// iOS data protection as a fake: folders keep the class they were made with; opening a file in a folder whose
+    /// class is shut in the current lock state throws.
+    final class FakeProtection: ProtectedFolders {
+        struct Shut: Error {}
+        var lock: DeviceLock
+        var classes: [String: DataProtection] = [:]
+        init(_ lock: DeviceLock) { self.lock = lock }
+
+        func make(_ folder: URL, protection: DataProtection) throws {
+            if let made = classes[folder.path] {
+                guard made.opens(lock) else { throw Shut() }
+                return
+            }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            classes[folder.path] = protection
+        }
+
+        func opening(_ file: URL) throws {
+            guard (classes[file.deletingLastPathComponent().path] ?? .none).opens(lock) else { throw Shut() }
+        }
+    }
+
+    static func folder() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("amika-her-memory-\(UUID().uuidString)/Memory")
+    }
+
+    @Test("Locked after the first unlock: the store opens, a Watch Talk is kept and recalled, and again after a restart")
+    func opensLockedAfterFirstUnlock() throws {
+        let folder = Self.folder()
+        let files = FakeProtection(.unlocked)
+        _ = try HerMemoryFiles.open(folder: folder, files: files).close()  // made once, when he used the app
+        #expect(files.classes[folder.path] == .completeUntilFirstUserAuthentication)
+
+        files.lock = .lockedAfterFirstUnlock  // phone in his pocket
+        let store = try HerMemoryFiles.open(folder: folder, files: files)
+        let memory = MemoryStoreBrainMemory(store: store)
+        _ = memory.keep(BrainKeptTurn(turnId: "w1", text: "My friend Juno starts at the bakery on Monday.", reply: "Exciting!",
+                                      raw: "Exciting!"))
+        #expect(memory.recall("How is Juno?", maxTurns: 0, note: false, mark: false).block.contains("Juno"))
+        store.close()
+
+        let again = try HerMemoryFiles.open(folder: folder, files: files)  // her mind made again, still locked
+        #expect(MemoryStoreBrainMemory(store: again).recentTurns(5).map(\.turnId) == ["w1"])
+        again.close()
+    }
+
+    @Test("Made for the first time while locked after the first unlock: it opens")
+    func madeWhileLocked() throws {
+        let folder = Self.folder()
+        let store = try HerMemoryFiles.open(folder: folder, files: FakeProtection(.lockedAfterFirstUnlock))
+        #expect(try store.counts() == (0, 0))
+        store.close()
+    }
+
+    @Test("Before the first unlock nothing opens (her mind waits; a later turn tries again)")
+    func shutBeforeFirstUnlock() throws {
+        let folder = Self.folder()
+        let files = FakeProtection(.unlocked)
+        _ = try HerMemoryFiles.open(folder: folder, files: files).close()
+        files.lock = .beforeFirstUnlock  // the phone restarted in his pocket
+        #expect(throws: FakeProtection.Shut.self) { try HerMemoryFiles.open(folder: folder, files: files) }
+        files.lock = .unlocked
+        try HerMemoryFiles.open(folder: folder, files: files).close()
+    }
+
+    @Test("Why this class: complete would shut her memory whenever the phone locks")
+    func whyThisClass() {
+        #expect(HerMemoryFiles.protection.opens(.lockedAfterFirstUnlock))
+        #expect(!DataProtection.complete.opens(.lockedAfterFirstUnlock))
+        #expect(!DataProtection.completeUnlessOpen.opens(.lockedAfterFirstUnlock))
+        #expect(DeviceLock.allCases.allSatisfy { DataProtection.none.opens($0) && HerMemoryFiles.protection.opens($0) != ($0 == .beforeFirstUnlock) })
+    }
+
+    @Test("The app opens her memory through HerMemoryFiles with iOS's class of the same name")
+    func theAppUsesIt() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let mind = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
+        #expect(mind.contains("HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders())"))
+        #expect(mind.contains("case .completeUntilFirstUserAuthentication: .completeUntilFirstUserAuthentication"))
+    }
+}

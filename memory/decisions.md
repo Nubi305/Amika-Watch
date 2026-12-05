@@ -2411,3 +2411,62 @@ Rejected: keeping the speed step alongside it (not stated).
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3843 agent","fa7f166a:L3853 agent","fa7f166a:L3709 tool"],"by":["claude-code"]} -->
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-379 Crisis verdict on the iPhone: one TurnVerdicts type in AmikaCore, tested on Linux with a gate
+Decision: the turn's one crisis verdict is kept in a new AmikaCore type, `TurnVerdicts`: once per turn id, screened on a detached task off the main actor. The Linux test checks that a screen which holds until the main actor lets it go is let go, not that it avoids `Thread.isMainThread`.
+Why: a test asserting the screen was not on the main thread failed on Linux: "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" (L2376). `Thread.sleep` in the async test failed to compile (L2368).
+Rejected: checking the thread in a Linux test (failed as above); `Thread.sleep` inside an async test (compile error).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2327 agent","722d2df1:L2343 agent","722d2df1:L2368 tool","722d2df1:L2376 tool","722d2df1:L2386 agent","722d2df1:L2398 agent"]} -->
+
+## D-380 Her memory's files on the iPhone: completeUntilFirstUserAuthentication
+Decision: her memory's folder and files are opened with `completeUntilFirstUserAuthentication` through the seam `HerMemoryFiles`, so a Watch Talk with the phone locked after the first unlock can recall and file.
+Why: the lead's round 4 ask: a Watch Talk while the iPhone is locked must work; the stricter `.complete` class would keep the file shut whenever the phone locks (L2329, L2398).
+Rejected: `.complete` (the file stays shut while the phone is locked, so the Watch Talk cannot recall or file).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2315 agent","722d2df1:L2320 tool","722d2df1:L2323 tool","722d2df1:L2329 agent","722d2df1:L2398 agent"]} -->
+
+## D-381 Cross-turn KV reuse on gemma is judged by the user's eval bars with reuse on vs off, not by bit-identical greedy replies
+Reuse (MindLlamaEngine reuseAcrossTurns) ships on only if, on the same commit, the Swift brain with reuse on meets the user's bars: held-out within 0.04 of python on both seeds, week, follow-up, memory-long and crisis (B5, D-367), and its scores are within the spread of reuse off across seeds. Until that run, reuse stays off. The tiny-model identity test and the kept/read token accounting stay as tests. Rejected: leaving reuse off for good (the first token grows with the conversation, 4.9 s to 29.7 s on the proxy); keeping the bit-identical bar (unreachable on gemma without losing the saving).
+Why: phone-mind's proxy run 47528450478: with reuse the first token stays flat (turn 12 7.2 s vs turn 2 7.1 s; without it gro
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-382 Storage banner's Delete All opens Settings > Privacy & Data directly
+Decision: the storage-full banner's Delete All opens Settings at Privacy & Data in one tap. AppNavigator (AmikaPhone/Services/Notifications.swift) holds the Settings stack's path (`settingsPath`), and `openDeleteAll()` sets it to [.privacy] and the tab to .settings. ResilienceUITests checks the landing.
+Why: the lead's decision (R-006): "At his largest text, two hops to reach Delete All is too many when storage is the problem."
+Rejected: the banner opening the Settings root (the agent's earlier version, which needed two taps).
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2922 agent","01e77706:L2930 agent","01e77706:L2946 agent"],"by":["claude-code"]} -->
+
+## D-383 Every iPhone Settings section footer uses palette text
+Decision: every Settings section footer in AmikaPhone draws `.amikaText` (palette text), not the system footer grey. This covers HeartRelay, DayContextViews, LiteViews, ModelDownloadViews, PresenceSettingsSection, SettingsGroupViews, VoiceSettingsViews and the Her mind footer in PhoneBrainViews.
+Why: run 47514814572 measured the Her Mind art footer nearly failing contrast and the Moments footer at 3.33:1 on the system grey. Delete All's footer already used palette text.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3083 tool","01e77706:L3118 agent","01e77706:L3142 tool"],"by":["claude-code"]} -->
+
+## D-384 Crisis helpline country: title above the picker
+Decision: CrisisSettingsRows (Shared/CrisisCardView.swift) puts the 'Helpline country' title above the picker, so the picker gets the full row width.
+Why: run 47514814572 clipped "United States (default)" in Privacy & Data in dark mode; beside its title the value had only 172 pt.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3040 tool","01e77706:L3101 agent","01e77706:L3118 agent"],"by":["claude-code"]} -->
+
+## D-385 Settings root uses an inline title at accessibility text sizes (experiment)
+Decision: PhoneSettingsView (AmikaPhone/Views/PhoneViews.swift) reads dynamicTypeSize and sets .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic). Why: lead's probe run 47522393927 screenshots show the large title and the first row (Voice & Listening) scrolled up under the Demo Mode banner at the largest size; the audit's element-less clip could be either, so this is an experiment to name it, not a fix yet. Rejected: not stated. Not measured: no run yet on this code.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3301 agent","01e77706:L3369 agent","01e77706:L3379 agent"],"by":["claude-code"]} -->
+
+## D-386 Bridge address field rebuilt at each text size (unproven guess)
+Decision: BridgeSettingsSection (AmikaPhone/Views/SettingsGroupViews.swift) puts .id(typeSize) on the address field, the same method as D-266. Why: 'Wrong IP? Use the Mac's current address, or Re-scan' failed 'Contrast failed' in probe run 47522393927 though it measured 16.96:1 at rest. The agent guessed the field grows during the audit's text-size change, but the AUDIT-EVIDENCE-SHIFT line for Settings-bridge shows the same frame at evidence and at audit, which weakens that guess. Rejected: not stated. Not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3315 agent","01e77706:L3316 tool","01e77706:L3321 tool","01e77706:L3350 agent"],"by":["claude-code"]} -->
+
+## D-387 MindDownload test reaches its switches by searching down, then up
+Decision: MindDownloadUITests reach() looks below the download card, then above it, and prints on-screen elements when text is clipped. The test's checks are unchanged.
+Why: the agent's reading (not confirmed): Apple's audit scrolls the page by itself and left the switches below the download card, but the test only searched further down. Probe run 47522393927 showed MindDownloadUITests.swift:75 'Text clipped' with no element named.
+Rejected: not stated.
+Not measured: no run on this code yet.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3424 agent","01e77706:L3426 agent"],"by":["claude-code"]} -->
