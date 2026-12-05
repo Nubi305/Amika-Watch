@@ -30,14 +30,14 @@ def test_one_intel_runner_free_models_and_no_torch():
     # The main job; the first-word measurement (first_word: true), the crisis-guard measurement (crisis: true), her
     # tone alone (her_tone: true) and the barge-in check alone (barge_in: true), each a job of its own that runs only
     # when asked; first_word, her_tone and barge_in each skip the main job.
-    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "her-tone", "barge-in", "voice-gaps", "fast-mind-plan",
-                          "fast-mind", "draft", "pause-set", "listen-ahead"]
+    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "crisis-screen", "her-tone", "barge-in", "voice-gaps",
+                          "fast-mind-plan", "fast-mind", "draft", "pause-set", "listen-ahead"]
     # every job on the Intel runner but the fast-mind plan, which only reads its input, and the pause set (Linux)
     assert all(job["runs-on"] == "macos-15-intel" for name, job in jobs.items() if name not in ("fast-mind-plan", "pause-set"))
     assert jobs["fast-mind-plan"]["runs-on"].startswith("ubuntu") and "steps" in jobs["fast-mind-plan"]
     assert jobs["crisis-guard"]["if"] == "inputs.crisis"
     # nightly (no inputs) the main job runs and none of first-word, her-tone or barge-in does
-    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead }}"
+    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen }}"
     assert jobs["first-word"]["if"] == "inputs.first_word"
     assert jobs["her-tone"]["if"] == "inputs.her_tone"
     assert "ollama" not in str(jobs["her-tone"]).lower()  # Kokoro alone
@@ -83,6 +83,17 @@ def test_the_crisis_guard_job_runs_ollama_as_setup_mac_does_and_never_fails_the_
     assert "OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve" in step["run"]
     assert "--notices" in step["run"] and "--turns 30" in step["run"] and "--wait-ms 1500" in step["run"]
     assert not any("crisis_guard_check.py" in str(s.get("run", "")) for s in load()["jobs"]["intel-mac"]["steps"])
+
+
+def test_the_crisis_screen_job_runs_alone_with_her_model_and_pinned_files_and_never_fails_the_run():
+    job = load()["jobs"]["crisis-screen"]
+    assert job["if"] == "inputs.crisis_screen" and job["runs-on"] == "macos-15-intel"
+    step = [s for s in job["steps"] if "crisis_screen_check.py" in str(s.get("run", ""))][0]
+    assert step["continue-on-error"] is True and step["timeout-minutes"] < job["timeout-minutes"]
+    assert "OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve" in step["run"]
+    assert "tools/get_crisis_screen_model.py" in step["run"] and "--her gemma3:4b" in step["run"]
+    assert "${{ inputs" not in step["run"] and "secrets." not in str(job)
+    assert not any("crisis_screen_check.py" in str(s.get("run", "")) for s in load()["jobs"]["intel-mac"]["steps"])
 
 
 def test_the_first_word_job_runs_ollama_as_setup_mac_does_and_takes_its_passes_from_an_input():

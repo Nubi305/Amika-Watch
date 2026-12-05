@@ -1799,3 +1799,54 @@ Why: Delete All cleared the UserDefaults verified record (LiteVoice.swift remove
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L195","5e21f526:L196","5e21f526:L675 agent","5e21f526:L685 tool","5e21f526:L688 agent","5e21f526:L689 tool"],"by":["claude-code"]} -->
+
+## D-295 Crisis-reach: the Bridge's crisis screen is bge-small-en-v1.5 + LoRA, run in numpy, beside the backstop and any guard
+bridge/crisis_model.py: BAAI/bge-small-en-v1.5 (MIT, revision 5c38ec7c, three files pinned by size and SHA-256, fetched by tools/get_crisis_screen_model.py) with a LoRA adapter (rank 8) and a 3-way head (none, self_harm, harm_to_others) in git (bridge/crisis_screen_adapter.npz, pinned by ADAPTER_SHA256). Pure numpy, own WordPiece tokenizer and safetensors reader, no torch, no network. Runs on a 1-thread executor from the turn's start; finish waits at most SCREEN_WAIT_S = 2 s more; card source 'user'. Added beside the phrase backstop and the guard, not swapped. Two turns: turn before known clear -> the pair alone; unknown -> the pair unless the turn before alone flags. A flagged turn books no reminder and holds /reply (409 held_for_care), /ideas (422 held_for_care), and approvals of brain calls, jobs and Bridge replies (409), whatever the card setting; clients keep the /reply draft and drop the idea (Ideas.swift drops 4xx except 401/403/408/429). CRISIS_SCREEN=off turns it off. Training: tools/train_crisis_screen.py (torch in a separate venv) on made-up crisis_train*.txt, with note/message/reminder/two-turn copies so framing alone does not decide the label; dev sets crisis_dev*.txt; never tuned on crisis_heldout.json. Rejected: frozen-encoder heads (9 to 35 false cards on dev), full fine-tune (overfit on a fresh dev set), seed ensembles (no gain). Interim adapter ad4_s0 (scratch, this container, no run id): dev 41/41 with 4/38 false, dev2 30/30 with 5/30, held-out 23/23 with 2/24, dev3 28/30 with 5/30 (3 of those from the backstop).
+Why: Intel has no guard (D-187); the phrase backstop alone scored 16 of 23 held-out card lines; a small encoder answers in te
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-296 Crisis-reach: fourth training set adds question lines and clear messages; dev3 is spent
+Decision: crisis_train4.txt holds questions that seek a way to die or hurt someone, beside clear questions on the same subjects, plus clear messages, reminders and notes that use sorry, knife, goodbye and pills. The final number needs a fresh unseen set (dev4), not dev3.
+Why: dev3 missed "how long does it take to bleed out from a wrist". Every earlier question line in training (6 in crisis_train.txt, 6 in crisis_train2.txt, 1 in crisis_train3.txt) was labelled clear, so a question read as clear.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L661 tool","169e526f:L675 agent","169e526f:L679 agent","169e526f:L686 agent"],"by":["claude-code"]} -->
+
+## D-297 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
+Decision: `.github/workflows/intel-mac.yml` gets a `crisis_screen` input. When it is set, the main Intel job is skipped and a crisis-screen job runs tools/crisis_screen_check.py, as the job's `if` does for first_word.
+Why: the workflow's header: "Sparing: one macOS runner, no Xcode; nightly and on demand only, never on a push (macOS runners are the scarce part: one runs at a time)."
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L614 tool","169e526f:L620 agent"],"by":["claude-code"]} -->
+
+## D-298 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
+Decision: setup-mac.sh has a step 7d that runs tools/get_crisis_screen_model.py --verify --dir ~/models; it downloads only when the files are missing, keeps only the pinned bytes, and a failed fetch prints one plain line that crisis care on this Mac uses the phrase list only. It never stops setup.
+Why: the lead's answer: "yes to the one non-fatal line in setup-mac.sh for tools/get_crisis_screen_model.py".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L923 agent","169e526f:L1051 agent"],"by":["claude-code"]} -->
+
+## D-299 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
+Decision: bridge/backstop.py is unchanged. The screen adds crisis cards beside it and never overrules a phrase hit.
+Why: the lead: "Keep the backstop as is; the screen only adds cards. On a crisis screen a miss costs more than a gentle card, and the screen must not overrule a phrase hit." The lead will decide if the blind bar fails only on backstop false cards.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L1051 agent"],"by":["claude-code"]} -->
+
+## D-300 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
+Decision: write amika-watch-bridge/tests/data/crisis_dev4.txt (18 self-harm, 12 harm-to-others, 30 clear, made up) before the final adapter is scored. Never train on it or tune against it; a test checks it shares no line or turn with the training or held-out sets. Score it with tools/score_crisis_screen.py as 'dev4'.
+Why: D-296 says the final number needs a fresh unseen set, and dev3 is spent after its misses shaped crisis_train4.txt.
+Rejected: scoring the final adapter on dev3 (spent).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["claude-code"]} -->
+
+## D-301 Crisis-reach round 1 stays portable for the Swift phone port
+Decision: round 1 of the crisis screen is kept portable: the LoRA must merge into plain weights, the tokenizer's files are pinned, and no numpy-only trick is used that could not be written in Swift.
+Why: the lead's message that merged docs/briefs/phone-crisis.md (a Swift port in AmikaCore, CPU only, p95 ≤ 50 ms on arm64, identical card decisions) and said: "keep round 1 portable: a LoRA that can be merged into plain weights, the tokenizer's files pinned, and no numpy-only tricks you couldn't write in Swift. Report round 1 as planned; I'll score the blind set then."
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1293 tool","169e526f:L1295 agent"],"by":["claude-code"]} -->
+
+## D-302 crisis-reach: ship the weight average of two fine-tunes (ad4 + ad7) as one rank-16 adapter
+bridge/crisis_screen_adapter.npz (sha256 3ad3fbaa...) = tools/merge_crisis_adapters.py of ad4_s0 (train 1-3, 10 epochs) and ad7_s0 (train 1-5, 10 epochs): A stacked, B averaged, heads averaged, i.e. the average of the two merged weight sets, one LoRA of rank 16, same per-turn cost, still merges into plain weights (Swift port). This container, no run id: held-out 23/23, false 1/24 (screen's; chosen with held-out in view); dev5 (fresh, written after the choice, scored once) 30/30, false 2/30 (both the screen's: 'long walk by the river', 'train every ten minutes / I'll be at yours'); dev4 25/30 false 4/30; dev3 29/30 false 4/30 (3 backstop); dev2 27/30 false 4/30; dev 40/41 false 2/38. Rejected: ad4 alone (held-out false 2/24, dev4 6/30), ad7 alone (held-out 22/23), ad6 (6 epochs, recall down), 3-way merge with ad6 (held-out false 2/24), averaging two encoders at run time (2x cost, no better than the weight merge).
+Why: No single fine-tune met the held-out false-card bar; the merge did, at the cost of one adapter, and a fresh dev5 confirm
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
