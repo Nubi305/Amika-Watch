@@ -407,3 +407,13 @@ Run 47385559777 on 3b468817 (D-236 notification isolation plus audit evidence). 
 Run 47417221050 on 7ac16341 (honest-week, her-tone, phone-amika D-244/D-245). Green: apple-watch, bridge, installers, latency, silero-vad. wc-pair: experiment, not measured (watch_app=false). apple failed one test on both iterations: PhoneHomeUITests AX5, the element-less 'Text clipped' at homeInput. Both of D-244/D-245 took effect (AUDIT-HOME-COMPOSER: field (32,237,338,125), placeholder 125 pt tall, field top 237 under band top 234.7), so neither was the cause. AUDIT-HOME-MOVED again shows Home going from 237 to 1563 during the audit; AUDIT-SYSTEM shows the clock only. Onboarding bridge-failed contrast failed once and passed on retry. main not moved. Next: test whether Home drifts to the top by itself, and bisect Home's sections.
 
 <!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## F-ci-81 memory-long's Ollama download can fail with tar "premature end"
+Run 47436148662, job memory (2, on), failed before any eval ran: the Ollama download ended with tar "premature end". This is an infrastructure fault, not a result. Re-run the failed job with gh api -X POST repos/nubi305/amika-watch/actions/runs/<run>/rerun-failed-jobs (unverified).
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L491 tool","3ac173c4:L496 agent","3ac173c4:L497 agent"],"by":["claude-code"]} -->
+
+## F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves
+Run 47457820967 on lead 8ea4dc20 (phone-amika's chips laid out once D-247, snapshot read, shift-all prints): apple red on one test, apple-watch and bridge green. Passed: PhoneHomeUITests testEverythingReachableAndNothingClippedAtTheLargestTextSize (419 s; the Home AX5 clip is gone), every OnboardingUITests test (Test Connection included), 40 UI tests. Failed both iterations: PhoneWiringUITests.testMarkDoneFromTheThreadScreen, Contrast failed on 'Yes, 7 works.' (measured 6.66:1, text L=0.108 on L=1.000). AUDIT-EVIDENCE-SHIFT-ALL: every element on the thread screen moved dy=+42 dh=0 between the evidence snapshot and the audit (02:46:08Z to 02:46:13Z; iteration 2 the same 42), unchanged=10, gone 0; AUDIT-SYSTEM shows only the status-bar clock (no banner). Reading: Apple samples the text mid-move. DynamicTypeUITests testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize failed iteration 1 after 1529 s ('Pair: button not reachable in Settings at default size') and passed iteration 2 in 1009 s. Sent to phone-amika; main not moved.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

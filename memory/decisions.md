@@ -1505,37 +1505,93 @@ Decision: the element-less clipped text on iPhone Home at accessibilityXXXL is h
 Why: the lead's cross-session message: "Lead: run 47417221050 (7ac16341). Everything is green except PhoneHome AX5." and the lead asked for the probes: "Keep it to one test so the run stays affordable."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1658 tool","01e77706:L1660 agent","01e77706:L1701 agent","01e77706:L1705 agent","01e77706:L1736 agent","01e77706:L1752 agent","01e77706:L1753 tool"],"by":["claude-code"]} -->
 
 ## D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
 Decision: AmikaPhone/Views/PhoneViews.swift lays the status chips out with an if on typeSize.isAccessibilitySize (stacked at xLarge and up, side by side below), not ViewThatFits. .github/scripts/check_guards.py adds no_view_that_fits_on_iphone, which fails on ViewThatFits in iPhone views.
 Why: run 47437996197's bisect pinned the element-less clipped text at AX5 to the chips, and the ViewThatFits copy stays in the tree (see the finding above).
 Rejected: keeping ViewThatFits with its copy hidden: not stated.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1878 agent","01e77706:L1879 agent","01e77706:L1880 tool","01e77706:L1887 tool","01e77706:L2057 agent"],"by":["claude-code"]} -->
 
-## D-248 fast-mind bake-off: voice_gaps runs only the shipped way (`--ways old`)
+## D-249 Bridge clean_spoken follows D-238 for starred spans
+amika-watch-bridge/bridge/emotion.py: **bold** keeps its words; a single *starred* span after a word in the same sentence is said, one at the start, after sentence punctuation or alone is dropped ('*smiles* Hi.' says 'Hi.'). Fixes F-voice-11.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-250 canon_care: a replaced answer leaves no lead-in fragment
+An ellipsis followed by a small letter stays inside its sentence ('Just... nineteen.' is one sentence), and a kept lead-in ending in an ellipsis or dash just before a cut sentence goes with it. Replay: d1-05 'Nineteen. Just... nineteen.' now 'Eighteen.' on both week seed-1 plants that had it.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
+Decision: the failed memory (2, on) job of run 47436148662 is re-run with rerun-failed-jobs, not scored.
+Why: the failure was the Ollama download (tar "premature end"), before the eval, so it says nothing about the model.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L496 agent","3ac173c4:L497 agent"],"by":["claude-code"]} -->
+
+## D-252 day_care cuts short echoes of her day; offers stay
+day_care.given: a sentence of 2 words or fewer (fillers aside) that shares a word of her day, has no you, and is asked back ('?') or noted ('I see') is cut, unless an offer: an offer word (want, some, more, ready...), a one-word drink ('Tea?'), her reply already speaking of her day as hers, or he asked her something (asks_her). A 'You're/You were/You look' line sharing one day word is cut. Three-letter day words count (bed, tea), not three-letter stems of longer words. scenes.json weekday early morning now says 'boiling water for tea'. Replayed over all 576 replies of runs 47384609642, 47384627380, 47384643859: 11 cuts on spoken text, all read as real echoes; the earlier false cut 'Do you want me to dim the lamp?' now stays. Miss: 'Damp hair.' (no question mark). Rejected: cutting every short day-word question (cut 'Curry tonight?', 'Miso soup?' offers and 'Scroll. Mostly.' answers).
+Why: her-day item 1: 'You're home. Dango?', 'Hello. Sunburnt?', 'You're making tea.' (follow-up 47384627380, week 47384609642
+
+<!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## D-253 Called-off plans carry the day he said them in her recall (no persona line)
+memory.recall line(): a 'He said' fact with no event day, said before today, that calls off a plan (out of, can't, cancelled, no longer...) reads 'He told you on Wed: "..."'. No persona line (tried in round 1, removed in round 2). Rejected: a day on every life fact (pushed the ankle fact out of her recall budget in a local replay of week seed 2).
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text
+Decision: scenes.json weekday/early_morning stays at the lead's text, with no 'for tea' line. day_care.day_words adds 'tea' and 'coffee' to her day words when her day says boiling water (_BREWING), so 'You're making tea.' is still cut.
+Why: the lead's follow-up run 47445632404 got 8 of 8 on seed 1, so the T-140 condition was met. The only prompt difference from the lead was the 'for tea' line, and F-general-01 says a prompt change anywhere shifts other threads' replies.
+Rejected: keeping 'for tea' in scenes.json (round 2, run 47444111341, raised 7 and 6 of 8).
+Result: 1008 tests passed, 1 skipped; replay gave 13 cuts, all real echoes; follow-up prompts byte-identical to the lead's. Measured on 0df49b9 (same code, round 3): follow-up 47449958319 raised 8 of 8 (seed 1) and 7 of 8 (seed 2); held-out 47449964736 0.687 and 0.685 vs lead 47449967690 0.687 and 0.688; week 47449961731 traps 4 of 4 and recall 13 of 13 on none and splice.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["3ac173c4:L803 tool","3ac173c4:L805 tool","3ac173c4:L809 agent","3ac173c4:L811 tool","3ac173c4:L815 agent","3ac173c4:L953 tool","3ac173c4:L956 tool","3ac173c4:L978 tool","3ac173c4:L982 tool","3ac173c4:L1038 agent"],"by":["claude-code"]} -->
+
+## D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his
+Decision: day_care.py gets `_ASKS_HIM`, which matches a sentence that asks him for his account of her day ('Tell me about ...', 'How was the ...', no 'you' needed). Such a sentence that shares a word of her day is cut, and `_own` no longer counts it as her day spoken as hers. Tests added in tests/test_day_care.py; 'Tell me about your day.' and 'How was the interview?' stay.
+Why: follow-up run 47449958319 (seed 2, u4 after) said "You're back. Good. Tell me about the dango.", an invented line that the round 3 day check did not cut.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1046 agent","3ac173c4:L1054 agent","3ac173c4:L1058 agent","3ac173c4:L1065 agent","3ac173c4:L1070 tool","3ac173c4:L1075 agent","3ac173c4:L1076 tool","3ac173c4:L1097 agent","3ac173c4:L1113 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["3ac173c4:L1046 agent","3ac173c4:L1054 agent","3ac173c4:L1058 agent","3ac173c4:L1065 agent","3ac173c4:L1070 tool","3ac173c4:L1075 agent","3ac173c4:L1076 tool","3ac173c4:L1097 agent","3ac173c4:L1113 agent"],"by":["claude-code","person"]} -->
+
+## D-256 Name care: no surname added to a person he named
+recall_care.trim_names runs on every turn in the stream (brain.name_fired counts it): a capitalised word right after a person or pet he named ('my sister Ines', 'a cat called Pepper') is left out, and a sentence giving a 'full name/surname/last name' with a word nothing she was given holds is left out. Replay over 576 replies: 2 cuts, both 'Ines. Her full name is Ines Ishikawa.' (week 47384609642 seed 2). Rejected: any unknown capital after any known name ('Kyoto Station', 'Riverside Park' would lose words).
+
+<!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## D-258 SegmentStream reads tags first, as parse_reply does: a tag is never said
+persona.SegmentStream reads her reply tags first, as parse_reply does: the reply is cut at its tags and a quote is read only inside the part between two tags, so a quote never runs over a tag. A closed quote is still given out at its closing quote; split_first still gives her first sentence early, but only while nothing that could close or cut her open quote (a quote mark or '[') has come yet. clean_spoken drops brackets (a tag cut off at the end). Replay over 1531 stored raw replies (rounds 1-4, week 47449961731, held-out 47449967690 and the older runs) at chunk sizes 1,2,3,4,7,16 and split_first False/True/clause: 4 differ from parse_reply before (week 47449961731 d3-04, week 47384609642 d7-04, held-out 47449967690 med-h5 and spoken-h5), 0 after; parse_reply's own text unchanged on all 1531. tests/test_segment_stream.py: 15 made-up replies fed per character, cut at every boundary and in 20 random chunkings: 19 of 47 cases fail before, 0 after. The optional misses ('The curry roux is a good choice.', 'Damp hair.') were left: cutting them needs a rule for short statements or praise of his choice, which risks false cuts.
+Why: F-general-02: the stream spoke '[casualcaring]' where parse_reply read the reply right.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-260 fast-mind bake-off: voice_gaps runs only the shipped way (`--ways old`)
 Decision: amika-brain/tools/voice_gaps.py (unverified) takes --ways old|both (unverified); the bake-off uses `old` only, so it does not spend half its Talks on the unshipped 'new' way.
 Why: the agent's own reason, before the change: so the bake-off doesn't spend half its Talks on the unshipped way.
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"]} -->
 
-## D-249 fast-mind bake-off: screen candidates before spending Intel runner time
+## D-261 fast-mind bake-off: screen candidates before spending Intel runner time
 Decision: the bake-off drops a candidate early when it fails format or writing speed (`mind_bakeoff.screen`), and pairs each candidate with the baseline gemma3:4b on the same runner. The agent planned to spend scarce Intel time only on survivors.
 Why: the brief says to drop a candidate early when it clearly fails speed or format and say why; Intel runner time is scarce (the macOS runner jam, R-011).
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"]} -->
 
-## D-250 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job
+## D-262 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job
 Decision: when no candidate meets every bar, the next try is speculative decoding: gemma3:4b keeps the answers and a small draft model (gemma-3-1b, gemma-3-270m) guesses ahead, run through llama.cpp's server. Tested by amika-brain/tools/draft_check.py (plain server and draft server, Talk by Talk in turn; bar: her first sentence handed to her voice 30% sooner) in a `draft` job of intel-mac.yml, dispatched with inputs[draft]=true. Result (run 47466626439, llama.cpp b13002, 4 threads): first segment handed 7.438 s plain vs 7.626 s with gemma-3-1b (2.5% later); 7.384 s plain vs 7.521 s with gemma-3-270m. Bar missed for both; draft acceptance not measured. Earlier attempts 47459876777, 47461657719 and 47464363943 measured nothing (F-mind-03). Not shipped; see F-mind-04.
 Why: no candidate meets every bar (F-mind-02); the brief's fallback is speculative decoding.
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L506 agent","f42112dc:L516 agent","f42112dc:L549 agent","f42112dc:L550 tool","f42112dc:L636 agent","f42112dc:L645 tool","f42112dc:L652 agent","f42112dc:L738 tool","f42112dc:L763 agent","f42112dc:L742 agent"],"by":["claude-code"]} -->
 
-## D-251 fast-mind: nothing ships; gemma3:4b stays the Intel tier's model
+## D-263 fast-mind: nothing ships; gemma3:4b stays the Intel tier's model
 Decision: no free model replaces gemma3:4b on the Intel tier. gemma3:4b stays the model (D-030, D-024 unchanged); the fast-mind brief's speed bar is not met by any candidate, and speculative decoding is not shipped.
 Why: gemma3n:e2b was the only candidate near the speed bar (28.8% and 22.6% lower) and it failed the crisis screen (run 47448473085) and follow-up (run 47448495870: 3 and 1 of 8). Speculative decoding gave no speed-up (run 47466626439).
 Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculative decoding with gemma-3-1b or gemma-3-270m (no gain, bar missed).

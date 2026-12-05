@@ -216,3 +216,18 @@ Changing amika-brain/amika_brain/persona/examples.json made testkit/evals/tests/
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1098 tool","a5fab8da:L1103 agent","a5fab8da:L1104 tool","a5fab8da:L1154 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L439 tool","fc50b39d:L443 agent","fc50b39d:L449 agent","fc50b39d:L899","fc50b39d:L917 agent","fc50b39d:L865 agent","fc50b39d:L855 agent","fc50b39d:L912 tool"]} -->
+
+## F-build-46 Tests run from a scratchpad copy still load the repo's persona.py
+Running PYTHONPATH=<scratchpad>/r5 ../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_segment_stream.py (unverified) from amika-brain/ imported the repo's amika_brain/persona.py: the failures showed the old output ('[casualneutr...'). What worked: put a scratchpad test file that asserts "scratchpad" in amika_brain.persona.__file__ (unverified) first on the command line; it passed, and then 140 passed (persona 93 and the new 47). Check the path before trusting a copy run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1368 tool","3ac173c4:L1370 agent","3ac173c4:L1371 tool","3ac173c4:L1376 agent","3ac173c4:L1377 tool"],"by":["claude-code"]} -->
+
+## F-build-47 Full amika-brain tests run from a scratchpad copy fail 15 tests
+Full `tests` run from a copy of amika_brain in the scratchpad gave 15 failed, 1044 passed, 1 skipped. Failures: tests/test_genie_voice.py (11), tests/test_main.py (1), tests/test_memory.py (1), and tests/test_phone_turns_bridge.py. Example error: `amika_brain.genie_voice.GenieError: the studio's worker (amika-watch-bridge/studio/genie_worker.py) is not here`. These tests look for files relative to the package, so they break outside the repo; this is not a fault of the change. Run the real suite inside the repo.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1385 tool","3ac173c4:L1388 tool","3ac173c4:L1391 agent","3ac173c4:L1392 tool"],"by":["claude-code"]} -->
+
+## F-build-48 amika-brain test runs can leave an untracked memory.sqlite3
+After a test run of the amika-brain suite (from the scratchpad copy, run from /home/user/Amika-Watch/amika-brain), an untracked file `amika-brain/memory.sqlite3` appeared (created 02:00:26 UTC, owned by root). It was not in the repo; it was removed with rm. Check `git status --short` for it after any test run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1396 agent","3ac173c4:L1397 tool","3ac173c4:L1401 agent"],"by":["claude-code"]} -->
