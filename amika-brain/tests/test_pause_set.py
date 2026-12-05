@@ -56,7 +56,8 @@ def test_make_writes_every_clip_and_the_manifest(tmp_path, monkeypatch):
 MANIFEST = {"rate": 16_000, "chunk_s": 0.2, "talks": [
     {"name": "fin", "kind": "finished", "speech_end_s": 1.5},
     {"name": "mid", "kind": "mid", "speech_end_s": 3.0},
-    {"name": "bad", "kind": "mid", "speech_end_s": 3.0}]}
+    {"name": "bad", "kind": "mid", "speech_end_s": 3.0},
+    {"name": "cut", "kind": "mid", "speech_end_s": 4.6, "half_ends_s": [1.5, 4.6]}]}
 REPLAY = {"talks": [
     {"name": "fin", "final_s": 3.3, "actions": [{"kind": "start", "attempt": 1, "chunks": 11, "at_s": 2.2},
                                                {"kind": "confirm", "attempt": 1, "at_s": 3.3}]},
@@ -66,7 +67,10 @@ REPLAY = {"talks": [
                                                {"kind": "confirm", "attempt": 2, "at_s": 4.8}]},
     # a broken logic: it confirmed the first half while he had more to say
     {"name": "bad", "final_s": 4.8, "actions": [{"kind": "start", "attempt": 1, "chunks": 8, "at_s": 1.6},
-                                               {"kind": "confirm", "attempt": 1, "at_s": 4.8}]}]}
+                                               {"kind": "confirm", "attempt": 1, "at_s": 4.8}]},
+    # the Watch's own 1.5 s end came inside his 1.5 s pause: today's rule cut him off, and listen-ahead held all of it
+    {"name": "cut", "final_s": 3.3, "actions": [{"kind": "start", "attempt": 1, "chunks": 10, "at_s": 2.0},
+                                               {"kind": "confirm", "attempt": 1, "at_s": 3.3}]}]}
 
 
 def test_the_judge_measures_from_his_last_word_and_counts_a_voice_that_would_start_over_him():
@@ -74,9 +78,10 @@ def test_the_judge_measures_from_his_last_word_and_counts_a_voice_that_would_sta
     rows = {r["name"]: r for r in out["rows"]}
     assert rows["fin"]["ahead_s"] == 0.7 and rows["fin"]["before_s"] == 1.8
     assert rows["mid"]["drops"] == 1 and rows["mid"]["starts"] == 2 and not rows["mid"]["early"]
-    assert rows["bad"]["early"]
-    assert out["early"] == 1 and out["bar_early"] is False and out["bar_ahead"] is True
-    assert out["drops_per_100"] == round(100 / 3, 1)
+    assert rows["bad"]["early"] and not rows["bad"]["cut_as_before"]
+    assert rows["cut"]["cut_as_before"] and not rows["cut"]["early"]
+    assert out["early"] == 1 and out["cut_as_before"] == 1 and out["bar_early"] is False and out["bar_ahead"] is True
+    assert out["drops_per_100"] == 25.0
     assert "not measured" in pause_set.report(out)
 
 
@@ -93,4 +98,4 @@ def test_with_her_ears_the_provisional_clip_is_heard_like_the_whole_one_and_drop
     out = pause_set.judge(MANIFEST, REPLAY, ear, lambda name: b"\x00\x00" * 16_000 * 5)
     rows = {r["name"]: r for r in out["rows"]}
     assert rows["fin"]["same_words"] is True and rows["mid"]["wasted_ears_s"] >= 0
-    assert out["compared"] == 3 and out["same_words"] == 3
+    assert out["compared"] == 4 and out["same_words"] == 4

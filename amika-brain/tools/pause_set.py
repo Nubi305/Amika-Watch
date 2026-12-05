@@ -15,7 +15,9 @@ the words are made up, the voices are Kokoro's stock voices (not hers).
 SpeculativeTurn on the Watch's 0.2 s chunks, each judged when it is whole):
 - his last word to her ears starting, finished Talks: the provisional start that was confirmed (bar: median <= 0.7 s),
   and as before (the confirmed end);
-- early: a Talk whose confirmed turn holds less than all he said, or that is confirmed before his last word (bar 0);
+- early: listen-ahead would let her voice start before the Watch's confirmed end, or the turn that speaks holds less
+  of him than the whole clip the Watch sends at that end (bar 0); counted apart: Talks the Watch's own 1.5 s end cuts
+  inside his pause (old and new alike: today's rule, which item 1 keeps);
 - wasted work: starts and drops per 100 Talks, and her ears' time on the dropped clips (the CPU they cost);
 - her ears on the provisional clip against the whole clip (the turn that speaks was heard from the provisional clip).
 Not measured: a real Watch microphone and its WatchConnectivity hop, the user's devices.
@@ -195,8 +197,12 @@ def judge(manifest: dict[str, Any], replay: dict[str, Any], ear=None, pcm_of=Non
                "ears_at_s": held["at_s"] if held else None,
                "ahead_s": round(held["at_s"] - talk["speech_end_s"], 3) if held else None,
                "before_s": round(got["final_s"] - talk["speech_end_s"], 3),
-               # her voice would start over him: the turn that speaks holds less than he said, or comes before he ends
-               "early": bool(confirm and (clip_end < talk["speech_end_s"] or confirm["at_s"] < talk["speech_end_s"]))}
+               # the Watch's own end (1.5 s of quiet) came inside his pause: today's rule cut him off, old and new alike
+               "cut_as_before": got["final_s"] < talk["speech_end_s"],
+               # listen-ahead made it worse: her voice could start before the Watch's confirmed end, or the turn that
+               # speaks holds less of him than the whole clip the Watch sends at that end
+               "early": bool(confirm and (confirm["at_s"] < got["final_s"] - 1e-6
+                                          or clip_end < _heard_end(talk, got["final_s"]) - 1e-6))}
         if ear is not None and pcm_of is not None:
             whole = pcm_of(talk["name"])
             if held:
@@ -217,6 +223,12 @@ def judge(manifest: dict[str, Any], replay: dict[str, Any], ear=None, pcm_of=Non
     return {"rows": rows, **summary(rows)}
 
 
+def _heard_end(talk: dict[str, Any], final_s: float) -> float:
+    """Where his speech ends inside the clip the Watch sends at `final_s` (the whole clip, as before)."""
+    ends = [e for e in talk.get("half_ends_s", [talk["speech_end_s"]]) if e <= final_s]
+    return max(ends) if ends else min(talk["speech_end_s"], final_s)
+
+
 def _med(values) -> Optional[float]:
     got = [v for v in values if v is not None]
     return round(statistics.median(got), 3) if got else None
@@ -233,6 +245,7 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "before_median_s": _med(r["before_s"] for r in fin),
         "finished_confirmed": sum(r["confirmed"] for r in fin),
         "early": sum(r["early"] for r in rows),
+        "cut_as_before": sum(r.get("cut_as_before", False) for r in rows),
         "starts_per_100": round(100 * sum(r["starts"] for r in rows) / talks_n, 1),
         "drops_per_100": round(100 * sum(r["drops"] for r in rows) / talks_n, 1),
         "mid_drops": sum(r["drops"] for r in mid),
@@ -261,6 +274,7 @@ def report(out: dict[str, Any], label: str = "") -> str:
              f"| ... as before (the Watch's confirmed end), median | {n(out['before_median_s'])} s |",
              f"| finished Talks confirmed from the provisional start | {out['finished_confirmed']} of {out['finished']} |",
              f"| her voice would start early or over him (bar 0) | {out['early']}: {verdict[out['bar_early']]} |",
+             f"| cut off by the Watch's own 1.5 s end, old and new alike (not listen-ahead's) | {out['cut_as_before']} |",
              f"| provisional starts per 100 Talks | {out['starts_per_100']} |",
              f"| dropped (he went on) per 100 Talks | {out['drops_per_100']} |",
              f"| her ears on dropped clips, seconds per 100 Talks | {n(out['wasted_ears_s_per_100'])} |",
