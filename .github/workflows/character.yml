@@ -50,7 +50,7 @@ on:
         description: "Her brain, comma separated: python (in-process, today's), python-pipe (the same over the channel), swift (amika-phone-turn)"
         default: "python"
       gguf:
-        description: "swift: her model as https://...gguf@sha256:HEX (llama-server), or ollama (each model above through Ollama's OpenAI endpoint)"
+        description: "swift: her GGUF on the phone's engine (MindLlamaEngine): phone (gemma-3-4b-it Q4_K_M, phone-mind's pin), https://...gguf@sha256:HEX, or ollama (wiring only: each model above through Ollama's OpenAI endpoint)"
         default: ""
 
 permissions:
@@ -103,6 +103,9 @@ jobs:
           # phone-eval: each brain (python keeps the plain slug), and the Swift brain's GGUF
           brains = [b.strip() for b in os.environ.get("BRAINS", "python").split(",") if b.strip()] or ["python"]
           gguf = os.environ.get("GGUF", "").strip()
+          if gguf == "phone":  # the phone's GGUF as phone-mind pins it (tools/mind/fetch_test_models.sh)
+              gguf = ("https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/"
+                      "gemma-3-4b-it-Q4_K_M.gguf@sha256:882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863")
           assert len(set(brains)) == len(brains) and set(brains) <= {"python", "python-pipe", "swift"}, brains
           assert gguf in ("", "ollama") or re.fullmatch(r"https://[A-Za-z0-9._/%+-]+\.gguf@sha256:[0-9a-f]{64}", gguf), gguf
           assert "swift" not in brains or gguf, "the swift brain needs a gguf"
@@ -179,7 +182,7 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF is llama-server's
+          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF runs on the phone's engine
           for model in $her qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
@@ -197,7 +200,7 @@ jobs:
         run: |
           python -m amika_evals.character run --set "${{ inputs.set }}" --variant "${{ matrix.variant }}" \
             --seed "${{ matrix.seed }}" --shard "${{ matrix.shard }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/character" \
-            --brain "$BRAIN" ${BRAIN_ARGS:-}
+            --brain "$BRAIN" ${BRAIN_ARGS:-} ${BRAIN_EXE:+--brain-exe "$BRAIN_EXE"}
       - name: Ollama's log (the lines about the CPU and the models)
         if: always()
         run: grep -i -E "cpu|avx|threads|inference compute|library|error|runner started" "$RUNNER_TEMP/ollama.log" | head -40 || true
@@ -310,7 +313,7 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF is llama-server's
+          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF runs on the phone's engine
           for model in $her qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
@@ -330,7 +333,7 @@ jobs:
         run: |
           [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "memory-long takes one variant name"; exit 1; }
           python -m amika_evals.character memory-long --variant "$VARIANT" --seed "${{ matrix.seed }}" \
-            --learn "${{ matrix.learn }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/memory-long" --brain "$BRAIN" ${BRAIN_ARGS:-}
+            --learn "${{ matrix.learn }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/memory-long" --brain "$BRAIN" ${BRAIN_ARGS:-} ${BRAIN_EXE:+--brain-exe "$BRAIN_EXE"}
           echo "her brain: $HER_MODEL ($BRAIN)" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP"/memory-long/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -376,7 +379,7 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF is llama-server's
+          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF runs on the phone's engine
           for model in $her qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
@@ -395,7 +398,7 @@ jobs:
         run: |
           [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "follow-up takes one variant name"; exit 1; }
           python -m amika_evals.character follow-up --variant "$VARIANT" --seed "${{ matrix.seed }}" --model "$HER_MODEL" \
-            --out "$RUNNER_TEMP/follow-up" --brain "$BRAIN" ${BRAIN_ARGS:-}
+            --out "$RUNNER_TEMP/follow-up" --brain "$BRAIN" ${BRAIN_ARGS:-} ${BRAIN_EXE:+--brain-exe "$BRAIN_EXE"}
           echo "her brain: $HER_MODEL ($BRAIN)" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP"/follow-up/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -442,7 +445,7 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF is llama-server's
+          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF runs on the phone's engine
           for model in $her qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
@@ -461,7 +464,7 @@ jobs:
         run: |
           [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "week takes one variant name"; exit 1; }
           python -m amika_evals.character week --variant "$VARIANT" --seed "${{ matrix.seed }}" \
-            --plant "${{ matrix.plant }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/week" --brain "$BRAIN" ${BRAIN_ARGS:-}
+            --plant "${{ matrix.plant }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/week" --brain "$BRAIN" ${BRAIN_ARGS:-} ${BRAIN_EXE:+--brain-exe "$BRAIN_EXE"}
           echo "her brain: $HER_MODEL ($BRAIN)" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP"/week/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

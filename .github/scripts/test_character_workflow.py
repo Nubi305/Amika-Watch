@@ -167,16 +167,25 @@ def test_every_job_with_her_brain_runs_the_picked_brain_and_sets_the_swift_one_u
         setup = names.index("The Swift brain (phone-eval) and its mind")
         assert job["steps"][setup]["if"] == "env.BRAIN == 'swift'" and job["steps"][setup]["run"] == ".github/scripts/swift_brain.sh"
         command = [s["run"] for s in job["steps"] if "python -m amika_evals.character" in str(s.get("run", ""))][0]
-        assert '--brain "$BRAIN" ${BRAIN_ARGS:-}' in command
+        assert '--brain "$BRAIN" ${BRAIN_ARGS:-} ${BRAIN_EXE:+--brain-exe "$BRAIN_EXE"}' in command
         assert names.index([n for n in names if n.startswith("Ollama on this runner")][0]) < setup  # judge first
 
 
-def test_the_swift_setup_checks_the_gguf_and_pins_llama_cpp():
+def test_the_swift_setup_checks_the_gguf_and_runs_the_phones_engine():
     script = (Path(__file__).resolve().parent / "swift_brain.sh").read_text(encoding="utf-8")
     assert 'sha256sum -c -' in script and "swift:6.2-noble" in script and "--static-swift-stdlib" in script
-    assert 'LLAMA_CPP_REF="${LLAMA_CPP_REF:-b13004}"' in script and "--branch \"$LLAMA_CPP_REF\"" in script
-    assert 'llama_release.py" --tag "$LLAMA_CPP_REF" --platform ubuntu-x64' in script
-    assert "--parallel 1" in script and not re.search(r"secrets\.|API_KEY|token", script, re.I)
+    # her GGUF runs on MindLlamaEngine (phone-mind's restored-prefix path), never llama-server's one-pass prefill
+    assert "amika-phone-turn-mind" in script and "tools/mind/build_llama_linux.sh" in script and "llama-server" not in script
+    # the engine is this checkout's (what the lead ships), never fetched from another branch
+    assert "AmikaCore/MindLlama/Package.swift" in script and "git " not in script and "fetch" not in script.replace("never\n# fetched", "")
+    assert "BRAIN_EXE=" in script and not re.search(r"secrets\.|API_KEY|token", script, re.I)
+
+
+def test_phone_names_the_phones_pinned_gguf():
+    pick = load()["jobs"]["pick"]["steps"][0]["run"] if "pick" in load()["jobs"] else ""
+    pick = pick or "\n".join(str(s.get("run", "")) for j in load()["jobs"].values() for s in j.get("steps", []))
+    # the GGUF phone-mind pins (tools/mind/fetch_test_models.sh)
+    assert "gemma-3-4b-it-Q4_K_M.gguf@sha256:882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863" in pick
 
 
 def test_the_report_names_each_brain_not_only_its_model():

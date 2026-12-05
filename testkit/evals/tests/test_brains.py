@@ -186,6 +186,9 @@ def test_the_swift_brain_is_found_or_named(tmp_path):
     with pytest.raises(brains.BrainError, match="swift build"):
         brains.Choice("swift", exe=str(tmp_path / "nothing")).command()
     assert brains.Choice("swift", exe=__file__).command() == [__file__]
+    # the phone's engine: PhoneEval's binary with its GGUF, as one command line (CI's BRAIN_EXE)
+    line = f"{__file__} --gguf '/tmp/her model.gguf' --sha abc --threads 4"
+    assert brains.Choice("swift", exe=line).command() == [__file__, "--gguf", "/tmp/her model.gguf", "--sha", "abc", "--threads", "4"]
 
 
 def test_the_swift_channel_answers_every_op_the_harness_sends():
@@ -230,3 +233,14 @@ def test_the_splice_plant_is_refused_for_the_swift_brain(tmp_path):
         asyncio.run(__import__("amika_evals.character.week", fromlist=["live"]).live(
             {"start": "2026-11-16", "days": []}, None, harness.load_variant("shipped", tmp_path), tmp_path, model="m",
             num_ctx=4096, seed_base=1, plant="splice", brain_choice=brains.Choice("swift")))
+
+
+def test_the_report_header_names_what_ran_for_any_brain_but_todays():
+    from amika_evals.character import report
+    mind = "MindLlamaEngine llama.cpp b13004 gemma-3-4b-it-Q4_K_M.gguf sha256 882e8d2db44d (restored prefix: the phone's engine path)"
+    lines = report._brain_lines({"brain": {"kind": "swift", "pieces": {"mind": mind, "turn": "persona + recall (stub)",
+                                                                         "memory": "json words (stub)"}}})
+    assert lines[0].startswith("Her brain: swift (mind: MindLlamaEngine llama.cpp b13004") and "882e8d2db44d" in lines[0]
+    assert "turn: persona + recall (stub)" in lines[0] and "memory: json words (stub)" in lines[0]
+    assert report._brain_lines({"brain": {"kind": "python"}}) == [] and report._brain_lines({}) == []
+    assert report._brain_lines({"brain": {"kind": "swift"}}) == ["Her brain: swift (pieces not reported).", ""]
