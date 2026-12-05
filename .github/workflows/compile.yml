@@ -3,6 +3,10 @@
 # it (F-build-75); a Linux `swiftc -parse` cannot see Swift 6's isolation errors.
 # Start it on a branch: push a commit that changes only docs/compile/REQUEST.md, WITHOUT [skip ci] (ci.yml ignores a
 # docs-only push), or dispatch it once this file is on main. One macOS job (R-010, R-011): it is not a deciding run.
+# A probe: when the request's last line ends in "probe: AmikaPhoneUITests/Class[/testMethod] ...", those iPhone UI
+# tests then run alone on a simulator, once, with their screenshots printed into the log (.github/scripts/
+# compile_probe.py). Evidence for a UI failure in minutes, not another deciding run. A probe gates nothing; the app
+# it runs has no crisis screen bundled (ci.yml's apple job builds one), so the phrases alone screen there.
 name: Compile
 on:
   push:
@@ -24,7 +28,7 @@ defaults:
 jobs:
   apple:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain (as ci.yml's apple job)
@@ -43,6 +47,7 @@ jobs:
       - name: Generate project
         run: xcodegen
       - name: AmikaPhone with its unit and UI tests (build-for-testing, iOS Simulator)
+        id: phone
         run: |
           set -o pipefail
           mkdir -p build
@@ -57,3 +62,43 @@ jobs:
           xcodebuild build-for-testing -scheme AmikaWatch -destination "generic/platform=watchOS Simulator" \
             -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log \
             | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+      - name: Probe (the iPhone UI tests the request's last line names, if any)
+        id: probe
+        if: (success() || failure()) && steps.phone.outcome == 'success'
+        timeout-minutes: 35
+        run: |
+          set -o pipefail
+          ONLY=$(python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md)
+          if [ -z "$ONLY" ]; then echo "no probe asked"; exit 0; fi
+          IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
+          echo "probe on $IPHONE:" $ONLY
+          # A probe that runs past 31 minutes is stopped with SIGINT, so xcodebuild ends its result bundle and the next
+          # step can print the screenshots: run 47531554516 hit the 35-minute limit, was killed, and left no bundle.
+          # Its output goes to a file, not the step's pipe (a background child holding the pipe keeps the step open
+          # until it exits), and it is ended with the step. "|| true" in the trap: the step's shell runs with -e, and a
+          # pkill that finds nothing would end the trap before the log is printed.
+          ( sleep 1860 && echo "probe: stopping xcodebuild at 31 min (SIGINT)" && pkill -INT -x xcodebuild ) > build/probe-stop.log 2>&1 &
+          STOP=$!
+          trap 'pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-stop.log 2>/dev/null || true' EXIT
+          # $ONLY unquoted on purpose: one argument per name; compile_probe.py lets only [A-Za-z0-9_/] names through.
+          xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd \
+            -resultBundlePath build/probe.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \
+            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT" | awk 'NR<=1500 { print; fflush() }'
+      - name: Probe screenshots
+        if: always() && steps.probe.outcome != 'skipped'
+        run: |
+          [ -d build/probe.xcresult ] || { echo "no probe result bundle"; exit 0; }
+          xcrun xcresulttool export attachments --path build/probe.xcresult --output-path build/screens-probe || true
+          python3 .github/scripts/name_screens.py build/screens-probe || true
+          # As ci.yml: base64 JPEGs between markers (decode with .github/scripts/screens_from_log.py), the shots
+          # taken for an audit or a miss first, "fullres-" ones unscaled.
+          for f in $(find build/screens-probe -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null \
+              | awk '{ print ($0 ~ /fullres-|audit-|dt-unreached/ ? 0 : 1) " " $0 }' | sort -s -k1,1n | cut -d" " -f2- | head -30); do
+            case "$(basename "$f")" in
+              fullres-*) sips -s format jpeg -s formatOptions 90 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
+              *) sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
+            esac
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done

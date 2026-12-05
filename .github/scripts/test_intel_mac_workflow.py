@@ -105,7 +105,11 @@ def test_the_phone_crisis_screen_job_runs_alone_on_arm64_and_proves_the_pinned_e
     assert "tools/get_crisis_screen_model.py" in text and "tools/export_crisis_screen.py" in text
     assert "-k real_export" in text  # the export's SHA-256 is the one pinned in Swift
     # Parity and the turn test (b), with the real file
-    assert "swift test -c release --filter CrisisScreen 2>&1" in text and "CRISIS_SCREEN_FILE=" in text
+    assert "CRISIS_SCREEN_FILE=" in text
+    # The parity suite (memory and peak) runs alone in its process, then the rest of the screen's tests.
+    alone = text.index("swift test -c release -Xswiftc -enable-testing --filter CrisisScreenParityTests 2>&1")
+    rest = text.index("swift test -c release -Xswiftc -enable-testing --filter CrisisScreen --skip CrisisScreenParityTests 2>&1")
+    assert alone < rest
     assert "ollama" not in text.lower() and "secrets." not in text and "${{ inputs" not in text
     # It fails the run when the parity fails (the judge), unlike the Intel measurement jobs.
     assert not any(s.get("continue-on-error") for s in job["steps"])

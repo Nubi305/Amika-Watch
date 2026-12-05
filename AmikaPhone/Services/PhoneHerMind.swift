@@ -1,0 +1,151 @@
+// Her brain on this iPhone (docs/PHONE_FIRST.md; phone-turn round 3). Written on Linux; compiled by the macOS CI.
+// Once phone-ship's MindDownload has her GGUF downloaded and its SHA-256 checked, this makes her mind once:
+// - PhoneMind (phone-mind: llama.cpp, MindGovernor) and phone-pocket's PhonePocket.attachMind(governor);
+// - her memory: phone-memory's MemoryStore in Application Support/Memory, through MemoryStoreBrainMemory (D-352);
+// - her turn: AmikaCore BrainOnIPhone.turn (her prompt, gates and memory, BrainSession), her model BrainMindModel on the
+//   governor, and the bundled crisis screen PhoneCrisisScreen.shared as its BrainCrisisScreen.
+// PhoneModel.answerOnIPhone asks `turn` (nil: not ready; Lite answers as before). Delete All: `wipe()`.
+// Not measured: any of it on his iPhone (load time, first sound, memory).
+import Foundation
+import AmikaCore
+
+/// Her memory on disk: Application Support/Memory/memory.sqlite3 (DeleteAll.Store.memory). His words are in it: kept
+/// readable after first unlock (a Watch Talk with the phone locked recalls and files: HerMemoryFiles) and never backed up.
+enum PhoneMemoryFiles {
+    static func folder() -> URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("Memory", isDirectory: true)
+    }
+
+    /// Delete All: her memory of him goes, the folder with it (SQLite's side files too).
+    static func deleteAll() {
+        try? FileManager.default.removeItem(at: folder())
+    }
+}
+
+/// iOS data protection for HerMemoryFiles: the folder made with the class and kept out of backups; opening is left to
+/// iOS (it refuses a shut class itself; before the first unlock MemoryStore's open throws).
+struct PhoneProtectedFolders: ProtectedFolders {
+    /// A new folder gets the class as it is made; one that is there keeps its own (reprotect sets it again).
+    func make(_ folder: URL, protection: DataProtection) throws {
+        var folder = folder
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                attributes: [.protectionKey: Self.ios(protection)])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+    }
+
+    func reprotect(_ folder: URL, protection: DataProtection) throws {
+        try FileManager.default.setAttributes([.protectionKey: Self.ios(protection)], ofItemAtPath: folder.path)
+    }
+
+    func opening(_ file: URL) throws {}
+
+    static func ios(_ protection: DataProtection) -> FileProtectionType {
+        switch protection {
+        case .complete: .complete
+        case .completeUnlessOpen: .completeUnlessOpen
+        case .completeUntilFirstUserAuthentication: .completeUntilFirstUserAuthentication
+        case .none: .none
+        }
+    }
+}
+
+/// Her turn as her session kept it: set when her turn ends (on its own task), read once her reply has gone out.
+final class HerTurnEnding: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _kept: BrainKeptTurn?
+    var kept: BrainKeptTurn? {
+        get { lock.lock(); defer { lock.unlock() }; return _kept }
+        set { lock.lock(); _kept = newValue; lock.unlock() }
+    }
+}
+
+#if canImport(MindLlama)
+import MindLlama
+import Observation
+import os
+
+@MainActor
+@Observable
+final class PhoneHerMind {
+    static let shared = PhoneHerMind()
+
+    /// Her turn, once her mind is made; nil until her GGUF is ready (Lite answers on the iPhone meanwhile).
+    private(set) var turn: BrainPhoneTurn?
+    @ObservationIgnored private var mind: PhoneMind?
+    @ObservationIgnored private var store: MemoryStore?
+    /// Her learn call (BrainLearner, brain.py `_learn`): after a Talk's reply has gone out, in a quiet moment.
+    @ObservationIgnored private(set) var learner: BrainLearner?
+    private static let log = Logger(subsystem: "amika.phone", category: "her-mind")
+
+    private init() {}
+
+    var ready: Bool { turn != nil }
+
+    /// Makes her mind if her model file is there and checked and it is not made yet. Cheap when it is: called before
+    /// each turn and when the download ends.
+    func prepareIfReady() {
+        guard turn == nil, let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
+        guard let persona = try? BrainPersona.bundled(.main) else { return Self.log.error("her mind: no persona in the app") }
+        let store: MemoryStore
+        do {
+            store = try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {
+                Self.log.error("her mind: memory folder's protection not set again")  // never a path; the store still opens
+            })
+        } catch {
+            // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
+            return Self.log.error("her mind: memory store not opened")  // never his words or a path
+        }
+        let mind = mind ?? PhoneMind(model: PhoneMind.Model(path: file.path, sha256: sha))
+        self.mind = mind
+        PhonePocket.shared.attachMind(mind.governor)
+        let model = BrainMindModel(mind.governor, prefixCount: persona.prefixMessages) { messages, prefix in
+            MindRequest(messages: messages.map { MindMessage(role: $0.role, content: $0.content) }, prefixCount: prefix,
+                        sampling: .her(seed: UInt32.random(in: 0...UInt32.max)))
+        }
+        self.store = store
+        learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store)
+        turn = BrainOnIPhone.turn(persona: persona, store: store, model: model, screen: PhoneCrisisScreen.shared) {
+            BrainClock.at(Date(), timeZone: .current)
+        }
+        Self.log.info("her mind: ready")
+    }
+
+    /// He is talking (any turn, typed, spoken or from the Watch): her learn call stops, nothing of it is stored.
+    func heard() async {
+        await learner?.turnStarted()
+    }
+
+    /// Her Talk's reply has gone out: the turn her session kept is learned from later, unless the crisis screen
+    /// flagged it (BrainLearner.turnEnded).
+    func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {
+        await learner?.turnEnded(kept, verdict: verdict)
+    }
+
+    /// Delete All: her memory of him goes (the store closed, then its files), and her turn with its history. Her mind
+    /// (the model) stays loaded: it holds nothing of his; her prefix state goes with PhoneMindFiles.deleteAll.
+    func wipe() {
+        turn = nil
+        let learner = learner
+        self.learner = nil
+        Task { await learner?.wipe() }  // what waits is dropped; a call in flight stores nothing (the store is closed)
+        store?.close()
+        store = nil
+        PhoneMemoryFiles.deleteAll()
+    }
+}
+#else
+/// Without llama.cpp linked there is no mind of hers here: Lite answers on the iPhone, as before.
+@MainActor
+final class PhoneHerMind {
+    static let shared = PhoneHerMind()
+    var turn: BrainPhoneTurn? { nil }
+    var ready: Bool { false }
+    func prepareIfReady() {}
+    func heard() async {}
+    func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
+    func wipe() { PhoneMemoryFiles.deleteAll() }
+}
+#endif

@@ -106,12 +106,7 @@ final class DynamicTypeUITests: XCTestCase {
                 SettingsNav.open(group, in: app)
                 XCTAssertTrue(tapAfterScrolling(app, app.buttons[link].firstMatch),
                               "\(key.screen): \(link) not reachable in Settings > \(group.title) at \(sizeName)")
-                let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-                for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"]
-                    where springboard.alerts.buttons[label].waitForExistence(timeout: 1) {
-                    springboard.alerts.buttons[label].tap()
-                    break
-                }
+                answerSystemAlert(wait: 1)
             }
             if contentSize != nil { auditClipped(app, screen: key.screen, at: "top") }
             let element = key.query(app)
@@ -119,18 +114,40 @@ final class DynamicTypeUITests: XCTestCase {
             XCTAssertTrue(reached, "\(key.screen): key text not reachable at \(sizeName)")
             if !reached { describeUnreached(app, screen: key.screen, size: sizeName) }
             result[key.screen] = reached ? element.frame.height : 0
-            if contentSize != nil, reached { auditClipped(app, screen: key.screen, at: "key text") }
+            if contentSize != nil, reached {
+                clearTopBar(app, keeping: element, screen: key.screen)
+                auditClipped(app, screen: key.screen, at: "key text")
+            }
             print("AUDIT-DT-TIME [\(key.screen)] (\(sizeName)) \(Int(Date().timeIntervalSince(started))) s")
         }
         app.terminate()
         return result
     }
 
+    /// Answers a system permission alert in front of the app, if one is up. The interruption monitor runs only when the
+    /// test touches the app, and an audit doesn't: "“Amika” Would Like to Send You Notifications" (the hourly
+    /// schedule's ask once first-run is skipped) stayed up and the audit failed with -902 "Invalid target app", twice
+    /// (probe run 47531554516, Digest). `wait`: seconds to wait for an alert that may still be coming.
+    @discardableResult
+    private func answerSystemAlert(wait: TimeInterval = 0) -> String? {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let alert = springboard.alerts.firstMatch
+        guard wait > 0 ? alert.waitForExistence(timeout: wait) : alert.exists else { return nil }
+        let title = alert.label
+        for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"] where alert.buttons[label].exists {
+            alert.buttons[label].tap()
+            print("AUDIT-DT-ALERT answered '\(label)' on '\(title)'")
+            return title
+        }
+        return nil
+    }
+
     /// Apple's text-clipped audit on what is on screen now; every issue fails (no AuditRules ignores here).
     private func auditClipped(_ app: XCUIApplication, screen: String, at place: String) {
+        answerSystemAlert()
         AuditRules.settle(app, timeout: 5)
         let clipped = Collected()  // a class, not a captured var: the handler closure is `sending` (Swift 6)
-        do {
+        func run() throws {
             try app.performAccessibilityAudit(for: .textClipped) { issue in
                 let element = issue.element
                 let line = "AUDIT-DT-CLIPPED [\(screen)] (\(place)) \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)"
@@ -138,9 +155,30 @@ final class DynamicTypeUITests: XCTestCase {
                 clipped.items.append(element?.label ?? issue.compactDescription)
                 return true  // collected here so the failure message can name the screen and the text
             }
+        }
+        do {
+            try run()
+        } catch let error as NSError where error.domain == "com.apple.accessibilityAudit" && error.code == -902 {
+            // "Invalid target app" (probe run 47522393927, on the first screen right after launch): the audit lost the
+            // app. Say what was in front, bring the app back, and try once more; a second loss fails the test.
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let alerts = springboard.alerts.allElementsBoundByIndex.map { $0.label }
+            print("AUDIT-DT-RETRY [\(screen)] (\(place)) -902: app state=\(app.state.rawValue) (4 = foreground) springboard alerts=\(alerts) | \(error.localizedDescription)")
+            answerSystemAlert(wait: 2)
+            if app.state != .runningForeground { app.activate() }
+            AuditRules.settle(app, timeout: 5)
+            do {
+                try run()
+            } catch {
+                XCTFail("\(screen): text-clipped audit could not run at accessibilityXXXL, twice (state \(app.state.rawValue)): \(error)")
+            }
         } catch {
             XCTFail("\(screen): text-clipped audit could not run at accessibilityXXXL: \(error)")
         }
+        // Lead run 47514814572: Settings' root list, scrolled to its last row, gave one 'Text clipped' with no element
+        // (label '', frame zero) and nothing else to read. Any clip now leaves what was on screen, frames and a
+        // full-resolution shot, so the text can be named from the log (D-230's evidence, for this test).
+        if !clipped.items.isEmpty { add(AuditRules.onScreen(app, prefix: "DT", screen: "\(screen)-\(place)")) }
         for text in clipped.items { XCTFail("\(screen): text clipped at accessibilityXXXL (\(place)): '\(text)'") }
     }
 
@@ -210,6 +248,42 @@ final class DynamicTypeUITests: XCTestCase {
         let reached = visible()
         if !reached && Date() >= deadline { print("AUDIT-DT-BUDGET gave up after \(Int(Self.reachBudget - 10)) s of drags") }
         return reached
+    }
+
+    /// Moves the list so no text is cut by the top bar's lower edge, keeping the key text in view. Settings' root
+    /// passed the clipped audit at its top and failed it (one issue, no element, frame zero) once scrolled to its last
+    /// row, both times with a row half under the bar: 'Voice & Listening' at y 232 to 357 under a bar ending near 290
+    /// (probe run 47531554516; run 47514814572 likewise). That the half-hidden row is what the audit counted is a
+    /// guess; AUDIT-DT-STRADDLE says what was moved, so the next probe settles it.
+    private func clearTopBar(_ app: XCUIApplication, keeping key: XCUIElement, screen: String) {
+        let bar = app.navigationBars.firstMatch
+        guard bar.exists else { return }
+        for _ in 0..<3 {
+            let barBottom = bar.frame.maxY
+            let texts = MainActor.assumeIsolated { Self.textFramesOnMain(app) }
+            guard let cut = texts.first(where: { $0.frame.minY < barBottom - 1 && $0.frame.maxY > barBottom + 1 }) else { return }
+            let keyFrame = key.exists ? key.frame : .zero
+            // Up, so the cut text goes under the bar, unless that would take the key text there too: then down.
+            let up = keyFrame.isEmpty || keyFrame.minY - (cut.frame.maxY - barBottom) > barBottom
+            let dy = up ? -(cut.frame.maxY - barBottom + 4) : (barBottom - cut.frame.minY + 4)
+            print("AUDIT-DT-STRADDLE [\(screen)] '\(cut.label)' frame=\(cut.frame) bar bottom=\(barBottom): list moved \(Int(dy)) pt")
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: barBottom + 120))
+            start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)),
+                        withVelocity: .slow, thenHoldForDuration: 0.5)
+            AuditRules.settle(app, timeout: 3)
+        }
+    }
+
+    @MainActor
+    private static func textFramesOnMain(_ app: XCUIApplication) -> [(label: String, frame: CGRect)] {
+        guard let root = try? app.snapshot() else { return [] }
+        var texts: [(label: String, frame: CGRect)] = []
+        var stack = [root]
+        while let node = stack.popLast() {
+            if node.elementType == .staticText, !node.frame.isEmpty { texts.append((node.label, node.frame)) }
+            stack.append(contentsOf: node.children.reversed())
+        }
+        return texts
     }
 
     /// Every static text the app has loaded now, label and frame, as one string, and the last one for the log. Taken

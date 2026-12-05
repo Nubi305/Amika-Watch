@@ -510,6 +510,7 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         var held = confirmedTalks.removeValue(forKey: id)  // listen-ahead: the turn the Mac started at his pause
         defer { held?.cancel() }  // answered another way: the held turn is closed unread
         heldTalks.removeValue(forKey: id)?.cancel()
@@ -568,6 +569,7 @@ final class PhoneModel {
 
     private func answerText(id: String, sessionId: String, text: String) async {
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: text, pcm: nil, sampleRate: AudioFormat.uploadSampleRate, fromWatch: true) { return }  // phone brain
         if case .lite(let why) = await liteRoute() { await liteText(id: id, sessionId: sessionId, text: text, why: why); return }
         if streams, await streamToWatch(id: id, sessionId: sessionId, text: text, pcm: nil) { return }  // v1.5 streaming
@@ -728,6 +730,9 @@ final class PhoneModel {
     @ObservationIgnored var stoppedTurns: Set<String> = []
     /// A turn typed or spoken on the iPhone is under way (recording included): what is typed meanwhile is queued.
     @ObservationIgnored var phoneTurnActive = false
+    /// Each turn's one crisis verdict (turnVerdict), by turn id, screened off the main actor: a turn the iPhone's
+    /// mind passes on to Lite is not screened twice. The newest few only.
+    let verdicts = TurnVerdicts { text in await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(text) }
 }
 
 // MARK: - Lite Amika (docs/LITE.md)
@@ -800,7 +805,8 @@ extension PhoneModel {
 
     fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
         // The Mac is away: her hands on this iPhone still keep her word (docs/briefs/phone-hands.md), model or not.
-        if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil) {
+        if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
+                                                   screened: await turnVerdict(id, text)) {
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
             return
         }
@@ -951,6 +957,9 @@ extension PhoneModel {
         PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
+        PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
+        PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
+        verdicts.forget()  // the turns' verdicts
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
@@ -1248,9 +1257,11 @@ extension PhoneModel {
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         let id = UUID().uuidString, sessionId = TurnOrigin.phoneSessionId(turnId: id)
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
+        await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
-            if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil) {
+            if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
+                                                                 screened: await turnVerdict(id, text)) {
                 relay(onPhone(.lite(line), userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
                 return
             }
@@ -1337,17 +1348,24 @@ extension PhoneModel {
 // MARK: - Phone brain (docs/PHONE_BRAIN.md, D-70): the iPhone answers a live turn when it is the faster mind
 
 extension PhoneModel {
-    /// Answers the turn on this iPhone when AmikaCore BrainChoice says so, as herself: her memory (recall through
-    /// the Bridge, or his cached core facts), her rules, her voice sentence by sentence through the same StreamingRelay
-    /// as the Mac's stream, and the "on iPhone" label. True: the turn is done here. False: nothing of hers went out,
-    /// and the Mac's path takes the same turn as before (it also decides about Lite Amika).
+    /// Answers the turn on this iPhone when AmikaCore TurnAnswerer says so, as herself, her voice sentence by sentence
+    /// through the same StreamingRelay as the Mac's stream, and the "on iPhone" label:
+    /// - her own mind once her GGUF is ready (PhoneHerMind: llama.cpp, her prompt, gates and memory on this iPhone);
+    /// - else Apple's model with her memory from the Bridge (or his cached core facts) and her rules (Lite's prompt).
+    /// His words are screened once for the turn, off the main actor, before the hands (turnVerdict): the one verdict
+    /// holds the hands, gives her the crisis note and the card when the Bridge gave none.
+    /// True: the turn is done here. False: nothing of hers went out, and the Mac's path takes the same turn as before
+    /// (it also decides about Lite Amika).
     fileprivate func answerOnIPhone(id: String, sessionId: String, text: String?, pcm: Data?, sampleRate: Int,
                                     fromWatch: Bool) async -> Bool {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return false }
         let brain = PhoneBrain.shared
+        let herMind = PhoneHerMind.shared
+        herMind.prepareIfReady()  // her GGUF came and was checked since the last turn: her mind is made now, once
         liteAvailability = lite.availability
         let macAway = liteSwitch.mode == .lite  // known before this turn; the turn never waits for a /health probe
-        guard brain.choose(text: nil, iPhoneAvailable: liteAvailability.isAvailable, macAway: macAway).brain == .iPhone else { return false }
+        guard brain.answerer(text: nil, herMindReady: herMind.ready, liteAvailable: liteAvailability.isAvailable,
+                             macAway: macAway).choice.brain == .iPhone else { return false }
         brain.started(id, brain: .iPhone)  // his message is whole: on a spoken turn the clock includes hearing it here
         PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered
         var spoken: String?
@@ -1358,10 +1376,15 @@ extension PhoneModel {
         let heard = text ?? spoken ?? ""
         // A Look, mail, approvals, her tools: the Mac's, whatever the setting says (MacNeed, broad on purpose).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
-        let choice = brain.choose(text: heard, iPhoneAvailable: true, macAway: macAway)
+        let answerer = brain.answerer(text: heard, herMindReady: herMind.ready, liteAvailable: true, macAway: macAway)
+        let choice = answerer.choice
+        // One crisis verdict for the turn, before the hands (D-273): the same one holds the hands, gives her the crisis
+        // note and the card when the Bridge gave none. With the Mac away it is the only one.
+        let verdict = await turnVerdict(id, heard)
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
-        let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()))
+        let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
+                                                     screened: verdict)
         let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway)
         guard choice.brain == .iPhone || awayLine != nil else { return false }
         if awayLine != nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
@@ -1374,11 +1397,20 @@ extension PhoneModel {
 
         let bridge = macAway ? nil : try? client()
         let screening: Task<BrainScreenResponse?, Never>? = bridge.map { b in Task { try? await b.brainScreen(heard) } }
-        let holds: Bool
+        var holds = false
+        let herEnding = HerTurnEnding()
+        var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: heard)
         let snapshots: AsyncThrowingStream<String, Error>
         if let awayLine {
-            holds = false
             snapshots = MacAway.reply(awayLine)
+        } else if answerer.mind == .her, let herTurn = herMind.turn {
+            // Her own mind: her brain keeps her rules (honesty included) and files the turn in her memory here.
+            repair = nil
+            var here = context()
+            if !fromWatch { here.device = "phone" }
+            let ending = herEnding
+            snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
+                                          turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)
@@ -1387,18 +1419,19 @@ extension PhoneModel {
             snapshots = brain.snapshots(for: heard, sessionId: sessionId, persona: persona, context: here, memory: memory)
         }
         let cardEnabled = settings.crisisCard
+        let (holdWhole, repairing) = (holds, repair)
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         let producer = Task { @MainActor in
             let ending = await PhoneBrainTurn.run(
-                snapshots: snapshots, holdWhole: holds, repair: PhoneHonesty.repair(for: heard),
+                snapshots: snapshots, holdWhole: holdWhole, repair: repairing,
                 voice: { sentence in
                     let audio = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
                     await MainActor.run { LiteVoice.shared.heard(audio == nil ? .system : .stock) }
                     return audio
                 },
-                care: {  // the Bridge's verdict if it came in time (never holds her words: asked after her last sentence)
+                care: {  // the Bridge's verdict if it came in time (never holds her words: asked after her last sentence), else the turn's
                     let screen = await Deadline.value(within: 2) { await screening?.value ?? nil }
-                    return PhoneCare.onReply(screen: screen, userText: heard, cardEnabled: cardEnabled)
+                    return PhoneCare.onReply(screen: screen, verdict: verdict, userText: heard, cardEnabled: cardEnabled)
                 },
                 emit: { _ = input.yield($0) })
             if case .failed(sentAnything: true) = ending { input.finish(throwing: LiteError.failed) } else { input.finish() }
@@ -1418,6 +1451,7 @@ extension PhoneModel {
         _ = await producer.value
         brain.ended(id)
         screening?.cancel()
+        if relay.hasSentAnything { await herMind.replied(herEnding.kept, verdict: verdict) }  // her reply went out: learn later
         guard relay.hasSentAnything else {
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn
             // The Mac is not there either: Lite's error path (never a canned refusal in her voice).
@@ -1438,6 +1472,15 @@ extension PhoneModel {
         return true
     }
 
+    /// The turn's one crisis verdict on his words (crisis-reach's CrisisScreenChoice on the bundled screen), made once
+    /// per turn id: the hands, her brain and the card all get this one. Read with the card on, on purpose: the holds
+    /// apply whatever his card switch says, as the Bridge's flags do; the switch decides only what is shown.
+    /// Off the main actor (AmikaCore TurnVerdicts, tested on Linux): until the screen's warm-up has read its model, the
+    /// first turn's screen reads it.
+    func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
+        await verdicts.verdict(id, text)
+    }
+
     /// After every turn: the turns waiting for her brain go to the Mac, and the Mac is timed when it is due.
     fileprivate func phoneBrainAfterTurn() {
         let macReachable = liteSwitch.mode != .lite
@@ -1451,7 +1494,11 @@ extension PhoneModel {
 
     /// The Lab's "Her two minds" rows.
     var brainLabAutoNow: String {
-        BrainLab.autoNow(iPhoneAvailable: liteAvailability.isAvailable, macAway: liteSwitch.mode == .lite,
+        if PhoneHerMind.shared.ready {  // her own mind is here: the Mac only when asked for
+            return PhoneBrain.shared.answerer(text: nil, herMindReady: true, liteAvailable: liteAvailability.isAvailable,
+                                              macAway: liteSwitch.mode == .lite).choice.line
+        }
+        return BrainLab.autoNow(iPhoneAvailable: liteAvailability.isAvailable, macAway: liteSwitch.mode == .lite,
                          speed: PhoneBrain.shared.speed, now: Date().timeIntervalSince1970)
     }
 }

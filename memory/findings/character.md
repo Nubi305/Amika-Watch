@@ -467,3 +467,8 @@ Running the eval's Swift brain with no Ollama: the report meta called ollama.ver
 Run 47490543858 (ab0e3f07, tune set, seed 1, gemma3:4b, Ollama 0.40.21, judge qwen2.5:7b x2), 91 replies per brain, read from the report job log's REPLY lines. prompt_sha equal on all 76 first turns and on the 6 later turns whose earlier replies matched. The 9 that differ all come after the two brains' earlier replies had drifted apart; the first is advice-t3 turn 1. Only 37 of 91 replies were word-for-word the same. Report ALL 0.697 (python) vs 0.704 (python-pipe). Not measured: a same-input mismatch; none was found.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L708 tool","8072da25:L718 tool","8072da25:L720 agent","8072da25:L721 tool","8072da25:L736 agent"],"by":["claude-code"]} -->
+
+## F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
+stories260K.gguf through amika-phone-turn-mind failed on each held-out turn with `the phone's engine failed: tooLong(tokens: 7563, context: 4096)`, as the tiny model's tokenizer counts more tokens. Counted with the pinned gemma3 vocab (tools/mind/fetch_test_models.sh, MindBench), the held-out prompts are 2,455 and 2,811 tokens, inside the phone's 4,096 context.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1418 agent","8072da25:L1423 tool","8072da25:L1431 agent","8072da25:L1435 agent"],"by":["claude-code"]} -->

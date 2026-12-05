@@ -246,9 +246,32 @@ one pass (the turn before's verdict is kept); the second column is the case wher
 |---|---|---|---|
 | Linux container, x86, plain Swift (not a phone proxy) | 0.71 s | 57 / 83 ms | 114 / 198 ms |
 | GitHub arm64 macOS runner (Apple M1, virtual; macOS 15.8.2), Accelerate (**a proxy** for the iPhone's CPU; run 47500222673) | 0.32 s | **23 / 41 ms** (max 55 ms) | 52 / 94 ms |
+| The same runner, round 3 (run 47515334589) | 0.41 s | **21 / 34 ms** (max 48 ms) | 43 / 65 ms |
+| The same runner, round 4: the mapped load, parity suite alone (run 47528155893) | 0.24 s | **19 / 31 ms** (max 44 ms) | 37 / 73 ms |
 
-**Not measured:** on the iPhone itself (time, memory, heat); in the background on the phone; the lead's blind set on
-the phone (the lead scores it).
+**Memory.** Run 47515334589 read 12.2 MB before, 306.6 MB right after the load and 133.8 MB after the turns
+(`task_info` phys_footprint), but those numbers are not the screen's alone: the harm-to-others turn test read the
+same file in the same process, perhaps at the same time, and the model's lifetime could end before the last reading.
+The arm64 job now runs the parity suite alone, keeps the model alive to the last reading and reports the peak
+(`ledger_phys_footprint_peak`). The load reads the mapped file in place (no whole-file copy) and converts one tensor
+at a time into its final buffer. **On the arm64 runner (run 47528155893, the parity suite alone): 11.7 MB before,
+127.1 MB loaded (+115.4 MB), 129.1 MB held after the 366 turns (+117.3 MB), peak 129.1 MB: +0.0 MB over held**
+(the target was at most +30 MB); load 0.24 s, a turn p50 18.7 / p95 31.0 ms. Linux container (resident memory, which
+counts the mapped file's clean pages, about 66.6 MB, that iOS's phys_footprint does not): +115.2 MB loaded, +118.2 MB
+held after the 366 turns, peak +63.2 MB over held; parity unchanged (0 of 366, largest P(card) difference 0.0009).
+The weights alone are about 113 MB (word vectors fp16 23.4 MB, the 12 layers float32 84.9 MB).
+
+**In the app (round 3).** One `CrisisScreen` (`PhoneCrisisScreen.shared`) is read once, off the main thread at launch
+(`PhoneCrisisScreen.warmUp`, a detached task; `.github/scripts/test_phone_crisis_warmup.py` holds the app to it and
+`CrisisScreenChoiceTests` proves a detached load runs off the main thread). `CrisisScreenChoice.screen` gives a turn the
+model screen when the file is the pinned one (or still loading), and the phrase backstop alone when it is missing or
+not the pinned bytes, read from the status alone: the file is never read twice or checked twice.
+`CrisisScreenChoice.care` turns the verdict into her reply's card (his switch decides the card, the medical note
+shows either way). Settings, under the crisis card switch: "Crisis screen: on", "loading", or "phrases only (file
+missing)" / "(file not the pinned one)" / "(file not read)", so phrases only is never silent.
+
+**Not measured:** on the iPhone itself (time, memory, heat); the app's launch time with and without the file (real
+phone only); in the background on the phone; the lead's blind set on the phone (the lead scores it).
 
 ## The guard model (optional)
 
@@ -575,6 +598,8 @@ Settings (iPhone) > **Crisis support**:
 - the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, neither the
   Bridge nor the iPhone screens for crisis at all
 - **Helpline country**: "United States (default)" until the user picks one. The card always names the country.
+  The row opens a screen of countries (`HelplineCountryList`), not a menu: a menu's value is a UIKit label that
+  does not wrap, and the audit flagged it clipped (probe run 47531554516).
 
 The country stays on the devices (`watchOnlyKeys`).
 

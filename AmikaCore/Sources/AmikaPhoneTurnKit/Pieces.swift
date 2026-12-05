@@ -16,7 +16,11 @@ public struct MindReply: Sendable {
     /// Ollama's names, so the harness reads them as it reads Python's: eval_count, prompt_eval_count, eval_duration
     /// and prompt_eval_duration (nanoseconds).
     public var stats: [String: JSON]
-    public init(raw: String, stats: [String: JSON] = [:]) { self.raw = raw; self.stats = stats }
+    /// The text as the model wrote it, piece by piece (her turn reads it as it streams); one piece when not streamed.
+    public var pieces: [String]
+    public init(raw: String, stats: [String: JSON] = [:], pieces: [String]? = nil) {
+        self.raw = raw; self.stats = stats; self.pieces = pieces ?? [raw]
+    }
 }
 
 public struct MindError: Error, CustomStringConvertible {
@@ -53,18 +57,18 @@ public struct StoredFact: Codable, Equatable, Sendable {
 
 public protocol EvalMemory: AnyObject {
     var name: String { get }
-    func addTurn(_ turn: StoredTurn)
-    func learn(key: String, kind: String, text: String, at: Double)
-    /// What his words plainly state, kept as facts. Returns how many.
-    func learnFrom(_ text: String, at: Double) -> Int
+    func addTurn(_ turn: StoredTurn) throws
+    func learn(key: String, kind: String, text: String, at: Double) throws
+    /// What their words plainly state, kept as facts. Returns how many.
+    func learnFrom(_ text: String, at: Double) throws -> Int
     /// The block that goes into her context (empty when nothing fits). `mark` false: a follow-up stays unasked.
-    func recall(_ text: String, skipRecent: Int, note: Bool, mark: Bool, now: Double) -> String
-    func recentTurns(_ count: Int) -> [StoredTurn]
-    func facts() -> [StoredFact]
-    func history() -> [StoredFact]
-    func threads() -> [JSON]
-    func counts() -> [String: Int]
-    func deleteAll() -> [String: Int]
+    func recall(_ text: String, skipRecent: Int, note: Bool, mark: Bool, now: Double) throws -> String
+    func recentTurns(_ count: Int) throws -> [StoredTurn]
+    func facts() throws -> [StoredFact]
+    func history() throws -> [StoredFact]
+    func threads() throws -> [JSON]
+    func counts() throws -> [String: Int]
+    func deleteAll() throws -> [String: Int]
     func close() throws
 }
 
@@ -86,13 +90,26 @@ public protocol EvalTurn: AnyObject {
     var maxTurns: Int { get }
     /// Times each gate changed a reply, by the Python brain's names (honesty, crisis, recall, story, canon, day, name).
     var fired: [String: Int] { get }
-    /// One turn: his words (or a note she is given) with the Bridge's context line, at `now` (her context's minute)
+    /// One turn: their words (or a note she is given) with the Bridge's context line, at `now` (her context's minute)
     /// with her memory writing at `storeNow`. The finished turn is archived, as the Bridge's `speech_done` does.
-    func turn(text: String, context: String, note: Bool, now: Date, storeNow: Double, seed: Int) -> TurnResult
-    /// A finished exchange archived as her brain archives it (and, for a Talk, what his words state learned).
-    func archive(id: String, user: String, reply: String, raw: String, storeNow: Double)
+    func turn(text: String, context: String, note: Bool, now: Date, storeNow: Double, seed: Int) throws -> TurnResult
+    /// A finished exchange archived as her brain archives it (and, for a Talk, what their words state learned).
+    func archive(id: String, user: String, reply: String, raw: String, storeNow: Double) throws
     /// Delete All: her memory and her history gone.
-    func deleteAll() -> [String: Int]
+    func deleteAll() throws -> [String: Int]
+    /// brain.py `learn`: after a Talk is archived, her mind is asked what the exchange says about them (the learn call).
+    func startLearning(_ on: Bool) throws
+    /// An archived Talk waits for its learn call.
+    var learnWaiting: Bool { get }
+    /// brain.py `_learn`: the waiting learn calls, at the mind's minute `now`; what each answered is kept.
+    func learnNow(now: Date) throws -> [String: JSON]
+}
+
+public extension EvalTurn {
+    /// A turn without a learn call refuses learn=on, so a run with it off is never reported as on.
+    func startLearning(_ on: Bool) throws { if on { throw MindError("\(name) has no learn call") } }
+    var learnWaiting: Bool { false }
+    func learnNow(now: Date) throws -> [String: JSON] { [:] }
 }
 
 // ------------------------------------------------------------------------------------------------ stubs
@@ -184,7 +201,7 @@ public final class StubMemory: EvalMemory {
 }
 
 /// Her turn without her gates: her persona files as the system message, the newest turns as history, then the
-/// context line, the clock, what recall found and his words. Not phone-turn's prompt: its replies score nothing of hers.
+/// context line, the clock, what recall found and their words. Not phone-turn's prompt: its replies score nothing of hers.
 public final class StubTurn: EvalTurn {
     public let name = "persona + recall, no gates (stub)"
     public let maxTurns: Int
@@ -233,13 +250,13 @@ public final class StubTurn: EvalTurn {
         return plain.isEmpty ? [] : [(text: plain, tone: "")]
     }
 
-    public func turn(text: String, context: String, note: Bool, now: Date, storeNow: Double, seed: Int) -> TurnResult {
+    public func turn(text: String, context: String, note: Bool, now: Date, storeNow: Double, seed: Int) throws -> TurnResult {
         var messages = [Message(role: "system", content: system)]
-        for t in memory.recentTurns(maxTurns) {
+        for t in try memory.recentTurns(maxTurns) {
             messages.append(Message(role: "user", content: t.user))
             messages.append(Message(role: "assistant", content: t.raw))
         }
-        let recalled = memory.recall(text, skipRecent: maxTurns, note: note, mark: true, now: storeNow)
+        let recalled = try memory.recall(text, skipRecent: maxTurns, note: note, mark: true, now: storeNow)
         let lead = note ? "[A note for you to tell him:]" : "[He says:]"
         var last = [context]
         if !recalled.isEmpty { last.append(recalled) }
@@ -255,17 +272,17 @@ public final class StubTurn: EvalTurn {
         let spoken = segments.map(\.text).joined(separator: " ")
         if !spoken.isEmpty {
             counter += 1
-            memory.addTurn(StoredTurn(id: "swift-\(counter)-\(Int(storeNow))", user: text, reply: spoken, raw: reply.raw,
+            try memory.addTurn(StoredTurn(id: "swift-\(counter)-\(Int(storeNow))", user: text, reply: spoken, raw: reply.raw,
                                       kind: note ? "note" : "talk", at: storeNow))
-            if !note { _ = memory.learnFrom(text, at: storeNow) }
+            if !note { _ = try memory.learnFrom(text, at: storeNow) }
         }
         return TurnResult(segments: segments, raw: reply.raw, prompt: messages, stats: reply.stats)
     }
 
-    public func archive(id: String, user: String, reply: String, raw: String, storeNow: Double) {
-        memory.addTurn(StoredTurn(id: id, user: user, reply: reply, raw: raw, kind: "talk", at: storeNow))
-        _ = memory.learnFrom(user, at: storeNow)
+    public func archive(id: String, user: String, reply: String, raw: String, storeNow: Double) throws {
+        try memory.addTurn(StoredTurn(id: id, user: user, reply: reply, raw: raw, kind: "talk", at: storeNow))
+        _ = try memory.learnFrom(user, at: storeNow)
     }
 
-    public func deleteAll() -> [String: Int] { memory.deleteAll() }
+    public func deleteAll() throws -> [String: Int] { try memory.deleteAll() }
 }

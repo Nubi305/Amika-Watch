@@ -10,6 +10,13 @@ public struct PocketTurnStart: Sendable, Equatable {
     /// nil when no mind is attached (today's path): nothing was loaded for this turn.
     public var ready: PocketReady?
 
+    /// Public: PhonePocket (the app) rebuilds one from a turn's plan and readiness; a struct's implicit memberwise
+    /// init is internal (CI run 47510274805; lint_core_access catches it on Linux).
+    public init(plan: PocketPlan, ready: PocketReady?) {
+        self.plan = plan
+        self.ready = ready
+    }
+
     /// The engine to record for the turn: the one made ready, else today's rule (`answeredHere`: the iPhone's
     /// Foundation Models answered; otherwise the Mac did, recorded as `none`).
     public func engine(answeredHere: Bool) -> PocketEngine {
@@ -34,9 +41,26 @@ public enum PocketTurn {
         return c
     }
 
+    /// What runs before anything touches the mind: on the iPhone, the crisis screen's file read (`screenReady`), so
+    /// her ~3 GB load never races the screen's read at launch (crisis-reach's launch-order check). A step that throws
+    /// is logged by the caller's choice and passed over: the turn still goes on to the crisis check and the reply.
+    public typealias ReadyStep = @Sendable () async throws -> Void
+
+    /// The crisis screen's load as a ready step: free once the screen is loaded (one lock read, no hop); otherwise
+    /// the file is read off the caller's actor, once (CrisisScreen.load is idempotent under its lock, so a launch
+    /// warm-up already reading it is waited for, not repeated).
+    public static func screenReady(_ screen: CrisisScreen) -> ReadyStep {
+        return {
+            guard screen.status == .notLoaded else { return }
+            _ = await Task.detached(priority: .userInitiated) { screen.load() }.value
+        }
+    }
+
     /// Plans the turn and, with a mind, readies the chosen engine (PocketReload: a late or failed load goes to lite).
+    /// `ready` runs first, before the mind is asked anything; a throw from it does not stop the turn.
     public static func start(_ base: PocketConditions, mind: PocketMindAdapter?, liteAvailable: Bool,
-                             now: @Sendable () -> TimeInterval) async -> PocketTurnStart {
+                             ready: ReadyStep? = nil, now: @Sendable () -> TimeInterval) async -> PocketTurnStart {
+        if let ready { try? await ready() }
         let c = await conditions(base, mind: mind, liteAvailable: liteAvailable)
         let plan = PocketPolicy.plan(c)
         guard let mind else { return PocketTurnStart(plan: plan, ready: nil) }

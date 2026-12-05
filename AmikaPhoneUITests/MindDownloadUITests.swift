@@ -1,7 +1,7 @@
 // Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
-// phone-ship: her mind's download card in Settings, in a seeded state (-AmikaSeedMindDownload: a made-up 2.5 GB mind,
+// phone-ship: her mind's download card (Settings > Her Mind > Her mind on this iPhone), in a seeded state (-AmikaSeedMindDownload: a made-up 2.5 GB mind,
 // no network), at the default text size and at the largest accessibility size. Its words say the size, that her mind
-// stays on the phone, Wi-Fi unless he allows cellular, and that until then her replies are "lite"; every control has a
+// stays on the phone, Wi-Fi unless the user allows cellular, and that until then her replies are "lite"; every control has a
 // VoiceOver label; Apple's audit counts nothing on the card (AuditRules: only D-46 and the tab-bar rules are skipped).
 import XCTest
 
@@ -23,7 +23,7 @@ final class MindDownloadUITests: XCTestCase {
             for part in ["2.5 GB", "Apache-2.0", "stays on this iPhone", "Wi-Fi unless you allow cellular", "\"lite\""] {
                 XCTAssertTrue(words.contains(part), "the ask must say '\(part)': \(words)")
             }
-            XCTAssertTrue(reach(app, "mindDownloadCellular").exists, "cellular is his choice, off until he allows it")
+            XCTAssertTrue(reach(app, "mindDownloadCellular").exists, "cellular is the user's choice, off until they allow it")
             XCTAssertTrue(reach(app, "mindDownloadStart").label.contains("2.5 GB"), "the button names the size")
             audit(app, ids: Self.askIDs, prefix: "AUDIT-MIND-ASK-\(size == nil ? "default" : "ax")")
             app.terminate()
@@ -46,17 +46,34 @@ final class MindDownloadUITests: XCTestCase {
             + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         app.launch()
         SettingsNav.open(.mind, in: app)
+        // The card is on its own screen (probe run 47531554516: inline in Her Mind's six sections, the audit scrolled
+        // the page and left the card under the top bars, and the swipes lost it at the largest size).
+        let link = app.buttons["mindDownloadLink"].firstMatch
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        XCTAssertTrue(link.exists, "Her Mind must have the row that opens her mind's download")
+        XCTAssertTrue(link.label.contains(state == "ask" ? "Ready to download (2.5 GB)" : "42% of 2.5 GB"),
+                      "the row says where the download stands: \(link.label)")
+        link.tap()
+        XCTAssertTrue(app.navigationBars["Her mind on this iPhone"].waitForExistence(timeout: 5),
+                      "the row opens the card's own screen")
         return app
     }
 
-    /// Scrolls Settings until the element is on screen and clear of the tab bar.
+    /// Scrolls the card's screen until the element is on screen and clear of the top bars and the tab bar, looking
+    /// below and then above: Apple's audit scrolls the page itself (run 47514814572), and an element under the
+    /// navigation bar fails contrast there (probe run 47531554516: 'Read the licence' at y 66, 'Allow cellular' at 134).
     @discardableResult
     private func reach(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         let element = app.descendants(matching: .any)[id].firstMatch
-        for _ in 0..<16 where !(element.exists && element.isHittable && element.frame.maxY < AuditRules.tabBarFrame(app).minY) {
-            app.swipeUp()
+        func clear() -> Bool {
+            guard element.exists && element.isHittable else { return false }
+            let top = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : 0
+            return element.frame.minY >= top && element.frame.maxY < AuditRules.tabBarFrame(app).minY
         }
-        XCTAssertTrue(element.exists, "\(id) must be reachable in Settings")
+        for _ in 0..<8 where !clear() { app.swipeUp() }
+        for _ in 0..<16 where !clear() { app.swipeDown() }
+        for _ in 0..<2 where !clear() { app.swipeUp() }  // found just under the tab bar on the way up
+        XCTAssertTrue(element.exists, "\(id) must be reachable on the card's screen")
         return element
     }
 
@@ -88,6 +105,8 @@ final class MindDownloadUITests: XCTestCase {
             } catch {
                 counted.items.append("audit could not run: \(error)")
             }
+            // An element-less issue: every text and button on screen with its frame, and a fullres shot (AuditRules).
+            if let shot = AuditRules.describeElementless(app, prefix: prefix, screen: "phone settings mind") { add(shot) }
         }
         for issue in counted.items { XCTFail("\(prefix): \(issue)") }
     }

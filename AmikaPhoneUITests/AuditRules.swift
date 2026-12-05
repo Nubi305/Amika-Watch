@@ -79,6 +79,13 @@ enum AuditRules {
         }
         guard flag.elementless else { return nil }
         flag.elementless = false
+        return onScreen(app, prefix: prefix, screen: screen)
+    }
+
+    /// Every text, button and field on screen with its frame, then a full-resolution screenshot ("fullres-", printed
+    /// at full size by ci.yml and compile.yml's probe): what an audit issue that names no element is read against.
+    /// The shot's name has no spaces (the CI print loop splits find's output on them).
+    static func onScreen(_ app: XCUIApplication, prefix: String, screen: String) -> XCTAttachment {
         let items = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
             + app.textFields.allElementsBoundByIndex + app.secureTextFields.allElementsBoundByIndex
         for item in items where item.exists {
@@ -86,7 +93,8 @@ enum AuditRules {
             print("AUDIT-ELEMENTLESS-ON-SCREEN \(prefix) [\(screen)] type=\(item.elementType.rawValue) label='\(item.label.prefix(60))' value='\((item.value as? String ?? "").prefix(30))' id='\(item.identifier)' frame=(\(Int(f.minX)), \(Int(f.minY)), \(Int(f.width)), \(Int(f.height)))")
         }
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "fullres-\(prefix.lowercased())-\(screen.lowercased())"
+        let name = "\(prefix)-\(screen)".lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }
+        shot.name = "fullres-" + String(name)
         shot.lifetime = .keepAlways
         return shot
     }

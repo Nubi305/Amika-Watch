@@ -1,0 +1,49 @@
+# Her learn call's cost on the phone's engine (phone-turn round 5): tools/learncost on Linux, CPU only, her pinned
+# GGUF (gemma-3-4b-it Q4_K_M, phone-mind's pin) through MindLlamaEngine, llama.cpp b13004 built from source as in
+# mind.yml's linux job. A runner proxy: token counts are the engine's own; seconds are this runner's, not the
+# iPhone's. Battery is not measured. Linux only (no macOS runner). Runs when docs/learncost/ changes on a claude/
+# branch; the log prints every row (artifacts are out of reach from the sessions).
+name: Learn cost
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["docs/learncost/**"]
+
+concurrency:
+  group: learn-cost-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  learn-cost:
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: apt-get update -qq && apt-get install -y -qq cmake python3 curl git > /dev/null
+      - name: llama.cpp b13004 from source (CPU)
+        run: tools/mind/build_llama_linux.sh
+      - name: Her GGUF (pinned SHA-256)
+        run: tools/mind/fetch_test_models.sh full
+      - name: LearnCost, release
+        run: cd tools/learncost && swift build -c release 2>&1 | tail -5
+      - name: Her turns with and without the learn call
+        run: |
+          set -o pipefail
+          nproc
+          cd tools/learncost
+          .build/release/LearnCost --model ../../AmikaCore/MindLlama/.models/gemma-3-4b-it-Q4_K_M.gguf \
+            --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
+            --persona ../../amika-brain/amika_brain/persona --threads "$(nproc)" --out "$RUNNER_TEMP/learncost.json" \
+            2> "$RUNNER_TEMP/learncost.log" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Engine log tail
+        if: always()
+        run: tail -30 "$RUNNER_TEMP/learncost.log" || true

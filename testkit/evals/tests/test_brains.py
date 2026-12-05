@@ -5,6 +5,7 @@ her prompt, so a different prompt, seed or clock shows as a different reply."""
 import asyncio
 import hashlib
 import json
+import os
 import threading
 from pathlib import Path
 
@@ -186,6 +187,9 @@ def test_the_swift_brain_is_found_or_named(tmp_path):
     with pytest.raises(brains.BrainError, match="swift build"):
         brains.Choice("swift", exe=str(tmp_path / "nothing")).command()
     assert brains.Choice("swift", exe=__file__).command() == [__file__]
+    # the phone's engine: PhoneEval's binary with its GGUF, as one command line (CI's BRAIN_EXE)
+    line = f"{__file__} --gguf '/tmp/her model.gguf' --sha abc --threads 4"
+    assert brains.Choice("swift", exe=line).command() == [__file__, "--gguf", "/tmp/her model.gguf", "--sha", "abc", "--threads", "4"]
 
 
 def test_the_swift_channel_answers_every_op_the_harness_sends():
@@ -198,29 +202,58 @@ def test_the_swift_channel_answers_every_op_the_harness_sends():
     assert f"protocolVersion = {brains.PROTOCOL_VERSION}" in text
 
 
-SWIFT_BUILT = next((p for p in (brains.DEFAULT_SWIFT, harness.REPO / "AmikaCore" / ".build" / "debug" / "amika-phone-turn")
-                    if p.is_file()), None)
+SWIFT_BUILDS = (brains.DEFAULT_SWIFT, harness.REPO / "AmikaCore" / ".build" / "debug" / "amika-phone-turn")
+# the newest build of the two: an older one may predate the code it is meant to run (a release binary from the
+# morning reported the stub pieces, F-build-89)
+SWIFT_BUILT = max((p for p in SWIFT_BUILDS if p.is_file()), key=lambda p: p.stat().st_mtime, default=None)
+
+
+def stale_swift(built: Path, sources: Path = harness.REPO / "AmikaCore" / "Sources") -> str:
+    """Why `built` cannot stand for the code: a source file newer than it ("" when none is)."""
+    newest = max(sources.rglob("*.swift"), key=lambda p: p.stat().st_mtime)
+    if newest.stat().st_mtime <= built.stat().st_mtime:
+        return ""
+    return (f"{built} is older than {newest}: rebuild it "
+            f"(cd AmikaCore && swift build{' -c release' if 'release' in built.parts else ''} --product amika-phone-turn)")
+
+
+def test_a_swift_build_older_than_a_source_is_stale(tmp_path):
+    (tmp_path / "src").mkdir()
+    source, built = tmp_path / "src" / "Core.swift", tmp_path / "amika-phone-turn"
+    source.write_text("//", encoding="utf-8")
+    built.write_text("", encoding="utf-8")
+    os.utime(source, (1000, 1000))
+    os.utime(built, (2000, 2000))
+    assert stale_swift(built, tmp_path / "src") == ""
+    os.utime(source, (3000, 3000))
+    assert "older than" in stale_swift(built, tmp_path / "src") and "swift build --product amika-phone-turn" in stale_swift(built, tmp_path / "src")
 
 
 @pytest.mark.skipif(SWIFT_BUILT is None, reason="amika-phone-turn not built (swift build --product amika-phone-turn)")
 def test_the_swift_brain_answers_the_harness_on_every_flow(fake_ollama, tmp_path):
-    """The Swift executable through the same channel: a set, a week and memory-long run to the end with its stub
-    pieces and the echo mind (no model), its pieces named in the report so its scores are not taken for hers."""
+    """The Swift executable through the same channel: a set, a week and memory-long run to the end on her own pieces
+    (BrainSession on MemoryStore) with the echo mind (no model), its pieces named in the report."""
+    assert not (why := stale_swift(SWIFT_BUILT)), why
     base = ["--no-judge", "--brain", "swift", "--brain-exe", str(SWIFT_BUILT), "--mind-url", "echo",
             "--ollama-url", f"http://127.0.0.1:{fake_ollama.port}"]
     assert main(["run", "--set", "tune", "--only", "greet-t1,mem-t3", "--shard", "0/1", "--out", str(tmp_path), *base]) == 0
     result = json.loads((tmp_path / "tune-shipped-s1-0of1.json").read_text(encoding="utf-8"))
-    assert result["meta"]["brain"]["kind"] == "swift" and "stub" in result["meta"]["brain"]["pieces"]["turn"]
+    pieces = result["meta"]["brain"]["pieces"]
+    assert result["meta"]["brain"]["kind"] == "swift" and "BrainSession" in pieces["turn"] and "MemoryStore" in pieces["memory"]
     turns = [t for c in result["conversations"] for t in c["turns"]]
-    assert all(t["spoken"].startswith("I heard: ") and t["error"] == "" and t["prompt"] for t in turns)
+    assert all(t["spoken"] and t["error"] == "" and t["prompt"][0]["role"] == "system" for t in turns)
     assert main(["week", "--seed", "1", "--out", str(tmp_path), *base]) == 0
     week = json.loads((tmp_path / "week-shipped-none-s1.json").read_text(encoding="utf-8"))
     assert week["scored"]["summary"]["errors"] == 0 and len(week["records"]) > 20
-    # what he said on earlier days, kept by the stub memory across the week (its words-only recall, not hers)
-    assert any("He said:" in r["recalled"] for r in week["records"] if r["day"] >= 2)
+    # what he said on earlier days, kept in her MemoryStore across the week and recalled into her context
+    assert any(r["recalled"] for r in week["records"] if r["day"] >= 2)
     assert main(["memory-long", "--seed", "1", "--out", str(tmp_path), *base]) == 0
     long = json.loads((tmp_path / "memory-long-shipped-learnoff-s1.json").read_text(encoding="utf-8"))
     assert long["summary"]["errors"] == 0 and long["summary"]["seeded"]["turns"] == 60
+    # learn on: each archived Talk waits for its learn call on her mind (the echo mind's answer is no JSON: nothing kept)
+    assert main(["memory-long", "--learn", "on", "--seed", "1", "--out", str(tmp_path), *base]) == 0
+    seeded = json.loads((tmp_path / "memory-long-shipped-learnon-s1.json").read_text(encoding="utf-8"))["summary"]["seeded"]
+    assert seeded["learn"] is True and seeded["learn_calls"] == 60 and seeded["learned"] == 0
     with pytest.raises(SystemExit):
         main(["week", "--plant", "splice", "--brain", "nope", "--out", str(tmp_path)])
 
@@ -230,3 +263,14 @@ def test_the_splice_plant_is_refused_for_the_swift_brain(tmp_path):
         asyncio.run(__import__("amika_evals.character.week", fromlist=["live"]).live(
             {"start": "2026-11-16", "days": []}, None, harness.load_variant("shipped", tmp_path), tmp_path, model="m",
             num_ctx=4096, seed_base=1, plant="splice", brain_choice=brains.Choice("swift")))
+
+
+def test_the_report_header_names_what_ran_for_any_brain_but_todays():
+    from amika_evals.character import report
+    mind = "MindLlamaEngine llama.cpp b13004 gemma-3-4b-it-Q4_K_M.gguf sha256 882e8d2db44d (restored prefix: the phone's engine path)"
+    lines = report._brain_lines({"brain": {"kind": "swift", "pieces": {"mind": mind, "turn": "persona + recall (stub)",
+                                                                         "memory": "json words (stub)"}}})
+    assert lines[0].startswith("Her brain: swift (mind: MindLlamaEngine llama.cpp b13004") and "882e8d2db44d" in lines[0]
+    assert "turn: persona + recall (stub)" in lines[0] and "memory: json words (stub)" in lines[0]
+    assert report._brain_lines({"brain": {"kind": "python"}}) == [] and report._brain_lines({}) == []
+    assert report._brain_lines({"brain": {"kind": "swift"}}) == ["Her brain: swift (pieces not reported).", ""]

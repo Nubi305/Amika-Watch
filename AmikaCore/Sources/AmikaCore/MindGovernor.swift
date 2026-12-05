@@ -48,7 +48,7 @@ public struct MindPolicy: Sendable, Equatable {
     }
 }
 
-/// What the governor did, for the Lab and the tests (numbers only, never her words or his).
+/// What the governor did, for the Lab and the tests (numbers only, never her words or the user's).
 public struct MindGovernorStats: Sendable, Equatable {
     public var loads: [MindCompute] = []
     public var unloads = 0
