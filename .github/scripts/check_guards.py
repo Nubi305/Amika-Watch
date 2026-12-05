@@ -709,11 +709,42 @@ def no_wait_for_expectations_in_ui_tests(root: Path) -> list[str]:
                      "Swift 6 refuses it in UI tests, F-build-75: use XCTWaiter.wait(for:timeout:)")
 
 
+_INT_PRODUCT = re.compile(r"(?<![\w.])(\d[\d_]*)((?:\s*\*\s*\d[\d_]*)+)(?![\w.])")
+_INT_SHIFT = re.compile(r"(?<![\w.])1\s*<<\s*(\d+)\b")
+_WIDE = re.compile(r"\bU?Int64\b")  # not Double: `Double(1 << 53)` shifts an Int first
+
+
+def no_int_that_overflows_on_the_watch(root: Path) -> list[str]:
+    """A Watch up to Series 8 and SE is arm64_32: Int is 32 bits there. A product of whole-number literals at or past
+    2^31, or `1 << 31` and more, with no 64-bit type on its line is an Int, and the Watch app's device build fails on
+    it ("arithmetic operation ... results in an overflow": IPA run 47570501236, `86_400 * 1_000_000`) or reads 0 (a
+    shift: `Double(1 << 53)` was 0 there). The simulators are 64-bit and Linux too, so nothing else here sees it.
+    Name Int64 or UInt64 on the line (`Int64(86_400) * 1_000_000`, `let x: UInt64 = 2_900 * 1_048_576`) or write the
+    value as a Double literal (`0x1p53`, `86_400_000_000.0`)."""
+    problems = []
+    for f in swift_files(root, ["AmikaCore/Sources/AmikaCore", "Shared", "AmikaWatch", "AmikaWidgets"]):
+        code = lex_swift(f.read_text()).code
+        for number, line in enumerate(code.splitlines(), 1):
+            if _WIDE.search(line):
+                continue
+            for m in _INT_PRODUCT.finditer(line):
+                product = 1
+                for n in re.findall(r"\d[\d_]*", m.group(0)):
+                    product *= int(n.replace("_", ""))
+                if product >= 2 ** 31:
+                    problems.append(f"{rel(root, f)}:{number}: {m.group(0)} (an Int past 32 bits on the Watch: name a 64-bit type)")
+            for m in _INT_SHIFT.finditer(line):
+                if int(m.group(1)) >= 31:
+                    problems.append(f"{rel(root, f)}:{number}: {m.group(0)} (an Int shifted past 32 bits on the Watch: name a 64-bit type)")
+    return problems
+
+
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
           ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth,
           no_modifiers_on_views_that_may_be_empty, ui_tests_show_no_notification_banners,
-          no_view_that_fits_on_iphone, no_wait_for_expectations_in_ui_tests]
+          no_view_that_fits_on_iphone, no_wait_for_expectations_in_ui_tests,
+          no_int_that_overflows_on_the_watch]
 
 
 def run(root: Path) -> list[str]:
