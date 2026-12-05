@@ -14,7 +14,7 @@ final class DeleteAllUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AmikaUITestDeleteBusy"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.privacy, in: app)
         KeyboardTip.dismiss(app, wait: 1)  // left over from an earlier test's keyboard (CI run 47246593839)
         let button = app.buttons["deleteAllButton"]
         var swipes = 0
