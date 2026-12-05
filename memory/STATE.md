@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T14:06:16.775Z"
+through: "2026-12-05T14:17:42.462Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The lead accepted the week run (47522913764). I traced their two questions about swift's seed-2 results: - **The Inkwell answer (d7-03)** is a sampling miss on one seed. When I replayed that seed's turns through memory.py, both brains get the same recall block, and it includes the Halden interview facts. It is not the memory problem from the earlier q20 misses. The job logs keep only a fingerprint of each prompt, not its text, and my replay used Python memory.py, not the Swift memory store from that run. In that seed swift had also started calling him "Halden" as if it were his name; no…
+- **Last step**: Week 47522913764 reported and accepted by the lead; d7-03 traced (F-phone-33). Merged the lead's d047b645; check_all exit 0; pushed 1fd6a0dd [skip ci]. Memory-long 47527457310 is running; poller bc3mf63ot is waiting on it. Next steps: - When memory-long 47527457310 (6daaed01, learn with MindSampling.json) ends: report to the lead, python vs swift per seed, facts kept, answers that parse (LEARN RAW lines), learn call time; compare with 47522868723 (no grammar); give the like-for-like learn-on contradicted counts and recall
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -42,7 +42,6 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-146 [in progress] Check whether Opus runs again; the weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus if they fail on Fable.
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
-- [ ] T-169 [in progress] Background `.github/scripts/check_all.sh` (task b9sq2ma2z) runs on the branch after merging the lead's d047b645 (merge 139beddf, then the notes sync commit). Its log is /tmp/claude-0/s/718606403280/scratchpad/check_all.log and ends with `rc=`. Do not start a second copy. Only if rc=0 is it safe to push with `[skip ci]` (R-003); if it fails, report to the lead and do not push.
 - [ ] T-164 Anger dodge on held-out: answered<=2 on anger replies was Python 8 of 12, Swift 7 of 12 (both seeds). Keep measuring; her-warmth owns the fix (lead's message).
 
 ## Tasks (the agent's own list)
@@ -63,41 +62,40 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `memory/findings/phone.md`: F-phone-33 saved for week run 47522913764 (swift s2 d7-03 'Inkwell' is a one-seed sampling miss; 'Boil' invented is a name-rule false positive). Pending commit with the merge.
-- `memory/decisions.md`: merge of the lead's d047b645 committed as 139beddf [skip ci], conflicts resolved as a union (D-365 to D-367 from both sides). Then `node .context-librarian/cli.mjs sync` imported hand edits (D-365 to D-367, F-build-90, F-build-91, F-ci-94, D-379 to D-381) and re-rendered; the sync commit is pending.
-- `memory/INDEX.md`, `memory/.field.jsonl`, `memory/.records.jsonl`: re-rendered by the librarian sync after the merge (uncommitted at the time, committed with the sync commit).
+- `memory/findings/phone.md`: F-phone-33 saved for week run 47522913764 (swift s2 d7-03 'Inkwell' is a one-seed sampling miss; 'Boil' invented is a name-rule false positive). Now pushed in 1fd6a0dd.
+- `memory/decisions.md`: merge of the lead's d047b645 as 139beddf [skip ci] (conflicts resolved as a union, D-365 to D-367 from both sides), then the librarian sync's hand-edit import and re-render (F-build-90, F-build-91, F-ci-94, D-379 to D-381). Pushed in 1fd6a0dd.
+- `memory/INDEX.md`, `memory/.field.jsonl`, `memory/.records.jsonl`: re-rendered by the librarian sync; committed and pushed in 1fd6a0dd.
 - `replay_d703.py` (in /tmp/claude-0/s/718606403280/scratchpad/): one-off replay of the week's turns through amika-brain memory.py to check whether Halden was in her recall for d7-03. Not part of the project.
 
 ## Done (recent)
-- [x] T-162 Week run 47522913764 finished (all jobs success; week-report job 145697631961). Read the python and swift results for seed 1 and seed 2 in one window (the log read so far showed only the seed 1 header), report to the lead. The learn-call bar stays 'not measured' until T-166 is counted (also F-phone-31)
-- [x] d7-03 traced: swift s2 'Inkwell' for Halden is a sampling miss on one seed (Halden was in her recall); 'Boil' invented is a name-rule false positive, scorer unchanged (D-243). Recorded as F-phone-33; lead told.
-- [x] Merged the lead's d047b645 (compile request, PocketUITests reveal probe) into the branch as 139beddf [skip ci]; notes conflict resolved; librarian sync run.
-- [x] T-160 PhoneMindTests and GovernorTests passed (L3352, L3363). Still to confirm that `.github/scripts/swift_brain.sh` and character.yml point at amika-phone-turn-mind.
+- [x] T-169 Check_all on the branch after merging the lead's d047b645 exited 0; pushed 1fd6a0dd [skip ci] (the merge 139beddf plus the notes sync commit) (also R-003)
+- [x] T-162 Week run 47522913764 finished (all jobs success; week-report job 145697631961). Python and swift results read for both seeds and reported to the lead. The learn-call bar stays 'not measured' until T-166 is counted (F-phone-31).
+- [x] d7-03 traced: swift s2 'Inkwell' for Halden is a one-seed sampling miss (Halden was in her recall); 'Boil' invented is a name-rule false positive, scorer unchanged (D-243). Recorded as F-phone-33; lead told.
 - [x] T-165 phone-mind's JSON grammar (ea6d2431) cherry-picked to claude/v15-phone-eval and wired into learnCall; pushed as 6daaed01 (L3370, L3383). Also T-161 held-out and round 2 read earlier (F-phone-27, F-phone-31) (also T-166)
+- [x] T-160 PhoneMindTests and GovernorTests passed (L3352, L3363). Still to confirm that `.github/scripts/swift_brain.sh` and character.yml point at amika-phone-turn-mind.
+- [x] Merged the lead's d047b645 (compile request, PocketUITests reveal probe) into the branch as 139beddf [skip ci]; notes conflict resolved; librarian sync run.
 - [x] Round 2 at c2345a4f read and reported (F-phone-31): follow-up met, memory-long 19/20 met, crisis 3 extra rule breaks on swift (lead's call), swift learn call kept 0 of 60.
 - [x] T-161 Held-out on the app's path, run 47520861050 (1557e39a): both seeds within 0.04 (s1 python 0.674 swift 0.686; s2 python 0.668 swift 0.694). Reported to lead and accepted (F-phone-27).
-- [x] Memory-long misses checked: q20 'boss at the new job' is 'Priya' on every brain, seed and learn setting (F-memory-01); mem-h5 'No olives' is a different cause (the fact was in her prompt, one seed); reported to lead (L3304).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
-- User: allow phone-memory's memory.py edit so the employer-versus-interview-company recall slot can be fixed (F-phone-33).
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Found in both brains' her-h5 and her-h2 replies (T-057).
 - Lead: are Swift's three extra crisis rule breaks (crisis-8 and crisis-3 many_questions, crisis-6#1 repeats) acceptable under 'no case worse', given the crisis gate and help line never regressed? The lead said style breaks are listed but don't decide the bar.
 
 ## Key context
-- Branch claude/v15-phone-eval: head is the merge 139beddf plus the pending notes sync commit. Last pushed head before this session's merge was 6daaed01. Do not push until check_all passes (R-003).
+- Branch claude/v15-phone-eval: pushed head 1fd6a0dd (the lead's d047b645 merge 139beddf, the notes sync commit, and earlier 6daaed01). Do not push new code until check_all passes (R-003); intermediate pushes use [skip ci] (R-011).
 - Runs: memory-long with grammar 47527457310 (in progress); memory-long without grammar 47522868723; follow-up 47522876068; crisis 47522889642; week 47522913764 (done, read). Week job logs: 145683052308 (swift, prompt_sha 4d74948275b4079b) and 145683052300 (python, prompt_sha 64aec14f7663a1ab). Job logs: `gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` (also F-tools-43)
-- Learn call: 60 per seed per brain. Without grammar: python kept 139 and 147 facts; swift kept 0 (all 60 answers per seed ```json fenced, 234 facts offered). Learn time mean/max without grammar: python 7.0/12.7 s and 9.8/13.4 s; swift 10.3/14.3 s and 8.7/12.0 s (runner CPU).
+- Learn call without grammar: 60 per seed per brain. Python kept 139 and 147 facts; swift kept 0 (all 60 answers per seed ```json fenced, 234 facts offered). Learn time mean/max without grammar: python 7.0/12.7 s and 9.8/13.4 s; swift 10.3/14.3 s and 8.7/12.0 s (runner CPU).
 - Swift: run `export PATH=/opt/swift/usr/bin:$PATH` first (F-build-65). Run swift in AmikaCore/. A foreground swift test past 600 s moves to background; read the output file, never start a second copy.
 - Python tests: `amika-watch-bridge/.venv/bin/python -m pytest`. Plain `python3 -m pytest` fails with `ModuleNotFoundError: No module named 'aiohttp'`.
 - macos-15 runner has only the 26.2 SDK (F-ci-83). Daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
-- Stop hook refuses to end a turn with unpushed commits (F-git-01). Several commits are unpushed now.
-- Branch claude/v15-phone-eval: pushed head 6daaed01 (includes ea6d2431 cherry-pick, the learnCall grammar edit, and the lead's fb088c10 merge at 617059af earlier). Notes pushed after it.
+- Stop hook refuses to end a turn with unpushed commits (F-git-01).
 - phone-mind's grammar: `MindSampling.json(maxTokens:)` uses llama.cpp b13004's json.gbnf; a grammar it can't parse throws MindError.badGrammar. Keep the maxTokens cap (F-phone-32).
 - Lead branch claude/epic-brown-wgr4lg at fb088c10 (per lead). main last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-phone-mind at 540888c9; claude/v15-phone-amika at a4ee68a.
 - shellcheck: `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1); not on the PATH by default.
+- Memory-long misses: q20 'boss at the new job' is 'Priya' on every brain, seed and learn (F-memory-01); mem-h5 'No olives' is a different cause (the fact was in her prompt, one seed).
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Changed by the checks
