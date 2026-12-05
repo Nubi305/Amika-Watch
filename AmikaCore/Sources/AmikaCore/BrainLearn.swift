@@ -24,9 +24,14 @@ public struct BrainLearnReply: Sendable, Equatable {
     public var promptTokens: Int
     public var cachedTokens: Int
     public var seconds: Double
+    /// Prompt tokens read for this call (llama.cpp's n_p_eval), and tokens it wrote.
+    public var readTokens: Int
+    public var generatedTokens: Int
 
-    public init(text: String, promptTokens: Int = 0, cachedTokens: Int = 0, seconds: Double = 0) {
+    public init(text: String, promptTokens: Int = 0, cachedTokens: Int = 0, seconds: Double = 0, readTokens: Int = 0,
+                generatedTokens: Int = 0) {
         (self.text, self.promptTokens, self.cachedTokens, self.seconds) = (text, promptTokens, cachedTokens, seconds)
+        (self.readTokens, self.generatedTokens) = (readTokens, generatedTokens)
     }
 }
 
@@ -167,4 +172,33 @@ final class LearnStop: @unchecked Sendable {
     private var flag = false
     var isSet: Bool { lock.lock(); defer { lock.unlock() }; return flag }
     func set() { lock.lock(); flag = true; lock.unlock() }
+}
+
+/// The learn call on her mind's governor (phone-mind): the prompt as the only user message, no persona and no prefix
+/// to reuse (D-074: `facts` is asked without her persona), JSON grammar, greedy (MindSampling.json, ollama.py's
+/// format "json" at temperature 0), at most `maxTokens`. The governor runs one reply at a time: her next turn waits for
+/// a learn call to stop (BrainLearner.turnStarted stops it at its next token).
+public final class MindGovernorLearnMind: BrainLearnMind {
+    public let governor: MindGovernor
+    private let clock: @Sendable () -> Date
+
+    public init(_ governor: MindGovernor, clock: @escaping @Sendable () -> Date = { Date() }) {
+        (self.governor, self.clock) = (governor, clock)
+    }
+
+    public static func request(_ prompt: String, maxTokens: Int) -> MindRequest {
+        MindRequest(messages: [MindMessage(role: "user", content: prompt)], prefixCount: 0, sampling: .json(maxTokens: maxTokens))
+    }
+
+    public func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
+        let start = clock()
+        var text = ""
+        let (counts, _) = try governor.reply(Self.request(prompt, maxTokens: maxTokens)) { token in
+            text += token
+            return keepGoing()
+        }
+        return BrainLearnReply(text: text, promptTokens: counts.promptTokens, cachedTokens: counts.cachedTokens,
+                               seconds: clock().timeIntervalSince(start), readTokens: counts.readTokens,
+                               generatedTokens: counts.generatedTokens)
+    }
 }

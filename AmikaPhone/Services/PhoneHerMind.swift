@@ -48,6 +48,16 @@ struct PhoneProtectedFolders: ProtectedFolders {
     }
 }
 
+/// Her turn as her session kept it: set when her turn ends (on its own task), read once her reply has gone out.
+final class HerTurnEnding: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _kept: BrainKeptTurn?
+    var kept: BrainKeptTurn? {
+        get { lock.lock(); defer { lock.unlock() }; return _kept }
+        set { lock.lock(); _kept = newValue; lock.unlock() }
+    }
+}
+
 #if canImport(MindLlama)
 import MindLlama
 import Observation
@@ -62,6 +72,8 @@ final class PhoneHerMind {
     private(set) var turn: BrainPhoneTurn?
     @ObservationIgnored private var mind: PhoneMind?
     @ObservationIgnored private var store: MemoryStore?
+    /// Her learn call (BrainLearner, brain.py `_learn`): after a Talk's reply has gone out, in a quiet moment.
+    @ObservationIgnored private(set) var learner: BrainLearner?
     private static let log = Logger(subsystem: "amika.phone", category: "her-mind")
 
     private init() {}
@@ -88,16 +100,31 @@ final class PhoneHerMind {
                         sampling: .her(seed: UInt32.random(in: 0...UInt32.max)))
         }
         self.store = store
+        learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store)
         turn = BrainOnIPhone.turn(persona: persona, store: store, model: model, screen: PhoneCrisisScreen.shared) {
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")
     }
 
+    /// He is talking (any turn, typed, spoken or from the Watch): her learn call stops, nothing of it is stored.
+    func heard() async {
+        await learner?.turnStarted()
+    }
+
+    /// Her Talk's reply has gone out: the turn her session kept is learned from later, unless the crisis screen
+    /// flagged it (BrainLearner.turnEnded).
+    func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {
+        await learner?.turnEnded(kept, verdict: verdict)
+    }
+
     /// Delete All: her memory of him goes (the store closed, then its files), and her turn with its history. Her mind
     /// (the model) stays loaded: it holds nothing of his; her prefix state goes with PhoneMindFiles.deleteAll.
     func wipe() {
         turn = nil
+        let learner = learner
+        self.learner = nil
+        Task { await learner?.wipe() }  // what waits is dropped; a call in flight stores nothing (the store is closed)
         store?.close()
         store = nil
         PhoneMemoryFiles.deleteAll()
@@ -111,6 +138,8 @@ final class PhoneHerMind {
     var turn: BrainPhoneTurn? { nil }
     var ready: Bool { false }
     func prepareIfReady() {}
+    func heard() async {}
+    func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func wipe() { PhoneMemoryFiles.deleteAll() }
 }
 #endif

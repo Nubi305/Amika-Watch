@@ -224,3 +224,44 @@ struct BrainLearnTests {
         func next() -> String { lock.lock(); defer { lock.unlock() }; return left.isEmpty ? "{}" : left.removeFirst() }
     }
 }
+
+@Suite("Her learn call on her mind's governor")
+struct MindGovernorLearnMindTests {
+    final class JSONEngine: MindEngine, @unchecked Sendable {
+        private let lock = NSLock()
+        private var _requests: [MindRequest] = []
+        private var _loaded: MindCompute?
+        var requests: [MindRequest] { lock.lock(); defer { lock.unlock() }; return _requests }
+        var loaded: MindCompute? { lock.lock(); defer { lock.unlock() }; return _loaded }
+        func load(compute: MindCompute, threads: Int) throws { lock.lock(); _loaded = compute; lock.unlock() }
+        func unload() { lock.lock(); _loaded = nil; lock.unlock() }
+        func cancel() {}
+        func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
+            lock.lock(); _requests.append(request); lock.unlock()
+            for piece in [#"{"facts": ["#, #""His sister Wren lives in Galway.""#, "]}"] where !onToken(piece) {
+                return (MindCounts(promptTokens: 312, generatedTokens: 1), .stopped)
+            }
+            return (MindCounts(promptTokens: 312, generatedTokens: 3), .end)
+        }
+    }
+
+    @Test("One user message, no prefix, JSON grammar, greedy, the cap kept; the reply and its prompt tokens come back")
+    func theRequest() throws {
+        let engine = JSONEngine()
+        let mind = MindGovernorLearnMind(MindGovernor(engine: engine))
+        let reply = try mind.learn(prompt: "the prompt", maxTokens: MemoryLearnCall.maxTokens) { true }
+        #expect(MemoryLearnCall.parseChecked(reply.text) == ["His sister Wren lives in Galway."])
+        #expect(reply.promptTokens == 312)
+        let request = try #require(engine.requests.first)
+        #expect(request.messages == [MindMessage(role: "user", content: "the prompt")] && request.prefixCount == 0)
+        #expect(request.sampling == .json(maxTokens: MemoryLearnCall.maxTokens))
+        #expect(request.sampling.grammar != nil && request.sampling.temperature == 0 && request.sampling.maxTokens == 200)
+    }
+
+    @Test("Stopped at a token: the reply ends there")
+    func stops() throws {
+        let mind = MindGovernorLearnMind(MindGovernor(engine: JSONEngine()))
+        let reply = try mind.learn(prompt: "p", maxTokens: 200) { false }
+        #expect(MemoryLearnCall.parseChecked(reply.text) == nil)
+    }
+}
