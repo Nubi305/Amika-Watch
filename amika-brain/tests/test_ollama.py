@@ -155,6 +155,9 @@ def test_facts_are_asked_in_json_mode(fake_ollama):
     # no "another person's fact names them" sentence: tried for F-phone-35, it made gemma file more of other people's
     # facts as his, not fewer, on both brains (memory-long learn-on run 47566193152 against 47564293092)
     assert "names them" not in body["messages"][0]["content"] and "Tomas" not in body["messages"][0]["content"]
+    # a fact about someone else may start with their name ("Nora lives in Denver."), not only "He"/"His" (F-phone-35)
+    assert ('starting with "He" or "His", or with the name of the person or pet it is about;'
+            in body["messages"][0]["content"])
     fake_ollama.facts = lambda body: "not a list"
     assert mind_for(fake_ollama).facts("x", "y", threading.Event()) == []
 
