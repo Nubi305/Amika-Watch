@@ -19,7 +19,7 @@ final class LiteChatUITests: XCTestCase {
     func testSettingsExplainsLiteAmika() {
         let app = XCUIApplication()
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.mind, in: app)
         let header = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Lite Amika")).firstMatch
         for _ in 0..<6 where !header.exists { app.swipeUp() }
         XCTAssertTrue(header.exists, "Settings must say whether Lite Amika runs on this iPhone")
@@ -30,7 +30,7 @@ final class LiteChatUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.mind, in: app)
         let status = app.descendants(matching: .any)["liteVoiceStatus"]
         for _ in 0..<8 where !status.exists { app.swipeUp() }
         XCTAssertTrue(status.exists, "Settings must say whether her voice is downloaded")
@@ -56,7 +56,7 @@ final class LiteChatUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaVoiceCheck"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.mind, in: app)
         let status = app.descendants(matching: .any)["liteVoiceStatus"]
         for _ in 0..<8 where !status.exists { app.swipeUp() }
         XCTAssertTrue(status.exists)
@@ -68,9 +68,9 @@ final class LiteChatUITests: XCTestCase {
         for _ in 0..<4 where !(check.exists && check.isHittable) { app.swipeUp() }
         check.tap()
         let result = app.staticTexts["liteVoiceCheckResult"]
-        let spoke = NSPredicate(format: "label BEGINSWITH %@", "Spoke")
-        expectation(for: spoke, evaluatedWith: result)
-        waitForExpectations(timeout: 60)
+        // XCTWaiter, not waitForExpectations: Swift 6 refuses to send the test case there (Xcode 26.3, F-build-75).
+        let spoke = expectation(for: NSPredicate(format: "label BEGINSWITH %@", "Spoke"), evaluatedWith: result)
+        XCTAssertEqual(XCTWaiter.wait(for: [spoke], timeout: 60), .completed, "the voice check never said Spoke")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "phone-voice-bundled"
         shot.lifetime = .keepAlways

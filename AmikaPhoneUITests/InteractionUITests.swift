@@ -6,7 +6,7 @@ final class PhoneInteractionUITests: XCTestCase {
     func testTalkModePickerIsInSettings() {
         let app = XCUIApplication()
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.hourly, in: app)
         let picker = app.descendants(matching: .any)["talkModePicker"].firstMatch
         for _ in 0..<6 where !picker.exists { app.swipeUp() }
         XCTAssertTrue(picker.waitForExistence(timeout: 3))

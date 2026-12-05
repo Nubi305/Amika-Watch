@@ -36,6 +36,15 @@ jobs:
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
+      # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
+      # every scheme (D-271; the release's slices and a simulator slice built from the pin).
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
       - name: Generate project
         run: xcodegen
       - name: Build Outskirts from source (pinned)

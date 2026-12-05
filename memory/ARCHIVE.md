@@ -720,7 +720,7 @@ Rejected: not stated.
 
 **Retired 2026-12-05:** Ended. The weekly limit reset on Dec 5 01:00 UTC (F-tools-44), and worker sessions run on Opus again (R-007).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L81 tool","169e526f:L119 tool","169e526f:L165 tool","169e526f:L263 tool","169e526f:L548 tool"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
 
 ## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
 Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
@@ -729,7 +729,7 @@ Rejected: editing openamika_live.py talk_stream and _message now, before the lea
 
 **Superseded 2026-12-05:** The lead approved the openamika_live.py change (L1898), so the provisional keyword now goes to talk_stream and _message
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L211 agent","169e526f:L417 agent","169e526f:L421 agent","169e526f:L428 agent","169e526f:L432 agent","169e526f:L433 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->
 
 ## D-284 Listen-ahead: a provisional turn reads its prompt in 16-token pieces, so a dropped turn stops at once
 Decision: in amika-brain, OllamaMind.stream reads a provisional (listen-ahead) turn's prompt in pieces of 16 tokens (the same pieces as preread), so a stop lands between pieces. An ordinary, confirmed turn still reads in one request.
@@ -785,3 +785,11 @@ Rejected: not stated.
 **Superseded 2026-12-05:** The lead approved the two DeleteAll.swift additions (mindState store case and her prefix-state wipe), so PhoneMind.swift
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L873 agent","fa7f166a:L877 agent","fa7f166a:L912 agent","fa7f166a:L922 agent"],"by":["claude-code","agent"]} -->
+
+## F-mind-14 Ollama tokenizes gemma3's prompt differently from llama.cpp: cut only at control tokens, a ▁ before each piece
+Ollama 0.40.21 hands its llamacpp runner its own token ids, not llama.cpp's tokenization of the rendered text. On the 50 recorded eval turns, prompt_eval_count = Ollama's prompt ids + BOS on 50/50 (call 0: 2,469; llama.cpp's own reading 2,443). Its rule, matched on 50/50 turns (`context` equal id for id, prompt counts equal): split the text only at CONTROL tokens (<start_of_turn>, <end_of_turn>, ...; not the user-defined `\n` tokens) and tokenize each piece between them as if it began with a space: `▁user` (2430) after <start_of_turn>, not `user` (2364); `▁` (236743) then `\n` after <end_of_turn>; `▁model` (2028). MindLlamaVocab.tokenize(_:like: .ollamaGemma3) does this (default); `.gguf` keeps llama.cpp's own reading. The rendered text was already equal (sha256 on 50/50) and /api/show's template is the one MindChatTemplate.ollamaGemma3 writes; its params: top_k 64, top_p 0.95, temperature 1, stop <end_of_turn>. Fixture: AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/ollama_tokens.json (sha256 2ed4fe75…).
+Why: mind.yml ollama-ids run 47497508108 (Ollama 0.40.21, gemma3:4b digest 68ceab7e…, runner llamacpp): its context ids and p
+
+**Superseded 2026-12-05:** Lead's decision (R-006): text parity required, ids judged against the Hugging Face reference, not Ollama; F-mind-14's 't; replaced by F-mind-15
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->

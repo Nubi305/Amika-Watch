@@ -29,7 +29,7 @@ final class DiagnosticsUITests: XCTestCase {
     }
 
     private func openDebugInfo(_ app: XCUIApplication) {
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.about, in: app)
         let link = element(app, "debugInfoLink")
         reach(app, link, swipes: 16)
         XCTAssertTrue(link.waitForExistence(timeout: 5), "no Debug Info in Settings")

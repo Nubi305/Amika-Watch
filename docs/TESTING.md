@@ -68,7 +68,8 @@ naming the SPEC_STATUS row, not a red test; the skip text says what is missing.
 | File | Flow | Spec | State |
 |---|---|---|---|
 | `AmikaPhoneUITests/DigestReplyUITests.swift` | Demo Mode digest -> thread -> Send asks for a confirmation; Cancel sends nothing; Send Reply on a Demo thread says "Demo Mode - nothing was sent" | 23.1-j, 13.4, 18.3, 16.2 | Runs (Demo Mode: no Bridge key under `-AmikaUITest`) |
-| `AmikaPhoneUITests/DynamicTypeUITests.swift` | (design's, D-46, replaced ci-guards' version) every screen's key text reachable at default and largest text size; Apple's text-clipped audit fails on any issue | 16.9, 21.7, 23.1-k | Runs |
+| `AmikaPhoneUITests/DynamicTypeUITests.swift` | (design's, D-46, replaced ci-guards' version) every screen's key text reachable at default and largest text size, one test per size; each reach gives up within 90 s (`testAReachForAMissingIdentifierGivesUpWithinTheBudget`); Apple's text-clipped audit fails on any issue | 16.9, 21.7, 23.1-k | Runs |
+| `AmikaPhoneUITests/SettingsGroupsUITests.swift` | Settings' root list opens each group; Apple's audit on every group screen in light and dark with the shared AuditRules (Look and Design audit only the root now) | 16.9, 4.2 | Runs |
 | `AmikaPhoneUITests/ReduceMotionUITests.swift` | With Reduce Motion on, two pictures of Amika 1.5 s apart are identical | 21.7 | Skips unless the simulator has Reduce Motion on (no launch argument turns it on) |
 | `AmikaWatchUITests/WatchReplyUITests.swift` | Digest -> thread -> suggested reply -> Send -> "Yes" -> "Queued - will send when iPhone connects" | 23.1-j, 13.4, 18.3 | Runs with `-AmikaSeedDigest` (DEBUG only: AmikaCore's Demo digest; the Watch otherwise gets its digest only from the iPhone) |
 | `AmikaWatchUITests/TalkStopUITests.swift` | Talk -> Listening -> Stop -> "Tap to Talk" -> Back -> Home | 13.10, 4.6 | Runs |

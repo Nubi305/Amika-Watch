@@ -234,6 +234,14 @@ public enum ModelTransportError: Error, Equatable, Sendable {
     case resumeRejected
     case http(Int)
     case network
+
+    /// How a transfer that ended in error is read. iOS has no error code of its own for a refused resume (neither
+    /// NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists, F-build-72): a transfer started
+    /// from resume data that fails without handing back new resume data, and wasn't cancelled, was refused, so the
+    /// fetcher starts over (once). Anything else was cut short, with whatever resume data came back.
+    public static func ended(resumed: Bool, resumeData: Data?, cancelled: Bool) -> ModelTransportError {
+        resumed && resumeData == nil && !cancelled ? .resumeRejected : .interrupted(resumeData: resumeData)
+    }
 }
 
 /// The URLSession side (the app's background session) or a fake server (tests).
