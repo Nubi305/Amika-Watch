@@ -1681,8 +1681,29 @@ Why: No single fine-tune met the held-out false-card bar; the merge did, at the 
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## D-279 Crisis round 2 (phone): int8 weights, fp16 only if int8 changes a card decision
-Decision: the Swift port of the crisis screen in AmikaCore ships int8 weights; fp16 only if int8 changes any card decision. The size is reported either way.
-Why: the lead's message: "Size: the .ipa is about 99 MB with her voice, and the bar is ≤ 200 MB. Aim for int8, or fp16 if int8 changes any decision. Report the size."
+## D-280 Phone crisis screen ships fp16 weights, not int8
+Decision: the phone's crisis screen (AmikaCore CrisisScreenModel.swift, file from tools/export_crisis_screen.py) ships fp16 weights (66605760 bytes). int8 is not shipped.
+Why: the int8 experiment (qexp.py, group sizes emb 384, lin 384, all 64, all 32) showed some variants flip a card decision, and the int8 embeddings alone are off by 0.022 and flip one decision. fp16 changes no card decision on 366 lines; largest P(card) gap 0.0009.
+Rejected: int8 (about 34 MB), which missed the 0.02 probability bar.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1643 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"],"by":["claude-code"]} -->
+
+## D-281 Export merges LoRA in float64 element-wise sums, not BLAS
+Decision: tools/export_crisis_screen.py merges the shipped adapter into the bge-small weights with float64 element-wise sums, not BLAS matrix products.
+Why: the agent's change so the merge produces the same bytes on every machine; BLAS summation order differs between CPUs.
+Rejected: the BLAS merge (the earlier version).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"],"by":["claude-code"]} -->
+
+## D-282 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
+Decision (the lead's, answering the agent's questions): the crisis screen on the phone gives a verdict only. The holds on the phone path are the lead's at integration: the lead wires Hands to the verdict and tests that a flagged turn books nothing, as D-273 says.
+Why: the lead's message: "Verdict only. The holds on the phone path are mine at integration: I wire Hands to your verdict and test that a flagged turn books nothing, as D-273 says."
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool"],"by":["claude-code"]} -->
+
+## D-283 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
+Decision: the arm64 timing job for the crisis screen is a `crisis_screen_arm` input and job in .github/workflows/intel-mac.yml on macos-15. It runs only when that input is set, one run at a time, so the existing jobs do not run with it.
+Why: the lead's answer: "Yes to a `crisis_screen_arm` input and job in intel-mac.yml on macos-15. One run at a time. It runs only when that input is set, so the existing jobs don't run with it."
+Rejected: adding it to ci.yml (not stated in the transcript).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool","169e526f:L2039 agent","169e526f:L2050 agent"],"by":["claude-code"]} -->

@@ -35,6 +35,13 @@ The lead scored the blind set once at 04e98ba with score_crisis_screen.score and
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-crisis-08 Phone screen: int8 weights keep every card decision but miss the 0.02 probability bar
-Tried: tools/export_crisis_screen.py --quant int8 on the merged bge-small plus shipped adapter: 34 MB, 366 held-out and dev lines, 0 card decisions differ, largest P(card) difference 0.0658 against the 0.02 bar. fp16: 66.6 MB, 0 differ, largest difference 0.0009. A scratchpad experiment (qexp.py) tests group sizes (emb 384, lin 384, all 64, all 32) to find which part of the int8 gap comes from; not yet read.
+Phone screen: int8 weights do not meet the bar; fp16 ships (see the fp16 decision).
+Tried: tools/export_crisis_screen.py --quant int8 on the merged bge-small plus shipped adapter: 34 MB, 366 held-out and dev lines, 0 card decisions differ, largest P(card) difference 0.0658 against the 0.02 bar. Later the qexp.py experiment (group sizes emb 384, lin 384, all 64, all 32): some int8 variants flip a card decision; int8 embeddings alone are off by 0.022 and flip one decision.
+fp16: 66605760 bytes, sha256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef (after the float64 merge), 366 lines, 0 decisions differ, largest difference 0.0009.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1777 tool","169e526f:L1780 agent","169e526f:L1781 tool","169e526f:L1904 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1777 tool","169e526f:L1780 agent","169e526f:L1781 tool","169e526f:L1904 tool","169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"],"by":["claude-code"]} -->
+
+## F-crisis-09 Phone crisis screen parity and timing on this Linux PC with the fp16 file
+Measured on this Linux PC (not the Intel Mac, not the iPhone, not the arm64 runner): CRISIS_SCREEN_FILE=<cs_fp16.bin> swift test -c release --filter CrisisScreenParity (unverified). Cards: dev 40 of 41 (false 2 of 38), dev2 27 of 30 (false 4 of 30), dev3 29 of 30 (false 4 of 30), dev4 25 of 30 (false 4 of 30), dev5 30 of 30 (false 2 of 30), held-out 23 of 23 (false 1 of 24). Parity: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. Timing: load 0.71 s; a turn with the turn before known p50 57.1 ms, p95 83.3 ms, max 99.9 ms; turn before unknown p50 114.2 ms, p95 197.8 ms.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2017 tool"],"by":["claude-code"]} -->
