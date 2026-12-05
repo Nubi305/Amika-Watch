@@ -2091,3 +2091,17 @@ Why: the lead's answer: "Yes to a `crisis_screen_arm` input and job in intel-mac
 Rejected: adding it to ci.yml (not stated in the transcript).
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool","169e526f:L2039 agent","169e526f:L2050 agent"]} -->
+
+## D-340 ipa.yml and testflight.yml take phone-mind's one llama fetch step, not the --official copies
+Decision: when merging the lead's a5ca805, `.github/workflows/ipa.yml` keeps phone-mind's llama.xcframework cache and plain `tools/mind/fetch_llama_xcframework.sh` step before xcodegen, and phone-ship's `--official` copies are dropped. testflight.yml is still to be made to match (T-175).
+Why: phone-mind's merge already puts the full llama fetch in every workflow, with a guard test (F-ci-91).
+Rejected: keeping phone-ship's `--official` fetch steps alongside phone-mind's.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1175 tool","5e21f526:L1179 agent","5e21f526:L1180 agent","5e21f526:L1181 tool"],"by":["claude-code"]} -->
+
+## D-341 Phone-ship's compile check runs compile.yml after the lead pushes, not a ci.yml dispatch
+Decision: phone-ship checks the iPhone and Watch compile by pushing one commit that changes only docs/compile/REQUEST.md (no [skip ci]) to trigger compile.yml (D-333), once the lead has pushed claude/epic-brown-wgr4lg. ci.yml is not dispatched on claude/v15-phone-ship.
+Why: the lead's correction: "do NOT dispatch ci.yml on your branch (R-011 keeps it for deciding runs)".
+Rejected: dispatching ci.yml on claude/v15-phone-ship (the earlier plan).
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1221 tool"],"by":["claude-code"]} -->

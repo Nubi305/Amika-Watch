@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T09:30:10.610Z"
+through: "2026-12-05T10:11:08.867Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: phone-ship round 3 in flight: e5d37cc committed (crisis screen bundled: build_crisis_screen.sh, phone_models.py built_by entry, check_ipa SHA + parts, ipa.yml/testflight.yml llama --official, PhoneCrisisScreen.swift). ci.yml step uncommitted, check_all run 4 running; then commit ci.yml separately [skip ci], push, dispatch ipa.yml on claude/v15-phone-ship (lead asked for the run id; no macOS runs in progress at 08:5x), report commit + run id to lead session_01E2Fzvjg9MPV57DYBrUApSA. Measured: built screen file matches pin (66,605,760 B, 6eacbf7c…); parity on Linux release: 366 lines, 0…
+- **Last step**: I've answered crisis-reach's path question. The check is on its last step (Swift tests). I'll wait for it.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -20,23 +20,23 @@ newest: 2026-12-05
 _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
-- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
-- [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
-- [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
-- [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 - [ ] T-169 Lead: review the round 3 ci.yml crisis-screen step (its own commit on claude/v15-phone-ship) and say whether the ipa.yml run passes the 200 MB bar (lead's round 3 message, T-170).
+- [ ] T-174 Lead: tell phone-ship when claude/epic-brown-wgr4lg is pushed; phone-ship then merges it and runs compile.yml. Held: the compile run (lead's correction, L1221).
+- [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
+- [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
+- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
+- [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
-- [ ] T-170 [in progress] Wait for the background `.github/scripts/check_all.sh` on the round 3 tree (task b4tzp2hvz; output /tmp/claude-0/-home-user-Amika-Watch/5e21f526-ba3e-5eef-9fb5-e0cc5268721b/tasks/b4tzp2hvz.output, ends with an `rc=` line). Round 3 is committed at e5d37cc; check_all run 4 is running. Do not start a second copy. Do not push if rc is not 0.
+- [ ] T-170 [in progress] Wait for the background check_all run on the merged tree (task bdy2oo0yv; output /tmp/claude-0/-home-user-Amika-Watch/5e21f526-ba3e-5eef-9fb5-e0cc5268721b/tasks/bdy2oo0yv.output, ends with an `rc=` line; log /tmp/claude-0/s/763356630052/scratchpad/check5.log). Pytest part passed (3659 passed, 21 skipped); the AmikaCore swift test was still running at the end. Do not start a second copy. Do not push unless rc is 0. Wait with run_in_background, not a foreground until-loop (F-tools-50).
 - [ ] T-167 Lead: score the round 2 blind set once more on the phone's fp16 file, after the vectors export in T-163 (the round 2 bar; the lead scores, the agent doesn't).
-- [ ] T-171 Add the crisis-screen step to ci.yml's apple job (run `.github/scripts/build_crisis_screen.sh`, cached by the pins) in its own commit, since ci.yml is the lead's file; the ci.yml step is still uncommitted.
-- [ ] T-172 After check_all rc=0: check `git diff HEAD~1 HEAD -- memory/STATE.md` before committing memory files (T-116), commit, push claude/v15-phone-ship, confirm the push with ls-remote, then dispatch ipa.yml on claude/v15-phone-ship.
-- [ ] T-173 Report to the lead the commit and ipa run id, plus each part's size (voice 95,873,120 bytes; crisis 66,605,760 bytes; llama.framework; the .ipa total) against the 200 MB bar. Say 'not measured' for anything the run has not shown.
+- [ ] T-172 After check5 rc=0: confirm memory/STATE.md changes (T-116), push claude/v15-phone-ship (HEAD 45cad49 with notes; use [skip ci] on intermediate pushes per R-011), confirm the push with `git ls-remote`.
+- [ ] T-175 [blocked] On the lead's 'pushed' message: merge claude/epic-brown-wgr4lg, then push one commit that changes only docs/compile/REQUEST.md (add one line), WITHOUT [skip ci], to run compile.yml (D-333). It build-for-testing's AmikaPhone and AmikaWatch with every test target. Give the lead the run id, or say 'not compiled'. Do not dispatch ci.yml on this branch.
+- [ ] T-173 Report to the lead: commits e5d37cc, the ci.yml crisis-step commit, merge 45cad49, and the check result. Give each part's size (voice 95,873,120 bytes; crisis 66,605,760 bytes; llama.framework; the .ipa total) against the 200 MB bar, and say 'not measured' for anything no run has shown. Also ask whether the earlier ipa.yml dispatch still stands, since the lead's correction only covered…
 - [ ] T-166 Paste the drafted phone section (scratchpad /tmp/claude-0/s/578307323653/scratchpad/crisis_phone.md) into docs/CRISIS.md under 'On the iPhone'; then run check_all.sh to exit 0 before any push.
-- [ ] T-162 Update the pinned SHA-256 in the Swift code to 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef (the rebuilt fp16 file; not yet shown as done), then re-run `swift test --filter CrisisScreenTests` in the background.
+- [ ] T-176 Check testflight.yml after the merge: line 108 still runs `tools/mind/fetch_llama_xcframework.sh --official`, and a second `llama.xcframework` step is at line 122. Make it match the plain fetch in ipa.yml, with one fetch step per job.
 - [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
-- [ ] T-163 [blocked] Export the lead's blind set with `--vectors --lines` once the lead sends the lines; the lead then scores it (T-167).
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -51,6 +51,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
 - [ ] T-164 Conform the phone screen to BrainCrisisScreen (BrainPhoneTurn.swift on origin claude/v15-phone-turn, read-only). The agent gives the verdict only; the lead wires Hands and tests that a flagged turn books nothing.
+- [ ] T-162 Update the pinned SHA-256 in the Swift code to 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef (the rebuilt fp16 file; not yet shown as done), then re-run `swift test --filter CrisisScreenTests` in the background.
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
@@ -70,27 +71,31 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- memory/STATE.md: Done lines for T-148, T-149, T-150 and the phone-ship items restored after the merge dropped them; not yet committed
-- docs/CRISIS.md: 'The screen' section done; 'On the iPhone' section still to write (draft in scratchpad)
-- `.github/scripts/build_crisis_screen.sh`: builds the fp16 crisis file from the pinned bge base and the adapter, checks size and SHA-256, never commits the file
-- AmikaPhone/Services/PhoneCrisisScreen.swift: the app's loader for the crisis file; warmUp() reads it off main and logs the status only
-- AmikaPhone/AmikaPhoneApp.swift: calls PhoneCrisisScreen.warmUp() at launch
-- AmikaCore/Sources/AmikaCore/ModelFetch.swift: the crisis file is built in CI and never downloaded
-- AmikaCore/Tests/AmikaCoreTests/ModelFetchTests.swift: expects all bundled files but the crisis screen to be downloaded; 52 tests pass
-- PhoneModels/phone_models.json: crisis_screen entry bundled, built_by build_crisis_screen.sh, MIT, 66605760 bytes; 55 files; check passes
-- `.github/scripts/phone_models.py` and `.github/scripts/check_ipa.py`: built_by support; per-file size and SHA-256 check; part sizes printed
-- `.github/workflows/ipa.yml`: builds the crisis screen and fetches llama before the archive; cache keyed by hashFiles of the crisis inputs
-- THIRD_PARTY_NOTICES.md and PRIVACY.md: crisis screen notice; model files row; Delete All keeps them by default
+- `.github/workflows/ci.yml`: apple job has the crisis-screen step (`.github/scripts/build_crisis_screen.sh`, cached by its inputs) before xcodegen; its own commit for the lead's review (D-332); not pushed.
+- `.github/scripts/test_check_ipa.py`: new test that the ci.yml crisis step runs before xcodegen; committed with the ci.yml step.
+- `.github/workflows/ipa.yml`: merge 45cad49 keeps phone-mind's plain llama fetch (no --official) before xcodegen, plus phone-ship's voice and crisis-screen cache and build steps.
+- `memory/decisions.md`: lead's merge conflict resolved by keeping both sides (45cad49).
+- `memory/STATE.md`: Done lines restored; committed in the `Notes [skip ci]` commit.
+- `.github/workflows/testflight.yml`: not changed yet; still has the `--official` fetch at line 108 and a second llama.xcframework step at line 122 (T-175).
+- docs/CRISIS.md: 'The screen' section done; 'On the iPhone' still to write (draft in scratchpad).
+- `.github/scripts/build_crisis_screen.sh`: builds the fp16 crisis file from the pinned bge base and the adapter, checks size and SHA-256, never commits the file.
+- AmikaPhone/Services/PhoneCrisisScreen.swift: the app's loader for the crisis file; warmUp() reads it off main and logs the status only.
+- AmikaPhone/AmikaPhoneApp.swift: calls PhoneCrisisScreen.warmUp() at launch.
+- AmikaCore/Sources/AmikaCore/ModelFetch.swift: the crisis file is built in CI and never downloaded.
+- AmikaCore/Tests/AmikaCoreTests/ModelFetchTests.swift: expects all bundled files but the crisis screen to be downloaded.
+- PhoneModels/phone_models.json: crisis_screen entry bundled, built_by build_crisis_screen.sh, 66605760 bytes; 55 files.
+- `.github/scripts/phone_models.py` and `.github/scripts/check_ipa.py`: built_by support; per-file size and SHA-256 check; part sizes printed.
+- THIRD_PARTY_NOTICES.md and PRIVACY.md: crisis screen notice; model files row; Delete All keeps them by default.
 
 ## Done (recent)
-- [x] T-150 phone-ship: pushed claude/v15-phone-ship at c464222 and reported to the lead
-- [x] T-148 phone-ship: full check_all.sh run 3 on the final tree: rc=0, ALL PASSED (AmikaCore 1518 tests in 245 suites), commit 0904b82
-- [x] T-149 phone-ship: committed the phone-ship files (328cf75, 0904b82), pushed, and sent the lead the summary with the not-measured items (also T-116)
-- [x] T-168 Crisis-reach branch at b944788 (fp16 file pinned, parity vectors, export tests) merged into claude/v15-phone-ship at ce62d53
-- [x] Phone-ship round 3 files committed at e5d37cc (crisis screen bundled, PhoneCrisisScreen, ModelFetch, phone_models, check_ipa, ipa.yml, build_crisis_screen.sh); ci.yml step not in it yet
-- [x] Round 3 built locally: crisis file 66,605,760 bytes, SHA-256 matches 6eacbf7c...; Linux parity 366 lines, 0 decisions differ, largest P(card) gap 0.0009
-- [x] phone-ship round 2 pushed at 82fd86e ([skip ci]) and reported; 1,520 Swift tests in 245 suites passed locally
-- [x] Model files on Linux: voice 95,873,120 bytes plus crisis 66,605,760 = 162,478,880 bytes (162.5 MB) before llama.framework; the .ipa size is not measured
+- [x] T-171 Crisis-screen step added to ci.yml's apple job before xcodegen, in its own commit with test_check_ipa.py; scripts pytest 287 passed (L1132), 290 passed after the merge (L1186).
+- [x] check_all run on the round 3 tree (b4tzp2hvz): rc=0, ALL PASSED, 1643 Swift tests in 266 suites (L1116).
+- [x] check_all run 4 with the ci.yml step: rc=0, ALL PASSED, 1643 tests in 266 suites (L1163).
+- [x] Merged lead a5ca805 into claude/v15-phone-ship at 45cad49: ipa.yml kept phone-mind's llama fetch and dropped the agent's --official copies; decisions.md kept both sides (L1168 to L1186).
+- [x] check5 on the merged tree: pytest 3659 passed, 21 skipped (L1234); Swift tests still running at the end.
+- [x] T-168 Crisis-reach branch at b944788 merged into claude/v15-phone-ship at ce62d53.
+- [x] Round 3 committed at e5d37cc (crisis screen bundled, PhoneCrisisScreen, ModelFetch, phone_models, check_ipa, ipa.yml, build_crisis_screen.sh).
+- [x] Answered crisis-reach's question on the screen file's bundle path (L1224).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open.
@@ -98,12 +103,12 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
 
 ## Key context
-- fp16 file: scratchpad cs_fp16.bin, 66605760 bytes, sha256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef (replaces bf74f72e... and int8 8ac3692b...). Linux parity: 366 lines, 0 decisions differ, largest P(card) gap 0.0009.
-- Swift: toolchain at /opt/swift/usr/bin (Swift 6.2.4), not on PATH; run `swift test` from AmikaCore/ in the background (F-build-03). Python: `.venv/bin/python -m pytest -q tests/test_crisis_screen_tools.py` in amika-watch-bridge/.
-- Stop hook refuses to end a turn with unpushed commits (F-git-01). Do not push while a macOS run is in progress (R-010); push only with `[skip ci]` on intermediate pushes while the jam lasts (R-011).
-- Account weekly usage limit reset Dec 5 01:00 UTC; Opus runs again only if the notes show it (T-146) (also F-git-01)
-- Branches: lead claude/epic-brown-wgr4lg at 4835c23c (pushed); main last fast-forwarded to 2ed4045e (E153). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6; claude/v15-phone-amika head a4ee68a; claude/v15-design at af0b2bb0; claude/v15-art-proof at a56191f.
-- Other open tasks from earlier lists, not repeated above for space: T-113 and T-123 (background check_all runs on claude/v15-phone-amika and the Home fixes), T-125, T-140 to T-146 (Fable branch reviews and merges), T-163/T-164 (phone crisis verdict, BrainCrisisScreen conformance), T-005 and T-006 (Watch M2b and M3). Check the notes before acting on them.
+- Branch claude/v15-phone-ship: HEAD 45cad49 (merge of lead a5ca805) on top of the ci.yml commit and e5d37cc; not pushed. Push only after check5 exits rc=0.
+- Crisis file in the app: Amika.app/PhoneModels/voice/crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin (folder reference from project.yml, built before xcodegen). 66,605,760 bytes; SHA-256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef. Parity on Linux release: 366 lines, 0 decisions differ, largest P(card) gap 0.0009.
+- Voice 95,873,120 bytes plus crisis 66,605,760 bytes = 162,478,880 bytes before llama.framework. The .ipa size is not measured.
+- Lead session: session_01E2Fzvjg9MPV57DYBrUApSA. Crisis-reach session: session_01E2FzvkFbWcPMVeTej6HUA2 (answered on the file path, L1224).
+- Swift toolchain at /opt/swift/usr/bin (Swift 6.2.4), not on PATH. Python: `amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider .github/scripts/` (also F-build-03)
+- Account weekly usage limit reset Dec 5 01:00 UTC; Opus runs again only if the notes show it (T-146, F-git-01).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
