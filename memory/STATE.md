@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T10:55:01.625Z"
+through: "2026-12-05T11:17:58.765Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The Swift brain is within 0.04 of Python gemma3:4b on the held-out set, on both seeds, in run 47508063289. I've reported the scores to the lead. The merge of the lead's latest branch is committed locally but not pushed: its check_all is still running, and I push only when it exits 0. | Seed | Python gemma3:4b | Swift brain | Gap | |---|---|---|---| | 1 | 0.692 | 0.687 | −0.005 | | 2 | 0.685 | 0.696 | +0.011 | - **What ran as the Swift brain:** the phone's own pieces. The mind is llama.cpp b13004 on the pinned gemma-3-4b-it Q4_K_M file (SHA-256 882e8d2d…), with a restored prefix, CPU, 4…
+- **Last step**: I've hand-read every reply that scored lower under the Swift brain in the held-out run. Most of the drops come from the judge; about 14 are her, meaning the model wrote a worse reply. The long stop-h4 reply is not a gap in the turn rules. Results are reported to the lead, and the branch is pushed after check_all passed (exit 0). **The judge:** - All 140 first-turn prompts are byte-identical between the two brains, so a first-turn drop comes from the model's sampling or from the judge, not from the turn logic. - Of the 66 lower-scoring replies (36 on seed 1, 30 on seed 2), six have the same…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -27,9 +27,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-158 [in progress] Wait for check_all #9 on the local merge fa2a4930 (the lead's a5ca8056 merged in, with the librarian's sync). It writes /tmp/claude-0/s/718606403280/scratchpad/check9.log and ends with an `exit=` line; the background wait is b2yqfktlj. Do not start a second copy. If exit 0: push fa2a4930 to claude/v15-phone-eval with `[skip ci]` (R-011), then tell the lead it is in.
-- [ ] T-159 Hand-read the Swift replies that scored lower than Python in run 47508063289, starting with seed 1 'Tell me about the shrine' (109 tokens, score 0.4167, broke too_long and stage_direction; Python 44 tokens, 0.6667). Report what is wrong, and say which bars are not yet hand-read.
-- [ ] T-157 Round 2 (lead's step 4): learn=on for swift via MemoryStore.learnInferred / MemoryLearnCall (not implemented yet, not measured), then memory-long, follow-up, week (healthy plant) and crisis, each python vs swift in one window; any bar not run is reported as 'not measured' by name.
+- [ ] T-157 Round 2 (lead's step 4), not started: learn=on for swift via MemoryStore.learnInferred / MemoryLearnCall (not implemented yet, not measured), then memory-long, follow-up, week (healthy plant) and crisis, each python vs swift in one window; any bar not run is reported as 'not measured' by name.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -62,36 +60,39 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `memory/findings/phone.md`: F-phone-21 saved (held-out run 47508063289 results, via the librarian's save, L2014).
-- `memory/ARCHIVE.md`, `memory/decisions.md`, `memory/findings/ci.md`, `memory/findings/tools.md`: merge conflict markers from the lead's a5ca8056 removed (both sides kept); `node .context-librarian/cli.mjs sync` imported the hand edits and rendered them. Decisions D-337 text now says 'lead's D-335 step 2' (fa2a4930, not pushed).
-- `.github/workflows/mind.yml`: phone-eval comments changed from D-328 to D-335 (fa2a4930, local, not pushed). The job itself was appended in 30c96e21 (pushed).
-- `.github/scripts/test_mind_phone_eval.py`: docstring changed from D-328 to D-335 (fa2a4930, local, not pushed); 2 tests pass.
-- `AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift`, `AmikaCore/Tests/AmikaCoreTests/BrainMemoryStoreTests.swift`, `AmikaCore/Sources/AmikaPhoneTurnKit/Core.swift`: comments changed from D-328 to D-335 (fa2a4930, local, not pushed). MemoryStoreBrainMemory itself was pushed in 30c96e21, with 5 tests.
-- `.github/scripts/swift_brain.sh`, `.github/scripts/test_character_workflow.py`: pushed in adf03c7f; unchanged since.
+- `memory/findings/phone.md`: F-phone-22 saved (hand-read of held-out run 47508063289: 66 lower Swift replies, about 14 her, the rest the judge; stop-h4 is no gate gap), L2241; F-phone-21 saved earlier.
+- `memory/ARCHIVE.md`, memory/INDEX.md (unverified): F-phone-20 retired as covered by F-build-73, L2108 to L2109.
+- `memory/decisions.md`: note-id citations removed from decision lines during the comment cleanup, L2093; D-338 to D-343 numbers are the librarian's and will be renumbered by the lead at merge.
+- `AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift`, `AmikaCore/Tests/AmikaCoreTests/BrainMemoryStoreTests.swift`, `AmikaCore/Sources/AmikaPhoneTurnKit/Core.swift`, `AmikaCore/Tests/AmikaPhoneTurnTests/CoreTests.swift`, `.github/scripts/test_mind_phone_eval.py`: comments and test names changed to 'the lead's decision' and 'they' for the user, with no note ids, L2093 (local merge 9ff88838,…
+- `memory/findings/tools.md`, `memory/findings/build.md`, `memory/findings/merge.md`, `memory/decisions.md`: merge conflict markers from the lead's 0578bd73 removed (both sides kept) and the librarian's sync run, L2072.
+- `memory/.records.jsonl`: librarian's notes file pushed as a notes-only commit, L2052.
+- /tmp/claude-0/s/718606403280/scratchpad/drops.txt (unverified): hand-read input, the 66 Swift-lower replies in run 47508063289 by item, L2128.
+- `/tmp/claude-0/s/718606403280/scratchpad/check10.log`: check_all on 9ff88838, exit 0 (L2261).
+- `/tmp/claude-0/s/718606403280/scratchpad/check9.log`: check_all #9 on fa2a4930, exit 0, 1638 tests in 266 suites (L2027).
 
 ## Done (recent)
+- [x] T-159 Hand-read of the Swift replies that scored lower in run 47508063289 finished (F-phone-22). The judge drives most drops; her own drops are listed in that note. Reported to the lead (L2244).
+- [x] Lead's 0578bd73 merged into claude/v15-phone-eval as 9ff88838 (L2063 to L2112). F-phone-20 retired as covered by F-build-73.
+- [x] T-158 check_all #9 exit 0 (1638 tests in 266 suites, L2027); fa2a4930 and the F-phone-21 notes pushed to claude/v15-phone-eval with [skip ci] (L2031) (also R-011)
+- [x] check_all #10 on 9ff88838: exit 0 (L2261); notes commit with F-phone-22 pushed to claude/v15-phone-eval with [skip ci] (L2266).
+- [x] Lead's items 1 to 3 answered to the parent session (L2244): hand-read, stop-h4 checked (no gate gap, nothing sent to phone-turn), F-phone-20 covered and merged.
 - [x] T-154 check_all #8 exit 0 (1637 tests in 266 suites, L1886). Committed and pushed 30c96e21 to claude/v15-phone-eval with `[skip ci]`: MemoryStoreBrainMemory in AmikaCore, plus the phone-eval job in mind.yml.
-- [x] T-155 phone-mind (session_01E2FzvkGMu3TTHLq54NUN8D) and the lead were messaged: mind.yml has a phone-eval job; the lead's D-335 steps 1 and 2 are done (L2010, L2011).
 - [x] T-156 Held-out run 47508063289 (on adf03c7f) read and reported to the lead (L2010). Shipped brain, judge qwen2.5:7b x2, 84 replies per seed. Seed 1: python 0.692, swift 0.687, gap -0.005. Seed 2: python 0.685, swift 0.696, gap +0.011. Rules ok seed 1 0.833 to 0.869 (python to swift), seed 2 0.810 to 0.833.
-- [x] Merged the lead's a5ca8056 into claude/v15-phone-eval as fa2a4930 (local). Conflicts in memory/ resolved; the librarian's sync ran; 20 tests pass (test_mind_phone_eval.py and test_character_workflow.py). Note ids: D-332 to D-337, F-ci-92, F-tools-55, F-phone-20 (governor test failed once under load), F-phone-21.
-- [x] Run 47503796982 (3e720fc9) cancelled: the Swift setup failed with exit 132 because `| head -1` closed the pipe before the brain's `bye` reply; the fix reads the whole answer first. Recorded as D-328, F-ci-89 and F-phone-20 (the MindGovernor flake).
-- [x] T-147 check_all exit 0 at L1715 (1632 Swift tests in 265 suites); pushed adf03c7f [skip ci] and dispatched held-out run 47508063289 on it (also T-116, R-011)
-- [x] T-153 check_all exit 0 on the phone-eval merge state: 1632 Swift tests in 265 suites passed, including 'Her memory on the iPhone: parity with memory.py' (L1499). Commit and push still to do.
-- [x] T-151 phone-mind's MindLlamaEngine landed: pushed 27ea2634 on claude/v15-phone-mind, merged by the lead in 30e0f524 and into claude/v15-phone-eval at 7196de25 (also T-151)
+- [x] T-155 phone-mind (session_01E2FzvkGMu3TTHLq54NUN8D) and the lead were messaged: mind.yml has a phone-eval job; the lead's D-335 steps 1 and 2 are done (L2010, L2011).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
-- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
+- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057). Hand-read of run 47508063289 found it in both brains' her-h5 and her-h2 replies.
 
 ## Key context
-- check_all: `.github/scripts/check_all.sh` with `export PATH=/opt/swift/usr/bin:$PATH`. It runs past 10 minutes: run it in the background (log to scratchpad) and read the log; never start a second copy. Last exit 0 at L1886 (1637 tests in 266 suites).
-- Foreground waits over 600 s move to the background (F-tools-50 / E176): use a background wait with run_in_background and read its output file.
-- Held-out run 47508063289 on adf03c7f: heldout, seeds 1,2, models gemma3:4b, brains python and swift, gguf phone. Report at /tmp/claude-0/s/718606403280/scratchpad/report.log. Swift brain = llama.cpp b13004, MindLlamaEngine, BrainSession, MemoryStore; CPU, 4 threads, ctx 4096.
-- PhoneEval's tests and amika-phone-turn-mind need `LD_LIBRARY_PATH=AmikaCore/MindLlama/.llama/lib`; without it: `error while loading shared libraries: libggml.so.1: cannot open shared object file`.
-- Lead's branch: claude/epic-brown-wgr4lg at a5ca8056 (merged into claude/v15-phone-eval at fa2a4930, local).
-- MindGovernorTests.resignActiveCutsAGPUReplyAndNoGPUWorkFollows failed once under check_all load (F-phone-20); it passed 3/3 alone.
+- check_all: `.github/scripts/check_all.sh` with `export PATH=/opt/swift/usr/bin:$PATH`. It runs past 10 minutes: run it in the background with run_in_background and read the log; never start a second copy. Last exit 0 at check #10 on 9ff88838 (L2261).
+- Foreground waits over 600 s move to the background (F-tools-50 / E176): use a background wait and read its output file.
+- Held-out run 47508063289 on adf03c7f: heldout, seeds 1,2, models gemma3:4b, brains python and swift, gguf phone. Report at /tmp/claude-0/s/718606403280/scratchpad/report.log. Swift brain = llama.cpp b13004, MindLlamaEngine, BrainSession, MemoryStore; CPU, 4 threads, ctx 4096. Both brains cap a reply at 220 tokens (ANSWER_TOKENS in amika-brain/amika_brain/ollama.py).
+- Hand-read facts: all 140 first-turn prompts are byte-identical between python and swift (prompt_sha); first turns identical across seeds: python 9/70, swift 7/70. Swift's stop-h4 reply is 326 characters, cut at MAX_SEGMENT_CHARS 320 by SegmentStream(split_first=True), the same as Python's; no gate gap.
+- Lead's branch merged: claude/epic-brown-wgr4lg at 0578bd73 (merged into claude/v15-phone-eval as 9ff88838). Lead renumbers D-332..D-343 and F-ci-/F-build- notes at merge; the lead's convention is that the user is 'they' in notes, comments and docs (D-337).
+- MindGovernorTests.resignActiveCutsAGPUReplyAndNoGPUWorkFollows: the race is F-build-73 (retired F-phone-20 points there); it passed 3/3 alone.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
