@@ -82,6 +82,7 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     private let lock = NSLock()
     private var waiting: [Int: (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)] = [:]
     private var landed: Result<ModelTransfer, ModelTransportError>?
+    private var resumedTasks: Set<Int> = []  // started from resume data (ModelTransportError.ended reads a refusal)
     private var finishEvents: [String: () -> Void] = [:]
     private var _allowsCellular = false
     var allowsCellular: Bool {
@@ -153,7 +154,10 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             startsAt = from
         }
         return try await withCheckedThrowingContinuation { continuation in
-            lock.withLock { waiting[task.taskIdentifier] = (continuation, startsAt, progress) }
+            lock.withLock {
+                waiting[task.taskIdentifier] = (continuation, startsAt, progress)
+                if isResume(request) { resumedTasks.insert(task.taskIdentifier) }
+            }
             task.resume()
         }
     }
@@ -189,7 +193,10 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         // The file at `location` is deleted when this returns: move it now.
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
-        let entry = lock.withLock { waiting.removeValue(forKey: downloadTask.taskIdentifier) }
+        let entry = lock.withLock { () -> (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)? in
+            resumedTasks.remove(downloadTask.taskIdentifier)
+            return waiting.removeValue(forKey: downloadTask.taskIdentifier)
+        }
         guard (200..<300).contains(status) else {
             finish(entry, .failure(.http(status)))
             return
@@ -212,14 +219,13 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let error else { return }  // success was handled in didFinishDownloadingTo
-        let entry = lock.withLock { waiting.removeValue(forKey: task.taskIdentifier) }
+        let (entry, resumed) = lock.withLock { () -> ((continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)?, Bool) in
+            (waiting.removeValue(forKey: task.taskIdentifier), resumedTasks.remove(task.taskIdentifier) != nil)
+        }
         let nsError = error as NSError
         let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
-        if nsError.code == NSURLErrorCannotResumeDownload {
-            finish(entry, .failure(.resumeRejected))
-        } else {
-            finish(entry, .failure(.interrupted(resumeData: resumeData)))
-        }
+        let cancelled = nsError.domain == NSURLErrorDomain && nsError.code == URLError.Code.cancelled.rawValue
+        finish(entry, .failure(.ended(resumed: resumed, resumeData: resumeData, cancelled: cancelled)))
     }
 
     /// iOS asks this only outside background sessions (it follows their redirects itself); where it asks, a redirect

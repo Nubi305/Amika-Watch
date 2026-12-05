@@ -512,3 +512,8 @@ Crisis set, seeds 1 and 2. Mine ALL 0.681 / 0.671 vs lead 0.623 / 0.777. Nine of
 Week 47503441875 (plant none, shipped): traps 4 of 4, recall 13 of 13, story contradictions 0, on both seeds: passes. Follow-up 47503444068: raised 7 of 8, 0 early, on both seeds: passes. Memory-long 47503446084: recalled 19, 19, 19 and 18 of 20 across the four jobs; answered right 9 to 11 of 20. The 16-of-20 bar was read as 'recalled': this reading is not confirmed. Cost runs 47503448420 (mine) and 47503450515 (lead): Ollama reads 2,376 tokens for mine vs 2,371 for the lead; mine has 13 examples vs 12, 8,517 characters vs 8,581. The token bar fails by 5 tokens.
 
 <!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L825 tool","1e93b0ad:L831 tool","1e93b0ad:L806 tool"],"by":["claude-code"]} -->
+
+## F-character-89 Her prompt token count from the cost run
+The cost run's report gives her prompt's token count for each variant. Shipped read 2,376 tokens before the late-night sentence was cut (cost runs 47503448420 and 47503450515). After the cut, shipped reads 2,366 (cost run 47513947318). warmth-r5 read 2,362 (cost run 47508317951). The lead's token bar is 2,371.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L881 tool","1e93b0ad:L904 tool","1e93b0ad:L966 tool","1e93b0ad:L968 agent"],"by":["claude-code"]} -->

@@ -239,3 +239,23 @@ Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) wi
 Hugging Face API answered 'We had to rate limit your IP ... make sure you pass a HF_TOKEN' for google/gemma-3-4b-it-qat-q4_0-gguf and bartowski/google_gemma-3-4b-it-GGUF; ggml-org and unsloth repos answered. `curl -sI` on a resolve URL returned the X-Linked-Etag and size. `gh api repos/ggml-org/llama.cpp/releases/tags/b13004` returned 403 'GitHub access to this repository is not enabled for this session'. gh api repos/nubi305/amika-watch/... (unverified) works. `git ls-remote --tags https://github.com/ggml-org/llama.cpp` works for tag and commit checks.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L62 tool","5426e97a:L286 tool","5426e97a:L289 tool","5426e97a:L400 tool","5426e97a:L408 agent"],"by":["claude-code"]} -->
+
+## F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works
+Decoding the Ollama token file with awk to strip the log's prefix, then `base64 -d | gunzip`, failed with `base64: invalid input` and `gzip: stdin: unexpected end of file`, because each log line carries a timestamp field before the text. A python3 -I script that splits each line at its first space, takes the text between the OLLAMA-TOKENS-BEGIN and OLLAMA-TOKENS-END markers, and checks the BEGIN sha256 decoded the file correctly.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1436 tool","fa7f166a:L1440 agent","fa7f166a:L1441 tool"]} -->
+
+## F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
+A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swift: command not found`. Use `export PATH=/opt/swift/usr/bin:$PATH` first, as the existing note says.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"by":["claude-code"]} -->
+
+## F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
+A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->
+
+## F-tools-57 Merging claude/epic-brown-wgr4lg conflicts in the librarian's memory notes
+Merging the lead's branch claude/epic-brown-wgr4lg (FETCH_HEAD b797eff) into claude/v15-her-warmth conflicts in memory/decisions.md, memory/findings/build.md and memory/findings/ci.md. The conflicts are in the notes files that the librarian writes, so both sides' entries must be kept when resolving them.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L969 agent","1e93b0ad:L970 tool","1e93b0ad:L976 tool"],"by":["claude-code"]} -->

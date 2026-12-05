@@ -5,11 +5,12 @@ import AmikaCore
 
 /// Settings > Debug > Lab > Pocket day (docs/LAB.md, "Pocket day"; docs/briefs/phone-pocket.md). While it runs,
 /// every Watch Talk adds one record of numbers (PhonePocket); this screen shows B7-B10 from them and exports the day
-/// as JSON: numbers and fixed codes only, never his words or her replies (AmikaCore PocketLabTests).
+/// as JSON: numbers and fixed codes only, never the user's words or her replies (AmikaCore PocketLabTests).
 struct PocketLabView: View {
     @State private var summary = PhonePocket.shared.day?.summary()
     @State private var running = PhonePocket.shared.dayRunning
     @State private var exported: ExportFile?
+    @State private var planLine = "If a Talk came now: not read yet"
 
     var body: some View {
         List {
@@ -48,13 +49,13 @@ struct PocketLabView: View {
                         Text("Share the JSON").fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityIdentifier("pocketShare")
-                    // The file's own text, for the UI test that no word of his is in it (numbers and codes only).
+                    // The file's own text, for the UI test that no word of theirs is in it (numbers and codes only).
                     Text(exported.text).font(.caption.monospaced()).lineLimit(12)
                         .accessibilityIdentifier("pocketJSON")
                 }
             }
             Section("This build") {
-                Text(engineLine()).font(.footnote).accessibilityIdentifier("pocketPlan")
+                Text(planLine).font(.footnote).accessibilityIdentifier("pocketPlan")
                 Text(entitlementLine()).font(.footnote).accessibilityIdentifier("pocketEntitlements")
                 Text(PhonePocket.shared.uiTestLine).font(.footnote).accessibilityIdentifier("pocketTasks")
             }
@@ -66,6 +67,7 @@ struct PocketLabView: View {
             PhonePocket.shared.sampleIfDue()
             refresh()
         }
+        .task { planLine = Self.engineLine(await PhonePocket.shared.planNow()) }
     }
 
     private struct ExportFile {
@@ -82,8 +84,7 @@ struct PocketLabView: View {
         return ExportFile(text: String(decoding: data, as: UTF8.self))
     }
 
-    private func engineLine() -> String {
-        let plan = PocketPolicy.plan(PhonePocket.shared.conditions())
+    private static func engineLine(_ plan: PocketPlan) -> String {
         return "If a Talk came now: \(plan.engine.rawValue), \(plan.threads) threads (\(plan.why.joined(separator: ", ")))"
     }
 

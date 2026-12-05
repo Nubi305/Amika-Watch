@@ -39,7 +39,7 @@ final class FirstEveningUITests: XCTestCase {
     }
 
     private func pair(_ app: XCUIApplication) {
-        Tabs.open("Settings", in: app)
+        SettingsNav.open(.bridge, in: app)
         let pairButton = element(app, "pairBridgeButton")
         for _ in 0..<10 where !(pairButton.exists && pairButton.isHittable) { app.swipeUp() }
         XCTAssertTrue(pairButton.exists && pairButton.isHittable, "no Pair Bridge in Settings")

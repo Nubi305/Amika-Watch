@@ -164,8 +164,11 @@ struct MindGovernorTests {
         #expect(done.wait(timeout: .now() + 5) == .success)
         let after = Array(engine.calls[mark...])
         #expect(!after.contains { $0 == .token(.gpu) || $0 == .reply(.gpu) || $0 == .load(.gpu, 4) })
-        // Nothing had been said yet, so the same Talk ran again on the CPU and finished there.
-        #expect(after.contains(.load(.cpu, 4)) && after.contains(.reply(.cpu)))
+        // Nothing had been said yet, so the same Talk ran again on the CPU and finished there. Counted from the
+        // cancel, not from `mark`: the reply thread can load the CPU before this thread reads `mark` (F-build-73).
+        let all = engine.calls
+        let sinceCut = all[(all.lastIndex(of: .cancel) ?? 0)...]
+        #expect(sinceCut.contains(.load(.cpu, 4)) && sinceCut.contains(.reply(.cpu)))
         #expect(mind.stats.cutByResign == 1 && mind.stats.retriedOnCPU == 1 && mind.stats.resignTimeouts == 0)
         #expect(box.error == nil && box.stop == .end)
     }

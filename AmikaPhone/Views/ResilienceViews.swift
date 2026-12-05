@@ -19,10 +19,10 @@ struct LinkBanners: View {
                     .accessibilityIdentifier("publicWiFiBanner")
             }
             if resilience.storageFull {
-                // Spec 23.5: "Storage full - Delete old chats" + [Delete All]; the button opens Settings, where
-                // Delete All My Amika Data asks for its confirmation.
+                // Spec 23.5: "Storage full - Delete old chats" + [Delete All]; the button opens Settings > Privacy &
+                // Data, where Delete All My Amika Data asks for its confirmation.
                 Banner(.error, title: PhoneLinkText.storageFull, actionTitle: PhoneLinkText.storageFullButton) {
-                    AppNavigator.shared.tab = .settings
+                    AppNavigator.shared.openDeleteAll()
                 }
                 .accessibilityIdentifier("storageFullBanner")
             }

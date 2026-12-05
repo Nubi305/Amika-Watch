@@ -11,6 +11,7 @@ struct AmikaPhoneApp: App {
         PhoneConnectivityManager.shared.activate()
         let model = PhoneModel()
         SystemVoice.warmUp()  // the system voice is looked up off main before she first reads aloud (Shared/SystemVoice)
+        PhoneCrisisScreen.warmUp()  // the crisis screen's model read off main; without it the phrases screen alone
         // v1.5 alerts: the notification delegate and every category, in one place, before anything else posts.
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)

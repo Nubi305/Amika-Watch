@@ -776,3 +776,29 @@ Rejected: not stated.
 **Superseded 2026-12-05:** The lead approved the two DeleteAll.swift additions (mindState store case and her prefix-state wipe), so PhoneMind.swift
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L873 agent","fa7f166a:L877 agent","fa7f166a:L912 agent","fa7f166a:L922 agent"],"by":["claude-code","agent"]} -->
+
+## F-mind-14 Ollama tokenizes gemma3's prompt differently from llama.cpp: cut only at control tokens, a ▁ before each piece
+Ollama 0.40.21 hands its llamacpp runner its own token ids, not llama.cpp's tokenization of the rendered text. On the 50 recorded eval turns, prompt_eval_count = Ollama's prompt ids + BOS on 50/50 (call 0: 2,469; llama.cpp's own reading 2,443). Its rule, matched on 50/50 turns (`context` equal id for id, prompt counts equal): split the text only at CONTROL tokens (<start_of_turn>, <end_of_turn>, ...; not the user-defined `\n` tokens) and tokenize each piece between them as if it began with a space: `▁user` (2430) after <start_of_turn>, not `user` (2364); `▁` (236743) then `\n` after <end_of_turn>; `▁model` (2028). MindLlamaVocab.tokenize(_:like: .ollamaGemma3) does this (default); `.gguf` keeps llama.cpp's own reading. The rendered text was already equal (sha256 on 50/50) and /api/show's template is the one MindChatTemplate.ollamaGemma3 writes; its params: top_k 64, top_p 0.95, temperature 1, stop <end_of_turn>. Fixture: AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/ollama_tokens.json (sha256 2ed4fe75…).
+Why: mind.yml ollama-ids run 47497508108 (Ollama 0.40.21, gemma3:4b digest 68ceab7e…, runner llamacpp): its context ids and p
+
+**Superseded 2026-12-05:** Lead's decision (R-006): text parity required, ids judged against the Hugging Face reference, not Ollama; F-mind-14's 't; replaced by F-mind-15
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-348 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
+Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and BrainMindModel.swift (BrainModel on phone-mind's MindGovernor) are committed on claude/v15-phone-turn, tested against fakes shaped like the real APIs. The real MemoryStore and MindGovernor are checked in a throwaway local worktree with both branches merged, and that worktree is never pushed. Why: the lead said not to merge phone-memory or phone-mind into this branch; the lead joins them at integration (lead's cross-session message, L943). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code"]} -->
+
+**Superseded 2026-12-05:** The lead's branch now holds phone-memory and phone-mind (e386c43), so the real-store checks no longer need a throwaway w
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
+
+## D-356 Her-warmth round 5: tune variants warmth-r5 and warmth-r5-t06
+Decision: two round-5 variants built from the shipped persona (ec99d50). warmth-r5 says how he reaches her in fewer words, drops the late-night scrolling sentence (scenes.json already has it), and adds a rule that a tag uses only the words in its register's row (8,449 characters). warmth-r5-t06 is the same at temperature 0.6.
+Why: the held-out round missed the advice bar (0.604 / 0.608 vs the lead's 0.771 / 0.779); 66 of 168 replies scored below the lead's, many with tags outside the format or second questions. The agent's stated aim for the temperature variant: to see whether it cuts invented tags and second questions.
+Rejected: not stated.
+
+**Superseded 2026-12-05:** Round 5 lost on tune run 47508315847: warmth-r5 ALL 0.676 / 0.728 vs shipped 0.706 / 0.735, silence 0.679 / 0.667 vs 0.7
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["1e93b0ad:L813 tool","1e93b0ad:L845 agent","1e93b0ad:L850 agent","1e93b0ad:L860 agent"],"by":["claude-code"]} -->

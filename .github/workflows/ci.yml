@@ -128,9 +128,19 @@ jobs:
         uses: actions/cache@v4
         with:
           path: AmikaCore/MindLlama/Vendor/llama.xcframework
-          key: llama-xcframework-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
       - name: llama.xcframework
         run: tools/mind/fetch_llama_xcframework.sh
+      # The crisis screen's file (crisis-reach, phone-ship round 3): built from its pinned inputs, never committed,
+      # SHA-256 checked against CrisisScreenModel's pin, bundled at PhoneModels/voice/crisis so the UI tests run with the
+      # screen on. Cached by those inputs. Without it the app screens with the phrases alone.
+      - name: Crisis screen (cache)
+        uses: actions/cache@v4
+        with:
+          path: PhoneModels/voice/crisis
+          key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
+      - name: Crisis screen into the app
+        run: .github/scripts/build_crisis_screen.sh PhoneModels/voice
       - name: Generate project
         run: xcodegen
       - name: Pick simulators
@@ -212,6 +222,15 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -E "iphonesimulator|watchsimulator"
           .github/scripts/install_xcodegen.sh
+      # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
+      # every scheme (D-271; the release's slices only: nothing here builds for the simulator).
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-official-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh --official
       - name: Generate project
         run: xcodegen
       - name: Pick simulators
@@ -343,6 +362,15 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+      # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
+      # every scheme (D-271; the release's slices and a simulator slice built from the pin).
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
       - name: Toolchain
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)

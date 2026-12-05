@@ -448,7 +448,22 @@ In run 47490543858 the report's `# her brain:` heading read `gemma3:4b` for both
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L721 tool","8072da25:L742 agent","8072da25:L755 agent"],"by":["claude-code"]} -->
 
-## F-ci-89 Character tune shard failed on the Ollama download: tar premature end
+## F-ci-89 The job log of a running job returns 404 BlobNotFound until the job ends
+`gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` returned `<Error><Code>BlobNotFound</Code>` with HTTP 404 while app job 145606773267 of run 47498404082 was still running. Read the job's log after the job completes; the step statuses are readable during the run through gh api .../runs/<id>/jobs.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["1e93b0ad:L528 tool","1e93b0ad:L530 tool","1e93b0ad:L548 agent"],"by":["person"]} -->
+
+## F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
+project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `find build/dd-sim -name "Amika.app"` therefore can return the Watch app. In mind.yml, the simulator app is now set to build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app and the device app is found under build/dd-ios/Build/Products as *-iphoneos/Amika.app.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1720 tool","fa7f166a:L1726 agent","fa7f166a:L1709 agent"],"by":["claude-code"]} -->
+
+## F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
+`.github/scripts/test_xcodegen_fetches_llama.py` checks that each workflow running xcodegen fetches the llama XCFramework before it. Run with `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts/test_xcodegen_fetches_llama.py`: 3 passed on the merged tree. Workflows that run xcodegen: art-proof.yml, ci.yml, ipa.yml, mac-app.yml, mind.yml, testflight.yml, unwired.yml.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1839 agent","fa7f166a:L1840 tool"],"by":["claude-code"]} -->
+
+## F-ci-92 Character tune shard failed on the Ollama download: tar premature end
 Run 47490135780 (round 3 tune, seeds 1 and 2): the job `run (warmth-r3b, 1, 4/6, gemma3:4b, gemma3-4b-warmth-r3b-s1-4)` failed while installing Ollama. Its log shows `/*stdin*\ : Read error (39) : premature end` and `tar: Error is not recoverable: exiting now`; the shard uploaded no artifact (`No files were found with the provided path: /home/runner/work/_temp/character/`). The run ends as failure and that variant's seed 1 numbers are incomplete. Rerun the shard if a variant that needs it is kept.
 
 <!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L528 tool","1e93b0ad:L530 tool","1e93b0ad:L548 agent"]} -->
