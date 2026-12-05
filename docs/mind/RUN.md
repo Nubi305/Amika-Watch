@@ -6,6 +6,5 @@ skips docs). At most one macOS job (`proxy`, `app`) at a time (R-010, R-011).
 
 jobs: proxy
 
-Run: proxy with cross-turn KV reuse: MindBench chat, a made-up 14-turn chat without then with reuse (one process
-each, 1200 s limit each); per-turn first token, kept/read tokens, prefill tok/s, reply hashes, peak RSS, n_ctx, KV
-bytes; tools/mind/chat_reuse_report.py checks the lead's three bars. app follows.
+Run: proxy, where reuse's prefill time goes: MindBench reusecost (A reuse, B restore, C forget, alternating in one
+process, a line per part), then the 14-turn chat without and with reuse again. app follows.
