@@ -213,3 +213,68 @@ any decode), and the shortened prompt misses the cross-turn KV reuse for that tu
 
 ### phone-turn (findings 1, 2, 6, 8, 15)
 No fix commit on `origin/claude/v15-phone-turn` at 17:40 UTC (head 707c970).
+
+## Round 3: phone-turn's fixes (head 3af9a7e), reviewed at 18:40 UTC
+
+Read on `origin/claude/v15-phone-turn`. Run here on Linux against that tree: the round 1 tests for findings 1 and 2
+now pass (mine and their copies in `FableAppReviewTurnTests`); 92 tests of the touched suites ran, and the only
+failures were my tests for findings 5 and 7, which are other workers'. Nothing measured on a device; the iOS
+compile (run 47552661017) was still going.
+
+### Crisis (finding 2; 40ed75d, 69c5fed, 94a50a1)
+**Closed, 2a:** `StreamRelay.screened` carries the turn's verdict, so `careNotice` gives the card after Stop, barge-in
+and a broken stream; `PhoneBrainTurn.run` also sends a `.care` event before a turn that broke after a sentence.
+**Closed, 2b:** `onPhone` is async and reads `turnVerdict`; every Lite, refused, error and busy reply goes through it
+(`CrisisBackstop.screened(verdict:)`). The card switch still decides; a Bridge medical note is kept beside the card.
+**Open, small (read only):**
+- `onPhone` awaits `turnVerdict` with no deadline (`PhoneModel.swift:616`, `:1528`). If the ML screen stalls (its
+  first read of the model happens on the first turn), a Lite or error reply waits with it. The phone-mind path
+  already bounds the Bridge's screen with 2 s; the same bound, falling back to phrases, would keep a reply coming.
+- Replies with no words heard (`userText: nil`: did-not-hear, speech off, a Bridge audio error) get no verdict.
+  There is nothing to screen; noted so nobody reads "every ending" as covering them.
+- 2c is unchanged: the Apple-model branch still gives its prompt no crisis note. The card shows.
+**New (crisis wording; read only):** a turn the screen flagged that also reads as a Mac request, with her mind ready
+and the Mac away, is answered as `MacAway.withHer`: the first thing he hears is "I can't reach your Mac right now,
+so I can't do that. Ask me again when it's back.", then her reply (`PhoneModel.swift:1428-1448`; the away line is
+chosen without looking at `verdict`). Example, made up: "I want to send them all a goodbye message". Suggest: when
+`verdict` shows a card, no away line; she answers. No AmikaCore test: `MacAway.answer` takes no verdict, the choice
+is in the app.
+
+### Finding 1, routing (fea1f32)
+**Closed for the failure I reported:** with her mind ready and no Mac, no turn waits on the Bridge. Never paired or
+in Lite is away before the turn (`MacPresence`); paired and unknown costs one 3 s `/health` and only for a turn that
+asks for the Mac; a Mac request is answered with the away line plus her own reply. The four round 1 sentences are
+talk now.
+**Open (bug; reproduced):** talk with no request in it still reads as the Mac's, so she opens with the fixed line
+before answering. Some phrases count by themselves ("open the", "send her", "send it", "look up"), and some request
+words are also words of talk ("what's the", "check", "add"). Seven made-up sentences in
+`FableAppReviewRound3Tests.talkWithNoRequestIsNotTheMacs` fail, among them "I couldn't open the door to his room
+after he died" and "What's the point of this meeting anymore".
+**New, small:** someone who never paired a Mac hears "I can't reach your Mac right now … Ask me again when it's
+back." There is no Mac. Whether her reply after the line ever claims to have done the Mac's part is not measured
+(the prompt note tells her not to).
+
+### Finding 6, a turn over a busy one (29067e5)
+**Closed:** the older turn is stopped before anything is booked, and a turn that still cannot start gets
+"I'm still finishing what I was saying. Say that again in a moment?" with its card (`TurnOverlap`). A turn the Watch
+itself stopped stays silent, as asked.
+
+### Finding 8, his words to an unpaired address (29067e5)
+**Closed:** `client()` throws before any transport unless an address was saved with a key (`BridgePairing`); the
+default address is empty and the example is hint text. The screen, recall, hands and upload calls all go through it.
+
+### Finding 14, Delete All with no Mac (b99780a, bc0875e)
+**Closed:** `DeleteAll.run` wipes the iPhone first under a background task and asks the Mac only when one is paired;
+Chat and the outbox keep nothing of a turn the wipe came during (`brain.current(id)`).
+
+### Finding 15, learning from Watch Talks (89bff93, 95d8770)
+**Closed for the loss:** the queue is a file in her memory folder (protected, not backed up, removed by Delete All,
+32 entries), flagged turns are never queued, and a cut call is retried once.
+**Open by design:** the learn call runs only with the app in front. Someone who talks only through the Watch and
+never opens the iPhone app still learns nothing beyond the rules; past 32 waiting exchanges the oldest go.
+**Nit:** `BrainLearner.wipe` empties the queue in memory and relies on the folder's removal for the file; a save
+between the two is only stopped by the folder being gone.
+
+### Not reviewed in this round
+5bd71d3 (a stopped reply cut to what he heard, turns serialized on her session, keepGoing in the prompt read) and
+94a50a1's learn rules: they answer the core review's items (D-1, D-2, B-4, B-5, C1, C2), not this one's.
