@@ -176,3 +176,8 @@ DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilityS
 `.github/scripts/lint_isolation.py` failed on `AmikaPhone/Services/PhonePocket.swift:101` and `:264` with: closure passed to beginBackgroundTask from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing the expiration handler as `{ @Sendable [weak self] in` and hopping to the main actor inside it.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L374 tool","58cc6f4e:L377 tool","58cc6f4e:L383 agent","58cc6f4e:L384 tool"],"by":["claude-code"]} -->
+
+## F-apps-35 DynamicType audit at accessibilityXXXL can fail with -902 Invalid target app
+Probe run 47522393927: DynamicTypeUITests.swift:142 testKeyTextsAtAccessibilityXXXL failed: 'text-clipped audit could not run at accessibilityXXXL: Error Domain=com.apple.accessibilityAudit Code=-902 "Invalid target app 16275"'. This is not the Safari cause in F-apps-20; the cause is not yet known. Fix in 8a974ba: the test logs whether the app is in front and any system alerts, activates the app, and retries once; a second loss fails the test.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3260 tool"],"by":["claude-code"]} -->

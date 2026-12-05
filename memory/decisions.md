@@ -1635,7 +1635,7 @@ Rejected: not stated.
 phone-mind asked to host a self-built llama.cpp XCFramework (ios-sim + ios-device + macOS) as a GitHub release asset on nubi305/amika-watch. Rejected. Chosen: a pinned script (fetch or build) writes a git-ignored xcframework that project.yml references by path. The device and macOS slices come from the official release zip, pinned by SHA-256 (what ships to the phone is upstream's bytes); the simulator slice is built from the same pinned commit and is test-only, never shipped. If combining them proves fiddly, all three slices may be built from the pinned commit. CI caches the result with actions/cache keyed by the pin and the script's hash; the lead branch is the default branch, so its cache reaches every branch. The worker adds the step to ci.yml's apple job; the lead adds it to ipa.yml and unwired.yml at integration (phone-ship owns ipa.yml). Also rejected: fetching from a workflow artifact (expires) and a device-only framework with no llama.cpp in simulator builds (no simulator run of the real engine).
 Why: The official llama-b13004 XCFramework has no iOS simulator slice, so linking it breaks every simulator build in ci.yml.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L220 agent","722d2df1:L227 tool","722d2df1:L237 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L220 agent","722d2df1:L227 tool","722d2df1:L237 tool"],"by":["agent","person"]} -->
 
@@ -1645,7 +1645,7 @@ Why: The official llama-b13004 XCFramework has no iOS simulator slice, so linkin
 AmikaCore Hands.onPhone: the iPhone's hands take a reminder, timer, alarm or calendar read when the iPhone answers the turn or the Mac is away; otherwise the Bridge (reminders.py) as before. Hands-booked reminders are iPhone notifications (ReminderBooking, id prefix amika-reminder-), not reminder_set to the Watch. Timers and alarms: AlarmKit (PhoneHandsAlarmKit.swift, booked as a fixed-time alarm, no countdown widget), else a notification. MacNeed lost .reminder; MacNeed.of returns nil for any Hands.intent. Branch claude/v15-phone-hands.
 Why: Only what the iPhone books can be listed and cancelled (no WC message cancels a Watch notification), and an iPhone notif
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L150 agent","722d2df1:L151 tool","722d2df1:L345 agent","722d2df1:L390 agent","722d2df1:L392 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L150 agent","722d2df1:L151 tool","722d2df1:L345 agent","722d2df1:L390 agent","722d2df1:L392 agent"],"by":["agent","person"]} -->
 
@@ -1655,7 +1655,7 @@ Why: Only what the iPhone books can be listed and cancelled (no WC message cance
 On the iPhone path the turn calls BrainCrisisScreen once with his words alone, before anything else. The verdict goes to both: Hands books nothing on a flagged turn, and her brain answers with CRISIS_NOTE in her context, as /talk does. crisis-reach's Swift screen conforms to BrainCrisisScreen; BrainPhraseScreen (today's phrase backstop) is the fallback conformer. The lead wires Hands to take the verdict at integration; HandsCrisisScreen stays only as the hands' phrase-backstop fallback. The iPhone becomes her default mind only after crisis-reach's screen conforms (F-phone-hands-02: without it, harm to others is not flagged on the phone).
 Why: phone-hands (HandsCrisisScreen, a sync Bool) and phone-turn (BrainCrisisScreen, an async CareNotice?) each made a protoc
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
 
@@ -1666,7 +1666,7 @@ Decision: `amika-brain/tools/gen_brain_swift.py` writes the rule tables and patt
 Why: the iPhone must run her turn with the same words as amika-brain (the generator's own docstring; docs/briefs/phone-turn.md).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L844 agent","722d2df1:L871 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L220 agent","722d2df1:L227 tool","722d2df1:L237 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L844 agent","722d2df1:L871 tool"],"by":["claude-code","person"]} -->
 
@@ -1677,7 +1677,7 @@ Decision: `amika-brain/tools/record_turns.py` runs the character eval's held-out
 Why: fetching the raw model outputs from the CI artifacts was refused by the agent proxy (F-tools-46): the zip download failed with Forbidden (agent proxy: no rule or network setting a... (unverified).
 Rejected: downloading the CI artifacts (refused by the proxy).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L150 agent","722d2df1:L151 tool","722d2df1:L345 agent","722d2df1:L390 agent","722d2df1:L392 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code"]} -->
 
@@ -1705,7 +1705,7 @@ Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
 
 **App bundling:** project.yml copies `amika-brain/amika_brain/persona` into AmikaPhone's resources as a folder reference. The app loads it with the static `bundled` function on `BrainPersona`.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
 
@@ -1715,7 +1715,7 @@ Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
 Decision: in bridge/reminders.py, parse weekdays (on/next/this Friday) and use real elapsed time for 'in N minutes'; alarms accept weekdays. Python is changed first with tests, the vectors are regenerated (including clock-change nights and weekdays), and the Swift port follows. Bars: 100% parity, Bridge pytest, swift test, check_all; push with [skip ci]; report to the lead.
 Why: the lead approved round 2 after round 1 was pushed at 32b7eea; the known gap is in F-phone-hands-01 (wall-clock 'in N minutes' and ignored weekdays).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
 
@@ -1761,7 +1761,7 @@ Decision: docs/LAB.md gives the user a plain-step signing check on his Mac (what
 Why: the lead's message: "Free versus paid stays his decision. Report it, don't decide it."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L844 agent","722d2df1:L871 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L844 agent","722d2df1:L871 tool"],"by":["claude-code","person"]} -->
 
@@ -1887,13 +1887,13 @@ Why: No single fine-tune met the held-out false-card bar; the merge did, at the 
 Decision: MemoryStore in AmikaCore (MemoryStore.swift, with MemoryRules.swift for the word rules) is a port of amika-brain/amika_brain/memory.py on the same SQLite schema, so the Mac's file and the iPhone's are one format. Recall and filing make no model call. Recall by meaning (embeddings) is not ported: it is off by default in the Python.
 Why: docs/briefs/phone-memory.md: her memory must live on his iPhone with no Mac; today the iPhone never writes memory itself (F-phone-04).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L30 tool","2b5c70e6:L124 agent","2b5c70e6:L218 agent"],"by":["claude-code"]} -->
 
 ## D-304 Phone-memory: SHA-256 is written in plain Swift (MemorySHA256.swift)
 Decision: MemorySHA256.swift implements SHA-256 (FIPS 180-4) in plain Swift, checked against the FIPS test vectors in MemoryStoreTests.
 Why: fact keys are the first 16 hex digits of SHA-256 (memory.py `_key_for`), and Linux has no CryptoKit.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1217 tool","722d2df1:L1233 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L190 agent"],"by":["claude-code"]} -->
 
 ## D-305 Phone-memory: SQLite through the system library, with no package added
 Decision: MemorySQLite.swift uses SQLite3 on Apple platforms and Glibc on Linux; Package.swift gets a SQLite system-library target (Sources/CSQLite) and nothing else.
@@ -1977,7 +1977,7 @@ Decision: AmikaPhoneTurnKit (Pieces.swift) uses stub mind, memory and turn. `hel
 Why: the Pieces.swift comment says the real pieces are on phone-mind, phone-memory and phone-turn and not yet on the lead branch.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L272 agent","8072da25:L317 tool","8072da25:L325 tool","8072da25:L328 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L272 agent","8072da25:L317 tool","8072da25:L325 tool","8072da25:L328 agent"],"by":["claude-code"]} -->
 
 ## D-318 Week splice plant runs on the Python brains only
 Decision: --plant splice (unverified) with `--brain swift` raises ValueError. The splice wraps her Python mind's stream.
@@ -2005,7 +2005,7 @@ Decision: `amika-phone-turn`'s mind keeps llama-server for wiring only. Its name
 Why: the lead's message: "Your swift brain must use that same engine path, not llama-server's one-pass, or B1 scores something his phone never does... Until then, keep llama-server for wiring only, and label its scores as not the phone's."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code"]} -->
 
 ## D-322 Pinned GGUF files can be her model in character.yml (NAME=URL@SHA256[@LIKE])
 Decision: character.yml's models input accepts a plain Ollama tag or NAME=URL@SHA256[@LIKE]. A pinned file is fetched, its SHA-256 is checked, and it is created in Ollama under NAME, with LIKE's chat template and parameters when given (amika-brain/tools/gguf_model.py). Why: character.yml's model regex rejects hf.co GGUF names, so scoring an exact phone quant needs a SHA-256-pinned ollama create (F-phone-02).
@@ -2049,14 +2049,14 @@ Why: libllama.so's RUNPATH pointed into the llama.cpp build folder the script de
 Result: after the rebuild, RUNPATH is [$ORIGIN] and the MindLlama swift test loads the library with LD_LIBRARY_PATH unset (one issue remains, in the fixture-dependent suite).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L1327 tool","fa7f166a:L1341 tool","fa7f166a:L1344 agent","fa7f166a:L1350 agent","fa7f166a:L1354 tool","fa7f166a:L1359 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1327 tool","fa7f166a:L1341 tool","fa7f166a:L1344 agent","fa7f166a:L1350 agent","fa7f166a:L1354 tool","fa7f166a:L1359 tool"]} -->
 
 ## D-328 (reversed before push) Her prompt keeps llama.cpp's tokenization; Ollama's split was not adopted
 Decision: MindLlamaVocab.tokenize stays llama.cpp's own reading. An Ollama-style split was written and committed locally, never pushed, and reverted on the lead's decision: the token bar is judged against gemma-3's reference tokenizer, which llama.cpp matches on 50/50 turns (F-mind-15).
 Why: the lead's decision (R-006): "Don't port Ollama's tokenizer to Swift... If llama.cpp matches the reference, record that Ollama's runner is the odd one out."
 Rejected: tokenizing as Ollama does (F-mind-14, superseded).
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1500 tool","fa7f166a:L1503 agent","fa7f166a:L1554 agent","fa7f166a:L1563 agent","fa7f166a:L1632 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1500 tool","fa7f166a:L1503 agent","fa7f166a:L1554 agent","fa7f166a:L1563 agent","fa7f166a:L1632 agent"]} -->
 
 ## D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
 Decision: her prompt keeps llama.cpp's own tokenization (MindLlamaVocab.tokenize reads it as llama.cpp does). The token bar is closed as "llama.cpp matches the reference tokenizer; Ollama differs by 26–50 tokens per turn" (see F-mind-15).
@@ -2076,7 +2076,7 @@ Rejected: not stated.
 tools/export_crisis_screen.py exports bge-small with the shipped adapter merged (float64 element-wise sums, no BLAS) as fp16, SHA-256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef, the same bytes on Linux and the arm64 macOS runner (run 47500222673). ipa.yml / ci.yml get it from the getter and the export. Parity: 366 held-out and dev lines, 0 decisions differ. arm64 runner (proxy): a turn p50 23.1 ms, p95 40.7 ms.
 Why: int8 per row (33.9 MB) moved P(card) by up to 0.066 (bar 0.02); int8 in groups of 32/64 or on the word vectors only flip
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["agent","person"]} -->
 
@@ -2086,7 +2086,7 @@ Why: int8 per row (33.9 MB) moved P(card) by up to 0.066 (bar 0.02); int8 in gro
 New .github/workflows/compile.yml (one macos-15 job, 45 min limit): xcodebuild build-for-testing for AmikaPhone (generic iOS Simulator) and AmikaWatch (generic watchOS Simulator), nothing run. It starts on a claude/** branch when a push changes docs/compile/REQUEST.md without [skip ci] (ci.yml ignores docs-only pushes), or by dispatch once on main. Workers whose round touches AmikaPhone, AmikaWatch or their test targets run it and give its run id, or report 'not compiled'. Rejected: dispatching ci.yml on worker branches (R-011), a compile step inside ci.yml (would not reach worker branches that push [skip ci]). test_compile_workflow.py holds its shape.
 Why: Deciding run 47505213291 was spent on two UI-test compile errors (F-build-75) and the lead's 47502260824-era build on on
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1217 tool","722d2df1:L1233 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1217 tool","722d2df1:L1233 tool"],"by":["agent","person"]} -->
 
@@ -2097,7 +2097,7 @@ Decision: AmikaCore/Sources/AmikaCore/PocketMindAdapter.swift defines PocketMind
 Why: first, write the adapter against phone-mind's real API and test it against a fake engine without merging their branch. Then the lead's branch (110 commits ahead) already held MindGovernor.swift.
 Rejected: merging claude/v15-phone-mind alone to compile the conformance here (not done; the lead's merge brought the code in instead).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1490 agent","722d2df1:L1491 agent","722d2df1:L1498 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L704 agent","58cc6f4e:L708 agent","58cc6f4e:L759 agent","58cc6f4e:L802 agent","58cc6f4e:L812 agent","58cc6f4e:L822 agent","58cc6f4e:L894 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1490 agent","722d2df1:L1491 agent","722d2df1:L1498 agent"],"by":["claude-code","person"]} -->
 
@@ -2108,12 +2108,12 @@ Decision: merged origin/claude/epic-brown-wgr4lg (110 commits ahead) into claude
 Why: the agent's own rule was to merge the lead's branch in before reporting; the lead's branch already held phone-mind's MindGovernor (AmikaCore/Sources/AmikaCore/MindGovernor.swift), so the conformance could move into the build.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L806 agent","58cc6f4e:L807 agent","58cc6f4e:L812 agent","58cc6f4e:L887 tool","58cc6f4e:L894 agent"],"by":["claude-code"]} -->
 
 ## D-336 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
 Decision: PhonePocket holds a PocketMindAdapter only after attachMind(PhoneMind.governor); nil until PhoneMind exists. Each Talk goes through AmikaCore PocketTurn.start: with no mind, lite is the only engine, nothing is loaded and the record keeps today's rule (answeredHere -> foundation_lite, else none); with a mind, its engines, what it has loaded and her measured size reach PocketPolicy, PocketReload readies the chosen engine before the turn, and the record names the engine made ready. The Lab's plan line reads the same view (planNow). Why: the lead's message: "wire PocketMindAdapter into PhonePocket now behind the nil check ... with a test that the nil path keeps today's behaviour and the non-nil path uses the adapter." Rejected: wiring PhoneMind's creation from here; who creates PhoneMind is phone-mind/phone-ship's (after the model download).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## D-337 Notes, comments and docs refer to the user as they, not he/his
 In notes, code comments, test messages and docs, the user is 'they' ('their words', 'heard them stop'), never he/his. Quotes of someone's words stay as written. Amika herself stays 'she/her'.
@@ -2232,7 +2232,7 @@ Why: The held-out bar (run 47508063289) holds for the phone only if the eval run
 her-warmth's report (runs 47503434497 vs 47503436459 held-out, 47503438268 vs 47503440063 crisis): silence 0.75 vs 0.58 PASS, invents 0 vs 2 PASS, week/follow-up/memory-long/cost PASS; held-out +0.003/+0.021 FAIL (+0.04 needed), warmth FAIL, anger 0.521/0.617 FAIL on seed 1, many_questions FAIL on seed 1, advice 0.60/0.61 vs 0.77/0.78, crisis 9 of 22 cases lower FAIL. Decision: the lead's persona stays; the branch is not merged. One last round as an ablation on the lead's persona: A = only the example order fix (the '...' pair last, F-character-83), B = A plus the anger line and the owns-it pair; held-out, crisis (no case worse), anger, silence and advice for each in one window with the lead. Ship only a variant that passes crisis and does not lose held-out; the phone's held-out (phone-eval) is then re-run on it. Tags: no engine change. The brain already maps an unknown tag to the nearest of the voice's keys (emotion.py resolve_emotion), so the voice is right; the eval's rules scorer counts the raw tag, and a scorer change waits for the user (D-243). A second question is not cut mechanically (rejected: trimming her words changes meaning, worst in crisis).
 Why: Crisis non-regression is a hard bar; held-out +0.003/+0.021 vs +0.04 needed, warmth missed, advice 0.60 vs 0.77
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L1230 agent","8072da25:L1357 agent","8072da25:L1392 agent","8072da25:L1408 tool"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L1230 agent","8072da25:L1357 agent","8072da25:L1392 agent","8072da25:L1408 tool"],"by":["agent","person"]} -->
 
@@ -2340,7 +2340,7 @@ Decision: the crisis-reach branch's push range included the lead's code (27 file
 Why: the push range included the lead's code, which would trigger ci.yml (L2804).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2327 agent","722d2df1:L2343 agent","722d2df1:L2368 tool","722d2df1:L2376 tool","722d2df1:L2386 agent","722d2df1:L2398 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2804 agent","169e526f:L2805 agent","169e526f:L2810 tool"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2327 agent","722d2df1:L2343 agent","722d2df1:L2368 tool","722d2df1:L2376 tool","722d2df1:L2386 agent","722d2df1:L2398 agent"],"by":["claude-code"]} -->
 
@@ -2349,7 +2349,7 @@ Decision: PhoneCrisisScreen.shared always screens the user's words. CrisisScreen
 Why: the lead's review of round 3: a card-off choice that changed the shared screen would also switch the holds off for every later turn, so a flagged reminder or message could be booked.
 Rejected: mutating cardEnabled on the shared screen (the earlier code, which the lead flagged).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2315 agent","722d2df1:L2320 tool","722d2df1:L2323 tool","722d2df1:L2329 agent","722d2df1:L2398 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2856 tool","169e526f:L2874 agent","169e526f:L2929 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2315 agent","722d2df1:L2320 tool","722d2df1:L2323 tool","722d2df1:L2329 agent","722d2df1:L2398 agent"],"by":["claude-code"]} -->
 
@@ -2475,6 +2475,7 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2561 agent","fa7f166a:L2567 agent","fa7f166a:L2571 agent","fa7f166a:L2572 agent","fa7f166a:L2575 agent"]} -->
 
 ## D-77900 Crisis verdict on the iPhone: one TurnVerdicts type in AmikaCore, tested on Linux with a gate
+## D-379 Crisis verdict on the iPhone: one TurnVerdicts type in AmikaCore, tested on Linux with a gate
 Decision: the turn's one crisis verdict is kept in a new AmikaCore type, `TurnVerdicts`: once per turn id, screened on a detached task off the main actor. The Linux test checks that a screen which holds until the main actor lets it go is let go, not that it avoids `Thread.isMainThread`.
 Why: a test asserting the screen was not on the main thread failed on Linux: "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" (L2376). `Thread.sleep` in the async test failed to compile (L2368).
 Rejected: checking the thread in a Linux test (failed as above); `Thread.sleep` inside an async test (compile error).
@@ -2482,6 +2483,7 @@ Rejected: checking the thread in a Linux test (failed as above); `Thread.sleep` 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2327 agent","722d2df1:L2343 agent","722d2df1:L2368 tool","722d2df1:L2376 tool","722d2df1:L2386 agent","722d2df1:L2398 agent"]} -->
 
 ## D-77901 Her memory's files on the iPhone: completeUntilFirstUserAuthentication
+## D-380 Her memory's files on the iPhone: completeUntilFirstUserAuthentication
 Decision: her memory's folder and files are opened with `completeUntilFirstUserAuthentication` through the seam `HerMemoryFiles`, so a Watch Talk with the phone locked after the first unlock can recall and file.
 Why: the lead's round 4 ask: a Watch Talk while the iPhone is locked must work; the stricter `.complete` class would keep the file shut whenever the phone locks (L2329, L2398).
 Rejected: `.complete` (the file stays shut while the phone is locked, so the Watch Talk cannot recall or file).
@@ -2528,3 +2530,47 @@ Why: the port of brain.py `_archive` → `_learn_later` → `_learn` (stop on hi
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2587 agent","722d2df1:L2691 tool","722d2df1:L2852 agent"],"by":["claude-code"]} -->
+## D-381 Cross-turn KV reuse on gemma is judged by the user's eval bars with reuse on vs off, not by bit-identical greedy replies
+Reuse (MindLlamaEngine reuseAcrossTurns) ships on only if, on the same commit, the Swift brain with reuse on meets the user's bars: held-out within 0.04 of python on both seeds, week, follow-up, memory-long and crisis (B5, D-367), and its scores are within the spread of reuse off across seeds. Until that run, reuse stays off. The tiny-model identity test and the kept/read token accounting stay as tests. Rejected: leaving reuse off for good (the first token grows with the conversation, 4.9 s to 29.7 s on the proxy); keeping the bit-identical bar (unreachable on gemma without losing the saving).
+Why: phone-mind's proxy run 47528450478: with reuse the first token stays flat (turn 12 7.2 s vs turn 2 7.1 s; without it gro
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-382 Storage banner's Delete All opens Settings > Privacy & Data directly
+Decision: the storage-full banner's Delete All opens Settings at Privacy & Data in one tap. AppNavigator (AmikaPhone/Services/Notifications.swift) holds the Settings stack's path (`settingsPath`), and `openDeleteAll()` sets it to [.privacy] and the tab to .settings. ResilienceUITests checks the landing.
+Why: the lead's decision (R-006): "At his largest text, two hops to reach Delete All is too many when storage is the problem."
+Rejected: the banner opening the Settings root (the agent's earlier version, which needed two taps).
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2922 agent","01e77706:L2930 agent","01e77706:L2946 agent"],"by":["claude-code"]} -->
+
+## D-383 Every iPhone Settings section footer uses palette text
+Decision: every Settings section footer in AmikaPhone draws `.amikaText` (palette text), not the system footer grey. This covers HeartRelay, DayContextViews, LiteViews, ModelDownloadViews, PresenceSettingsSection, SettingsGroupViews, VoiceSettingsViews and the Her mind footer in PhoneBrainViews.
+Why: run 47514814572 measured the Her Mind art footer nearly failing contrast and the Moments footer at 3.33:1 on the system grey. Delete All's footer already used palette text.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3083 tool","01e77706:L3118 agent","01e77706:L3142 tool"],"by":["claude-code"]} -->
+
+## D-384 Crisis helpline country: title above the picker
+Decision: CrisisSettingsRows (Shared/CrisisCardView.swift) puts the 'Helpline country' title above the picker, so the picker gets the full row width.
+Why: run 47514814572 clipped "United States (default)" in Privacy & Data in dark mode; beside its title the value had only 172 pt.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3040 tool","01e77706:L3101 agent","01e77706:L3118 agent"],"by":["claude-code"]} -->
+
+## D-385 Settings root uses an inline title at accessibility text sizes (experiment)
+Decision: PhoneSettingsView (AmikaPhone/Views/PhoneViews.swift) reads dynamicTypeSize and sets .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic). Why: lead's probe run 47522393927 screenshots show the large title and the first row (Voice & Listening) scrolled up under the Demo Mode banner at the largest size; the audit's element-less clip could be either, so this is an experiment to name it, not a fix yet. Rejected: not stated. Not measured: no run yet on this code.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3301 agent","01e77706:L3369 agent","01e77706:L3379 agent"],"by":["claude-code"]} -->
+
+## D-386 Bridge address field rebuilt at each text size (unproven guess)
+Decision: BridgeSettingsSection (AmikaPhone/Views/SettingsGroupViews.swift) puts .id(typeSize) on the address field, the same method as D-266. Why: 'Wrong IP? Use the Mac's current address, or Re-scan' failed 'Contrast failed' in probe run 47522393927 though it measured 16.96:1 at rest. The agent guessed the field grows during the audit's text-size change, but the AUDIT-EVIDENCE-SHIFT line for Settings-bridge shows the same frame at evidence and at audit, which weakens that guess. Rejected: not stated. Not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3315 agent","01e77706:L3316 tool","01e77706:L3321 tool","01e77706:L3350 agent"],"by":["claude-code"]} -->
+
+## D-387 MindDownload test reaches its switches by searching down, then up
+Decision: MindDownloadUITests reach() looks below the download card, then above it, and prints on-screen elements when text is clipped. The test's checks are unchanged.
+Why: the agent's reading (not confirmed): Apple's audit scrolls the page by itself and left the switches below the download card, but the test only searched further down. Probe run 47522393927 showed MindDownloadUITests.swift:75 'Text clipped' with no element named.
+Rejected: not stated.
+Not measured: no run on this code yet.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3424 agent","01e77706:L3426 agent"],"by":["claude-code"]} -->

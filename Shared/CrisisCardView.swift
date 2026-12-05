@@ -120,13 +120,20 @@ struct CrisisSettingsRows: View {
     var body: some View {
         Toggle("Crisis support card", isOn: $settings.crisisCard)
             .accessibilityIdentifier("crisisCardToggle")
-        Picker("Helpline country", selection: $settings.crisisCountry) {
-            Text("\(HelplineTable.lookup(CrisisCountry.defaultCode).country) (default)").tag("")
-            ForEach(CrisisCountry.choices.map { $0.code }, id: \.self) { code in
-                Text(HelplineTable.lookup(code).country).tag(code)
+        // Title over the choice, the choice on the row's full width: beside its title, "United States (default)" had
+        // 172 pt and was cut short at the default text size (Text clipped, Settings > Privacy & Data, run 47514814572).
+        // The picker keeps "Helpline country" as its VoiceOver label; the title above is not read twice.
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Helpline country").accessibilityHidden(true)
+            Picker("Helpline country", selection: $settings.crisisCountry) {
+                Text("\(HelplineTable.lookup(CrisisCountry.defaultCode).country) (default)").tag("")
+                ForEach(CrisisCountry.choices.map { $0.code }, id: \.self) { code in
+                    Text(HelplineTable.lookup(code).country).tag(code)
+                }
             }
+            .labelsHidden()
+            .accessibilityIdentifier("crisisCountryPicker")
         }
-        .accessibilityIdentifier("crisisCountryPicker")
     }
 }
 

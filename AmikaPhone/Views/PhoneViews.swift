@@ -452,6 +452,7 @@ struct PhoneSettingsView: View {
     @Bindable var model: PhoneModel
     /// The pushed groups live on AppNavigator, so the storage banner can open Privacy & Data directly.
     @Bindable private var navigator = AppNavigator.shared
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack(path: $navigator.settingsPath) {
@@ -467,6 +468,11 @@ struct PhoneSettingsView: View {
             .headerProminence(.increased)
             .amikaScreenBackground()
             .navigationTitle("Settings")
+            // An inline title at the accessibility sizes. Probe run 47522393927: at accessibilityXXXL, with the root
+            // list scrolled to its last row, a faded large "Settings" was half-visible under the bar while the audit
+            // gave one 'Text clipped' with no element. The large title collapsing is one of two candidates (the other:
+            // the first row under the bar). Taking it away settles which: if the clip stays, it is the row.
+            .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic)
             .navigationDestination(for: SettingsGroup.self) { group in SettingsGroupScreen(group: group, model: model) }
         }
     }

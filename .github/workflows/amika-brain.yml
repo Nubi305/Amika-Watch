@@ -37,7 +37,11 @@ jobs:
           cache: pip
           cache-dependency-path: amika-brain/requirements.txt
       - run: pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1 pillow==13.0.0  # tools/look_check.py draws its images (the Bridge's pin)
-      - run: python -m pytest amika-brain/tests -q -p no:cacheprovider --ignore=amika-brain/tests/test_bridge_live.py
+      # test_context_vectors_are_current runs tools/record_context.py, which imports the Bridge's own modules (pydantic,
+      # fastapi): it needs the Bridge's packages, which conflict with amika-brain's pins in one environment
+      # (python-socketio), so it runs in with-the-bridge below, not here (run 47519931852 failed it here).
+      # test_amika_brain_workflow.py holds that every test this job leaves out runs there.
+      - run: python -m pytest amika-brain/tests -q -p no:cacheprovider --ignore=amika-brain/tests/test_bridge_live.py --deselect amika-brain/tests/test_brain_swift.py::test_context_vectors_are_current
 
   # The Bridge's real live client against amika-brain, with the Bridge's own packages (Python 3.13, as ci.yml).
   with-the-bridge:

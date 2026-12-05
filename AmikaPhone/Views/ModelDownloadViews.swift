@@ -34,7 +34,7 @@ struct MindDownloadSection: View {
         } header: {
             Text(MindDownloadText.title)
         } footer: {
-            Text(MindDownloadText.keepFilesFooter)
+            Text(MindDownloadText.keepFilesFooter).foregroundStyle(.amikaText)
         }
     }
 
