@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T13:19:55.746Z"
+through: "2026-12-05T13:32:22.484Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: My earlier wait on the Mind run hit its 30-minute limit and was stopped. The run's Linux job is still on the 20-turn greedy parity step, which is CPU-bound. The macOS proxy job finished earlier, so a `[skip ci]` push won't affect anything. Now waiting for check_all on the merge.
+- **Last step**: Pushed 540888c9: the grammar (ea6d2431, MindSampling.json) and the merge of the lead's fb088c10. check_all passes (AmikaCore 1,701, MindLlama 20/20, guards clean) after rebuilding the stale release amika-phone-turn (F-build-89). Proxy run 47519931896: restored prefill 18.2 tok/s, first token median 13.8 s, cold 127.9 s; repack 1 dropped (F-mind-26). Token split F-mind-23, cross-turn estimate F-mind-24. Told the lead and phone-eval. Next steps: - Cross-turn KV reuse by LCP in MindLlamaEngine (off by default): keep the held token ids after each reply; on the next turn find the LCP; if it…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -66,24 +66,23 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `AmikaCore/Sources/AmikaCore/Mind.swift`: MindSampling has an optional `grammar`, a `jsonObjectGrammar` string and json(maxTokens:); MindError has `badGrammar`. Committed in ea6d2431, local only, not pushed.
-- `AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift`: the sampler applies the grammar first, via llama_sampler_init_grammar; MindLlamaLog counts the cut bytes so marks stay valid after the 200,000-character cut. Committed in ea6d2431, not pushed.
-- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: grammar tests (aGrammarMakesTheGreedyReplyOneJSONObjectAndEnds, aGrammarLlamaCppCannotParseIsAnError, aConstrainedGreedyLearnReplyOnGemma3IsOneJSONObject). 20 of 20 pass. Committed in ea6d2431, not pushed.
-- `AmikaCore/Tests/AmikaCoreTests/MindTests.swift`: onlyTheLearnCallsSamplingHasAGrammar and a Codable check for the grammar field. Committed in ea6d2431; first run under check_all is check_all10.
-- `memory/` (findings/mind.md, decisions.md, findings/build.md, findings/ci.md): notes merge f920406a takes the lead's fb088c10 with conflicts resolved by keeping both sides; F-mind-26 (proxy first-token breakdown) saved in memory/findings/mind.md. Notes commit e86b1187 was pushed earlier.
-- `AmikaCore/MindLlama/.build`: removed with rm -rf before check_all10 to clear a stale build plan (F-build-91).
-- `.github/workflows/mind.yml`: proxy job runs one cold turn then 5 restored runs per repack, a limit per repack (15 min repack 0, 10 min repack 1, via perl alarm); keep phone-eval last (T-166). Pushed at 0757177.
-- `docs/mind/RUN.md`: `jobs: linux,proxy`; T-172 changes it to `jobs: app`. Pushed at 0757177.
+- `AmikaCore/Sources/AmikaCore/Mind.swift`: MindSampling has an optional `grammar`, a `jsonObjectGrammar` string and json(maxTokens:); MindError has `badGrammar`. Pushed in 540888c9 (commit ea6d2431).
+- `AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift`: the sampler applies the grammar first via llama_sampler_init_grammar; MindLlamaLog counts cut bytes so marks stay valid after the 200,000-character cut. Pushed in 540888c9 (ea6d2431).
+- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: grammar tests; 20 of 20 pass. Pushed in 540888c9 (ea6d2431).
+- `AmikaCore/Tests/AmikaCoreTests/MindTests.swift`: onlyTheLearnCallsSamplingHasAGrammar and a Codable check for the grammar field. Pushed in 540888c9 (ea6d2431); check_all passed.
+- `.github/workflows/mind.yml`: proxy job runs one cold turn then 5 restored runs per repack, with a time limit per repack (15 min repack 0, 10 min repack 1, via perl alarm); keep phone-eval last (T-166). Pushed at 0757177.
+- `docs/mind/RUN.md`: currently `jobs: linux,proxy`; T-173 changes it (jobs: proxy, then app). Pushed at 0757177.
+- `memory/` (findings/mind.md, decisions.md, findings/build.md, findings/ci.md): notes commit e86b1187 pushed earlier with F-mind-23 and F-mind-24; F-mind-26 saved in memory/findings/mind.md (local merge f920406a).
 
 ## Done (recent)
-- [x] T-171 proxy run 47519931896 (head 0757177) finished. Repack 0 measured: restore 25 to 228 ms, prefill 15.2 to 19.7 tok/s (median 18.2) after restore, cold turn 20.2 tok/s, first token about 13.8 s median. Repack 1 stopped at its 600 s limit with no run printed: not measured. Reported to the lead at L3394.
+- [x] 540888c9 pushed: the JSON grammar (ea6d2431) and the merge of the lead's fb088c10. check_all passed (AmikaCore 1,701 tests, MindLlama 20 of 20, guards clean) after rebuilding the stale release amika-phone-turn (F-build-89). The lead and phone-eval were told.
+- [x] T-171 Proxy run 47519931896 (head 0757177) finished: repack 0 restored prefill 18.2 tok/s, first token median 13.8 s, cold 127.9 s; repack 1 hit its 600 s limit with no output, not measured. Reported to the lead at L3394 (F-mind-26).
+- [x] Answered the lead's cross-session questions 2 and 3 (L3056 was answer 1): cross-turn KV estimate F-mind-24, and Metal not measured on the macos-15 runner (T-174).
+- [x] Notes commit e86b1187 pushed with F-mind-23 and F-mind-24 to claude/v15-phone-mind (L3406).
 - [x] T-174 Send the lead answers 2 and 3 of the cross-session question: 2 is the cross-turn KV estimate (F-mind-24; nothing changed, about 148 tokens per turn instead of up to 485 at p50 with a full history); 3 is Metal (none on the macos-15 arm64 runner; GPU prefill stays not measured, real phone only). Answer 1 was already sent at L3056.
 - [x] (part): the lead's JSON grammar item is built and committed locally as ea6d2431; MindLlama tests pass 20 of 20 (L3485) (also R-003, R-010, R-011)
-- [x] Notes commit e86b1187 ('Notes [skip ci]') with F-mind-23 and F-mind-24 pushed to claude/v15-phone-mind (L3406).
 - [x] Answered the lead's first question on first-token time (L3056): restore is used (250 new tokens read, 2,336 cached); restore 40 to 61 ms; cold turn 2,586 tokens in 81,771 ms; restored turn about 10.9 s at about 23 tok/s, which is prefill of the 250 new tokens.
 - [x] Lead's JSON grammar item built locally (L3243 to L3346): optional grammar on MindSampling, badGrammar error, learn-call JSON check on gemma3 4B. Not pushed.
-- [x] Fixed MindLlamaLog: after the 200,000-character cut, the next model load read its budget as zero (`budgetComesFromLlamaCpp`). Fixed by counting cut bytes so marks stay valid (L3326 to L3346).
-- [x] Notes committed locally as 3340a0a7 (L3200); not pushed.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -92,13 +91,13 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Scratchpad: /tmp/claude-0/s/484831841817/scratchpad. check_all logs: check_all9.log (failed: app files parse, then missing PhoneHerMind.swift) and check_all10.log (merge f920406a, in progress).
-- Run 47519931896 (head 0757177): the macos proxy job finished; the linux job was still on 'Greedy parity on gemma3 4B, 20 turns' at 13:00Z. Check with gh api repos/nubi305/amika-watch/actions/runs/47519931896 --jq '.status' (unverified).
+- Scratchpad: /tmp/claude-0/s/484831841817/scratchpad. check_all logs: check_all9.log (failed: app files parse, then missing PhoneHerMind.swift) and check_all10.log (merge f920406a).
+- Run 47519931896 (head 0757177): proxy job finished; linux job was still on 'Greedy parity on gemma3 4B, 20 turns' at 13:00Z. Check with gh api repos/nubi305/amika-watch/actions/runs/47519931896 --jq '.status' (unverified).
 - Proxy numbers (macos-15, Apple M1 (Virtual), 3 CPUs, CPU only, 2 threads, labelled proxy, not the phone): restored held-out first token about 3.9 to 4.1 s at p50 (119 tokens), 5.2 to 5.6 s at p90 (161), 15.7 to 16.8 s on a full 12-turn history (485 tokens). Metal not run; battery, peak memory and GPU stay not measured.
 - Local timing (this container): cold turn 2,586 tokens in 81,771 ms (31.6 tok/s); restored turn 250 new tokens in about 10,800 ms (23 tok/s); restore 40 to 61 ms.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with CRISIS_NOTE alone she named help in 0 to 2 of 10 lines; held-out run 47130684786: shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702.
-- Branches: claude/v15-art-proof at a56191f (pushed). claude/v15-design at af0b2bb0 (pushed). claude/epic-brown-wgr4lg (lead) at fb088c10 as of L3424. claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6.
+- Branches: claude/v15-art-proof at a56191f (pushed); claude/v15-design at af0b2bb0 (pushed); claude/epic-brown-wgr4lg (lead) at fb088c10 as of L3424; claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6.
+- Cross-turn KV layout (F-mind-24): the layout is shared with the Python brain and the held-out bar, so it is not changed; T-176 keeps the layout and reuses the cache instead.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
