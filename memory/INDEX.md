@@ -377,7 +377,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-54 Swift pause-set replay works with PAUSE_SET_DIR on this PC
   - F-build-55 seam_routes test fails when the Swift client calls a door the Talk-path list lacks
   - F-build-56 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
-- `findings/character.md`: 77 findings
+- `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -455,7 +455,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
   - F-character-78 ollama.version() raises when Ollama is not running
-- `findings/ci.md`: 78 findings
+  - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
+- `findings/ci.md`: 79 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -534,6 +535,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves
   - F-ci-83 macos-15 runner image has only the 26.2 SDK
   - F-ci-84 The iPhone UI suite outgrew its 115-minute step; now two shards
+  - F-ci-85 Character report heading named only the model, so python and python-pipe looked identical
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)

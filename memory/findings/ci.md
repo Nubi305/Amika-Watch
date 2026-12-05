@@ -427,3 +427,8 @@ The apps target needs the 26.5 SDK, and the macos-15 runner image (macos-15-arm6
 Deciding run 47474147288 (89121d7b): apple stopped at the iOS step's 115-minute limit with no test failure shown; the run before (47457820967) spent 110 minutes there, 101 of them UI tests (DynamicTypeUITests 2538 s, Onboarding 690, PhoneHome 584, PhoneWiring 462, Crisis 356). Its grep|awk filter buffered output, so a stopped step showed only 10 test lines. Fix 0cc07275: the apple job is a matrix, shard dynamic runs DynamicType, PhoneWiring and Pairing, shard rest skips exactly those; grep --line-buffered and awk fflush(); artifacts apple-results-<shard>; test_ci_time_limits.py checks it. Deciding run 47485494026 judges it.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-85 Character report heading named only the model, so python and python-pipe looked identical
+In run 47490543858 the report's `# her brain:` heading read `gemma3:4b` for both python and python-pipe blocks. Fixed in .github/workflows/character.yml line 243 to `echo "# her brain: $model ($slug)"` and covered by a test in .github/scripts/test_character_workflow.py. Not yet pushed; check_all running on the earlier tree.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L721 tool","8072da25:L742 agent","8072da25:L755 agent"],"by":["claude-code"]} -->
