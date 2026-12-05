@@ -2338,11 +2338,10 @@ Rejected: not stated.
 ## D-378 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
 Decision: build cross-turn KV reuse in MindLlamaEngine by longest common prefix (LCP) of the held token ids, behind an off-by-default switch. Keep the held ids after each reply; on the next turn find the LCP; if it passes the system prefix and the SWA check holds (pos_min < max(0, n - n_swa + 2)), seq_rm from n and decode the rest; otherwise restore the prefix as today.
 Why: F-mind-24 estimates that each turn re-reads about 148 tokens at p50 (about 485 with a full 12-turn history) because the now-block changes each turn; reuse would read only the new tokens. The layout itself is not changed, because it is shared with the Python brain and the held-out bar.
+Result (proxy run 47528450478, F-mind-29): first token flat with reuse and peak RSS 1.028x, both bars met; greedy replies NOT identical on gemma (8 of 14 turns differ from turn 3), so it stays off by default until the lead decides.
 Rejected: exactHistory true was not chosen as the fix; not stated further.
 
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent","fa7f166a:L4002 agent","fa7f166a:L4003 tool","fa7f166a:L4012 agent","fa7f166a:L4018 agent"],"by":["agent","person","claude-code"]} -->
 
 ## D-379 phone-mind leaves ModelDownloads.swift to the lead instead of fixing the compile error
 Decision: phone-mind does not edit AmikaPhone/Services/ModelDownloads.swift; the compile error at line 218 goes to the lead, who decides whether phone-ship or phone-mind fixes it.
