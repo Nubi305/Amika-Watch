@@ -244,3 +244,8 @@ Hugging Face API answered 'We had to rate limit your IP ... make sure you pass a
 Decoding the Ollama token file with awk to strip the log's prefix, then `base64 -d | gunzip`, failed with `base64: invalid input` and `gzip: stdin: unexpected end of file`, because each log line carries a timestamp field before the text. A python3 -I script that splits each line at its first space, takes the text between the OLLAMA-TOKENS-BEGIN and OLLAMA-TOKENS-END markers, and checks the BEGIN sha256 decoded the file correctly.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1436 tool","fa7f166a:L1440 agent","fa7f166a:L1441 tool"]} -->
+
+## F-tools-55 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved
+node .context-librarian/cli.mjs save --kind decision --topic phone --title ... "body" (unverified) with --reason placed after the title did not save the note (reply was usage text). Retrying with --reason "..." (unverified) before `--title` saved the decision.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1616 agent","722d2df1:L1620 agent","722d2df1:L1621 agent","722d2df1:L1622 tool"],"by":["claude-code"]} -->

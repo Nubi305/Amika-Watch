@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T10:39:35.146Z"
+through: "2026-12-05T10:58:51.369Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Round 2 accepted by the lead (merging 57a1ac6). Round 3 assigned; waiting for the lead to push its branch before starting. Next steps: - Round 3 (from the lead, wait for its 'pushed'): 1 AmikaCore pure choice her mind > Lite > Mac (MacNeed to Mac) beside BrainChoice; 2 AmikaPhone wiring PhoneMind + attachMind + BrainPhoneTurn(BrainStoreMemory, BrainMindModel, PhoneCrisisScreen.shared) in answerOnIPhone; 3 verdict into HandsVet; 4 Delete All check; 5 compile.yml (push without [skip ci]) run id; don't touch Settings 'phrases only' or arm64 numbers; refer to the user as they (D-337)
+- **Last step**: The lead merged round 2 into its branch and renumbered my notes; nothing is needed from me there. The lead added decision D-352 to round 3: - **One memory adapter:** the app will use phone-eval's `MemoryStoreBrainMemory`, the adapter the held-out score was measured with. I'll port any test case of mine it doesn't already cover, then delete my `BrainStoreMemory`, its three protocols and their conformances. - **Model adapter:** my `BrainMindModel` stays, and phone-eval will move its eval onto it. - **Public inits:** any AmikaCore struct the app builds needs a public init. I'll run the access…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -29,12 +29,12 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Next
 - [ ] T-154 Round 3 (from the lead, wait for its 'pushed'): 1 AmikaCore pure choice her mind > Lite > Mac (MacNeed to Mac) beside BrainChoice; 2 AmikaPhone wiring PhoneMind + attachMind + BrainPhoneTurn(BrainStoreMemory, BrainMindModel, PhoneCrisisScreen.shared) in answerOnIPhone; 3 verdict into HandsVet; 4 Delete All check; 5 compile.yml (push without [skip ci]) run id; don't touch Settings 'phrases only' or arm64 numbers; refer to the user as they (D-337)
+- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
 - [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379),…
 - [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL…
-- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
 - [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
 - [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
 - [ ] T-145 [in progress] Fifteen Fable sessions (tag fable) are running (perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife). Review workflow wddgmqjmj covers story, lite, watch-interaction, studio; lite and watch-interaction are merged at 4bf6a56. Merge each that passes review.…
@@ -63,24 +63,25 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `AmikaCore/Sources/AmikaCore/BrainStoreMemory.swift` and `AmikaCore/Sources/AmikaCore/BrainMindModel.swift`: round 2 adapters; pushed in 57a1ac6 with their in-branch conformances; header comments point at BrainStoreConformance.swift.
-- `AmikaCore/Sources/AmikaCore/BrainStoreConformance.swift`: empty extensions making MemoryStore, MemoryRecall, MemoryTurn and MindGovernor conform to the BrainMemoryBackend, BrainRecallShape, BrainStoredTurnShape and BrainMindBackend protocols.
-- `AmikaCore/Tests/AmikaCoreTests/BrainStoreRealTests.swift` and `AmikaCore/Tests/AmikaCoreTests/BrainMindRealTests.swift`: her turn on a real MemoryStore and on phone-mind's real MindGovernor; in the pushed branch.
+- `memory/decisions.md`: D-335 (round 3 crisis wiring) and D-336 (lead's D-352, one memory adapter, keep BrainMindModel) saved and pushed on claude/v15-phone-turn in 1 notes commit; the lead renumbered round 2's notes to D-348..D-351 and F-build-79..86 in its merge.
+- `AmikaCore/Sources/AmikaCore/BrainStoreMemory.swift` and `AmikaCore/Sources/AmikaCore/BrainMindModel.swift`: round 2 adapters, pushed in 57a1ac6. BrainStoreMemory is to be deleted in round 3 (D-336).
+- `AmikaCore/Sources/AmikaCore/BrainStoreConformance.swift`: empty extensions making MemoryStore, MemoryRecall, MemoryTurn and MindGovernor conform to the BrainMemoryBackend, BrainRecallShape, BrainStoredTurnShape and BrainMindBackend protocols; removed with them in round 3.
+- `AmikaCore/Tests/AmikaCoreTests/BrainStoreRealTests.swift` and `AmikaCore/Tests/AmikaCoreTests/BrainMindRealTests.swift`: her turn on a real MemoryStore and on phone-mind's real MindGovernor; in the pushed branch. Port any case BrainStoreRealTests has that phone-eval's adapter lacks.
 - `AmikaCore/Tests/AmikaCoreTests/BrainMindModelTests.swift`: stream-end and barge-in waits lengthened after aStreamEndedEarlyStopsTheReply failed under the full suite (F-build-80).
 - `AmikaCore/Sources/AmikaCore/BrainPhoneTurn.swift` and `AmikaCore/Tests/AmikaCoreTests/BrainPhoneTurnTests.swift`: pushed in 9130bbf (8 tests in 2 suites pass).
 - `AmikaCore/Sources/AmikaCore/BrainRules.swift`: GENERATED by `amika-brain/tools/gen_brain_swift.py`; do not edit by hand.
 - `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json` and `Fixtures/context_lines.json`: recorded vectors; regenerate with `amika-brain/tools/phone_turn_vectors.sh`.
-- `memory/decisions.md` and `memory/findings/build.md`: merge of origin/claude/epic-brown-wgr4lg-wgr4lg resolved by keeping both sides (union).
+- `memory/decisions.md` and `memory/findings/build.md`: merge of origin/claude/epic-brown-wgr4lg resolved by keeping both sides (union).
 
 ## Done (recent)
-- [x] Round 2 of claude/v15-phone-turn pushed as 57a1ac6 with epic-brown merged to a5ca805; check_all ALL PASSED (AmikaCore 1639 tests in 268 suites). The lead accepted it and is merging 57a1ac6 (C1).
+- [x] Round 2 of claude/v15-phone-turn pushed as 57a1ac6 (epic-brown merged to a5ca805); check_all ALL PASSED (AmikaCore 1639 tests in 268 suites, Bridge pytest 3653 passed/20 skipped, amika-brain pytest 1113 passed/1 skipped, Swift turn equal to Python on 280/280 recorded turns).
+- [x] The lead accepted round 2 and merged it locally as 297a4527 (its notes renumbered D-348..D-351 and F-build-79..86).
+- [x] Round 3 received from the lead (cross-session message) and saved as D-335 and D-336; reported to the lead that it waits for the lead's 'pushed'.
 - [x] Pushed claude/v15-phone-turn with the barge-in test wait fix and the notes commit after check_all8 passed (AmikaCore 1592 tests in 259 suites; Bridge pytest 3653 passed, 20 skipped).
 - [x] T-149 Phone-turn round 2 pushed as 9130bbf after check_all passed (AmikaCore 1516 tests in 247 suites).
 - [x] T-147 phone-turn: Swift turn equals the Python brain on all 280 recorded turns; context line equal on 328 texts, 464 lines, 40 calendars, 36 moment lines. check_all passed (AmikaCore 1511 tests, Bridge pytest 257); pushed f655f71; report sent to the lead (also D-273, R-003, F-tools-16)
 - [x] Merged origin/claude/epic-brown-wgr4lg (a5ca805) into claude/v15-phone-turn as e386c43; memory conflicts resolved by union.
 - [x] Merged claude/epic-brown-wgr4lg at 21eb30d into claude/v15-phone-turn; notes conflicts resolved (union, STATE both sides).
-- [x] Renamed the test fake FakeMind to BrainFakeMind; AmikaCore swift test passed 1592 tests in 259 suites (commit 076fe22, local, not pushed).
-- [x] Her turn passes on the real MemoryStore and MindGovernor in the branch: targeted filter gave 38 tests in 8 suites passed (L1513).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -91,15 +92,16 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 ## Key context
 - Swift on this Linux PC: run from AmikaCore/ with `PATH=/opt/swift/usr/bin:$PATH`; foreground runs over 120 s move to the background, so read the output file.
 - check_all: `.github/scripts/check_all.sh`, run in the background with output to a log and `rc=$?` taken from check_all itself; push only when it is 0 (F-tools-16). Its output is binary to grep, so use grep -a (F-build-13).
+- Lint before compile.yml: `.github/scripts/lint_core_access.py` (F-build-78: an AmikaCore struct built by the app needs a public init).
 - Targeted Swift run: `swift test --filter "BrainMindReal|BrainStoreReal|BrainParity|BrainMindModel|BrainStoreMemory|BrainPhoneTurn|MindGovernor|MemoryStore"` gave 38 tests in 8 suites passed (before round 2).
 - Bridge pytest: `cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -p no:cacheprovider`; about 6 min. `--timeout=120` is rejected (F-build-79).
 - Last full AmikaCore run (checkall8): 1592 tests in 259 suites passed; the earlier checkall7 failed on aStreamEndedEarlyStopsTheReply with 2 issues. Round 2 check_all: 1639 tests in 268 suites (F-build-81).
+- Branch claude/v15-phone-turn is at 57a1ac6 and pushed; phone-eval's MemoryStoreBrainMemory is at claude/v15-phone-eval b8e810d (AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0; lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036).
-- [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f. Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is in it.
+- Pinned goal (2026-12-05) is held by the user; the librarian does not change it.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
-- Pinned goal (2026-12-05) is held by the user; the librarian does not change it.
 
 ## Changed by the checks
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10…" was dropped (self-check, L6234: "299253d8 Merge claude/v15-trust-care: context orders withheld (event kept), honesty hedges repaired, crisis backstop misses carded, her words on a flagged turn…")
