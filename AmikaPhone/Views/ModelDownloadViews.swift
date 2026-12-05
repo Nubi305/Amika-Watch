@@ -5,6 +5,42 @@ import SwiftUI
 import AmikaCore
 
 /// Settings > Her mind on this iPhone.
+/// Settings > Her Mind > "Her mind on this iPhone": the download card on a screen of its own. Inline, it sat in the
+/// middle of Her Mind's six sections; Apple's audit scrolled that page itself, left the card under the top bars
+/// ("Read the licence" and "Allow cellular" failed contrast there), and the test's swipes lost it at the largest size
+/// (probe run 47531554516). Alone, the card fits the screen at the default size and the audit has nothing to scroll.
+struct MindDownloadScreen: View {
+    var body: some View {
+        Form { MindDownloadSection() }
+            .headerProminence(.increased)
+            .amikaScreenBackground()
+            .navigationTitle(MindDownloadText.title)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Her Mind's row that opens the card, with where the download stands on a second line.
+struct MindDownloadLinkSection: View {
+    private var download: MindDownload { .shared }
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                MindDownloadScreen()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(MindDownloadText.title)
+                    Text(MindDownloadText.linkLine(gate: download.gate, ready: download.ready, done: download.done,
+                                                   total: download.total))
+                        .font(.subheadline)
+                        .foregroundStyle(.amikaText)
+                }
+            }
+            .accessibilityIdentifier("mindDownloadLink")
+        }
+    }
+}
+
 struct MindDownloadSection: View {
     @State private var allowCellular = false
     private var download: MindDownload { .shared }

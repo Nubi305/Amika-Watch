@@ -87,6 +87,18 @@ struct CrisisTests {
         #expect(CrisisCountry.choices.count == Self.required.count + 1 && CrisisCountry.choices.last?.code == "INTL")
     }
 
+    /// Settings' country screen: the default row first, then every choice; the row's value names the current setting.
+    @Test func settingsListsTheDefaultFirstAndNamesTheChoice() {
+        let list = CrisisCountry.settingsChoices
+        #expect(list.first?.code == "" && list.first?.name == "United States (default)")
+        #expect(Array(list.dropFirst()).map(\.code) == CrisisCountry.choices.map(\.code))
+        #expect(Set(list.map(\.code)).count == list.count)
+        #expect(CrisisCountry.settingsName("") == "United States (default)")
+        #expect(CrisisCountry.settingsName("DE") == HelplineTable.lookup("DE").country)
+        #expect(CrisisCountry.settingsName("INTL") == "Another country")
+        #expect(CrisisCountry.settingsName("U5") == "United States")  // garbage: the default's helplines, by name
+    }
+
     @Test func theCardsWordsAreFixed() throws {
         let card = CrisisCard.make(CareNotice(categories: [.selfHarm]), helpline: HelplineTable.lookup("US"), source: .chosen)
         #expect(card.title == "You don't have to go through this alone")
