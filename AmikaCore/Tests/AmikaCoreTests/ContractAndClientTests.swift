@@ -102,6 +102,19 @@ struct ContractTests {
         for (key, value) in theirContext where value is NSNull { theirContext.removeObject(forKey: key) }
         theirs["context"] = theirContext
         #expect(mine == theirs)
+        #expect(decoded.provisional == nil)  // an ordinary turn says nothing of it
+        // listen-ahead: a provisional clip says so, exactly as the Bridge's example
+        let held = try fixture("audio_request_provisional.json")
+        let heldDecoded = try JSONDecoder().decode(AudioRequest.self, from: held)
+        #expect(heldDecoded.provisional == true)
+        let heldRebuilt = AudioRequest(sessionId: heldDecoded.sessionId, pcm: Data(base64Encoded: heldDecoded.audioBase64)!,
+                                       context: heldDecoded.context, provisional: true)
+        let heldMine = try jsonObject(try JSONEncoder().encode(heldRebuilt)).mutableCopy() as! NSMutableDictionary
+        let heldTheirs = try jsonObject(held).mutableCopy() as! NSMutableDictionary
+        let heldContext = (heldTheirs["context"] as! NSDictionary).mutableCopy() as! NSMutableDictionary
+        for (key, value) in heldContext where value is NSNull { heldContext.removeObject(forKey: key) }
+        heldTheirs["context"] = heldContext
+        #expect(heldMine == heldTheirs)
         // The older fixture still reads as 24 kHz.
         #expect(try JSONDecoder().decode(AudioRequest.self, from: try fixture("audio_request.json")).sampleRate == 24_000)
     }
