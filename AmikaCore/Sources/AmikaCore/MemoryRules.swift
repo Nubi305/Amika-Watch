@@ -410,6 +410,7 @@ public enum MemoryRules {
         let lock = NSLock()
         var stem: [String: String] = [:]
         var stems: [String: Set<String>] = [:]
+        var forgets = 0
         var observer: NSObjectProtocol?
     }
     private static let cache = Cache()
@@ -420,8 +421,31 @@ public enum MemoryRules {
         cache.lock.lock()
         cache.stem = [:]
         cache.stems = [:]
+        cache.forgets += 1
         cache.lock.unlock()
         BrainWords.forgetCachedText()
+    }
+
+    /// The caches' epoch: how many times they were emptied (Delete All, a store closed, a memory warning).
+    public static var forgets: Int { cache.lock.withLock { cache.forgets } }
+
+    /// The epoch her turn was asked in (review fable-core rounds 5 and 7), set for the turn's work by
+    /// `forgettingAgainIfEmptied`. While it is not the current epoch, the stem caches here and BrainWords' keep
+    /// nothing of what the turn stems: a turn that hangs after Delete All holds none of his words. Nil outside a turn.
+    @TaskLocal public static var turnEpoch: Int?
+
+    /// Whether a stem made now may be kept: outside a turn, or in a turn asked in the current epoch. With `cache.lock` held.
+    private static func mayKeepLocked() -> Bool { turnEpoch.map { $0 == cache.forgets } ?? true }
+
+    /// Whether a stem made now may be kept (BrainWords asks with its own lock held: that lock, then this one).
+    static func mayKeep() -> Bool { cache.lock.withLock { mayKeepLocked() } }
+
+    /// `work` (her turn, asked in epoch `asked`), with `turnEpoch` set to it, then the caches emptied again if they
+    /// were emptied since it was asked: a belt for a stem kept in the instant before an emptying.
+    public static func forgettingAgainIfEmptied<T>(since asked: Int, _ work: () async -> T) async -> T {
+        let result = await $turnEpoch.withValue(asked) { await work() }
+        if forgets != asked { forgetCachedText() }
+        return result
     }
 
     /// Whether the stem caches hold `word` in any of their keys (Delete All's test: none of his).
@@ -450,8 +474,10 @@ public enum MemoryRules {
         cache.lock.unlock()
         let out = computeStem(word)
         cache.lock.lock()
-        if cache.stem.count > 50_000 { cache.stem.removeAll(keepingCapacity: true) }
-        cache.stem[word] = out
+        if mayKeepLocked() {
+            if cache.stem.count > 50_000 { cache.stem.removeAll(keepingCapacity: true) }
+            cache.stem[word] = out
+        }
         cache.lock.unlock()
         return out
     }
@@ -555,8 +581,10 @@ public enum MemoryRules {
             if s.unicodeScalars.count > 1 && !stop.contains(s) { out.insert(s) }
         }
         cache.lock.lock()
-        if cache.stems.count > 40_000 { cache.stems.removeAll(keepingCapacity: true) }
-        cache.stems[text] = out
+        if mayKeepLocked() {
+            if cache.stems.count > 40_000 { cache.stems.removeAll(keepingCapacity: true) }
+            cache.stems[text] = out
+        }
         cache.lock.unlock()
         return out
     }

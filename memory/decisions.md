@@ -2879,3 +2879,59 @@ Kept from mind-next: MindChatTemplate .auto (Gemma 4 and Qwen3.5 formats) in Min
 Why: Every candidate misses a hard bar on the phone engine, same commit and scorer (D-407) on both sides
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-416 Element-less 'Text clipped' at XXXL: a frame-based coverage rule is proposed and waits for the user's yes (phone-amika's
+Probe 47567043462 (phone-amika 024283d): DT Settings and Lab pass at XXXL; DT Pair's opening state has one element-less 'Text clipped' (bonjourHelp.1 starts at 787, under the tab bar). Inference from three runs (47538123209, 47550242118, 47567043462), not documented by Apple: a static Text crossing the list's end or the top bar draws it; a button row does not. The lead's proposal, same shape as D-167/D-174 for contrast: a pure function over the audit's issues, each static text's frame and the visible band. An element-less 'Text clipped' at a position is AUDIT-IGNORED only if a static text crosses the band's edge there AND every such text is audited whole at another position and passes; with no crossing text, or a text never seen whole, or an issue that names an element, the screen fails; a text taller than the band is split or fails. phone-amika has it uncommitted (AmikaCore ClipCoverage.swift, 8 tests, AuditRules.clipBand/clipPosition), not wired into DynamicTypeUITests, not pushed. Until the user answers: probe 2 runs without the rule and Pair at XXXL stays red; main does not move on it. Rejected: moving Pair's help behind a link (hides text to satisfy a tool); a timing-based fix.
+Why: phone-amika's permission check read the rule as widening the audit (D-210); the lead does not route around a refusal, an
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-417 F-general-07's fix goes to parity-guard: everyday care words do not count as a word shared with her day
+day_care.given() in amika-brain and BrainDayCare.swift: stems of everyday care words (eat, sleep, rest, drink and their forms) are removed from the shared words, so 'Did you eat yet?' is kept on a night her scene says 'eating properly', while 'Did you eat the curry?' on a curry day still shares 'curry' and is dropped. Bars sent 2026-12-05: the four care questions kept at all 8 weekday/weekend x period slots in both brains; existing day_care tests and vectors unchanged except any that passed only by the fault (listed); at least 6 real her-day-given-to-him sentences with a care word plus another day word still dropped; the three D-65 honesty tests pass unpinned at all 8 slots; parity vectors recorded on Python 3.12 and checked on 3.13, 0 differences; check_all 0 on a clean build. Not measured by this: held-out (phone-eval scores the merged lead).
+Why: She loses her one caring question ('Did you eat yet?') on weekend nights in both brains; parity-guard owns the vectors t
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-40300 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-40301 swift_brain.sh reads the brain's whole answer before showing its first line
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-40302 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-341 step 2)
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-40303 Code comments and test names cite no D- or F- note ids
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-40310 Phone learn call uses phone-mind's JSON grammar, not free text
+Decision: the phone's learn call (GovernorModel learnCall in AmikaPhoneTurnKit/Governor.swift) asks for MindSampling.json(maxTokens: MemoryLearnCall.maxTokens), which carries a JSON grammar, instead of greedy free text.
+Why: Round 2 (F-phone-31) parsed 0 of 60 swift learn answers per seed because every answer came back as a json code fence; phone-mind's grammar (ea6d2431) keeps fences out, as Ollama's format json does for the Python brain.
+Rejected: not stated. Status: committed and pushed at 6daaed01 (check_all exit=0). The with-grammar re-count is memory-long run 47527457310, done: swift learn parses 60/60 per seed and keeps 149 facts a seed (F-phone-34).
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L3324 tool","8072da25:L3343 agent","8072da25:L3348 tool","8072da25:L3363 tool","8072da25:L3370 agent","8072da25:L3371 tool","8072da25:L3666 tool","8072da25:L3684 agent"]} -->
+
+## D-40311 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-40312 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-40313 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-75911 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
+Decision: build cross-turn KV reuse in MindLlamaEngine by longest common prefix (LCP) of the held token ids, behind an off-by-default switch. Keep the held ids after each reply; on the next turn find the LCP; if it passes the system prefix and the SWA check holds (pos_min < max(0, n - n_swa + 2)), seq_rm from n and decode the rest; otherwise restore the prefix as today.
+Why: F-mind-24 estimates that each turn re-reads about 148 tokens at p50 (about 485 with a full 12-turn history) because the now-block changes each turn; reuse would read only the new tokens. The layout itself is not changed, because it is shared with the Python brain and the held-out bar.
+Result (proxy run 47528450478, F-mind-29): first token flat with reuse and peak RSS 1.028x, both bars met; greedy replies NOT identical on gemma (8 of 14 turns differ from turn 3), so it stays off by default until the lead decides.
+Rejected: exactHistory true was not chosen as the fix; not stated further.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent","fa7f166a:L4002 agent","fa7f166a:L4003 tool","fa7f166a:L4012 agent","fa7f166a:L4018 agent"]} -->

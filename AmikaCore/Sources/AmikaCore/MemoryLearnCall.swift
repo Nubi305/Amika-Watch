@@ -25,14 +25,25 @@ public enum MemoryLearnCall {
     /// The JSON shape asked for (Ollama's `format: "json"`): an object with a list of strings.
     public static let format = "json"
 
-    /// What the mind answered, as the facts to keep: the strings of its "facts" list, at most five. Anything else
-    /// (not JSON, not an object, no list) is nothing. Read as Python's `json.loads` reads it (`PyJSON`).
+    /// ollama.py LEARN_EMPTY: a "fact" saying the exchange did not tell ("His job is unknown.") is not one.
+    public static let emptyPhrases = ["not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified"]
+
+    /// ollama.py `learn_empty`: one of `emptyPhrases` is in the fact, with A-Z read as a-z and nothing else folded.
+    public static func empty(_ fact: String) -> Bool {
+        let folded = String(String.UnicodeScalarView(fact.unicodeScalars.map { u in
+            (65...90).contains(u.value) ? Unicode.Scalar(u.value + 32)! : u
+        }))
+        return emptyPhrases.contains { Py.contains(folded, $0) }
+    }
+
+    /// What the mind answered, as the facts to keep: the strings of its "facts" list that are not `empty`, at most
+    /// five. Anything else (not JSON, not an object, no list) is nothing. Read as Python's `json.loads` reads it (`PyJSON`).
     public static func parse(_ raw: String) -> [String] { checked(raw) ?? [] }
 
     /// `parse` with the failure told apart: nil when the reply is not a JSON object with a "facts" list.
     static func checked(_ raw: String) -> [String]? {
         guard case .object(let object)? = PyJSON.loads(raw), case .array(let found)? = object["facts"] else { return nil }
-        return Array(found.compactMap(\.string).prefix(5))
+        return Array(found.compactMap(\.string).filter { !empty($0) }.prefix(5))
     }
 }
 
