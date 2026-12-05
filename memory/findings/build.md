@@ -267,12 +267,22 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
 
-## F-build-56 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
+## F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
+static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"by":["claude-code"]} -->
+
+## F-build-57 An alternation --filter ran 18 suites here
+`swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L267 tool","812182fb:L298 tool"],"by":["claude-code"]} -->
+
+## F-build-60 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
 `swift build` in AmikaCore failed with `error: invalid redeclaration of 'BrainRecall'` because `AmikaCore/Sources/AmikaCore/BrainChoice.swift:324` already declares `BrainRecall` (POST /brain/recall). Her turn's type is named `BrainRecalled`, and its care type `BrainRecallCare`. Check each new Brain*.swift name against existing AmikaCore names before writing it. After the renames and the closure fix in BrainText.swift, `swift build` reported no errors (L326).
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L305 tool","722d2df1:L311 agent","722d2df1:L322 agent","722d2df1:L326 tool"],"by":["claude-code"]} -->
 
-## F-build-57 record_turns.py output was not deterministic until warm-up calls were fixed
+## F-build-61 record_turns.py output was not deterministic until warm-up calls were fixed
 Two runs of `amika-brain/tools/record_turns.py` differed (`cmp` reported the files differ; turns showed `turn failed: EmptyReply`). Cause: the one-token warm-up and read-ahead calls (`num_predict` 1) were given replayed raw text. Fix: a call with `num_predict` 1 yields '.' and is thrown away. After the fix two runs gave identical output (`cmp` said SAME).
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L360 tool","722d2df1:L362 agent","722d2df1:L369 agent","722d2df1:L373 agent","722d2df1:L374 tool"],"by":["claude-code"]} -->
@@ -296,3 +306,17 @@ Writing BrainMindModel over phone-mind's MindGovernor, `swift test` on Linux (Sw
 In a local, unpushed worktree merging phone-memory 074fe1c, claude/v15-phone-turn and phone-mind 9348a6a, with the conformances as empty extensions (MemoryStore: BrainMemoryBackend, MemoryRecall: BrainRecallShape, MemoryTurn: BrainStoredTurnShape, MindGovernor: BrainMindBackend): BrainStoreMemory kept, recalled and restored a turn on a real MemoryStore in a temp dir, and BrainMindModel ran her turn on a real MindGovernor over RecordingMindEngine; cancelling the turn's task while the reply is in the engine records engine .cancel and ends with MindStop.stopped. 22 tests in 5 suites passed (BrainMindReal, BrainStoreReal, BrainParity, BrainMindModel, MindGovernor). A break after reading a few tokens from a 10,000-token engine with no delay can see .end: the stream buffers and the engine finishes first; barge-in cancel is the path that stops the engine. Real llama.cpp and iOS build: not measured.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+## F-build-62 Swift 6.2 on Linux: an await on the right of || in a guard is an error
+`guard plan.reload || (await mind.loadedEngine()) != plan.engine` in AmikaCore/Sources/AmikaCore/PocketReload.swift:44 failed with `error: 'async' call in an autoclosure that does not support concurrency`. The right side of || is an autoclosure. Fixed by awaiting into a `let current` first and then testing `plan.reload || current != plan.engine`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent"],"by":["claude-code"]} -->
+
+## F-build-63 Brain tests need the bridge venv's pytest, not a scratchpad venv
+Run amika-brain tests with `cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider`. A venv without pytest fails with `No module named pytest`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2524 tool","f42112dc:L2536 agent"],"by":["claude-code"]} -->
+
+## F-build-64 lint_isolation rejects an unmarked closure passed to pathUpdateHandler from @MainActor code
+python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/ModelDownloads.swift:305: closure passed to pathUpdateHandler from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing `monitor.pathUpdateHandler = { @Sendable [weak self] path in`; the lint then printed 'Framework callbacks in @MainActor code: all @Sendable or reviewed'.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L408 tool","5e21f526:L416 agent","5e21f526:L417 tool"],"by":["claude-code"]} -->

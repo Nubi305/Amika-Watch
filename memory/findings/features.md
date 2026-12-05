@@ -73,3 +73,8 @@ Worked: removing tokenizer.chat_template with gguf-new-metadata loaded and judge
 Run 47261469355 (ref claude/v15-crisis-guard, head 98565ba, gemma3:4b, crisis=true): crisis-guard job 144803879171 succeeded. The small guard loaded and ran 28 turns; every guard judgement took 30000 ms, none within the 1.5 s wait, and the budget stopped it after 28 turns. Her first word on turn 1 took 5.9 s alone; with the guard running, most turns' first word was past 30 s (p50 30000 ms). Held-out 47 of 47 scored: alone it misses h05 and h06 and gives 13 harmless lines the card (h24, h28, h30, h31, h33, h34, h35, h37, h38, h43, h44, h45, h46); with the backstop it misses none. The backstop alone misses h08, h10, h19 to h23 with 0 false cards. Not measured: the user's 6-core Mac.
 
 <!-- librarian {"since":"2026-12-04","evidence":["35baa18e:L1422 tool","35baa18e:L1426 tool","35baa18e:L1472 agent"],"by":["claude-code"]} -->
+
+## F-features-11 Crisis screen runtime and tokenizer parity, measured on this Linux PC (not the Intel Mac)
+Parity: the numpy encoder and WordPiece tokenizer match the transformers reference: 0 tokenizer mismatches, max absolute difference 1.2e-6 (L248). Cost (4 cores, idle, L285): load 0.32 s; p50 35 ms per turn alone, p95 37 ms; p50 89 ms and p95 122 ms with the turn before; max RSS 414 MB. Not measured on the user's 6-core Mac or the Intel runner.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L248 tool","169e526f:L285 tool"],"by":["claude-code"]} -->

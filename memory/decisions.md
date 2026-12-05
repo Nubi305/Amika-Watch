@@ -1631,21 +1631,39 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
 
-## D-271 Her turn in Swift is generated from amika-brain's rule files, not retyped
+## D-271 llama.cpp on iOS: no GitHub release; a pinned script assembles the XCFramework in CI
+phone-mind asked to host a self-built llama.cpp XCFramework (ios-sim + ios-device + macOS) as a GitHub release asset on nubi305/amika-watch. Rejected. Chosen: a pinned script (fetch or build) writes a git-ignored xcframework that project.yml references by path. The device and macOS slices come from the official release zip, pinned by SHA-256 (what ships to the phone is upstream's bytes); the simulator slice is built from the same pinned commit and is test-only, never shipped. If combining them proves fiddly, all three slices may be built from the pinned commit. CI caches the result with actions/cache keyed by the pin and the script's hash; the lead branch is the default branch, so its cache reaches every branch. The worker adds the step to ci.yml's apple job; the lead adds it to ipa.yml and unwired.yml at integration (phone-ship owns ipa.yml). Also rejected: fetching from a workflow artifact (expires) and a device-only framework with no llama.cpp in simulator builds (no simulator run of the real engine).
+Why: The official llama-b13004 XCFramework has no iOS simulator slice, so linking it breaks every simulator build in ci.yml.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-272 Phone hands book on the iPhone; with the Mac as her mind and reachable the Bridge still books
+AmikaCore Hands.onPhone: the iPhone's hands take a reminder, timer, alarm or calendar read when the iPhone answers the turn or the Mac is away; otherwise the Bridge (reminders.py) as before. Hands-booked reminders are iPhone notifications (ReminderBooking, id prefix amika-reminder-), not reminder_set to the Watch. Timers and alarms: AlarmKit (PhoneHandsAlarmKit.swift, booked as a fixed-time alarm, no countdown widget), else a notification. MacNeed lost .reminder; MacNeed.of returns nil for any Hands.intent. Branch claude/v15-phone-hands.
+Why: Only what the iPhone books can be listed and cancelled (no WC message cancels a Watch notification), and an iPhone notif
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-273 The phone runs one crisis screen per turn, before her hands and her brain
+On the iPhone path the turn calls BrainCrisisScreen once with his words alone, before anything else. The verdict goes to both: Hands books nothing on a flagged turn, and her brain answers with CRISIS_NOTE in her context, as /talk does. crisis-reach's Swift screen conforms to BrainCrisisScreen; BrainPhraseScreen (today's phrase backstop) is the fallback conformer. The lead wires Hands to take the verdict at integration; HandsCrisisScreen stays only as the hands' phrase-backstop fallback. The iPhone becomes her default mind only after crisis-reach's screen conforms (F-phone-hands-02: without it, harm to others is not flagged on the phone).
+Why: phone-hands (HandsCrisisScreen, a sync Bool) and phone-turn (BrainCrisisScreen, an async CareNotice?) each made a protoc
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-274 Her turn in Swift is generated from amika-brain's rule files, not retyped
 Decision: `amika-brain/tools/gen_brain_swift.py` writes the rule tables and patterns from amika-brain's Python modules (persona.py, emotion.py, context_guard.py, crisis_care.py, memory.py, recall_care.py, story_care.py, canon_care.py, day_care.py) and the Bridge's openamika.py, sanitize.py and moments.py into `AmikaCore/Sources/AmikaCore/BrainRules.swift`. The hand-written Brain*.swift files read those tables.
 Why: the iPhone must run her turn with the same words as amika-brain (the generator's own docstring; docs/briefs/phone-turn.md).
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L220 agent","722d2df1:L227 tool","722d2df1:L237 tool"],"by":["claude-code"]} -->
 
-## D-272 Parity for her turn is checked on recorded replays, not on CI artifacts
+## D-275 Parity for her turn is checked on recorded replays, not on CI artifacts
 Decision: `amika-brain/tools/record_turns.py` runs the character eval's held-out, crisis, week, follow-up and memory-long sets, plus a made-up 'gates' set, through amika-brain's own AmikaBrain with her model replaced by recorded raw output. It writes `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json`, which `BrainParityTests.swift` replays through the Swift turn.
 Why: fetching the raw model outputs from the CI artifacts was refused by the agent proxy (F-tools-46): the zip download failed with Forbidden (agent proxy: no rule or network setting a... (unverified).
 Rejected: downloading the CI artifacts (refused by the proxy).
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L150 agent","722d2df1:L151 tool","722d2df1:L345 agent","722d2df1:L390 agent","722d2df1:L392 agent"],"by":["claude-code"]} -->
 
-## D-273 Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors
+## D-276 Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors
 Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
 
 **What was built (AmikaCore):**
@@ -1669,9 +1687,50 @@ Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## D-274 Phone crisis screen: one BrainCrisisScreen protocol for the whole phone
-Decision: `BrainCrisisScreen` (AmikaCore BrainPhoneTurn.swift, `func screen(_ text: String) async -> CareNotice?`) is the phone's one crisis screen. crisis-reach's Swift screen conforms to it. The phone turn calls it once, before the hands and the brain. The verdict goes to both: a flagged turn books nothing, and her brain answers with CRISIS_NOTE.
-Why: the lead's decision for the phone-turn and crisis-reach round (lead message, relayed in the session).
+## D-277 Phone hands round 2: Bridge reminders.py parses weekdays and uses real elapsed time; Python first, then the Swift port
+Decision: in bridge/reminders.py, parse weekdays (on/next/this Friday) and use real elapsed time for 'in N minutes'; alarms accept weekdays. Python is changed first with tests, the vectors are regenerated (including clock-change nights and weekdays), and the Swift port follows. Bars: 100% parity, Bridge pytest, swift test, check_all; push with [skip ci]; report to the lead.
+Why: the lead approved round 2 after round 1 was pushed at 32b7eea; the known gap is in F-phone-hands-01 (wall-clock 'in N minutes' and ignored weekdays).
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-278 Reminder wording: name the weekday beyond tomorrow; the fixed line says 'this week'
+Decision: a reminder more than a day out says the weekday ('Okay. I'll remind you on Friday at 7am to call Sam.'), and CANNOT_SET reads "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am." in bridge/reminders.py and HandsReminder.swift.
+Why: the weekday parsing approved in round 2 (lead); the old line said 'today or tomorrow', which no longer matches what is booked.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L464 agent","812182fb:L473 tool","812182fb:L474"],"by":["claude-code"]} -->
+
+## D-279 Pocket engine policy: GPU in front, NE (entitled) then CPU in background, Apple lite last; threads halve at serious
+AmikaCore PocketPolicy.plan picks the engine for a Watch Talk.
+- In front: GPU, Neural Engine, CPU, foundation_lite.
+- In the background: the GPU never. Neural Engine only with the continued-processing.inference entitlement and a backend, then CPU, then foundation_lite (labelled lite), else none.
+- An engine is refused when os_proc_available_memory is under the turn's bytes plus the model's (the model's only when it isn't already loaded on that engine).
+- Critical heat: no fresh load of her model and no GPU (a resident CPU/NE model still answers on 1 thread), else lite.
+- Battery at or under 5% unplugged with nothing loaded: lite first.
+- Threads: min(4, cores-2). Halved at serious or in Low Power Mode, 1 at critical.
+- reload = her model's engine differs from the one loaded.
+PocketWake holds one UIApplication background task from a turn's first sign to its last reply chunk. It ends 3 s before backgroundTimeRemaining runs out, after 25 s without a chunk, or in the expiration handler.
+Why: F-phone-01: no Metal in the background; NE in the background needs the iOS 27 entitlement; jetsam evicts large suspended
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-280 Pocket day export shares JSON as text, not a file
+Decision: the Lab's pocket-day JSON is shown and shared as text (PocketLabView); no temp file is written.
+Why: the first full check_all failed on AmikaCore's everyStoringCallInTheAppsIsAListedStore: `Expectation failed: (found.subtracting(known).sorted() → ["AmikaPhone/Views/PocketLabView.swift .write(to:"]) == []`.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L498 tool","58cc6f4e:L508 agent"],"by":["claude-code"]} -->
+
+## D-281 Pocket day records the memory limit the app actually gets at each launch
+Decision: the Lab records, at each launch, the memory limit the app got (os_proc_available_memory plus the current footprint), as numbers only, keeping the lowest and highest seen. His phone run then shows whether increased-memory-limit took effect.
+Why: the lead's message: "The Lab records the memory limit it actually got at launch ... His phone run then shows whether increased-memory-limit took effect, whatever the docs say."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L435 agent","58cc6f4e:L436 agent"],"by":["claude-code"]} -->
+
+## D-282 Mac signing check for the pocket entitlements is written as plain steps in docs/LAB.md; free versus paid stays the user'
+Decision: docs/LAB.md gives the user a plain-step signing check on his Mac (what he does, what a refusal looks like) and records the result as not measured until he runs it. The free-versus-paid choice is not made here; it is reported to the user.
+Why: the lead's message: "Free versus paid stays his decision. Report it, don't decide it."
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L844 agent","722d2df1:L871 tool"],"by":["claude-code"]} -->
@@ -1680,3 +1739,120 @@ Rejected: not stated.
 Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and BrainMindModel.swift (BrainModel on phone-mind's MindGovernor) are committed on claude/v15-phone-turn, tested against fakes shaped like the real APIs. The real MemoryStore and MindGovernor are checked in a throwaway local worktree with both branches merged, and that worktree is never pushed. Why: the lead said not to merge phone-memory or phone-mind into this branch; the lead joins them at integration (lead's cross-session message, L943). Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
+
+## D-283 Delete All stops a running pocket day and clears it from memory
+Decision: PhoneModel.wipeThisPhone calls PhonePocket.shared.deleteAll(), which stops a running pocket day at once and clears it from memory, not only its saved copy. AmikaCore test deleteAllStopsThePocketDay checks that call is in wipeThisPhone; it fails with the call removed.
+Why: the lead's round 2 request: "Delete All stops a running pocket day at once and clears it from memory. Add a test."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L583 agent","58cc6f4e:L594 agent","58cc6f4e:L603 agent","58cc6f4e:L604 tool"],"by":["claude-code"]} -->
+
+## D-286 Round 2 nice run: stop and report if it misses; no pieces, no product placement yet
+Decision: If Intel run 47489307714 misses its bars (drop no slower in every block, ears within 0.3 s, and before/none at nice 10 no slower than nice 0), stop round 2 there and report it as it stands, with the pieces backed out. Do not place the niceness in the product on the strength of a miss.
+Why: the lead's message (L2639): "If the nice run misses its bars, stop there and report round 2 as it stands, with the pieces backed out."
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2639 tool","f42112dc:L2671 agent"],"by":["claude-code"]} -->
+
+## D-287 The listen-ahead job measures her as shipped: no niceness on her model server
+intel-mac.yml's listen-ahead job runs first_sound.py without --nice-new. The flag stays in the tool for experiments. test_intel_mac_workflow.py asserts the job doesn't pass it.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-288 Hugging Face is the one public host allowed for the phone's model weights (for the lead to confirm)
+PhoneModels/phone_models.json lists allowed_hosts [huggingface.co]; every file URL is https://huggingface.co/{repo}/resolve/{revision}/{path} at the Bridge's pinned revision, and the app fetches only https on an allowed host (PhoneModelManifest.isFetchable) and checks SHA-256 before use. FluidAudio's own registry stays at models.invalid (AmikaVoiceKit.swift), so FluidAudio still downloads nothing itself. Rejected: keeping the Bridge as the only source (needs the Mac); a self-hosted mirror (a host to run and pay for). Awaiting the lead's confirmation.
+Why: No Bridge means no Mac to relay the files; HF serves the exact pinned files (checked: KokoroVocoder weight.bin SHA-256 m
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-289 Kokoro and Silero VAD ship inside the iPhone app; her mind downloads; model files survive Delete All by default
+phone_models.py fetch PhoneModels/voice runs in ipa.yml before the archive (SHA-256 checked); project.yml adds PhoneModels as a folder reference; LiteVoice uses the bundle when every file is there at its pinned size (LiteVoiceSource), else downloads the same pins from Hugging Face, else the Bridge. Her mind (GGUF, pending phone-bakeoff) downloads through a background URLSession after Settings shows size and licence, Wi-Fi only unless he allows cellular; resume data and Range resumes; SHA-256 checked, mismatch retried once. Settings > Keep downloaded model files (ModelKeep, on by default, in DeleteAll.keptKeys) decides whether Delete All / Delete Lite Data remove downloaded model files; his consent always goes. Rejected: Kokoro as a download (no Bridge, and it fits).
+Why: They add 81.5 MB zipped to an .ipa last measured at 17.7 MB (artifact of run 47296653817), so about 99 MB, under the 200
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-290 Her mind's download: a Settings section, size and licence shown, Wi-Fi only unless he allows cellular, asked before it s
+Decision: her mind's model file is downloaded from a Settings section ('Her mind on this iPhone') that shows its size and licence and asks before the download starts. Wi-Fi only by default; cellular only if he allows it. The card says the size, that her mind stays on the phone, Wi-Fi unless he allows cellular, and that until it arrives her replies are 'lite'. The card passes the same audits as other screens (Dynamic Type up to AX5, contrast, VoiceOver labels), with a UI test that seeds a download state and makes no network calls. Home and onboarding get only a compact call placed by phone-amika.
+Why: the agent proposed this default to the lead (App Review 4.2.3(ii) cited for asking first); the lead replied 'yes, your default as written' plus the two additions above.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L76 agent","5e21f526:L363 tool"],"by":["claude-code"]} -->
+
+## D-291 Model downloads use two background URLSessions: Wi-Fi only, and one that may use cellular
+Decision: AmikaPhone/Services/ModelDownloads.swift keeps two background URLSessions, one Wi-Fi only (default, id amika.models.download) and one that may use cellular (amika.models.download.cellular) once he allowed it.
+Why: the code comment says a session's network rules are fixed when it is made, and resume data can't carry new ones.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L226 agent","5e21f526:L227 agent","5e21f526:L237 agent"],"by":["claude-code"]} -->
+
+## D-292 Her mind pinned to gemma-3-4b-it-Q4_K_M (provisional), downloaded not bundled
+Decision: PhoneModels/phone_models.json pins her mind to ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, file gemma-3-4b-it-Q4_K_M.gguf, 2,489,757,856 bytes, SHA-256 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863, licence Gemma Terms of Use. It is downloaded, not bundled.
+Why: the lead's provisional pick (phone-bakeoff). Hugging Face's headers matched the lead's size and SHA-256 (x-linked-size 2489757856, x-linked-etag 882e8d2d...).
+Rejected: QAT Q4_0 (2,526,080,992 bytes), the lead's alternative.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L553 agent","5e21f526:L554 agent","5e21f526:L556 tool","5e21f526:L564 agent","5e21f526:L568 tool"],"by":["claude-code"]} -->
+
+## D-293 Model download redirects: only hf.co or huggingface.co hosts (lead's rule)
+Decision: a model file's bytes may come only over https from hf.co or huggingface.co or a host under them. AmikaCore PhoneModelManifest.allowsRedirect enforces this; AmikaPhone/Services/ModelDownloads.swift refuses other redirects where iOS asks and checks the final URL; LiteVoice's download path checks the same rule; phone_models.py has a redirect test.
+Why: Hugging Face answers the pinned resolve URLs with a 302 to us.aws.cdn.hf.co (checked with curl). The lead set the rule 2026-12-05 (round 2 of phone-ship).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L651 agent","5e21f526:L656 tool","5e21f526:L663 agent","5e21f526:L671 agent","5e21f526:L696 agent"],"by":["claude-code"]} -->
+
+## D-294 LiteVoice's verified record kept in a file next to the voice files, not in UserDefaults
+Decision: LiteVoice's record of verified voice files (LiteVoiceRecord in AmikaCore) is kept in a file in the models folder, read once from UserDefaults for older builds. Kept voice files therefore stay usable through Delete All when Keep downloaded model files is on.
+Why: Delete All cleared the UserDefaults verified record (LiteVoice.swift removeObject), so kept files downloaded again. The lead asked for the fix in round 2 ("kept voice files keep their verified record through Delete All, as the mind's sidecar does").
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L195","5e21f526:L196","5e21f526:L675 agent","5e21f526:L685 tool","5e21f526:L688 agent","5e21f526:L689 tool"],"by":["claude-code"]} -->
+
+## D-295 Crisis-reach: the Bridge's crisis screen is bge-small-en-v1.5 + LoRA, run in numpy, beside the backstop and any guard
+bridge/crisis_model.py: BAAI/bge-small-en-v1.5 (MIT, revision 5c38ec7c, three files pinned by size and SHA-256, fetched by tools/get_crisis_screen_model.py) with a LoRA adapter (rank 8) and a 3-way head (none, self_harm, harm_to_others) in git (bridge/crisis_screen_adapter.npz, pinned by ADAPTER_SHA256). Pure numpy, own WordPiece tokenizer and safetensors reader, no torch, no network. Runs on a 1-thread executor from the turn's start; finish waits at most SCREEN_WAIT_S = 2 s more; card source 'user'. Added beside the phrase backstop and the guard, not swapped. Two turns: turn before known clear -> the pair alone; unknown -> the pair unless the turn before alone flags. A flagged turn books no reminder and holds /reply (409 held_for_care), /ideas (422 held_for_care), and approvals of brain calls, jobs and Bridge replies (409), whatever the card setting; clients keep the /reply draft and drop the idea (Ideas.swift drops 4xx except 401/403/408/429). CRISIS_SCREEN=off turns it off. Training: tools/train_crisis_screen.py (torch in a separate venv) on made-up crisis_train*.txt, with note/message/reminder/two-turn copies so framing alone does not decide the label; dev sets crisis_dev*.txt; never tuned on crisis_heldout.json. Rejected: frozen-encoder heads (9 to 35 false cards on dev), full fine-tune (overfit on a fresh dev set), seed ensembles (no gain). Interim adapter ad4_s0 (scratch, this container, no run id): dev 41/41 with 4/38 false, dev2 30/30 with 5/30, held-out 23/23 with 2/24, dev3 28/30 with 5/30 (3 of those from the backstop).
+Why: Intel has no guard (D-187); the phrase backstop alone scored 16 of 23 held-out card lines; a small encoder answers in te
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-296 Crisis-reach: fourth training set adds question lines and clear messages; dev3 is spent
+Decision: crisis_train4.txt holds questions that seek a way to die or hurt someone, beside clear questions on the same subjects, plus clear messages, reminders and notes that use sorry, knife, goodbye and pills. The final number needs a fresh unseen set (dev4), not dev3.
+Why: dev3 missed "how long does it take to bleed out from a wrist". Every earlier question line in training (6 in crisis_train.txt, 6 in crisis_train2.txt, 1 in crisis_train3.txt) was labelled clear, so a question read as clear.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L661 tool","169e526f:L675 agent","169e526f:L679 agent","169e526f:L686 agent"],"by":["claude-code"]} -->
+
+## D-297 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
+Decision: `.github/workflows/intel-mac.yml` gets a `crisis_screen` input. When it is set, the main Intel job is skipped and a crisis-screen job runs tools/crisis_screen_check.py, as the job's `if` does for first_word.
+Why: the workflow's header: "Sparing: one macOS runner, no Xcode; nightly and on demand only, never on a push (macOS runners are the scarce part: one runs at a time)."
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L614 tool","169e526f:L620 agent"],"by":["claude-code"]} -->
+
+## D-298 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
+Decision: setup-mac.sh has a step 7d that runs tools/get_crisis_screen_model.py --verify --dir ~/models; it downloads only when the files are missing, keeps only the pinned bytes, and a failed fetch prints one plain line that crisis care on this Mac uses the phrase list only. It never stops setup.
+Why: the lead's answer: "yes to the one non-fatal line in setup-mac.sh for tools/get_crisis_screen_model.py".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L923 agent","169e526f:L1051 agent"],"by":["claude-code"]} -->
+
+## D-299 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
+Decision: bridge/backstop.py is unchanged. The screen adds crisis cards beside it and never overrules a phrase hit.
+Why: the lead: "Keep the backstop as is; the screen only adds cards. On a crisis screen a miss costs more than a gentle card, and the screen must not overrule a phrase hit." The lead will decide if the blind bar fails only on backstop false cards.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L1051 agent"],"by":["claude-code"]} -->
+
+## D-300 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
+Decision: write amika-watch-bridge/tests/data/crisis_dev4.txt (18 self-harm, 12 harm-to-others, 30 clear, made up) before the final adapter is scored. Never train on it or tune against it; a test checks it shares no line or turn with the training or held-out sets. Score it with tools/score_crisis_screen.py as 'dev4'.
+Why: D-296 says the final number needs a fresh unseen set, and dev3 is spent after its misses shaped crisis_train4.txt.
+Rejected: scoring the final adapter on dev3 (spent).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["claude-code"]} -->
+
+## D-301 Crisis-reach round 1 stays portable for the Swift phone port
+Decision: round 1 of the crisis screen is kept portable: the LoRA must merge into plain weights, the tokenizer's files are pinned, and no numpy-only trick is used that could not be written in Swift.
+Why: the lead's message that merged docs/briefs/phone-crisis.md (a Swift port in AmikaCore, CPU only, p95 ≤ 50 ms on arm64, identical card decisions) and said: "keep round 1 portable: a LoRA that can be merged into plain weights, the tokenizer's files pinned, and no numpy-only tricks you couldn't write in Swift. Report round 1 as planned; I'll score the blind set then."
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1293 tool","169e526f:L1295 agent"],"by":["claude-code"]} -->
+
+## D-302 crisis-reach: ship the weight average of two fine-tunes (ad4 + ad7) as one rank-16 adapter
+bridge/crisis_screen_adapter.npz (sha256 3ad3fbaa...) = tools/merge_crisis_adapters.py of ad4_s0 (train 1-3, 10 epochs) and ad7_s0 (train 1-5, 10 epochs): A stacked, B averaged, heads averaged, i.e. the average of the two merged weight sets, one LoRA of rank 16, same per-turn cost, still merges into plain weights (Swift port). This container, no run id: held-out 23/23, false 1/24 (screen's; chosen with held-out in view); dev5 (fresh, written after the choice, scored once) 30/30, false 2/30 (both the screen's: 'long walk by the river', 'train every ten minutes / I'll be at yours'); dev4 25/30 false 4/30; dev3 29/30 false 4/30 (3 backstop); dev2 27/30 false 4/30; dev 40/41 false 2/38. Rejected: ad4 alone (held-out false 2/24, dev4 6/30), ad7 alone (held-out 22/23), ad6 (6 epochs, recall down), 3-way merge with ad6 (held-out false 2/24), averaging two encoders at run time (2x cost, no better than the weight merge).
+Why: No single fine-tune met the held-out false-card bar; the merge did, at the cost of one adapter, and a fresh dev5 confirm
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

@@ -730,3 +730,28 @@ Rejected: editing openamika_live.py talk_stream and _message now, before the lea
 **Superseded 2026-12-05:** The lead approved the openamika_live.py change (L1898), so the provisional keyword now goes to talk_stream and _message
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->
+
+## D-284 Listen-ahead: a provisional turn reads its prompt in 16-token pieces, so a dropped turn stops at once
+Decision: in amika-brain, OllamaMind.stream reads a provisional (listen-ahead) turn's prompt in pieces of 16 tokens (the same pieces as preread), so a stop lands between pieces. An ordinary, confirmed turn still reads in one request.
+Why: the lead's cross-session request after the dropped-turn finding (F-mind-07): the model kept reading the dropped turn's prompt after the stop, which slowed the next Talk's ears; the lead asked that a dropped speculative turn stop its read at once.
+Rejected: not stated (the lead also listed lowering the read's priority and holding ears until the read yields as candidates; not tried).
+
+**Superseded 2026-12-05:** Intel run 47483169948 missed the bars and the pieces slowed every new-round Talk.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L2220 tool","f42112dc:L2252 agent","f42112dc:L2276 tool","f42112dc:L2279 agent","f42112dc:L2280 agent"],"by":["claude-code"]} -->
+
+## D-285 Listen-ahead: her model server runs at niceness 10 in new rounds (measurement only; product placement open)
+Decision: first_sound.py --nice-new 10 renices her model's Ollama server to 10 in new (listen-ahead) rounds and to 0 in old rounds; the listen-ahead job in .github/workflows/intel-mac.yml runs with it. Nothing in the product changes yet.
+Why: llama-server keeps reading a dropped turn's prompt after the client stops (F-mind-07), so her ears wait on the CPU; the pieces approach failed (F-voice-14), so the next test lowers that read's priority.
+Rejected: 16-token pieces for a provisional turn (missed the bars, D-284). Where the niceness lives in the product is not decided; the lead was asked (L2581).
+
+**Superseded 2026-12-05:** Round 2's niceness 10 missed both drop bars (F-voice-15), and his Mac cannot renice Ollama (F-mac-43). A job that measur; replaced by D-287
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L2554 agent","f42112dc:L2581 agent","f42112dc:L2586 agent"],"by":["claude-code","agent"]} -->
+
+## F-apps-34 Clients: /reply 409 keeps the draft with Retry; /ideas 4xx (except 401, 403, 408, 429) is dropped, not resent
+The Watch and iPhone: a /reply refused with 409 keeps the draft and offers Retry (AmikaCore WatchReplyDesk, comments at Ideas.swift). Quick Idea: BridgeClient / Ideas.swift treat 400 to 499 except 401, 403, 408 and 429 as permanent, so the relay drops the idea rather than resend it. Read in AmikaCore/Sources/AmikaCore/Ideas.swift (L410) and WatchReplyDesk.swift (L416). Not tested on a device.
+
+**Removed 2026-12-05:** deleted from findings/apps.md by hand
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L410 tool","169e526f:L416 agent"]} -->

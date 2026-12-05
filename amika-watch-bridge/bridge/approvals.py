@@ -25,6 +25,7 @@ from fastapi.responses import JSONResponse
 
 from .features import AppContext
 from .logging_setup import log_event
+from .crisis import HELD_FOR_CARE
 from .openamika_tools import BrainRejected, BrainTools, BrainUnavailable
 from .sanitize import clean_untrusted
 from .schemas import ActionResult, Approval, ApprovalDecision, ApprovalsResponse
@@ -238,6 +239,9 @@ def _reply_handler(ctx: AppContext) -> Handler:
         body = (text or str(payload.get("text") or "")).strip()
         if not body:
             raise HandlerError("empty_reply", 400, retry=False)
+        from .crisis import held_for_care
+        if await held_for_care(ctx.state, body):  # crisis-reach brief: flagged words are not sent
+            raise HandlerError(HELD_FOR_CARE, 409, retry=False)
         feed = ctx.state.get("digest_feed")
         if feed is not None:
             code, error = await feed.reply(thread_id, source, body)
@@ -323,6 +327,27 @@ def _outcome(doc: dict) -> ActionResult:
     return ActionResult(ok=bool(doc.get("ok", True)), result=result)
 
 
+def _words(value) -> str:
+    """Every string in a tool call's arguments (a message's text, a note's body, a recipient), in one line."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        return " ".join(_words(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return " ".join(_words(v) for v in value)
+    return ""
+
+
+async def _held(ctx: AppContext, parts: list) -> bool:
+    """crisis-reach brief: a parked call that would send a message or keep a note is not approved when its words
+    flag the crisis screening; each part is screened on its own."""
+    from .crisis import held_for_care
+    for part in parts:
+        if part and await held_for_care(ctx.state, str(part)):
+            return True
+    return False
+
+
 async def _decide_brain(ctx: AppContext, approval_id: str, approved: bool, text: str) -> tuple[int, ActionResult]:
     """Re-reads the brain's list, so a decision only ever reaches something that is pending right now."""
     brain: BrainTools = ctx.state["brain_tools"]
@@ -331,11 +356,15 @@ async def _decide_brain(ctx: AppContext, approval_id: str, approved: bool, text:
         status = await brain.status()
         for entry in status["pending"]:
             if call_approval(entry, tz, fallback).id == approval_id:
+                if approved and await _held(ctx, [_words(entry.get("arguments")), text]):
+                    return 409, ActionResult(ok=False, error=HELD_FOR_CARE)  # still pending: he can deny it
                 pid = str(entry["id"])
                 doc = await (brain.approve_call(pid) if approved else brain.dismiss_call(pid))
                 return 200, _outcome(doc)
         for job, approval in job_approvals(status["jobs"], tz, fallback):
             if approval.id == approval_id:
+                if approved and await _held(ctx, [_words(job.get("pending")), approval.title, approval.detail, text]):
+                    return 409, ActionResult(ok=False, error=HELD_FOR_CARE)
                 doc = await brain.answer_job_approval(str(job["server"]), str(job["job"]), approved, text)
                 return 200, _outcome(doc)
     except (BrainUnavailable, BrainRejected) as exc:

@@ -964,6 +964,29 @@ mail_step() {
 }
 if [ "$CHECK" = 0 ]; then mail_step; fi
 
+# ------------------------------------------------------------------ 7d. the crisis screen's model (docs/CRISIS.md)
+# A small free model (bge-small-en-v1.5, MIT) that the Bridge runs itself, beside the phrase backstop, to catch crisis
+# lines the phrases miss. tools/get_crisis_screen_model.py fetches it at a pinned revision and keeps only bytes whose
+# SHA-256 is the pinned one. Never fatal: without it the Bridge screens with the phrase backstop only.
+screen_step() {
+    bpy="$BRIDGE_DIR/.venv/bin/python"
+    if [ ! -x "$bpy" ] || [ ! -f "$BRIDGE_DIR/tools/get_crisis_screen_model.py" ]; then return 0; fi
+    step "Crisis screen"
+    mdir=$(env_get "$BRIDGE_DIR/.env" MODEL_DIR 2>/dev/null || true)
+    set --
+    [ -z "$mdir" ] || set -- --dir "$mdir"
+    if (cd "$BRIDGE_DIR" && "$bpy" tools/get_crisis_screen_model.py --verify "$@") >> "$LOG_DIR/setup.log" 2>&1; then
+        say "ok       crisis screen: its model files are here and verified"
+    elif [ "$CHECK" = 0 ] && (cd "$BRIDGE_DIR" && "$bpy" tools/get_crisis_screen_model.py "$@") >> "$LOG_DIR/setup.log" 2>&1; then
+        say "ok       crisis screen: its model files are fetched and verified; the Bridge restarts to load them"
+        launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true
+    else
+        say "note     crisis screen: its model files are not here, so crisis care on this Mac uses the phrase list only. Run ./setup-mac.sh again when online."
+    fi
+    return 0
+}
+screen_step
+
 # ------------------------------------------------------------------ 8. what works
 step "What works now"
 NEXT=""
