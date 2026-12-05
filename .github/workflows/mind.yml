@@ -160,7 +160,7 @@ jobs:
               --side $side --learn $learn --state "$state" \
               --out "$RUNNER_TEMP/chat-learn-$name.json" 2>&1 >/dev/null | while IFS= read -r line; do
                 echo "$line" >> "$log"
-                case "$line" in "turn "*|"learn "*) echo "$name $(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
+                case "$line" in "turn "*|"learn "*|system_info*) echo "$name $(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
               done
             code=${PIPESTATUS[0]}
             set -e
@@ -302,7 +302,7 @@ jobs:
             --turns "$PWD/Tests/MindLlamaTests/Fixtures/eval_turns.json" --warm 3 --trials 6 --threads 2 \
             --out "$RUNNER_TEMP/sim-cost.json" 2>&1 | while IFS= read -r line; do
               echo "$line" >> "$log"
-              case "$line" in "warm "*|"A "*|"B "*|"C "*|"median "*|MindBench*|*dyld*|*rror*) echo "$(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
+              case "$line" in "warm "*|"A "*|"B "*|"C "*|"median "*|MindBench*|system_info*|*dyld*|*rror*) echo "$(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
             done
           code=${PIPESTATUS[0]}
           set -e

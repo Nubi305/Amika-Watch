@@ -48,6 +48,11 @@ func write(_ object: Any) throws {
     }
 }
 
+/// llama.cpp's system info on stderr, once per run: the CPU features this build of llama.cpp uses here.
+func printSystemInfo() {
+    FileHandle.standardError.write(Data("system_info: \(MindLlamaEngine.systemInfo)\n".utf8))
+}
+
 func config(_ stateFolder: URL?) -> MindLlamaConfig {
     var config = MindLlamaConfig(modelPath: arg("model"), modelSHA256: arg("sha"), stateFolder: stateFolder,
                                  cpuRepack: arg("repack", "0") == "1")
@@ -458,6 +463,7 @@ func diag() throws {
 }
 
 do {
+    printSystemInfo()
     switch CommandLine.arguments.dropFirst().first {
     case "diag": try diag()
     case "tokens": try tokens()

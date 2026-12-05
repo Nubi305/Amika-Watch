@@ -496,6 +496,10 @@ struct MindLlamaUTF8Tests {
         #expect(log.since(log.mark()) == "")
     }
 
+    @Test func systemInfoSaysWhatThisLlamaCppBuildUses() {
+        #expect(MindLlamaEngine.systemInfo.contains("CPU :"))
+    }
+
     @Test func bufferSizesOutliveTheLogsCut() {
         // Gemma's load logs past the cap after its KV lines: the budget read KV 0 (F-mind-27). Size lines stay.
         let log = MindLlamaLog()

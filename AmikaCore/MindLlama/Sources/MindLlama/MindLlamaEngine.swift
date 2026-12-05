@@ -371,6 +371,13 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         held = []
     }
 
+    /// llama.cpp's own line of what this build of it uses on this CPU (NEON, DOTPROD, I8MM, ... = 1 or 0): the bench
+    /// prints it, so a slice built without a feature shows itself (the simulator slice, run 47536376540).
+    public static var systemInfo: String {
+        backendInit()
+        return String(cString: llama_print_system_info())
+    }
+
     /// How many tokens the KV holds for cross-turn reuse (0 when the next reply starts clean).
     public var heldTokens: Int { lock.lock(); defer { lock.unlock() }; return held.count }
 
