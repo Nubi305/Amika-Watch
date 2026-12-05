@@ -66,6 +66,7 @@ enum AuditRules {
             // the screen right after it returned.
             flag.failed = false
             describeSystem(prefix: prefix, screen: screen)
+            printShiftAll(app, prefix: prefix, screen: screen)
             if !flag.elementless {
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "fullres-after-\(prefix.lowercased())-\(screen.lowercased())"
@@ -115,6 +116,26 @@ enum AuditRules {
         let then = flag.framesAtEvidence[label].map { "\($0)" } ?? "not on screen by that label"
         let at = flag.evidenceAt.map { $0.formatted(.iso8601) } ?? "no evidence screenshot"
         print("AUDIT-EVIDENCE-SHIFT \(prefix) [\(screen)] label='\(label.prefix(60))' at evidence (\(at))=\(then) at audit (\(Date().formatted(.iso8601)))=\(frame)")
+    }
+
+    /// Run 47437996197: 'Test Connection' sat at y 557 at evidence and 577 at audit, with its frame still before the
+    /// audit. Every text and button recorded at evidence time, beside its frame now (right after the audit), so the
+    /// log says whether the whole page moved (all shifted alike: a scroll) or something grew (only those below it).
+    static func printShiftAll(_ app: XCUIApplication, prefix: String, screen: String) {
+        guard !flag.framesAtEvidence.isEmpty else { return }
+        var same = 0
+        let items = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+        var seen = Set<String>()
+        for item in items where item.exists {
+            let label = item.label
+            guard !label.isEmpty, !seen.contains(label), let then = flag.framesAtEvidence[label] else { continue }
+            seen.insert(label)
+            let now = item.frame
+            if abs(now.minY - then.minY) <= 1, abs(now.height - then.height) <= 1 { same += 1; continue }
+            print("AUDIT-EVIDENCE-SHIFT-ALL \(prefix) [\(screen)] label='\(label.prefix(60))' dy=\(Int((now.minY - then.minY).rounded())) dh=\(Int((now.height - then.height).rounded())) at evidence=\(then) after audit=\(now)")
+        }
+        let gone = flag.framesAtEvidence.keys.filter { !seen.contains($0) }.count
+        print("AUDIT-EVIDENCE-SHIFT-ALL \(prefix) [\(screen)] unchanged=\(same) gone-or-renamed=\(gone)")
     }
 
     /// D-167 (the lead's decision A, replacing D-142's evidence-only straddle step): an element-less "Contrast failed"

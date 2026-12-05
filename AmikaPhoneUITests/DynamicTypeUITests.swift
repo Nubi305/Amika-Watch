@@ -159,12 +159,14 @@ final class DynamicTypeUITests: XCTestCase {
         _ = element.waitForExistence(timeout: 3)
         let window = app.windows.firstMatch.frame
         func visible() -> Bool {
-            // exists, then frame. A lazy row can go between the two while the list moves ("No matches found ...
-            // pairBridgeButton", CI run 47246593839); D-170's retry covers that. Not element.snapshot(): it is
-            // main-actor isolated and its result is not Sendable, so Xcode 26 refuses it in this nonisolated
-            // helper (CI run 47259536886; check_guards' ui_snapshot_on_main_actor now catches it on Linux).
-            guard element.exists else { return false }
-            let f = element.frame
+            // Existence and frame from one snapshot. Asked one after the other, a lazy row could go between the two
+            // while the list moved, and the frame read failed the test ("No matches found ... pairBridgeButton", CI
+            // run 47246593839, then both iterations of run 47437996197 at the old line 167). A snapshot of a
+            // missing row throws instead: not reached yet, scroll on. snapshot() is main-actor isolated and its
+            // result is not Sendable (CI run 47259536886), so it runs inside MainActor.assumeIsolated (UI tests run
+            // on the main thread) and only the frame, a Sendable CGRect, comes out.
+            let frame: CGRect? = MainActor.assumeIsolated { (try? element.snapshot())?.frame }
+            guard let f = frame else { return false }
             return !f.isEmpty && window.contains(CGPoint(x: f.midX, y: f.midY))
         }
         // Down the list first, then back up: Settings stays scrolled where the last screen left it (the Lab link

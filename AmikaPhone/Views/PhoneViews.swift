@@ -112,9 +112,14 @@ struct HomeView: View {
                 HomeWaiting(model: model)  // Home loading; after 10 s "Tap to retry" (spec 19.4). Not in Demo Mode.
             }
             if !HomeBisect.hides("chips") {
-                ViewThatFits {
-                    HStack(spacing: AmikaSpacing.s) { homeChips }
+                // Laid out once, chosen by text size. Not ViewThatFits: its unchosen copy stays in the accessibility
+                // tree, and at accessibilityXXXL Apple's audit reported that copy's chip text as clipped with no
+                // element (CI run 47437996197: the bisect's 2 issues went to 0 with only the chips hidden; the same
+                // cause as the Digest chips, run 47040633621). check_guards.py: no_view_that_fits_on_iphone.
+                if typeSize >= .xLarge {
                     VStack(alignment: .leading, spacing: AmikaSpacing.s) { homeChips }
+                } else {
+                    HStack(spacing: AmikaSpacing.s) { homeChips }
                 }
             }
             if let look = model.lastLook {

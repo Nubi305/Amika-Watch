@@ -156,3 +156,8 @@ On the thread screen, the screenshot was identical in the passing and failing ru
 Run 47437996197 on 4223b525. The AX5 section bisect (one relaunch per hidden section, text-clipped audit at homeInput) gave issues: none 2, banner 2, header 2, lines 2, actions 1, composer 2, chips 0, approvals 2, sparks 2, helpers 2, journal 2. Every issue: auditType 131072, 'Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.', no element. So the clipped text is in the status chips ('Watch not connected', '2 need you'), which sit in a ViewThatFits with both an HStack and a VStack copy. Drift: 10 s at homeInput with the frame unchanged (both iterations), so Home doesn't scroll by itself; the audit does. Same run, also failed on both iterations: Onboarding 'Test Connection' contrast (557 at evidence, 577 at audit, 4 s later) and DynamicType's pairBridgeButton lazy-row race (D-170). apple-watch and bridge green. main not moved.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped
+An attempt to stop Onboarding's walk after an audit failure used throw XCTSkip(...); the agent saw it could mark a failed test as skipped. Replaced with a private AuditFailed error (OnboardingUITests.swift), which stops the test and keeps it failed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1997 agent","01e77706:L2007 agent","01e77706:L2008 agent"],"by":["claude-code"]} -->

@@ -472,3 +472,58 @@ def test_will_present_through_the_ui_test_check_and_a_clearing_launch_pass(tmp_p
         "    }\n"
         "}\n")
     assert g.ui_tests_show_no_notification_banners(tmp_path) == []
+
+
+def test_view_that_fits_on_the_iphone_is_flagged(tmp_path):
+    bad = tmp_path / "AmikaPhone" / "Views" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text(
+        "struct Chips: View {\n"
+        "    var body: some View {\n"
+        "        ViewThatFits {\n"
+        "            HStack { Text(\"a\") }\n"
+        "            VStack { Text(\"a\") }\n"
+        "        }\n"
+        "    }\n"
+        "}\n")
+    problems = g.no_view_that_fits_on_iphone(tmp_path)
+    assert len(problems) == 1 and "Bad.swift:3: ViewThatFits" in problems[0], problems
+
+
+def test_view_that_fits_in_a_comment_and_a_size_chosen_layout_pass(tmp_path):
+    ok = tmp_path / "AmikaPhone" / "Views" / "Ok.swift"
+    ok.parent.mkdir(parents=True)
+    ok.write_text(
+        "struct Chips: View {\n"
+        "    @Environment(\\.dynamicTypeSize) private var typeSize\n"
+        "    var body: some View {\n"
+        "        // Not ViewThatFits: its unchosen copy audits as clipped.\n"
+        "        if typeSize >= .xLarge { VStack { Text(\"a\") } } else { HStack { Text(\"a\") } }\n"
+        "    }\n"
+        "}\n")
+    assert g.no_view_that_fits_on_iphone(tmp_path) == []
+
+
+def test_ui_snapshot_inside_main_actor_assume_isolated_passes(tmp_path):
+    """Run 47437996197: scrollIntoReach's callers are nonisolated, so its one snapshot runs in MainActor.assumeIsolated."""
+    ok = tmp_path / "AmikaPhoneUITests" / "Ok.swift"
+    ok.parent.mkdir(parents=True)
+    ok.write_text(
+        "import XCTest\nfinal class Ok: XCTestCase {\n"
+        "    private func reach(_ element: XCUIElement) -> Bool {\n"
+        "        func visible() -> Bool {\n"
+        "            let frame: CGRect? = MainActor.assumeIsolated { (try? element.snapshot())?.frame }\n"
+        "            return frame != nil\n        }\n        return visible()\n    }\n}\n")
+    assert g.ui_snapshot_on_main_actor(tmp_path) == []
+
+
+def test_ui_snapshot_after_a_closed_assume_isolated_is_still_caught(tmp_path):
+    bad = tmp_path / "AmikaPhoneUITests" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text(
+        "import XCTest\nfinal class Bad: XCTestCase {\n"
+        "    private func reach(_ element: XCUIElement) -> Bool {\n"
+        "        MainActor.assumeIsolated { print(1) }; let f = try? element.snapshot().frame\n"
+        "        return f != nil\n    }\n}\n")
+    problems = g.ui_snapshot_on_main_actor(tmp_path)
+    assert len(problems) == 1 and "Bad.swift:4" in problems[0], problems
