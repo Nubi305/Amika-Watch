@@ -528,3 +528,51 @@ beside it (the test passes in a wider filter, fails alone, 3 runs of 3).
 
 Tests: `docs/reviews/tests-on-phone-hands/FableRound7Tests.swift`, to be put in `AmikaCore/Tests/AmikaCoreTests/` and
 run alone (`--filter FableRound7`). At f348b8d: 2 fail, 1 passes.
+
+## Round 8: phone-hands 9a359f3 (code 6e3d7e9) and phone-turn 552afec (round 10)
+
+Run on Linux in worktrees at those heads; AmikaPhone read only.
+
+### phone-hands 9a359f3: the turn's epoch
+
+**Closed.** `FableRound7Tests` passes alone (3 of 3) and in a wider filter (`FableRound|DeleteAll|MemoryStore|BrainWords|
+BrainPhoneTurn|BrainOnIPhone`: 86 tests, the one failure was my own pinning test, below). `FableRound5CacheTests` passes.
+
+The lead's four checks:
+- (a) Lock order: `BrainWords.stem` holds its lock and asks `MemoryRules.mayKeep` (that lock, then MemoryRules').
+  `MemoryRules.forgetCachedText` (`MemoryRules.swift:420-427`) lets go of its own lock before it calls
+  `BrainWords.forgetCachedText`. No path takes them the other way round (every `cache.lock` use in both files read).
+  `MemoryStore.isClosed` takes the store's lock alone.
+- (b) and (d) A turn past the store-closed check, Delete All while her model writes, her memory opened again at the
+  same path while the old turn runs: test `deleteAllWhileHerModelWrites` passes. No word cached while she writes or
+  when the turn ends; the new store has no turn and no fact of the old turn (the old turn holds the closed store).
+- (c) Stemming outside the checks: all callers of the two caches are her turn and the store (read). A stem made on a
+  detached task or a thread of its own has no turn epoch (a TaskLocal) and is kept; nothing in her turn stems off its
+  task today, and the turn's end empties the caches again when the epoch moved. A limit to know, not a finding.
+
+Not checked: `check_all`, the Compile run, PhoneModel's moved guard (read only as a diff).
+
+Test: `docs/reviews/tests-on-phone-hands/FableRound8Tests.swift` (passes at 9a359f3).
+
+### phone-turn 552afec: his words learned at turnEnded
+
+The in-memory take-back was not reviewed (the lead: wait for the table record). My round 3 crisis tests pass here.
+
+**New, data-loss: a turn kept and then the app ended is never learned from.** With `learnsAtKeep` false her keep
+writes the turn only; `learnFrom` runs at `BrainLearner.turnEnded` (`BrainLearn.swift:171`), which PhoneModel calls
+once her reply has been spoken (`PhoneModel.swift:1539`), and the queue file gets the exchange there too. Nothing
+records that it is owed. Test `keptThenTheAppEnded`: the turn is in her memory after the next launch, "Tavi" and
+"Wren" are not. The window is the length of her spoken reply; how often the app ends inside it on the phone: not measured.
+
+**New, data-loss and parity: what the user stated in a turn stopped before she spoke is not learned.** brain.py
+`_archive` learns at the keep and `drop_turn` (`memory.py:785`) removes the turn only. In the app a dropped turn hands
+her learner nil, so `learnFrom` never runs. Test `statedThenStoppedBeforeSheSpoke`: the app's facts are empty, brain.py's
+order leaves the name, the sister and the life fact. The session still takes the stated name for this run
+(`keepOrThrow` returns it), so she uses it until the app ends and then has forgotten it.
+
+**Read only.** `heardCut` (`BrainLearn.swift:184`): a Watch Stop after `turnEnded` leaves the facts from the user's
+words (learned at `turnEnded`) and takes back only the learn call's; a Stop on the iPhone before `turnEnded` loses them
+(the item above). The same message is learned or not by which device stopped her. Its take-back of the learn call's
+facts goes through `takeBack`, so it waits for the table record.
+
+Tests: `docs/reviews/tests-on-phone-turn/FableRound8LearnTests.swift` (2 fail at 552afec).
