@@ -2165,3 +2165,9 @@ Memory: keep MemoryStoreBrainMemory (phone-eval, AmikaCore/Sources/AmikaCore/Bra
 Why: The held-out bar (run 47508063289) holds for the phone only if the eval runs the app's path; two adapters per job were w
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-353 her-warmth's persona (348fe79) does not ship: crisis has cases worse, held-out and warmth bars missed; one ablation roun
+her-warmth's report (runs 47503434497 vs 47503436459 held-out, 47503438268 vs 47503440063 crisis): silence 0.75 vs 0.58 PASS, invents 0 vs 2 PASS, week/follow-up/memory-long/cost PASS; held-out +0.003/+0.021 FAIL (+0.04 needed), warmth FAIL, anger 0.521/0.617 FAIL on seed 1, many_questions FAIL on seed 1, advice 0.60/0.61 vs 0.77/0.78, crisis 9 of 22 cases lower FAIL. Decision: the lead's persona stays; the branch is not merged. One last round as an ablation on the lead's persona: A = only the example order fix (the '...' pair last, F-character-83), B = A plus the anger line and the owns-it pair; held-out, crisis (no case worse), anger, silence and advice for each in one window with the lead. Ship only a variant that passes crisis and does not lose held-out; the phone's held-out (phone-eval) is then re-run on it. Tags: no engine change. The brain already maps an unknown tag to the nearest of the voice's keys (emotion.py resolve_emotion), so the voice is right; the eval's rules scorer counts the raw tag, and a scorer change waits for the user (D-243). A second question is not cut mechanically (rejected: trimming her words changes meaning, worst in crisis).
+Why: Crisis non-regression is a hard bar; held-out +0.003/+0.021 vs +0.04 needed, warmth missed, advice 0.60 vs 0.77
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
