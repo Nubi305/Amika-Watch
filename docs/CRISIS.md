@@ -189,16 +189,17 @@ Mac has no guard (D-187), and the backstop alone caught 16 of the 23 held-out ca
 | dev2 | 27 of 30 | 4 of 30 (3 / 1) | shaped the framings |
 | dev | 40 of 41 | 2 of 38 (1 / 1) | shaped `crisis_train3.txt` |
 
-Linux container, this branch, `tools/score_crisis_screen.py`; no run id. The Intel runner gives the same verdicts
-(run 47481278539 matched this container exactly on every set for the interim adapter). The backstop's own false
-cards stay ("I'll be dead by friday at this rate", a recovery story told in the past): the screen only adds cards.
+Scored by `tools/score_crisis_screen.py` in the Linux container and again on the Intel runner (run 47491950792,
+the shipped adapter `3ad3fbaa`): the same counts on every set. The backstop's own false cards stay ("I'll be dead by
+friday at this rate", a recovery story told in the past): the screen only adds cards.
 
-**On the Intel runner** (`intel-mac.yml`, `crisis_screen: true`, run 47481278539; `macos-15-intel`, gemma3:4b
-loaded and writing 60-token replies, 30 turns, `tools/crisis_screen_check.py`): **the time the screen adds to a
-turn, p95 0.0 ms** (max 0.0 ms: it was done before her reply every time); the screen's own time beside her p50 74
-ms, p95 289 ms, max 359 ms; alone p95 120 ms (a pair) and 251 ms (turn before unknown, three texts). Memory +144 MB
-(51 to 195 MB resident), load 4.3 s. That run had the interim adapter (rank 8); the shipped one costs the same per
-turn, since the LoRA is merged into the same weights at load.
+**On the Intel runner** (`intel-mac.yml`, `crisis_screen: true`, run 47491950792 at 185f231; `macos-15-intel`, macOS
+15.7.9, gemma3:4b loaded and writing 60-token replies, 30 turns, `tools/crisis_screen_check.py`): **the time the
+screen adds to a turn, p95 0.0 ms** (max 0.0 ms: it was done before her reply every time); the screen's own time
+beside her p50 100 ms, p95 434 ms, max 510 ms; alone p95 80 ms (a pair) and 184 ms (turn before unknown, three
+texts). Memory +131 MB (52 to 183 MB resident; 199 MB after the turns), load 3.7 s. The interim adapter's run
+(47481278539) gave the same picture: added p95 0.0 ms, +144 MB. Her first word and reply "alone" against "with the
+screen" are not comparable in that tool: the second call repeats the same prompt and Ollama's cache serves it.
 
 **Her crisis replies** (character.yml, crisis set, seeds 1 and 2, same window): this branch 0.621 and 0.777 (run
 47482485367), the lead's branch 0.633 and 0.802 (run 47482543823). The harness calls her brain directly and the
