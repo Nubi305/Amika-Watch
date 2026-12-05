@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T04:41:22.382Z"
+through: "2026-12-05T05:02:59.107Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: check_all is running. When it exits 0 I'll push and send the report to the lead.
+- **Last step**: To make the every-block bar meaningful, new rounds will have two "none" and two "dropped" Talks per block instead of one. (then ran Bash)
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -67,22 +67,26 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `docs/PERF.md`: listen-ahead pause-set section (commit bc52d67, pushed with 2820801 only once the branch push runs) and an Intel first-sound section with block-order and wording fixes; the Intel commits are local, not pushed.
-- `memory/` (STATE.md, decisions.md, findings/voice.md, findings/mind.md, INDEX.md, .records.jsonl): notes committed locally with [skip ci] (03e0b61 and later); not pushed. F-voice-13 and F-mind-07 are the pause-set and Intel listen-ahead findings.
-- `docs/VOICE.md`: section 2f on listen-ahead; committed and pushed in 2820801.
-- `amika-brain/amika_brain/brain.py`, `amika-brain/tests/test_listen_ahead.py`: a dropped provisional turn re-queues read-ahead and restores the cut note and window; 5 tests pass. Pushed in 2820801.
-- `amika-watch-bridge/bridge/openamika_live.py`, `amika-watch-bridge/tests/test_listen_ahead.py`: `provisional` passed to talk_stream, _message and her brain; tests pass. Pushed in 2820801.
-- .github/workflows/intel-mac.yml (unverified): listen-ahead jobs (pause-set, listen-ahead) ran in run 47477661178, both success.
+- `amika-brain/amika_brain/ollama.py`: OllamaMind.stream now reads a provisional turn's prompt in pieces (16 tokens) so a stop lands between pieces; ordinary turns still go in one request.
+- `amika-brain/amika_brain/brain.py`: passes `provisional` into _segments and the piece size for provisional turns; adds `import inspect`.
+- `amika-brain/tests/test_listen_ahead.py`: new test that a provisional turn reads in pieces and an ordinary turn in one request; 7 pass.
+- amika-brain/tests/test_first_sound.py (unverified): tests for pieced-Talk log join and the every-block and ears bars; 11 pass.
+- `amika-brain/tools/first_sound.py`: new rounds run two none and two dropped Talks per block; `--spec-pieces` option; report gains every-block and ears bars.
+- amika-brain/tools/llama_log.py (unverified): a pieced Talk's read is summed over all its requests (talk_calls).
+- `memory/.records.jsonl`: notes commit pushed with the listen-ahead work (L2211).
+- `amika-watch-bridge/bridge/openamika_live.py`, `amika-watch-bridge/tests/test_listen_ahead.py`: provisional flag through talk_stream, _message and her brain; pushed in 2820801.
+- `AmikaPhone/Models/PhoneModel.swift`: Talk upload sends the provisional clip, then confirm; passed a syntax check, not compiled for Apple.
+- `docs/PERF.md`, `docs/VOICE.md`: listen-ahead numbers and section 2f; pushed.
 
 ## Done (recent)
-- [x] T-128 check_all after the listen-ahead wiring printed ALL PASSED with exit 0 (L2006); pushed claude/v15-fast-mind 68fb0d6..2820801 (L2015) (also R-004)
+- [x] T-128 Listen-ahead pushed to claude/v15-fast-mind at dada578 (check_all ALL PASSED, exit 0, L2190); a notes commit was pushed after it (L2211) (also R-004)
+- [x] Report sent to the lead with the pause-set and Intel numbers (L2193): ears 0.544 s after his last word vs 1.836 s; 0 early; Intel first sound 1.96 / 2.97 / 2.38 s sooner (none / before / during).
+- [x] Listen-ahead brain: dropped provisional turn re-queues read-ahead; the lead's two musts (crisis screen at once on a held turn; read-ahead restarts after a drop) are in with tests.
+- [x] Provisional turns read their prompt in 16-token pieces so a dropped turn's stop lands between pieces (L2252 to L2280); brain listen-ahead tests 7 pass.
+- [x] Notes: F-build-49 and F-tools-44 each name two notes after the lead's branch merge; flagged to the lead.
 - [x] Listen-ahead pause set (run 47477661178, job pause-set, success): ears start 0.544 s after his last word vs 1.836 s; 0 early; the Watch's own 1.5 s end cuts 25 Talks (F-voice-13, L2058 to L2070).
 - [x] Listen-ahead on the Intel runner (run 47477661178, job listen-ahead, success): first sound sooner than old by 1.96 s (none), 2.97 s (before), 2.38 s (during); hold 0.0 s; dropped-turn next Talk about 1.29 s sooner than none (F-mind-07, L2128 to L2162).
 - [x] Run 47477661178 finished and the held commits were pushed (L2132); its numbers are in docs/PERF.md.
-- [x] Listen-ahead wiring: provisional flag passed from openamika_live to her brain; tests pass (64 in the Bridge set, L1914).
-- [x] Listen-ahead brain: dropped provisional turn re-queues read-ahead; 5 brain tests pass (L1963).
-- [x] Listen-ahead commit at L1974 (lead's two musts: crisis screen at once on a held turn, read-ahead after a drop) with [skip ci]; check_all rerun started (L1975).
-- [x] Notes committed locally at L1851 with [skip ci].
 
 ## Open questions
 - [as of 2026-12-03] User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it; the user confirms or changes that.
@@ -91,13 +95,13 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - [as of 2026-12-03] Does an 8 GB Mac with Metal drop her persona cache between Talks? Not measured; the next art-proof stage-2 run should show it.
 
 ## Key context
-- Intel dispatch that worked: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/intel-mac.yml/dispatches -f ref=claude/v15-fast-mind -F 'inputs[listen_ahead]=true'` (run 47477661178, Intel i7-8700B, 4 cores, gemma3:4b).
-- Pause set: `python tools/pause_set.py make DIR` (in amika-brain/ with the 3.12 voice venv); then `cd AmikaCore && PAUSE_SET_DIR=DIR swift test --filter PauseSetReplay`; then `python tools/pause_set.py judge DIR --ear base.en --summary FILE --json FILE`. Pause set: 112 finished and 112 mid-thought Talks; voices am_michael, am_adam, bm_george, bf_emma.
-- Listen-ahead job log: /tmp/claude-0/s/144723596421/scratchpad/listen.log; pause-set judge JSON: /tmp/claude-0/s/144723596421/scratchpad/pset/judge1.json.
-- Voice venv on this Linux PC: python3.12 venv (Python 3.13 fails with `ERROR: No matching distribution found for misaki==0.9.4`). Install with pip install -r requirements.txt -r requirements-voice-intel.txt in amika-brain/.
-- Bridge tests: `.venv/bin/python -m pytest` in amika-watch-bridge/; brain tests: `timeout 300 ../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_listen_ahead.py` in amika-brain/.
-- The container restarted during a foreground wait (`Bash error: Exit code 137`, L2094); the Intel run kept running and was read again in the background (L2117).
-- [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
+- Listen-ahead bars (lead, 2026-12-05): a Talk right after a drop no slower than 'none' in EVERY block, and its ears within 0.3 s of a Talk with no drop, median, same run. Keep the earlier listen-ahead bars.
+- Intel dispatch that worked: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/intel-mac.yml/dispatches -f ref=claude/v15-fast-mind -F 'inputs[listen_ahead]=true'` (earlier run 47477661178, Intel i7-8700B, 4 cores, gemma3:4b).
+- Voice venv on this Linux PC: python3.12 (Python 3.13 fails with `ERROR: No matching distribution found for misaki==0.9.4`). Install with pip install -r requirements.txt -r requirements-voice-intel.txt in amika-brain/.
+- Intel Mac run 47477661178 (job pause-set and listen-ahead, success); numbers in docs/PERF.md and notes F-voice-13, F-mind-07.
+- Earlier Intel first-word runs: pieces of 16 are the default (D-175 now 16 tokens; D-178); 32 kept beside it in the Intel run.
+- Branches: claude/v15-fast-mind (listen-ahead, pushed dada578); claude/v15-design at af0b2bb0; claude/epic-brown-wgr4lg at 53eb4f0d (lead); claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6; claude/v15-art-proof at a56191f (also T-036)
+- The container restarted once during a foreground wait (`Bash error: Exit code 137`); a background wait survived. Use background waits for runs of several minutes.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.

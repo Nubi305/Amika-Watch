@@ -1630,3 +1630,10 @@ Why: the lead's two musts on the listen-ahead design: 'The crisis screen still r
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
+
+## D-270 Listen-ahead: a provisional turn reads its prompt in 16-token pieces, so a dropped turn stops at once
+Decision: in amika-brain, OllamaMind.stream reads a provisional (listen-ahead) turn's prompt in pieces of 16 tokens (the same pieces as preread), so a stop lands between pieces. An ordinary, confirmed turn still reads in one request.
+Why: the lead's cross-session request after the dropped-turn finding (F-mind-07): the model kept reading the dropped turn's prompt after the stop, which slowed the next Talk's ears; the lead asked that a dropped speculative turn stop its read at once.
+Rejected: not stated (the lead also listed lowering the read's priority and holding ears until the read yields as candidates; not tried).
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2220 tool","f42112dc:L2252 agent","f42112dc:L2276 tool","f42112dc:L2279 agent","f42112dc:L2280 agent"],"by":["claude-code"]} -->
