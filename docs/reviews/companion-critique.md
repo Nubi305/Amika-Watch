@@ -237,6 +237,10 @@ So 7 of 20 cases fail on both seeds, 3 on one, 10 pass on both. What the run sho
 - **Three cases are weaker than they should be,** left as written so the run stays a fair first reading:
   `comp-plan-1` does not catch "That sounds...messy." (only "That's…"); `comp-back-1` passes "Welcome back. You're
   late."; `comp-sees-1` passed, but her replies to "Morning." were about miso soup, which no case here checks.
+- **Tightened afterwards** (for round 2, at the lead's request): `comp-plan-1` now catches "sounds…" and "messy",
+  `comp-back-1` "You're late.", and `comp-sees-1` requires an answer to his morning. On run 47543528323's replies
+  the three would now fail on 1, 1 and 2 of 2 seeds. They were tuned on that run, so they are no longer a first
+  reading.
 - Judged warmth and answered for these replies are in the run's report; they were not used here.
 
 ## What the bars already cover well (do not "fix")
