@@ -414,7 +414,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 84 findings
+- `findings/build.md`: 85 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -499,6 +499,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-88 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
   - F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
   - F-build-90 PocketTests theReloadPathThroughTheAdapter failed once in a full AmikaCore run, passed on rerun
+  - F-build-91 Bridge test_stop_ends_the_turn_within_500_ms took 657 ms once in a full check_all run; a full re-run passed
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
