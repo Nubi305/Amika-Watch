@@ -10,6 +10,9 @@ import MindLlama
 //       greedy (temperature 0) replies with a restored prefix against a cold prefill of the whole prompt
 //   MindBench speed --model GGUF --sha SHA256 --turns eval_turns.json [--runs 5] [--new 250] [--threads 2] [--out JSON]
 //       one cold turn, then a restored prefix and 250 new tokens read: restore, prefill, first token, decode (the runner proxy)
+//   MindBench chat --model GGUF --sha SHA256 --turns eval_turns.json [--reuse 1] [--chat-turns 14] [--max 32] [--out JSON]
+//       a made-up 14-turn chat as BrainSession lays it out, with or without cross-turn KV reuse: per-turn first token,
+//       tokens kept and read, prefill tok/s, a hash of each reply (to compare the two modes), peak RSS, n_ctx, KV bytes
 //
 // Numbers only: no words of the user's. The recorded turns are the eval's made-up conversations.
 
@@ -205,6 +208,184 @@ func speed() throws {
                           "total": budget?.totalBytes ?? 0]])
 }
 
+/// Peak resident memory of this process so far, in bytes (getrusage: bytes on macOS, KiB on Linux).
+func peakRSS() -> Int64 {
+    var usage = rusage()
+    #if os(Linux)
+    getrusage(RUSAGE_SELF.rawValue, &usage)
+    return Int64(usage.ru_maxrss) * 1024
+    #else
+    getrusage(RUSAGE_SELF, &usage)
+    return Int64(usage.ru_maxrss)
+    #endif
+}
+
+/// A short stable hash of a reply (FNV-1a, 64 bit): two runs' replies compared without printing their words.
+func fnv(_ text: String) -> String {
+    var h: UInt64 = 0xcbf29ce484222325
+    for b in text.utf8 { h = (h ^ UInt64(b)) &* 0x100000001b3 }
+    return String(h, radix: 16)
+}
+
+let chatMessages = ["Morning! I slept badly, the neighbours had a party.", "I think I'll walk to the bakery first.",
+                   "They were out of rye bread, so I got a baguette.", "My sister called, she's coming on Sunday.",
+                   "Should I make soup or pasta for her?", "Pasta it is. I need tomatoes and basil.",
+                   "The market was busy but I found everything.", "I'm a bit tired now, maybe a short nap.",
+                   "Nap done. My knee hurts a little after the walk.", "I'll put some ice on it.",
+                   "Watching a documentary about whales now.", "Did you know blue whales can be 30 metres long?",
+                   "Time to start cooking, wish me luck.", "Dinner was good. Going to bed early tonight."]
+
+/// Turn `turn`'s request in the made-up chat: her prefix, the history window, a made-up now-block and the message.
+func chatRequest(_ prefix: [MindMessage], kept: [(user: String, reply: String)], first: inout Int?, turn: Int,
+                 maxTokens: Int) -> (request: MindRequest, window: Int, text: String) {
+    let window = brainHistoryWindow(kept, first: first, maxTurns: 12)
+    first = window.first
+    let history = window.turns.flatMap { [MindMessage(role: "user", content: $0.user), MindMessage(role: "assistant", content: $0.reply)] }
+    let minute = String(format: "%02d", (turn * 17) % 60)
+    let now = "[Now: Saturday, \(8 + turn):\(minute). Her own day: she has been reading about tide pools and wants to "
+        + "visit the coast next month. Steps so far \(1200 + turn * 650), heart rate \(64 + turn % 9), "
+        + "weather mild with light wind. Nothing is due today.]"
+    let text = chatMessages[turn % chatMessages.count]
+    let request = MindRequest(messages: prefix + history + [MindMessage(role: "user", content: now + "\n\n" + text)],
+                              prefixCount: prefix.count, sampling: .greedy(maxTokens: maxTokens))
+    return (request, window.turns.count, text)
+}
+
+/// A made-up 14-turn chat laid out as BrainSession lays it out: her prefix (the eval's), the history window
+/// (brainHistoryWindow: 12 turns, then the newest 6), then a made-up now-block and the message. Greedy replies.
+/// --reuse 1 keeps the KV across turns (longest common prefix); 0 restores her prefix each turn (today's path).
+/// One process per mode, so each peak RSS is its own.
+func chat() throws {
+    let turns = try loadTurns()
+    let count = Int(arg("chat-turns", "14")) ?? 14
+    let maxTokens = Int(arg("max", "32")) ?? 32
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mindbench-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    var c = config(folder)
+    c.reuseAcrossTurns = arg("reuse", "0") == "1"
+    let loadStart = Date()
+    let e = MindLlamaEngine(config: c)
+    try e.load(compute: .cpu, threads: Int(arg("threads", "4")) ?? 4)
+    let loadSeconds = Date().timeIntervalSince(loadStart)
+    guard let vocab = e.tokenizer else { return }
+    var kept: [(user: String, reply: String)] = []
+    var first: Int? = nil
+    var rows: [[String: Any]] = []
+    var mismatches = 0
+    for turn in 0..<count {
+        let (request, windowTurns, text) = chatRequest(turns.prefix, kept: kept, first: &first, turn: turn, maxTokens: maxTokens)
+        let t0 = Date()
+        let (reply, counts, _) = try reply(e, request)
+        let retokenized = vocab.tokenize(reply, addSpecial: false)
+        let same = retokenized == e.lastReplyTokens
+        if !same { mismatches += 1 }
+        let prefillTps = e.lastPrefillSeconds > 0 ? Double(counts.readTokens) / e.lastPrefillSeconds : 0
+        var row: [String: Any] = ["turn": turn + 1, "use": e.lastPrefixUse.rawValue, "prompt_tokens": counts.promptTokens]
+        row["kept_tokens"] = e.lastReusedTokens
+        row["cached_tokens"] = counts.cachedTokens
+        row["read_tokens"] = counts.readTokens
+        row["first_token_ms"] = counts.firstTokenMs.rounded()
+        row["restore_ms"] = (e.lastRestoreSeconds * 1000).rounded()
+        row["prefill_ms"] = (e.lastPrefillSeconds * 1000).rounded()
+        row["prefill_tps"] = (prefillTps * 10).rounded() / 10
+        row["decode_tps"] = (counts.decodeTokensPerSecond * 100).rounded() / 100
+        row["generated"] = counts.generatedTokens
+        row["window_turns"] = windowTurns
+        row["reply_hash"] = fnv(reply)
+        row["retokenizes_same"] = same
+        row["total_ms"] = (Date().timeIntervalSince(t0) * 1000).rounded()
+        rows.append(row)
+        let line = "turn \(turn + 1) (\(e.lastPrefixUse.rawValue)): prompt \(counts.promptTokens), kept \(e.lastReusedTokens), "
+            + "cached \(counts.cachedTokens), read \(counts.readTokens) in \(Int(e.lastPrefillSeconds * 1000)) ms = "
+            + "\(String(format: "%.1f", prefillTps)) tok/s, first token \(Int(counts.firstTokenMs)) ms, window \(windowTurns), "
+            + "reply \(fnv(reply)), retokenizes \(same ? "same" : "differently")\n"
+        FileHandle.standardError.write(Data(line.utf8))
+        kept.append((text, reply))
+    }
+    let size = e.contextSize
+    let budget = e.budget
+    var out: [String: Any] = ["engine": MindLlamaConfig.llamaBuild, "reuse": c.reuseAcrossTurns, "turns": rows]
+    out["threads"] = Int(arg("threads", "4")) ?? 4
+    out["load_s"] = (loadSeconds * 100).rounded() / 100
+    out["retokenize_mismatches"] = mismatches
+    out["n_ctx"] = size?.tokens ?? 0
+    out["kv_held_bytes_at_end"] = size?.heldBytes ?? 0
+    out["peak_rss_bytes"] = peakRSS()
+    out["prefix_state_bytes"] = e.prefixStateBytes
+    let kv: Int64 = budget?.kvBytes ?? 0, weights: Int64 = budget?.weightsBytes ?? 0, compute: Int64 = budget?.computeBytes ?? 0
+    out["budget"] = ["weights": weights, "kv": kv, "compute": compute]
+    try write(out)
+}
+
+/// Where reuse's prefill time goes (the lead's question after run 47528450478: 15-16 tok/s with reuse, 24-28
+/// without, for about the same tokens read). One process, two engines on the same GGUF and prefix file, so the
+/// runner's speed drifting between processes cancels out:
+/// - A, reuse: the reuse engine after `--warm` real turns (its cells laid out as a chat leaves them), rewound to
+///   the common prefix with the next prompt, then reads the rest (seq_rm, then prefill);
+/// - B, restore: the reuse-off engine restores her prefix and reads the rest (today's path);
+/// - C, the reuse engine's own context with what it holds forgotten: cleared, prefix restored, the rest read.
+/// A and B alternate `--trials` times, then C and B. Each trial replies with one token: the first token's cost only.
+func reuseCost() throws {
+    let turns = try loadTurns()
+    let warm = Int(arg("warm", "3")) ?? 3
+    let trials = Int(arg("trials", "6")) ?? 6
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mindbench-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    var onConfig = config(folder)
+    onConfig.reuseAcrossTurns = true
+    let threads = Int(arg("threads", "4")) ?? 4
+    let on = MindLlamaEngine(config: onConfig)
+    try on.load(compute: .cpu, threads: threads)
+    var kept: [(user: String, reply: String)] = []
+    var first: Int? = nil
+    for turn in 0..<warm {
+        let (request, _, text) = chatRequest(turns.prefix, kept: kept, first: &first, turn: turn, maxTokens: 32)
+        let (reply, counts, _) = try reply(on, request)
+        FileHandle.standardError.write(Data("warm turn \(turn + 1) (\(on.lastPrefixUse.rawValue)): read \(counts.readTokens), first token \(Int(counts.firstTokenMs)) ms\n".utf8))
+        kept.append((text, reply))
+    }
+    let off = MindLlamaEngine(config: config(folder))  // the same prefix file: it restores, no second build
+    try off.load(compute: .cpu, threads: threads)
+    let next = chatRequest(turns.prefix, kept: kept, first: &first, turn: warm, maxTokens: 1).request
+    // The common prefix of the next prompt with what the reuse engine holds (the same rule the engine uses).
+    guard let vocab = on.tokenizer else { return }
+    let prompt = vocab.tokenize(try vocab.render(next.messages, addAssistant: true))
+    var rows: [[String: Any]] = []
+    func trial(_ label: String, _ e: MindLlamaEngine, prepare: () -> Void) throws {
+        prepare()
+        let t0 = Date()
+        let (_, counts, _) = try reply(e, next)
+        let wall = Date().timeIntervalSince(t0)
+        let tps = e.lastPrefillSeconds > 0 ? Double(counts.readTokens) / e.lastPrefillSeconds : 0
+        var row: [String: Any] = ["path": label, "use": e.lastPrefixUse.rawValue, "read_tokens": counts.readTokens]
+        row["keep_ms"] = (e.lastKeepSeconds * 1000 * 10).rounded() / 10
+        row["restore_ms"] = (e.lastRestoreSeconds * 1000).rounded()
+        row["prefill_ms"] = (e.lastPrefillSeconds * 1000).rounded()
+        row["llama_prefill_ms"] = e.lastLlamaPrefillMs.rounded()
+        row["prefill_tps"] = (tps * 10).rounded() / 10
+        row["first_token_ms"] = counts.firstTokenMs.rounded()
+        row["wall_ms"] = (wall * 1000).rounded()
+        rows.append(row)
+        let line = "\(label) (\(e.lastPrefixUse.rawValue)): read \(counts.readTokens), keep+seq_rm \(String(format: "%.1f", e.lastKeepSeconds * 1000)) ms, "
+            + "restore \(Int(e.lastRestoreSeconds * 1000)) ms, prefill \(Int(e.lastPrefillSeconds * 1000)) ms "
+            + "(llama.cpp \(Int(e.lastLlamaPrefillMs)) ms) = \(String(format: "%.1f", tps)) tok/s, first token \(Int(counts.firstTokenMs)) ms\n"
+        FileHandle.standardError.write(Data(line.utf8))
+    }
+    // The first A finds the common prefix itself; its kept count is where each later A is rewound to.
+    try trial("A reuse", on) {}
+    let lcp = on.lastReusedTokens
+    for _ in 0..<trials {
+        try trial("B restore", off) {}
+        try trial("A reuse", on) { _ = on.rewind(to: lcp) }
+    }
+    for _ in 0..<max(1, trials / 2) {
+        try trial("C forget", on) { on.forgetHeld() }
+        try trial("B restore", off) {}
+    }
+    try write(["engine": MindLlamaConfig.llamaBuild, "threads": threads, "warm": warm, "prompt_tokens": prompt.count,
+               "kept": lcp, "rows": rows])
+}
+
 /// Where a restored prefix's logits come from: a fresh engine restoring, the same engine restoring after it built.
 func diag() throws {
     let turns = try loadTurns()
@@ -247,8 +428,10 @@ do {
     case "tokens": try tokens()
     case "parity": try parity()
     case "speed": try speed()
+    case "chat": try chat()
+    case "reusecost": try reuseCost()
     default:
-        FileHandle.standardError.write(Data("usage: MindBench tokens|parity|speed ...\n".utf8))
+        FileHandle.standardError.write(Data("usage: MindBench tokens|parity|speed|chat|reusecost ...\n".utf8))
         exit(2)
     }
 } catch {

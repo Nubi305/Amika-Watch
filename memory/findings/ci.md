@@ -533,3 +533,8 @@ A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` start
 AUDIT-MEASURED for Settings-bridge gave 16.96:1 over one line for 'Wrong IP? Use the Mac's current address, or Re-scan' (the element the audit named), and the same element still produced AUDIT [Settings-bridge] Contrast failed at frame (16.0, 729.67, 370.0, 52.0). So a measured ratio above 4.5:1 does not clear the audit's failure on a text whose frame does not shift.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3316 tool"],"by":["claude-code"]} -->
+
+## F-ci-105 amika-brain.yml's tests job has no pydantic, so test_context_vectors_are_current fails
+Run 47519931852 (head 07571773) failed its `tests` job (145673768418) with `ModuleNotFoundError: No module named 'pydantic'` from record_context.py, under amika-brain/tests/test_brain_swift.py:32 (`test_context_vectors_are_current`); result `1 failed, 1084 passed, 5 skipped`. The job's install line (`pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1 pillow==13.0.0`) does not add pydantic, which record_context.py needs. The two other amika-brain jobs passed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3920 tool","fa7f166a:L3922 tool","fa7f166a:L3931 agent","fa7f166a:L3932 tool"],"by":["claude-code"]} -->
