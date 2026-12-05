@@ -1579,6 +1579,8 @@ Why: F-general-02: the stream spoke '[casualcaring]' where parse_reply read the 
 ## D-260 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
 Decision: ThreadScreen's Reply field (AmikaPhone/Views/DigestWiringViews.swift) is rebuilt when dynamicTypeSize changes (`.id(dynamicTypeSize)`); the wiring test asserts the Reply field's height is unchanged across the audit. In AmikaPhoneUITests/DynamicTypeUITests.swift scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s), each direction is capped at 64, and a miss fails fast.
 Why: the lead's message: "25 minutes on one failing iteration is most of a run's slack: make the reach fail fast and find why the Pair button isn't reached on the first try." Run 47457820967: the empty Reply field grew from one line to about three during the audit, and every button below it moved 42 pt (AUDIT-EVIDENCE-SHIFT-ALL dy=42).
+Status: the causes are probable, not shown. The lead keeps them probable until the deciding run shows AUDIT-THREAD-REPLY before=after and Pair reach on the first try.
+Renumbered: this decision was D-260; the lead's merge of dae05bc3 renumbered it D-266 (collision).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent","01e77706:L2318 agent","01e77706:L2357 agent"],"by":["claude-code"]} -->

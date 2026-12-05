@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T03:14:13.384Z"
+through: "2026-12-05T03:23:06.944Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Pushed 9b7191e (code 71dfc45): thread Reply field .id(dynamicTypeSize) + height-held assertion; DynamicType drags slow with early stop. Home AX5 and Onboarding passed in run 47457820967. Sent to the lead. Next steps: - Wait for the lead's deciding run on 9b7191e; read AUDIT-THREAD-REPLY, AUDIT-EVIDENCE-SHIFT-ALL for wiring-thread and DynamicType timing/Pair reach; fix from that evidence; check_all; push [skip ci]; report
+- **Last step**: I committed and pushed the notes change. The branch now matches GitHub, with nothing uncommitted. The lead's next CI run hadn't started yet: they were still running check_all before dispatching, so the push was safe. From here I won't push again until they send the result.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,7 +20,7 @@ newest: 2026-12-05
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-150 Lead: dispatch the deciding run on 9b7191e (code 71dfc45) and send the wiring-thread and DynamicType evidence; the next fix for wiring-thread 'Yes, 7 works.' and the Settings Pair Bridge reach waits on it.
+- [ ] T-150 Lead: merged the agent's head dae05bc3 (D-248 renumbered D-265, D-260 renumbered D-266). Lead is running check_all, then dispatches the deciding run and sends the result. The fix for 'Yes, 7 works.' contrast and the Settings Pair Bridge reach waits on that result.
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
@@ -29,7 +29,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Next
 - [ ] T-125 Wait for the lead's deciding run on 9b7191e; read AUDIT-THREAD-REPLY, AUDIT-EVIDENCE-SHIFT-ALL for wiring-thread and DynamicType timing/Pair reach; fix from that evidence; check_all; push [skip ci]; report
-- [ ] T-144 Lead: the lead merged 4e3f80a as 4223b525 and dispatched deciding run 47437996197 on it; the lead must send the bisect table and drift lines when it ends. Until then the agent does not push (the lead asked for no pushes), and the PhoneHome AX5 fix waits on that evidence.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -57,21 +56,20 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
+- `memory/.records.jsonl`: notes-only commits pushed at L2328 and L2361 on claude/v15-phone-amika (librarian's filed notes).
+- `memory/decisions.md`: lead's merge dae05bc3 renumbered the agent's D-248 to D-265 and D-260 to D-266 (both collisions); F-apps-31/32 and F-merge-14 kept.
 - `AmikaPhoneUITests/PhoneWiringUITests.swift`: testMarkDoneFromTheThreadScreen takes the Reply field's height before and after the audit and asserts it unchanged (pushed in 71dfc45).
 - `AmikaPhoneUITests/DynamicTypeUITests.swift`: scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s); each direction capped at 64; a miss fails fast (pushed in 71dfc45; not measured at accessibilityXXXL).
 - `AmikaPhoneUITests/AuditRules.swift`: the evidence step also records text field and text view frames before the audit, for AUDIT-EVIDENCE-SHIFT-ALL (pushed in 71dfc45).
-- `AmikaPhone/Views/DigestWiringViews.swift`: ThreadScreen's Reply field is rebuilt on a dynamicTypeSize change (`.id(dynamicTypeSize)`), fixing the empty field growing during the audit (pushed in 71dfc45).
-- `memory/.records.jsonl`: notes commits, pushed with 9b7191e.
-- `memory/decisions.md`: lead merge 3141563 (as a8b7095) conflicted here; both sides' new decisions kept (D-248 to D-259 and the lead's), notes only.
-- `memory/findings/apps.md`: merge 663f353 of the lead's 330770c; F-apps-30 is the XCTSkip note renumbered by hand.
+- `AmikaPhone/Views/DigestWiringViews.swift`: ThreadScreen's Reply field is rebuilt on a dynamicTypeSize change (`.id(dynamicTypeSize)`), so the empty field no longer grows during the audit (pushed in 71dfc45).
 - `docs/PHONE_HOME.md`: documents the chips layout, the opt-in bisect and run 47437996197's bisect result.
+- `memory/findings/apps.md`: merge 663f353 of the lead's 330770c; F-apps-30 is the XCTSkip note renumbered by hand.
 
 ## Done (recent)
-- [x] T-147 Pushed claude/v15-phone-amika to origin at 9b7191e (code 71dfc45, merged lead 3141563 as a8b7095) with [skip ci]; check_all exit 0 (ALL PASSED, 15 guards, AmikaCore 1489 tests in 242 suites). Head report sent to the lead.
-- [x] Run 47457820967 (lead, on 8ea4dc20) passed Home AX5 and Onboarding; the PhoneHome AX5 fix is confirmed.
-- [x] Run 47457820967 failed PhoneWiringUITests.testMarkDoneFromTheThreadScreen ('Contrast failed' on 'Yes, 7 works.', measured 6.66:1 yet still failing) and DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilitySize (iteration 1 failed after 1529.112 s with Pair Bridge unreached; iteration 2 passed in 1008.887 s).
+- [x] T-147 Pushed claude/v15-phone-amika at 9b7191e (code 71dfc45) with [skip ci]; check_all exit 0 (ALL PASSED). Head report sent to the lead. The lead merged the head as dae05bc3.
+- [x] Run 47457820967 (lead, on 8ea4dc20) passed Home AX5 and Onboarding. Its failures: PhoneWiringUITests.testMarkDoneFromTheThreadScreen ('Contrast failed' on 'Yes, 7 works.', measured 6.66:1 yet failing) and DynamicTypeUITests Settings reach (iteration 1 failed after 1529.112 s, iteration 2 passed in 1008.887 s).
+- [x] T-144 PhoneHome AX5 fix confirmed by run 47457820967 (Home AX5 passed), so the wait on the bisect evidence is over.
 - [x] T-148 Round pushed as a6b4f04 (code d64c7ff): chips laid out once with guard no_view_that_fits_on_iphone, bisect opt-in, scrollIntoReach single snapshot, Onboarding audit continues to its evidence plus AUDIT-EVIDENCE-SHIFT-ALL.
-- [x] T-149 Notes pushed and head report sent to the lead (a6b4f04).
 - [x] Merged the lead's 330770c into claude/v15-phone-amika as 663f353 (notes only on the lead's side); the note-id clash F-apps-29 was renumbered to F-apps-30.
 - [x] Lead merged ac2a13e as 8ea4dc20 and dispatched deciding run 47457820967 (check_all exit 0 on the lead's side).
 - [x] T-143 Merged lead 0d20f325 (honest-week); check_all exit 0 (AmikaCore 1486 tests in 241 suites; Bridge 3587 passed, 19 skipped).
@@ -84,12 +82,12 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20 (T-030).
 
 ## Key context
-- [as of 2026-12-04] Gate before any push: `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` and gate on that exit code, not a pipe (F-tools-16). Run in the background if it passes 600 s (F-tools-31, F-ci-21).
 - Do not push while a macOS run is in progress (R-010). macOS jam rules (R-011): [skip ci] on intermediate pushes, dispatch ci.yml only for deciding runs.
 - Lead's rule: keep the fix to one test so the run stays affordable. Push with [skip ci]; send the lead the head with what each fix rests on.
-- Bash tool limit is about 120 s before a command moves to background (F-tools-34, F-tools-39) (also F-tools-31)
-- Branch claude/v15-phone-amika: origin at 9b7191e (code 71dfc45); lead run 47457820967 was on 8ea4dc20. Lead merged 3141563 into this branch as a8b7095.
+- The two fixes are probable causes, not shown. The lead keeps them 'probable' until the deciding run shows AUDIT-THREAD-REPLY before=after and Pair reach on the first try.
+- Branch claude/v15-phone-amika: code 71dfc45 (head 9b7191e); the lead merged the agent's head dae05bc3. Lead's run 47457820967 was on 8ea4dc20.
 - Lead run 47437996197 was on 4223b525; its screenshots are in /tmp/claude-0/s/415220326351/scratchpad/r47437996197/shots (made by .github/scripts/screens_from_log.py).
+- Bash tool limit is about 120 s before a command moves to background (F-tools-34, F-tools-39, F-tools-31).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - Branches: claude/v15-phone-amika is the working branch (origin at a6b4f04 plus one local notes commit). Lead's run 47457820967 is on 8ea4dc20 (lead merged ac2a13e). claude/v15-design pushed at af0b2bb0; claude/v15-mac-brain pushed at 3ababe6 (lead merged b5abfdee, pushed 06a9143d); claude/v15-art-proof includes lead motion merge d801745 (also T-036).
 - Lead's branch claude/epic-brown-wgr4lg was the source of the 3141563 merge (31 commits ahead when fetched).
