@@ -51,7 +51,8 @@ sources and Accounts), **Hourly & Watch** (hourly, quiet hours, Watch Talk), **V
 Debug** (version, setup again, Lab, Debug Info, Feedback, Watch link). Each section is its own View, so it moves
 between groups whole. The one long Form was about 30 screens at the largest text size (an estimate, not measured). UI tests open a group with
 `SettingsNav.open` (`AmikaPhoneUITests/SettingsNav.swift`); `SettingsGroupsUITests` audits every group screen in
-light and dark.
+light and dark. The storage-full banner's Delete All opens Privacy & Data directly (`AppNavigator.openDeleteAll`,
+the stack's path is `AppNavigator.settingsPath`); `ResilienceUITests` checks it lands on the Delete All row.
 
 ## The rules, tested on Linux
 
