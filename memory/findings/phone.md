@@ -30,6 +30,6 @@ Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with pr
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-phone-06 Official llama.cpp b13004 XCFramework has no simulator slice
-The b13004 `llama-b13004-xcframework.zip` (sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a) holds only `ios-arm64` and `macos-arm64_x86_64` slices (Info.plist lists them). The app's simulator CI would fail to link against it. Hosting our own build from tools/mind/build_llama_linux.sh or build-xcframework.sh with ios-sim is the open choice, waiting on the lead.
+The b13004 `llama-b13004-xcframework.zip` (sha256 cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a) holds only `ios-arm64` and `macos-arm64_x86_64` slices (Info.plist lists them). The app's simulator CI would fail to link against it. release.yml builds it with `build-xcframework.sh macos ios-device`. mind.yml's xcframework job builds one with the ios-sim slice from the same pinned commit; hosting it (a release asset) is the open choice, waiting on the lead.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L235 tool","fa7f166a:L248 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L235 tool","fa7f166a:L248 agent"],"by":["claude-code","person"]} -->

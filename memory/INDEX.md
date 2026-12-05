@@ -636,9 +636,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
   - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
   - F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
-  - F-mind-08 A restored gemma3 4B prefix does not match a cold read when swa_full is off
   - F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
   - F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
+  - F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
 - `findings/phone.md`: 6 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
@@ -707,4 +707,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
   - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
-- `ARCHIVE.md`: 81 superseded or retired entries
+- `ARCHIVE.md`: 84 superseded or retired entries

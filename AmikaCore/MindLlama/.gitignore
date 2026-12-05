@@ -1,0 +1,4 @@
+# llama.cpp built here for Linux (tools/mind/build_llama_linux.sh) and the test models (tools/mind/fetch_test_models.sh).
+.llama/
+.models/
+.build/

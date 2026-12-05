@@ -72,11 +72,6 @@ Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm ove
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-mind-08 A restored gemma3 4B prefix does not match a cold read when swa_full is off
-Restoring the saved prefix state (llama_state_seq_save_file / load) gave a different greedy reply on turn 1 of the character eval: cold read '[intimate_smile]"Still up? What are you watching?"', restored '[intimate_smile]"Still up? It's late."' (max_abs_diff 1.5177593231201172 in the first-token logits). Repeating the restore from a fresh engine gave max_abs_diff 0, so graph reuse is not the cause. With swa_full 1 (`--swa-full 1`) the one turn checked matched cold (max_abs_diff 1.0404634475708008, greedy text equal). Not checked over the 20 turns.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L497 agent","fa7f166a:L500 tool","fa7f166a:L505 agent","fa7f166a:L511 agent","fa7f166a:L512 tool","fa7f166a:L519 tool","fa7f166a:L527 agent","fa7f166a:L539 tool"],"by":["claude-code"]} -->
-
 ## F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
 POST /api/chat with `_debug_render_only` true makes Ollama return DebugInfo.rendered_template (JSON key `rendered_template`) without calling the model. Source: api/types.go and server/routes.go in ollama v0.40.21. Used by tools/mind/ollama_tokens.py to get the prompt Ollama feeds gemma3:4b. Not yet run against a live Ollama.
 
@@ -86,3 +81,8 @@ POST /api/chat with `_debug_render_only` true makes Ollama return DebugInfo.rend
 `MindBench parity` with --count 3 --max 40 --threads 4 took 3m18s real (user 12m57s), with 2 of 3 calls equal to the cold read. The 20-turn run was started in the background (task bjehvx6rs) and killed at L497 because it had no logit data for diagnosis.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L400 agent","fa7f166a:L401 tool","fa7f166a:L414 agent","fa7f166a:L497 agent"],"by":["claude-code"]} -->
+
+## F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
+llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-token prefix is byte-identical to the state read back (llama_state_seq_get_data: 169,435,320 bytes, 0 differing). A made-up prefix of 10 or 60 short messages gives identical first logits live and restored (max diff 0); 100 messages differ (max 3.04), her prefix 1.52, same top token. Two cold layouts of her prompt (swa_full off vs on) differ by 1.22 too, and flash attention off still differs (1.16): summation order over a different cell layout, not a wrong state. Decision in MindLlamaEngine: a fresh build saves, clears and restores its prefix, so warm and cold caches reply identically (3 of 3 local turns equal, logits diff 0; restore 41-58 ms). Restored vs one-pass greedy text: 1 of 3 local turns equal.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
