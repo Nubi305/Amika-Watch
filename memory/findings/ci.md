@@ -422,3 +422,8 @@ Run 47457820967 on lead 8ea4dc20 (phone-amika's chips laid out once D-247, snaps
 The apps target needs the 26.5 SDK, and the macos-15 runner image (macos-15-arm64) has only 26.2 (lead probe, 2026-12-05). So the apple job stays on macos-26.
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-84 The iPhone UI suite outgrew its 115-minute step; now two shards
+Deciding run 47474147288 (89121d7b): apple stopped at the iOS step's 115-minute limit with no test failure shown; the run before (47457820967) spent 110 minutes there, 101 of them UI tests (DynamicTypeUITests 2538 s, Onboarding 690, PhoneHome 584, PhoneWiring 462, Crisis 356). Its grep|awk filter buffered output, so a stopped step showed only 10 test lines. Fix 0cc07275: the apple job is a matrix, shard dynamic runs DynamicType, PhoneWiring and Pairing, shard rest skips exactly those; grep --line-buffered and awk fflush(); artifacts apple-results-<shard>; test_ci_time_limits.py checks it. Deciding run 47485494026 judges it.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
