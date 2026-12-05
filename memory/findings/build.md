@@ -438,3 +438,9 @@ On this build the libllama that amika-phone-turn links against is not found thro
 check_all after merging 30e0f524 (7196de25): 1632 Swift tests in 265 suites passed. The evals pytest step failed once with `1 failed, 359 passed` (a KeyError in test_phone_names_the_phones_pinned_gguf), because the lead's pick job's first step has no run. Fixed by reading every step's run in .github/scripts/test_character_workflow.py; 17 tests then pass.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1464 tool","8072da25:L1469 agent","8072da25:L1475 agent","8072da25:L1480 tool"]} -->
+
+## F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
+check_all on c644e1bd/32b9dd4c failed test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow: the report named the stub pieces ('persona + recall, no gates (stub)'). SWIFT_BUILT prefers AmikaCore/.build/release/amika-phone-turn (brains.DEFAULT_SWIFT), and the one on disk was built at 09:42, before phone-eval's Core.swift; the debug binary (rebuilt by check_all's swift step, which runs after evals pytest) was not the one used. Rebuilding the release product locally is the workaround; phone-eval owns the fix: the test uses a binary no older than AmikaCore's Swift sources, or check_all builds the product before evals pytest.
+Why: check_all on the phone-turn round 3 merge failed evals pytest on an artifact, not on code
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
