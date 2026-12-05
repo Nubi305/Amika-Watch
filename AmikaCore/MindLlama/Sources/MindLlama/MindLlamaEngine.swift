@@ -35,6 +35,10 @@ public struct MindLlamaConfig: Sendable {
     /// it (llama.cpp server's reuse). Off until its bars are met (the lead's: same greedy replies, turn 12's first
     /// token at most 1.5x turn 2's, peak memory within today's + 10%).
     public var reuseAcrossTurns = false
+    /// A request with no prefix (the learn call) runs in a second sequence of the same context, so her conversation's
+    /// KV in the first stays for cross-turn reuse. The KV is shared by both (unified), and llama.cpp sizes the
+    /// sliding-window cache for two sequences (about 1,024 more cells). Off by default; D-381's eval decides it.
+    public var sideSequence = false
 
     public init(modelPath: String, modelSHA256: String, stateFolder: URL?, contextTokens: Int32 = 4096,
                 batchTokens: Int32 = 512, engineTag: String = MindLlamaConfig.llamaBuild, cpuRepack: Bool = false) {
@@ -231,6 +235,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public private(set) var lastPrefillSeconds: Double = 0
     /// Cross-turn reuse's own cost in the last reply: finding the common prefix and dropping the KV past it (seq_rm).
     public private(set) var lastKeepSeconds: Double = 0
+    /// The last reply ran in the second sequence (sideSequence: the learn call), leaving the first's KV as it was.
+    public private(set) var lastSideSequence = false
     /// The prompt read as llama.cpp timed it (its perf counter t_p_eval), against lastPrefillSeconds' wall clock.
     public private(set) var lastLlamaPrefillMs: Double = 0
     /// Tokens the last reply kept from the reply before it (cross-turn reuse); 0 when it kept none.
@@ -300,7 +306,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         cparams.n_ctx = UInt32(config.contextTokens)
         cparams.n_batch = UInt32(config.batchTokens)
         cparams.n_ubatch = UInt32(config.batchTokens)
-        cparams.n_seq_max = 1
+        cparams.n_seq_max = config.sideSequence ? 2 : 1
+        cparams.kv_unified = config.sideSequence  // one KV of n_ctx cells for both sequences, not n_ctx / 2 each
         cparams.n_threads = Int32(threads)
         cparams.n_threads_batch = Int32(threads)
         cparams.offload_kqv = compute == .gpu
@@ -381,13 +388,20 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         let prefixTokens = try tokens(ofPrefix: request.prefix, vocab: vocab)
         let plan = MindPrefixCache.plan(prompt: prompt, prefix: prefixTokens)
         llama_perf_context_reset(ctx)
+        // The learn call (no prefix) in the second sequence, when what the first holds and this request both fit.
+        let side = config.sideSequence && request.prefixCount == 0
+            && held.count + prompt.count + request.sampling.maxTokens + 1 <= Int(config.contextTokens)
+        let seq: llama_seq_id = side ? 1 : 0
+        if side { _ = llama_memory_seq_rm(llama_get_memory(ctx), 1, -1, -1) }
+        defer { if side { _ = llama_memory_seq_rm(llama_get_memory(ctx), 1, -1, -1) } }  // its cells are free again
         let keepStart = Date()
-        let kept = config.reuseAcrossTurns && plan.restore ? keep(prompt: prompt, prefix: prefixTokens, ctx: ctx) : 0
+        let kept = !side && config.reuseAcrossTurns && plan.restore ? keep(prompt: prompt, prefix: prefixTokens, ctx: ctx) : 0
         lastKeepSeconds = Date().timeIntervalSince(keepStart)
-        if kept == 0 {
+        if kept == 0 && !side {
             llama_memory_clear(llama_get_memory(ctx), true)
         }
-        held = []
+        if !side { held = [] }
+        lastSideSequence = side
         var cached = 0
         lastPrefixUse = .none
         lastRestoreSeconds = 0
@@ -395,7 +409,12 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         lastReusedTokens = kept
         lastReplyTokens = []
         do {
-            if kept > 0 {
+            if side {
+                let prefillStart = Date()
+                try decode(prompt, from: 0, logitsAtEnd: true, ctx: ctx, seq: 1)
+                llama_synchronize(ctx)
+                lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
+            } else if kept > 0 {
                 cached = kept
                 lastPrefixUse = .reused
                 let prefillStart = Date()
@@ -447,7 +466,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             return (MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: Int(perf.n_p_eval)), .stopped)
         }
         llama_synchronize(ctx)  // llama.cpp adds to its counters when it synchronizes
-        held = prompt  // the KV now holds the whole prompt, at positions 0..<prompt.count
+        if !side { held = prompt }  // the KV now holds the whole prompt, at positions 0..<prompt.count
         lastLlamaPrefillMs = llama_perf_context(ctx).t_p_eval_ms
         let read = Int(llama_perf_context(ctx).n_p_eval)
         if keepPromptLogits, let logits = llama_get_logits_ith(ctx, -1) {
@@ -473,13 +492,13 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             if !text.isEmpty, !onToken(text) { stop = .stopped; break }
             if generated >= request.sampling.maxTokens { stop = .length; break }
             do {
-                try decode([token], from: position, logitsAtEnd: true, ctx: ctx)
+                try decode([token], from: position, logitsAtEnd: true, ctx: ctx, seq: seq)
             } catch is Aborted {
-                held = []  // the cut ubatch may or may not be in the KV: the next reply starts clean
+                if !side { held = [] }  // the cut ubatch may or may not be in the KV: the next reply starts clean
                 stop = .stopped
                 break generation
             }
-            held.append(token)
+            if !side { held.append(token) }
             position += 1
         }
         if !pending.isEmpty, stop != .stopped { _ = onToken(String(decoding: pending, as: UTF8.self)) }
@@ -521,14 +540,14 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     }
 
     /// Reads `tokens` into the KV cache at `from`, in batches; logits for the last one when asked.
-    private func decode(_ tokens: [Int32], from start: Int32, logitsAtEnd: Bool, ctx: OpaquePointer) throws {
+    private func decode(_ tokens: [Int32], from start: Int32, logitsAtEnd: Bool, ctx: OpaquePointer, seq: llama_seq_id = 0) throws {
         guard let batch else { throw MindError.modelMissing(config.modelPath) }
         var index = 0
         while index < tokens.count {
             let end = min(tokens.count, index + Int(config.batchTokens))
             llama_batch_ext_clear(batch)
             for i in index..<end {
-                let slot = llama_batch_ext_add_token(batch, 0, tokens[i])
+                let slot = llama_batch_ext_add_token(batch, seq, tokens[i])
                 guard slot >= 0 else { throw MindError.decodeFailed(slot) }
                 var pos = llama_pos(start + Int32(i))
                 _ = llama_batch_ext_set_pos(batch, slot, &pos)

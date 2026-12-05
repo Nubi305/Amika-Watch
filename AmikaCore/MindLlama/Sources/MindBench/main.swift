@@ -10,7 +10,8 @@ import MindLlama
 //       greedy (temperature 0) replies with a restored prefix against a cold prefill of the whole prompt
 //   MindBench speed --model GGUF --sha SHA256 --turns eval_turns.json [--runs 5] [--new 250] [--threads 2] [--out JSON]
 //       one cold turn, then a restored prefix and 250 new tokens read: restore, prefill, first token, decode (the runner proxy)
-//   MindBench chat --model GGUF --sha SHA256 --turns eval_turns.json [--reuse 1] [--chat-turns 14] [--max 32] [--out JSON]
+//   MindBench chat --model GGUF --sha SHA256 --turns eval_turns.json [--reuse 1] [--side 1] [--learn 1] [--state DIR]
+//                  [--chat-turns 14] [--max 32] [--out JSON]
 //       a made-up 14-turn chat as BrainSession lays it out, with or without cross-turn KV reuse: per-turn first token,
 //       tokens kept and read, prefill tok/s, a hash of each reply (to compare the two modes), peak RSS, n_ctx, KV bytes
 //
@@ -259,10 +260,15 @@ func chat() throws {
     let turns = try loadTurns()
     let count = Int(arg("chat-turns", "14")) ?? 14
     let maxTokens = Int(arg("max", "32")) ?? 32
-    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mindbench-\(UUID().uuidString)")
-    defer { try? FileManager.default.removeItem(at: folder) }
+    // --state DIR keeps her prefix file across processes (the first one builds it); else a folder of its own.
+    let shared = arg("state", "")
+    let folder = shared.isEmpty ? FileManager.default.temporaryDirectory.appendingPathComponent("mindbench-\(UUID().uuidString)")
+        : URL(fileURLWithPath: shared)
+    defer { if shared.isEmpty { try? FileManager.default.removeItem(at: folder) } }
     var c = config(folder)
     c.reuseAcrossTurns = arg("reuse", "0") == "1"
+    c.sideSequence = arg("side", "0") == "1"
+    let learn = arg("learn", "0") == "1"  // the learn call after each turn but the last (the app's prompt, JSON grammar)
     let loadStart = Date()
     let e = MindLlamaEngine(config: c)
     try e.load(compute: .cpu, threads: Int(arg("threads", "4")) ?? 4)
@@ -301,10 +307,24 @@ func chat() throws {
             + "reply \(fnv(reply)), retokenizes \(same ? "same" : "differently")\n"
         FileHandle.standardError.write(Data(line.utf8))
         kept.append((text, reply))
+        if learn && turn < count - 1 {
+            let learnRequest = MindRequest(messages: [MindMessage(role: "user", content: MemoryLearnCall.prompt(
+                userText: text, replyText: reply, now: Date(timeIntervalSince1970: 1_796_000_000 + Double(turn) * 600),
+                zone: TimeZone(identifier: "UTC")!))], prefixCount: 0, sampling: .json(maxTokens: MemoryLearnCall.maxTokens))
+            let l0 = Date()
+            let (_, learnCounts, _) = try MindBench.reply(e, learnRequest)
+            let learnMs = Date().timeIntervalSince(l0) * 1000
+            rows[rows.count - 1]["learn_ms"] = learnMs.rounded()
+            rows[rows.count - 1]["learn_read"] = learnCounts.readTokens
+            rows[rows.count - 1]["learn_generated"] = learnCounts.generatedTokens
+            rows[rows.count - 1]["learn_side"] = e.lastSideSequence
+            FileHandle.standardError.write(Data("learn after turn \(turn + 1) (\(e.lastSideSequence ? "side" : "first") sequence): read \(learnCounts.readTokens), generated \(learnCounts.generatedTokens), \(Int(learnMs)) ms\n".utf8))
+        }
     }
     let size = e.contextSize
     let budget = e.budget
-    var out: [String: Any] = ["engine": MindLlamaConfig.llamaBuild, "reuse": c.reuseAcrossTurns, "turns": rows]
+    var out: [String: Any] = ["engine": MindLlamaConfig.llamaBuild, "reuse": c.reuseAcrossTurns, "turns": rows,
+                              "side": c.sideSequence, "learn": learn]
     out["threads"] = Int(arg("threads", "4")) ?? 4
     out["load_s"] = (loadSeconds * 100).rounded() / 100
     out["retokenize_mismatches"] = mismatches

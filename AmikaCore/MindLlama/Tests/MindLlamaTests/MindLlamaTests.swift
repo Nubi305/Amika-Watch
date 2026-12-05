@@ -247,6 +247,63 @@ struct MindLlamaEngineTests {
         #expect(e.lastPrefixUse == .restored && e.lastReusedTokens == 0 && e.lastLlamaPrefillMs > 0)
     }
 
+    func sideEngine(_ dir: URL, side: Bool) throws -> MindLlamaEngine {
+        var config = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir, contextTokens: 512, batchTokens: 64)
+        config.reuseAcrossTurns = true
+        config.sideSequence = side
+        let e = MindLlamaEngine(config: config)
+        try e.load(compute: .cpu, threads: 2)
+        return e
+    }
+
+    func learn(max: Int = 16) -> MindRequest {
+        MindRequest(messages: [MindMessage(role: "user", content: "Tom said he likes fish. Write what to remember.")], prefixCount: 0,
+                    sampling: .greedy(maxTokens: max))
+    }
+
+    @Test func theSideSequenceIsOffByDefault() {
+        #expect(!MindLlamaConfig(modelPath: "m", modelSHA256: "s", stateFolder: nil).sideSequence)
+    }
+
+    @Test func aLearnCallInTheSideSequenceLeavesHerConversationsKV() throws {
+        let dir = folder(), plainDir = folder()
+        defer { try? FileManager.default.removeItem(at: dir); try? FileManager.default.removeItem(at: plainDir) }
+        let e = try sideEngine(dir, side: true)
+        let plain = try sideEngine(plainDir, side: false)  // the same chat, no learn call in between
+        for engine in [e, plain] { _ = try say(engine, request("Who was Tom?")); _ = try say(engine, request("Did Tom have a friend?")) }
+        let held = e.heldTokens
+        let (learned, learnCounts, _) = try say(e, learn())
+        #expect(e.lastSideSequence && e.heldTokens == held && learnCounts.readTokens == learnCounts.promptTokens)
+        let (next, counts, _) = try say(e, request("What happened in the rain?"))
+        let (plainNext, plainCounts, _) = try say(plain, request("What happened in the rain?"))
+        #expect(e.lastPrefixUse == .reused && !e.lastSideSequence)
+        #expect(e.lastReusedTokens == plain.lastReusedTokens && counts.readTokens == plainCounts.readTokens)
+        #expect(next == plainNext)
+        // The learn call's words are the same as on an engine with nothing else in its KV.
+        let fresh = try sideEngine(folder(), side: false)
+        let (freshLearned, _, _) = try say(fresh, learn())
+        #expect(learned == freshLearned)
+        // Without the side sequence the learn call clears her KV: the next turn restores her prefix.
+        _ = try say(plain, learn())
+        _ = try say(plain, request("Where was the sun?"))
+        #expect(plain.lastPrefixUse == .restored && plain.lastReusedTokens == 0)
+    }
+
+    @Test func aLearnCallThatWouldNotFitBesideHerConversationRunsAloneAndClearsIt() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let e = try sideEngine(dir, side: true)
+        _ = try say(e, request("Who was Tom?"))
+        let vocab = try #require(e.tokenizer)
+        let learnTokens = vocab.tokenize(try vocab.render(learn().messages, addAssistant: true)).count
+        let alone = 512 - learnTokens - 2  // fits alone, not beside what the first sequence holds
+        #expect(e.heldTokens + learnTokens + alone + 1 > 512)
+        _ = try say(e, learn(max: alone))
+        #expect(!e.lastSideSequence && e.heldTokens > 0)  // it ran in the first sequence, which now holds it
+        _ = try say(e, request("Where was the sun?"))
+        #expect(e.lastPrefixUse == .restored && e.lastReusedTokens == 0)
+    }
+
     @Test func aChangedSystemPrefixFallsBackToTheRestore() throws {
         let on = try chat(reuse: true, turns: 5, changePrefixAt: 3)
         #expect(on[2].use == .reused)
