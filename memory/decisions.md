@@ -2781,3 +2781,14 @@ Why: artifacts can't be downloaded from this session ("The logit gaps are only w
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2030 agent","fa7f166a:L2031 agent","fa7f166a:L2047 agent"]} -->
+
+## D-405 The user approved the memory.py role fix, the junk-fact filter and her-warmth's pushes to its branch
+On 2026-12-05 the user answered "Yes to all" to three questions put to them by name:
+- phone-memory edits amika-brain/amika_brain/memory.py and its Swift twin for "who's my boss" (role synonyms, old/former marker, current holder at recall; F-memory-01, q20).
+- phone-eval adds the junk-fact filter ("not mentioned", "unknown" ...) to ollama.py facts, MemoryLearnCall.parse and tools/memory_vectors.py, with parity; then F-phone-35.
+- her-warmth may push to claude/v15-her-warmth and dispatch character.yml there (its push had been refused by its session's permission check).
+Not covered by that answer (not asked in it): the D-243 scorer change and counting "Don't say that." in the crisis scorer's minimizing list; both stay the user's.
+Rejected: reading "Nothing is off limits" as approval of specific edits (the permission check refused it as undermining oversight).
+Why: Asked directly after the permission check refused my reading of 'Nothing is off limits' as approval; the user replied 'Y
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
