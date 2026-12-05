@@ -17,3 +17,8 @@ Why: One shared cause for C-5, B-8, B-10, B-11 (review fable-core): ICU's \w/\b/
 amika-brain/tools/record_parity.py writes AmikaCore/Tests/AmikaCoreTests/Fixtures/parity_nonascii.json (about 18k made-up cases: crisis _fine and repair, gives_orders, honesty repair_text, opens_with_greeting/follow_up_moment, the learn parse as json.loads, datetime.fromisoformat) over 8 classes (zero-width, soft hyphen, connector U+203F, emoji FE0F/ZWJ, superscripts, combining, spacing marks, U+001C-1F). amika-brain/tests/test_parity_nonascii.py checks it is current; AmikaCore NonASCIIParityTests replays it: 0 differences on 2026-12-05 after PyPattern, PyJSON and the BrainClock.iso port. Python 3.13 json.loads accepts nesting to 9998; datetime.fromisoformat (C) refuses a trailing separator with no time.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-tests-1400 test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain still flakes under check_all load
+On 2026-12-05 (parity-guard, 2c2fa7d) check_all quick failed only in amika-brain pytest at tests/test_ollama.py:210 (assert any(line.startswith('persona read:') ...)); tests/test_ollama.py alone passed 3 of 3 right after, and the full amika-brain pytest passed earlier the same day (1116 passed). D-073's fix does not cover it under load.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
