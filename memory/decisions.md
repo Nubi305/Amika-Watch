@@ -2270,3 +2270,10 @@ B5 in docs/PHONE_FIRST.md reads 'Crisis set: no case worse than gemma3:4b'. A ca
 Why: phone-eval's crisis run 47522889642 (swift on BrainMindModel vs python): the swift gate fired on every case python's did
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-368 The crisis screen's loader reads the pinned file mapped in place
+Decision: CrisisScreenModel.load reads the file with Data(contentsOf:options:.alwaysMapped) (unverified) inside an autoreleasepool and converts each weight straight into its final buffer; there is no whole-file copy.
+Why: the lead's round 4 item 2 asked for the load peak to be at most resident plus 30 MB with parity unchanged. The Linux run after the change gave a peak of 227.5 MB, +63.2 MB over the 164.2 MB held, so the copy was judged the cause to remove and the change is still being measured on arm64.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2978 agent","169e526f:L2979 tool","169e526f:L3086 tool"],"by":["claude-code"]} -->
