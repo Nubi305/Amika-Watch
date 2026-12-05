@@ -28,3 +28,26 @@ PhoneBrain.swift and LiteAmika.swift use only SystemLanguageModel.default; the p
 Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with prefix save/restore (llama_state_seq_save_file) and runs the same GGUF as Ollama in Linux CI; its XCFramework has no speculative loop (LLAMA_BUILD_COMMON=OFF). mlx-swift-lm (MIT) has savePromptCache, speculative/MTP drafts, gemma4 and qwen3_5. Gemma 4 E2B/E4B are Apache-2.0 (Apr 2026); Gemma 3 4B Q4_K_M 2.49 GB under the Gemma terms. iPhone 17 Pro, Gemma 4 E2B (john-rocky/apple-silicon-llm-bench, Jul 2026): decode LiteRT-LM 61.1, MLX 49.1, llama.cpp Q4_K_M 38.8 tok/s; MLX 45.7->25.1 tok/s over 10 min unplugged; Google's official E2B QAT GGUF fails to load in llama.cpp. Apple Foundation Models: no fee, closed weights, no version pinning, guardrails throw on self-harm by default, adapters unsupported from OS 27, can't run on hosted runners. Per-app memory about 6,144 MB on a 12 GB iPhone 17 Pro Max even with increased-memory-limit (forum 834805, one developer). No published phone speed for Gemma 3 4B.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-06 Swift MemoryStore matches memory.py row for row; the vectors come from tools/memory_vectors.py
+Her memory on the iPhone is `AmikaCore/Sources/AmikaCore/Memory*.swift` (`MemoryStore`, `MemoryRules`, `MemorySQLite`, `MemorySHA256`, `MemoryLearnCall`).
+
+**SQLite access:**
+- On Apple it uses `import SQLite3`.
+- On Linux it uses `dlopen("libsqlite3.so.0")`, because swift:6.2-noble has the library but no header.
+- Package.swift is unchanged.
+
+**Parity:** `MemoryParityTests` replays every MemoryStore call that the brain's memory tests and the week, follow-up and memory-long eval tests make. The vectors are the brain.json, evals.json and learn.json files in `AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/`, recorded by `python3 tools/memory_vectors.py`, which uses a pytest plugin with a frozen clock, TZ=America/New_York and PYTHONHASHSEED=0. After each call it compares:
+- a SHA-256 of every row;
+- the return value.
+
+To debug a mismatch:
+1. Record the rows as text: `MEMORY_VECTORS_TEXT=1 python3 tools/memory_vectors.py --out <dir>`.
+2. Run `MEMORY_PARITY_VECTORS=<dir> swift test --filter MemoryParity`. It prints the first differing row lines.
+
+**Left out by name** (`notOnThePhone`): `test_it_refuses_to_live_in_the_repository` and the wipe test that patches `Path.unlink`. The second one's behaviour is covered by the `wipeThatFails` test in `MemoryStoreTests.swift`. Ops that use recall by meaning (embed) are skipped.
+
+**Speed:** recall uses a `FactIndex` (an inverted index on fact row ids) that is kept in step through TEMP triggers (`facts_written`, on the connection only, never in the file). It gives the same sums in the same order as memory.py's loop. Measure it with `swift test -c release --filter MemoryStoreTests/speed`; the release build takes about 8 minutes on this container.
+Why: How the phone's memory port is checked and how to debug a parity mismatch
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

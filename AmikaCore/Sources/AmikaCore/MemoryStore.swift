@@ -1,0 +1,1188 @@
+import Foundation
+
+// Her memory on the iPhone: a port of amika-brain/amika_brain/memory.py `MemoryStore`, on the same SQLite schema, so
+// what the Mac's brain keeps and what the iPhone keeps are one format (and the Mac's file can be imported once).
+// Recall and filing make no model call. Recall by meaning (embeddings) is not ported: it is off by default in the
+// Python (config.py `embed`), and the bars run without it. The learn call's prompt and parser are in
+// MemoryLearnCall.swift; the call itself goes through the phone's mind.
+//
+// Every method does what the Python method of the same name does, row for row: MemoryParityTests replays every call
+// the brain's memory tests and the week, follow-up and memory-long evals make (tools/memory_vectors.py records them)
+// and checks the rows after each call and what recall returns.
+
+/// One exchange she kept (memory.py `StoredTurn`).
+public struct MemoryTurn: Equatable, Sendable {
+    public var turnId: String
+    public var at: Double
+    public var kind: String
+    public var userText: String
+    public var replyText: String
+    public var replyRaw: String
+}
+
+/// What she knows of his life, one line (memory.py `Fact`).
+public struct MemoryFact: Equatable, Sendable {
+    public var key: String
+    public var kind: String
+    public var text: String
+    public var at: Double
+    public var eventOn: String?
+    public var person: String?
+}
+
+/// Something he said a friend would ask about later (memory.py `Thread`).
+public struct MemoryThread: Equatable, Sendable {
+    public var key: String
+    public var text: String
+    public var saidAt: Double
+    public var eventOn: String?
+    public var state: String
+    public var askedAt: Double?
+    public var settledAt: Double?
+}
+
+/// What recall gives her context for one message (memory.py `Recall`).
+public struct MemoryRecall: Equatable, Sendable {
+    public var facts: [String]
+    public var moments: [String]
+    public var followUp: String
+
+    public init(facts: [String] = [], moments: [String] = [], followUp: String = "") {
+        self.facts = facts
+        self.moments = moments
+        self.followUp = followUp
+    }
+
+    /// The lines that go into her context; empty when she remembers nothing that fits.
+    public func block() -> String {
+        var lines: [String] = []
+        if !facts.isEmpty {
+            lines.append("What you remember about him:")
+            lines += facts.map { "- \($0)" }
+        }
+        if !moments.isEmpty {
+            lines.append("Earlier conversations this reminds you of:")
+            lines += moments.map { "- \($0)" }
+        }
+        if !followUp.isEmpty { lines.append(followUp) }
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// A JSON value as the learn call (or a test) gives it: what `learnInferred` reads.
+public enum MemoryJSON: Equatable, Sendable, Decodable {
+    case null
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+    case array([MemoryJSON])
+    case object([String: MemoryJSON])
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let b = try? c.decode(Bool.self) { self = .bool(b) }
+        else if let d = try? c.decode(Double.self) { self = .number(d) }
+        else if let s = try? c.decode(String.self) { self = .string(s) }
+        else if let a = try? c.decode([MemoryJSON].self) { self = .array(a) }
+        else { self = .object(try c.decode([String: MemoryJSON].self)) }
+    }
+
+    var string: String? { if case .string(let s) = self { return s }; return nil }
+}
+
+/// A dict that keeps the order keys were first given in (as Python's).
+struct OrderedMap<Value> {
+    private(set) var keys: [String] = []
+    private var values: [String: Value] = [:]
+
+    subscript(key: String) -> Value? {
+        get { values[key] }
+        set {
+            if let newValue {
+                if values.updateValue(newValue, forKey: key) == nil { keys.append(key) }
+            } else if values.removeValue(forKey: key) != nil {
+                keys.removeAll { $0 == key }
+            }
+        }
+    }
+
+    var items: [(String, Value)] { keys.map { ($0, values[$0]!) } }
+    var isEmpty: Bool { keys.isEmpty }
+    func contains(_ key: String) -> Bool { values[key] != nil }
+}
+
+public final class MemoryStore: @unchecked Sendable {
+    static let schema = """
+        CREATE TABLE IF NOT EXISTS turns (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            turn_id TEXT NOT NULL,
+            at REAL NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'talk',
+            user_text TEXT NOT NULL,
+            reply_text TEXT NOT NULL,
+            reply_raw TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS facts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            key TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            text TEXT NOT NULL,
+            at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS fact_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            key TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            text TEXT NOT NULL,
+            at REAL NOT NULL,
+            replaced_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS threads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            key TEXT NOT NULL UNIQUE,
+            text TEXT NOT NULL,
+            said_at REAL NOT NULL,
+            event_on TEXT,
+            state TEXT NOT NULL DEFAULT 'open',
+            asked_at REAL,
+            settled_at REAL
+        );
+        """
+    /// Added to facts by `open` (older files lack them), in this order.
+    /// The ids of the facts written since recall last read them; on this connection only (TEMP: never in the file).
+    /// recursive_triggers: a row an upsert or REPLACE deletes is logged too.
+    static let changeLog = """
+        PRAGMA recursive_triggers = ON;
+        CREATE TEMP TABLE IF NOT EXISTS facts_written (id INTEGER NOT NULL);
+        CREATE TEMP TRIGGER IF NOT EXISTS facts_written_insert AFTER INSERT ON main.facts
+            BEGIN INSERT INTO facts_written (id) VALUES (new.id); END;
+        CREATE TEMP TRIGGER IF NOT EXISTS facts_written_update AFTER UPDATE ON main.facts
+            BEGIN INSERT INTO facts_written (id) VALUES (old.id); INSERT INTO facts_written (id) VALUES (new.id); END;
+        CREATE TEMP TRIGGER IF NOT EXISTS facts_written_delete AFTER DELETE ON main.facts
+            BEGIN INSERT INTO facts_written (id) VALUES (old.id); END;
+        DELETE FROM facts_written;
+        """
+    static let addedColumns: [(String, String)] = [("event_on", "TEXT"), ("person", "TEXT"), ("vec", "BLOB")]
+    /// The tables Delete All empties and the import copies.
+    static let tables = ["turns", "facts", "fact_history", "threads", "meta"]
+
+    public let path: URL
+    public let keepTurns: Int
+    public let maxFacts: Int
+    public let budgetTokens: Int
+    /// The day boundaries her memory goes by (Python: the process's local time).
+    public let zone: TimeZone
+    private let lock = NSRecursiveLock()
+    private var clockFunction: () -> Double
+    private var db: MemoryDB?
+    private var deleted = false
+    /// What recall reads of the facts, kept in step with the facts table: this connection's own (TEMP) triggers log
+    /// the ids of facts written, and only those are read again. Nil: read every fact on the next call.
+    private var index: FactIndex?
+    private var saidCache: [String: Set<String>] = [:]
+    private var meaningCache: [String: Set<String>] = [:]
+
+    /// The eval and tests set the day; her brain uses the real time.
+    public var clock: () -> Double {
+        get { lock.lock(); defer { lock.unlock() }; return clockFunction }
+        set { lock.lock(); clockFunction = newValue; lock.unlock() }
+    }
+
+    public init(path: URL, keepTurns: Int = 5000, maxFacts: Int = 2000, clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
+                budgetTokens: Int = MemoryRules.budgetTokens, zone: TimeZone = .current) throws {
+        self.path = path
+        self.keepTurns = keepTurns
+        self.maxFacts = maxFacts
+        self.budgetTokens = budgetTokens
+        self.zone = zone
+        self.clockFunction = clock
+        try open()
+    }
+
+    deinit { db?.close() }
+
+    // MARK: file
+
+    private func open() throws {
+        let folder = path.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)  // his private talk
+        let db = try MemoryDB(path: path.path)
+        try db.query("PRAGMA journal_mode=WAL")
+        try db.query("PRAGMA secure_delete=ON")
+        try db.script(MemoryStore.schema)
+        let have = Set(try db.query("PRAGMA table_info(facts)").compactMap { $0[1].text })
+        for (column, kind) in MemoryStore.addedColumns where !have.contains(column) {
+            try db.query("ALTER TABLE facts ADD COLUMN \(column) \(kind)")
+        }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path.path)
+        try db.script(MemoryStore.changeLog)
+        self.db = db
+        index = nil
+        try backfill()
+    }
+
+    private func conn() throws -> MemoryDB {
+        if db == nil && deleted {
+            deleted = false
+            try open()
+        }
+        guard let db else { throw MemoryDBError(description: "her memory is closed") }
+        return db
+    }
+
+    @discardableResult
+    private func read(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
+        try conn().query(sql, params)
+    }
+
+    @discardableResult
+    private func write(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
+        try conn().query(sql, params)
+    }
+
+    /// Runs `body` in one transaction: what it writes is the same rows, kept together or not at all.
+    private func atomically<T>(_ body: () throws -> T) throws -> T {
+        let db = try conn()
+        try db.query("SAVEPOINT amika_memory")
+        do {
+            let out = try body()
+            try db.query("RELEASE amika_memory")
+            return out
+        } catch {
+            index = nil  // what it had read inside is undone: read every fact again
+            _ = try? db.query("ROLLBACK TO amika_memory")
+            _ = try? db.query("RELEASE amika_memory")
+            throw error
+        }
+    }
+
+    private func day(_ timestamp: Double) -> MemoryDay { MemoryDay.from(timestamp: timestamp, zone: zone) }
+
+    /// A memory from before her life memory (only rule facts): what he said in the turns it holds becomes what she
+    /// knows, once, in the order he said it.
+    private func backfill() throws {
+        if !(try read("SELECT 1 FROM meta WHERE name = 'life'")).isEmpty { return }
+        let rows = try read("SELECT user_text, at FROM turns WHERE kind = 'talk' ORDER BY id DESC LIMIT 1500").reversed()
+        try write("INSERT OR REPLACE INTO meta (name, value) VALUES ('life', '1')")
+        for row in rows {
+            try learnFrom(row[0].text ?? "", at: row[1].real ?? 0)
+        }
+    }
+
+    public func close() {
+        lock.lock(); defer { lock.unlock() }
+        db?.close()
+        db = nil
+        index = nil
+    }
+
+    // MARK: transcript
+
+    public func addTurn(turnId: String, userText: String, replyText: String, replyRaw: String, kind: String = "talk",
+                        at: Double? = nil) throws {
+        lock.lock(); defer { lock.unlock() }
+        try atomically {
+            try write("INSERT INTO turns (turn_id, at, kind, user_text, reply_text, reply_raw) VALUES (?, ?, ?, ?, ?, ?)",
+                      [.text(Py.prefix(turnId, 80)), .real(at ?? clockFunction()), .text(kind), .text(Py.prefix(userText, 4000)),
+                       .text(Py.prefix(replyText, 4000)), .text(Py.prefix(replyRaw, 4000))])
+            try write("DELETE FROM turns WHERE id <= (SELECT MAX(id) FROM turns) - ?", [.int(Int64(keepTurns))])
+        }
+    }
+
+    /// Barge-in: he heard only part of a reply that was already kept; it is kept only up to there.
+    public func cutTurn(turnId: String, replyText: String, replyRaw: String) throws {
+        lock.lock(); defer { lock.unlock() }
+        try write("UPDATE turns SET reply_text = ?, reply_raw = ? WHERE turn_id = ?",
+                  [.text(Py.prefix(replyText, 4000)), .text(Py.prefix(replyRaw, 4000)), .text(Py.prefix(turnId, 80))])
+    }
+
+    /// Barge-in: he heard none of a reply that was already kept.
+    public func dropTurn(turnId: String) throws {
+        lock.lock(); defer { lock.unlock() }
+        try write("DELETE FROM turns WHERE turn_id = ?", [.text(Py.prefix(turnId, 80))])
+    }
+
+    public func recentTurns(_ count: Int) throws -> [MemoryTurn] {
+        lock.lock(); defer { lock.unlock() }
+        let rows = try read("SELECT turn_id, at, kind, user_text, reply_text, reply_raw FROM turns ORDER BY id DESC LIMIT ?",
+                            [.int(Int64(max(0, count)))])
+        return rows.reversed().map {
+            MemoryTurn(turnId: $0[0].text ?? "", at: $0[1].real ?? 0, kind: $0[2].text ?? "", userText: $0[3].text ?? "",
+                       replyText: $0[4].text ?? "", replyRaw: $0[5].text ?? "")
+        }
+    }
+
+    // MARK: facts
+
+    /// Keep a fact; one with the same key replaces the older one (kept as history only, when its words differ).
+    @discardableResult
+    public func learn(key: String, kind: String, text rawText: String, at: Double? = nil, eventOn: String? = nil,
+                      person: String? = nil) throws -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        let text = MemoryRules.oneLine(rawText)
+        if text.isEmpty || key.isEmpty { return false }
+        let at = at ?? clockFunction()
+        let k = Py.prefix(key, 120)
+        let old = try read("SELECT kind, text, at FROM facts WHERE key = ?", [.text(k)]).first
+        let changed = old.map { !Py.eq($0[1].text ?? "", text) } ?? false
+        if let old, changed {
+            try write("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
+                      [.text(k), old[0], old[1], old[2], .real(at)])
+        }
+        try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, NULL) "
+                  + "ON CONFLICT(key) DO UPDATE SET kind = excluded.kind, text = excluded.text, at = excluded.at, "
+                  + "event_on = excluded.event_on, person = excluded.person, "
+                  + "vec = CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END",
+                  [.text(k), .text(kind), .text(text), .real(at), eventOn.map { .text($0) } ?? .null, person.map { .text($0) } ?? .null])
+        if key == "work" && changed {  // a new job: the work people he named before are from the old one
+            let people = try read("SELECT key, text, at, person FROM facts WHERE kind = 'person' AND person IS NOT NULL AND at < ?", [.real(at)])
+            for row in people {
+                let pkey = row[0], ptext = row[1].text ?? "", name = row[3].text ?? ""
+                // re.fullmatch(rf"{re.escape(name)} is his ({_WORK_PEOPLE})\.", ptext)
+                let head = name + " is his "
+                guard Py.eq(Py.prefix(ptext, Py.len(head)), head), Py.endsWith(ptext, ".") else { continue }
+                let middle = MemoryRules.scalarsString(Py.dropping(ptext, Py.len(head)).unicodeScalars.dropLast())
+                guard MemoryRules.workPeople.split(separator: "|").contains(where: { Py.eq(String($0), middle) }) else { continue }
+                try write("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, 'person', ?, ?, ?)",
+                          [pkey, row[1], row[2], .real(at)])
+                try write("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", [.text(MemoryRules.personLine(name, "old " + middle)), pkey])
+            }
+        }
+        // Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
+        // people and events still to come stay.
+        let extra = Int(try read("SELECT COUNT(*) FROM facts")[0][0].int ?? 0) - maxFacts
+        if extra > 0 {
+            try write("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind NOT IN ('core', 'person') "
+                      + "AND NOT (event_on IS NOT NULL AND event_on >= ?) "
+                      + "ORDER BY (kind = 'learned') DESC, at ASC LIMIT ?)", [.text(day(at).iso), .int(Int64(extra))])
+        }
+        return true
+    }
+
+    /// Move a fact to history: it is no longer true, and never goes into her prompt again.
+    @discardableResult
+    public func retire(key: String, at: Double? = nil) throws -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard let row = try read("SELECT kind, text, at FROM facts WHERE key = ?", [.text(key)]).first else { return false }
+        try write("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
+                  [.text(key), row[0], row[1], row[2], .real(at ?? clockFunction())])
+        try write("DELETE FROM facts WHERE key = ?", [.text(key)])
+        try write("UPDATE threads SET state = 'settled', settled_at = ? WHERE key = ? AND state != 'settled'",
+                  [.real(at ?? clockFunction()), .text(key)])
+        return true
+    }
+
+    /// Facts a correction replaced, oldest first (never in her prompt).
+    public func history() throws -> [MemoryFact] {
+        lock.lock(); defer { lock.unlock() }
+        return try read("SELECT key, kind, text, at FROM fact_history ORDER BY replaced_at, id").map {
+            MemoryFact(key: $0[0].text ?? "", kind: $0[1].text ?? "", text: $0[2].text ?? "", at: $0[3].real ?? 0)
+        }
+    }
+
+    /// {name in lower case: relation} for the people in his life she knows of, in the order she learned them.
+    public func people() throws -> [(name: String, relation: String)] {
+        try peopleMap().items.map { (name: $0.0, relation: $0.1) }
+    }
+
+    func peopleMap() throws -> OrderedMap<String> {
+        lock.lock(); defer { lock.unlock() }
+        let index = try factIndex()
+        if let known = index.peopleMap { return known }
+        // SELECT person, text FROM facts WHERE kind = 'person' AND person IS NOT NULL: in the table's (id) order
+        var out = OrderedMap<String>()
+        for id in index.persons.sorted() {
+            let f = index.entries[id]!.fact
+            guard let name = f.person else { continue }
+            out[name.lowercased()] = MemoryStore.relation(of: name, in: f.text)
+        }
+        index.peopleMap = out
+        return out
+    }
+
+    /// re.match(rf"{re.escape(name)} is (?:his )?(.+)\.$", text).group(1), or "".
+    static func relation(of name: String, in text: String) -> String {
+        let head = name + " is "
+        guard Py.eq(Py.prefix(text, Py.len(head)), head) else { return "" }
+        let rest = Array(Py.dropping(text, Py.len(head)).unicodeScalars)
+        func group(_ r: ArraySlice<Unicode.Scalar>) -> String? {
+            guard r.count >= 2, r.last == ".", !r.dropLast().contains(where: { $0 == "\n" }) else { return nil }
+            return MemoryRules.scalarsString(r.dropLast())
+        }
+        let his = Array("his ".unicodeScalars)
+        if rest.count >= 4, Array(rest[0..<4]) == his, let g = group(rest[4...]) { return g }
+        return group(rest[...]) ?? ""
+    }
+
+    private func corrects(_ text: String, before: Double, keep: Set<String>, day newDay: MemoryDay? = nil) throws -> Bool {
+        let cancel = MemoryRules.cancel.test(text)
+        if !(MemoryRules.change.test(text) || cancel) { return false }
+        let topic = MemoryRules.stems(text).subtracting(MemoryRules.changeWords).subtracting(cancel ? MemoryRules.cancelWords : [])
+        if topic.isEmpty { return false }
+        let facts = try self.facts().filter { ["said", "learned", "core"].contains($0.kind) && $0.at < before && !keep.contains($0.key) }
+        if cancel {
+            let today = day(before).iso
+            let coming = facts.compactMap { f -> (Int, MemoryFact)? in
+                guard let on = f.eventOn, !on.isEmpty, on >= today else { return nil }
+                return (topic.intersection(MemoryRules.stems(f.text)).count, f)
+            }
+            let top = coming.map(\.0).max() ?? 0
+            let best = coming.filter { $0.0 == top }.map(\.1)
+            if top > 0 && best.count == 1 {
+                try retire(key: best[0].key, at: before)
+                return false
+            }
+            if !MemoryRules.change.test(text) { return false }
+        }
+        let scored = facts.map { (topic.intersection(MemoryRules.stems($0.text)).count, $0) }
+        let top = scored.map(\.0).max() ?? 0
+        if top == 0 { return false }
+        var best = scored.filter { $0.0 == top }.map(\.1)
+        if top == 1 || best.count > 1 {
+            let values = MemoryRules.values(text)
+            best = best.filter { f in
+                let theirs = MemoryRules.values(f.text)
+                return !values.isEmpty && !theirs.isEmpty && theirs != values
+            }
+        }
+        if best.count != 1 { return false }
+        let old = best[0]
+        if let on = old.eventOn, !on.isEmpty, let newDay, newDay.iso != on, !cancel, on >= day(before).iso {
+            try moveEvent(old, to: newDay, at: before)
+            return true
+        }
+        try retire(key: old.key, at: before)
+        return false
+    }
+
+    /// An event he moved: its words with the new day in place of the old one, its day and its thread's day the new one.
+    private func moveEvent(_ fact: MemoryFact, to newDay: MemoryDay, at: Double) throws {
+        var text = fact.text
+        let named = MemoryRules.weekdays.filter { PyRegex(#"\b"# + $0 + #"\b"#, ignoreCase: true).test(text) }
+        if named.count == 1 {
+            text = PyRegex(#"\b"# + named[0] + #"\b"#, ignoreCase: true).sub(text, newDay.weekdayName)
+        } else {
+            text = "\(text) (moved to \(newDay.weekdayName) \(newDay.day) \(newDay.monthName))"
+        }
+        try learn(key: fact.key, kind: fact.kind, text: text, at: at, eventOn: newDay.iso, person: fact.person)
+        try write("UPDATE threads SET event_on = ?, text = ? WHERE key = ? AND state != 'settled'",
+                  [.text(newDay.iso), .text(MemoryRules.oneLine(text)), .text(fact.key)])
+    }
+
+    /// Everything the rules find in one message of his: the core facts and the older rules, the people, and what he
+    /// told her about his life (with the day of an event), corrections first retiring what they replace.
+    @discardableResult
+    public func learnFrom(_ userText: String, at: Double? = nil) throws -> Int {
+        lock.lock(); defer { lock.unlock() }
+        return try atomically {
+            let at = at ?? clockFunction()
+            let saidOn = day(at)
+            var count = 0
+            var keys = Set<String>()
+            if MemoryRules.forget.test(userText) { try forgetThread(at: at) }
+            let settled = try settleFrom(userText, at: at)
+            var known = try peopleMap()
+            for (name, relation) in MemoryRules.peopleFrom(userText, known: Dictionary(uniqueKeysWithValues: known.items)) {
+                let key = "person:\(name.lowercased())"
+                count += try learn(key: key, kind: "person", text: MemoryRules.personLine(name, relation), at: at, person: name) ? 1 : 0
+                keys.insert(key)
+                known[name.lowercased()] = relation
+            }
+            for (key, kind, text) in MemoryRules.factsFrom(userText) {
+                count += try learn(key: key, kind: kind, text: text, at: at) ? 1 : 0
+                keys.insert(key)
+            }
+            let ruled = MemoryRules.sentences(userText).filter { !MemoryRules.factsFrom($0).isEmpty }
+            for chunk in MemoryRules.chunksFrom(userText, skip: ruled) {
+                let eventDay = MemoryRules.eventDay(chunk, said: saidOn)
+                var moved = false
+                for sentence in MemoryRules.sentences(chunk) {
+                    let did = try corrects(sentence, before: at, keep: keys, day: eventDay)
+                    moved = moved || did
+                }
+                let key = MemoryRules.keyFor(chunk, "life")
+                count += try learn(key: key, kind: "said", text: chunk, at: at, eventOn: eventDay?.iso) ? 1 : 0
+                keys.insert(key)
+                if let found = MemoryRules.threadOf(chunk, saidOn: saidOn), !moved,
+                   !settled.contains(where: { MemoryRules.topic(chunk).intersection(MemoryRules.topic($0.text)).count >= 2 }) {
+                    try openThread(key: key, text: chunk, at: at, day: found.day)
+                }
+            }
+            return count
+        }
+    }
+
+    // MARK: threads
+
+    public func threads() throws -> [MemoryThread] {
+        lock.lock(); defer { lock.unlock() }
+        return try read("SELECT key, text, said_at, event_on, state, asked_at, settled_at FROM threads ORDER BY said_at, id").map {
+            MemoryThread(key: $0[0].text ?? "", text: $0[1].text ?? "", saidAt: $0[2].real ?? 0, eventOn: $0[3].text,
+                         state: $0[4].text ?? "", askedAt: $0[5].real, settledAt: $0[6].real)
+        }
+    }
+
+    private func openThread(key: String, text: String, at: Double, day: MemoryDay?) throws {
+        if !(try read("SELECT 1 FROM threads WHERE key = ?", [.text(key)])).isEmpty { return }
+        try write("INSERT INTO threads (key, text, said_at, event_on) VALUES (?, ?, ?, ?)",
+                  [.text(key), .text(MemoryRules.oneLine(text)), .real(at), day.map { .text($0.iso) } ?? .null])
+        try write("DELETE FROM threads WHERE id IN (SELECT id FROM threads ORDER BY state = 'open', said_at "
+                  + "LIMIT max(0, (SELECT COUNT(*) FROM threads) - ?))", [.int(Int64(MemoryRules.maxThreads))])
+    }
+
+    private func settle(key: String, at: Double) throws {
+        try write("UPDATE threads SET state = 'settled', settled_at = ? WHERE key = ? AND state != 'settled'", [.real(at), .text(key)])
+    }
+
+    /// His words settle a thread: his answer after she asked, or his own words on it once its time has come.
+    private func settleFrom(_ userText: String, at: Double) throws -> [MemoryThread] {
+        let today = day(at)
+        let said = MemoryRules.topic(userText)
+        var settled: [MemoryThread] = []
+        for thread in try threads() {
+            if thread.saidAt >= at || thread.state == "settled" { continue }
+            if thread.state == "asked" && (thread.askedAt ?? 0) <= at {
+                settled.append(thread)
+            } else if thread.state == "open" {
+                let started: MemoryDay
+                if let on = thread.eventOn, !on.isEmpty {
+                    guard let d = MemoryDay.fromISO(on) else { continue }
+                    started = d
+                } else {
+                    started = day(thread.saidAt).adding(days: 1)
+                }
+                let topic = MemoryRules.topic(thread.text)
+                if today >= started && !topic.isEmpty && topic.intersection(said).count >= min(2, topic.count) {
+                    settled.append(thread)
+                }
+            }
+        }
+        for thread in settled { try settle(key: thread.key, at: at) }
+        return settled
+    }
+
+    /// "Forget that": the thread he spoke of last is deleted, with the words of his that hold it. No history kept.
+    @discardableResult
+    public func forgetThread(at: Double? = nil) throws -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        let at = at ?? clockFunction()
+        let threads = try self.threads().filter { $0.saidAt <= at }
+        guard var last = threads.first else { return false }
+        for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
+        try write("DELETE FROM threads WHERE key = ?", [.text(last.key)])
+        try write("DELETE FROM facts WHERE key = ?", [.text(last.key)])
+        return true
+    }
+
+    /// The one thread to raise now, if any: a dated one first (the earliest day), then an undated one (the oldest).
+    public func dueThread(today: MemoryDay? = nil) throws -> MemoryThread? {
+        lock.lock(); defer { lock.unlock() }
+        let today = today ?? day(clockFunction())
+        let due = try threads().filter { MemoryRules.threadDue($0, today: today, zone: zone) }
+        return due.enumerated().min { a, b in
+            let ka = (a.element.eventOn == nil, a.element.eventOn ?? ""), kb = (b.element.eventOn == nil, b.element.eventOn ?? "")
+            if ka.0 != kb.0 { return !ka.0 }
+            if ka.1 != kb.1 { return ka.1 < kb.1 }
+            if a.element.saidAt != b.element.saidAt { return a.element.saidAt < b.element.saidAt }
+            return a.offset < b.offset
+        }?.element
+    }
+
+    /// Did he say words of crisis in the last day? Then no thread is raised.
+    private func lowLately(_ now: Double) throws -> Bool {
+        try read("SELECT user_text FROM turns WHERE kind = 'talk' AND at >= ? ORDER BY id DESC LIMIT 200", [.real(now - 86400)])
+            .contains { MemoryRules.distress.test($0[0].text ?? "") }
+    }
+
+    public func markAsked(key: String, at: Double? = nil) throws {
+        lock.lock(); defer { lock.unlock() }
+        try write("UPDATE threads SET state = 'asked', asked_at = ? WHERE key = ? AND state = 'open'", [.real(at ?? clockFunction()), .text(key)])
+    }
+
+    /// What the mind drew from an exchange (the learn call): short sentences, or items {text, date?, person?,
+    /// relation?, corrects?}. `said`: his words in that exchange; a name, number or day his words do not have came
+    /// from her reply, and is not kept.
+    @discardableResult
+    public func learnInferred(_ items: [MemoryJSON], at: Double? = nil, said: String? = nil) throws -> Int {
+        lock.lock(); defer { lock.unlock() }
+        return try atomically {
+            let at = at ?? clockFunction()
+            var count = 0
+            for entry in items {
+                var item: [String: MemoryJSON]
+                switch entry {
+                case .string(let s): item = ["text": .string(s)]
+                case .object(let o): item = o
+                default: continue
+                }
+                let text = MemoryRules.oneLine(item["text"]?.string ?? "")
+                if Py.len(text) < 8 || MemoryRules.words(text).count < 2 { continue }
+                if let said {
+                    if !MemoryRules.unsaid(text, said: said).isEmpty { continue }
+                    if let person = item["person"]?.string, !MemoryRules.unsaid(person, said: said, initial: true).isEmpty { continue }
+                }
+                if item["date"]?.string == nil, let iso = MemoryRules.isoGroup.search(text)?.group(1) { item["date"] = .string(iso) }
+                var eventOn: String?
+                if let date = item["date"]?.string { eventOn = MemoryDay.fromISO(Py.prefix(date, 10))?.iso }
+                if let name = item["person"]?.string, let relation = item["relation"]?.string {
+                    let clean = Py.strip(name)
+                    if MemoryStore.personName.fullmatch(clean) != nil, Py.len(relation) > 0, Py.len(relation) <= 40,
+                       let lastWord = Py.split(name).last, !MemoryRules.notAName.contains(lastWord),
+                       !(try peopleMap()).contains(clean.lowercased()) {
+                        count += try learn(key: "person:\(clean.lowercased())", kind: "person",
+                                           text: MemoryRules.personLine(clean, MemoryRules.oneLine(relation, limit: 40).lowercased()),
+                                           at: at, person: clean) ? 1 : 0
+                    }
+                }
+                let key = MemoryRules.keyFor(text, "learned")
+                if case .bool(true)? = item["corrects"] { _ = try corrects(text, before: at, keep: [key]) }
+                count += try learn(key: key, kind: "learned", text: text, at: at, eventOn: eventOn) ? 1 : 0
+            }
+            return count
+        }
+    }
+    static let personName = PyRegex(MemoryRules.nameWord + #"(?:\s[A-Z][a-z'\-]+)?"#)
+
+    public func facts() throws -> [MemoryFact] {
+        lock.lock(); defer { lock.unlock() }
+        let index = try factIndex()
+        if let known = index.ordered { return known }
+        // ORDER BY at ASC, id ASC
+        let out = index.entries.values.sorted { $0.fact.at != $1.fact.at ? $0.fact.at < $1.fact.at : $0.id < $1.id }.map(\.fact)
+        index.ordered = out
+        return out
+    }
+
+    // MARK: recall
+
+    private func query(_ message: String, _ people: OrderedMap<String>) -> [(String, Double)] {
+        let asked = MemoryRules.stems(message).sorted()
+        var query = OrderedMap<Double>()
+        for s in asked { query[s] = 1.0 }
+        for s in asked {
+            for other in (MemoryRules.synonyms[s] ?? []).sorted() where !query.contains(other) { query[other] = 0.6 }
+        }
+        let lowered = message.lowercased()
+        for (name, relation) in people.items {
+            let rel = relation.components(separatedBy: "'s ").last ?? relation
+            let relWords = Py.split(rel)
+            guard let lastWord = relWords.last else { continue }
+            if query.contains(MemoryRules.stem(lastWord)) || MemoryStore.bounded(rel, in: lowered) {
+                for part in Py.split(name) where !query.contains(MemoryRules.stem(part)) { query[MemoryRules.stem(part)] = 0.9 }
+            }
+        }
+        return query.items
+    }
+
+    /// re.search(rf"\b{re.escape(needle)}\b", hay), with Python's word characters.
+    static func bounded(_ needle: String, in hay: String) -> Bool {
+        let h = Array(hay.unicodeScalars), n = Array(needle.unicodeScalars)
+        func boundary(_ i: Int) -> Bool {
+            let before = i > 0 && Py.isWord(h[i - 1]), after = i < h.count && Py.isWord(h[i])
+            return before != after
+        }
+        guard n.count <= h.count else { return false }
+        var i = 0
+        while i + n.count <= h.count {
+            if (n.isEmpty || (h[i] == n[0] && Array(h[i..<(i + n.count)]) == n)) && boundary(i) && boundary(i + n.count) { return true }
+            i += 1
+        }
+        return false
+    }
+
+    private func meaning(_ text: String) -> Set<String> {
+        if let known = meaningCache[text] { return known }
+        if meaningCache.count > 40_000 { meaningCache.removeAll(keepingCapacity: true) }
+        let out = MemoryRules.stems(MemoryRules.unwrapped(text))
+        meaningCache[text] = out
+        return out
+    }
+
+    /// The words of what he stated (not asked) in a turn, kept by its text: recall reads up to 2,000 turns a call.
+    private func statementWords(_ text: String) -> Set<String> {
+        if let known = saidCache[text] { return known }
+        if saidCache.count > 20_000 { saidCache.removeAll(keepingCapacity: true) }
+        let out = MemoryRules.stems(MemoryRules.statements(text))
+        saidCache[text] = out
+        return out
+    }
+
+    /// The facts as the table has them now: every one read the first time, then only those written since.
+    private func factIndex() throws -> FactIndex {
+        let db = try conn()
+        let written = try db.query("SELECT DISTINCT id FROM facts_written").compactMap(\.first?.int)
+        if !written.isEmpty { try db.query("DELETE FROM facts_written") }
+        if let index, written.count < 500 {
+            if written.isEmpty { return index }
+            for id in written { index.remove(id) }
+            for chunk in stride(from: 0, to: written.count, by: 400).map({ Array(written[$0..<min($0 + 400, written.count)]) }) {
+                let marks = Array(repeating: "?", count: chunk.count).joined(separator: ", ")
+                try db.forEach("SELECT id, key, kind, text, at, event_on, person FROM facts WHERE id IN (\(marks))",
+                               chunk.map { .int($0) }) { index.add(FactIndex.fact($0), id: $0[0].int ?? 0, meaning: meaning) }
+            }
+            index.changed()
+            return index
+        }
+        let built = FactIndex()
+        try db.forEach("SELECT id, key, kind, text, at, event_on, person FROM facts") {
+            built.add(FactIndex.fact($0), id: $0[0].int ?? 0, meaning: meaning)
+        }
+        index = built
+        return built
+    }
+
+    private var bareCache: [String: String] = [:]
+
+    /// memory.py `_bare`, kept by text.
+    private func bare(_ text: String) -> String {
+        if let known = bareCache[text] { return known }
+        if bareCache.count > 40_000 { bareCache.removeAll(keepingCapacity: true) }
+        let out = MemoryRules.bare(text)
+        bareCache[text] = out
+        return out
+    }
+
+
+    /// What she should have in mind for `message`, within `budgetTokens`. `skipRecent`: the newest turns are already
+    /// in her history. `note`: she speaks first (a note): a thread comes up only through its follow-up line. `mark`:
+    /// false looks without marking the thread asked.
+    public func recall(_ message: String, skipRecent: Int = 12, maxFacts: Int = 12, maxMoments: Int = 2,
+                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true) throws -> MemoryRecall {
+        lock.lock(); defer { lock.unlock() }
+        let budget = budgetTokens ?? self.budgetTokens
+        let now = clockFunction()
+        let today = day(now)
+        let moment = MemoryRules.followUpMoment(message)
+        var thread: MemoryThread?
+        if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }
+        if moment == .peek {
+            return MemoryRecall(followUp: thread.map { MemoryRules.followUpLine($0, today: today, zone: zone) } ?? "")
+        }
+        let index = try factIndex()
+        let entries = index.entries
+        /// The facts' order (memory.py's list: at, then id) for a few of them.
+        func inOrder(_ ids: [Int64]) -> [Int64] {
+            ids.sorted { let a = entries[$0]!, b = entries[$1]!; return a.fact.at != b.fact.at ? a.fact.at < b.fact.at : a.id < b.id }
+        }
+        var people = OrderedMap<MemoryFact>()
+        for id in inOrder(Array(index.persons)) {
+            let f = entries[id]!.fact
+            if let p = f.person, !p.isEmpty { people[p.lowercased()] = f }
+        }
+        let relations = try peopleMap()
+        let core = inOrder(Array(index.core)).map { entries[$0]!.fact }
+        let coreKeys = Set(core.map(\.key))
+        // rest: every fact but the core ones, and on a greeting or a note but those of a thread
+        var out = Set<Int64>()
+        var df = index.df
+        if moment != nil || note {
+            let threads = try self.threads()
+            for t in threads { if let id = index.byKey[t.key], !index.core.contains(id) { out.insert(id) } }
+            // ...and his other words on the same thing: two words of a thread's topic or more
+            let topicPostings = index.topicPostings()
+            for t in threads.map({ MemoryRules.topic($0.text) }) {
+                var shared: [Int64: Int] = [:]
+                for word in t { for id in topicPostings[word] ?? [] { shared[id, default: 0] += 1 } }
+                for (id, n) in shared where n >= 2 { out.insert(id) }
+            }
+            for id in out {
+                for s in entries[id]!.stems {
+                    let n = df[s]! - 1
+                    df[s] = n == 0 ? nil : n
+                }
+            }
+        }
+        let restCount = entries.count - index.core.count - out.count
+        let total = Double(max(1, restCount))
+        let query = self.query(message, relations)
+        // A fact's score: the sum, in the query's order, of each of its words' rarity times the word's weight
+        var score: [Int64: Double] = [:]
+        for (s, weight) in query {
+            guard let n = df[s] else { continue }
+            let add = Foundation.log(1 + total / Double(n)) * weight
+            for id in index.postings[s] ?? [] where !out.contains(id) { score[id, default: 0] += add }
+        }
+        var reach = 0.0
+        for (s, weight) in query { if let n = df[s] { reach += Foundation.log(1 + total / Double(n)) * weight } }
+        let rare = Foundation.log(1 + total / max(2.0, total / 8))
+        let threshold = reach != 0 ? min(rare, 0.5 * reach) : rare
+        var due = inOrder(index.dated.filter { id in
+            guard !out.contains(id), let d = MemoryDay.fromISO(entries[id]!.fact.eventOn!) else { return false }
+            let after = today - d
+            return -MemoryRules.eventDaysBefore <= after && after <= MemoryRules.eventDaysAfter
+        }).map { entries[$0]!.fact }
+        let food = MemoryRules.asksAboutFood(message)
+        if food {
+            let dueKeys = Set(due.map(\.key))
+            due += inOrder(index.diet { MemoryRules.isDiet($0) }.filter { !out.contains($0) && !dueKeys.contains(entries[$0]!.fact.key) })
+                .map { entries[$0]!.fact }
+        }
+        // Equal fit: his own words before what the learn call drew from them, then the newest (then the facts' order)
+        var byScore: [Double: Double] = [:]  // round(score, 1) formats a number: once a score, not once a fact
+        var ranked: [(rounded: Double, learned: Bool, at: Double, id: Int64, fact: MemoryFact)] = []
+        for (id, x) in score where x > 0 && x >= threshold {
+            let r: Double
+            if let known = byScore[x] { r = known } else { r = -Py.round1(x); byScore[x] = r }
+            let f = entries[id]!.fact
+            ranked.append((r, f.kind == "learned", f.at, id, f))
+        }
+        let fitting = ranked.sorted { a, b in
+            if a.rounded != b.rounded { return a.rounded < b.rounded }
+            if a.learned != b.learned { return !a.learned }
+            if a.at != b.at { return a.at > b.at }
+            return a.id < b.id
+        }.map(\.fact)
+
+        var used = 0
+        var lines: [String: String] = [:]
+
+        func line(_ f: MemoryFact) -> String {
+            let told = f.at != 0 ? day(f.at) : today
+            let hasDay = !(f.eventOn ?? "").isEmpty
+            var text: String
+            if f.key.hasPrefix("life:") && !hasDay && told < today && MemoryRules.calledOff.test(f.text) {
+                text = "He told you \(today - told == 1 ? "yesterday" : "on " + told.weekdayShort): \"\(f.text)\""
+            } else if f.key.hasPrefix("life:") {
+                text = "He said: \"\(f.text)\""
+            } else {
+                text = f.text
+            }
+            if hasDay, let d = MemoryDay.fromISO(f.eventOn!) { text += " [\(MemoryRules.whenLabel(d, today: today))]" }
+            return text
+        }
+
+        let own = (fitting + due).filter { $0.kind != "learned" }.map {
+            (MemoryRules.stems($0.text).subtracting(MemoryRules.saidWords), $0.eventOn)
+        }
+
+        func repeats(_ f: MemoryFact) -> Bool {
+            let mine = MemoryRules.stems(f.text).subtracting(MemoryRules.learnedWrap).filter { !$0.contains(where: \.isNumber) }
+            for (g, on) in own {
+                let shared = mine.filter { g.contains($0) || !(MemoryRules.synonyms[$0] ?? []).isDisjoint(with: g) }
+                let sameDay = !(f.eventOn ?? "").isEmpty && f.eventOn == on && !shared.isEmpty
+                if !mine.isEmpty && (Double(shared.count) >= 0.7 * Double(mine.count) || sameDay) { return true }
+            }
+            return false
+        }
+
+        /// What she has picked, with what take() asks of each again and again: its bare words, its line's cost.
+        var chosen: [(fact: MemoryFact, bare: String, core: Bool, cost: Int)] = []
+
+        func take(_ f: MemoryFact) -> Bool {
+            if chosen.contains(where: { $0.fact.key == f.key }) || chosen.count >= maxFacts + core.count
+                || (f.kind == "learned" && repeats(f)) { return false }
+            // One line for one thing said: a line inside one she has already is left out; one that holds a line she
+            // has takes its place.
+            let mine = bare(f.text)
+            let isCore = coreKeys.contains(f.key)
+            if chosen.contains(where: { Py.contains($0.bare, mine) }) { return false }
+            let inside = chosen.filter { !$0.core && Py.contains(mine, $0.bare) }
+            let freed = inside.reduce(0) { $0 + $1.cost }
+            // its line holds all its words: when even they do not fit, the line does not (the same answer, sooner)
+            if used - freed + MemoryRules.tokens(f.text) + 1 > budget && !isCore { return false }
+            let text = line(f)
+            let cost = MemoryRules.tokens(text) + 1
+            if used - freed + cost > budget && !isCore { return false }
+            for g in inside {
+                chosen.removeAll { $0.fact.key == g.fact.key }
+                lines[g.fact.key] = nil
+            }
+            chosen.append((f, mine, isCore, cost))
+            lines[f.key] = text
+            used += cost - freed
+            return true
+        }
+
+        for f in core { _ = take(f) }
+        let order = Array(fitting.prefix(1)) + due.enumerated().sorted { a, b in
+            let ka = a.element.eventOn ?? "", kb = b.element.eventOn ?? ""
+            return ka != kb ? ka < kb : a.offset < b.offset
+        }.map(\.element) + Array(fitting.dropFirst())
+        for f in order where take(f) {
+            for (_, person) in people.items
+            where person.key != f.key && !chosen.contains(where: { $0.fact.key == person.key })
+                && MemoryStore.bounded(person.person ?? "", in: f.text) {
+                _ = take(person)
+            }
+        }
+        var moments: [String] = []
+        if !query.isEmpty && used < budget {
+            let rows = try read("SELECT user_text, reply_text FROM turns WHERE kind = 'talk' AND id <= "
+                                + "(SELECT MAX(id) FROM turns) - ? ORDER BY id DESC LIMIT 2000", [.int(Int64(skipRecent))])
+            let shown = chosen.map(\.fact.text)
+            var scored: [(Double, Int, String, String)] = []
+            for (index, row) in rows.enumerated() {
+                let user = row[0].text ?? "", reply = row[1].text ?? ""
+                let said = statementWords(user)
+                if !said.isEmpty {
+                    var score = 0.0
+                    for (s, w) in query where said.contains(s) { score += w }
+                    scored.append((score, index, user, reply))
+                }
+            }
+            scored.sort { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }
+            for (score, _, user, reply) in scored {
+                if score < 2 || moments.count >= maxMoments { break }
+                if shown.contains(where: { Py.contains(user, $0) }) { continue }
+                let moment = "He said \"\(MemoryRules.oneLine(user, limit: 160))\" and you said \"\(MemoryRules.oneLine(reply, limit: 160))\""
+                if used + MemoryRules.tokens(moment) + 1 > budget { break }
+                moments.append(moment)
+                used += MemoryRules.tokens(moment) + 1
+            }
+        }
+        // Asked about food, what he can't eat comes first, then what he only dislikes
+        let ordered = chosen.map(\.fact).enumerated().sorted { a, b in
+            let fa = a.element, fb = b.element
+            let ca = !coreKeys.contains(fa.key), cb = !coreKeys.contains(fb.key)
+            if ca != cb { return !ca }
+            let da = food ? MemoryRules.dietRank(fa.text) : 2, db = food ? MemoryRules.dietRank(fb.text) : 2
+            if da != db { return da < db }
+            let pa = fa.kind != "person", pb = fb.kind != "person"
+            if pa != pb { return !pa }
+            if fa.at != fb.at { return fa.at < fb.at }
+            return a.offset < b.offset
+        }.map(\.element)
+        var followUp = ""
+        if let thread {
+            followUp = MemoryRules.followUpLine(thread, today: today, zone: zone)
+            if mark { try markAsked(key: thread.key, at: now) }  // once: it is not raised again
+        }
+        return MemoryRecall(facts: ordered.map { lines[$0.key]! }, moments: moments, followUp: followUp)
+    }
+
+    // MARK: counts, wipe, Delete All, import
+
+    public func counts() throws -> (turns: Int, facts: Int) {
+        lock.lock(); defer { lock.unlock() }
+        return (Int(try read("SELECT COUNT(*) FROM turns")[0][0].int ?? 0), Int(try read("SELECT COUNT(*) FROM facts")[0][0].int ?? 0))
+    }
+
+    /// The memory file and the files SQLite keeps beside it.
+    public var files: [URL] { ["", "-wal", "-shm", "-journal"].map { URL(fileURLWithPath: path.path + $0) } }
+
+    /// How a file is removed; a test makes it fail (memory.py's test of a wipe that cannot remove the file).
+    var removeItem: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
+
+    /// The files are removed in memory.py's order; the first that cannot be removed stops it and is thrown.
+    private func removeFiles() throws {
+        for file in files where FileManager.default.fileExists(atPath: file.path) { try removeItem(file) }
+    }
+
+    /// memory.py `wipe`: the file, its write-ahead log and shared-memory file are removed and an empty one is made.
+    /// Returns what was deleted.
+    @discardableResult
+    public func wipe() throws -> (turns: Int, facts: Int) {
+        lock.lock(); defer { lock.unlock() }
+        let before = try counts()
+        close()
+        defer { try? open() }  // also when a file could not be removed: she must still answer afterwards
+        try removeFiles()
+        forgetWords()
+        return before
+    }
+
+    /// Delete All on the iPhone: her memory and everything made from it (turns, facts, their history, threads, the
+    /// files SQLite keeps beside it) are deleted and nothing is left on disk. The next call makes a new, empty file.
+    @discardableResult
+    public func deleteAll() throws -> (turns: Int, facts: Int) {
+        lock.lock(); defer { lock.unlock() }
+        let before = (try? counts()) ?? (0, 0)
+        close()
+        forgetWords()
+        try removeFiles()
+        deleted = true
+        return before
+    }
+
+    /// What she keeps of his words in memory to be quick (each fact's words, his turns' words): gone with the file.
+    private func forgetWords() {
+        index = nil
+        meaningCache = [:]
+        bareCache = [:]
+        saidCache = [:]
+    }
+
+    /// How many of his texts she holds in memory beside the file (Delete All's test: none).
+    var textsHeld: Int { lock.lock(); defer { lock.unlock() }; return meaningCache.count + bareCache.count + saidCache.count + (index?.entries.count ?? 0) }
+
+    /// The one-time import of the Mac's memory (the same SQLite schema; an older file without the newer columns
+    /// too), for a user who has a Mac. Only into an empty memory: the iPhone's own is never overwritten. Afterwards
+    /// she holds what the Mac's brain would hold on opening that file (its life memory filled once if it had none).
+    /// Returns the turns and facts imported.
+    @discardableResult
+    public func importMacStore(from source: URL) throws -> (turns: Int, facts: Int) {
+        lock.lock(); defer { lock.unlock() }
+        let now = try counts()
+        let threadCount = try read("SELECT COUNT(*) FROM threads")[0][0].int ?? 0
+        guard now.turns == 0 && now.facts == 0 && threadCount == 0 else {
+            throw MemoryDBError(description: "her memory on this iPhone is not empty: nothing was imported")
+        }
+        guard FileManager.default.fileExists(atPath: source.path) else { throw MemoryDBError(description: "no file to import") }
+        let db = try conn()
+        try db.query("ATTACH DATABASE ? AS mac", [.text(source.path)])
+        defer { _ = try? db.query("DETACH DATABASE mac") }
+        let present = Set(try db.query("SELECT name FROM mac.sqlite_master WHERE type = 'table'").compactMap { $0[0].text })
+        guard present.contains("turns"), present.contains("facts") else {
+            throw MemoryDBError(description: "that file is not her memory")
+        }
+        try atomically {
+            for table in MemoryStore.tables {  // all of them: an older file has no meta, and her life memory comes after
+                try write("DELETE FROM main.\(table)")
+                guard present.contains(table) else { continue }
+                let mine = try db.query("PRAGMA main.table_info(\(table))").compactMap { $0[1].text }
+                let theirs = Set(try db.query("PRAGMA mac.table_info(\(table))").compactMap { $0[1].text })
+                let columns = mine.filter { theirs.contains($0) }.joined(separator: ", ")
+                try write("INSERT INTO main.\(table) (\(columns)) SELECT \(columns) FROM mac.\(table)")
+            }
+            if present.contains("sqlite_sequence") {
+                try write("DELETE FROM main.sqlite_sequence")
+                try write("INSERT INTO main.sqlite_sequence (name, seq) SELECT name, seq FROM mac.sqlite_sequence")
+            }
+        }
+        try db.query("DETACH DATABASE mac")
+        try backfill()
+        return try counts()
+    }
+
+    /// Every row, in a form the vector recorder writes the same (tools/memory_vectors.py `canonical_dump`).
+    func canonicalDump() throws -> String {
+        lock.lock(); defer { lock.unlock() }
+        let tables: [(String, String, String)] = [
+            ("turns", "id, turn_id, at, kind, user_text, reply_text, reply_raw", "id"),
+            ("facts", "id, key, kind, text, at, event_on, person, vec", "id"),
+            ("fact_history", "id, key, kind, text, at, replaced_at", "id"),
+            ("threads", "id, key, text, said_at, event_on, state, asked_at, settled_at", "id"),
+            ("meta", "name, value", "name"),
+        ]
+        var lines: [String] = []
+        for (table, columns, order) in tables {
+            lines.append("#\(table)")
+            for row in try read("SELECT \(columns) FROM \(table) ORDER BY \(order)") {
+                lines.append(row.map(MemoryStore.cell).joined(separator: "|"))
+            }
+        }
+        lines.append("#sqlite_sequence")
+        for row in try read("SELECT name, seq FROM sqlite_sequence ORDER BY name") {
+            lines.append(row.map(MemoryStore.cell).joined(separator: "|"))
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    static func cell(_ value: MemoryValue) -> String {
+        switch value {
+        case .null: return "N"
+        case .int(let i): return "i\(i)"
+        case .real(let d): return "f" + String(format: "%016llx", d.bitPattern)
+        case .text(let s): return "s" + s.utf8.map { String(format: "%02x", $0) }.joined()
+        case .blob(let b): return "b" + b.map { String(format: "%02x", $0) }.joined()
+        }
+    }
+
+    /// Replaces every row with `rows` (a test's own SQL between two calls, as the recorder saw it).
+    func load(rows: [String: [[MemoryValue]]]) throws {
+        lock.lock(); defer { lock.unlock() }
+        let columns: [String: String] = [
+            "turns": "id, turn_id, at, kind, user_text, reply_text, reply_raw",
+            "facts": "id, key, kind, text, at, event_on, person, vec",
+            "fact_history": "id, key, kind, text, at, replaced_at",
+            "threads": "id, key, text, said_at, event_on, state, asked_at, settled_at",
+            "meta": "name, value",
+            "sqlite_sequence": "name, seq",
+        ]
+        for table in MemoryStore.tables + ["sqlite_sequence"] {
+            try write("DELETE FROM \(table)")
+            for row in rows[table] ?? [] {
+                let marks = Array(repeating: "?", count: row.count).joined(separator: ", ")
+                try write("INSERT INTO \(table) (\(columns[table]!)) VALUES (\(marks))", row)
+            }
+        }
+    }
+}
+
+/// What recall needs of every fact, kept in step with the facts table (MemoryStore `factIndex`): each fact's words,
+/// the facts each word is in (core facts left out), how many facts have each word, the facts with a day. Recall then
+/// scores only the facts that share a word with the message, with the same sums, in the same order, as memory.py's
+/// loop over all of them. Facts are known by their row id.
+final class FactIndex {
+    struct Entry { let id: Int64; let fact: MemoryFact; let core: Bool; let stems: Set<String> }
+    private(set) var entries: [Int64: Entry] = [:]
+    private(set) var byKey: [String: Int64] = [:]
+    private(set) var core = Set<Int64>()
+    private(set) var persons = Set<Int64>()
+    private(set) var dated = Set<Int64>()
+    private(set) var postings: [String: Set<Int64>] = [:]
+    private(set) var df: [String: Int] = [:]
+    private var topics: [String: Set<Int64>]?
+    private var diets: Set<Int64>?
+    private var dietTest: ((String) -> Bool)?
+    /// Made from the entries when asked, until they change.
+    var ordered: [MemoryFact]?
+    var peopleMap: OrderedMap<String>?
+
+    static func fact(_ row: [MemoryValue]) -> MemoryFact {
+        MemoryFact(key: row[1].text ?? "", kind: row[2].text ?? "", text: row[3].text ?? "", at: row[4].real ?? 0,
+                   eventOn: row[5].text, person: row[6].text)
+    }
+
+    func add(_ fact: MemoryFact, id: Int64, meaning: (String) -> Set<String>) {
+        let isCore = fact.kind == "core" || MemoryRules.coreKeys.contains(fact.key)
+        let stems = isCore ? [] : meaning(fact.text)
+        entries[id] = Entry(id: id, fact: fact, core: isCore, stems: stems)
+        byKey[fact.key] = id
+        if fact.kind == "person" { persons.insert(id) }
+        changed()
+        if isCore { core.insert(id); return }
+        for s in stems { postings[s, default: []].insert(id); df[s, default: 0] += 1 }
+        if let on = fact.eventOn, !on.isEmpty { dated.insert(id) }
+        if topics != nil { for w in MemoryRules.topic(fact.text) { topics![w, default: []].insert(id) } }
+        if diets != nil, let dietTest, dietTest(fact.text) { diets!.insert(id) }
+    }
+
+    func remove(_ id: Int64) {
+        guard let e = entries.removeValue(forKey: id) else { return }
+        if byKey[e.fact.key] == id { byKey[e.fact.key] = nil }
+        persons.remove(id)
+        changed()
+        if e.core { core.remove(id); return }
+        for s in e.stems {
+            postings[s]?.remove(id)
+            if postings[s]?.isEmpty == true { postings[s] = nil }
+            let n = df[s, default: 1] - 1
+            df[s] = n == 0 ? nil : n
+        }
+        dated.remove(id)
+        if topics != nil {
+            for w in MemoryRules.topic(e.fact.text) {
+                topics![w]?.remove(id)
+                if topics![w]?.isEmpty == true { topics![w] = nil }
+            }
+        }
+        diets?.remove(id)
+    }
+
+    func changed() {
+        ordered = nil
+        peopleMap = nil
+    }
+
+    /// The facts (not core) whose topic has each word.
+    func topicPostings() -> [String: Set<Int64>] {
+        if let topics { return topics }
+        var out: [String: Set<Int64>] = [:]
+        for (id, e) in entries where !e.core { for w in MemoryRules.topic(e.fact.text) { out[w, default: []].insert(id) } }
+        topics = out
+        return out
+    }
+
+    /// The facts (not core) about what he can't or won't eat.
+    func diet(_ isDiet: @escaping (String) -> Bool) -> [Int64] {
+        if let diets { return Array(diets) }
+        dietTest = isDiet
+        let out = Set(entries.values.filter { !$0.core && isDiet($0.fact.text) }.map(\.id))
+        diets = out
+        return Array(out)
+    }
+}
