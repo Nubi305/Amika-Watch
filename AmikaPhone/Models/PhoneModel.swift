@@ -1435,7 +1435,7 @@ extension PhoneModel {
                                                      screened: verdict)
         // A flagged turn that also reads as a Mac request: with her mind ready she answers with care, no Mac line first.
         let careShown = verdict?.showsCard == true
-        let careFirst = MacAway.careFirst(choice, macAway: macAway, careShown: careShown, herMindReady: herMind.ready)
+        let careFirst = MacAway.careFirst(choice, macAway: macAway, careShown: careShown, herMindReady: herReady)
         let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway, paired: paired, careShown: careShown,
                                                    herMindReady: herMind.ready)
         guard choice.brain == .iPhone || awayLine != nil || careFirst else { return false }

@@ -40,6 +40,8 @@ struct PhoneTurnRound8Tests {
         let verdict = try #require(body.range(of: "let verdict = await turnVerdict(id, heard)")).lowerBound
         let care = try #require(body.range(of: "let careFirst = MacAway.careFirst(")).lowerBound
         #expect(verdict < care)
+        // Ready as the pocket plan says (herReady), as every readiness in answerOnIPhone (the lead's merge of phone-pocket).
+        #expect(body.contains("careShown: careShown, herMindReady: herReady)"))
         #expect(body.contains("guard choice.brain == .iPhone || awayLine != nil || careFirst else { return false }"))
         #expect(body.contains("} else if answerer.mind == .her || careFirst, let herTurn = herMind.turn {"))
     }
