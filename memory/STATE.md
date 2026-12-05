@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-05T09:53:50.806Z"
+through: "2026-12-05T10:44:50.086Z"
 newest: 2026-12-05
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I merged the lead's fix (a5ca805) and pushed it. Before the push, check_all passed on the merged tree (1,628 tests in 264 suites). - **App job:** queued as run 47506549279 at commit 7f58911. It starts when the Linux run finishes, because mind.yml queues new runs rather than cancelling the running one. It should give the launch and the device build. - **Linux parity:** run 47504561699 is still running the 20-turn greedy parity.
+- **Last step**: phone-eval appended a `phone-eval` job at the end of mind.yml on their branch. I'll keep it as the last job when I next edit the file. They also report that the Swift brain on my engine came within 0.04 of Python gemma3:4b on held-out run 47508063289: s1 0.687 vs 0.692, s2 0.696 vs 0.685. That's the lead's deciding bar. Still waiting on the device build.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -28,10 +28,14 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-159 Lead: renumber the colliding note ids from the phone-mind merge (D-279 duplicated the lead's D-315; the agent kept D-315) (T-159).
 
 ## Next
-- [ ] T-160 [in progress] Linux run 47504561699 (commit f5e4617, mind.yml job linux: 20-turn greedy parity on gemma3 4B). MindLlama tests passed on it; the parity step is running. Monitor bw3ii365c watches the mind runs. When the linux job ends, read its log, not an artifact (artifacts can't be downloaded here): report equal_cold and equal_one_pass out of 20, the restored count, and each turn's logit gaps. Send to the lead (@parent). (also R-010)
-- [ ] T-162 [in progress] App run 47506549279 (commit 7f58911, `jobs: app` in docs/mind/RUN.md) is queued behind the linux run (mind.yml concurrency has cancel-in-progress: false). Read its launch and device-build steps from the log when it ends; report whatever did not run as 'not measured'. (also R-010)
+- [ ] T-162 [in progress] App run 47506549279 (commit 7f58911, `jobs: app` in docs/mind/RUN.md): setup, XCFramework fetch, xcodegen, the AmikaPhone simulator build with MindLlama linked, and the simulator launch (llama.framework loaded) have passed. The unsigned device build was running at L2329. Read its final step from the log when the run ends; report any step that did not run as 'not measured' (also R-010)
+- [ ] T-163 [blocked] Push the local notes commit `0674264` on claude/v15-phone-mind (not pushed; R-010 forbids a push during a macOS run). Push it right after run 47506549279 ends.
+- [ ] T-164 [blocked] Lead's request (0578bd73, deciding run 47510274805): merge `0578bd73` into claude/v15-phone-mind after run 47506549279 ends, push, then rerun the app job for launch and device build and send the branch head to the lead.
+- [ ] T-165 If the round touches AmikaPhone: also run compile.yml (docs/compile/REQUEST.md, push without [skip ci]) and send the run id to the lead.
 - [ ] T-148 After the app run: the 20-turn restore check on Linux (mind.yml linux: restored vs cold must be 20/20; report the one-pass gap), then the proxy job on macOS, one macOS run at a time.
+- [ ] T-166 Keep the phone-eval job last in .github/workflows/mind.yml (the test .github/scripts/test_mind_phone_eval.py pins it, on claude/v15-phone-eval at 30c96e21); if it must move, tell phone-eval.
 - [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
+- [ ] T-167 Other open items from the earlier list, not re-read this session and unchanged: T-113, T-123, T-124, T-116, T-125, T-140, T-141, T-142, T-143, T-144, T-145, T-146 (see the prior state).
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -66,23 +70,24 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `docs/mind/RUN.md`: `jobs:` line changed from `jobs: linux` to `jobs: app` and the run note updated, pushed as 7f58911, which queued app run 47506549279.
-- `tools/mind/build_llama_linux.sh`: now uses one compiler family for llama.cpp's C and C++ (clang when present), pushed in f5e4617. The swift:6.2 CI image's `cc` is gcc, which rejected ggml's clang-only warning flags.
+- `memory/findings/mind.md`: F-mind-17 saved (20-turn greedy parity, restored == cold 20/20, restored vs one pass 12/20 text, logit gap 0.94 to 2.31); the lead renumbers ids at merge.
+- memory/ (notes): commit `63f68b9` pushed to claude/v15-phone-mind; commit `0674264` is local only, not pushed.
+- `.github/workflows/mind.yml`: linux job prints each turn's logit gaps and restore time to the job log and runs swift test with `set -o pipefail`; phone-eval job exists only on claude/v15-phone-eval and must stay last.
+- `docs/mind/RUN.md`: `jobs:` line set to `jobs: app` at 7f58911, which queued app run 47506549279.
+- `tools/mind/build_llama_linux.sh`: one compiler family for llama.cpp's C and C++ (clang when present); `git log` shows the commit as 89a2191, the lead accepted it; earlier notes said f5e4617.
+- `AmikaCore/MindLlama/`: no source change in this stretch; 16 tests in 4 suites pass.
+- `AmikaPhone/Services/ModelDownloads.swift`: fixed by the lead in a5ca805 and merged into claude/v15-phone-mind as b8fd750; not edited by us.
 - `memory/STATE.md`: merge of the lead's a5ca805 into claude/v15-phone-mind as b8fd750; kept our version of the conflicted file.
-- `AmikaCore/MindLlama/`: no source changes in this stretch; the local `.build` was cleared and rebuilt (16 tests in 4 suites pass).
-- `AmikaPhone/Services/ModelDownloads.swift`: fixed by the lead in a5ca805 (refused resume read from the task, F-build-72) and merged into phone-mind; not edited by us.
-- `.github/workflows/mind.yml`: linux job's swift test step runs with `set -o pipefail`, and the parity step prints each turn's logit gaps and restore time to the job log (pushed in a5a80fe).
-- `linux$/jobs:`: written (L2188)
 
 ## Done (recent)
+- [x] T-160 Linux parity run 47504561699 (commit f5e4617) finished: restored vs cold equal text 20/20, first-token logits identical (max_abs_diff 0) on 20/20; restored vs one pass equal text 12/20, first-token logit gap 0.94 to 2.31 (spread 62 to 75), same top token 20/20; restore 34 to 36 ms. Reported to the lead; the lead accepted it and the clang fix (L2316) (also R-010)
+- [x] T-158 Lead's a5ca805 merged as b8fd750: check_all exit 0, ALL PASSED, 1,628 tests in 264 suites (also R-003).
+- [x] Notes pushed as 63f68b9 after the app run was queued.
+- [x] App run 47506549279 (7f58911): AmikaPhone simulator build with MindLlama linked passed and the simulator launch passed with llama.framework loaded (L2326).
+- [x] Held-out run 47508063289 (phone-eval, Swift brain on the restored-prefix CPU engine, b13004, ctx 4096): within 0.04 of Python gemma3:4b (s1 0.687 vs 0.692; s2 0.696 vs 0.685), reported by phone-eval (L2340).
 - [x] T-161 The lead fixed `NSURLErrorCannotResumeDownload` in ModelDownloads.swift (a5ca805) and the governor test race (F-build-73); merged into claude/v15-phone-mind as b8fd750.
-- [x] check_all on the merged tree b8fd750 passed: 1,628 tests in 264 suites, ALL PASSED (also R-003).
 - [x] Linux run 47503477788 (a5a80fe) failed at the llama.cpp build (`cc: error: unrecognized command-line option '-Wunreachable-code-break'`); fixed in f5e4617; MindLlama tests passed on run 47504561699 (16 tests, with LD_LIBRARY_PATH unset locally).
 - [x] Notes pushed as 72d835a (after 59df6d5 at the macOS run's end). Linux parity job a5a80fe pushed; workflow tests 280 passed and check_guards 15 guards passed (`.github/scripts`) (also R-010)
-- [x] Mind app run 47502260824 (9ca7cb8) finished: XCFramework fetch and xcodegen passed; the AmikaPhone compile failed at AmikaPhone/Services/ModelDownloads.swift:218:28. Launch and device build not measured (also R-010)
-- [x] T-158 check_all on the merged tree passed (`check_all exit 0`, `ALL PASSED`): AmikaCore 1,627 tests in 264 suites; pytest 3,653 passed, 20 skipped. Pushed the lead merge 5c1194f, ec11536, notes 0c66a9e and the trigger 9ca7cb8; replied to the lead (also R-003, R-010)
-- [x] T-149 Fixtures/ollama_tokens.json in place; `swift test` in AmikaCore/MindLlama passes 16 tests in 4 suites.
-- [x] Token bar closed on the lead's decision (D-329, F-mind-15): llama.cpp matches the reference tokenizer on 50/50 turns; Ollama matches on 0/50 and reads 26 to 50 more tokens a turn. Reported to the lead.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -91,11 +96,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Branch `claude/v15-phone-mind` is at 7f58911 (pushed). Lead branch `claude/epic-brown-wgr4lg` is at a5ca805; the lead's deciding ci.yml run is 47505213291.
-- Runs: linux 47504561699 (f5e4617, in progress); app 47506549279 (7f58911, pending). Earlier: 47503477788 failed at the llama.cpp build; app 47502260824 failed on the ModelDownloads compile.
-- mind.yml concurrency: group `mind-${{ github.ref }}`, `cancel-in-progress: false`, so a new mind run queues behind the running one.
-- check_all: PATH=/opt/swift/usr/bin:$PATH bash .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified); run in the background (it takes longer than the Bash timeout).
-- Her GGUF and the pinned test models fetched fine on CI run 47504561699; llama.cpp b13004 is the pinned release (tools/mind/build_llama_linux.sh).
+- Branch `claude/v15-phone-mind`: remote head `63f68b9` (notes); local `0674264` not pushed. Lead branch `claude/epic-brown-wgr4lg` is at 0578bd73 (lead's deciding run 47510274805).
+- Runs: app 47506549279 (7f58911, in progress at the device build). Linux 47504561699 (f5e4617) finished. Earlier: 47503477788 failed at the llama.cpp build; app 47502260824 failed on the ModelDownloads compile.
+- R-010: no push while a macOS run is in progress; a push cancels the running macOS job. Notes-only [skip ci] pushes start no workflow.
+- Monitor b3l8avxih watches the app run's steps (30 min expiry from L2254); re-arm if still needed.
+- Lead's note ids are renumbered at merge; F-mind-17 may change.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.

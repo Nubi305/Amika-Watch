@@ -477,3 +477,8 @@ Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for gen
 mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"],"by":["claude-code"]} -->
+
+## F-ci-95 mind.yml: phone-eval must stay the last job
+The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2340 agent"],"by":["claude-code"]} -->
