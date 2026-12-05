@@ -1,0 +1,13 @@
+# Compile request
+
+Changing this file alone, in a push without `[skip ci]`, starts `.github/workflows/compile.yml` on that branch:
+the iPhone and Watch apps are built for testing (every unit and UI test target compiled, nothing run). Use it before
+reporting a round that touches AmikaPhone, AmikaWatch or their test targets (F-build-75). ci.yml ignores a docs-only
+push, so no deciding run starts. Write one line below with the branch and why.
+
+- lead: first request (compile.yml added)
+- lead 831f580b: F-build-78 fix, phone-ship round 3, phone-turn round 2, before the next deciding run
+- phone-turn round 3 (claude/v15-phone-turn 3de40a7): PhoneHerMind, answerOnIPhone on her mind, turnVerdict, PhoneHands screened, Delete All memory
+- crisis-reach (claude/v15-crisis-reach): round 3, the crisis screen's Settings line in AmikaPhone/Views/SettingsGroupViews.swift
+- lead 520a1625: first probe (D-364), run 47514814572's iPhone failures with the Pair Bridge fix and the DT clip evidence probe: AmikaPhoneUITests/DynamicTypeUITests/testKeyTextsAtAccessibilityXXXL AmikaPhoneUITests/PairingUITests/testSettingsPairBridgeOpensTheScanner AmikaPhoneUITests/SettingsGroupsUITests AmikaPhoneUITests/MindDownloadUITests AmikaPhoneUITests/PocketUITests
+- lead b4a63919: second probe (D-364), PocketUITests with reveal() (58b85d3d) after run 47522393927 ran the old test code probe: AmikaPhoneUITests/PocketUITests

@@ -450,14 +450,16 @@ struct CameraView: View {
 /// that push their own screens (SettingsGroupViews.swift); the settings themselves are synced from there.
 struct PhoneSettingsView: View {
     @Bindable var model: PhoneModel
+    /// The pushed groups live on AppNavigator, so the storage banner can open Privacy & Data directly.
+    @Bindable private var navigator = AppNavigator.shared
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $navigator.settingsPath) {
             Form {
                 SideloadExpiryWarning()  // spec 16.14: only in the last day before the install expires
                 Section {
                     ForEach(SettingsGroup.allCases) { group in
-                        NavigationLink { SettingsGroupScreen(group: group, model: model) } label: { Text(group.title) }
+                        NavigationLink(value: group) { Text(group.title) }
                             .accessibilityIdentifier(group.identifier)
                     }
                 }
@@ -465,6 +467,7 @@ struct PhoneSettingsView: View {
             .headerProminence(.increased)
             .amikaScreenBackground()
             .navigationTitle("Settings")
+            .navigationDestination(for: SettingsGroup.self) { group in SettingsGroupScreen(group: group, model: model) }
         }
     }
 }

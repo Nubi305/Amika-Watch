@@ -48,10 +48,30 @@ jobs:
           xcodebuild -version
           { echo "Asked for Xcode $WANT_XCODE; archived with: $(xcodebuild -version | tr '\n' ' ')"; echo; echo "Xcodes on the runner: $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"; } >> "$GITHUB_STEP_SUMMARY"
           brew install xcodegen
-      - uses: actions/cache@v4
+      # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
+      # every scheme (D-271; the release's slices and a simulator slice built from the pin).
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
         with:
-          path: PhoneModels/voice
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
+      - name: Her voice files (cache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            PhoneModels/voice
+            !PhoneModels/voice/crisis
           key: phone-models-${{ hashFiles('PhoneModels/phone_models.json') }}
+      # The crisis screen's file (crisis-reach), built from its pinned inputs, never committed; keyed by those inputs.
+      - name: Crisis screen (cache)
+        uses: actions/cache@v4
+        with:
+          path: PhoneModels/voice/crisis
+          key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
+      - name: Crisis screen into the app (built, SHA-256 checked against CrisisScreenModel's pin)
+        run: .github/scripts/build_crisis_screen.sh PhoneModels/voice
       - name: Her voice files into the app (pinned, SHA-256 checked; phone-ship)
         run: |
           python3 .github/scripts/phone_models.py check
@@ -83,7 +103,7 @@ jobs:
           unzip -l Amika-unsigned.ipa | grep -vE "\.(nib|car|strings|png|plist)$|/_CodeSignature/" || true
           unzip -l Amika-unsigned.ipa | tail -1
           shasum -a 256 Amika-unsigned.ipa
-      - name: Check the .ipa (iPhone app, Watch app, extensions, nothing private, every bundled model, at most 200 MB)
+      - name: Check the .ipa (iPhone app, Watch app, extensions, nothing private, every bundled model's size and SHA-256, each part's size, at most 200 MB)
         run: |
           set -euo pipefail
           python3 .github/scripts/check_ipa.py Amika-unsigned.ipa --models PhoneModels/phone_models.json | tee build/ipa-check.txt

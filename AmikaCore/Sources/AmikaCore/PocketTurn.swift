@@ -10,6 +10,13 @@ public struct PocketTurnStart: Sendable, Equatable {
     /// nil when no mind is attached (today's path): nothing was loaded for this turn.
     public var ready: PocketReady?
 
+    /// Public: PhonePocket (the app) rebuilds one from a turn's plan and readiness; a struct's implicit memberwise
+    /// init is internal (CI run 47510274805; lint_core_access catches it on Linux).
+    public init(plan: PocketPlan, ready: PocketReady?) {
+        self.plan = plan
+        self.ready = ready
+    }
+
     /// The engine to record for the turn: the one made ready, else today's rule (`answeredHere`: the iPhone's
     /// Foundation Models answered; otherwise the Mac did, recorded as `none`).
     public func engine(answeredHere: Bool) -> PocketEngine {

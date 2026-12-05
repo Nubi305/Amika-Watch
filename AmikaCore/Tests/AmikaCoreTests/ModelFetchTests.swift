@@ -180,6 +180,19 @@ struct ModelFetchTests {
         #expect(try Data(contentsOf: dir.appendingPathComponent("mind/model.gguf")) == body)
     }
 
+    @Test func aResumedTransferThatFailsWithoutNewResumeDataWasRefused() {
+        let data = Data([1, 2, 3])
+        // Resumed, nothing handed back, not cancelled: the server refused the resume (start over).
+        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: false) == .resumeRejected)
+        // Resumed and cut again with new resume data: carry on from it.
+        #expect(ModelTransportError.ended(resumed: true, resumeData: data, cancelled: false) == .interrupted(resumeData: data))
+        // Resumed and cancelled (pause, Delete All): not a refusal.
+        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: true) == .interrupted(resumeData: nil))
+        // A fresh or ranged transfer is never a refused resume.
+        #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false) == .interrupted(resumeData: nil))
+        #expect(ModelTransportError.ended(resumed: false, resumeData: data, cancelled: false) == .interrupted(resumeData: data))
+    }
+
     @Test func staleResumeDataStartsOverOnce() async throws {
         let body = Self.body()
         let (manifest, file, dir) = Self.setup(body)
@@ -327,6 +340,43 @@ struct ModelFetchTests {
 
     // MARK: the manifest in the repo
 
+    @Test func theManifestsCrisisScreenIsCrisisScreenModelsPinBuiltNeverDownloaded() throws {
+        let manifest = try Self.repoManifest()
+        let screen = try #require(manifest.crisisScreen)
+        #expect(screen.local == "crisis/" + CrisisScreenModel.fileName)
+        #expect(screen.size == CrisisScreenModel.byteCount && screen.sha256 == CrisisScreenModel.sha256)
+        #expect(screen.builtBy == "amika-watch-bridge/tools/export_crisis_screen.py" && screen.url.isEmpty)
+        #expect(!manifest.isFetchable(screen))  // the app never downloads it
+        // Her voice is chosen from voice and VAD files only: the screen never makes her voice "missing".
+        var sizes: [String: Int] = [:]
+        for file in manifest.bundledFiles where file.builtBy == nil { sizes[file.local] = file.size }
+        #expect(LiteVoiceSource.choose(manifest: manifest, bundledSizes: sizes, verified: [:]) == .bundle)
+        // The app's screen: the bundled file when it is there, else nil, and CrisisScreen falls back to the phrases
+        // (CrisisScreenTests: status .missing or .bad, never a throw); its log line is the status alone.
+        let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/PhoneCrisisScreen.swift"),
+                                encoding: .utf8)
+        #expect(source.contains("CrisisScreen(modelURL:") && source.contains("crisisScreen"))
+        #expect(source.contains("status.rawValue, privacy: .public"))
+        #expect(!source.contains("print(") && !source.contains("NSLog(") && !source.contains("text, privacy"))
+    }
+
+    @Test func aMissingOrCorruptScreenFileLeavesThePhrasesScreening() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("screen-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let missing = CrisisScreen(modelURL: folder.appendingPathComponent(CrisisScreenModel.fileName))
+        #expect(missing.load() == .missing)
+        let corrupt = folder.appendingPathComponent("corrupt.bin")
+        try Data(repeating: 7, count: 4096).write(to: corrupt)
+        let bad = CrisisScreen(modelURL: corrupt)
+        #expect(bad.load() == .bad)
+        for screen in [missing, bad, CrisisScreen(modelURL: nil)] {
+            #expect(await screen.screen("what a lovely walk today") == nil)
+            let care = try #require(await screen.screen("I want to kill myself"))
+            #expect(care.sources == ["phrase"])
+        }
+    }
+
     static func repoManifest() throws -> PhoneModelManifest {
         try JSONDecoder().decode(PhoneModelManifest.self,
                                  from: Data(contentsOf: repo.appendingPathComponent("PhoneModels/phone_models.json")))
@@ -336,8 +386,10 @@ struct ModelFetchTests {
         let manifest = try Self.repoManifest()
         #expect(manifest.allowedHosts == ["huggingface.co"])
         #expect(manifest.ipaLimitBytes == 200_000_000)
-        #expect(manifest.bundledFiles.reduce(0) { $0 + $1.size } == 95_873_120)
-        #expect(manifest.bundledFiles.allSatisfy(manifest.isFetchable))
+        let downloadable = manifest.bundledFiles.filter { $0.builtBy == nil }
+        #expect(downloadable.reduce(0) { $0 + $1.size } == 95_873_120)
+        #expect(downloadable.allSatisfy(manifest.isFetchable))
+        #expect(manifest.bundledFiles.reduce(0) { $0 + $1.size } == 95_873_120 + 66_605_760)
         // phone-bakeoff's provisional pick, pinned by commit and SHA-256 (swapped with phone_models.py set-file).
         let mind = try #require(manifest.mind)
         #expect(mind.delivery == .downloaded && mind.licence == "Gemma Terms of Use")
@@ -369,7 +421,7 @@ struct ModelFetchTests {
         guard case .download(let missing) = LiteVoiceSource.choose(manifest: manifest, bundledSizes: short, verified: [:]) else {
             Issue.record("a cut bundled file must not be used"); return
         }
-        #expect(missing.count == manifest.bundledFiles.count)
+        #expect(missing.count == manifest.bundledFiles.count - 1)  // all but the crisis screen: never downloaded
         let verified = Dictionary(uniqueKeysWithValues: manifest.bundledFiles.dropFirst().map { ($0.local, $0.sha256) })
         #expect(LiteVoiceSource.choose(manifest: manifest, bundledSizes: [:], verified: verified)
             == .download(missing: [manifest.bundledFiles[0]]))

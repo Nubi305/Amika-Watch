@@ -40,12 +40,14 @@ def test_voice_and_vad_are_bundled_with_licences_and_the_mind_waits_for_phone_ba
     assert mind["delivery"] == "downloaded" and "pending" not in mind and mind["owner"] == "phone-bakeoff"
     assert mind["files"][0]["size"] == 2_489_757_856 and "/resolve/d0976223747697cb51e056d85c532013931fe52e/" in mind["files"][0]["url"]
     assert mind["licence"] == "Gemma Terms of Use"
-    assert models["crisis_screen"]["pending"] is True
+    screen = models["crisis_screen"]
+    assert screen["delivery"] == "bundled" and "pending" not in screen and screen["licence"] == "MIT"
 
 
 def test_voice_total_is_the_known_95_9_mb():
-    total = sum(f["size"] for f in pm.bundled_files(pm.load()))
-    assert total == 95_873_120
+    files = pm.bundled_files(pm.load())
+    assert sum(f["size"] for f in files if not f.get("built_by")) == 95_873_120
+    assert sum(f["size"] for f in files) == 95_873_120 + 66_605_760  # with the crisis screen
 
 
 @pytest.mark.parametrize("change, expected", [
@@ -121,7 +123,7 @@ def test_table_lists_every_file_and_measures_what_the_ipa_holds(tmp_path):
     assert len(lines) == 2 + sum(max(1, len(m["files"])) for m in manifest["models"])
     assert any(first["local"] in line and "not in this .ipa" not in line for line in lines)
     assert any("mind/model.gguf" in line and "downloaded" in line for line in lines)
-    assert any("crisis_screen" in line and "pending" in line for line in lines)
+    assert any("crisis_screen" in line and "built in CI" in line for line in lines)
 
 
 class Redirected(io.BytesIO):
@@ -143,3 +145,42 @@ def test_fetch_follows_a_redirect_to_the_hf_cdn_and_refuses_one_elsewhere(tmp_pa
     assert not list((tmp_path / "b").rglob("*.bin"))
     assert pm.redirect_allowed("https://cas-bridge.xethub.hf.co/x") and pm.redirect_allowed("https://huggingface.co/x")
     assert not pm.redirect_allowed("http://cdn-lfs.hf.co/x") and not pm.redirect_allowed("https://hf.co.evil.example/x")
+
+
+def test_the_crisis_screen_is_amikacores_pin_built_in_ci_never_downloaded():
+    screen = next(m for m in pm.load()["models"] if m["id"] == "crisis_screen")
+    f = screen["files"][0]
+    assert f == {"local": "crisis/crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin", "built_by": pm.SCREEN_BUILDER, "url": "",
+                 "sha256": "6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef", "size": 66_605_760}
+    assert f == pm.screen_pin()  # read from CrisisScreenModel.swift: the two cannot drift
+
+
+@pytest.mark.parametrize("change, expected", [
+    (lambda m: m["files"][0].update(url="https://huggingface.co/x"), "a built file has no URL"),
+    (lambda m: m["files"][0].update(built_by="tools/nowhere.py"), "is not in the repo"),
+    (lambda m: m.update(delivery="downloaded"), "must be bundled"),
+])
+def test_a_bad_built_entry_is_a_problem(change, expected):
+    manifest = copy.deepcopy(pm.load())
+    change(next(m for m in manifest["models"] if m["id"] == "crisis_screen"))
+    assert any(expected in p for p in pm.problems(manifest))
+
+
+def test_fetch_never_downloads_a_built_file_and_needs_it_there_unless_left_out(tmp_path):
+    data = b"screen"
+    manifest = {"schema": 1, "allowed_hosts": pm.ALLOWED_HOSTS, "models": [
+        {"id": "crisis_screen", "delivery": "bundled", "files": [{"local": "crisis/s.bin", "url": "", "built_by": "x",
+                                                                   "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}]}]}
+
+    def opener(url):
+        raise AssertionError("a built file is never downloaded")
+
+    with pytest.raises(SystemExit, match="build it first"):
+        pm.fetch(manifest, tmp_path, opener)
+    assert pm.fetch(manifest, tmp_path, opener, built=False) == 0
+    (tmp_path / "crisis").mkdir()
+    (tmp_path / "crisis/s.bin").write_bytes(b"wrong!")
+    with pytest.raises(SystemExit, match="not the pinned bytes"):
+        pm.fetch(manifest, tmp_path, opener)
+    (tmp_path / "crisis/s.bin").write_bytes(data)
+    assert pm.fetch(manifest, tmp_path, opener) == len(data)

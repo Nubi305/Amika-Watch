@@ -54,8 +54,3 @@ Until the lead says the macOS runners have cleared: put `[skip ci]` on intermedi
 Why: the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running ... Every code push to a claude/** branch adds a full ci.yml (apple + apple-watch, about 1 h each)."
 
 <!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L6085 tool"],"by":["claude-code"]} -->
-
-## R-012 Refer to the user as they, not he/his
-In notes and code comments, refer to the user as "they", not "he/his". Lead's message: "For your notes and comments: refer to the user as \"they\", not \"he/his\"."
-
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

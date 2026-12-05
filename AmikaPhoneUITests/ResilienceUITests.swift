@@ -38,8 +38,14 @@ final class ResilienceUITests: XCTestCase {
         let delete = app.buttons["Delete All"].firstMatch
         XCTAssertTrue(delete.exists, "spec 23.5: the storage banner has a [Delete All] button")
         delete.tap()
-        // The button opens Settings, where Delete All My Amika Data asks for its confirmation.
         XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected)
+        // The button opens Settings > Privacy & Data directly, on the Delete All row (lead's decision: one hop, not two).
+        XCTAssertTrue(app.navigationBars.staticTexts[SettingsNav.Group.privacy.title].firstMatch.waitForExistence(timeout: 5)
+                      || app.navigationBars[SettingsNav.Group.privacy.title].exists, "the banner did not open Privacy & Data")
+        let deleteAll = app.buttons["deleteAllButton"].firstMatch
+        for _ in 0..<8 where !(deleteAll.exists && deleteAll.isHittable) { app.swipeUp() }
+        XCTAssertTrue(deleteAll.exists && deleteAll.isHittable, "Privacy & Data shows no Delete All row")
+        screenshot(app, "resilience-storage-delete-all")
     }
 
     func testDebugShowsAFailedWatchConnectivityActivation() {

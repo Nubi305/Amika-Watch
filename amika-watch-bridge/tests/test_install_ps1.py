@@ -119,6 +119,20 @@ def test_uninstall_removes_autostart_rules_and_keeps_data_unless_purge():
 
 
 @pytest.mark.parametrize("text", [INSTALL, UNINSTALL], ids=["install", "uninstall"])
+def test_a_process_already_gone_does_not_fail_the_script(text):
+    # F-build-76: taskkill /T on a tree with a child already exiting writes "could not be terminated" to stderr, which
+    # Windows PowerShell 5.1 under 'Stop' made fatal (uninstall.ps1 exited 1, CI run 47505213291).
+    body = code(text)
+    assert body.count("& taskkill.exe") == 1, "every kill goes through Stop-ProcessTree"
+    helper = body[body.index("function Stop-ProcessTree"):]
+    helper = helper[:helper.index("\n}") + 2]
+    assert "$ErrorActionPreference = 'Continue'" in helper
+    assert "try { & taskkill.exe /T /F /PID $Id 2>$null | Out-Null } catch {" in helper
+    assert "$global:LASTEXITCODE = 0" in helper
+    assert body.index("function Stop-ProcessTree") < body.index("Stop-ProcessTree $")
+
+
+@pytest.mark.parametrize("text", [INSTALL, UNINSTALL], ids=["install", "uninstall"])
 def test_powershell_pitfalls(text):
     body = code(text)
     # "$Name:" inside a string is read as a scope-qualified variable and breaks the script: use "${Name}:".
