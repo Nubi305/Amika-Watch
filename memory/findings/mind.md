@@ -75,7 +75,7 @@ Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm ove
 ## F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
 POST /api/chat with `_debug_render_only` true makes Ollama return DebugInfo.rendered_template (JSON key `rendered_template`) without calling the model. Source: api/types.go and server/routes.go in ollama v0.40.21. Used by tools/mind/ollama_tokens.py to get the prompt Ollama feeds gemma3:4b. Not yet run against a live Ollama.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L153 agent","fa7f166a:L156 agent","fa7f166a:L157 tool","fa7f166a:L1189 tool","fa7f166a:L1194 tool","fa7f166a:L1196 agent","fa7f166a:L1199 agent","fa7f166a:L1285 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L153 agent","fa7f166a:L156 agent","fa7f166a:L157 tool"],"by":["claude-code","person"]} -->
 
 ## F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
 `MindBench parity` with --count 3 --max 40 --threads 4 took 3m18s real (user 12m57s), with 2 of 3 calls equal to the cold read. The 20-turn run was started in the background (task bjehvx6rs) and killed at L497 because it had no logit data for diagnosis.
@@ -114,12 +114,12 @@ Run 47498404082 (mind.yml app job, job 145606773267, head 5692162): `xcodebuild 
 ## F-mind-17 phone-mind MindGovernor API at 5692162
 claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
 The test marks read after resign returns, so the CPU retry can land before the mark. It failed once in check_all (run 1) on phone-pocket round 3 and passed 5/5 when run alone. Fix or rerun; do not treat a single failure as a real regression until it repeats.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
 
 ## F-mind-19 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
 mind.yml linux, run 47504561699 (commit f5e4617; llama.cpp b13004 built with clang; gemma-3-4b-it-Q4_K_M.gguf sha256 882e8d2d…; 4 threads; greedy, 220 tokens; the first 20 recorded eval turns):

@@ -271,13 +271,15 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L305 tool","722d2df1:L311 agent","722d2df1:L322 agent","722d2df1:L326 tool"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L126 agent","fa7f166a:L127 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L305 tool","722d2df1:L311 agent","722d2df1:L322 agent","722d2df1:L326 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-57 An alternation --filter ran 18 suites here
 `swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L360 tool","722d2df1:L362 agent","722d2df1:L369 agent","722d2df1:L373 agent","722d2df1:L374 tool"],"by":["claude-code","person"]} -->
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L827 tool","fa7f166a:L835 tool","fa7f166a:L837 agent","fa7f166a:L838 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L360 tool","722d2df1:L362 agent","722d2df1:L369 agent","722d2df1:L373 agent","722d2df1:L374 tool"],"by":["claude-code"]} -->
 
 ## F-build-60 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
 `swift build` in AmikaCore failed with `error: invalid redeclaration of 'BrainRecall'` because `AmikaCore/Sources/AmikaCore/BrainChoice.swift:324` already declares `BrainRecall` (POST /brain/recall). Her turn's type is named `BrainRecalled`, and its care type `BrainRecallCare`. Check each new Brain*.swift name against existing AmikaCore names before writing it. After the renames and the closure fix in BrainText.swift, `swift build` reported no errors (L326).
@@ -366,14 +368,16 @@ Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue
 swift build (Linux, Swift 6.2.4) refused lock.lock()/unlock() inside an async func: 'instance method lock is unavailable from asynchronous contexts'. Fix in CrisisScreen.swift: the async screen(_:) calls a synchronous care(for:) that takes the lock. Also: a struct line 'var q: [Int8] = [], scale: [Float] = [], ..., rows: Int, cols: Int' failed with 'return from initializer without initializing all stored properties'; one property per line fixed it.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1088 tool","722d2df1:L1091 agent","722d2df1:L1092 tool"],"by":["agent"]} -->
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"],"by":["agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1088 tool","722d2df1:L1091 agent","722d2df1:L1092 tool"],"by":["agent","person"]} -->
 
 ## F-build-75 Swift 6 on Xcode 26.3 refuses two UI-test patterns: waitForExpectations, and an audit handler that changes a local var
 LiteUITests' waitForExpectations(timeout:) gave 'sending value of non-Sendable type LiteChatUITests risks causing data races'; MindDownloadUITests' performAccessibilityAudit handler appended to a local var used after it ('sending value of non-Sendable type (XCUIAccessibilityAuditIssue) -> Bool'). Fixes, as the files that compile do: let e = expectation(for:evaluatedWith:) then XCTWaiter.wait(for: [e], timeout:) (OnboardingUITests), and a final class box @unchecked Sendable for what the handler collects (CrisisUITests.Counted). Linux swiftc -parse cannot catch either; only the macOS apple job compiles the UI tests.
 Why: Deciding run 47505213291 apple (dynamic) failed to compile AmikaPhoneUITests on LiteUITests.swift:73 and MindDownloadUIT
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1491 agent","722d2df1:L1498 agent","722d2df1:L1513 tool"],"by":["agent"]} -->
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"],"by":["agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1491 agent","722d2df1:L1498 agent","722d2df1:L1513 tool"],"by":["agent","person"]} -->
 
 ## F-build-76 Windows installers: taskkill /T on a tree with a child already exiting failed uninstall.ps1 (exit 1)
 uninstall.ps1:71 ran '& taskkill.exe /T /F /PID ... 2>$null'; taskkill said 'The process with PID ... (child process of PID ...) could not be terminated' and Windows PowerShell 5.1 under $ErrorActionPreference = 'Stop' made that stderr line a terminating NativeCommandError, so the script exited 1. install.ps1 and uninstall.ps1 now kill through Stop-ProcessTree (Continue inside, try/catch, $global:LASTEXITCODE = 0); the port check after it still stops a python left listening. test_install_ps1.py checks every taskkill goes through it.
@@ -392,19 +396,22 @@ Deciding run 47510274805 (0578bd73) failed every macOS build on one error: Amika
 Why: Every apple job and wc-pair in 47510274805 failed on one compile error that Linux could not see
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1399 tool","722d2df1:L1407 agent","722d2df1:L1409 agent","722d2df1:L1410 tool"],"by":["agent"]} -->
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"],"by":["agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1399 tool","722d2df1:L1407 agent","722d2df1:L1409 agent","722d2df1:L1410 tool"],"by":["agent","person"]} -->
 
 ## F-build-79 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
 Writing BrainMindModel over phone-mind's MindGovernor, `swift test` on Linux (Swift 6.2.4) failed with `error: capture of 'request' with non-Sendable type 'Backend.Request' in a '@Sendable' closure` and `capture of 'backend' with non-Sendable type 'Backend' in a '@Sendable' closure`. Fixed by making BrainMindBackend and its associated types Sendable (`Request: Sendable`, `Counts: Sendable`, `Stop: Sendable`) and capturing `backend = self.backend` in onTermination.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"],"by":["person"]} -->
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"],"by":["person"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"],"by":["person"]} -->
 
 ## F-build-80 Phone turn adapters pass on the real MemoryStore and MindGovernor
 On claude/v15-phone-turn, merged with origin/claude/epic-brown-wgr4lg (e386c43), AmikaCore holds BrainStoreConformance.swift (empty extensions), BrainStoreRealTests.swift and BrainMindRealTests.swift. `swift test --filter "BrainMindReal|BrainStoreReal|BrainParity|BrainMindModel|BrainStoreMemory|BrainPhoneTurn|MindGovernor|MemoryStore"` gave 38 tests in 8 suites passed. Earlier, in a throwaway worktree with phone-memory 074fe1c and phone-mind 9348a6a, 22 tests in 5 suites passed. The barge-in cancel is the path that stops the engine; a break after a few tokens from a 10,000-token engine can see .end. Real llama.cpp and iOS build: not measured.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1440 tool","722d2df1:L1444 agent","722d2df1:L1467 tool"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2513 tool","fa7f166a:L2530 agent","fa7f166a:L2553 agent"],"by":["claude-code","person"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1440 tool","722d2df1:L1444 agent","722d2df1:L1467 tool"],"by":["claude-code","person"]} -->
 
 ## F-build-81 BrainMindModelTests barge-in test races under check_all load
 Under check_all load, `aStreamEndedEarlyStopsTheReply` failed with `Expectation failed: (mind.stops → 0) == 1` and `(brainModel.last?.stop == .stopped → false)` in BrainMindModelTests.swift (check_all run bughz5d4f: 1524 Swift tests in 249 suites, 2 issues). The fake engine emitted tokens with a 2 ms delay and finished before the stop arrived. Standalone runs of the BrainMindModel suite passed, so only the load run showed it.
@@ -439,12 +446,12 @@ After phone-turn round 2 (pushed 57a1ac6, epic-brown merged to a5ca805), check_a
 ## F-build-87 amika-phone-turn cannot find libllama through its RUNPATH
 On this build the libllama that amika-phone-turn links against is not found through its RUNPATH. Run amika-phone-turn with LD_LIBRARY_PATH set to the llama.cpp lib directory. Reported to the lead.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["person"]} -->
 
 ## F-build-88 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
 check_all after merging 30e0f524 (7196de25): 1632 Swift tests in 265 suites passed. The evals pytest step failed once with `1 failed, 359 passed` (a KeyError in test_phone_names_the_phones_pinned_gguf), because the lead's pick job's first step has no run. Fixed by reading every step's run in .github/scripts/test_character_workflow.py; 17 tests then pass.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1464 tool","8072da25:L1469 agent","8072da25:L1475 agent","8072da25:L1480 tool"],"by":["person"]} -->
 
 ## F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
 check_all on c644e1bd/32b9dd4c failed test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow: the report named the stub pieces ('persona + recall, no gates (stub)'). SWIFT_BUILT prefers AmikaCore/.build/release/amika-phone-turn (brains.DEFAULT_SWIFT), and the one on disk was built at 09:42, before phone-eval's Core.swift; the debug binary (rebuilt by check_all's swift step, which runs after evals pytest) was not the one used. Rebuilding the release product locally is the workaround; phone-eval owns the fix: the test uses a binary no older than AmikaCore's Swift sources, or check_all builds the product before evals pytest.
@@ -471,12 +478,13 @@ Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on
 On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not show the main thread: the assertion "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" failed. Test the off-main guarantee with a gate that holds until the main actor is free, and check the real thread only on the phone.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"]} -->
-## F-build-90 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+
+## F-build-94 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
 The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'; did you mean '-Wunreachable-code'?`. ggml chose clang's warning flags while `cc` is gcc in the container. Fixed in tools/mind/build_llama_linux.sh by pinning one compiler family for C and C++ (clang when present).
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
 
-## F-build-91 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+## F-build-95 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
 Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
