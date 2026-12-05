@@ -1996,45 +1996,47 @@ Why: Parity with memory.py and the 20 ms bar (D-306) are platform-independent; t
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## D-326 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
-Decision: the honest number for the shipped adapter is crisis_dev5.txt (18 self-harm, 12 harm to others, 30 clear, made up), written after the shipped adapter (the ad4 + ad7 merge, D-278) was chosen and scored once: card 30 of 30, false cards 2 of 30 (both the screen's). dev4 was written fresh earlier, but its errors were seen while ad6, ad7 and the merge were tried, so it no longer counts as unseen (dev4: 25 of 30, false 4 of 30). Held-out 23 of 23, false 1 of 24, but the merge was chosen with the held-out set in view. Same counts on the Intel runner, run 47491950792.
-Why: each dev set stops being honest once its errors shape the next adapter; only a set scored once after the choice says how the screen does on lines it was not tuned on.
+## D-326 iPhone Settings is a root list of 7 groups that push sub-screens; UI tests open a group with SettingsNav
+PhoneSettingsView's root lists SettingsGroup rows (ids settingsGroup.<bridge|hourly|voice|mind|privacy|appearance|about>), each pushing SettingsGroupScreen (AmikaPhone/Views/SettingsGroupViews.swift). Bridge & Pairing: Bridge, Message sources. Hourly & Watch: Hourly, Watch Talk. Voice & Listening: Voice, VoiceAtHour, Presence, AlwaysListening. Her Mind: Amika art/Live2D, Brain, Lite, MindDownloadSection (D-290), Moments, DayContext. Privacy & Data: Privacy, Crisis, DeleteAll. Appearance: theme. About & Debug: About, Debug. Each section is its own View; pushSettings runs from the group screen's onChange. UI tests use SettingsNav.open(.group, in:) (AmikaPhoneUITests/SettingsNav.swift); SettingsGroupsUITests audits every group in light and dark because Look/Design now audit only the root. DynamicType: split by size, 90 s reach budget, end-of-list = loaded static texts unchanged across a drag (AUDIT-DT-END), budget proven by testAReachForAMissingIdentifierGivesUpWithinTheBudget. Not yet judged by a macOS run.
+Why: Lead's decision after run 47485494026: one long Form (about 30 screens at the largest text, an estimate) was hard to fin
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["agent"]} -->
 
-## D-327 Phone crisis screen ships fp16 weights, not int8
-Decision: the phone's crisis screen (AmikaCore CrisisScreenModel.swift, file from tools/export_crisis_screen.py) ships fp16 weights (66605760 bytes). int8 is not shipped.
-Why: the int8 experiment (qexp.py, group sizes emb 384, lin 384, all 64, all 32) showed some variants flip a card decision, and the int8 embeddings alone are off by 0.022 and flip one decision. fp16 changes no card decision on 366 lines; largest P(card) gap 0.0009.
-Rejected: int8 (about 34 MB), which missed the 0.02 probability bar.
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"]} -->
-
-## D-328 Export merges LoRA in float64 element-wise sums, not BLAS
-Decision: tools/export_crisis_screen.py merges the shipped adapter into the bge-small weights with float64 element-wise sums, not BLAS matrix products.
-Why: the agent's change so the merge produces the same bytes on every machine; BLAS summation order differs between CPUs.
-Rejected: the BLAS merge (the earlier version).
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"]} -->
-
-## D-329 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
-Decision (the lead's, answering the agent's questions): the crisis screen on the phone gives a verdict only. The holds on the phone path are the lead's at integration: the lead wires Hands to the verdict and tests that a flagged turn books nothing, as D-273 says.
-Why: the lead's message: "Verdict only. The holds on the phone path are mine at integration: I wire Hands to your verdict and test that a flagged turn books nothing, as D-273 says."
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool"]} -->
-
-## D-330 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
-Decision: the arm64 timing job for the crisis screen is a `crisis_screen_arm` input and job in .github/workflows/intel-mac.yml on macos-15. It runs only when that input is set, one run at a time, so the existing jobs do not run with it.
-Why: the lead's answer: "Yes to a `crisis_screen_arm` input and job in intel-mac.yml on macos-15. One run at a time. It runs only when that input is set, so the existing jobs don't run with it."
-Rejected: adding it to ci.yml (not stated in the transcript).
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool","169e526f:L2039 agent","169e526f:L2050 agent"]} -->
-
-## D-331 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
-Decision: `.github/scripts/build_crisis_screen.sh` builds the fp16 crisis file from pinned inputs; `PhoneModels/phone_models.json` lists it as built_by, bundled. The app never downloads it. A missing or corrupt file leaves the phrase screen alone and the app logs the status only.
-Why: the lead's answer: 'It is built in CI, not committed.' and 'A missing or corrupt file never stops the app: the phrase screen takes over, and it's logged by status only.'
+## D-327 Linux llama.cpp libraries find each other through $ORIGIN, not the deleted build folder
+Decision: tools/mind/build_llama_linux.sh builds with CMAKE_BUILD_WITH_INSTALL_RPATH=ON and CMAKE_INSTALL_RPATH='$ORIGIN', and checks with readelf that libllama.so and libggml.so have RUNPATH [$ORIGIN]. The stamp is the commit plus 'rpath-origin'.
+Why: libllama.so's RUNPATH pointed into the llama.cpp build folder the script deletes (`/tmp/claude-0/s/484831841817/scratchpad/src/llama.cpp/build/bin`), so libllama found libggml only through LD_LIBRARY_PATH. phone-eval's cross-session message asked for this fix.
+Result: after the rebuild, RUNPATH is [$ORIGIN] and the MindLlama swift test loads the library with LD_LIBRARY_PATH unset (one issue remains, in the fixture-dependent suite).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool","5e21f526:L984 agent","5e21f526:L997 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"],"by":["person"]} -->
+
+## D-328 (reversed before push) Her prompt keeps llama.cpp's tokenization; Ollama's split was not adopted
+Decision: MindLlamaVocab.tokenize stays llama.cpp's own reading. An Ollama-style split was written and committed locally, never pushed, and reverted on the lead's decision: the token bar is judged against gemma-3's reference tokenizer, which llama.cpp matches on 50/50 turns (F-mind-15).
+Why: the lead's decision (R-006): "Don't port Ollama's tokenizer to Swift... If llama.cpp matches the reference, record that Ollama's runner is the odd one out."
+Rejected: tokenizing as Ollama does (F-mind-14, superseded).
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"],"by":["person"]} -->
+
+## D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
+Decision: her prompt keeps llama.cpp's own tokenization (MindLlamaVocab.tokenize reads it as llama.cpp does). The token bar is closed as "llama.cpp matches the reference tokenizer; Ollama differs by 26–50 tokens per turn" (see F-mind-15).
+Why: the lead's instruction (L1650): "If llama.cpp matches the reference, record that Ollama's runner is the odd one out and close the token bar". Measured: llama.cpp equals the reference on 50/50 turns and Ollama on 0/50 (L1662).
+Rejected: tokenizing her prompt the way Ollama's runner splits it (D-282), reverted in L1673.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1944 tool"],"by":["claude-code"]} -->
+
+## D-330 ipa.yml keeps both the llama fetch and phone-ship's voice-file steps
+Decision: when merging the lead's 5800f0f, .github/workflows/ipa.yml keeps both sides: the llama.xcframework cache and fetch step runs before xcodegen, and phone-ship's PhoneModels/voice cache and fetch steps stay after it.
+Why: the lead's message said that without the fetch steps apple-watch, ipa, testflight, unwired, art-proof and mac-app fail at package resolution and block the next deciding run.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1944 tool","169e526f:L2039 agent","169e526f:L2050 agent"],"by":["claude-code"]} -->
+
+## D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
+Decision: mind.yml's ollama-ids step prints ollama_tokens.json base64-encoded into the job log between OLLAMA-TOKENS markers, and the file is decoded from the log.
+Why: artifact download refused: `Forbidden (agent proxy: no rule or network setting allows this host)` on productionresultssa18.blob.core.windows.net (L1272).
+Rejected: downloading the ollama-tokens artifact with gh api (refused by the proxy).
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L801 tool","5e21f526:L984 agent","5e21f526:L997 agent"],"by":["claude-code"]} -->
 
 ## D-332 Crisis-screen ci.yml step goes in its own commit for the lead to review
 Decision: the crisis-screen build step for ci.yml's apple job is a separate commit on claude/v15-phone-ship, not mixed with app changes.
@@ -2049,44 +2051,43 @@ Why: the agent found the export tool 'exists only on crisis-reach's branch' (too
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L873 agent","5e21f526:L874 agent","5e21f526:L875 tool"],"by":["claude-code"]} -->
-## D-326 iPhone Settings is a root list of 7 groups that push sub-screens; UI tests open a group with SettingsNav
-PhoneSettingsView's root lists SettingsGroup rows (ids settingsGroup.<bridge|hourly|voice|mind|privacy|appearance|about>), each pushing SettingsGroupScreen (AmikaPhone/Views/SettingsGroupViews.swift). Bridge & Pairing: Bridge, Message sources. Hourly & Watch: Hourly, Watch Talk. Voice & Listening: Voice, VoiceAtHour, Presence, AlwaysListening. Her Mind: Amika art/Live2D, Brain, Lite, MindDownloadSection (D-290), Moments, DayContext. Privacy & Data: Privacy, Crisis, DeleteAll. Appearance: theme. About & Debug: About, Debug. Each section is its own View; pushSettings runs from the group screen's onChange. UI tests use SettingsNav.open(.group, in:) (AmikaPhoneUITests/SettingsNav.swift); SettingsGroupsUITests audits every group in light and dark because Look/Design now audit only the root. DynamicType: split by size, 90 s reach budget, end-of-list = loaded static texts unchanged across a drag (AUDIT-DT-END), budget proven by testAReachForAMissingIdentifierGivesUpWithinTheBudget. Not yet judged by a macOS run.
-Why: Lead's decision after run 47485494026: one long Form (about 30 screens at the largest text, an estimate) was hard to fin
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+## D-334 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
+Decision: the honest number for the shipped adapter is crisis_dev5.txt (18 self-harm, 12 harm to others, 30 clear, made up), written after the shipped adapter (the ad4 + ad7 merge, D-278) was chosen and scored once: card 30 of 30, false cards 2 of 30 (both the screen's). dev4 was written fresh earlier, but its errors were seen while ad6, ad7 and the merge were tried, so it no longer counts as unseen (dev4: 25 of 30, false 4 of 30). Held-out 23 of 23, false 1 of 24, but the merge was chosen with the held-out set in view. Same counts on the Intel runner, run 47491950792.
+Why: each dev set stops being honest once its errors shape the next adapter; only a set scored once after the choice says how the screen does on lines it was not tuned on.
 
-## D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
-Decision: mind.yml's ollama-ids step prints ollama_tokens.json base64-encoded into the job log between OLLAMA-TOKENS markers, and the file is decoded from the log.
-Why: artifact download refused: `Forbidden (agent proxy: no rule or network setting allows this host)` on productionresultssa18.blob.core.windows.net (L1272).
-Rejected: downloading the ollama-tokens artifact with gh api (refused by the proxy).
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"]} -->
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1271 agent","fa7f166a:L1272 tool","fa7f166a:L1281 agent","fa7f166a:L1297 agent","fa7f166a:L1310 agent"]} -->
-
-## D-327 Linux llama.cpp libraries find each other through $ORIGIN, not the deleted build folder
-Decision: tools/mind/build_llama_linux.sh builds with CMAKE_BUILD_WITH_INSTALL_RPATH=ON and CMAKE_INSTALL_RPATH='$ORIGIN', and checks with readelf that libllama.so and libggml.so have RUNPATH [$ORIGIN]. The stamp is the commit plus 'rpath-origin'.
-Why: libllama.so's RUNPATH pointed into the llama.cpp build folder the script deletes (`/tmp/claude-0/s/484831841817/scratchpad/src/llama.cpp/build/bin`), so libllama found libggml only through LD_LIBRARY_PATH. phone-eval's cross-session message asked for this fix.
-Result: after the rebuild, RUNPATH is [$ORIGIN] and the MindLlama swift test loads the library with LD_LIBRARY_PATH unset (one issue remains, in the fixture-dependent suite).
+## D-335 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
+Decision: `.github/scripts/build_crisis_screen.sh` builds the fp16 crisis file from pinned inputs; `PhoneModels/phone_models.json` lists it as built_by, bundled. The app never downloads it. A missing or corrupt file leaves the phrase screen alone and the app logs the status only.
+Why: the lead's answer: 'It is built in CI, not committed.' and 'A missing or corrupt file never stops the app: the phrase screen takes over, and it's logged by status only.'
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1327 tool","fa7f166a:L1341 tool","fa7f166a:L1344 agent","fa7f166a:L1350 agent","fa7f166a:L1354 tool","fa7f166a:L1359 tool"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool","5e21f526:L984 agent","5e21f526:L997 agent"]} -->
 
-## D-328 (reversed before push) Her prompt keeps llama.cpp's tokenization; Ollama's split was not adopted
-Decision: MindLlamaVocab.tokenize stays llama.cpp's own reading. An Ollama-style split was written and committed locally, never pushed, and reverted on the lead's decision: the token bar is judged against gemma-3's reference tokenizer, which llama.cpp matches on 50/50 turns (F-mind-15).
-Why: the lead's decision (R-006): "Don't port Ollama's tokenizer to Swift... If llama.cpp matches the reference, record that Ollama's runner is the odd one out."
-Rejected: tokenizing as Ollama does (F-mind-14, superseded).
+## D-336 Phone crisis screen ships fp16 weights, not int8
+Decision: the phone's crisis screen (AmikaCore CrisisScreenModel.swift, file from tools/export_crisis_screen.py) ships fp16 weights (66605760 bytes). int8 is not shipped.
+Why: the int8 experiment (qexp.py, group sizes emb 384, lin 384, all 64, all 32) showed some variants flip a card decision, and the int8 embeddings alone are off by 0.022 and flip one decision. fp16 changes no card decision on 366 lines; largest P(card) gap 0.0009.
+Rejected: int8 (about 34 MB), which missed the 0.02 probability bar.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1500 tool","fa7f166a:L1503 agent","fa7f166a:L1554 agent","fa7f166a:L1563 agent","fa7f166a:L1632 agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"]} -->
 
-## D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
-Decision: her prompt keeps llama.cpp's own tokenization (MindLlamaVocab.tokenize reads it as llama.cpp does). The token bar is closed as "llama.cpp matches the reference tokenizer; Ollama differs by 26–50 tokens per turn" (see F-mind-15).
-Why: the lead's instruction (L1650): "If llama.cpp matches the reference, record that Ollama's runner is the odd one out and close the token bar". Measured: llama.cpp equals the reference on 50/50 turns and Ollama on 0/50 (L1662).
-Rejected: tokenizing her prompt the way Ollama's runner splits it (D-282), reverted in L1673.
+## D-337 Export merges LoRA in float64 element-wise sums, not BLAS
+Decision: tools/export_crisis_screen.py merges the shipped adapter into the bge-small weights with float64 element-wise sums, not BLAS matrix products.
+Why: the agent's change so the merge produces the same bytes on every machine; BLAS summation order differs between CPUs.
+Rejected: the BLAS merge (the earlier version).
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1650 tool","fa7f166a:L1662 tool","fa7f166a:L1672 agent","fa7f166a:L1673 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"]} -->
 
-## D-330 ipa.yml keeps both the llama fetch and phone-ship's voice-file steps
-Decision: when merging the lead's 5800f0f, .github/workflows/ipa.yml keeps both sides: the llama.xcframework cache and fetch step runs before xcodegen, and phone-ship's PhoneModels/voice cache and fetch steps stay after it.
-Why: the lead's message said that without the fetch steps apple-watch, ipa, testflight, unwired, art-proof and mac-app fail at package resolution and block the next deciding run.
-Rejected: not stated.
+## D-338 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
+Decision (the lead's, answering the agent's questions): the crisis screen on the phone gives a verdict only. The holds on the phone path are the lead's at integration: the lead wires Hands to the verdict and tests that a flagged turn books nothing, as D-273 says.
+Why: the lead's message: "Verdict only. The holds on the phone path are mine at integration: I wire Hands to your verdict and test that a flagged turn books nothing, as D-273 says."
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1787 tool","fa7f166a:L1795 tool","fa7f166a:L1808 agent","fa7f166a:L1842 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool"]} -->
+
+## D-339 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
+Decision: the arm64 timing job for the crisis screen is a `crisis_screen_arm` input and job in .github/workflows/intel-mac.yml on macos-15. It runs only when that input is set, one run at a time, so the existing jobs do not run with it.
+Why: the lead's answer: "Yes to a `crisis_screen_arm` input and job in intel-mac.yml on macos-15. One run at a time. It runs only when that input is set, so the existing jobs don't run with it."
+Rejected: adding it to ci.yml (not stated in the transcript).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1944 tool","169e526f:L2039 agent","169e526f:L2050 agent"]} -->

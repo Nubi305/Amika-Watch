@@ -37,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 302 decisions
-- `decisions.md`: 300 decisions
+- `decisions.md`: 308 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -333,20 +332,20 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-323 Phone speed is a proxy on GitHub's arm64 macOS runner, not the iPhone
   - D-324 llama.cpp pinned to one release, b13004, for both the Linux load check and the macOS proxy
   - D-325 The Linux phone-memory job joins the lead's gate beside apple, apple-watch and bridge
-  - D-326 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
-  - D-327 Phone crisis screen ships fp16 weights, not int8
-  - D-328 Export merges LoRA in float64 element-wise sums, not BLAS
-  - D-329 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
-  - D-330 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
-  - D-331 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
-  - D-332 Crisis-screen ci.yml step goes in its own commit for the lead to review
-  - D-333 claude/v15-crisis-reach merged into claude/v15-phone-ship to bundle its crisis file
   - D-326 iPhone Settings is a root list of 7 groups that push sub-screens; UI tests open a group with SettingsNav
-  - D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
   - D-327 Linux llama.cpp libraries find each other through $ORIGIN, not the deleted build folder
   - D-328 (reversed before push) Her prompt keeps llama.cpp's tokenization; Ollama's split was not adopted
   - D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
   - D-330 ipa.yml keeps both the llama fetch and phone-ship's voice-file steps
+  - D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
+  - D-332 Crisis-screen ci.yml step goes in its own commit for the lead to review
+  - D-333 claude/v15-crisis-reach merged into claude/v15-phone-ship to bundle its crisis file
+  - D-334 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
+  - D-335 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
+  - D-336 Phone crisis screen ships fp16 weights, not int8
+  - D-337 Export merges LoRA in float64 element-wise sums, not BLAS
+  - D-338 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
+  - D-339 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -388,8 +387,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 66 findings
-- `findings/build.md`: 67 findings
+- `findings/build.md`: 69 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -454,11 +452,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-68 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
   - F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
   - F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
-  - F-build-71 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
-  - F-build-72 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
   - F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
   - F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
   - F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
+  - F-build-74 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
+  - F-build-75 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
 - `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -538,9 +536,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
-- `findings/ci.md`: 82 findings
 - `findings/ci.md`: 85 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -623,11 +619,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-87 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
   - F-ci-86 A push touching only docs/mind/** starts only mind.yml
   - F-ci-88 Character report heading named only the model, so python and python-pipe looked identical
-- `findings/crisis.md`: 8 findings
   - F-ci-89 The job log of a running job returns 404 BlobNotFound until the job ends
   - F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
   - F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
-- `findings/crisis.md`: 5 findings
+- `findings/crisis.md`: 8 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -739,7 +734,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-16 Decision ids D-271 to D-273 are saved on three branches
   - F-merge-17 Lead merge into claude/v15-crisis-reach conflicts in intel-mac.yml and its workflow test when both add a skip input
   - F-merge-18 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
-- `findings/mind.md`: 10 findings
 - `findings/mind.md`: 14 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
