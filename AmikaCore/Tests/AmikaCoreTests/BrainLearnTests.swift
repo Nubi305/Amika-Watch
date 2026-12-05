@@ -37,7 +37,7 @@ struct BrainLearnTests {
         func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
             lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1; lock.unlock()
             if holds || (holdsFirst && first) {
-                let end = Date().addingTimeInterval(30)
+                let end = Date().addingTimeInterval(600)
                 while keepGoing(), Date() < end { usleep(2000) }
             }
             return BrainLearnReply(text: try answer(prompt), promptTokens: 300, cachedTokens: 0, seconds: 0.5)
@@ -276,14 +276,16 @@ struct MindGovernorLearnMindTests {
         private var _cancels = 0
         var cancels: Int { lock.lock(); defer { lock.unlock() }; return _cancels }
         func cancel() { lock.lock(); _cancels += 1; lock.unlock() }
-        /// Holds inside the engine until `release` (the learn call reading its prompt).
+        /// Holds inside the engine until `release` (the learn call reading its prompt). The 600 s cap is only against a
+        /// hang: a full run can stall a test's task for more than 30 s, and a hold that let go by itself at 30 s left
+        /// the engine before the test's cut (the lead's finding on BrainLearnTests:330).
         let held = LearnTestFlag(), release = LearnTestFlag()
         var holding = false
         func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
             lock.lock(); _requests.append(request); lock.unlock()
             if holding {
                 held.set()
-                let end = Date().addingTimeInterval(30)
+                let end = Date().addingTimeInterval(600)
                 while !release.isSet, Date() < end { usleep(1000) }
             }
             for piece in [#"{"facts": ["#, #""His sister Wren lives in Galway.""#, "]}"] where !onToken(piece) {
@@ -324,8 +326,9 @@ struct MindGovernorLearnMindTests {
         // for this test to resume on another one, and a full pool stalled every suite for its 30 s).
         let returned = LearnTestFlag()
         Thread { _ = try? mind.learn(prompt: "p", maxTokens: 200) { true }; returned.set() }.start()
-        let end = Date().addingTimeInterval(30)
+        let end = Date().addingTimeInterval(600)
         while !engine.held.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(engine.held.isSet, "the learn call never reached the engine")
         mind.cut()
         #expect(engine.cancels == 1, "cut while reading its prompt")
         engine.release.set()
@@ -346,12 +349,14 @@ struct MindGovernorLearnMindTests {
             let talk = MindRequest(messages: [MindMessage(role: "user", content: "made-up talk")], prefixCount: 0, sampling: .json(maxTokens: 20))
             talkStop.set(try? governor.reply(talk) { _ in true }.1); talkDone.set()
         }.start()
-        let end = Date().addingTimeInterval(30)
+        let end = Date().addingTimeInterval(600)
         while !engine.held.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(engine.held.isSet, "her Talk never reached the engine")
         Thread { learnStop.set(try? mind.learn(prompt: "p", maxTokens: 200) { true }.stop); learnDone.set() }.start()
-        try await Task.sleep(for: .milliseconds(200))  // the learn call has its ticket and waits for the engine
-        mind.cut()
-        while !learnDone.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        // Cut until the learn call is out: a cut before it has its ticket does nothing, one after stops it alone (no
+        // sleep to guess when it has the ticket: a full run stalls tasks for longer than any such guess).
+        while !learnDone.isSet, Date() < end { mind.cut(); try await Task.sleep(for: .milliseconds(5)) }
+        try #require(learnDone.isSet)
         #expect(learnStop.value == .stopped, "the learn call ended before it read anything")
         #expect(engine.cancels == 0, "her Talk in the engine was not cut")
         #expect(!talkDone.isSet)
