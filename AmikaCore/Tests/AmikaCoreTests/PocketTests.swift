@@ -161,7 +161,7 @@ struct PocketWakeTests {
         var wake = PocketWake()
         _ = wake.activity(turn: "a", at: 0)
         #expect(wake.tick(at: 1, remaining: 3.5) == [])
-        #expect(wake.tick(at: 2, remaining: 2.9) == [.end(reason: .outOfTime)])
+        #expect(wake.tick(at: 2, remaining: 2.9) == [.tellWatch(turn: "a"), .end(reason: .outOfTime)])
         #expect(wake.tick(at: 3, remaining: 1) == [])
         #expect(wake.finished(turn: "a", at: 4) == [])  // its turn was released with the task
     }
@@ -170,14 +170,53 @@ struct PocketWakeTests {
         var wake = PocketWake()
         _ = wake.activity(turn: "a", at: 0)
         _ = wake.activity(turn: "a", at: 10)  // a reply chunk went out
-        #expect(wake.tick(at: 34, remaining: .greatestFiniteMagnitude) == [])
-        #expect(wake.tick(at: 35, remaining: .greatestFiniteMagnitude) == [.end(reason: .idle)])
+        #expect(wake.tick(at: 39, remaining: .greatestFiniteMagnitude) == [])
+        #expect(wake.tick(at: 40, remaining: .greatestFiniteMagnitude) == [.tellWatch(turn: "a"), .end(reason: .idle)])
+    }
+
+    /// fable-app review item 6: the answer's own steps (a cold load up to PocketReload.loadBudget, then the first
+    /// sentence's voice) send no chunk; the task is kept through them, and through any step that reports progress.
+    @Test func aTurnStillBeingAnsweredKeepsItsTask() {
+        var wake = PocketWake()
+        _ = wake.activity(turn: "t1", at: 0)  // the question is in
+        var actions: [PocketWake.Action] = []
+        for second in 1...Int(PocketReload.loadBudget + PocketWake.voiceBudget + 2) {
+            actions += wake.tick(at: Double(second), remaining: 600)
+        }
+        #expect(actions.isEmpty, "given back while still being answered: \(actions)")
+        wake.progress(turn: "t1", at: 20)  // loaded
+        wake.progress(turn: "t1", at: 45)  // tokens
+        #expect(wake.tick(at: 74, remaining: 600) == [])
+        #expect(wake.tick(at: 75, remaining: 600) == [.tellWatch(turn: "t1"), .end(reason: .idle)])
+        #expect(PocketWake.idleLimit < 40, "the Watch gives up at 40 s: the iPhone must end the turn first")
+    }
+
+    @Test func progressNeverOpensATaskOrATurn() {
+        var wake = PocketWake()
+        wake.progress(turn: "x", at: 0)
+        #expect(!wake.isHolding)
+        _ = wake.activity(turn: "a", at: 0)
+        #expect(wake.finished(turn: "a", at: 1) == [.end(reason: .finished)])
+        wake.progress(turn: "a", at: 2)  // a late token of an ended turn
+        #expect(!wake.isHolding)
+        #expect(wake.activity(turn: "a", at: 3) == [])
+    }
+
+    /// One lost turn among two: that one is told and dropped; the task stays for the other.
+    @Test func aLostTurnIsToldWhileAnotherKeepsTheTask() {
+        var wake = PocketWake()
+        _ = wake.activity(turn: "a", at: 0)
+        _ = wake.activity(turn: "b", at: 20)
+        #expect(wake.tick(at: 30, remaining: 600) == [.tellWatch(turn: "a")])
+        #expect(wake.isHolding)
+        #expect(wake.tick(at: 31, remaining: 600) == [])  // told once
+        #expect(wake.finished(turn: "b", at: 32) == [.end(reason: .finished)])
     }
 
     @Test func theExpirationHandlerEndsItAtOnce() {
         var wake = PocketWake()
         _ = wake.activity(turn: "a", at: 0)
-        #expect(wake.expired() == [.end(reason: .expired)])
+        #expect(wake.expired() == [.tellWatch(turn: "a"), .end(reason: .expired)])
         #expect(wake.expired() == [])
         #expect(wake.activity(turn: "b", at: 1) == [.begin(turn: "b")])  // a new turn holds a new task
     }
@@ -194,14 +233,19 @@ struct PocketWakeTests {
             var now: TimeInterval = 0
             var budget: TimeInterval = 30  // iOS's remaining time, from the first begin
             var lastMove: TimeInterval = 0
+            var told: Set<String> = []
             func apply(_ actions: [PocketWake.Action]) {
                 for action in actions {
                     switch action {
                     case .begin:
                         #expect(held == nil, "two tasks at once")
                         held = now
-                        budget = 20 + Double(rng.next() % 15)
+                        budget = rng.next() % 4 == 0 ? 600 : 20 + Double(rng.next() % 15)  // some in front: no iOS limit
                         begins += 1
+                    case .tellWatch(let turn):
+                        #expect(held != nil, "a turn told with no task")
+                        #expect(!told.contains(turn), "\(turn) told twice")  // an ended turn never opens again
+                        told.insert(turn)
                     case .end(let reason):
                         if reason == .outOfTime { outOfTime += 1 }
                         if reason == .idle { idle += 1 }
@@ -748,5 +792,166 @@ struct PocketReadyStepTests {
             .deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhonePocket.swift"), encoding: .utf8)
         #expect(source.contains("ready: PocketTurn.screenReady(PhoneCrisisScreen.shared)"))
+    }
+}
+
+/// fable-app review (B8 overcount): a reply counts as sent only when WatchConnectivity took it; drops are counted with
+/// their reason, and a send that fails after its Talk was recorded turns that Talk into a miss.
+@Suite("Pocket: only delivered replies count")
+struct PocketDeliveryTests {
+    private func talk(_ t: Double, answered: Bool = true) -> PocketTalkRecord {
+        PocketTalkRecord(t: t, firstVoiceMs: 1000, locked: true, background: true, relaunched: false, engine: .cpu,
+                         answered: answered, tokensPerSecond: nil, thermal: .nominal, battery: 0.8, peakFootprintMB: 3000)
+    }
+
+    @Test func theSendRule() {
+        #expect(PocketDelivery.drop(activated: false, reachable: true) == .notActivated)
+        #expect(PocketDelivery.drop(activated: false, reachable: false) == .notActivated)
+        #expect(PocketDelivery.drop(activated: true, reachable: false) == .notReachable)
+        #expect(PocketDelivery.drop(activated: true, reachable: true) == nil)
+    }
+
+    @Test func dropsAreCountedByReason() {
+        var day = PocketDay(startedAt: 0)
+        day.dropped(.notReachable)
+        day.dropped(.notReachable)
+        day.dropped(.sendFailed)
+        #expect(day.drops == ["not_reachable": 2, "send_failed": 1])
+        let report = DeviceDayReport.text(meta: DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1",
+                                                              simulator: false),
+                                          script: [], day: day, now: 3600, footprintNowMB: nil, footprintPeakMB: nil)
+        #expect(report.contains("pocket.drops.not_reachable=2\n"))
+        #expect(report.contains("pocket.drops.send_failed=1\n"))
+        #expect(report.contains("pocket.drops.not_activated=0\n"))
+    }
+
+    @Test func aLateSendFailureUnanswersItsTalk() {
+        var day = PocketDay(startedAt: 0)
+        let first = day.add(talk(10))
+        let second = day.add(talk(20))
+        day.undelivered(first)
+        #expect(!day.talks[0].answered && day.talks[0].miss == .notDelivered)
+        #expect(day.talks[1].answered)
+        day.undelivered(second + 5)  // unknown serial: nothing changes
+        day.undelivered(first)       // twice: still one miss
+        #expect(day.talks.filter(\.answered).count == 1)
+        #expect(day.summary().backgroundAnswered == 1)
+    }
+
+    @Test func theSerialFindsItsTalkAfterOldOnesAreDropped() {
+        var day = PocketDay(startedAt: 0)
+        var serials: [Int] = []
+        for i in 0..<(PocketDay.maxRecords + 10) { serials.append(day.add(talk(Double(i)))) }
+        day.undelivered(serials[PocketDay.maxRecords + 5])
+        #expect(day.talks.firstIndex { !$0.answered }.map { day.talks[$0].t } == Double(PocketDay.maxRecords + 5))
+        day.undelivered(serials[0])  // trimmed long ago: nothing to change
+        #expect(day.talks.filter { !$0.answered }.count == 1)
+    }
+
+    @Test func aDaySavedBeforeDropsStillReads() throws {
+        var old = PocketDay(startedAt: 0)
+        old.add(talk(1))
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(old)) as! [String: Any]
+        json["drops"] = nil
+        json["added"] = nil
+        var day = try JSONDecoder().decode(PocketDay.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(day.drops == nil)
+        let serial = day.add(talk(2))
+        day.undelivered(serial)
+        #expect(day.talks.map(\.answered) == [true, false])
+    }
+}
+
+/// fable-app review items 3 and 4: the first Talk after a background relaunch uses her mind; the plan is obeyed.
+@Suite("Pocket: the turn path obeys the plan and finds her mind")
+struct PocketTurnPathTests {
+    private let clock: @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+
+    /// iOS relaunches the app for a Watch Talk: the first event is talk_start, and the launch's check of her file
+    /// (on disk and verified) ends a moment later. The turn waits for it, makes her mind, and answers with it.
+    @Test func aBackgroundLaunchsFirstTalkUsesHerMind() async throws {
+        let governor = FakeGovernor()
+        governor.appActive = false
+        let launchCheck = Task { () -> Bool in
+            try? await Task.sleep(for: .milliseconds(50))
+            return true  // the file is on disk and its SHA-256 matched
+        }
+        let start = await PocketTurn.start(PocketConditions(app: .background), mind: nil, liteAvailable: true,
+                                           mindWhenReady: { await launchCheck.value ? PocketMindAdapter(governor: governor) : nil },
+                                           now: clock)
+        #expect(start.plan.engine == .cpu)
+        #expect(try #require(start.ready).engine == .cpu)
+        #expect(governor.loads.count == 1)  // loaded before the turn asks for words (PocketReload)
+        let herReady = PocketTurn.herMindReady(mindMade: await launchCheck.value, plan: start.plan)
+        let answer = TurnAnswerer.decide(setting: .auto, need: nil, herMindReady: herReady, liteAvailable: true,
+                                         macAway: true, speed: BrainSpeed(), now: 0)
+        #expect(answer.choice.brain == .iPhone && answer.mind == .her)
+    }
+
+    @Test func withNoCheckedFileTheFirstTalkGoesAsBefore() async {
+        let start = await PocketTurn.start(PocketConditions(app: .background), mind: nil, liteAvailable: true,
+                                           mindWhenReady: { nil }, now: clock)
+        #expect(start.plan.engine == .foundationLite && start.ready == nil)
+        #expect(!PocketTurn.herMindReady(mindMade: false, plan: start.plan))
+    }
+
+    /// Each state the policy refuses her model in keeps the turn off her mind, and nothing is loaded for it.
+    @Test(arguments: ["memory", "heat", "battery"])
+    func theTurnObeysThePlan(state: String) async throws {
+        let governor = FakeGovernor()
+        let adapter = PocketMindAdapter(governor: governor)
+        var c = PocketConditions(app: .foreground)
+        switch state {
+        case "memory": c.availableMemory = 1_000_000_000  // under her model and a turn
+        case "heat": c.thermal = .critical
+        default: (c.battery, c.charging) = (0.04, false)
+        }
+        let start = await PocketTurn.start(c, mind: adapter, liteAvailable: true, now: clock)
+        #expect(start.plan.engine == .foundationLite, "\(state): \(start.plan.why)")
+        #expect(governor.loads.isEmpty, "\(state): her model was loaded")
+        #expect(!PocketTurn.herMindReady(mindMade: true, plan: start.plan))
+        let answer = TurnAnswerer.decide(setting: .auto, need: nil, herMindReady: false, liteAvailable: true, macAway: true,
+                                         speed: BrainSpeed(), now: 0)
+        #expect(answer.mind == .lite)
+    }
+
+    @Test func aGoodMomentKeepsHerMind() async {
+        let governor = FakeGovernor()
+        let start = await PocketTurn.start(PocketConditions(app: .foreground, availableMemory: 8_000_000_000),
+                                           mind: PocketMindAdapter(governor: governor), liteAvailable: true, now: clock)
+        #expect(start.plan.engine == .gpu)
+        #expect(PocketTurn.herMindReady(mindMade: true, plan: start.plan))
+        #expect(!PocketTurn.herMindReady(mindMade: false, plan: start.plan))
+    }
+
+    /// The app wires both: the pocket turn asks for her mind once the launch's check ends, and answerOnIPhone waits
+    /// for that check and obeys the plan before her mind is chosen.
+    @Test func theAppWiresBoth() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        func read(_ path: String) throws -> String { try String(contentsOf: repo.appendingPathComponent(path), encoding: .utf8) }
+        let pocket = try read("AmikaPhone/Services/PhonePocket.swift")
+        #expect(pocket.contains("mindWhenReady: PhonePocket.herMindWhenReady"))
+        let model = try read("AmikaPhone/Models/PhoneModel.swift")
+        #expect(model.contains("await MindDownload.shared.readyChecked()"))
+        #expect(model.contains("PocketTurn.herMindReady(mindMade: herMind.ready, plan:"))
+        let downloads = try read("AmikaPhone/Services/ModelDownloads.swift")
+        #expect(downloads.contains("func readyChecked() async"))
+    }
+
+    /// Review item 13 and the B8 count, in the send and receive paths: a Talk's message is held from its arrival
+    /// until PhonePocket holds the task; a send counts only after WatchConnectivity's checks, and a drop is recorded.
+    @Test func theWatchLinkHoldsAndCountsHonestly() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let services = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneServices.swift"), encoding: .utf8)
+        let hold = try #require(services.range(of: "PocketHandover(reason:"))
+        let received = try #require(services.range(of: "PhonePocket.shared.received(message)"))
+        let end = try #require(services.range(of: "handover?.end()"))
+        #expect(hold.lowerBound < received.lowerBound && received.lowerBound < end.lowerBound)
+        let drop = try #require(services.range(of: "PocketDelivery.drop(activated:"))
+        let sent = try #require(services.range(of: "PhonePocket.shared.sent(message)"))
+        #expect(drop.lowerBound < sent.lowerBound, "a reply is counted as sent before the reachability check")
+        #expect(services.contains("PhonePocket.shared.dropped(message, .sendFailed)"))
     }
 }

@@ -324,7 +324,12 @@ the engine (`gpu` = Metal on), the model's load time if it loaded for this run, 
 when the phone has no mind of hers yet, `mind`, `voice`).
 
 **The pocket day** is check 14, unchanged, plus: why a Talk went unanswered (`watch_gave_up`, `interrupted`,
-`error`, `out_of_time`, `expired`, `idle`, `no_reply`), and how many memory warnings iOS sent the app.
+`error`, `out_of_time`, `expired`, `idle`, `no_reply`, `not_delivered`), and how many memory warnings iOS sent the app.
+A reply counts as answered only once WatchConnectivity took its last chunk: a message it did not take is counted
+under `pocket.drops.` with its reason (`not_activated`, `not_reachable`, `send_failed`), and a send that fails after
+the Talk was recorded turns that Talk into `not_delivered`. A Talk is kept running while her answer makes progress
+(her model loading, her reply growing, a sentence's voice); one that stops moving for 30 s, or that iOS's time runs
+out on, is ended and the Watch is told at once (talk_timeout), not left to wait out its own 40 s.
 
 **The report.** The first line is `AMIKA DEVICE DAY v1`; then `key=value` lines; the last line is
 `end lines=N`, so a paste that lost lines is refused. It holds the app's version and build, her model file's

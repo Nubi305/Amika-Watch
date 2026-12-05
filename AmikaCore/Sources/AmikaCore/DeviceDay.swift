@@ -312,6 +312,7 @@ public enum DeviceDayReport {
             for miss in PocketMiss.allCases {
                 put("pocket.missed.\(miss.rawValue)", String(day.talks.filter { $0.miss == miss }.count))
             }
+            for drop in PocketDrop.allCases { put("pocket.drops.\(drop.rawValue)", String(day.drops?[drop.rawValue] ?? 0)) }
             put("pocket.locked_talks", String(day.talks.filter(\.locked).count))
             put("pocket.background_talks", String(sum.backgroundTalks))
             put("pocket.background_answered", String(sum.backgroundAnswered))

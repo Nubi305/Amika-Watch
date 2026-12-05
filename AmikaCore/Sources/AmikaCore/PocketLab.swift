@@ -19,6 +19,28 @@ public enum PocketMiss: String, Codable, Sendable, CaseIterable {
     case idle
     /// The turn closed with no reply and no reason seen (a later turn took its place).
     case noReply = "no_reply"
+    /// Her reply's last chunk was made but WatchConnectivity did not take it, or reported it failed (PocketDrop).
+    case notDelivered = "not_delivered"
+}
+
+/// Why a message to the Watch did not go (fable-app review: B8 counts only what WatchConnectivity accepted).
+public enum PocketDrop: String, Codable, Sendable, CaseIterable {
+    /// The WatchConnectivity session was not activated.
+    case notActivated = "not_activated"
+    /// The Watch was not reachable: sendMessage was not called.
+    case notReachable = "not_reachable"
+    /// sendMessage was called and its error handler said it failed.
+    case sendFailed = "send_failed"
+}
+
+/// The iPhone's send path, as a rule the tests drive: a reply goes to the Watch only through an activated, reachable
+/// session; anything else is a drop with its reason, never counted as sent.
+public enum PocketDelivery {
+    public static func drop(activated: Bool, reachable: Bool) -> PocketDrop? {
+        if !activated { return .notActivated }
+        if !reachable { return .notReachable }
+        return nil
+    }
 }
 
 public struct PocketTalkRecord: Codable, Sendable, Equatable {
@@ -136,11 +158,37 @@ public struct PocketDay: Codable, Sendable, Equatable {
     /// iOS memory warnings seen while the day ran (nil in days saved before this field).
     public private(set) var memoryWarnings: Int?
 
+    /// Messages to the Watch that did not go, by PocketDrop code (nil in days saved before this field).
+    public private(set) var drops: [String: Int]?
+    /// Records ever added (nil in older days): the serial `add` returns, so a late send failure finds its record.
+    private var added: Int?
+
     public init(startedAt: TimeInterval) { self.startedAt = startedAt }
 
-    public mutating func add(_ record: PocketTalkRecord) {
+    /// Adds the Talk's record and returns its serial (for `undelivered`).
+    @discardableResult
+    public mutating func add(_ record: PocketTalkRecord) -> Int {
         talks.append(record)
         if talks.count > Self.maxRecords { talks.removeFirst(talks.count - Self.maxRecords) }
+        let serial = (added ?? talks.count - 1) + 1
+        added = serial
+        return serial
+    }
+
+    /// A message to the Watch did not go.
+    public mutating func dropped(_ reason: PocketDrop) {
+        var all = drops ?? [:]
+        all[reason.rawValue, default: 0] += 1
+        drops = all
+    }
+
+    /// The Talk recorded as answered (serial from `add`) turned out not delivered: its last chunk's send failed later.
+    public mutating func undelivered(_ serial: Int) {
+        guard let added else { return }
+        let index = talks.count - 1 - (added - serial)
+        guard talks.indices.contains(index), talks[index].answered else { return }
+        talks[index].answered = false
+        talks[index].miss = .notDelivered
     }
 
     /// UIApplication.didReceiveMemoryWarningNotification while the day runs.
@@ -231,7 +279,8 @@ public struct PocketDay: Codable, Sendable, Equatable {
     /// hold the export to it, so a field that carried text of theirs would fail them.
     public static var allowedStrings: Set<String> {
         Set(["amika_pocket_day"] + PocketEngine.allCases.map(\.rawValue) + PocketThermal.allCases.map(\.name)
-            + PocketWake.EndReason.allCases.map(\.rawValue) + PocketMiss.allCases.map(\.rawValue))
+            + PocketWake.EndReason.allCases.map(\.rawValue) + PocketMiss.allCases.map(\.rawValue)
+            + PocketDrop.allCases.map(\.rawValue))
     }
 }
 

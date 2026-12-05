@@ -276,6 +276,8 @@ final class MindDownload {
     private(set) var running = false
     private(set) var failure: ModelFetchFailure?
     private(set) var ready = false
+    /// The launch's check of her file (refreshReady): `readyChecked` waits for it.
+    @ObservationIgnored private var firstCheck: Task<Void, Never>?
     /// Settings > "Keep downloaded model files" (ModelKeep; survives Delete All).
     var keepFiles = UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool ?? ModelKeep.defaultKeep {
         didSet { UserDefaults.standard.set(keepFiles, forKey: ModelKeep.key) }
@@ -325,8 +327,12 @@ final class MindDownload {
             Task { @MainActor [weak self] in self?.networkChanged(kind) }
         }
         monitor.start(queue: DispatchQueue(label: "amika.models.network"))
-        Task { await refreshReady() }
+        firstCheck = Task { await refreshReady() }
     }
+
+    /// Waits until the launch's check of her file has ended (at once after it). A background relaunch's first Watch
+    /// Talk must not read `file` as nil while the check is still running (fable-app review item 4).
+    func readyChecked() async { await firstCheck?.value }
 
     /// He saw the size and licence and said yes.
     func accept(allowCellular: Bool) {

@@ -105,16 +105,49 @@ final class PhonePocket {
         }
     }
 
+    /// A message to the Watch that WatchConnectivity did not take (`PocketDelivery`), or whose send failed later. A
+    /// reply's last chunk closes its turn as not delivered; a failure after the turn was recorded as answered turns
+    /// that record into a miss (`not_delivered`).
+    func dropped(_ message: WCMessage, _ reason: PocketDrop) {
+        day?.dropped(reason)
+        if case .talkReply(let chunk) = message, PocketWake.isLast(chunk) {
+            // UI tests: the simulator has no Watch, so its reply is dropped here as not_reachable; the line says so.
+            lastReply = "replied background=\(UIApplication.shared.applicationState != .active) error=\(!chunk.error.isEmpty) dropped=\(reason.rawValue)"
+            if open[chunk.id] != nil {
+                finishTurn(chunk.id, answered: false, miss: .notDelivered)
+                apply(wake.finished(turn: chunk.id, at: now))
+            } else if let serial = recorded[chunk.id] {
+                day?.undelivered(serial)
+            }
+        }
+        save()
+    }
+
+    /// The serial of each recent turn's record (PocketDay.add), so a send failure that comes later finds it.
+    private var recorded: [String: Int] = [:]
+
     /// UI tests: the last turn's closing reply chunk, as codes ("replied background=true error=false").
     private(set) var lastReply = "no reply"
 
+
+    /// A sign the turn is still being answered (her mind loaded, a snapshot of her reply, a sentence's voice): it keeps
+    /// the turn's background task (PocketWake.progress). Never opens one.
+    func progress(_ id: String) { wake.progress(turn: id, at: now) }
 
     /// The iPhone's own mind answered this turn (PhoneModel.answerOnIPhone), not the Mac.
     func answeredHere(_ id: String) { open[id]?.here = true }
 
     private func apply(_ actions: [PocketWake.Action]) {
+        // The reason the task ends, if it does in this batch: a turn told before it closes with that reason.
+        let ending: PocketWake.EndReason? = actions.lazy.compactMap { if case .end(let r) = $0 { r } else { nil } }.first
         for action in actions {
             switch action {
+            case .tellWatch(let turn):
+                // An honest end at once (fable-app review item 6): the Watch shows the timeout and stops waiting,
+                // instead of waiting out its own 40 s. Sent before the task ends, while the app still runs.
+                PhoneConnectivityManager.shared.send(.talkTimeout(id: turn, timestamp: Date().timeIntervalSince1970))
+                AmikaLog.link.info("pocket: told the Watch no reply is coming (\((ending ?? .idle).rawValue, privacy: .public))")
+                if ending == nil { finishTurn(turn, answered: false, taskEnd: nil, miss: .idle) }  // another turn keeps the task
             case .begin(let turn):
                 guard task == .invalid else { continue }
                 task = UIApplication.shared.beginBackgroundTask(withName: "amika.pocket.talk") { @Sendable [weak self] in
@@ -289,6 +322,7 @@ final class PhonePocket {
             // the launch read must not start a ~3 GB load beside it. It never blocks the turn if it fails.
             let start = await PocketTurn.start(conditions(), mind: mind, liteAvailable: lite,
                                               ready: PocketTurn.screenReady(PhoneCrisisScreen.shared),
+                                              mindWhenReady: PhonePocket.herMindWhenReady,
                                               now: { ProcessInfo.processInfo.systemUptime })
             lastPlan = start.plan
             let p = start.plan
@@ -296,7 +330,18 @@ final class PhonePocket {
             guard open[id]?.startedAt == started else { return }  // the turn ended (or another took its id) meanwhile
             open[id]?.plan = start.plan
             open[id]?.ready = start.ready
+            progress(id)  // her engine is ready (or the plan said lite): the load's silence is over
         }
+    }
+
+    /// fable-app review item 4: a Talk that came before her mind was made (a background relaunch: talk_start first)
+    /// waits for the launch's check of her file, makes her mind if the file passed, and gets it. Free once it exists.
+    static let herMindWhenReady: PocketTurn.MindSource = { await makeHerMind() }
+
+    private static func makeHerMind() async -> PocketMindAdapter? {
+        await MindDownload.shared.readyChecked()
+        PhoneHerMind.shared.prepareIfReady()  // attaches her governor here (attachMind) when it makes her mind
+        return PhonePocket.shared.mind
     }
 
     /// A turn still open when the background task ended: why it got no reply.
@@ -318,12 +363,14 @@ final class PhonePocket {
         // The engine made ready for the turn; without a mind, the iPhone's Foundation Models (answeredHere) or the Mac,
         // a Mac turn recorded as `none` (no engine on this phone answered it).
         let engine = PocketTurnStart(plan: turn.plan, ready: turn.ready).engine(answeredHere: turn.here)
-        current.add(PocketTalkRecord(
+        let serial = current.add(PocketTalkRecord(
             t: Date().timeIntervalSince1970 - current.startedAt, firstVoiceMs: firstVoice,
             locked: turn.locked, background: turn.background, relaunched: turn.relaunched, engine: engine,
             answered: answered, taskEnd: taskEnd ?? (turn.background ? .finished : nil), tokensPerSecond: nil,
             thermal: c.thermal, battery: c.battery, charging: c.charging, peakFootprintMB: Self.footprintMB()?.peak,
             miss: miss))
+        recorded[id] = serial
+        if recorded.count > 32, let oldest = recorded.min(by: { $0.value < $1.value })?.key { recorded[oldest] = nil }
         day = current
         sampleIfDue()
         save()
@@ -378,4 +425,23 @@ final class PhonePocket {
         let last = day?.talks.last.map { "answered=\($0.answered) background=\($0.background)" } ?? "no talk"
         return "tasks ended: \(ends.isEmpty ? "none" : ends); open: \(task == .invalid ? 0 : 1); \(lastReply); \(last)"
     }
+}
+
+/// An expiring activity (ProcessInfo.performExpiringActivity) held from the moment a Watch Talk's message arrives,
+/// off the main actor, until PhonePocket has begun the Talk's own background task (`end`). If iOS wants the time back
+/// first, it is given back at once. At most 5 s either way.
+final class PocketHandover: @unchecked Sendable {
+    private let done = DispatchSemaphore(value: 0)
+
+    init(reason: String) {
+        ProcessInfo.processInfo.performExpiringActivity(withReason: reason) { @Sendable [done] expired in
+            if expired {
+                done.signal()  // iOS is about to suspend: let the waiting call below return now
+                return
+            }
+            _ = done.wait(timeout: .now() + 5)
+        }
+    }
+
+    func end() { done.signal() }
 }

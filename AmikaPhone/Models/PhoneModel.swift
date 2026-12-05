@@ -1361,10 +1361,14 @@ extension PhoneModel {
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return false }
         let brain = PhoneBrain.shared
         let herMind = PhoneHerMind.shared
+        await MindDownload.shared.readyChecked()  // a background relaunch: the launch's check of her file first (review 4)
         herMind.prepareIfReady()  // her GGUF came and was checked since the last turn: her mind is made now, once
+        // The pocket plan for this moment is obeyed (review 3): low memory, critical heat or a flat battery keep her
+        // model unloaded and the turn on Lite or the Mac. Checked once, before the governor is asked anything.
+        let herReady = PocketTurn.herMindReady(mindMade: herMind.ready, plan: await PhonePocket.shared.planNow())
         liteAvailability = lite.availability
         let macAway = liteSwitch.mode == .lite  // known before this turn; the turn never waits for a /health probe
-        guard brain.answerer(text: nil, herMindReady: herMind.ready, liteAvailable: liteAvailability.isAvailable,
+        guard brain.answerer(text: nil, herMindReady: herReady, liteAvailable: liteAvailability.isAvailable,
                              macAway: macAway).choice.brain == .iPhone else { return false }
         brain.started(id, brain: .iPhone)  // his message is whole: on a spoken turn the clock includes hearing it here
         PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered
@@ -1376,7 +1380,7 @@ extension PhoneModel {
         let heard = text ?? spoken ?? ""
         // A Look, mail, approvals, her tools: the Mac's, whatever the setting says (MacNeed, broad on purpose).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
-        let answerer = brain.answerer(text: heard, herMindReady: herMind.ready, liteAvailable: true, macAway: macAway)
+        let answerer = brain.answerer(text: heard, herMindReady: herReady, liteAvailable: true, macAway: macAway)
         let choice = answerer.choice
         // One crisis verdict for the turn, before the hands (D-273): the same one holds the hands, gives her the crisis
         // note and the card when the Bridge gave none. With the Mac away it is the only one.
@@ -1421,12 +1425,17 @@ extension PhoneModel {
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing) = (holds, repair)
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        // phone-pocket: each snapshot keeps a Watch turn's background task (fable-app review item 6).
+        let watched = PocketWake.watching(snapshots) { Task { @MainActor in PhonePocket.shared.progress(id) } }
         let producer = Task { @MainActor in
             let ending = await PhoneBrainTurn.run(
-                snapshots: snapshots, holdWhole: holdWhole, repair: repairing,
+                snapshots: watched, holdWhole: holdWhole, repair: repairing,
                 voice: { sentence in
                     let audio = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
-                    await MainActor.run { LiteVoice.shared.heard(audio == nil ? .system : .stock) }
+                    await MainActor.run {
+                        LiteVoice.shared.heard(audio == nil ? .system : .stock)
+                        PhonePocket.shared.progress(id)  // her voice for a sentence is made: the turn moves
+                    }
                     return audio
                 },
                 care: {  // the Bridge's verdict if it came in time (never holds her words: asked after her last sentence), else the turn's
