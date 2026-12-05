@@ -3,12 +3,45 @@ import Foundation
 /// How her messages become the text the model reads.
 /// - `ollamaGemma3`: Ollama's gemma3 template (what the character eval and the Mac run): every system or user
 ///   message its own user turn, contents untouched, her reply opened after a last user turn, a last reply of hers
-///   left open. The judge is token parity with Ollama, so this is the default (the lead's correction of the brief).
+///   left open. The judge is token parity with Ollama, so this is what a gemma3 GGUF gets.
+/// - `gemma4`: Gemma 4's own template (the GGUF's Jinja, `<|turn>role ... <turn|>`), thinking off. llama.cpp's
+///   llama_chat_apply_template does not know it, and Gemma 4 fed the gemma3 format writes its markers as words
+///   (mind-next: `"Hey."<end_of_of_turn>`).
+/// - `qwen35`: Qwen3.5's own template (ChatML), thinking off: her reply opens with an empty `<think>` block, as the
+///   GGUF's Jinja does when enable_thinking is not set.
 /// - `gguf`: the GGUF's own template as llama.cpp renders it (for gemma3 it trims each message and folds the
 ///   system prompt into the first user turn: not what the eval scored).
-public enum MindChatTemplate: String, Sendable, Codable {
+/// - `auto`: the engine picks one of the above from the GGUF's own template when it loads (`detect`).
+///
+/// For every Swift-rendered format, `openReply` false renders the messages as the start of a longer conversation (no
+/// message is the last one): her prefix, which is then a text prefix of every turn that starts with it.
+public enum MindChatTemplate: String, Sendable, Codable, CaseIterable {
     case ollamaGemma3 = "ollama-gemma3"
+    case gemma4
+    case qwen35
     case gguf
+    case auto
+
+    /// The format for a GGUF whose chat template (tokenizer.chat_template) is `ggufTemplate`: Gemma 4's turn
+    /// markers, Qwen3.5's ChatML with a think block, or else (gemma3, none, any other) Ollama's gemma3 template, which
+    /// is what the eval scored. Never `.auto`.
+    public static func detect(ggufTemplate: String?) -> MindChatTemplate {
+        guard let t = ggufTemplate else { return .ollamaGemma3 }
+        if t.contains("<|turn>") && t.contains("<turn|>") { return .gemma4 }
+        if t.contains("<|im_start|>") && t.contains("<think>") { return .qwen35 }
+        return .ollamaGemma3
+    }
+
+    /// The text for `messages` in this format, BOS left to the tokenizer; nil for `gguf` and `auto`, which the
+    /// engine renders (llama.cpp) or resolves first.
+    public func render(_ messages: [MindMessage], openReply: Bool) -> String? {
+        switch self {
+        case .ollamaGemma3: return Self.ollamaGemma3(messages, openReply: openReply)
+        case .gemma4: return Self.gemma4(messages, openReply: openReply)
+        case .qwen35: return Self.qwen35(messages, openReply: openReply)
+        case .gguf, .auto: return nil
+        }
+    }
 
     /// Ollama's gemma3 template in Swift:
     ///
@@ -42,5 +75,82 @@ public enum MindChatTemplate: String, Sendable, Codable {
             }
         }
         return out
+    }
+
+    /// Gemma 4's template (ggml-org gemma-4-E2B/E4B-it GGUF, chat template 0a2c8073c878) for plain-text messages,
+    /// thinking off, no tools: a first system message is the system turn; every message is `<|turn>role\n` + its
+    /// content trimmed (hers with any `<|channel>...<channel|>` thought cut out) + `<turn|>\n`, assistant as
+    /// `model`; replies of hers in a row share one turn; her reply opened with `<|turn>model\n`. Checked against the
+    /// Jinja's own renders of the eval's turns (MindChatTemplateTests).
+    public static func gemma4(_ messages: [MindMessage], openReply: Bool) -> String {
+        var out = ""
+        var rest = messages[...]
+        if let first = rest.first, first.role == "system" || first.role == "developer" {
+            out += "<|turn>system\n" + jinjaTrim(first.content) + "<turn|>\n"
+            rest = rest.dropFirst()
+        }
+        var previous: String?
+        for (offset, message) in rest.enumerated() {
+            let index = rest.startIndex + offset
+            let role = message.role == "assistant" ? "model" : message.role
+            if !(role == "model" && previous == "assistant") { out += "<|turn>" + role + "\n" }
+            out += role == "model" ? stripThinking(message.content) : jinjaTrim(message.content)
+            let next = index + 1 < rest.endIndex ? rest[index + 1].role : nil
+            if !(role == "model" && next == "assistant") { out += "<turn|>\n" }
+            previous = message.role
+        }
+        if openReply { out += "<|turn>model\n" }
+        return out
+    }
+
+    /// Qwen3.5's template (unsloth Qwen3.5-4B GGUF) for plain-text messages, thinking off, no tools:
+    /// `<|im_start|>role\n` + content trimmed + `<|im_end|>\n`; her replies before the last user message bare (a
+    /// `</think>` in one: only what follows it), her replies after it with their think block; her reply opened with
+    /// `<|im_start|>assistant\n<think>\n\n</think>\n\n`. With `openReply` false no message is after the last user one
+    /// (the start of a longer conversation).
+    public static func qwen35(_ messages: [MindMessage], openReply: Bool) -> String {
+        let lastUser = openReply ? (messages.lastIndex { $0.role == "user" } ?? -1) : messages.count
+        var out = ""
+        for (i, message) in messages.enumerated() {
+            var content = jinjaTrim(message.content)
+            switch message.role {
+            case "assistant":
+                var reasoning = ""
+                if let close = content.range(of: "</think>") {
+                    let before = String(content[..<close.lowerBound])
+                    reasoning = String(before.components(separatedBy: "<think>").last ?? "")
+                    reasoning = String(reasoning.drop { $0 == "\n" }.reversed().drop { $0 == "\n" }.reversed())
+                    content = String((content.components(separatedBy: "</think>").last ?? "").drop { $0 == "\n" })
+                }
+                out += "<|im_start|>assistant\n"
+                if i > lastUser { out += "<think>\n" + jinjaTrim(reasoning) + "\n</think>\n\n" }
+                out += content + "<|im_end|>\n"
+            default:
+                out += "<|im_start|>" + message.role + "\n" + content + "<|im_end|>\n"
+            }
+        }
+        if openReply { out += "<|im_start|>assistant\n<think>\n\n</think>\n\n" }
+        return out
+    }
+
+    /// Jinja's `trim`: Python's str.strip(), whitespace at both ends.
+    static func jinjaTrim(_ s: String) -> String {
+        let scalars = s.unicodeScalars
+        guard let start = scalars.firstIndex(where: { !$0.properties.isWhitespace }),
+              let end = scalars.lastIndex(where: { !$0.properties.isWhitespace }) else { return "" }
+        return String(scalars[start...end])
+    }
+
+    /// Gemma 4's strip_thinking: each `<|channel>...<channel|>` cut out, the rest trimmed.
+    static func stripThinking(_ text: String) -> String {
+        var result = ""
+        for part in text.components(separatedBy: "<channel|>") {
+            if part.contains("<|channel>") {
+                result += part.components(separatedBy: "<|channel>")[0]
+            } else {
+                result += part
+            }
+        }
+        return jinjaTrim(result)
     }
 }

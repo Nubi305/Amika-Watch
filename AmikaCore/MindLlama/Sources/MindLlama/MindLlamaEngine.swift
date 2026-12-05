@@ -29,8 +29,10 @@ public struct MindLlamaConfig: Sendable {
     public var cpuRepack: Bool
     /// Keep every cell of the sliding-window layers (llama.cpp's swa_full): more KV memory.
     public var swaFull: Bool = false
-    /// How her messages become text (MindChatTemplate): Ollama's gemma3 template unless told otherwise.
-    public var chatTemplate: MindChatTemplate = .ollamaGemma3
+    /// How her messages become text (MindChatTemplate): by default the format her GGUF's own template names,
+    /// resolved once at load (Ollama's gemma3 for gemma3, Gemma 4's, Qwen3.5's; MindChatTemplate.detect). Settable:
+    /// MindBench and PhoneEval may force one.
+    public var chatTemplate: MindChatTemplate = .auto
     /// Keep the context's KV after a reply and, on the next, read only what follows the longest common prefix with
     /// it (llama.cpp server's reuse). On since D-403: with it on, phone-eval's run (a54aedc3) met every eval bar within
     /// reuse off's spread (held-out, week, follow-up, memory-long, crisis; 168/168 Swift replies the same), her first
@@ -129,11 +131,14 @@ final class MindAbortFlag: @unchecked Sendable {
 public final class MindLlamaVocab: @unchecked Sendable {
     let vocab: OpaquePointer
     let template: String?
+    /// The format `.auto` renders for this GGUF (MindChatTemplate.detect on its own template), resolved at load.
+    public let detected: MindChatTemplate
     private let ownedModel: OpaquePointer?
 
     init(model: OpaquePointer, owned: Bool) {
         vocab = llama_model_get_vocab(model)!
         template = llama_model_chat_template(model, nil).map { String(cString: $0) }
+        detected = MindChatTemplate.detect(ggufTemplate: template)
         ownedModel = owned ? model : nil
     }
 
@@ -152,10 +157,12 @@ public final class MindLlamaVocab: @unchecked Sendable {
         if let ownedModel { llama_model_free(ownedModel) }
     }
 
-    /// Her messages as the model reads them, her reply opened when `addAssistant`: Ollama's gemma3 template by
-    /// default (token parity with the eval), or the GGUF's own as llama.cpp renders it.
-    public func render(_ messages: [MindMessage], addAssistant: Bool, template format: MindChatTemplate = .ollamaGemma3) throws -> String {
-        if format == .ollamaGemma3 { return MindChatTemplate.ollamaGemma3(messages, openReply: addAssistant) }
+    /// Her messages as the model reads them, her reply opened when `addAssistant`: by default the format the GGUF's
+    /// own template names (`.auto`: Ollama's gemma3 template for gemma3, token parity with the eval; Gemma 4's;
+    /// Qwen3.5's), or one given, or the GGUF's own as llama.cpp renders it (`.gguf`).
+    public func render(_ messages: [MindMessage], addAssistant: Bool, template format: MindChatTemplate = .auto) throws -> String {
+        let format = format == .auto ? detected : format
+        if let text = format.render(messages, openReply: addAssistant) { return text }
         let roles = messages.map { strdup($0.role) }
         let contents = messages.map { strdup($0.content) }
         defer { (roles + contents).forEach { free($0) } }
@@ -217,7 +224,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     /// What the last reply did with the prefix.
     public private(set) var lastPrefixUse: MindPrefixUse = .none
     /// The loaded model's buffers are on Metal (llama.cpp's load log said so); false on the CPU.
-    public private(set) var onMetal = false
+    public private(set) var onMetal: Bool? = false
     /// The last reply as it ran (MindEngine.lastTurn): nil before one and after one that threw.
     public private(set) var lastTurn: MindTurnRecord?
     /// The static budget of the loaded model: weights (llama_model_size), KV and compute (llama.cpp's own log).
@@ -332,14 +339,24 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             llama_model_free(loadedModel)
             throw MindError.loadFailed("llama.cpp could not make a batch")
         }
+        let newVocab = MindLlamaVocab(model: loadedModel, owned: false)
+        if config.chatTemplate == .gguf {
+            // a template llama.cpp cannot render fails here, at load, not at her first reply
+            do { _ = try newVocab.render([MindMessage(role: "user", content: "Hi")], addAssistant: true, template: .gguf) } catch {
+                llama_batch_ext_free(newBatch)
+                llama_free(ctx)
+                llama_model_free(loadedModel)
+                throw error
+            }
+        }
         model = loadedModel
         context = ctx
         batch = newBatch
-        vocab = MindLlamaVocab(model: loadedModel, owned: false)
+        vocab = newVocab
         _loaded = compute
         let sizeLines = MindLlamaLog.shared.sizeLines(since: mark)
         let sizes = MindBudget.fromLlamaLog(sizeLines)
-        onMetal = compute == .gpu && MindBudget.metalInLlamaLog(sizeLines)
+        onMetal = compute == .gpu ? MindBudget.metalReadFromLlamaLog(sizeLines) : false
         budget = MindBudget(weightsBytes: Int64(llama_model_size(loadedModel)), kvBytes: sizes.kv, computeBytes: sizes.compute)
     }
 

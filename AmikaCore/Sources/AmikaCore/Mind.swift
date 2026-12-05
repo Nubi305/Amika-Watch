@@ -174,8 +174,9 @@ public struct MindTurnRecord: Codable, Sendable, Equatable {
     public var decodeTokensPerSecond: Double
     /// What the engine was loaded for (the governor's choice: the GPU in the foreground, the CPU in the background).
     public var compute: MindCompute
-    /// llama.cpp put the model's buffers on Metal (its load log names an MTL buffer). False on the CPU.
-    public var metal: Bool
+    /// llama.cpp put the model's buffers on Metal (its load log names an MTL buffer). False on the CPU; nil on the GPU
+    /// when the load log had no buffer line to read (its wording changed): unknown, never a guess.
+    public var metal: Bool?
     /// The context's KV buffers as llama.cpp allocated them (both sequences when the side sequence is on).
     public var kvBytes: Int64
     /// The reply ran in the second sequence (a learn call beside her conversation's KV, MindLlamaConfig.sideSequence).
@@ -187,7 +188,7 @@ public struct MindTurnRecord: Codable, Sendable, Equatable {
 
     public init(prefixCount: Int, prefixUse: MindPrefixUse, promptTokens: Int, cachedTokens: Int, readTokens: Int,
                 generatedTokens: Int, keepMs: Double, restoreMs: Double, prefillMs: Double, llamaPrefillMs: Double,
-                firstTokenMs: Double, decodeTokensPerSecond: Double, compute: MindCompute, metal: Bool, kvBytes: Int64,
+                firstTokenMs: Double, decodeTokensPerSecond: Double, compute: MindCompute, metal: Bool?, kvBytes: Int64,
                 sideSequence: Bool, stop: MindStop, loadMs: Double? = nil) {
         self.prefixCount = prefixCount
         self.prefixUse = prefixUse

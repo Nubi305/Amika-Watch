@@ -141,19 +141,57 @@ extension String {
         return String(String.UnicodeScalarView(scalars))
     }
 
-    /// `str.lower()`.
-    var pyLower: String { lowercased() }
+    /// `str.lower()`: each code point's full lower case, and CPython's final sigma (a capital sigma after a cased
+    /// letter and not before one, case-ignorable characters skipped, is "ς"); Swift's lowercased() gives "σ".
+    var pyLower: String {
+        let scalars = Array(unicodeScalars)
+        var out = String.UnicodeScalarView()
+        for i in scalars.indices { out.append(contentsOf: Self.pyLowered(scalars, i)) }
+        return String(out)
+    }
 
-    /// `str.capitalize()`: the first letter upper case, the rest lower.
+    /// `str.capitalize()` (Python 3.8+): the first code point in title case ("ß" to "Ss", "ﬁ" to "Fi", "ǅ" kept),
+    /// the rest in lower case, read in the whole string (final sigma).
     var pyCapitalize: String {
-        guard let first = unicodeScalars.first else { return self }
-        return String(first).uppercased() + String(String.UnicodeScalarView(unicodeScalars.dropFirst())).lowercased()
+        let scalars = Array(unicodeScalars)
+        guard let first = scalars.first else { return self }
+        var out = String.UnicodeScalarView(first.properties.titlecaseMapping.unicodeScalars)
+        for i in scalars.indices.dropFirst() { out.append(contentsOf: Self.pyLowered(scalars, i)) }
+        return String(out)
+    }
+
+    /// The lower case of `scalars[i]` as CPython's `lower_ucs4` gives it.
+    static func pyLowered(_ scalars: [Unicode.Scalar], _ i: Int) -> String.UnicodeScalarView {
+        let c = scalars[i]
+        if c == "\u{3A3}" {
+            var j = i - 1
+            while j >= 0, scalars[j].properties.isCaseIgnorable { j -= 1 }
+            var final = j >= 0 && scalars[j].properties.isCased
+            if final {
+                j = i + 1
+                while j < scalars.count, scalars[j].properties.isCaseIgnorable { j += 1 }
+                final = j == scalars.count || !scalars[j].properties.isCased
+            }
+            return String.UnicodeScalarView([final ? "\u{3C2}" : "\u{3C3}"])
+        }
+        return c.properties.lowercaseMapping.unicodeScalars
     }
 
     /// `str.isdigit()` for the ASCII and Unicode decimal digits.
     var pyIsDigit: Bool { !isEmpty && unicodeScalars.allSatisfy { $0.properties.numericType != nil && $0.properties.numericType != .numeric } }
 
-    func pyEndsWithAny(_ suffixes: [String]) -> Bool { suffixes.contains { hasSuffix($0) } }
+    func pyEndsWithAny(_ suffixes: [String]) -> Bool { suffixes.contains { pyEndsWith($0) } }
+
+    // Python compares code points; Swift's hasPrefix, hasSuffix, contains and dropFirst compare Characters, so a
+    // combining mark joins the character before it ("!" + U+0301 is not "!"; "polite_" + U+20E3 has no "polite_").
+    /// `str.startswith(p)`.
+    func pyStartsWith(_ p: String) -> Bool { unicodeScalars.starts(with: p.unicodeScalars) }
+    /// `str.endswith(s)`.
+    func pyEndsWith(_ s: String) -> Bool { unicodeScalars.reversed().starts(with: s.unicodeScalars.reversed()) }
+    /// `s in str`.
+    func pyHas(_ s: String) -> Bool { s.isEmpty || (self as NSString).range(of: s, options: .literal).location != NSNotFound }
+    /// `str[n:]`.
+    func pyDropFirst(_ n: Int) -> String { String(String.UnicodeScalarView(unicodeScalars.dropFirst(n))) }
 }
 
 enum PyStr {
@@ -234,8 +272,11 @@ public struct BrainClock: Equatable, Sendable, Codable {
             if let tz, !(tz == rest.count - 1 && rest[tz] == "Z") {
                 let zone = Array(rest[(tz + 1)...])
                 guard ![0, 1, 3].contains(zone.count), let offset = hhmmssff(zone) else { return nil }
-                let micro = ((offset[0] * 60 + offset[1]) * 60 + offset[2]) * 1_000_000 + offset[3]
-                guard micro < 86_400 * 1_000_000 else { return nil }
+                // Int64: the Watch's Int is 32 bits (arm64_32), where a day in microseconds does not fit (IPA run
+                // 47570501236 failed to archive on it).
+                let seconds = (Int64(offset[0]) * 60 + Int64(offset[1])) * 60 + Int64(offset[2])
+                let micro = seconds * 1_000_000 + Int64(offset[3])
+                guard micro < Int64(86_400) * 1_000_000 else { return nil }
             }
         }
         guard time[0] < 24, time[1] < 60, time[2] < 60 else { return nil }

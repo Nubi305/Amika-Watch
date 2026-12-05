@@ -67,3 +67,14 @@ def test_it_compiles_both_apps_with_every_test_target_and_runs_no_test_unless_a_
 def test_one_run_per_branch_at_a_time():
     assert COMPILE["concurrency"]["group"] == "compile-${{ github.ref }}"
     assert COMPILE["permissions"] == {"contents": "read"}
+
+
+def test_the_watch_app_is_built_for_a_real_watch_too():
+    # arm64_32 has a 32-bit Int: IPA run 47570501236 failed to archive on a product the 64-bit simulators accept.
+    job = COMPILE["jobs"]["apple"]
+    device = step_named(job, "for a real Watch")
+    assert 'xcodebuild build -scheme AmikaWatch -destination "generic/platform=watchOS"' in device["run"]
+    assert "CODE_SIGNING_ALLOWED=NO" in device["run"] and "set -o pipefail" in device["run"]
+    assert device["if"] == "success() || failure()" and device["timeout-minutes"] <= 10
+    names = [step.get("name", "") for step in job["steps"]]
+    assert names.index(device["name"]) < names.index(step_named(job, "Probe (")["name"])

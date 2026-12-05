@@ -113,8 +113,11 @@ LEARN = ['{"facts": ["He has a dog."]}', '{"facts": []}', 'not json', '[]', '{"f
          '{"facts": [01]}', '{"facts": [1.]}', '{"facts": [.5, "a"]}', '{"facts": [-0, "a"]}', '{"facts": [1E+2, "a"]}',
          '{"facts": ["a", "b", "c", "d", "e", "f"]}', '{"facts": [null, true, false, "a"]}', '{"facts": ["\\/\\"\\\\"]}',
          '{"facts":["a"]}', '{ "facts" : [ "a" ] }', '{"facts": ["a"] }', '{"Facts": ["a"]}', '{"facts": ["a"], 1: 2}',
-         '"facts"', '{"facts": ["a"]}{}', '{"facts": [' + "[" * 9996 + "]" * 9996 + ', "a"]}',
-         '{"facts": [' + "[" * 9997 + "]" * 9997 + ', "a"]}', '{"facts": [' + '{"x":' * 9996 + "1" + "}" * 9996 + ', "a"]}',
+         '"facts"', '{"facts": ["a"]}{}',
+         # Past PyJSON.maxDepth: nothing on every Python. Just under it is left out: json.loads reads it on 3.13 and
+         # raises RecursionError on 3.12 (amika-brain's target, run 47567121463), and her learn reply is at most 200
+         # tokens, so no real reply comes near either limit.
+         '{"facts": [' + "[" * 9997 + "]" * 9997 + ', "a"]}',
          '{"facts": [' + '{"x":' * 9997 + "1" + "}" * 9997 + ', "a"]}', '{"facts": ["a"], "facts": ["b"], "facts": ["c"]}',
          '{"facts": ["a"], "n": 1.5e3, "m": -0.0e-0}', '{"facts": ["a"] , "n" : [ 1 , 2 ] }', '{"facts": ["a\\u00e9"]}', '{"facts": [nan]}', '{"facts": [true1]}', '{"facts": ["a"]', '', ' ']
 

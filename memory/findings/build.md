@@ -582,3 +582,13 @@ After MindEngine gained cancelLoad and clearCancel (requirements with default im
 `aStreamEndedEarlyStopsTheReply` in BrainMindModelTests (the lead's test) failed once in a full AmikaCore swift test run: it waited its 30 s limit and gave up, with the stop never called (the test took 120 s; 'stops 0 after 120 s'). It passed 5 of 5 alone (~0.01 s) and passed on the full rerun. The lead's reading: onTermination had not fired, so a longer wait is not the fix. Left unchanged on claude/v15-phone-pocket.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1380 agent","58cc6f4e:L1414 tool","58cc6f4e:L1375 tool"],"by":["claude-code"]} -->
+
+## F-build-105 The Watch's Int is 32 bits (arm64_32): only a device build sees it
+IPA run 47570501236 on the lead 532b5408 failed to archive: AmikaCore/Sources/AmikaCore/BrainText.swift:238 'arithmetic operation 86400 * 1000000 (on type Int) results in an overflow' (BrainClock.iso, from the fromisoformat port). A Watch up to Series 8 and SE builds as arm64_32, where Int is 32 bits; the iOS and watchOS simulators and Linux are 64-bit, so check_all, compile.yml and the deciding run all passed it. The same scan found AliveDirector.unit(): Double(1 << 53) shifts an Int, which is 0 on arm64_32, so her animation's random numbers were wrong on those Watches since it was written (not measured on a Watch). Fixes: Int64 for the microseconds, 0x1p53 for the divisor. Kept from coming back two ways: check_guards.py no_int_that_overflows_on_the_watch (a product of whole-number literals at or past 2^31, or 1 << 31 and more, with no Int64/UInt64 on its line, in AmikaCore/Sources/AmikaCore, Shared, AmikaWatch, AmikaWidgets), and compile.yml now also builds the Watch app for generic/platform=watchOS, unsigned, before the probe. Not caught by either: a runtime overflow from variables (it traps on the Watch only when that code runs there).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-40302 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
