@@ -820,3 +820,10 @@ Why: Both full runs after the phone-mind merge died with signal 11 (bad pointer 
 **Removed 2026-12-05:** deleted from findings/general.md by hand
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
+Built llama.cpp at tag b13004 (commit a105b192467c08611c1a00aec4f322bb947275ee) on Linux x86, CPU only. llama-completion -m FILE -p ... -n 12 -no-cnv -t 4 --temp 0 (unverified) wrote text for gemma-3-4b-it-Q4_K_M.gguf, gemma-3-4b-it-qat-Q4_0.gguf and Qwen3.5-4B-Q4_K_M.gguf. For gemma-4-E2B-it-Q4_0.gguf and gemma-4-E4B-it-Q4_0.gguf the output was empty and no error was shown. Their load is not confirmed. The GGUF metadata reads correctly for all five.
+
+**Superseded 2026-12-05:** replaced by F-phone-1000 (from branch claude/v15-mind-next)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5426e97a:L201 agent","5426e97a:L202 tool","5426e97a:L209 agent","5426e97a:L199 tool"],"by":["claude-code"]} -->

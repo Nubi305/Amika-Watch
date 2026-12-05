@@ -87,11 +87,6 @@ Fetched from Hugging Face and checked against the X-Linked-Etag hashes in this c
 
 <!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L62 tool","5426e97a:L126 tool","5426e97a:L129 tool","5426e97a:L202 tool","5426e97a:L209 agent","5426e97a:L273 tool"],"by":["claude-code"]} -->
 
-## F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
-Built llama.cpp at tag b13004 (commit a105b192467c08611c1a00aec4f322bb947275ee) on Linux x86, CPU only. llama-completion -m FILE -p ... -n 12 -no-cnv -t 4 --temp 0 (unverified) wrote text for gemma-3-4b-it-Q4_K_M.gguf, gemma-3-4b-it-qat-Q4_0.gguf and Qwen3.5-4B-Q4_K_M.gguf. For gemma-4-E2B-it-Q4_0.gguf and gemma-4-E4B-it-Q4_0.gguf the output was empty and no error was shown. Their load is not confirmed. The GGUF metadata reads correctly for all five.
-
-<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L201 agent","5426e97a:L202 tool","5426e97a:L209 agent","5426e97a:L199 tool"],"by":["claude-code"]} -->
-
 ## F-phone-19 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower
 On this x86 container (4 threads, nothing else running): first token 2.313 s, decode 8.023 tok/s, read 110 tok/s, prefix restore 0.043 s over 2 turns. The first run overlapped a background llama-bench (-t 2) and gave first token 6.5 to 11.4 s and decode 0.23 to 0.80 tok/s. Run speed tests alone. These numbers are not the phone's.
 
@@ -187,5 +182,12 @@ Why: The lead asked for a finding with the test numbers (fable-review-core B-7, 
 
 ## F-phone-36 Phone-first audit of Lab checks 5, 8, 13, 14
 Check 5: Watch<->iPhone legs are Mac-free; Bridge stages and budget need the Bridge. Check 8: Mac-free but samples only while the Lab is open, no per-Talk B9. Check 13: iPhone column Mac-free, Mac column needs the Mac. Check 14: Mac-free but lacked miss reasons, memory warnings, prefix path, on-phone B6 and tok/s: Device day (LAB.md check 15) adds them. Jetsam is not visible to the app: relaunches stand in for evictions (not measured directly).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-1000 Gemma 4 E2B/E4B write on llama.cpp b13004; the gemma3 chat format made them copy its markers as words
+Replaces F-phone-18.
+
+Checked here (Linux x86, CPU, b13004 a105b192): llama-completion -p 'The capital of France is' -n 16 --temp 0 on gemma-4-E2B-it-Q4_0.gguf (sha 8e30dff3) writes 'Paris.' and stops on its end token. MindLlamaEngine (MindBench, greedy, eval_turns.json) writes too. Fed Ollama's gemma3 template (the engine's only format then), Gemma 4 wrote e.g. [intimate_happy]"Hey. What's up?"<end_of_of_turn>: <start_of_turn> is not a token of Gemma 4's vocabulary, so it copies the markers as text. llama_chat_apply_template does not know Gemma 4's Jinja (UNKNOWN; the .gguf path throws). With Gemma 4's own format (<|turn>role ... <turn|>, MindChatTemplate.gemma4) E2B and E4B write clean replies ending on <turn|>. Qwen3.5-4B needs <think>\n\n</think>\n\n after the assistant opener (its Jinja's default, thinking off). Fix on claude/v15-mind-next: MindChatTemplate .gemma4/.qwen35/.auto, checked against the GGUFs' own Jinja on the 50 eval turns.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
