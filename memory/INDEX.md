@@ -8,8 +8,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
 - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it (finding, general, 2026-12-05)
 - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in… (finding, general, 2026-12-05)
+- F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175) (finding, character, 2026-12-05)
 - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long) (finding, character, 2026-12-05)
 - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped (finding, apps, 2026-12-05)
 - F-apps-29 PhoneHome AX5 element-less clip is in Home's chips (bisect, run 47437996197); Home doesn't drift (finding, apps, 2026-12-05)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
 - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
 - F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check (finding, tools, 2026-12-04)
-- F-tools-39 Bash tool moves commands past 120 s to background (finding, tools, 2026-12-04)
-- F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-04)
 
 ## Every entry
 
@@ -348,7 +348,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
   - F-build-44 Setting up the PC for the amika-brain and Bridge checks
   - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
-- `findings/character.md`: 75 findings
+- `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -424,6 +424,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-74 Her-day round 2 (e95aec5): follow-up 47444111341 and memory-long re-run 47436148662
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
+  - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
 - `findings/ci.md`: 75 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -597,7 +598,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 32 findings
+- `findings/tools.md`: 33 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -630,6 +631,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once
   - F-tools-39 Bash tool moves commands past 120 s to background
   - F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
+  - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note
 - `findings/voice.md`: 13 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
