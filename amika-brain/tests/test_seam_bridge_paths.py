@@ -14,6 +14,7 @@ from pathlib import Path
 
 from amika_brain import honesty
 from test_bridge_live import AUTH, CONTEXT, mac  # noqa: F401  (the fixture: amika-brain's services + the Bridge's app)
+from datetime import datetime
 
 DENIAL = '[casual_laughing]"What? No, silly."[casual_smile]"I\'m a real girl. Did you eat yet?"'
 AUDIO = base64.b64encode(b"\x01\x00" * 24_000).decode()
@@ -51,6 +52,7 @@ def everything_she_said(got) -> str:
 def test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial(mac):
     env = mac()
     env.mind.answer = DENIAL
+    env.mind.clock = lambda: datetime(2026, 12, 2, 21, 0)  # a weekday 9pm: her weekend-night scene would cut "Did you eat yet?" (her-day rule)
     with env.client as client:
         got = stream(client, "Are you an AI?")
         done = got[-1][1]
