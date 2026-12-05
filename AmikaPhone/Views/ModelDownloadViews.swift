@@ -4,7 +4,6 @@
 import SwiftUI
 import AmikaCore
 
-/// Settings > Her mind on this iPhone.
 /// Settings > Her Mind > "Her mind on this iPhone": the download card on a screen of its own. Inline, it sat in the
 /// middle of Her Mind's six sections; Apple's audit scrolled that page itself, left the card under the top bars
 /// ("Read the licence" and "Allow cellular" failed contrast there), and the test's swipes lost it at the largest size
@@ -41,6 +40,7 @@ struct MindDownloadLinkSection: View {
     }
 }
 
+/// Settings > Her mind on this iPhone.
 struct MindDownloadSection: View {
     @State private var allowCellular = false
     private var download: MindDownload { .shared }
