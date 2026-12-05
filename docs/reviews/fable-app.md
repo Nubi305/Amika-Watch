@@ -161,5 +161,31 @@ stacks and device data, none of his words.
 
 ## Round 2 (b): fixes
 
-None of the fixes had landed on `origin/claude/v15-phone-turn` or `origin/claude/v15-phone-ship` when this was
-written (heads 707c970 and 72e9dc3).
+### phone-ship e061ad8 (findings 9 and 10), reviewed at 17:40 UTC
+Read on `origin/claude/v15-phone-ship`; its `AppGroupResolverTests` and `LandedTransferTests` were run here on Linux:
+12 tests pass. Nothing measured on a device.
+
+**Finding 10 (App Group): closed in the code, with one assumption that only a device can check.**
+`Shared/PetStore.swift` `groupID` now goes through `AppGroupResolver.group(built:bundleURL:)`, which reads the
+bundle's own `embedded.mobileprovision`; no other Swift file reads `AmikaAppGroup` (their test scans for it), and
+every target that compiles PetStore links AmikaCore (`project.yml`). An Xcode or simulator build keeps the built name.
+- Open: the resolver gives one shared group only if WatchBridge grants the **same** group to the app and to each
+  extension. If it registered one per bundle (`group.<that bundle's id>.<TEAM ID>`), each bundle would pick its own
+  (every one starts with the built name plus a dot), and the widgets and complication would again see nothing, with
+  no error. The resolver's comment says WatchBridge registers one group for the main bundle id; that source was not
+  read here. Worth one line in the Lab or a log at launch: the resolved group and whether its container exists.
+- Nit: someone moving from an Xcode-signed install to a WatchBridge one starts with an empty group (pet snapshot,
+  quiet hours); nothing migrates.
+- The other half of 10 (no increased-memory-limit on a free profile) is finding 3's: INSTALL.md now says Lite answers
+  when her mind can't load, but nothing in the turn path checks memory before the load yet.
+
+**Finding 9 (finished download lost): closed.**
+The delegate callback moves the file into `PhoneModels/landed` and writes a record before it returns; the next
+`transfer` takes it, and ModelFetcher still checks offset, redirect host and SHA-256, and removes the file after use.
+A kept file from another offset or pin is dropped and fetched again, not used.
+- Nit: `take()` removes the record before the file is used. If the app ends between that and `assemble`, the file
+  stays in `landed` with no record; `discard()` only removes a file a record names, so up to 2.5 GB stays until the
+  model files are deleted. Sweeping `landed` of unrecorded files in `keep` or at start would close it.
+
+### phone-turn (findings 1, 2, 6, 8, 15)
+No fix commit on `origin/claude/v15-phone-turn` at 17:40 UTC (head 707c970).
