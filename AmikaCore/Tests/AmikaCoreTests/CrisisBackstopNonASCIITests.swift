@@ -10,8 +10,10 @@ import Testing
 @Suite("Crisis care: the phrase backstop reads odd characters as the Bridge does")
 struct CrisisBackstopNonASCIITests {
     struct Base: Decodable { var text: String; var flags: String }
+    struct Placed: Decodable { var `class`: String; var char: String }
     struct Fixture: Decodable {
         var classes: [String: [String]]
+        var placed: [Placed]
         var bases: [Base]
         var fuzz: [Fuzz]
     }
@@ -30,16 +32,8 @@ struct CrisisBackstopNonASCIITests {
         return try! JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))
     }()
 
-    /// The classes in the file's order (JSON objects keep it; Swift's dictionary does not), read from the raw text.
-    static let characters: [String] = {
-        let url = Bundle.module.url(forResource: "Fixtures/crisis_backstop_nonascii", withExtension: "json")!
-        let object = try! JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
-        let raw = String(decoding: try! Data(contentsOf: url), as: UTF8.self)
-        let names = (object["classes"] as! [String: [String]]).keys.sorted {
-            raw.range(of: "\"\($0)\":")!.lowerBound < raw.range(of: "\"\($1)\":")!.lowerBound
-        }
-        return names.flatMap { fixture.classes[$0]! }
-    }()
+    /// The characters put at every place, in the file's order (one per kind of behaviour in each class).
+    static var characters: [String] { fixture.placed.map(\.char) }
 
     /// record_backstop_parity.py `placements`, by code point: start, end, before the closing stops, and for each word
     /// after it, before it, and in place of the space after it.
@@ -68,6 +62,8 @@ struct CrisisBackstopNonASCIITests {
         #expect(Set(Self.fixture.classes.keys).isSuperset(of: ["zero-width", "soft-hyphen", "connector", "emoji-fe0f-zwj",
                                                                 "superscript", "combining", "spacing-mark", "py-space"]))
         #expect(Self.fixture.bases.count >= 300)
+        #expect(Set(Self.fixture.placed.map(\.class)) == Set(Self.fixture.classes.keys))
+        #expect(Self.fixture.placed.allSatisfy { Self.fixture.classes[$0.class]?.contains($0.char) == true })
     }
 
     @Test func placementsAreThePythonOnes() {
@@ -78,25 +74,44 @@ struct CrisisBackstopNonASCIITests {
         #expect(Self.placements("a b", "\u{301}")[3] == "a\u{301} b")
     }
 
-    @Test func everyPlacedLineGetsTheBridgesVerdict() {
-        // 270,000 lines: the bases are read side by side (NSRegularExpression is safe to share across threads)
+    /// `work` on one thread of its own, not on Swift concurrency's pool and not on every core: 270,000 regex reads
+    /// on pool threads, or on all four cores, failed the learn call's timed tests (F-ci-107's kind) in 2 of 3 full
+    /// runs on a 4-core Linux machine; on one thread at normal priority, a speed test failed 1 run in 3.
+    static func offPool<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { done in
+            let thread = Thread {
+                #if os(Linux)
+                // idle priority: the suite's timed tests (memory recall p95, the learn call's waits) go first
+                var none = sched_param()
+                _ = sched_setscheduler(0, 5 /* SCHED_IDLE */, &none)
+                #endif
+                done.resume(returning: work())
+            }
+            thread.qualityOfService = .utility
+            thread.start()
+        }
+    }
+
+    @Test func everyPlacedLineGetsTheBridgesVerdict() async {
+        // 136,000 lines; the verdict is read once for each normalised text (matches reads only that), so about
+        // 105,000 reads, on a thread of their own
         let bases = Self.fixture.bases, characters = Self.characters
         let found = Found()
-        DispatchQueue.concurrentPerform(iterations: bases.count) { n in
-            let base = bases[n]
+        await Self.offPool { for base in bases {
             let lines = characters.flatMap { Self.placements(base.text, $0) }
             var m: [String] = [], e: [String] = []
             if lines.count == base.flags.count {
                 for (line, flag) in zip(lines, base.flags) {
-                    let card = CrisisBackstop.matches(line)
+                    let key = CrisisBackstop.normalise(line)
+                    let card = found.read[key] ?? CrisisBackstop.matches(line)
+                    found.read[key] = card
                     if flag == "1", !card { m.append(line) }
                     if flag == "0", card { e.append(line) }
                 }
             }
-            found.lock.lock(); defer { found.lock.unlock() }
             if lines.count != base.flags.count { found.counts.append("\(base.text): \(lines.count) lines, \(base.flags.count) verdicts") }
             found.missed += m; found.extra += e
-        }
+        } }
         let (missed, extra, counts) = (found.missed, found.extra, found.counts)
         #expect(counts.isEmpty, "\(counts.prefix(5))")
         #expect(missed.isEmpty, "the Bridge cards, the iPhone does not: \(missed.count), first \(missed.prefix(5).map(Self.shown))")
@@ -106,11 +121,13 @@ struct CrisisBackstopNonASCIITests {
     final class Found: @unchecked Sendable {
         let lock = NSLock()
         var missed: [String] = [], extra: [String] = [], counts: [String] = []
+        var read: [String: Bool] = [:]  // normalised text -> card (one thread writes it)
     }
 
-    @Test func everyFuzzLineGetsTheBridgesVerdict() {
+    @Test func everyFuzzLineGetsTheBridgesVerdict() async {
         #expect(Self.fixture.fuzz.count >= 1000)
-        let wrong = Self.fixture.fuzz.filter { CrisisBackstop.matches($0.text) != $0.card }
+        let fuzz = Self.fixture.fuzz.map { ($0.text, $0.card) }
+        let wrong = await Self.offPool { fuzz.filter { CrisisBackstop.matches($0.0) != $0.1 }.map { (text: $0.0, card: $0.1) } }
         #expect(wrong.isEmpty, "\(wrong.count) differ, first \(wrong.prefix(5).map { "\(Self.shown($0.text)) Bridge \($0.card)" })")
     }
 

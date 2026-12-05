@@ -24,6 +24,9 @@ def test_the_fixture_holds_every_parity_class_and_both_verdicts():
     assert set(data["classes"]) >= {"zero-width", "soft-hyphen", "connector", "emoji-fe0f-zwj", "superscript", "combining",
                                     "spacing-mark", "py-space"}
     assert len(data["bases"]) >= 300
+    # each placed character is one of amika-brain's, and every class has one
+    assert all(p["char"] in data["classes"][p["class"]] for p in data["placed"])
+    assert {p["class"] for p in data["placed"]} == set(data["classes"])
     flags = "".join(r["flags"] for r in data["bases"])
     assert flags.count("1") > 10000 and flags.count("0") > 10000
 
