@@ -798,6 +798,11 @@ extension PhoneModel {
     }
 
     fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
+        // The Mac is away: her hands on this iPhone still keep her word (docs/briefs/phone-hands.md), model or not.
+        if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil) {
+            await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
+            return
+        }
         liteAvailability = lite.availability
         guard liteAvailability.isAvailable else { return liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original) }
         liteDraft = ""
@@ -941,6 +946,7 @@ extension PhoneModel {
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
+        PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
@@ -1239,6 +1245,11 @@ extension PhoneModel {
         let id = UUID().uuidString, sessionId = TurnOrigin.phoneSessionId(turnId: id)
         if let text { chat.append(ChatLine(fromAmika: false, text: text, at: Date())) }
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+            // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
+            if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil) {
+                relay(onPhone(.lite(line), userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
+                return
+            }
             let (relay, _) = await streaming.run(Self.uiTestStream(), id: id, sessionId: sessionId, speakHere: false) { _ in }
             finishStreamedTurn(relay, spoken: false)
             return
@@ -1343,7 +1354,10 @@ extension PhoneModel {
         // A Look, mail, approvals, her tools: the Mac's, whatever the setting says (MacNeed, broad on purpose).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).
         let choice = brain.choose(text: heard, iPhoneAvailable: true, macAway: macAway)
-        let awayLine = MacAway.answer(choice, macAway: macAway)
+        // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
+        // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
+        let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()))
+        let awayLine = handsLine ?? MacAway.answer(choice, macAway: macAway)
         guard choice.brain == .iPhone || awayLine != nil else { return false }
         if awayLine != nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
         if macAway { Task { _ = await liteRoute() } }  // time to see if the Mac is back: in the background

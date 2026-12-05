@@ -63,7 +63,9 @@
 	<key>AmikaAppGroup</key>
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Only if you turn on Calendar in Amika's Settings: the title, time and place of your next 3 events go to your own Bridge so Amika knows your day. Amika never changes your calendar.</string>
+	<string>When you ask Amika what's on your calendar, she reads your next events on this iPhone. Only if you turn on Calendar in Amika's Settings do the title, time and place of your next 3 events go to your own Bridge so Amika knows your day. Amika never changes your calendar.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>When you ask Amika for a timer or an alarm, she sets it on this iPhone so it rings like the Clock app's. Delete All removes the ones she set.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Only if you turn on Weather in Amika's Settings: your location, rounded to about 1 km, goes to your own Bridge, which asks Open-Meteo for the forecast.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
