@@ -382,3 +382,9 @@ tests/conftest.py's settings left MODEL_DIR unset, so the Bridge's lifespan load
 Why: check_all on 8b13a422 failed test_crisis.py's always-late-guard test (sources ['user','phrase'], not ['phrase']) after t
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-78 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
+Deciding run 47510274805 (0578bd73) failed every macOS build on one error: AmikaPhone/Services/PhonePocket.swift:287 'PocketTurnStart' initializer is inaccessible due to 'internal' protection level. phone-pocket's AmikaCore struct had public fields but only Swift's implicit memberwise init, which is never public; AmikaCore's tests use @testable import and so compiled. Fixed: PocketTurnStart gets a public init; AppFacingAPITests (plain import AmikaCore) builds one and fails on Linux without it; lint_core_access.py now flags app code calling Type( on an AmikaCore struct/class/actor with no public init (it found exactly this one site). compile.yml existed but phone-pocket merged before it did.
+Why: Every apple job and wc-pair in 47510274805 failed on one compile error that Linux could not see
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
