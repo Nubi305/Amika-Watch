@@ -1672,3 +1672,10 @@ Why: the lead's message: "Your swift brain must use that same engine path, not l
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code"]} -->
+
+## D-277 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
+Decision: .github/scripts/swift_brain.sh (c2a69cb3) runs a GGUF through the PhoneEval prototype on MindLlamaEngine, the restored-prefix engine path, instead of the llama-server wiring path. Until phone-mind is merged it fails fast rather than reporting llama-server scores as the phone's. The PhoneEval code itself stays uncommitted in the scratch worktree until the lead merges phone-mind.
+Why: not stated beyond the lead's terms that llama-server scores are not the phone's (D-276) and that PhoneEval is committed only after the lead merges phone-mind.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

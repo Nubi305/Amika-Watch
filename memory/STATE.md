@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T07:29:54.170Z"
+through: "2026-12-05T08:16:59.760Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I've sent the lead the result of run 47490543858. The pipe channel gives the in-process Python harness the same prompt every time both get the same inputs. **Prompt hashes (python vs python-pipe, tune set, seed 1, 91 replies each):** - All 76 first turns match. - The 6 later turns where both brains' earlier replies were the same also match. - The 9 that differ all come after the two brains' earlier replies had already drifted apart (Ollama gives different replies for the same seed). The first is advice-t3, turn 1. None differ where the inputs were the same. **Scores in the same run:** | |…
+- **Last step**: phone-eval: run 47490543858 proved the channel (76/76 first-turn prompt hashes equal, 6/6 same-input later turns); lead accepted. Pushed c2a69cb3: swift_brain.sh runs a GGUF on PhoneEval+MindLlamaEngine (fails fast until phone-mind is merged), gguf 'phone' pin, BRAIN_EXE command lines, report 'Her brain:' header. PhoneEval prototype (amika-phone-turn-mind on MindGovernor(MindLlamaEngine), 6 tests, stories260K smoke with restored prefix) stays uncommitted in the scratch worktree per the lead until the lead merges phone-mind. libllama RUNPATH quirk reported to the lead (LD_LIBRARY_PATH…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -25,16 +25,16 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-151 phone-mind session: push MindLlamaEngine (the restored-prefix engine path). Until it lands, `amika-phone-turn`'s mind stays on llama-server for wiring only, and its Swift brain scores are not the phone's.
+- [ ] T-151 phone-mind session: push MindLlamaEngine (the restored-prefix engine path). Until it lands, `amika-phone-turn`'s mind stays on llama-server for wiring only, and its Swift brain scores are not the phone's. (T-151)
 
 ## Next
 - [ ] T-153 When the lead names its commit with phone-mind merged: merge origin/claude/epic-brown-wgr4lg, commit AmikaCore/PhoneEval from the scratch prototype (/tmp/claude-0/s/718606403280/scratchpad/pe/AmikaCore/PhoneEval, plus the AmikaPhoneTurnKit library product line in AmikaCore/Package.swift), check_all, push, then dispatch character heldout seeds 1,2 brains python,swift gguf phone
+- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
 - [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379),…
 - [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL…
-- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
 - [ ] T-140 Review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md) and merge on bars met
 - [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
 - [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
@@ -63,29 +63,29 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
+- `.github/scripts/swift_brain.sh`: changed in c2a69cb3 (pushed on claude/v15-phone-eval): runs a GGUF on PhoneEval with MindLlamaEngine, which fails fast until phone-mind is merged; adds the `phone` gguf pin, BRAIN_EXE command lines and the report's 'Her brain:' header. Supersedes 76e8bb9b (llama.cpp b13004 via llama_release.py, check_all exit 0).
+- scratch PhoneEval prototype `/tmp/claude-0/s/718606403280/scratchpad/pe/AmikaCore/PhoneEval`: amika-phone-turn-mind on MindGovernor(MindLlamaEngine), 6 tests, stories260K smoke with restored prefix. Uncommitted in the scratch worktree until the lead merges phone-mind (T-153).
 - `.github/scripts/test_character_workflow.py`: new test `test_the_report_names_each_brain_not_only_its_model` asserts the `($slug)` report heading; 14 tests pass. Not committed.
-- `.github/workflows/character.yml`: line 243 report heading is now `echo "# her brain: $model ($slug)"`, so python and python-pipe can be told apart (run 47490543858 headed both as gemma3:4b). Not committed; check_all still running on the earlier tree.
+- `.github/workflows/character.yml`: line 243 report heading is `echo "# her brain: $model ($slug)"`, so python and python-pipe can be told apart. Not committed; check_all still running on the earlier tree.
 - `AmikaCore/Tests/AmikaPhoneTurnTests/ChannelTests.swift`: asserts LlamaServerMind's name contains "one-pass prefill" and "not the phone's engine path"; 9 tests pass. Not committed.
-- `AmikaCore/Sources/AmikaPhoneTurnKit/LlamaServerMind.swift`: init name now reads `llama-server \(model) (one-pass prefill: wiring only, not the phone's engine path)`, per the lead's L617 message. Not committed, not built on the final tree.
-- `.github/scripts/swift_brain.sh`: builds amika-phone-turn in swift:6.2-noble and starts llama-server; pin b13004 (phone-mind's pin); uses `llama_release.py` when present. Committed 76e8bb9b; check_all exit 0 (T-149).
-- `memory/` notes: librarian updates pushed on claude/v15-phone-eval with `[skip ci]`.
+- `AmikaCore/Sources/AmikaPhoneTurnKit/LlamaServerMind.swift`: init name reads `llama-server \(model) (one-pass prefill: wiring only, not the phone's engine path)`. Not committed, not built on the final tree.
 - `AmikaCore/Package.swift`: adds AmikaPhoneTurnKit, amika-phone-turn and AmikaPhoneTurnTests targets only, per the lead's terms.
 - `AmikaCore/Sources/AmikaPhoneTurnKit/` (JSON.swift, Pieces.swift, Channel.swift): channel and stub pieces for the Swift brain; stub replies are 'I heard: ...', not her.
 - `AmikaCore/Sources/amika-phone-turn/main.swift`: the executable; builds with `/opt/swift/usr/bin/swift build --product amika-phone-turn`.
 - `testkit/evals/amika_evals/character/brains.py`: `--brain python|python-pipe|swift`, JSON-lines channel server, `prompt_sha`, `ollama_version`; pushed in ab0e3f07.
 - `testkit/evals/tests/test_brains.py`: checks the same answers through python, python-pipe and the Swift channel on every flow; eval suite 351 tests pass.
 - `testkit/evals/amika_evals/character/{harness,week,follow_up,memory_long,__main__}.py`: take `--brain`; the splice plant is python-only; records and REPLY lines carry `prompt_sha`.
-- .github/workflows/character.yml: new inputs `brains` and `gguf`; step summaries name the brain (heading fix above).
+- `memory/` notes: librarian updates pushed on claude/v15-phone-eval with `[skip ci]`.
 
 ## Done (recent)
-- [x] T-148 Read character run 47490543858 and sent the lead the result (L736): python and python-pipe `prompt_sha` equal on all 76 first turns and on the 6 later turns with matching histories. The 9 that differ all follow earlier drift in the replies (first differing: advice-t3, turn 1).
-- [x] T-149 Pushed 76e8bb9b (llama.cpp b13004 via llama_release.py) and the notes on claude/v15-phone-eval after check_all.sh exited 0 (1511 Swift tests passed) (L577, L581).
+- [x] T-148 Read character run 47490543858 and sent the lead the result (L736): python and python-pipe `prompt_sha` equal on all 76 first turns and on the 6 later turns with matching histories. The 9 that differ follow earlier drift in the replies (first differing: advice-t3, turn 1).
+- [x] Pushed c2a69cb3 on claude/v15-phone-eval (C1): swift_brain.sh runs a GGUF on PhoneEval + MindLlamaEngine (fails fast until phone-mind is merged), `phone` gguf pin, BRAIN_EXE command lines, report 'Her brain:' header. Lead accepted the channel proof.
+- [x] T-149 Pushed 76e8bb9b (llama.cpp b13004 via llama_release.py) and the notes after check_all.sh exited 0 (1511 Swift tests passed) (L577, L581).
 - [x] T-147 Phone-eval check_all exit 0 (AmikaCore 1511 Swift tests); pushed ab0e3f07 with `[skip ci]`; dispatched character run 47490543858 (also T-116, R-011)
-- [x] Lead replied on claude/v15-phone-eval: use llama.cpp b13004; Package.swift targets only; check sampling against `ollama show --parameters` later (D-275).
 - [x] T-051 T-051, T-072, T-127 done: desktop-c reached 18 of 18 Mac UI tests in run 47052876123; its code is merged; only its notes commit f6978657 is not.
-- [x] Phone-eval adapter `--brain python|python-pipe|swift` on all four flows; python and python-pipe matched on a fake model (test_brains.py); 351 eval tests and 9 AmikaPhoneTurnTests pass locally.
 - [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix; fast-mind not shipped, gemma3:4b stays (D-263).
 - [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
+- [x] Lead replied on claude/v15-phone-eval: use llama.cpp b13004; Package.swift targets only; check sampling against `ollama show --parameters` later (D-275).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -94,16 +94,16 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Phone-eval branch `claude/v15-phone-eval` (session 8072da25) is based on origin/claude/epic-brown-wgr4lg. Pushed: ab0e3f07. Local: 76e8bb9b and a notes commit on top, plus the uncommitted edits listed under files.
+- Phone-eval branch `claude/v15-phone-eval` (session 8072da25) is based on origin/claude/epic-brown-wgr4lg. Pushed: ab0e3f07, then c2a69cb3. Local: a notes commit on top, plus the uncommitted edits listed under files.
+- libllama does not resolve through its RUNPATH on this build; run amika-phone-turn with LD_LIBRARY_PATH set to the llama.cpp lib directory (reported to the lead).
 - Artifact zip downloads are refused by the agent proxy (Forbidden). Read job logs instead: gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs > <file> (unverified) (F-tools-29, F-tools-46).
-- Run 47490543858: `python,python-pipe`, set tune, seed 1, models gemma3:4b (Ollama 0.40.21), judge qwen2.5:7b x2, 91 replies per brain. Report ALL score 0.697 (python) vs 0.704 (python-pipe); rules ok 0.835 vs 0.868. The first REPLY block is taken as python, by run order; a swap does not change the hash result.
+- Run 47490543858: `python,python-pipe`, set tune, seed 1, models gemma3:4b (Ollama 0.40.21), judge qwen2.5:7b x2, 91 replies per brain. Report ALL score 0.697 (python) vs 0.704 (python-pipe); rules ok 0.835 vs 0.868.
 - Opus weekly limit reached 2026-12-02; resets Dec 5 01:00 UTC (F-tools-44).
 - Character eval brains: `--brain python|python-pipe|swift`; the splice plant runs on the Python brains only (D-273); records carry `prompt_sha` (D-274).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- Pinned goal is set by the user on 2026-12-05; the librarian does not change it.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
-- [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
+- [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
 
