@@ -57,7 +57,7 @@ import Testing
         #expect(got["raw"] == .string(mind.raw) && got["stats"]?["eval_count"] == 9)
         let asked = try #require(mind.seen.last)
         #expect(asked.seed == 4242 && asked.options["top_k"] == 20)
-        // her prompt is BrainSession's: her persona's system message, her example exchanges, then his message last
+        // her prompt is BrainSession's: her persona's system message, her example exchanges, then their message last
         #expect(asked.messages.first?.role == "system" && asked.messages.count > 3)
         let last = asked.messages.last?.content ?? ""
         #expect(last.contains("His dog is called Pepper.") && last.hasSuffix("What's my dog called again?"))

@@ -59,7 +59,7 @@ public protocol EvalMemory: AnyObject {
     var name: String { get }
     func addTurn(_ turn: StoredTurn) throws
     func learn(key: String, kind: String, text: String, at: Double) throws
-    /// What his words plainly state, kept as facts. Returns how many.
+    /// What their words plainly state, kept as facts. Returns how many.
     func learnFrom(_ text: String, at: Double) throws -> Int
     /// The block that goes into her context (empty when nothing fits). `mark` false: a follow-up stays unasked.
     func recall(_ text: String, skipRecent: Int, note: Bool, mark: Bool, now: Double) throws -> String
@@ -90,10 +90,10 @@ public protocol EvalTurn: AnyObject {
     var maxTurns: Int { get }
     /// Times each gate changed a reply, by the Python brain's names (honesty, crisis, recall, story, canon, day, name).
     var fired: [String: Int] { get }
-    /// One turn: his words (or a note she is given) with the Bridge's context line, at `now` (her context's minute)
+    /// One turn: their words (or a note she is given) with the Bridge's context line, at `now` (her context's minute)
     /// with her memory writing at `storeNow`. The finished turn is archived, as the Bridge's `speech_done` does.
     func turn(text: String, context: String, note: Bool, now: Date, storeNow: Double, seed: Int) throws -> TurnResult
-    /// A finished exchange archived as her brain archives it (and, for a Talk, what his words state learned).
+    /// A finished exchange archived as her brain archives it (and, for a Talk, what their words state learned).
     func archive(id: String, user: String, reply: String, raw: String, storeNow: Double) throws
     /// Delete All: her memory and her history gone.
     func deleteAll() throws -> [String: Int]
@@ -188,7 +188,7 @@ public final class StubMemory: EvalMemory {
 }
 
 /// Her turn without her gates: her persona files as the system message, the newest turns as history, then the
-/// context line, the clock, what recall found and his words. Not phone-turn's prompt: its replies score nothing of hers.
+/// context line, the clock, what recall found and their words. Not phone-turn's prompt: its replies score nothing of hers.
 public final class StubTurn: EvalTurn {
     public let name = "persona + recall, no gates (stub)"
     public let maxTurns: Int

@@ -1,8 +1,8 @@
 import Foundation
 
-// Her turn's memory on her MemoryStore (the lead's D-335): one BrainMemory for the character eval (AmikaPhoneTurnKit)
+// Her turn's memory on her MemoryStore (the lead's decision): one BrainMemory for the character eval (AmikaPhoneTurnKit)
 // and the app, so what the eval scores is what the phone runs. brain.py's side: `_archive` (add the turn; for a Talk,
-// learn what his words state and take the name he gives), `recall` and `recent_turns` on memory.py.
+// learn what their words state and take the name they give), `recall` and `recent_turns` on memory.py.
 
 /// BrainSession's memory over a MemoryStore, as brain.py uses memory.py.
 public final class MemoryStoreBrainMemory: BrainMemory {
@@ -28,7 +28,7 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     /// name, as there.
     public func keep(_ turn: BrainKeptTurn) -> String { (try? keepOrThrow(turn)) ?? "" }
 
-    /// brain.py `_archive`'s writes, their failure thrown: `add_turn`; for a Talk, `learn_from` his words; the name he
+    /// brain.py `_archive`'s writes, their failure thrown: `add_turn`; for a Talk, `learn_from` their words; the name they
     /// stated (`stated_name`, "" when none). `at`: the store's time for the turn (its clock's now when nil).
     @discardableResult
     public func keepOrThrow(_ turn: BrainKeptTurn, at: Double? = nil) throws -> String {

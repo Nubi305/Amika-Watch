@@ -245,7 +245,14 @@ Decoding the Ollama token file with awk to strip the log's prefix, then `base64 
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"],"by":["claude-code"]} -->
 
-## F-tools-55 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
+## F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
+A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swift: command not found`. Use `export PATH=/opt/swift/usr/bin:$PATH` first, as the existing note says.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"],"by":["claude-code"]} -->
+
+## F-tools-56 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
 Waiting for a check_all output with a foreground until grep -q '^exit=' <output file>; do sleep 20; done (unverified) and timeout 600000 was moved to the background: "Command did not complete within its 600s timeout and was moved to the background (ID: bw54sxnny)." The same happened at L1872. Read the output file or wait for the notice instead of a foreground wait.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1436 tool","fa7f166a:L1440 agent","fa7f166a:L1441 tool"]} -->

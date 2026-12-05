@@ -4,7 +4,7 @@ import Foundation
 // Her own pieces behind the channel: AmikaCore's MemoryStore (phone-memory: SQLite, equal to memory.py) and her turn,
 // BrainSession (phone-turn: brain.py's prompt, reading and gates), with the eval's mind as her model. The glue here is
 // the eval's own: the turn's seed and options on each model call. Her BrainMemory is AmikaCore's MemoryStoreBrainMemory
-// (brain.py `_archive`), the one the app uses (the lead's D-335). Not phone-turn's or phone-memory's files.
+// (brain.py `_archive`), the one the app uses (the lead's decision). Not phone-turn's or phone-memory's files.
 
 /// Her memory: AmikaCore's MemoryStore on the store's path, its clock the eval's (`clock.store`).
 public final class CoreMemory: EvalMemory {
@@ -87,7 +87,7 @@ public final class CoreTurn: EvalTurn {
     public let maxTurns: Int
     let memory: CoreMemory
     let model: Model
-    let keeper: MemoryStoreBrainMemory  // AmikaCore's, the app's own (D-335): brain.py `_archive` on MemoryStore
+    let keeper: MemoryStoreBrainMemory  // AmikaCore's, the app's own: brain.py `_archive` on MemoryStore
     let persona: BrainPersona
     let exactHistory: Bool
     var session: BrainSession

@@ -360,12 +360,35 @@ Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-build-74 amika-phone-turn cannot find libllama through its RUNPATH
+## F-build-74 Swift 6.2: NSLock.lock() is unavailable in async functions; one var line with several defaulted names breaks the memberw
+swift build (Linux, Swift 6.2.4) refused lock.lock()/unlock() inside an async func: 'instance method lock is unavailable from asynchronous contexts'. Fix in CrisisScreen.swift: the async screen(_:) calls a synchronous care(for:) that takes the lock. Also: a struct line 'var q: [Int8] = [], scale: [Float] = [], ..., rows: Int, cols: Int' failed with 'return from initializer without initializing all stored properties'; one property per line fixed it.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-75 Swift 6 on Xcode 26.3 refuses two UI-test patterns: waitForExpectations, and an audit handler that changes a local var
+LiteUITests' waitForExpectations(timeout:) gave 'sending value of non-Sendable type LiteChatUITests risks causing data races'; MindDownloadUITests' performAccessibilityAudit handler appended to a local var used after it ('sending value of non-Sendable type (XCUIAccessibilityAuditIssue) -> Bool'). Fixes, as the files that compile do: let e = expectation(for:evaluatedWith:) then XCTWaiter.wait(for: [e], timeout:) (OnboardingUITests), and a final class box @unchecked Sendable for what the handler collects (CrisisUITests.Counted). Linux swiftc -parse cannot catch either; only the macOS apple job compiles the UI tests.
+Why: Deciding run 47505213291 apple (dynamic) failed to compile AmikaPhoneUITests on LiteUITests.swift:73 and MindDownloadUIT
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L1464 tool","8072da25:L1469 agent","8072da25:L1475 agent","8072da25:L1480 tool"],"by":["agent"]} -->
+
+## F-build-76 Windows installers: taskkill /T on a tree with a child already exiting failed uninstall.ps1 (exit 1)
+uninstall.ps1:71 ran '& taskkill.exe /T /F /PID ... 2>$null'; taskkill said 'The process with PID ... (child process of PID ...) could not be terminated' and Windows PowerShell 5.1 under $ErrorActionPreference = 'Stop' made that stderr line a terminating NativeCommandError, so the script exited 1. install.ps1 and uninstall.ps1 now kill through Stop-ProcessTree (Continue inside, try/catch, $global:LASTEXITCODE = 0); the port check after it still stops a python left listening. test_install_ps1.py checks every taskkill goes through it.
+Why: install-windows failed in deciding run 47505213291 after passing in 47485494026, 47474147288 and 47457820967 with the sa
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-77 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
+tests/conftest.py's settings left MODEL_DIR unset, so the Bridge's lifespan loaded amika-watch-bridge/models/crisis-screen when present: on CI it never is, on the user's Mac it is (the Bridge downloads it). The settings fixture now sets MODEL_DIR to an empty folder beside the test's log dir, as CRISIS_GUARD is off. Tests that need the real files say so with CRISIS_SCREEN_DIR (test_crisis_screen.py, test_crisis_screen_tools.py), unchanged. Full Bridge pytest with the real model present: 3661 passed, 21 skipped.
+Why: check_all on 8b13a422 failed test_crisis.py's always-late-guard test (sources ['user','phrase'], not ['phrase']) after t
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-78 amika-phone-turn cannot find libllama through its RUNPATH
 On this build the libllama that amika-phone-turn links against is not found through its RUNPATH. Run amika-phone-turn with LD_LIBRARY_PATH set to the llama.cpp lib directory. Reported to the lead.
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"]} -->
 
-## F-build-75 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
+## F-build-79 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
 check_all after merging 30e0f524 (7196de25): 1632 Swift tests in 265 suites passed. The evals pytest step failed once with `1 failed, 359 passed` (a KeyError in test_phone_names_the_phones_pinned_gguf), because the lead's pick job's first step has no run. Fixed by reading every step's run in .github/scripts/test_character_workflow.py; 17 tests then pass.
 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1464 tool","8072da25:L1469 agent","8072da25:L1475 agent","8072da25:L1480 tool"]} -->

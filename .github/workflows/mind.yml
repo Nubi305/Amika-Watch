@@ -215,7 +215,7 @@ jobs:
           path: build-*.log
           retention-days: 14
 
-  # phone-eval (docs/briefs/phone-eval.md; appended by phone-eval, the lead's D-335): AmikaCore/PhoneEval's tests, the
+  # phone-eval (docs/briefs/phone-eval.md; appended by phone-eval, the lead's decision): AmikaCore/PhoneEval's tests, the
   # character eval's Swift brain on MindLlamaEngine through MindGovernor (a fake engine: no model needed).
   phone-eval:
     needs: plan

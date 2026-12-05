@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-/// MemoryStoreBrainMemory (the lead's D-335): her turn's memory on her MemoryStore does what brain.py `_archive`,
+/// MemoryStoreBrainMemory (the lead's decision): her turn's memory on her MemoryStore does what brain.py `_archive`,
 /// `recall` and `recent_turns` do on memory.py. All text here is made up.
 @Suite("Her turn's memory on MemoryStore: brain.py _archive")
 struct BrainMemoryStoreTests {
@@ -18,7 +18,7 @@ struct BrainMemoryStoreTests {
     static let said = "My name is Tavi. My sister Wren is moving to Galway on Friday."
     static let talk = BrainKeptTurn(turnId: "t1", text: said, reply: "Tavi! Big week.", raw: "[casual_happy]\"Tavi! Big week.\"")
 
-    @Test("A Talk is add_turn, then learn_from his words, then the name he stated: as by hand on memory.py's port")
+    @Test("A Talk is add_turn, then learn_from their words, then the name they stated: as by hand on memory.py's port")
     func talkIsArchive() throws {
         let store = try Self.store(), byHand = try Self.store()
         let name = MemoryStoreBrainMemory(store: store).keep(Self.talk)

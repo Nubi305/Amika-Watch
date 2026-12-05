@@ -811,3 +811,10 @@ Why: mind.yml ollama-ids run 47497508108 (Ollama 0.40.21, gemma3:4b digest 68cea
 **Superseded 2026-12-05:** Lead's decision (R-006): text parity required, ids judged against the Hugging Face reference, not Ollama; F-mind-14's 't; replaced by F-mind-15
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-20 MindGovernorTests.resignActiveCutsAGPUReplyAndNoGPUWorkFollows flaked once under check_all load
+check_all on claude/v15-phone-eval (2026-12-05 ~09:45 UTC): resignActiveCutsAGPUReplyAndNoGPUWorkFollows failed after 61.4 s at MindGovernorTests.swift:168 (after.contains(.load(.cpu, 4)) false); alone it passed 3/3 in 0.02 s. The change under test touched only swift_brain.sh and a Python test. Phone-mind's test; told the lead.
+
+**Retired 2026-12-05:** Covered by F-build-73: the governor test's race (it counts from the cancel), fixed on the lead's branch at 0578bd73 and
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
