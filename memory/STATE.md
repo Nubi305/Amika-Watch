@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T06:51:59.890Z"
+through: "2026-12-05T06:55:14.947Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: phone-turn done: Swift turn and context line equal to the Python on 280/280 turns and all context vectors; check_all passed; pushed f655f71; report sent to the lead (D-273). Next steps: - Wait for the lead's reply on the phone-turn report; re-run amika-brain/tools/phone_turn_vectors.sh after each merge
+- **Last step**: phone-turn round 2: BrainCrisisScreen + BrainPhraseScreen + BrainPhoneTurn committed (31446e2), tests pass, parity 280/280; protocol shape sent to lead; adapters blocked: phone-memory/phone-mind branches hold only notes; D-271..273 ids collide across branches (reported). Next steps: - Push 31446e2 once check_all passes; write BrainMemory/BrainModel adapters when phone-memory and phone-mind push code (lead asked for signatures)
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -76,16 +76,17 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - `AmikaCore/Sources/AmikaCore/BrainPersona.swift`: adds static bundled(_:userName:city:) (unverified), which finds the persona folder in the app bundle.
 - `project.yml`: AmikaPhone sources add amika-brain/amika_brain/persona as a folder reference in resources.
 - `amika-brain/amika_brain/persona/format.md`: test character appended then restored; content unchanged (L488).
+- `AmikaCore` commit 31446e2 (local, not pushed): BrainCrisisScreen, BrainPhraseScreen, BrainPhoneTurn (round 2 of phone-turn; C1).
 
 ## Done (recent)
-- [x] T-147 phone-turn: her turn in Swift equals the Python brain on all 280 recorded turns (prompt, history, events, spoken text, gate fired counts, kept turn); context line equal to the Bridge on 328 texts, 464 lines, 40 calendars, 36 moment lines. check_all passed; branch claude/v15-phone-turn pushed at f655f71 (D-273, R-003); report sent to the lead (also F-tools-16)
+- [x] T-147 phone-turn: her turn in Swift equals the Python brain on all 280 recorded turns; context line equal to the Bridge on 328 texts, 464 lines, 40 calendars, 36 moment lines. check_all passed; claude/v15-phone-turn pushed at f655f71 (D-273, R-003); report sent to the lead (also F-tools-16).
+- [x] phone-turn round 2: BrainCrisisScreen, BrainPhraseScreen, BrainPhoneTurn committed locally as 31446e2; tests pass, parity 280/280; protocol shape sent to the lead (C1).
 - [x] phone-turn: `swift build` in AmikaCore passes after the BrainRecalled rename (F-build-56); record_turns.py output identical across two runs.
 - [x] #26 her-day rounds 4+5 merged and pushed (31415634, [skip ci]).
 - [x] #25 Wave 8 done: fast-mind not shipped, tools merged 04c156f3; lead pushed at 4835c23c.
 - [x] #24 Deciding run 47457820967 on 8ea4dc20: RED on wiring-thread only; Home AX5 and Onboarding green; sent to phone-amika; main not moved.
 - [x] phone-turn: phone_turn_vectors.sh --check current; test_brain_swift.py 5 passed; lint_plists and check_guards report no problems.
 - [x] phone-turn: project.yml copies the persona folder into AmikaPhone's resources; BrainPersona.bundled added.
-- [x] phone-turn: decision D-273 saved (her turn and context line in Swift, proved equal by recorded vectors).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -94,15 +95,15 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Python for amika-brain tools: amika-watch-bridge/.venv/bin/python (amika-brain has no venv of its own).
-- Regenerate phone-turn vectors with `amika-brain/tools/phone_turn_vectors.sh`; `--check` verifies them.
-- Not measured: a real model's output on the phone (the vectors replay made-up raw outputs, because artifact downloads are refused, F-tools-46) and the iOS build with the project.yml change (needs macOS).
+- Before ending: run `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` and gate on that exit code, not a pipe (F-tools-16); then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` and report its exit code (F-ci-23).
+- Decision numbers D-271 to D-273 collide across branches (C1); check the highest number on the merged branch before saving a new decision (F-merge-13, F-tools-25).
+- Pinned goal (2026-12-05): done when a free on-device model meets the Mac's bars on the phone (held-out within 0.04 of gemma3:4b; week, follow-up, memory-long and crisis bars; first sound measured on an iPhone-class device or simulator), crisis-reach's screen runs on-device with no regression, and iOS background limits, battery, heat, memory and download size are solved or reported, with 'not…
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
+- [as of 2026-12-03] Branches: claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (merged into the lead as b5abfdee); claude/v15-art-proof at a56191f.
+- Repo default branch is claude/epic-brown-wgr4lg; a daily ci.yml schedule runs on it (F-ci-66): do not dispatch a deciding run between about 06:00 and 07:00 UTC until the cancel-in-progress fix lands.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
-- Flaky tests: treat a single failure under load as a flake, re-run, and report it (F-build-25, F-build-32).
-- Run check_all.sh and gate on its own exit code, not a pipe (F-tools-16); after check_all also run `/opt/swift/usr/bin/swift test --package-path AmikaCore` and report its exit code (F-ci-23).
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
 - [as of 2026-12-03] Re-read per Talk on that run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms (the runner was about twice as slow as the last one).
