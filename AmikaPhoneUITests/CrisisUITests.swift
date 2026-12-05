@@ -186,7 +186,7 @@ final class CrisisUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.privacy, in: app)
         let toggle = app.switches["crisisCardToggle"]
         for _ in 0..<8 where !toggle.exists { app.swipeUp() }
         XCTAssertTrue(toggle.exists, "Settings must have the crisis card switch")

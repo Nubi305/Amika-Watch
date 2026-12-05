@@ -1862,3 +1862,189 @@ Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and
 Decision: the fake engine in BrainMindModelTests.swift waits (up to 10 s) after 3 tokens until it is stopped (`holdAfter`), instead of a 2 ms per-token delay. Why: check_all run bughz5d4f failed the barge-in tests under load (`(mind.stops → 0) == 1`); after the change the BrainMindModel suite passed in 5 standalone runs and check_all rc=0 (checkall4). Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1217 tool","722d2df1:L1233 tool"],"by":["claude-code"]} -->
+## D-303 Phone-memory: her memory is ported to AmikaCore MemoryStore.swift on the same SQLite schema as memory.py
+Decision: MemoryStore in AmikaCore (MemoryStore.swift, with MemoryRules.swift for the word rules) is a port of amika-brain/amika_brain/memory.py on the same SQLite schema, so the Mac's file and the iPhone's are one format. Recall and filing make no model call. Recall by meaning (embeddings) is not ported: it is off by default in the Python.
+Why: docs/briefs/phone-memory.md: her memory must live on his iPhone with no Mac; today the iPhone never writes memory itself (F-phone-04).
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L30 tool","2b5c70e6:L124 agent","2b5c70e6:L218 agent"],"by":["claude-code"]} -->
+
+## D-304 Phone-memory: SHA-256 is written in plain Swift (MemorySHA256.swift)
+Decision: MemorySHA256.swift implements SHA-256 (FIPS 180-4) in plain Swift, checked against the FIPS test vectors in MemoryStoreTests.
+Why: fact keys are the first 16 hex digits of SHA-256 (memory.py `_key_for`), and Linux has no CryptoKit.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L190 agent"],"by":["claude-code"]} -->
+
+## D-305 Phone-memory: SQLite through the system library, with no package added
+Decision: MemorySQLite.swift uses SQLite3 on Apple platforms and Glibc on Linux; Package.swift gets a SQLite system-library target (Sources/CSQLite) and nothing else.
+Why: the code comment in MemorySQLite.swift says the layer is built 'with no package to add'; the brief allows a SQLite target only.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L184 agent","2b5c70e6:L240 agent","2b5c70e6:L246 agent"],"by":["claude-code"]} -->
+
+## D-306 Phone memory: the 20 ms recall and filing bar is asserted in release builds only
+Decision: the 20 ms p95 bar for recall and filing (10,000 facts, 5,000 turns) is asserted by the speed test when built in release (`swift test -c release --filter MemoryStoreTests/speed`). Debug builds keep a looser limit.
+Why: debug recall measured p95 35.59 ms and 49.80 ms against the 20 ms bar, while release measured 10.74 ms; CI's `swift test` builds debug.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L623 tool","2b5c70e6:L707 tool","2b5c70e6:L734 tool","2b5c70e6:L809 agent"],"by":["claude-code"]} -->
+
+## D-308 MindLlama is its own SwiftPM package under AmikaCore/MindLlama
+Decision: the llama.cpp engine lives in AmikaCore/MindLlama as a separate package, with a Linux system library and an Apple XCFramework binary target. AmikaCore stays Foundation-only.
+Why: the agent's stated reason at L346: "so AmikaCore stays Foundation-only and the Watch/Mac never download the XCFramework".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L346 agent"],"by":["claude-code"]} -->
+
+## D-309 SHA-256 written in plain Swift for AmikaCore
+Decision: MindHash.swift implements SHA-256 (FIPS 180-4) by hand, for the prefix-cache key and eval seeds.
+Why: the agent's stated reason at L266: "AmikaCore is Foundation only, and CryptoKit is not on Linux."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L266 agent"],"by":["claude-code"]} -->
+
+## D-310 Test fixture for the tokenizer is a vocab-only gemma3 GGUF cut from the pinned file
+Decision: tools/mind/make_vocab_gguf.py keeps the pinned gemma3 Q4_K_M file's header (tokenizer and chat template, no weights): 6,513,041 bytes, sha256 309d324ff840bed1ac75aebd76c2db00ac0fc9cb4944eee7a6f4bc68c3d67a5a. It is fetched with an HTTP Range request, checked against that SHA-256.
+Why: the script's own reason at L207: GGUF keeps every key ahead of the tensor data, so only the first bytes of the 2.49 GB file are needed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L207 agent","fa7f166a:L209 agent","fa7f166a:L213 tool","fa7f166a:L216 tool","fa7f166a:L218 agent"],"by":["claude-code"]} -->
+
+## D-311 Killed the 20-turn parity run to add logit diagnostics
+Decision: the background 20-turn parity run was killed and replaced by a 2-turn diagnostic that keeps prompt logits and the first divergence.
+Why: the agent at L497: "Killing the running 20-turn job (it lacks the logit data)", after call 0 showed restored == cold false (L486).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L486 tool","fa7f166a:L497 agent","fa7f166a:L498 agent"],"by":["claude-code"]} -->
+
+## D-312 Her prompt follows Ollama's gemma3 template (MindChatTemplate), not the GGUF's embedded template
+Decision: MindChatTemplate.ollamaGemma3 is the default renderer; MindLlamaVocab.render uses it, and the GGUF's embedded chat template is no longer used for her prompt.
+Why: the lead says rendering must follow Ollama's template, not the GGUF's own (L789); the token-parity judge is Ollama's ids.
+Rejected: the GGUF's built-in template through llama.cpp, the engine's earlier render (L823).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L789 agent","fa7f166a:L792 agent","fa7f166a:L793 tool","fa7f166a:L805 agent","fa7f166a:L823 agent","fa7f166a:L838 agent"],"by":["claude-code"]} -->
+
+## D-313 Build the llama.cpp simulator slice here from the pinned commit
+Decision: the ios-sim slice is built from the pinned llama.cpp b13004 commit by tools/mind/fetch_llama_xcframework.sh; ios-arm64 and macOS come from the official release zip, pinned by SHA-256.
+Why: the official zip has no simulator slice (F-phone-06). The lead approved this approach (C1).
+Rejected: not stated.
+Not measured yet: the script has not been run.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L925 agent","fa7f166a:L938 agent","fa7f166a:L912 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-314 PhoneMind.swift and the Delete All change: not in 9348a6a (corrected)
+Decision: AmikaPhone/Services/PhoneMind.swift and the DeleteAll.swift mindState case plus her prefix-state wipe go into claude/v15-phone-mind together, in a push after check_all passes. They were held out of 9348a6a (pushed before the Delete All edits existed).
+Why: the lead approved the two DeleteAll.swift additions (L1017), which was the condition for holding PhoneMind.swift out (D-307).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent","fa7f166a:L1017 tool","fa7f166a:L1048 tool","fa7f166a:L1071 agent"],"by":["agent","claude-code"]} -->
+
+## D-315 AmikaPhone links MindLlama; other app workflows need the XCFramework fetch first
+Decision: project.yml adds a MindLlama package and links it into AmikaPhone. ipa.yml, unwired.yml and testflight.yml need the same two steps (fetch tools/mind/fetch_llama_xcframework.sh, then xcodegen) before they build.
+Why: not stated beyond the agent's note that the same two steps are needed before xcodegen once project.yml has MindLlama (L1114).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1089 agent","fa7f166a:L1114 agent"],"by":["claude-code"]} -->
+
+## D-316 Character eval scores three brains: python, python-pipe, swift
+Decision: testkit/evals/amika_evals/character/brains.py gives run, week, follow-up and memory-long a `--brain python|python-pipe|swift` option. `python` is today's in-process path; `python-pipe` runs the same Python brain in its own process over JSON lines; `swift` runs `amika-phone-turn` (AmikaCore/Sources/amika-phone-turn).
+Why: the phone path has to be scored by the same harness; the eval scored only the Python brain (F-phone-02).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L29 agent","8072da25:L145 agent","8072da25:L200 agent"],"by":["claude-code"]} -->
+
+## D-317 Swift brain runs on stub pieces until phone-mind, phone-memory and phone-turn land
+Decision: AmikaPhoneTurnKit (Pieces.swift) uses stub mind, memory and turn. `hello` reports which pieces ran, and the run's meta records them. Stub replies are 'I heard: ...', not her, so no score counts as hers yet.
+Why: the Pieces.swift comment says the real pieces are on phone-mind, phone-memory and phone-turn and not yet on the lead branch.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L272 agent","8072da25:L317 tool","8072da25:L325 tool","8072da25:L328 agent"],"by":["claude-code"]} -->
+
+## D-318 Week splice plant runs on the Python brains only
+Decision: --plant splice (unverified) with `--brain swift` raises ValueError. The splice wraps her Python mind's stream.
+Why: code comment in week.py: the Swift brain has no stream to wrap.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L406 agent"],"by":["claude-code"]} -->
+
+## D-319 Eval records carry prompt_sha
+Decision: each record and each WEEK-REPLY line carries `prompt_sha` (first 16 hex of the SHA-256 of her messages), so two runs' prompts can be compared from the job log.
+Why: F-general-03: prompt differences, or Ollama's prompt cache, shifted replies across runs, and the job log is the only readable source.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L426 tool","8072da25:L430 agent","8072da25:L437 agent"],"by":["claude-code"]} -->
+
+## D-320 Swift phone brain uses llama.cpp b13004; Package.swift changes limited to targets
+Decision: the Swift brain's mind is llama.cpp b13004, set in `.github/scripts/swift_brain.sh`. It is the prebuilt release through `llama_release.py` when that file is in the checkout, otherwise the same tag built from source. The phone-eval change to AmikaCore/Package.swift adds targets only. Sampling is to be checked against `ollama show --parameters` later.
+Why: the lead replied on claude/v15-phone-eval: "use b13004, Package.swift targets only".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent","8072da25:L522 tool","8072da25:L539 agent","8072da25:L547 agent"],"by":["agent","claude-code"]} -->
+
+## D-321 Swift brain's llama-server path is wiring only until phone-mind pushes MindLlamaEngine; its scores are labelled not the
+Decision: `amika-phone-turn`'s mind keeps llama-server for wiring only. Its name is labelled 'one-pass prefill: wiring only, not the phone's engine path' (LlamaServerMind.swift). Once phone-mind pushes, the mind is built on MindLlamaEngine, and until then llama-server scores are reported as not the phone's.
+Why: the lead's message: "Your swift brain must use that same engine path, not llama-server's one-pass, or B1 scores something his phone never does... Until then, keep llama-server for wiring only, and label its scores as not the phone's."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code"]} -->
+
+## D-322 Pinned GGUF files can be her model in character.yml (NAME=URL@SHA256[@LIKE])
+Decision: character.yml's models input accepts a plain Ollama tag or NAME=URL@SHA256[@LIKE]. A pinned file is fetched, its SHA-256 is checked, and it is created in Ollama under NAME, with LIKE's chat template and parameters when given (amika-brain/tools/gguf_model.py). Why: character.yml's model regex rejects hf.co GGUF names, so scoring an exact phone quant needs a SHA-256-pinned ollama create (F-phone-02).
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L146 agent","5426e97a:L159 agent","5426e97a:L163 agent"],"by":["claude-code"]} -->
+
+## D-323 Phone speed is a proxy on GitHub's arm64 macOS runner, not the iPhone
+Decision: phone speed is measured by proxy: llama-server on GitHub's macos-15 arm64 runner, CPU only, 2 threads, with a turn-shaped test (amika-brain/tools/phone_speed.py). Each result is labelled a proxy. The iPhone stays not measured. Why: CI can't run MLX or Foundation Models, and llama.cpp is CPU-only in the simulator (F-phone-03).
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L221 agent","5426e97a:L343 tool"],"by":["claude-code"]} -->
+
+## D-324 llama.cpp pinned to one release, b13004, for both the Linux load check and the macOS proxy
+Decision: both runners fetch the same llama.cpp release, tag b13004 (amika-brain/tools/llama_release.py). Why: the files are run by the same llama.cpp the phone's app pins (phone-mind), per the tool's own note.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L289 tool","5426e97a:L293 agent"],"by":["claude-code"]} -->
+
+## D-325 The Linux phone-memory job joins the lead's gate beside apple, apple-watch and bridge
+ci.yml job phone-memory (ubuntu-24.04, swift:6.2-noble) runs swift test -c release --filter MemoryStoreTests|MemoryParity whenever the app paths change (always on the lead and main). main fast-forwards only when it is green too, with apple (both shards), apple-watch and bridge (D-019). It prints the MEMORY-SPEED and MEMORY-PARITY lines; its speeds are Linux CI's, not the phone's.
+Why: Parity with memory.py and the 20 ms bar (D-306) are platform-independent; the macOS shards are near their limits (F-ci-8
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-326 iPhone Settings is a root list of 7 groups that push sub-screens; UI tests open a group with SettingsNav
+PhoneSettingsView's root lists SettingsGroup rows (ids settingsGroup.<bridge|hourly|voice|mind|privacy|appearance|about>), each pushing SettingsGroupScreen (AmikaPhone/Views/SettingsGroupViews.swift). Bridge & Pairing: Bridge, Message sources. Hourly & Watch: Hourly, Watch Talk. Voice & Listening: Voice, VoiceAtHour, Presence, AlwaysListening. Her Mind: Amika art/Live2D, Brain, Lite, MindDownloadSection (D-290), Moments, DayContext. Privacy & Data: Privacy, Crisis, DeleteAll. Appearance: theme. About & Debug: About, Debug. Each section is its own View; pushSettings runs from the group screen's onChange. UI tests use SettingsNav.open(.group, in:) (AmikaPhoneUITests/SettingsNav.swift); SettingsGroupsUITests audits every group in light and dark because Look/Design now audit only the root. DynamicType: split by size, 90 s reach budget, end-of-list = loaded static texts unchanged across a drag (AUDIT-DT-END), budget proven by testAReachForAMissingIdentifierGivesUpWithinTheBudget. Not yet judged by a macOS run.
+Why: Lead's decision after run 47485494026: one long Form (about 30 screens at the largest text, an estimate) was hard to fin
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
+Decision: mind.yml's ollama-ids step prints ollama_tokens.json base64-encoded into the job log between OLLAMA-TOKENS markers, and the file is decoded from the log.
+Why: artifact download refused: `Forbidden (agent proxy: no rule or network setting allows this host)` on productionresultssa18.blob.core.windows.net (L1272).
+Rejected: downloading the ollama-tokens artifact with gh api (refused by the proxy).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1271 agent","fa7f166a:L1272 tool","fa7f166a:L1281 agent","fa7f166a:L1297 agent","fa7f166a:L1310 agent"]} -->
+
+## D-327 Linux llama.cpp libraries find each other through $ORIGIN, not the deleted build folder
+Decision: tools/mind/build_llama_linux.sh builds with CMAKE_BUILD_WITH_INSTALL_RPATH=ON and CMAKE_INSTALL_RPATH='$ORIGIN', and checks with readelf that libllama.so and libggml.so have RUNPATH [$ORIGIN]. The stamp is the commit plus 'rpath-origin'.
+Why: libllama.so's RUNPATH pointed into the llama.cpp build folder the script deletes (`/tmp/claude-0/s/484831841817/scratchpad/src/llama.cpp/build/bin`), so libllama found libggml only through LD_LIBRARY_PATH. phone-eval's cross-session message asked for this fix.
+Result: after the rebuild, RUNPATH is [$ORIGIN] and the MindLlama swift test loads the library with LD_LIBRARY_PATH unset (one issue remains, in the fixture-dependent suite).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1327 tool","fa7f166a:L1341 tool","fa7f166a:L1344 agent","fa7f166a:L1350 agent","fa7f166a:L1354 tool","fa7f166a:L1359 tool"]} -->
+
+## D-328 (reversed before push) Her prompt keeps llama.cpp's tokenization; Ollama's split was not adopted
+Decision: MindLlamaVocab.tokenize stays llama.cpp's own reading. An Ollama-style split was written and committed locally, never pushed, and reverted on the lead's decision: the token bar is judged against gemma-3's reference tokenizer, which llama.cpp matches on 50/50 turns (F-mind-15).
+Why: the lead's decision (R-006): "Don't port Ollama's tokenizer to Swift... If llama.cpp matches the reference, record that Ollama's runner is the odd one out."
+Rejected: tokenizing as Ollama does (F-mind-14, superseded).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1500 tool","fa7f166a:L1503 agent","fa7f166a:L1554 agent","fa7f166a:L1563 agent","fa7f166a:L1632 agent"]} -->
+
+## D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
+Decision: her prompt keeps llama.cpp's own tokenization (MindLlamaVocab.tokenize reads it as llama.cpp does). The token bar is closed as "llama.cpp matches the reference tokenizer; Ollama differs by 26–50 tokens per turn" (see F-mind-15).
+Why: the lead's instruction (L1650): "If llama.cpp matches the reference, record that Ollama's runner is the odd one out and close the token bar". Measured: llama.cpp equals the reference on 50/50 turns and Ollama on 0/50 (L1662).
+Rejected: tokenizing her prompt the way Ollama's runner splits it (D-282), reverted in L1673.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1650 tool","fa7f166a:L1662 tool","fa7f166a:L1672 agent","fa7f166a:L1673 agent"],"by":["claude-code"]} -->
+
+## D-330 ipa.yml keeps both the llama fetch and phone-ship's voice-file steps
+Decision: when merging the lead's 5800f0f, .github/workflows/ipa.yml keeps both sides: the llama.xcframework cache and fetch step runs before xcodegen, and phone-ship's PhoneModels/voice cache and fetch steps stay after it.
+Why: the lead's message said that without the fetch steps apple-watch, ipa, testflight, unwired, art-proof and mac-app fail at package resolution and block the next deciding run.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1787 tool","fa7f166a:L1795 tool","fa7f166a:L1808 agent","fa7f166a:L1842 agent"],"by":["claude-code"]} -->

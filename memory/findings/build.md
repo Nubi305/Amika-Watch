@@ -341,3 +341,50 @@ After merging the lead's branch, swift test failed with `invalid redeclaration o
 cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider -x --timeout=120 (unverified) failed with `python -m pytest: error: unrecognized arguments: --timeout=120`; pytest-timeout is not in the Bridge venv. Run without --timeout; the Bridge suite takes about 6 min (368.92 s).
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"],"by":["claude-code"]} -->
+## F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
+On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"by":["claude-code"]} -->
+
+## F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
+`swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L234 tool","2b5c70e6:L238 tool","2b5c70e6:L240 agent"],"by":["claude-code"]} -->
+
+## F-build-67 llama.cpp b13004 builds only the `llama` target with examples off
+With -DLLAMA_BUILD_EXAMPLES=OFF, `cmake --build build -j4 --target llama llama-cli llama-tokenize llama-gguf` failed with `gmake: *** No rule to make target 'llama-cli'.` Building `--target llama` alone worked and produced bin/libllama.so. Use `--target llama` only.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L126 agent","fa7f166a:L127 tool"],"by":["claude-code"]} -->
+
+## F-build-68 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
+In MindLlamaEngine.swift the swift build failed with `cannot convert value of type 'MindChatTemplate' to expected argument type 'UnsafePointer<CChar>'`. Fixed by renaming the parameter to `format` (default `.ollamaGemma3`); the MindLlama swift test then ran.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L827 tool","fa7f166a:L835 tool","fa7f166a:L837 agent","fa7f166a:L838 agent"],"by":["claude-code"]} -->
+
+## F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
+Tried: public static let stubs = Pieces(...) (unverified) in AmikaCore/Sources/AmikaPhoneTurnKit/Channel.swift failed with "static property 'stubs' is not concurrency-safe because non-'Sendable' type 'Channel.Pieces' may have shared mutable state [#MutableGlobalVariable]". Worked: public static var stubs: Pieces { Pieces(...) } (unverified) (computed).
+Tried: a test passing an array literal to JSON([...]) (unverified) failed with "missing argument label 'arrayLiteral:' in call". Worked: a typed `let hello: JSON = ["id": 1, "op": "hello"]`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L298 tool","8072da25:L300 agent","8072da25:L339 tool","8072da25:L341 agent"],"by":["claude-code"]} -->
+
+## F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
+During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed with {False: 0.044, True: 0.055} against the bar per[True] < per[False] * 1.25 (0.055). It is a CPU-seconds-per-frame comparison, run while the other suites load the machine. Alone, it passed 5 of 5, and the whole art suite rerun passed 257/257. No art files changed in the merges. It failed the same way again at f8af6c6e ({False: 0.042, True: 0.055}). Fixed by the lead: each mode runs three times and the fastest is compared. With all 4 cores busy it passed 2 of 2, and the art suite passed 257/257.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
+
+## F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
+After merging the lead's 5800f0f, `swift test` in AmikaCore/MindLlama failed with `error: cannot find 'ModelKeep' in scope` (AmikaCore/Sources/AmikaCore/DeleteAll.swift:17) and `error: cannot find 'Hands' in scope` (BrainChoice.swift:204), then `error: emit-module command failed with exit code 1`. Both symbols exist in the source (ModelFetch.swift, Hands.swift) and Package.swift has no conditional compilation. Cause: stale SwiftPM build plan in AmikaCore/MindLlama/.build. What worked: removing the cached AmikaCore debug build products under .build/x86_64-unknown-linux-gnu/debug (AmikaCore.build, description.json, Modules/AmikaCore.*) and .build/debug.yaml; the rerun passed 16 tests in 4 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1851 tool","fa7f166a:L1860 tool","fa7f166a:L1868 tool","fa7f166a:L1871 agent","fa7f166a:L1873 tool"],"by":["claude-code"]} -->
+
+## F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
+Neither NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists (both fail swiftc -typecheck; the first failed Xcode 26.3's iOS build). A refused resume is now read from the task itself: ModelTransportError.ended(resumed:resumeData:cancelled:) in AmikaCore says a transfer started from resume data that fails without new resume data, and wasn't cancelled, was refused (start over once); BackgroundModelTransport keeps the ids of tasks it started from resume data. Tested in ModelFetchTests (5 cases). Lesson: an Apple-only constant in AmikaPhone is only checked by the macOS apple job, so a phone-ship merge can break the lead's compile silently on Linux.
+Why: The lead at e1ebe3a8 failed to compile AmikaPhone on Xcode 26.3 (phone-mind's app run 47502260824): ModelDownloads.swift
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
+resignActiveCutsAGPUReplyAndNoGPUWorkFollows took mark = engine.calls.count after appWillResignActive returned and looked for .load(.cpu, 4) after it. appWillResignActive broadcasts and unlocks before returning, so the reply thread can reload on the CPU before the test thread reads mark; the stats (retriedOnCPU == 1) passed in the failing run, which shows the retry happened. The CPU check now counts from the last .cancel; the no-GPU-after-resign check keeps mark.
+Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue) while check_all quick ran beside it; 0/30 a
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

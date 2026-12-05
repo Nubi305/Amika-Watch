@@ -20,7 +20,7 @@ final class PhoneLabUITests: XCTestCase {
     private func openLab() -> XCUIApplication {
         let app = XCUIApplication()
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.about, in: app)
         let link = app.buttons["labLink"]
         for _ in 0..<8 where !link.isHittable { app.swipeUp() }
         XCTAssertTrue(link.waitForExistence(timeout: 5), "no Debug > Lab entry in Settings")

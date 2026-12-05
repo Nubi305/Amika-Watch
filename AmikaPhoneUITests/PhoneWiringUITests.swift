@@ -70,8 +70,8 @@ final class PhoneWiringUITests: XCTestCase {
         app.tabBars.buttons["Digest"].tap()
     }
 
-    private func openSettings(_ app: XCUIApplication, link id: String) {
-        app.tabBars.buttons["Settings"].tap()
+    private func openSettings(_ app: XCUIApplication, _ group: SettingsNav.Group, link id: String) {
+        SettingsNav.open(group, in: app)
         let link = element(app, id)
         reach(app, link)
         XCTAssertTrue(link.waitForExistence(timeout: 5), "no \(id) in Settings")
@@ -135,7 +135,7 @@ final class PhoneWiringUITests: XCTestCase {
 
     func testSettingsShowsAccountsAndDisconnectsAndHasNoIMessageSwitch() throws {
         let app = launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.bridge, in: app)
         let link = element(app, "mailAccountsLink")
         reach(app, link)
         XCTAssertTrue(link.waitForExistence(timeout: 5), "no Accounts link")
@@ -157,7 +157,7 @@ final class PhoneWiringUITests: XCTestCase {
 
     func testQuietHoursHasStartAndEndPickers() throws {
         let app = launch()
-        openSettings(app, link: "quietHoursLink")
+        openSettings(app, .hourly, link: "quietHoursLink")
         XCTAssertTrue(element(app, "quietHoursStart").waitForExistence(timeout: 5), "no start time picker")
         XCTAssertTrue(element(app, "quietHoursEnd").exists, "no end time picker")
         XCTAssertTrue(element(app, "quietHoursNote").exists)
@@ -231,7 +231,7 @@ final class PhoneWiringUITests: XCTestCase {
 
     func testDebugInfoShowsStatusesAndCopiesAReport() throws {
         let app = launch(["-AmikaUITestClockAhead"])
-        openSettings(app, link: "debugInfoLink")
+        openSettings(app, .about, link: "debugInfoLink")
         XCTAssertTrue(labelled(app, "Bridge version").waitForExistence(timeout: 10))
         XCTAssertTrue(labelled(app, "Watch link").exists)
         // Debug Info hides the tab bar (SettingsWiringViews.swift), so no row can straddle it at audit time.
@@ -264,7 +264,7 @@ final class PhoneWiringUITests: XCTestCase {
 
     func testFeedbackSendsAndExportIsHiddenWithoutTheCapability() throws {
         let app = launch()
-        openSettings(app, link: "feedbackLink")
+        openSettings(app, .about, link: "feedbackLink")
         let said = element(app, "feedbackSaid")
         XCTAssertTrue(said.waitForExistence(timeout: 5))
         XCTAssertFalse(element(app, "sendFeedbackButton").isEnabled, "Send Feedback is enabled with nothing to send")
@@ -278,7 +278,7 @@ final class PhoneWiringUITests: XCTestCase {
 
     func testExportShowsWhenTheBridgeCanExport() {
         let app = launch(["-AmikaUITestExport"])
-        openSettings(app, link: "feedbackLink")
+        openSettings(app, .about, link: "feedbackLink")
         let export = element(app, "exportDataButton")
         XCTAssertTrue(export.waitForExistence(timeout: 10), "no Export My Data though the Bridge offers /export")
         export.tap()

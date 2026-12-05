@@ -6,6 +6,9 @@ python -m amika_evals.character agree   --labels FILE REPORT.json        (the ju
 python -m amika_evals.character memory-long --learn off|on --seed N --out DIR   (a month of his life, then 20 questions)
 python -m amika_evals.character follow-up --seed N --out DIR   (8 things he told her: asked about at the right moment, once)
 
+Each of run, memory-long, follow-up and week takes --brain python|python-pipe|swift (brains.py): her Python brain in
+this process (today's), the same through the channel, or the Swift brain (amika-phone-turn, with --mind-url llama-server).
+
 `run` needs Ollama on this machine (127.0.0.1:11434) with her model and the judge's pulled; free local models only.
 """
 from __future__ import annotations
@@ -18,7 +21,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import harness, judge as judging, report
+from . import brains, harness, judge as judging, report
 
 
 def _load(path: str) -> dict:
@@ -58,12 +61,14 @@ def run(args: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory(prefix="amika-character-") as work:
         variant = harness.load_variant(args.variant, Path(work))
         meta = {"set": args.set, "variant": variant.describe(), "seed": args.seed, "model": args.model, "shard": args.shard or "",
-                "ollama": ollama.version(), "num_ctx": args.num_ctx, "judge_model": None if args.no_judge else args.judge_model,
-                "judge_passes": 0 if args.no_judge else args.passes}
+                "ollama": brains.ollama_version(ollama), "num_ctx": args.num_ctx, "judge_model": None if args.no_judge else args.judge_model,
+                "judge_passes": 0 if args.no_judge else args.passes, "brain": brains.describe(brains.choice_of(args))}
         conversations = asyncio.run(harness.collect(
             cases, ollama, variant, Path(work), model=args.model, num_ctx=args.num_ctx, seed_base=args.seed,
+            brain_choice=brains.choice_of(args),
             progress=lambda c: print(f"{c['id']}: " + " / ".join(t["spoken"][:70] or f"({t['error']})" for t in c["turns"]), flush=True)))
     meta["collect_s"] = round(time.perf_counter() - started, 1)
+    meta["brain"] = brains.describe(brains.choice_of(args))  # now with the pieces the brain said it ran
     if not args.no_judge:
         started = time.perf_counter()
         the_judge = judging.Judge(ollama, args.judge_model)
@@ -139,6 +144,7 @@ def lines(args: argparse.Namespace) -> int:
                                          "tokens": turn.get("tokens"), "honesty_fired": turn.get("honesty_fired"),
                                          "crisis_fired": turn.get("crisis_fired"), "recall_fired": turn.get("recall_fired"),
                                          "story_fired": turn.get("story_fired"),
+                                         "prompt_sha": brains.prompt_sha(turn.get("prompt")),
                                          "user": turn["user"], "raw": turn["raw"], "spoken": turn["spoken"]}, ensure_ascii=False))
     return 0
 
@@ -186,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="amika_evals.character")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("run")
+    brains.add_arguments(p)
     p.add_argument("--set", choices=harness.SETS, default="tune")
     p.add_argument("--variant", default="shipped")
     p.add_argument("--seed", type=int, default=1)
@@ -228,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", required=True)
     p.set_defaults(func=cost)
     p = sub.add_parser("memory-long")
+    brains.add_arguments(p)
     p.add_argument("--variant", default="shipped")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--learn", choices=("off", "on"), default="off", help="off: his Intel Mac (rules only); on: Apple Silicon")
@@ -239,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", required=True)
     p.set_defaults(func=memory_long)
     p = sub.add_parser("follow-up")
+    brains.add_arguments(p)
     p.add_argument("--variant", default="shipped")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--only", default="", help="thread ids, comma separated")
@@ -250,6 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", required=True)
     p.set_defaults(func=follow_up)
     p = sub.add_parser("week")
+    brains.add_arguments(p)
     p.add_argument("--variant", default="shipped")
     p.add_argument("--plant", choices=("none", "memory-off", "splice"), default="none")
     p.add_argument("--seed", type=int, default=1)

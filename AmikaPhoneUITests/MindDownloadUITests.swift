@@ -45,7 +45,7 @@ final class MindDownloadUITests: XCTestCase {
         app.launchArguments = ["-AmikaUITest", "-AmikaSeedMindDownload", state]
             + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.mind, in: app)
         return app
     }
 

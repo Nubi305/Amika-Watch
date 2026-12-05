@@ -262,6 +262,16 @@ final class AVSpeechSynthesizerBox {
 final class AppNavigator {
     static let shared = AppNavigator()
     var tab: PhoneTab = .amika
+    /// The Settings tab's pushed groups (SettingsGroupViews.swift); empty = Settings' root list.
+    var settingsPath: [SettingsGroup] = []
+
+    /// The storage-full banner's Delete All (spec 23.5): straight to Settings > Privacy & Data, where Delete All My
+    /// Amika Data is, not the root list and a second hop (lead's decision: at the largest text two hops are too many
+    /// when storage is the problem).
+    func openDeleteAll() {
+        settingsPath = [.privacy]
+        tab = .settings
+    }
 
     func open(_ url: URL) {
         if let tab = DeepLink.tab(for: url) { self.tab = tab }

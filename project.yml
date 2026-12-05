@@ -23,6 +23,10 @@ packages:
   # FluidAudio 0.18.5 behind a wrapper (Kokoro voice + Silero VAD for Lite Amika; XcodeGen can't pass traits).
   AmikaVoiceKit:
     path: AmikaVoiceKit
+  # Her mind on the phone: llama.cpp b13004 (docs/briefs/phone-mind.md). Its XCFramework comes from
+  # tools/mind/fetch_llama_xcframework.sh (run it before xcodegen; CI caches it).
+  MindLlama:
+    path: AmikaCore/MindLlama
 targets:
   AmikaPhone:
     type: application
@@ -43,6 +47,8 @@ targets:
     dependencies:
       - package: AmikaCore
       - package: AmikaVoiceKit
+      - package: MindLlama
+        product: MindLlama
       - target: AmikaWatch
         embed: true
       - target: AmikaWidgets
