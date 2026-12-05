@@ -36,7 +36,12 @@ until Delete All. Edit these files to make her yours; `tests/test_persona.py` ch
 
 ## Tuned on gemma3:4b (docs/CHARACTER.md)
 
-`examples.json` (thirteen short exchanges, read once after her character, the last of them the turns just before his words; the empty inbox said as empty came from the week set, honest-week; the joke, the owned mistake and the steady answer to "annoying" from her-warmth, which also ends them on "Stop." so no topic of theirs carries into his silence) and `now.md` (the layout of each turn's
+`examples.json` (thirteen short exchanges, read once after her character; they are the turns just before his words, so the
+last one's topic carries into his reply: with "the night market, or a lazy day of manga with me" last she answered his
+silence with "The night market sounds good", held-out run 47449967690. The empty inbox said as empty came from the week
+set, honest-week; from her-warmth: an honest "am I talking to a bot?", a joke she simply tells, a mistake she owns, a
+steady answer to "annoying", and his silence last, answered by staying with him; tune runs 47482030253, 47485904273,
+47490135780) and `now.md` (the layout of each turn's
 moment block: her own day only if he asks) came from the character measure on the tune set; `persona.md`'s honesty
 line says the truth to "are you a real person" as well (D-065). See docs/CHARACTER.md for the numbers.
 
