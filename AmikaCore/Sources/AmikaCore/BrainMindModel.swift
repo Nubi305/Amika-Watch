@@ -5,7 +5,7 @@ import Foundation
 // stops the reply (`stop()` and onToken's false). Her prompt goes as messages; Mind applies gemma3's template.
 //
 // Written against BrainMindBackend, whose requirements are MindGovernor's own signatures
-// (origin/claude/v15-phone-mind 9348a6a), so this branch builds without phone-mind's code. At integration:
+// (phone-mind 9348a6a); the conformance is in BrainStoreConformance.swift. Built as:
 //
 //     extension MindGovernor: BrainMindBackend {}
 //     BrainMindModel(governor, prefixCount: persona.prefixMessages) { messages, prefix in

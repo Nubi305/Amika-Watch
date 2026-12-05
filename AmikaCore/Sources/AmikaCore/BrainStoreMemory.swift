@@ -5,8 +5,8 @@ import Foundation
 // `add_turn`, then for a Talk `learn_from` and `stated_name` (brain.py `_archive`, `_restore`).
 //
 // The adapter is written against BrainMemoryBackend, whose requirements are MemoryStore's own signatures
-// (origin/claude/v15-phone-memory 074fe1c), so this branch builds without phone-memory's code. At integration the
-// conformance is three empty extensions (docs/briefs/phone-turn.md):
+// (phone-memory 074fe1c); the conformance is in BrainStoreConformance.swift, three empty extensions
+// (docs/briefs/phone-turn.md):
 //
 //     extension MemoryStore: BrainMemoryBackend {}
 //     extension MemoryRecall: BrainRecallShape {}
