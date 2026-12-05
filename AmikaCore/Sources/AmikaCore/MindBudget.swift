@@ -80,9 +80,20 @@ public struct MindBudget: Codable, Sendable, Equatable {
     /// that names a Metal buffer ("MTL0_Mapped model buffer size", "MTL0 KV buffer size", older "Metal ..."). A
     /// CPU-only load names only CPU buffers ("CPU_Mapped", "CPU KV", "CPU_REPACK").
     public static func metalInLlamaLog(_ log: String) -> Bool {
-        log.split(whereSeparator: \.isNewline).contains { line in
-            guard let size = line.range(of: " buffer size =") else { return false }
-            return line[..<size.lowerBound].split(separator: " ").contains { $0.hasPrefix("MTL") || $0.hasPrefix("Metal") }
+        metalReadFromLlamaLog(log) == true
+    }
+
+    /// The same, or nil when the log has no buffer line at all (llama.cpp's wording changed, or nothing was logged):
+    /// Metal unknown, not off.
+    public static func metalReadFromLlamaLog(_ log: String) -> Bool? {
+        var sawBuffer = false
+        for line in log.split(whereSeparator: \.isNewline) {
+            guard let size = line.range(of: " buffer size =") else { continue }
+            sawBuffer = true
+            if line[..<size.lowerBound].split(separator: " ").contains(where: { $0.hasPrefix("MTL") || $0.hasPrefix("Metal") }) {
+                return true
+            }
         }
+        return sawBuffer ? false : nil
     }
 }

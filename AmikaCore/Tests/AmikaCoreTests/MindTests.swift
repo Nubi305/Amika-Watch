@@ -123,6 +123,11 @@ struct MindTests {
         #expect(MindBudget.metalInLlamaLog("load_tensors:  MTL0_Mapped model buffer size =  2368.00 MiB"))
         #expect(MindBudget.metalInLlamaLog("llama_context:      Metal compute buffer size =   517.12 MiB"))
         #expect(!MindBudget.metalInLlamaLog(""))
+        // No buffer line at all: unknown, not off.
+        #expect(MindBudget.metalReadFromLlamaLog("") == nil)
+        #expect(MindBudget.metalReadFromLlamaLog("ggml_metal_init: found device: Apple A19 Pro GPU") == nil)
+        #expect(MindBudget.metalReadFromLlamaLog(cpu) == false)
+        #expect(MindBudget.metalReadFromLlamaLog("load_tensors:  MTL0_Mapped model buffer size =  2368.00 MiB") == true)
     }
 }
 

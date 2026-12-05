@@ -217,7 +217,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     /// What the last reply did with the prefix.
     public private(set) var lastPrefixUse: MindPrefixUse = .none
     /// The loaded model's buffers are on Metal (llama.cpp's load log said so); false on the CPU.
-    public private(set) var onMetal = false
+    public private(set) var onMetal: Bool? = false
     /// The last reply as it ran (MindEngine.lastTurn): nil before one and after one that threw.
     public private(set) var lastTurn: MindTurnRecord?
     /// The static budget of the loaded model: weights (llama_model_size), KV and compute (llama.cpp's own log).
@@ -339,7 +339,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         _loaded = compute
         let sizeLines = MindLlamaLog.shared.sizeLines(since: mark)
         let sizes = MindBudget.fromLlamaLog(sizeLines)
-        onMetal = compute == .gpu && MindBudget.metalInLlamaLog(sizeLines)
+        onMetal = compute == .gpu ? MindBudget.metalReadFromLlamaLog(sizeLines) : false
         budget = MindBudget(weightsBytes: Int64(llama_model_size(loadedModel)), kvBytes: sizes.kv, computeBytes: sizes.compute)
     }
 
