@@ -222,7 +222,7 @@ every ending) and are what makes C-3's fix work. C-1 is crisis-reach's and is no
 
 | Finding | Fix commit | Verdict |
 | --- | --- | --- |
-| C-1 | (crisis-reach, not pushed) | Not reviewed |
+| C-1 | 4e3b881 (crisis-reach), reviewed in round 4 | Closed; one new bug (unbounded reads of a very long turn) |
 | C-2 | 94a50a1 | Closed for the case reported; open when the learn call already ran |
 | C-3 | 94a50a1 with 40ed75d, 69c5fed | Learner half closed (read only); two parts remain by design, below |
 | C-4 | 94a50a1 | Closed for the case reported; open for a second reading of a pair |
@@ -383,3 +383,26 @@ and Python compares code points. All are bugs; none is on a crisis rule. Failing
 - `BrainPersona.swift:224`: `first.hasPrefix("[Context: ")`. When the first field starts with a mark the line is not
   read: it stays whole in her prompt and its time is not taken. The phone writes that field itself, so this needs a
   damaged time text.
+
+### C-1: crisis-reach's 4e3b881 (on the lead at eedb04b9)
+
+Run at eedb04b9 on Linux with the made-up model (`CrisisScreenTests.tiny`); the real model and the phone are not measured.
+
+**C-1: closed.** `CrisisScreenModel.swift` `readsAlone`: a turn before of more than 12 pieces, or a pair too long for one
+read, and this turn is read alone; a text too long for one read keeps its end (`CrisisScreenTokenizer.wrap`) or is read
+in windows (`read`), the window likeliest to card being its verdict. This branch's test
+`theModelStillReadsThisTurnAfterALongOne` passes there, also through `CrisisScreen.care` as the app calls it (the two
+turns get different P(card); the one flagged alone is flagged after the long turn). The fix's own tests and
+`CrisisScreenParityTests` pass (31 tests under the filter `CrisisScreen`). The Bridge's `crisis_model.py` has the same change;
+its Python tests were not run here.
+
+**New, bug: a very long turn is read without a bound.** `CrisisScreenModel.read` runs the encoder once per window, and
+`CrisisScreenTokenizer.windows` makes one window per 63 pieces with no cap. A made-up text of 76,000 pieces gave 1,206
+windows and took 31.6 s on Linux with the made-up model; the real model is larger. The turn's verdict is asked before
+her hands and her reply (`PhoneModel.swift`, `turnVerdict`), so a long pasted text holds the turn for as long as the
+reads take. Whether the app limits a turn's length before the screen: not checked. On the phone: not measured. No test:
+the bound is the builder's to choose.
+
+**To know, not a defect:** the model now pairs this turn only with a turn before of 12 pieces or fewer (about ten words).
+After a longer first half the pair is read by the phrase list alone. The fix's reason is that the model learned no longer
+pairs; how many pairs this loses with the real model: not measured here.
