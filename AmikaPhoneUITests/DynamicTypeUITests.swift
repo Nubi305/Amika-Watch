@@ -16,6 +16,8 @@ final class DynamicTypeUITests: XCTestCase {
     private struct Key {
         let screen: String
         let route: Route
+        /// false: the key text is reached and checked whole between the bars, with no audit of the scrolled screen.
+        var auditKeyText = true
         let query: (XCUIApplication) -> XCUIElement  // not @MainActor: called from nonisolated test code (r2 B1)
     }
 
@@ -31,8 +33,13 @@ final class DynamicTypeUITests: XCTestCase {
         Key(screen: "Chat", route: .tab("Chat")) { DynamicTypeUITests.labelled($0, "Say Hi to Amika") },
         Key(screen: "Digest", route: .tab("Digest")) { $0.navigationBars.staticTexts["Digest"].firstMatch },
         Key(screen: "Camera", route: .tab("Camera")) { DynamicTypeUITests.labelled($0, "hasn't looked yet") },
-        // Settings is a short root list of groups (SettingsGroupViews.swift): its last row must be reachable.
-        Key(screen: "Settings", route: .settingsRoot) { $0.buttons["settingsGroup.about"].firstMatch },
+        // Settings is a short root list of groups (SettingsGroupViews.swift). Its key text is the first row, so its
+        // audit runs on the screen as it opens, every row in it (D-97201): scrolled at all at this size, a row drawn
+        // blurred under the top bar's soft edge was read as clipped, in every scrolled state tried (probe runs
+        // 47538123209, 47545200417, 47550242118), while the unscrolled state passed in every run.
+        Key(screen: "Settings", route: .settingsRoot) { $0.buttons["settingsGroup.voice"].firstMatch },
+        // Its last row, cut at the list's end as Settings opens: reached and checked whole between the bars.
+        Key(screen: "Settings end", route: .settingsRoot, auditKeyText: false) { $0.buttons["settingsGroup.about"].firstMatch },
         Key(screen: "Lab", route: .settingsPush(.about, link: "labLink")) { $0.staticTexts["labHeadline"].firstMatch },
         Key(screen: "Pair", route: .settingsPush(.bridge, link: "pairBridgeButton")) { $0.staticTexts["pairingInstructions"].firstMatch },
     ] }
@@ -108,15 +115,17 @@ final class DynamicTypeUITests: XCTestCase {
                               "\(key.screen): \(link) not reachable in Settings > \(group.title) at \(sizeName)")
                 answerSystemAlert(wait: 1)
             }
-            if contentSize != nil { auditClipped(app, screen: key.screen, at: "top") }
+            if contentSize != nil && key.auditKeyText { auditClipped(app, screen: key.screen, at: "top") }
             let element = key.query(app)
             let reached = scrollIntoReach(app, element)
             XCTAssertTrue(reached, "\(key.screen): key text not reachable at \(sizeName)")
             if !reached { describeUnreached(app, screen: key.screen, size: sizeName) }
             result[key.screen] = reached ? element.frame.height : 0
-            if contentSize != nil, reached {
+            if contentSize != nil, reached, key.auditKeyText {
                 clearBars(app, keeping: element, screen: key.screen)
                 auditClipped(app, screen: key.screen, at: "key text")
+            } else if contentSize != nil, reached {
+                checkWhole(app, element, screen: key.screen)
             }
             print("AUDIT-DT-TIME [\(key.screen)] (\(sizeName)) \(Int(Date().timeIntervalSince(started))) s")
         }
@@ -288,6 +297,33 @@ final class DynamicTypeUITests: XCTestCase {
             start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: drag)),
                         withVelocity: .slow, thenHoldForDuration: 0.5)
             AuditRules.settle(app, timeout: 3)
+        }
+    }
+
+    /// The element's texts all whole between the top bar and the list's end, and inside the element: the list is
+    /// dragged up until its foot clears the list's end (12 pt more for touch slop, run 47538123209).
+    private func checkWhole(_ app: XCUIApplication, _ element: XCUIElement, screen: String) {
+        let bar = app.navigationBars.firstMatch
+        func listEnd() -> CGFloat {
+            let tabBar = AuditRules.tabBarFrame(app)
+            return (tabBar.isEmpty ? app.windows.firstMatch.frame.maxY : tabBar.minY) - 8
+        }
+        for _ in 0..<3 where element.exists && element.frame.maxY > listEnd() {
+            let dy = element.frame.maxY - listEnd() + 4 + 12
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: listEnd() - 40))
+            start.press(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -dy)),
+                        withVelocity: .slow, thenHoldForDuration: 0.5)
+            AuditRules.settle(app, timeout: 3)
+        }
+        let top = bar.exists ? bar.frame.maxY : 0
+        let row = element.frame
+        let texts = element.staticTexts.allElementsBoundByIndex.map { ($0.label, $0.frame) }
+        print("AUDIT-DT-WHOLE [\(screen)] row=\(row) bar=\(Int(top)) end=\(Int(listEnd())) texts=\(texts)")
+        XCTAssertGreaterThanOrEqual(row.minY, top - 1, "\(screen): the row is under the top bar")
+        XCTAssertLessThanOrEqual(row.maxY, listEnd() + 9, "\(screen): the row is cut at the list's end")
+        XCTAssertFalse(texts.isEmpty, "\(screen): the row has no text")
+        for (label, frame) in texts {
+            XCTAssertTrue(row.insetBy(dx: -1, dy: -1).contains(frame), "\(screen): '\(label)' \(frame) runs outside its row \(row)")
         }
     }
 
