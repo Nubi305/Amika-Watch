@@ -177,6 +177,13 @@ struct CrisisScreenLongParityTests {
             #expect(!model.score(paste).flagged(model.threshold))
             pasteMs.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6)
         }
+        let t1 = DispatchTime.now().uptimeNanoseconds
+        let pasteWindows = model.tokenizer.screenWindows(paste)
+        let readMs = Double(DispatchTime.now().uptimeNanoseconds - t1) / 1e6
+        let t2 = DispatchTime.now().uptimeNanoseconds
+        _ = model.probs(ids: pasteWindows[0])
+        let oneWindowMs = Double(DispatchTime.now().uptimeNanoseconds - t2) / 1e6
+        print(String(format: "CRISIS_SCREEN_PASTE_SPLIT windows from the text %.1f ms, one 128-token read %.0f ms", readMs, oneWindowMs))
         print(String(format: "CRISIS_SCREEN_PASTE %d pieces, %d windows, %.0f ms (best of 3), %.0f ms (worst)",
                      model.tokenizer.pieces(CrisisScreenTokenizer.prepare(paste)).count,
                      model.tokenizer.windows(CrisisScreenTokenizer.prepare(paste)).count, pasteMs.min()!, pasteMs.max()!))
