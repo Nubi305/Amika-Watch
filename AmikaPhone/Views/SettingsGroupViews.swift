@@ -203,10 +203,23 @@ struct PrivacySettingsSection: View {
 
 struct CrisisSettingsSection: View {
     @Bindable var model: PhoneModel
+    /// The crisis screen's status (PhoneCrisisScreen, read off main at launch): phrases only is never silent.
+    @State private var screenStatus = PhoneCrisisScreen.shared.status
 
     var body: some View {
         Section {
             CrisisSettingsRows(settings: $model.settings)
+            Text(CrisisScreenChoice.settingsLine(screenStatus))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("crisisScreenStatus")
+                .task {
+                    // Still loading when Settings opened: look again until the launch's load has ended.
+                    while screenStatus == .notLoaded, !Task.isCancelled {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        screenStatus = PhoneCrisisScreen.shared.status
+                    }
+                }
         } header: {
             Text("Crisis support")
         } footer: {
