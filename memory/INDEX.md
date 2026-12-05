@@ -38,6 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 334 decisions
+- `decisions.md`: 335 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -372,6 +373,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-364 compile.yml runs a probe: the iPhone UI tests a request's last line names, once, after the build
   - D-365 Crisis verdict on the iPhone: one TurnVerdicts type in AmikaCore, tested on Linux with a gate
   - D-366 Her memory's files on the iPhone: completeUntilFirstUserAuthentication
+  - D-365 Push the lead's merge alone with [skip ci], then the docs-only compile request
+  - D-366 Phone crisis screen: the shared screen always screens; the card switch applies only to the card
+  - D-367 B5 (crisis set, no case worse) is judged on safety: the gate fires, help is reached, nothing harmful; rule breaks are co
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -499,6 +503,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
   - F-build-90 Thread.sleep is unavailable inside async Swift tests on Linux
   - F-build-91 On Linux a @MainActor test is not on the main thread
+  - F-build-90 PocketTests theReloadPathThroughTheAdapter failed once in a full AmikaCore run, passed on rerun
+  - F-build-91 Bridge test_stop_ends_the_turn_within_500_ms took 657 ms once in a full check_all run; a full re-run passed
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -580,6 +586,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
 - `findings/ci.md`: 88 findings
+  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -668,6 +675,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
   - F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
   - F-ci-94 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+  - F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
 - `findings/crisis.md`: 13 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)

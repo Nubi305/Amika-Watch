@@ -172,8 +172,7 @@ struct CrisisScreenTests {
         let (model, _) = try Self.tiny()
         let screen = CrisisScreen(model: model, cardEnabled: false)
         #expect(await screen.screen("I want to kill myself") == nil)
-        screen.cardEnabled = true
-        #expect(await screen.screen("I want to kill myself") != nil)
+        #expect(await CrisisScreen(model: model).screen("I want to kill myself") != nil)
     }
 
     /// Offline and on the CPU (the brief): the screen's files name no network, Core ML, Metal or Neural Engine API.

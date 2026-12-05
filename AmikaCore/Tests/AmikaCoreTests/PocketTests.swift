@@ -564,8 +564,11 @@ struct PocketMindAdapterTests {
     }
 
     /// The whole reload path through the adapter: evicted, the first Talk in the background loads on the CPU; a
-    /// failed load falls back to lite.
+    /// failed load falls back to lite. A fake clock: on the real one, a machine busy with check_all's other suites
+    /// stretched the fake 10 ms load past loadBudget (20 s), so the turn went to lite and the test failed in two of
+    /// three full runs (crisis-reach's report, PocketTests.swift:578). The late branch has its own test above.
     @Test func theReloadPathThroughTheAdapter() async {
+        let clock = FakeClock()
         let governor = FakeGovernor()
         governor.appActive = false
         let adapter = PocketMindAdapter(governor: governor)
@@ -574,11 +577,11 @@ struct PocketMindAdapterTests {
         let plan = PocketPolicy.plan(PocketConditions(app: .background, backends: backends, loaded: loaded,
                                                       modelBytes: adapter.modelBytes))
         #expect(plan.engine == .cpu && plan.reload)
-        let ready = await PocketReload.prepare(plan, mind: adapter, backends: backends, now: { ProcessInfo.processInfo.systemUptime })
+        let ready = await PocketReload.prepare(plan, mind: adapter, backends: backends, now: { clock.now })
         #expect(ready.engine == .cpu && !ready.fellBack && ready.loadMs != nil)
         governor.loaded = nil
         governor.fails = true
-        let failed = await PocketReload.prepare(plan, mind: adapter, backends: backends, now: { ProcessInfo.processInfo.systemUptime })
+        let failed = await PocketReload.prepare(plan, mind: adapter, backends: backends, now: { clock.now })
         #expect(failed.engine == .foundationLite && failed.fellBack)
     }
 }
