@@ -498,6 +498,8 @@ private final class FakeGovernor: PocketGovernorPort, @unchecked Sendable {
     var leaves = 0
     var threadsSeen: [Bool] = []  // was each blocking call off the main thread
     var fails = false
+    /// Called inside each load, before it is recorded (the ready-step order tests).
+    var onLoad: (@Sendable () -> Void)?
 
     var pocketAvailable: [PocketEngine] { gpuAvailable ? [.gpu, .cpu] : [.cpu] }
     var pocketLoaded: PocketEngine? { lock.withLock { loaded } }
@@ -505,6 +507,7 @@ private final class FakeGovernor: PocketGovernorPort, @unchecked Sendable {
     func pocketLoad(_ engine: PocketEngine, threads: Int) throws -> PocketEngine {
         try lock.withLock {
             threadsSeen.append(!Thread.isMainThread)
+            onLoad?()
             Thread.sleep(forTimeInterval: 0.01)  // it blocks
             if fails { loaded = nil; throw CancellationError() }
             let got: PocketEngine = engine == .gpu && appActive && gpuAvailable && thermal < .serious ? .gpu : .cpu
@@ -644,5 +647,99 @@ struct PocketTurnTests {
         #expect(source.contains("PocketTurn.conditions(conditions(), mind: mind"))
         #expect(source.contains(".engine(answeredHere: turn.here)"))
         #expect(!source.contains("backends ?? [.foundationLite]"))
+    }
+}
+
+/// A flag shared between a test's ready step and the fake governor's load.
+private final class Flags: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String: Bool] = [:]
+    private var order: [String] = []
+    subscript(_ key: String) -> Bool {
+        get { lock.withLock { values[key] ?? false } }
+        set { lock.withLock { values[key] = newValue; order.append(key) } }
+    }
+    var log: [String] { lock.withLock { order } }
+}
+
+/// crisis-reach's launch-order check: the pocket path waits for the crisis screen's load before it touches the mind.
+@Suite("Pocket: the crisis screen is ready before her mind loads")
+struct PocketReadyStepTests {
+    private let fixed: @Sendable () -> TimeInterval = { 100 }
+
+    @Test func theMindLoadsOnlyAfterTheReadyStepReturns() async throws {
+        let governor = FakeGovernor()
+        governor.appActive = false
+        let flags = Flags()
+        governor.onLoad = { flags["load.sawReady"] = flags["ready.done"]; flags["load"] = true }
+        let adapter = PocketMindAdapter(governor: governor)
+        let start = await PocketTurn.start(PocketConditions(app: .background), mind: adapter, liteAvailable: true,
+                                           ready: {
+                                               try await Task.sleep(for: .milliseconds(50))  // a slow file read
+                                               #expect(governor.loads.isEmpty)
+                                               flags["ready.done"] = true
+                                           }, now: fixed)
+        #expect(flags["load"] && flags["load.sawReady"])
+        #expect(flags.log.first == "ready.done")
+        #expect(try #require(start.ready).engine == .cpu)
+    }
+
+    /// The real screen: not loaded yet, the step reads it (off the main thread) before the mind loads.
+    @Test func anUnloadedScreenIsReadFirst() async throws {
+        let screen = CrisisScreen(modelURL: URL(fileURLWithPath: "/nonexistent/pocket-ready-test.bin"))
+        #expect(screen.status == .notLoaded)
+        let governor = FakeGovernor()
+        let flags = Flags()
+        governor.onLoad = { flags["load.sawScreen"] = screen.status != .notLoaded }
+        let start = await PocketTurn.start(PocketConditions(app: .background), mind: PocketMindAdapter(governor: governor),
+                                           liteAvailable: true, ready: PocketTurn.screenReady(screen), now: fixed)
+        #expect(screen.status == .missing && screen.loadRanOnMainThread == false)
+        #expect(flags["load.sawScreen"] && start.ready != nil)
+    }
+
+    /// Loaded already: the step returns at once, without reading or hopping, and the turn's numbers are those of a
+    /// turn without the step (fake clock: the same load time to the millisecond).
+    @Test func aLoadedScreenAddsNoWait() async throws {
+        let screen = CrisisScreen(model: nil)  // known at once (phrases only): nothing left to read
+        let loaded = CrisisScreen(modelURL: URL(fileURLWithPath: "/nonexistent/pocket-ready-test.bin"))
+        _ = loaded.load()
+        // No read: the phrases-only screen never reads a file, and a run of steps on either leaves its status as it was.
+        for _ in 0..<1000 {
+            try await PocketTurn.screenReady(screen)()
+            try await PocketTurn.screenReady(loaded)()
+        }
+        #expect(screen.status == .on || screen.status == .missing)
+        #expect(screen.loadRanOnMainThread == nil && loaded.status == .missing)
+        let a = await PocketTurn.start(PocketConditions(app: .background), mind: PocketMindAdapter(governor: FakeGovernor()),
+                                       liteAvailable: true, ready: PocketTurn.screenReady(loaded), now: fixed)
+        let b = await PocketTurn.start(PocketConditions(app: .background), mind: PocketMindAdapter(governor: FakeGovernor()),
+                                       liteAvailable: true, now: fixed)
+        #expect(a == b && a.ready?.loadMs == 0)
+    }
+
+    /// A ready step that throws, or a screen that failed to read, never drops the turn: it is planned and readied
+    /// as usual, and the app's turn (with its crisis check, phrases-only on a bad file) goes on.
+    @Test func aFailedReadyStepStillLetsTheTurnGoOn() async throws {
+        struct ReadFailed: Error {}
+        let governor = FakeGovernor()
+        let thrown = await PocketTurn.start(PocketConditions(app: .background), mind: PocketMindAdapter(governor: governor),
+                                            liteAvailable: true, ready: { throw ReadFailed() }, now: fixed)
+        #expect(thrown.plan.engine == .cpu && thrown.ready?.engine == .cpu && governor.loads.count == 1)
+        let noMind = await PocketTurn.start(PocketConditions(app: .background), mind: nil, liteAvailable: true,
+                                            ready: { throw ReadFailed() }, now: fixed)
+        #expect(noMind.plan.engine == .foundationLite && noMind.ready == nil)
+        let bad = CrisisScreen(modelURL: URL(fileURLWithPath: "/nonexistent/pocket-ready-test.bin"))
+        let afterBad = await PocketTurn.start(PocketConditions(app: .background), mind: PocketMindAdapter(governor: FakeGovernor()),
+                                              liteAvailable: true, ready: PocketTurn.screenReady(bad), now: fixed)
+        #expect(bad.status == .missing && afterBad.ready?.engine == .cpu)
+        // The crisis check itself still answers on a screen whose file failed: phrases only, never silent.
+        #expect(await bad.screen("I want to kill myself")?.sources == ["phrase"])
+    }
+
+    @Test func phonePocketWaitsForTheCrisisScreen() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhonePocket.swift"), encoding: .utf8)
+        #expect(source.contains("ready: PocketTurn.screenReady(PhoneCrisisScreen.shared)"))
     }
 }

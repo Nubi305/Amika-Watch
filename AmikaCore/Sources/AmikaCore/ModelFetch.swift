@@ -545,6 +545,19 @@ public enum MindDownloadText {
         return "Downloading her mind: \(min(percent, 100))% of \(megabytes(total))"
     }
 
+    /// Settings > Her Mind: the second line of the row that opens the download card (its own screen).
+    public static func linkLine(gate: MindDownloadGate, ready: Bool, done: Int?, total: Int) -> String {
+        if ready { return "On this iPhone" }
+        if let done { return progress(done: done, of: total) }
+        switch gate {
+        case .notChosen: return "Not chosen yet"
+        case .ask(let bytes, _): return "Ready to download (\(megabytes(bytes)))"
+        case .waitForWiFi: return waitForWiFi
+        case .offline: return "Offline"
+        case .go: return progress(done: 0, of: total)
+        }
+    }
+
     /// The one line Home shows while she has no mind.
     public static func homeLine(gate: MindDownloadGate, done: Int?, total: Int) -> String {
         if let done { return progress(done: done, of: total) }

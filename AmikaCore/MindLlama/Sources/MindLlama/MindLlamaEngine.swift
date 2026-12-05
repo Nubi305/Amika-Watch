@@ -32,8 +32,9 @@ public struct MindLlamaConfig: Sendable {
     /// How her messages become text (MindChatTemplate): Ollama's gemma3 template unless told otherwise.
     public var chatTemplate: MindChatTemplate = .ollamaGemma3
     /// Keep the context's KV after a reply and, on the next, read only what follows the longest common prefix with
-    /// it (llama.cpp server's reuse). Off until its bars are met (the lead's: same greedy replies, turn 12's first
-    /// token at most 1.5x turn 2's, peak memory within today's + 10%).
+    /// it (llama.cpp server's reuse). Off until D-381's run passes: the user's eval bars with reuse on within reuse
+    /// off's spread on the same commit, first token judged by the median of turns 2-13 (a single turn swings about
+    /// 40% on the proxy, F-mind-30), peak memory within today's + 10%. Greedy replies differ on gemma (counted).
     public var reuseAcrossTurns = false
 
     public init(modelPath: String, modelSHA256: String, stateFolder: URL?, contextTokens: Int32 = 4096,
