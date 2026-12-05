@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 409 decisions
+- `decisions.md`: 411 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -448,6 +448,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-407 The user's yes to two scorer changes: D-243's ordinary first words, and "Don't say that." counted as minimizing in a cri
   - D-408 Phone memory files are readable while the phone is locked (iOS and watchOS)
   - D-409 Phone-memory q20 fix: the current role holder is resolved at recall, newest filing wins
+  - D-410 Device day report: versioned key=value text, end lines=N, parsed by tools/device_day_report.py
+  - D-411 Pocket turn path: idle 30 s from last progress, Watch told on release, delivered-only B8, plan enforced, mind awaited af
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -490,7 +492,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 111 findings
+- `findings/build.md`: 112 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -602,6 +604,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-101 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
   - F-build-102 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
   - F-build-103 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
+  - F-build-104 aStreamEndedEarlyStopsTheReply fails in full runs but passes alone
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -958,7 +961,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-77900 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
   - F-mind-77901 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
   - F-mind-32 MindBench builds for and runs in the iOS simulator (simctl spawn), but 4x slower prefill and about 25x slower decode tha
-- `findings/phone.md`: 32 findings
+- `findings/phone.md`: 33 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -991,6 +994,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-32 Memory-long 47527457310: with MindSampling.json the swift learn call parses 60/60 and keeps 149 facts a seed; learn-on c
   - F-phone-33 Phone memory release-build speed at 6481080 (Linux container, not CI, not the phone)
   - F-phone-34 B-7: the engine keeps room for her reply; long days trim the oldest exchanges, and reuse falls back to her prefix
+  - F-phone-36 Phone-first audit of Lab checks 5, 8, 13, 14
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands

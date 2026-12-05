@@ -2831,3 +2831,13 @@ Why: the lead's cross-session message: "Keep what's filed as it was said. Resolv
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L1052 tool"],"by":["claude-code"]} -->
+
+## D-410 Device day report: versioned key=value text, end lines=N, parsed by tools/device_day_report.py
+The Lab's Device day (Settings > About & Debug > Lab > On this phone > Device day) gives one numbers-only report the user copies and pastes back: first line 'AMIKA DEVICE DAY v1', key=value lines, '-' = not measured, last line 'end lines=N' so a cut paste is refused. AmikaCore DeviceDayReport writes it; tools/device_day_report.py reads it into B6, B7-run/unlocked/locked, B8, B9-battery/heat, B10 as pass/fail/not measured; anything but where=phone judges nothing. Bar constants are tested equal in Swift and Python (DeviceDayParserTests). Meta is app build, model SHA-256, hardware model id (never the phone's name), iOS version.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-411 Pocket turn path: idle 30 s from last progress, Watch told on release, delivered-only B8, plan enforced, mind awaited af
+fable-app review items 3, 4, 6, 13 and the B8 overcount, fixed on claude/v15-phone-pocket. PocketWake.idleLimit = PocketReload.loadBudget + voiceBudget(6) + 4 = 30 s, counted from the last progress (chunk, load ready, reply snapshot, sentence voice: PocketWake.progress); every open turn released (idle, out_of_time, expired) gets .tellWatch -> talk_timeout to the Watch first. PhoneConnectivityManager.send counts sent only after PocketDelivery.drop (activated, reachable); drops counted by reason in PocketDay.drops; a later sendMessage error unanswers the recorded Talk (not_delivered). answerOnIPhone awaits MindDownload.readyChecked() and uses PocketTurn.herMindReady(mindMade:plan:) (gpu/cpu only); PocketTurn.start takes mindWhenReady. deliver holds a PocketHandover (performExpiringActivity) until PhonePocket.received.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

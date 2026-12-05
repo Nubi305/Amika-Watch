@@ -184,3 +184,8 @@ Consequence, not measured: on a long day every turn past the limit trims again, 
 Why: The lead asked for a finding with the test numbers (fable-review-core B-7, fable-review-app's context item).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-36 Phone-first audit of Lab checks 5, 8, 13, 14
+Check 5: Watch<->iPhone legs are Mac-free; Bridge stages and budget need the Bridge. Check 8: Mac-free but samples only while the Lab is open, no per-Talk B9. Check 13: iPhone column Mac-free, Mac column needs the Mac. Check 14: Mac-free but lacked miss reasons, memory warnings, prefix path, on-phone B6 and tok/s: Device day (LAB.md check 15) adds them. Jetsam is not visible to the app: relaunches stand in for evictions (not measured directly).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

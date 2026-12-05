@@ -314,7 +314,11 @@ struct PhoneLabView: View {
                 if !lab.status.isEmpty { Text(lab.status).font(.footnote) }
                 if !lab.storedRuns.isEmpty { Text("The Bridge holds \(lab.storedRuns.count) reports").font(.footnote) }
             }
-            Section("Pocket day") {  // phone-pocket: B7-B10 on his phone (docs/LAB.md, "Pocket day")
+            Section("On this phone") {  // phone-pocket: B6-B10 on the user's phone (docs/LAB.md, "Device day", "Pocket day")
+                NavigationLink { DeviceDayView() } label: {
+                    Text("Device day: her speed, battery, heat and memory").fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityIdentifier("deviceDayLink")
                 NavigationLink { PocketLabView() } label: {
                     Text("Pocket day: Talks with the phone in a pocket").fixedSize(horizontal: false, vertical: true)
                 }
