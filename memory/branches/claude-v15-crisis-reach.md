@@ -17,7 +17,7 @@ Rejected: the bare-engine EngineMind path, which is what held-out 47508063289 me
 ## F-build-23600 Thread.sleep is unavailable inside async Swift tests on Linux
 Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on Linux Swift 6.2: "error: class method 'sleep' is unavailable from asynchronous contexts". Use a gate (a DispatchSemaphore that the test releases) instead.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"],"by":["agent"]} -->
 
 ## F-build-73500 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
 The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'; did you mean '-Wunreachable-code'?`. ggml chose clang's warning flags while `cc` is gcc in the container. Fixed in tools/mind/build_llama_linux.sh by pinning one compiler family for C and C++ (clang when present).
@@ -39,3 +39,10 @@ The screen (bge-small + LoRA, mean pooling, 128 tokens) learned only lines of at
 Why: fable-review-core F-1: the pair was cut from the front, so this turn was never read after a long one
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-73502 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
