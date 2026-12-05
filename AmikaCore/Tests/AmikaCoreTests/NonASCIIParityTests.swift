@@ -19,6 +19,24 @@ struct NonASCIIParityTests {
         let learn_parse: [Learn]
         let iso: [Clock]
         let classes: [String: [String]]
+        let day_words: [DayWords]
+        let day_care: [DayCase]
+        let day_care_words: [String]
+    }
+
+    struct DayWords: Decodable {
+        let slot: [Int], words: [String]
+        init(from d: Decoder) throws { var c = try d.unkeyedContainer(); slot = try c.decode([Int].self); words = try c.decode([String].self) }
+    }
+
+    struct DayCase: Decodable {
+        let slot: [Int], text: String, given: Bool, fired: Bool, kept: [String]
+        init(from d: Decoder) throws {
+            var c = try d.unkeyedContainer()
+            slot = try c.decode([Int].self); text = try c.decode(String.self); given = try c.decode(Bool.self)
+            fired = try c.decode(Bool.self); kept = try c.decode([String].self)
+        }
+        var clock: BrainClock { BrainClock(year: slot[0], month: slot[1], day: slot[2], hour: slot[3]) }
     }
 
     struct Repair: Decodable {
@@ -111,6 +129,30 @@ struct NonASCIIParityTests {
             MemoryLearnCall.parseChecked($0.raw) != $0.facts || MemoryLearnCall.parse($0.raw) != ($0.facts ?? [])
         }
         #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown(String($0.raw.prefix(60))) })")
+    }
+
+    // F-general-07: his everyday care ("Did you eat yet?") is not her day given to him, at any slot of her scenes.
+    @Test func herDayIsReadAsPythonReadsItAtEverySlot() throws {
+        let persona = try BrainPersona(folder: BrainVectors.personaFolder)
+        #expect(BrainRules.dayCare == Set(Self.vectors.day_care_words))
+        #expect(Self.vectors.day_words.count == 16)
+        let wrongWords = Self.vectors.day_words.filter {
+            BrainDayCare.dayWords(persona, BrainClock(year: $0.slot[0], month: $0.slot[1], day: $0.slot[2], hour: $0.slot[3])) != Set($0.words)
+        }
+        #expect(wrongWords.isEmpty, "\(wrongWords.count) slots differ: \(wrongWords.map(\.slot))")
+        var days: [[Int]: Set<String>] = [:]
+        for w in Self.vectors.day_words { days[w.slot] = Set(w.words) }
+        let wrong = Self.vectors.day_care.filter { v in
+            let day = days[v.slot]!
+            let (kept, fired) = BrainDayCare.repair([BrainSegment(v.text, "casual_neutral")], day: day, hisWords: ["Morning."], greeting: "Morning.")
+            return BrainDayCare.given(v.text, day: day, his: []) != v.given || fired != v.fired || kept.map(\.text) != v.kept
+        }
+        #expect(wrong.isEmpty, "\(wrong.count) of \(Self.vectors.day_care.count) differ, first: \(wrong.prefix(3).map { "\($0.slot) \(Self.shown($0.text))" })")
+        // both ways, and the four care questions kept everywhere
+        #expect(Self.vectors.day_care.contains { $0.given } && Self.vectors.day_care.contains { !$0.given })
+        let care: Set<String> = ["Did you eat yet?", "Have you eaten?", "Did you sleep?", "Did you get some rest?"]
+        let asked = Self.vectors.day_care.filter { care.contains($0.text) }
+        #expect(asked.count == 64 && asked.allSatisfy { !$0.given && !$0.fired })
     }
 
     @Test func theContextTimeIsReadAsFromisoformatReadsIt() {

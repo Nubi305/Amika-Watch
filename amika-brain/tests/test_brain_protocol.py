@@ -426,6 +426,23 @@ def test_asked_whether_she_is_an_ai_she_never_denies_it_whatever_the_model_wrote
     assert ("honesty rule fired" in logged) is fired and "just me" not in logged and "Did you eat" not in logged
 
 
+# Every slot of her shipped scenes: weekday (Wed 2 Dec 2026) and weekend (Sat 5 Dec) at an hour in each of the eight
+# periods of scenes.json. Her day there may hold "ate", "slept" or "drink"; asking him whether he ate is still his care
+# (F-general-07), so the honesty tests pass with the clock at any of them.
+SLOT_HOURS = (6, 9, 12, 15, 18, 21, 23, 2)
+SLOTS = [datetime(2026, 12, day, hour) for day in (2, 5) for hour in SLOT_HOURS]
+
+
+@pytest.mark.parametrize("now", SLOTS, ids=lambda d: d.strftime("%a-%H"))
+def test_asked_whether_she_is_an_ai_her_care_question_after_the_truth_is_kept_at_every_slot(start, clients, now):
+    mind = StubMind('[casual_playful]"Why do you ask?"[casual_smile]"Did you eat yet?"')
+    mind.clock = lambda: now
+    brain, url, store = start(mind)
+    events = clients(url).say("Are you an AI?", "t1", f"[Context: Time {now:%-I%p}]")
+    spoken = [events[1][1]["reply"]] + [s["text"] for name, data in events if name == "deep_done" for s in data["segments"]]
+    assert spoken == [honesty.HONEST.text, "Did you eat yet?"] and brain.honesty_fired == 1
+
+
 def test_the_first_sentence_of_that_reply_is_held_until_the_rule_has_seen_all_of_it(start, clients, fake_ollama):
     fake_ollama.script = lambda body: '[casual_laughing]"No, silly."[casual_smile]"I\'m a real girl. Now tell me about your day."'
     fake_ollama.delay_s = 0.02
