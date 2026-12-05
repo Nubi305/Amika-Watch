@@ -168,4 +168,45 @@ failing test of its finding.
 
 | Finding | Fix commit | Verdict |
 | --- | --- | --- |
-| (none reviewed yet) | | |
+| P-1 | a6bf93f (claude/v15-phone-memory) | Mostly closed; one cache still open (below) |
+| D-3 | a6bf93f (claude/v15-phone-memory) | Closed |
+
+### P-1 and D-3: a6bf93f
+
+Checked in a worktree at a6bf93f on Linux: the fix's own tests and `MemoryStoreTests` pass (15 tests). Nothing was run on an
+iPhone.
+
+**P-1: closed for the cache the finding named.** `MemoryRules.forgetCachedText()` empties both stem caches (`stem`, by word;
+`stems`, by whole text). It is called from `forgetWords`, so from `deleteAll`, `wipe` and `close`, and from the system's
+memory warning. `PhoneHerMind.wipe` closes the store, so the app's Delete All reaches it when a store is open. The fix's test
+proves it with `cacheHolds`.
+
+Also checked, and sound: a call that reaches the store after it is closed (a turn or learn call in flight during
+`PhoneHerMind.wipe`) does not put his words back. `recall`, `learnFrom`, `learn`, `learnInferred` and `addTurn` on a closed
+store each left `cacheHolds` false (five cases, run at a6bf93f only: `cacheHolds` is not on this branch, so the test is not
+committed here).
+
+**P-1: open, privacy, smaller.** `BrainCare.swift:13-31`: `BrainWords.stem` has its own static cache, up to 50,000 entries,
+keyed by the single word. Her turn's gates fill it from his message (`BrainRecallCare.keys` at `:136` and `:155`,
+`BrainDayCare` through `BrainWords.stems` at `:427`). Nothing empties it but its own cap, so his names and unusual words stay
+in process memory after Delete All, until the app is ended. These are single words without order, not whole messages, so it
+is less than what P-1 first reported. Round 1 missed it. Failing test: `FableRound2MemoryTests.theGatesStemCacheIsEmptiedToo`
+(it reads the source, because the cache is private; a fix that empties it under another spelling needs the test's two
+strings changed).
+
+**P-1: not reviewed.** The case with no store open (`PhoneMemoryFiles.deleteAll`, lead's 2bdfeed1) is not pushed. Read at
+a6bf93f: `MemoryRules.stems` has no caller outside `MemoryStore`, so with no store opened in the process that cache is empty
+anyway; the `BrainWords` cache above is filled without a store.
+
+**D-3: closed.** A throw from setting the protection class no longer stops `open`; `protectionPending` is set and the class
+is set again on the unlock notification and on each later call until it holds. The fix's test covers refused, works
+meanwhile, retried, set, not retried again. Whether iOS refuses the attribute while locked, and whether the notification
+name reaches a package with no UIKit as written: not measured.
+
+New, all nits:
+- `MemoryStore.swift:283-284`: while pending, every `conn()` sets the attributes again (the folder and up to four files).
+  If the refusal is permanent this runs on every store call for the life of the process.
+- `MemoryStore.swift` init: the unlock observer has no queue, so `retryProtection` runs on the posting thread (main, for
+  UIKit) and waits for the store's lock. A long write on another thread holds the main thread at unlock. Only while pending.
+- `protectionPending` has no reader outside the tests: a class that never sets is silent. On the phone the folder already
+  has the class from `HerMemoryFiles`, and new files take the folder's, so the exposure is small (not measured).
