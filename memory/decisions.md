@@ -2142,3 +2142,20 @@ Why: the lead's correction: "do NOT dispatch ci.yml on your branch (R-011 keeps 
 Rejected: dispatching ci.yml on claude/v15-phone-ship (the earlier plan).
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1221 tool"],"by":["claude-code"]} -->
+
+## D-349 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
+Decision: the fake engine in BrainMindModelTests.swift waits (up to 10 s) after 3 tokens until it is stopped (`holdAfter`), instead of a 2 ms per-token delay. Why: check_all run bughz5d4f failed the barge-in tests under load (`(mind.stops → 0) == 1`); after the change the BrainMindModel suite passed in 5 standalone runs and check_all rc=0 (checkall4). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1217 tool","722d2df1:L1233 tool"]} -->
+
+## D-350 Phone turn: real-store checks live on the branch
+Decision: the conformances (AmikaCore/Sources/AmikaCore/BrainStoreConformance.swift: empty extensions for MemoryStore, MemoryRecall, MemoryTurn and MindGovernor) and the real-store tests (BrainStoreRealTests.swift, BrainMindRealTests.swift) are committed on claude/v15-phone-turn, not in a throwaway worktree.
+Why: "phone-mind and phone-memory are both in the lead branch now, so the conformances and the real-store/governor tests can live in the branch instead of a throwaway worktree."
+Rejected: the throwaway local worktree (never pushed).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1490 agent","722d2df1:L1491 agent","722d2df1:L1498 agent"],"by":["claude-code"]} -->
+
+## D-351 Round 3 crisis wiring: one verdict per turn from CrisisScreenChoice feeds the card, the holds and BrainPhoneTurn
+Lead's addendum (2026-12-05): the app never builds a BrainPhoneTurn; with the Mac away PhoneHands.line gets no crisis verdict (asks only the Bridge). phone-turn owns the wiring in PhoneModel.swift and PhoneHands.swift: once per turn, before Hands, verdict = await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(heard) (cardEnabled true on purpose: holds apply whatever the card switch). Pass it to PhoneHands.line (e.g. screened: CareNotice?, used when the Bridge gave nothing) -> Hands.reply's care; the card uses the Bridge verdict if it screened, else CrisisScreenChoice.care(verdict:userText:cardEnabled: settings.crisisCard). Use crisis-reach's API (merge its commit when the lead names it), don't write a second. Tests: flagged turn with Bridge away books nothing and shows the card; card off -> holds still apply. Don't touch SettingsGroupViews.swift (crisis-reach's).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

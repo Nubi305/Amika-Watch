@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 316 decisions
+- `decisions.md`: 319 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -354,6 +354,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-345 Arm64 p95 timing job: crisis_screen_arm input on intel-mac.yml, macos-15, one run at a time
   - D-346 ipa.yml and testflight.yml take phone-mind's one llama fetch step, not the --official copies
   - D-347 Phone-ship's compile check runs compile.yml after the lead pushes, not a ci.yml dispatch
+  - D-349 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
+  - D-350 Phone turn: real-store checks live on the branch
+  - D-351 Round 3 crisis wiring: one verdict per turn from CrisisScreenChoice feeds the card, the holds and BrainPhoneTurn
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -395,7 +398,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 72 findings
+- `findings/build.md`: 80 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -468,6 +471,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-76 Windows installers: taskkill /T on a tree with a child already exiting failed uninstall.ps1 (exit 1)
   - F-build-77 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
   - F-build-78 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
+  - F-build-79 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
+  - F-build-80 Phone turn adapters pass on the real MemoryStore and MindGovernor
+  - F-build-81 BrainMindModelTests barge-in test races under check_all load
+  - F-build-82 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
+  - F-build-83 AmikaCore test helper names must be unique across test files
+  - F-build-84 Bridge pytest rejects --timeout
+  - F-build-85 aStreamEndedEarlyStopsTheReply failed under the full AmikaCore suite; waits lengthened
+  - F-build-86 AmikaCore test count after phone-turn round 2
 - `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -862,4 +873,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 89 superseded or retired entries
+- `ARCHIVE.md`: 90 superseded or retired entries
