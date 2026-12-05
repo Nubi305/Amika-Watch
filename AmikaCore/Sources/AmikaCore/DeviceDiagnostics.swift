@@ -65,6 +65,36 @@ public struct DiagnosticEntry: Sendable, Equatable, Identifiable {
 public enum DiagnosticPayloadReader {
     public struct NotAPayload: Error, Equatable {}
 
+    /// Review fable-app item 16: when Delete All (or the Debug screen's Delete) ran, seconds since 1970. MetricKit
+    /// hands the next launch its past payloads again; one that ended before this is dropped, so deleted reports do
+    /// not come back. Kept by Delete All's sweep (DeleteAll.keptKeys): a time, nothing of his.
+    public static let deletedAtKey = "amika.diagnostics.deletedAt"
+
+    /// The payload's `timeStampEnd` (else `timeStampBegin`), as MetricKit writes it ("2026-12-05 09:59:00 +0000"), or
+    /// ISO 8601. Nil when neither reads. Not measured: the format of a real payload on his iPhone.
+    public static func endTime(of json: Data) -> Date? {
+        guard let root = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] else { return nil }
+        for key in ["timeStampEnd", "timeStampBegin"] {
+            guard let text = string(root[key]) else { continue }
+            if let date = ISO8601.parse(text) { return date }
+            for format in ["yyyy-MM-dd HH:mm:ss Z", "yyyy-MM-dd HH:mm:ss"] {
+                let formatter = DateFormatter()
+                formatter.locale = Locale(identifier: "en_US_POSIX")
+                formatter.timeZone = TimeZone(identifier: "UTC")
+                formatter.dateFormat = format
+                if let date = formatter.date(from: text) { return date }
+            }
+        }
+        return nil
+    }
+
+    /// True when the payload is from before the last delete and must not be saved again. A payload whose time does
+    /// not read is kept: a crash after the delete must not be lost.
+    public static func fromBeforeDelete(_ json: Data, deletedAt: TimeInterval?) -> Bool {
+        guard let deletedAt, let end = endTime(of: json) else { return false }
+        return DeleteAll.isFromBeforeWipe(end.timeIntervalSince1970, wipedAt: deletedAt)
+    }
+
     /// Every diagnostic in one payload (MXDiagnosticPayload.jsonRepresentation()). Throws only when the data is not a
     /// JSON object; unknown or missing fields are skipped.
     public static func entries(from json: Data, receivedAt: Date, idPrefix: String = "") throws -> [DiagnosticEntry] {

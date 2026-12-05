@@ -882,35 +882,36 @@ extension PhoneModel {
 
     // MARK: - Delete All My Amika Data (spec 20.2, docs/DECISIONS.md D-29, red team RT-13)
 
-    /// Review N7: first stops and wipes what this iPhone would send to the Bridge (waiting ideas, lite turns, and
-    /// an upload already on its way), so nothing reaches the Bridge after its wipe; then asks the Bridge to delete
-    /// (its stores, OpenAmika's memory and its backups); then wipes the rest of this iPhone whatever the Bridge
-    /// answered, and tells the Watch (now and queued: review N6). `force` is "Delete anyway" (review N4).
+    /// Review fable-app item 14 (AmikaCore DeleteAll.run): this iPhone first, at once, under a background task, so
+    /// leaving the app does not leave her memory, Chat and the outbox here. Review N7 still holds: what this iPhone
+    /// would send to the Bridge (waiting ideas, lite turns, an upload already on its way) is stopped first; then every
+    /// store here is wiped and the Watch told (now and queued: review N6); then, only when a Mac is paired, the Bridge
+    /// is asked to delete (its stores, OpenAmika's memory and its backups). `force` is "Delete anyway" (review N4).
     func deleteAllMyData(force: Bool = false) async -> DeleteAll.Outcome {
         wipeStartedAt = Date()
         wipingAll = true
+        let background = DeleteAllBackgroundTask()
         defer {
             wipingAll = false
             let held = heldIdeas
             heldIdeas = []
             held.forEach(acceptIdea)
+            background.end()
         }
-        wipeLite()
-        ideaRelay.wipe()
-        await ideaRelay.waitUntilIdle()
-        await waitForLiteUploads()
-        let outcome: DeleteAll.Outcome
-        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy") {
-            outcome = Self.uiTestDeleteOutcome(force: force)  // UI tests: no Bridge; a busy OpenAmika, then forced
-        } else {
-            do {
-                outcome = DeleteAll.outcome(of: try await client().deleteAllData(force: force))
-            } catch {
-                outcome = DeleteAll.bridgeUnreachable
-            }
-        }
-        await wipeThisPhone()
-        connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        let uiTestBusy = ProcessInfo.processInfo.arguments.contains("-AmikaUITestDeleteBusy")
+        let macPaired = DeleteAll.macPaired(savedBridgeURL: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey,
+                                            uiTestBridge: uiTestBusy || PhoneWiring.uiTestBridge != nil)
+        let outcome = await DeleteAll.run(macPaired: macPaired, wipeHere: {
+            wipeLite()
+            ideaRelay.wipe()
+            await ideaRelay.waitUntilIdle()
+            await waitForLiteUploads()
+            await wipeThisPhone()
+            connectivity.sendDeleteAll(.deleteAll(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))
+        }, askMac: {
+            if uiTestBusy { return Self.uiTestDeleteResponse(force: force) }  // UI tests: no Bridge; a busy OpenAmika, then forced
+            return try await client().deleteAllData(force: force)
+        })
         PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
         return outcome
     }
@@ -923,10 +924,9 @@ extension PhoneModel {
     }
 
     /// `-AmikaUITestDeleteBusy`: what the Bridge would answer with OpenAmika busy, and then forced.
-    private static func uiTestDeleteOutcome(force: Bool) -> DeleteAll.Outcome {
-        let memory = force ? "wiped" : "busy"
-        return DeleteAll.outcome(of: DeleteDataResponse(deleted: force, counts: [:], openamikaMemory: memory,
-                                                        openamikaBackupId: nil, error: force ? "" : "openamika_busy"))
+    private static func uiTestDeleteResponse(force: Bool) -> DeleteDataResponse {
+        DeleteDataResponse(deleted: force, counts: [:], openamikaMemory: force ? "wiped" : "busy",
+                           openamikaBackupId: nil, error: force ? "" : "openamika_busy")
     }
 
     /// A lite history upload already sent: wait for its answer (at most 20 s), so a failed one cannot put the turns
@@ -958,6 +958,7 @@ extension PhoneModel {
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
+        PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
         verdicts.forget()  // the turns' verdicts
         let center = UNUserNotificationCenter.current()
@@ -1551,5 +1552,24 @@ extension PhoneModel {
         finishStreamedTurn(relay, spoken: false)
         lastLook = (relay.text, Date())
         return true
+    }
+}
+
+/// Delete All holds a background task while it wipes (review fable-app item 14): he may leave the app as soon as he
+/// confirms. iOS calls the expiration handler on the main thread; the task ends there at once, or when the wipe ends.
+@MainActor
+final class DeleteAllBackgroundTask {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "amika.deleteAll") { @Sendable [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
