@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T07:42:35.726Z"
+through: "2026-12-05T08:17:44.794Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Both adapters pass on fakes and, in a local integration worktree, on the real MemoryStore and MindGovernor (F-build-61). The barge-in fake test held a race under load; the fake engine now holds until stopped. Merged claude/epic-brown-wgr4lg (crisis-reach round 1, phone-hands); check_all running on the merge, then push [skip ci] and report to the lead.
+- **Last step**: check_all is running on the merged branch. Once it exits 0 I'll push and report to the lead.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -27,7 +27,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [x] T-150 BrainStoreMemory and BrainMindModel written, tested on fakes and on the real store and governor in a local worktree; check_all passed (1524 tests in 249 suites) before the lead-branch merge.
+- [ ] T-151 Retire the duplicate note F-build-61 (same title as F-build-66) with retire_note, per F-tools-41.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -74,16 +74,27 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - `../../integ.log`: written (L1044)
 - `AmikaCore/Tests/AmikaCoreTests/BrainStoreRealTests.swift`: written (L1042)
 - `AmikaCore/Sources/AmikaCore/BrainStoreConformance.swift`: written (L1042)
+- `AmikaCore/Tests/AmikaCoreTests/BrainMindModelTests.swift`: fake engine now holds after 3 tokens until stopped (`holdAfter`) instead of a 2 ms per-token delay; fixes the barge-in race under check_all load. Committed on claude/v15-phone-turn with [skip ci].
+- `memory/decisions.md`, `memory/findings/build.md`: merge conflicts with the lead's branch resolved by keeping both sides (merge 21eb30d); F-build-61 saved here duplicates F-build-66.
+- `memory/STATE.md`: took the lead's version in merge 21eb30d.
 
 ## Done (recent)
+- [x] Phone turn on claude/v15-phone-turn: pushed with the notes commit 99b7343 and the fake-engine fix; check_all rc=0 (checkall4: Swift 1524 tests in 249 suites passed).
+- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix; fast-mind not shipped, gemma3:4b stays (D-263).
+- [x] T-150 BrainStoreMemory and BrainMindModel written, tested on fakes and on the real store and governor in a local worktree; check_all passed (1524 tests in 249 suites) before the lead-branch merge.
 - [x] T-149 Pushed phone-turn round 2 as 9130bbf on claude/v15-phone-turn after check_all ALL PASSED (AmikaCore 1516 tests in 247 suites). Report sent to the lead (L910).
 - [x] (part) Adapters written on the branch against phone-memory 074fe1c and phone-mind 9348a6a, fakes pass. In a throwaway local worktree with both merged, BrainStoreReal, BrainParity, MemoryParity and MemoryStoreTests: 13 tests in 4 suites pass; with the real MindGovernor over RecordingMindEngine, 22 tests in 5 suites pass.
 - [x] Lead replied to round 2 (cross-session message): keep the protocol as it is; BrainCrisisScreen is the phone's one screen; the phone turn calls it once before the hands and the brain; Hands and crisis-reach wire at integration; push 31446e2 after check_all, then report.
 - [x] phone-turn round 2: BrainCrisisScreen, BrainPhraseScreen and BrainPhoneTurn committed locally as 31446e2; tests pass (8 in 2 suites), parity 280/280; protocol shape sent to the lead.
 - [x] T-147 phone-turn: Swift turn equals the Python brain on all 280 recorded turns; context line equal on 328 texts, 464 lines, 40 calendars, 36 moment lines. check_all passed (AmikaCore 1511 tests, Bridge pytest 257); pushed f655f71; report sent to the lead (also D-273, R-003, F-tools-16)
-- [x] Notes for phone-turn pushed at 9d181df [skip ci] on claude/v15-phone-turn.
-- [x] #26 her-day rounds 4+5 merged and pushed (31415634, [skip ci]).
-- [x] #25 Wave 8 done: fast-mind not shipped, tools merged 04c156f3; lead pushed at 4835c23c.
+- [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
+- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
+- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
+- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
+- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
+- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
+- [x] Lead merged lite and watch-interaction at 4bf6a56.
+- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
