@@ -31,6 +31,8 @@ _ASIDE = re.compile(r"\bi (?:see|bet|guess|suppose|think|hope|take it)\b", _I)
 # a sentence about him as he is now: "You're making tea.", "You look a little warm.", "You were buying groceries?"
 _ABOUT_HIM = re.compile(r"^\W*(?:(?:and|so|oh|ah|hey|look)\W+)*(?:you(?:'re| are| were|'ve been| have been| look| seem| smell| got)|"
                         r"(?:still|already|just)\s+(?:in|at|out|up|back))\b", _I)
+# asking him for his account of it, with no "you": "Tell me about the dango.", "How was the gym?"
+_ASKS_HIM = re.compile(r"^\W*(?:(?:so|hey|and|oh|well)\W+)*(?:tell me (?:about|how)|how (?:was|were|did|is|'s) (?:the|that))\b", _I)
 # an offer: she gives, he is not told what he did ("Want some dango?", "Shall I make tea?", "More tea?")
 _OFFER = re.compile(r"\b(?:want|wanna|some|more|another|fancy|like a|have one|try one|shall i|should i|i'll make|"
                     r"can i get|cup of|ready)\b", _I)
@@ -97,6 +99,8 @@ def given(sentence: str, day: frozenset[str], his: frozenset[str], own: bool = F
         # a short echo of her day, said as if it were his news ("Dango?", "Sunburnt, I see."), not an offer ("Tea?")
         words = [w.lower() for w in _WORD.findall(sentence) if w.lower() not in _FILLER]
         return _echo(sentence) and not own and not (len(words) == 1 and words[0] in _DRINKS)
+    if _ASKS_HIM.search(sentence) and not own:
+        return True
     if not _HIS.search(sentence):
         return False
     # two of her day's words, or one in a question ("Did you see the kite?") or in a line about him as he is now
@@ -109,7 +113,8 @@ def _own(sentence: str, day: frozenset[str]) -> bool:
     sentence = sentence.replace("’", "'")
     if _HERS.search(_ASIDE.sub(" ", sentence)) or _OFFER.search(sentence) or _READY.search(sentence):
         return True
-    return bool(stems(sentence) & day) and not _HIS.search(sentence) and not _short(sentence)
+    return bool(stems(sentence) & day) and not _HIS.search(sentence) and not _short(sentence) \
+        and not _ASKS_HIM.search(sentence)
 
 
 def repair(segments: list[Segment], day: frozenset[str], his_words: Iterable[str], greeting: str = "Hey.",

@@ -62,6 +62,7 @@ SATURDAY_EARLY = datetime(2026, 11, 21, 7, 30)
 
 @pytest.mark.parametrize("text, now, his, kept", [  # her-day: short forms (follow-up run 47384627380, week 47384609642)
     ("You're home. Dango?", SATURDAY_EVENING, "Hey Amika.", "You're home."),
+    ("You're back. Good. Tell me about the dango.", SATURDAY_EVENING, "Hey Amika.", "You're back. Good."),  # 47449958319
     ("Hello. Sunburnt?", SUNDAY_MORNING, "Hi Amika.", "Hello."),
     ("You’re back. Sunburnt, I see.", SUNDAY_MORNING, "Morning.", "You’re back."),
     ("Good to see you. The gym, huh?", FRIDAY_EVENING, "Hey, I'm home.", "Good to see you."),
@@ -84,6 +85,9 @@ def test_her_day_in_short_forms_is_left_out(text, now, his, kept):
     ("Scroll. Mostly. It's comforting.", datetime(2026, 11, 18, 23, 30), "What do you do at night when I'm asleep?"),
     ("Just scrolling. What's up?", datetime(2026, 11, 20, 23, 10), "Hey."),          # hers, not asked back
     ("You're up early.", FRIDAY_EARLY, "Morning."),                                   # nothing of her day
+    ("Tell me about your day.", SATURDAY_EVENING, "Hey Amika."),                      # nothing of her day
+    ("How was the interview?", SATURDAY_EVENING, "Hey Amika."),                       # his news, not hers
+    ("I made dango. How was the dango?", SATURDAY_EVENING, "I ate one."),             # hers first
 ])
 def test_offers_and_her_own_short_answers_stay(text, now, his):
     assert reply(text, now, his) == (text, False)
