@@ -179,3 +179,8 @@ sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 
 testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L443 agent","f42112dc:L446 agent","f42112dc:L447 tool","f42112dc:L453 agent"],"by":["claude-code"]} -->
+
+## F-tools-42 Artifact zip download of a GitHub Actions run is refused by the agent proxy
+gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified) for run 47448429000 failed: `Forbidden (agent proxy: no rule or network setting allows this host)` for productionresultssa9.blob.core.windows.net (HTTP 403 from the egress proxy). The artifact list itself (gh api .../runs/<id>/artifacts (unverified)) works. Use the job logs already saved in the scratchpad (for example fm-145443807085.log) to read run results.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"],"by":["claude-code"]} -->

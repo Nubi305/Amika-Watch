@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-42 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
 - F-tools-41 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-05)
 - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression (finding, mind, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-251 fast-mind: nothing ships; gemma3:4b stays the Intel tier's model (decision, 2026-12-05)
 - D-250 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job (decision, 2026-12-05)
 - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views (decision, 2026-12-05)
-- D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints) (decision, 2026-12-05)
 
 ## Every entry
 
@@ -591,7 +591,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 33 findings
+- `findings/tools.md`: 34 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -625,6 +625,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-39 Bash tool moves commands past 120 s to background
   - F-tools-40 A chained sleep longer than the Bash limit is blocked
   - F-tools-41 character report log carries per-reply lines; read them with the `lines` subcommand
+  - F-tools-42 Artifact zip download of a GitHub Actions run is refused by the agent proxy
 - `findings/voice.md`: 13 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
