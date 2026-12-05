@@ -283,7 +283,10 @@ struct MindGovernorLearnMindTests {
             lock.lock(); _requests.append(request); lock.unlock()
             if holding {
                 held.set()
-                let end = Date().addingTimeInterval(30)
+                // Until the test releases it. A cap only keeps a broken test from hanging forever: in a full run
+                // (about 1,800 tests on 4 cores) the test's task can wait over 30 s to resume, and a 30 s cap let the
+                // call leave before the test's cut, which then cut nothing (cancels 0: runs on 71117b8b and 80578096).
+                let end = Date().addingTimeInterval(600)
                 while !release.isSet, Date() < end { usleep(1000) }
             }
             for piece in [#"{"facts": ["#, #""His sister Wren lives in Galway.""#, "]}"] where !onToken(piece) {
@@ -324,8 +327,9 @@ struct MindGovernorLearnMindTests {
         // for this test to resume on another one, and a full pool stalled every suite for its 30 s).
         let returned = LearnTestFlag()
         Thread { _ = try? mind.learn(prompt: "p", maxTokens: 200) { true }; returned.set() }.start()
-        let end = Date().addingTimeInterval(30)
+        let end = Date().addingTimeInterval(600)
         while !engine.held.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(engine.held.isSet, "the learn call never reached the engine")
         mind.cut()
         #expect(engine.cancels == 1, "cut while reading its prompt")
         engine.release.set()

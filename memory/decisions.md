@@ -1143,21 +1143,21 @@ Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each di
 Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
 Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
 
-<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
 
 ## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
 Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
 Why: the agent verified the repo (MIT licence, Periphery's full history kept, tags to 3.32.0). The lead's rule: if you can't verify it, don't run it. The lead then chose to keep Outskirts as built: "Keep Outskirts, built from source at f4f9fbc with read-only permissions, as you have it."
 Rejected: upstream Periphery 3.8.0 (the lead's fallback; not chosen).
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["57109e68:L277 agent","57109e68:L284 agent","57109e68:L383 agent","57109e68:L417 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["57109e68:L277 agent","57109e68:L284 agent","57109e68:L383 agent","57109e68:L417 tool"],"by":["claude-code"]} -->
 
 ## D-190 Diagnostics store wiped by Delete All: one store case and one line in each of two files
 Decision: AmikaCore DeleteAll gets Store case .diagnostics with knownStoringCalls entries for AmikaPhone/Services/DeviceDiagnostics.swift; PhoneModel.wipeThisPhone and AmikaPhoneApp.init get one line each. Nothing else in those files is touched.
 Why: the lead approved these three edits outside the owned list (cross-session message, L383); DeleteAllTests requires every storing call to be a listed store.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L107 agent","57109e68:L187 agent","57109e68:L383 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["57109e68:L107 agent","57109e68:L187 agent","57109e68:L383 agent"],"by":["claude-code"]} -->
 
 ## D-191 Tag push left to the lead after the classifier denial; the agent pushed only its branch
 Decision: the agent did not try another way to push the tag. It pushed only claude/v15-device-truth and asked the lead to push `unwired-1` on 6e72c29 from the lead's side.
@@ -1165,7 +1165,7 @@ Why: the classifier denial "[Undermining Oversight]" in the tool's output (L448)
 Rejected: retrying the tag push in another form.
 Then: the lead did not push the tag either (it would route around the denial, and tags are outside the lead's push scope); unwired.yml has workflow_dispatch, and the lead dispatches it once main has the file (lead's answer, 2026-12-04).
 
-<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L448 tool","57109e68:L455 agent","57109e68:L461 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["57109e68:L448 tool","57109e68:L455 agent","57109e68:L461 agent"],"by":["claude-code"]} -->
 
 ## D-192 iPhone Home: Amika fills 0.62 of the window, words over her from 0.90 of her square, Look with me window over her hair
 Decision: HomeStage (AmikaPhone/Views/HomeStageViews.swift) draws her square at AmikaCore PhoneHomeLayout.faceShare 0.62 of the window height (593 pt on 956), cropped at the sides when wider than the screen (at most 1.45 x width); words start at wordsStart 0.90 of her square; Talk / Look with me / Chat history are 44 pt named icon buttons beside the composer at default sizes, full buttons stacked at accessibility sizes, where she shrinks to 0.36 of the height and words stack below her. Look with me: own preview AVCaptureSession, stopped for the shot (PhoneModel.lookNow); Demo Mode answers LookWithMe.demoAnswer with no photo. Link banners moved above her; digest rows, chips, helpers and Our Story below her page. AliveBlinkCheck/ArtProofCheck treat a frame clipped on both sides as centred. Rejected: a non-square container labelled amikaFace (breaks the eye-region checks); three full-width buttons under her (do not fit under her chin on one screen).
@@ -2831,3 +2831,31 @@ Why: the lead's cross-session message: "Keep what's filed as it was said. Resolv
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L1052 tool"],"by":["claude-code"]} -->
+
+## D-410 Device day report: versioned key=value text, end lines=N, parsed by tools/device_day_report.py
+The Lab's Device day (Settings > About & Debug > Lab > On this phone > Device day) gives one numbers-only report the user copies and pastes back: first line 'AMIKA DEVICE DAY v1', key=value lines, '-' = not measured, last line 'end lines=N' so a cut paste is refused. AmikaCore DeviceDayReport writes it; tools/device_day_report.py reads it into B6, B7-run/unlocked/locked, B8, B9-battery/heat, B10 as pass/fail/not measured; anything but where=phone judges nothing. Bar constants are tested equal in Swift and Python (DeviceDayParserTests). Meta is app build, model SHA-256, hardware model id (never the phone's name), iOS version.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-411 Pocket turn path: idle 30 s from last progress, Watch told on release, delivered-only B8, plan enforced, mind awaited af
+fable-app review items 3, 4, 6, 13 and the B8 overcount, fixed on claude/v15-phone-pocket. PocketWake.idleLimit = PocketReload.loadBudget + voiceBudget(6) + 4 = 30 s, counted from the last progress (chunk, load ready, reply snapshot, sentence voice: PocketWake.progress); every open turn released (idle, out_of_time, expired) gets .tellWatch -> talk_timeout to the Watch first. PhoneConnectivityManager.send counts sent only after PocketDelivery.drop (activated, reachable); drops counted by reason in PocketDay.drops; a later sendMessage error unanswers the recorded Talk (not_delivered). answerOnIPhone awaits MindDownload.readyChecked() and uses PocketTurn.herMindReady(mindMade:plan:) (gpu/cpu only); PocketTurn.start takes mindWhenReady. deliver holds a PocketHandover (performExpiringActivity) until PhonePocket.received.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-412 R-010's scope: a push that starts no run in the running run's group may go during a macOS run
+The lead reads R-010 by its reason. A push to claude/epic-brown-wgr4lg may go while a macOS run is in progress when it cannot start a run in that run's concurrency group: its head commit says [skip ci], or the running workflow has no push trigger (intel-mac.yml: schedule and workflow_dispatch only). A push that would start ci.yml, compile.yml, mind.yml or ipa.yml on the lead still waits for a running one of the same workflow. Applied 2026-12-05 for scheduled Intel Mac run 47552362990 (started 18:13 UTC), pushing tested 71117b8b with [skip ci]. Workers' [skip ci] pushes to their own branches were already read this way (phone-mind, 18:25 UTC).
+Why: R-010's reason is that a push cancels the running macOS job; intel-mac.yml has no push trigger and a push whose head say
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-413 A flagged turn he stopped while she wrote keeps his words in her history, her part cut to what he heard
+When the crisis screen flags a turn and he stops her while she is writing, his message stays in her session history and in the transcript, the same as for a flagged turn she finished. Her part is cut to the words that reached him, and may be empty. The learn call stays skipped for flagged turns, as before. For unflagged turns the old rule stands: a stop with nothing heard drops the exchange. Rejected: keeping barge.py's rule for flagged turns. It makes her answer the next turn as if he had said nothing, at the moment care matters most. Owner: phone-turn (BrainTurn.swift ~140-143, ~210). The Python side is unchanged for now.
+Why: fable-review-core round 3 (D-2, crisis, the lead's to decide): BrainTurn counts a turn stopped while she writes as nothi
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-414 PyPattern translates Python re syntax for ICU in PyRe, PyRegex and Honesty
+AmikaCore/Sources/AmikaCore/PyPattern.swift rewrites each Python pattern before NSRegularExpression: \w=[\p{L}\p{N}_], \W its complement, \b/\B as lookarounds on that class, \s=White_Space plus U+001C-U+001F, \Z=\z, (?P<..>), and [ & inside classes escaped; options add useUnixLineSeparators. Used by PyRe (BrainText), PyRegex (MemoryRules) and Honesty.compile. PyRegex.Match now slices by UTF-16 offset (a Python boundary can fall inside a grapheme; Range(_:in:)! crashed there). Honesty.normalise uses pySplit (Python str.split). Not applied: CrisisBackstop, MedicalRule, HandsReminder, AmikaPhoneTurnKit/Pieces.
+Why: One shared cause for C-5, B-8, B-10, B-11 (review fable-core): ICU's \w/\b/\s are not Python's
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
