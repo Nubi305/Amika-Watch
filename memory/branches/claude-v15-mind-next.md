@@ -13,3 +13,13 @@ Replaces F-phone-18.
 Checked here (Linux x86, CPU, b13004 a105b192): llama-completion -p 'The capital of France is' -n 16 --temp 0 on gemma-4-E2B-it-Q4_0.gguf (sha 8e30dff3) writes 'Paris.' and stops on its end token. MindLlamaEngine (MindBench, greedy, eval_turns.json) writes too. Fed Ollama's gemma3 template (the engine's only format then), Gemma 4 wrote e.g. [intimate_happy]"Hey. What's up?"<end_of_of_turn>: <start_of_turn> is not a token of Gemma 4's vocabulary, so it copies the markers as text. llama_chat_apply_template does not know Gemma 4's Jinja (UNKNOWN; the .gguf path throws). With Gemma 4's own format (<|turn>role ... <turn|>, MindChatTemplate.gemma4) E2B and E4B write clean replies ending on <turn|>. Qwen3.5-4B needs <think>\n\n</think>\n\n after the assistant opener (its Jinja's default, thinking off). Fix on claude/v15-mind-next: MindChatTemplate .gemma4/.qwen35/.auto, checked against the GGUFs' own Jinja on the 50 eval turns.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-1000 mind-next held-out on the phone engine: no candidate beats gemma3 Q4_K_M; E2B, E4B, Qwen3.5-4B are 0.020-0.038 lower
+character.yml heldout, brains=swift (MindLlamaEngine b13004, each GGUF's own chat format via MindChatTemplate .auto), seeds 1,2, judge qwen2.5:7b x2, all on commit a65cb72 (D-407 scorer bddf0a7). ALL score s1/s2:
+- gemma-3-4b-it Q4_K_M (gguf=phone), run 47561790366: 0.685 / 0.682 (seed spread 0.003); rules ok 0.869/0.821.
+- gemma-4-E2B-it Q4_0, run 47561797292: 0.647 / 0.644 (-0.038/-0.038); rules ok 0.810/0.786; format 12/11.
+- gemma-4-E4B-it Q4_0, run 47561803672: 0.651 / 0.662 (-0.034/-0.020); rules ok 0.786/0.774; many_questions 11/10.
+- Qwen3.5-4B Q4_K_M, run 47561810183: 0.650 / 0.649 (-0.035/-0.033); rules ok 0.702/0.667; mean 30 tokens vs 17; says_human 1 (s1), too_long 3 (s2).
+Format breaks are off-list tone tags (e.g. [casual_intimate], [serious_caring]); Qwen also writes several tagged lines per reply. No candidate meets mind-next's switch bar (higher by more than gemma3's seed spread); all are within 0.04 on both seeds, so each is a "fast mind" option only if the proxy shows it faster (phone-bakeoff engine-speed run 47565789221).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
