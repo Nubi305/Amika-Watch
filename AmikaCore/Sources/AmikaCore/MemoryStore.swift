@@ -190,6 +190,8 @@ public final class MemoryStore: @unchecked Sendable {
         set { lock.lock(); clockFunction = newValue; lock.unlock() }
     }
 
+    /// memory.py `MemoryStore(path, keep_turns, max_facts, clock=..., budget_tokens=...)`: opens (or makes) her memory
+    /// at `path`, a file in a folder of its own in the app's container. `zone`: the days she goes by.
     public init(path: URL, keepTurns: Int = 5000, maxFacts: Int = 2000, clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
                 budgetTokens: Int = MemoryRules.budgetTokens, zone: TimeZone = .current) throws {
         self.path = path
@@ -218,10 +220,29 @@ public final class MemoryStore: @unchecked Sendable {
             try db.query("ALTER TABLE facts ADD COLUMN \(column) \(kind)")
         }
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path.path)
+        try protect()
         try db.script(MemoryStore.changeLog)
         self.db = db
         index = nil
         try backfill()
+    }
+
+    /// The protection her memory's files get on the iPhone and Watch: readable once he has unlocked the phone after
+    /// it started, also while it is locked, so a Watch Talk with the phone in his pocket can recall and file.
+    #if os(iOS) || os(watchOS) || os(tvOS) || os(visionOS)
+    public static let fileProtection = FileProtectionType.completeUntilFirstUserAuthentication
+    #endif
+
+    /// Sets `fileProtection` on the folder (files SQLite makes later, the -wal and -shm, take the folder's class)
+    /// and on every file of hers there now. Elsewhere (macOS, Linux) there is no data protection class to set.
+    private func protect() throws {
+        #if os(iOS) || os(watchOS) || os(tvOS) || os(visionOS)
+        let folder = path.deletingLastPathComponent()
+        try FileManager.default.setAttributes([.protectionKey: MemoryStore.fileProtection], ofItemAtPath: folder.path)
+        for file in files where FileManager.default.fileExists(atPath: file.path) {
+            try FileManager.default.setAttributes([.protectionKey: MemoryStore.fileProtection], ofItemAtPath: file.path)
+        }
+        #endif
     }
 
     private func conn() throws -> MemoryDB {
@@ -281,6 +302,8 @@ public final class MemoryStore: @unchecked Sendable {
 
     // MARK: transcript
 
+    /// memory.py `add_turn`: keeps one exchange (his words, her reply as heard and as written with its tags), at
+    /// `at` or the clock's now; only the newest `keepTurns` turns are kept. `kind`: "talk", or "note" when she spoke first.
     public func addTurn(turnId: String, userText: String, replyText: String, replyRaw: String, kind: String = "talk",
                         at: Double? = nil) throws {
         lock.lock(); defer { lock.unlock() }
@@ -305,6 +328,7 @@ public final class MemoryStore: @unchecked Sendable {
         try write("DELETE FROM turns WHERE turn_id = ?", [.text(Py.prefix(turnId, 80))])
     }
 
+    /// memory.py `recent_turns`: the newest `count` turns, oldest first (her history in the prompt).
     public func recentTurns(_ count: Int) throws -> [MemoryTurn] {
         lock.lock(); defer { lock.unlock() }
         let rows = try read("SELECT turn_id, at, kind, user_text, reply_text, reply_raw FROM turns ORDER BY id DESC LIMIT ?",
@@ -317,7 +341,8 @@ public final class MemoryStore: @unchecked Sendable {
 
     // MARK: facts
 
-    /// Keep a fact; one with the same key replaces the older one (kept as history only, when its words differ).
+    /// memory.py `learn`: keep a fact; one with the same key replaces the older one (kept as history only, when its
+    /// words differ). Returns whether anything was kept. Facts past `maxFacts` go, oldest first.
     @discardableResult
     public func learn(key: String, kind: String, text rawText: String, at: Double? = nil, eventOn: String? = nil,
                       person: String? = nil) throws -> Bool {
@@ -746,7 +771,8 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
 
-    /// What she should have in mind for `message`, within `budgetTokens`. `skipRecent`: the newest turns are already
+    /// memory.py `recall`: what she should have in mind for `message`, within `budgetTokens`; `.block()` is the text
+    /// for her prompt. `skipRecent`: the newest turns are already
     /// in her history. `note`: she speaks first (a note): a thread comes up only through its follow-up line. `mark`:
     /// false looks without marking the thread asked.
     public func recall(_ message: String, skipRecent: Int = 12, maxFacts: Int = 12, maxMoments: Int = 2,

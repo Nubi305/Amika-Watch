@@ -118,6 +118,34 @@ struct MemoryStoreTests {
         store.close()
     }
 
+    // MARK: file protection
+
+    @Test("her files are readable on a locked phone once he has unlocked it: completeUntilFirstUserAuthentication")
+    func fileProtection() throws {
+        // The source: the class, set on the folder and every file each time her memory is opened
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Sources/AmikaCore/MemoryStore.swift").standardizedFileURL, encoding: .utf8)
+        #expect(source.contains("fileProtection = FileProtectionType.completeUntilFirstUserAuthentication"))
+        #expect(source.contains("        try protect()\n        try db.script(MemoryStore.changeLog)"))
+        #expect(source.contains("setAttributes([.protectionKey: MemoryStore.fileProtection], ofItemAtPath: folder.path)"))
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try Self.filled(home)
+        defer { store.close() }
+        #if os(iOS) || os(watchOS)
+        // On the device: the attribute itself, on the file and its -wal and -shm
+        for file in store.files.prefix(3) {
+            let got = try FileManager.default.attributesOfItem(atPath: file.path)[.protectionKey] as? FileProtectionType
+            #if targetEnvironment(simulator)
+            if got == nil { print("MEMORY-PROTECTION \(file.lastPathComponent): the simulator keeps no class (not measured)"); continue }
+            #endif
+            #expect(got == MemoryStore.fileProtection, "\(file.lastPathComponent): \(String(describing: got))")
+        }
+        #else
+        #expect(try store.counts().turns == 2)  // no data protection classes here (macOS, Linux): the source check stands
+        #endif
+    }
+
     // MARK: the Mac's file
 
     /// A Mac memory from before facts had a day, a person or a meaning, and before her life memory: turns only.
