@@ -27,6 +27,15 @@ Each Swift test fails while the two sides differ; read the counts and the report
 
 ## Counts
 
-See "Counts" at the end of this file's history: the numbers of the review's run and of the run from this folder are in
-docs/reviews/fable-core.md ("Round 2"). Only Linux was run (swift-corelibs Foundation and its ICU, Python 3.13): Apple's
-regex and JSON are not measured.
+From this folder on 2026-12-05 (Linux, Swift 6.2 with swift-corelibs Foundation and its ICU, Python 3.13), before any fix:
+
+| What | Cases | Differ |
+| --- | --- | --- |
+| Rule vectors (`gen_vectors.py`, seed 7, n 300) | 40,862 in 51 kinds | 966 |
+| Whole turns (`gen_turns.py`, seeds 11, 12, 13, 1,500 conversations each) | 7,142 turns | 48 turns (99 differing items) |
+| Memory and the learn call (`memory/gen.py`) | 63,385 | 706 |
+
+The review's own run gave the same reports. Its message said 970 rule vectors: the report's lines add to 966, and 966 is
+the number to hold a fix against. The 48 turns are what `classify.py` counts; the Swift test's own line counts items (99).
+The judge for a fix: the differing count goes down and nothing that agreed starts to differ (compare `report.txt` before and after).
+Apple's regex and JSON are not measured: only Linux was run.

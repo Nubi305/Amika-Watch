@@ -9,7 +9,7 @@ How it was checked: Swift 6.2 on Linux (`swift test --filter "FableReview|MemRev
 MindLlamaEngine.swift is from reading. Nothing was run on an iPhone or a simulator: not measured there.
 The memory and learn-call parity was run against the Python on 63,385 generated cases (Python 3.13, Linux Foundation and ICU;
 Apple's Foundation may differ on the JSON cases). Her turn's rules were run against amika-brain and the Bridge on 40,862 function
-vectors (970 differ) and 7,142 fuzzed whole turns (48 differ); no ASCII-only input differed, gate order on crisis turns included.
+vectors (966 differ; the first message said 970, the report's lines add to 966) and 7,142 fuzzed whole turns (48 differ); no ASCII-only input differed, gate order on crisis turns included.
 Only Linux's ICU was run: Apple's regex engine is not measured.
 
 "Reproduced" names the test. "Read only" means not reproduced.
@@ -149,13 +149,23 @@ KV positions on restore and reuse, the sampler made fresh per reply, UTF-8 split
 recall ranking against Python (550 scenarios), Delete All against in-flight writes (the store is closed; nothing is written
 back), the crisis repair before her first sentence is shown (a flagged turn never surfaces early).
 
-## Where the scratch material is
+## Where the generators are
 
-The generators and vectors are not in the repo (session scratchpad, gone with the container): the parity fuzz (`gen_vectors.py`,
-`gen_turns.py`), the memory differential harness (63,385 cases) and the stems-cache proof. What is in the repo is the small
-failing tests named above.
+`tools/parity-fuzz/` (round 2): the Python generators, the Swift replays and `run.sh`, with the counts in its README.
+Run from the repo they gave the review's reports again: 966 of 40,862 rule vectors, 48 of 7,142 turns, 706 of 63,385 memory
+cases differ. The stems-cache proof (P-1) needs an accessor added to the source and is not in the repo.
 
 ## Not looked at
 
 MindBench, the real llama.cpp build, the Watch side, CrisisCountry's table, anything on a real device (protection class of the
 -wal and -shm files, a locked phone, heat), PhoneModel beyond `answerOnIPhone` and Delete All.
+
+## Round 2
+
+The lead gave each finding an owner (crisis-reach C-1; phone-turn C-2, C-3, C-4, D-1, D-2, B-4, B-5; parity-guard C-5, B-8 to
+B-12; phone-mind B-1, B-2, B-3, B-6, B-7, P-2; phone-memory P-1, D-3). Each fix is reviewed here as it lands, against the
+failing test of its finding.
+
+| Finding | Fix commit | Verdict |
+| --- | --- | --- |
+| (none reviewed yet) | | |

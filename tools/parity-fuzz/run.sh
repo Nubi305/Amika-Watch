@@ -10,7 +10,7 @@ export PARITY_FUZZ_OUT=$OUT PARITY_FUZZ_REPO=$REPO
 
 # A mirror of the AmikaCore package: the repo's Sources by link, only these tests.
 PKG=$OUT/pkg
-mkdir -p "$PKG/Sources" "$PKG/Tests/AmikaCoreTests/Fixtures"
+mkdir -p "$PKG/Sources" "$PKG/Tests/AmikaCoreTests/Fixtures" "$OUT/pytmp" "$OUT/swtmp"
 ln -sfn "$REPO/AmikaCore/Sources/AmikaCore" "$PKG/Sources/AmikaCore"
 touch "$PKG/Tests/AmikaCoreTests/Fixtures/x.txt"
 cp "$HERE"/swift/*.swift "$PKG/Tests/AmikaCoreTests/"
