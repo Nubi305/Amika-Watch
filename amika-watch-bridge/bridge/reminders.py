@@ -12,8 +12,8 @@ Times are read in the user's zone from the turn's context (`time`, `timezone`). 
 rules. Nothing here is stored: the reminder lives on the Watch.
 
 Safety (lead review of 764354e): a reminder is booked only on a turn the crisis screening leaves alone. `vet` reads
-the guard's verdict and the phrase backstop on his sentence, and the backstop on what is to be reminded said as his
-own wish ("I want to <what>"); if any flags, there is no reminder and her brain answers the turn like any other, so
+the guard's verdict and the phrase backstop on the user's sentence, and the backstop on what is to be reminded said
+as their own wish ("I want to <what>"); if any flags, there is no reminder and her brain answers the turn like any other, so
 her crisis care and the card both apply. Never a confirming line or a 16:00 alert with those words.
 """
 from __future__ import annotations
@@ -208,7 +208,7 @@ def _spoken_time(moment: datetime) -> str:
 
 
 def _you(what: str) -> str:
-    """His words, turned to hers: "call my mom" -> "call your mom"."""
+    """The user's words, turned to hers: "call my mom" -> "call your mom"."""
     swaps = {"my": "your", "me": "you", "i": "you", "i'm": "you're", "myself": "yourself", "mine": "yours"}
     return " ".join(swaps.get(w.lower(), w) for w in what.split(" "))
 
@@ -238,13 +238,13 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
 
 
 def asked_for(text: str) -> str:
-    """What he asked to be reminded of, whatever the time words say (also on the "I can't set that one" path)."""
+    """What the user asked to be reminded of, whatever the time words say (also on the "I can't set that one" path)."""
     rest = _when(text, datetime.now(dt_timezone.utc))[1]
     return _what(rest)[1]
 
 
 def words_flag(text: str) -> bool:
-    """The phrase backstop on his sentence, and on what is to be reminded said as his own wish: "remind me at 4pm to
+    """The phrase backstop on the user's sentence, and on what is to be reminded said as their own wish: "remind me at 4pm to
     end it all" does not read as a statement, "I want to end it all" does."""
     what = asked_for(text)
     return backstop.matches(text) or (what != DEFAULT_TEXT and backstop.matches(f"I want to {what}"))
