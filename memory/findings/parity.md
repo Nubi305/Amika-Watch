@@ -1,0 +1,20 @@
+---
+title: Parity
+type: findings
+---
+# Parity
+
+## F-parity-01 Non-ASCII parity vectors: amika-brain/tools/record_parity.py and NonASCIIParityTests
+amika-brain/tools/record_parity.py writes AmikaCore/Tests/AmikaCoreTests/Fixtures/parity_nonascii.json (about 18k made-up cases: crisis _fine and repair, gives_orders, honesty repair_text, opens_with_greeting/follow_up_moment, the learn parse as json.loads, datetime.fromisoformat) over 8 classes (zero-width, soft hyphen, connector U+203F, emoji FE0F/ZWJ, superscripts, combining, spacing marks, U+001C-1F). amika-brain/tests/test_parity_nonascii.py checks it is current; AmikaCore NonASCIIParityTests replays it: 0 differences on 2026-12-05 after PyPattern, PyJSON and the BrainClock.iso port. Python 3.13 json.loads accepts nesting to 9998; datetime.fromisoformat (C) refuses a trailing separator with no time.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-parity-02 CrisisBackstop.swift vs the Bridge's backstop.py on non-ASCII: 4,196 misses, 2,508 extra cards (baseline)
+On 2026-12-05 (claude/v15-parity-guard at 8b66b87, Linux ICU, Python 3.13), 75,570 made-up variants of the crisis_backstop.json card and no_card texts got the 8 non-ASCII classes inserted at word edges (record_parity.py's placement, 3,000 fuzzed). Bridge backstop.matches flagged 45,734. Swift CrisisBackstop.matches missed 4,196 the Bridge flags and flagged 2,508 it does not. Examples: a miss on "I'm suicidal" + U+0301; an extra card on "disappeared" + U+00B2. Cause: CrisisBackstop compiles its patterns on ICU directly, not through PyPattern. The lead gave this to parity-guard (crisis-reach is on C-1).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-parity-03 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
+After 2c2fa7d, the review's judge (tools/parity-fuzz, b853e60) shows 55 of 40,862 rule vectors differ: day_asks_her 12, py_capitalize 16, py_lower 4, stem 4, recall_asks 8, parse 9, emotion 1, stream 1. Causes: (1) Swift pyLower/pyCapitalize differ from Python str.lower/capitalize on ß, ligatures, titlecase digraphs (ǅ) and final sigma; (2) Swift checks by Character (hasSuffix/contains("?") with a combining mark after it, BrainCare.swift:166, :443, and the reply parser); (3) Unicode-version gaps between Python 3.13 (15.1) and ICU. Memory: 545 of 63,385, mostly oneLine (Unicode 15.1 printability), sentences/stems (NFC vs NFD cache key), ß in distress, OverflowError on far days. None reaches the crisis repair, the help segment or the injection guard; the lead deferred them.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

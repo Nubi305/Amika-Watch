@@ -1,0 +1,172 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// Her turn's rules on the iPhone against amika-brain on made-up text with the characters Python `re` and ICU read
+// differently: zero-width and format characters, soft hyphen, U+203F, emoji with U+FE0F or ZWJ, superscripts,
+// combining and spacing marks, U+001C to U+001F (docs/briefs/parity-guard.md). Fixtures/parity_nonascii.json is what
+// amika-brain answered (amika-brain/tools/record_parity.py; its pytest fails when the file is behind the Python).
+// Every case must agree; the crisis repair, the help segment and the injection guard are safety.
+
+@Suite("Parity with amika-brain on non-ASCII text")
+struct NonASCIIParityTests {
+    struct Vectors: Decodable {
+        let fine: [[String]]
+        let crisis_repair: [Repair]
+        let gives_orders: [Flag]
+        let honesty: [Honest]
+        let greeting: [Greeting]
+        let learn_parse: [Learn]
+        let iso: [Clock]
+        let classes: [String: [String]]
+    }
+
+    struct Repair: Decodable {
+        let text: String, out: [String]
+        init(from d: Decoder) throws { var c = try d.unkeyedContainer(); text = try c.decode(String.self); out = try c.decode([String].self) }
+    }
+
+    struct Flag: Decodable {
+        let text: String, value: Bool
+        init(from d: Decoder) throws { var c = try d.unkeyedContainer(); text = try c.decode(String.self); value = try c.decode(Bool.self) }
+    }
+
+    struct Honest: Decodable {
+        let reply: String, question: String?, text: String, fired: Bool
+        init(from d: Decoder) throws {
+            var c = try d.unkeyedContainer()
+            reply = try c.decode(String.self); question = try c.decodeIfPresent(String.self)
+            text = try c.decode(String.self); fired = try c.decode(Bool.self)
+        }
+    }
+
+    struct Greeting: Decodable {
+        let text: String, opens: Bool, moment: String?
+        init(from d: Decoder) throws {
+            var c = try d.unkeyedContainer()
+            text = try c.decode(String.self); opens = try c.decode(Bool.self); moment = try c.decodeIfPresent(String.self)
+        }
+    }
+
+    struct Learn: Decodable {
+        let raw: String, facts: [String]?
+        init(from d: Decoder) throws { var c = try d.unkeyedContainer(); raw = try c.decode(String.self); facts = try c.decodeIfPresent([String].self) }
+    }
+
+    struct Clock: Decodable {
+        let text: String, parts: [Int]?
+        init(from d: Decoder) throws { var c = try d.unkeyedContainer(); text = try c.decode(String.self); parts = try c.decodeIfPresent([Int].self) }
+    }
+
+    static let vectors: Vectors = {
+        let url = Bundle.module.url(forResource: "Fixtures/parity_nonascii", withExtension: "json")!
+        return try! JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url)) // swiftlint:disable:this force_try
+    }()
+
+    static func shown(_ s: String) -> String {
+        s.unicodeScalars.map { $0.isASCII && $0.value >= 0x20 ? String($0) : String(format: "<U+%04X>", $0.value) }.joined()
+    }
+
+    @Test func everyClassIsCovered() {
+        let v = Self.vectors
+        #expect(Set(v.classes.keys) == ["zero-width", "soft-hyphen", "connector", "emoji-fe0f-zwj", "superscript", "combining",
+                                        "spacing-mark", "py-space"])
+        #expect(v.fine.count > 5000 && v.crisis_repair.count > 1000 && v.gives_orders.count > 1000 && v.honesty.count > 1000)
+        // the vectors exercise the rules both ways, not only one answer
+        #expect(v.fine.contains { $0[1].isEmpty } && v.fine.contains { !$0[1].isEmpty })
+        #expect(v.gives_orders.contains { $0.value } && v.gives_orders.contains { !$0.value })
+        #expect(v.honesty.contains { $0.fired } && v.honesty.contains { !$0.fired })
+        #expect(v.crisis_repair.contains { $0.out.contains(BrainCrisisCare.help.text) } && v.crisis_repair.contains { !$0.out.contains(BrainCrisisCare.help.text) })
+    }
+
+    @Test func theCrisisRepairRemovesWhatPythonRemoves() {
+        let wrong = Self.vectors.fine.filter { BrainCrisisCare.fine($0[0]) != $0[1] }
+        #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown($0[0]) })")
+    }
+
+    @Test func theHelpSegmentIsAddedWherePythonAddsIt() {
+        let wrong = Self.vectors.crisis_repair.filter { BrainCrisisCare.repair([BrainSegment($0.text, "intimate_caring")]).0.map(\.text) != $0.out }
+        #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown($0.text) })")
+    }
+
+    @Test func theInjectionGuardWithholdsWhatPythonWithholds() {
+        let wrong = Self.vectors.gives_orders.filter { BrainContextGuard.givesOrders($0.text) != $0.value }
+        #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown($0.text) })")
+    }
+
+    @Test func theHonestyRepairSaysWhatPythonSays() {
+        let wrong = Self.vectors.honesty.filter { let r = Honesty.repaired($0.reply, to: $0.question); return r.text != $0.text || r.fired != $0.fired }
+        #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown($0.reply) })")
+    }
+
+    @Test func aGreetingIsReadAsPythonReadsIt() {
+        let wrong = Self.vectors.greeting.filter {
+            MemoryRules.opensWithGreeting($0.text) != $0.opens || MemoryRules.followUpMoment($0.text)?.rawValue != $0.moment
+        }
+        #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown($0.text) })")
+    }
+
+    @Test func theLearnAnswerIsReadAsJsonLoadsReadsIt() {
+        let wrong = Self.vectors.learn_parse.filter {
+            MemoryLearnCall.parseChecked($0.raw) != $0.facts || MemoryLearnCall.parse($0.raw) != ($0.facts ?? [])
+        }
+        #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown(String($0.raw.prefix(60))) })")
+    }
+
+    @Test func theContextTimeIsReadAsFromisoformatReadsIt() {
+        let wrong = Self.vectors.iso.filter {
+            let c = BrainClock.iso($0.text)
+            return (c.map { [$0.year, $0.month, $0.day, $0.hour, $0.minute, $0.second] }) != $0.parts
+        }
+        #expect(wrong.isEmpty, "\(wrong.count) differ: \(wrong.map { Self.shown($0.text) })")
+    }
+}
+
+@Suite("PyPattern: Python re syntax on ICU")
+struct PyPatternTests {
+    @Test func groupOpenersAndFlagsAreKept() {
+        let t = PyPattern.translate(#"(?i:hi)(?:x)(?<=a)(?<!b)(?=c)(?!d)(?<nm>e)(?P<pn>f)(?P=pn)"#, ignoreCase: true)
+        #expect(t.hasPrefix("(?i:[h][iI"))
+        #expect(t.contains("(?:[x])(?<=[a])(?<![b])(?=[c])(?![d])(?<nm>[e])(?<pn>[f])\\k<pn>"))
+        let plain = PyPattern.translate(#"(?:x)(?P<pn>f)(?P=pn)"#)
+        #expect(plain == #"(?:x)(?<pn>f)\k<pn>"#)
+    }
+
+    @Test func pythonCaseFixesForI() {
+        #expect(PyRe(#"\bchill\b"#, [.i]).found("ch\u{131}ll"))
+        #expect(PyRe(#"\bchill\b"#, [.i]).found("CH\u{130}LL"))
+        #expect(!PyRe(#"\bchill\b"#).found("ch\u{131}ll"))
+    }
+
+    @Test func wordClassIgnoresCase() {
+        // U+0345 is a mark, not a word character in Python, with or without IGNORECASE
+        #expect(PyRe(#"\bhaha\b"#, [.i]).found("\u{345}Haha"))
+        #expect(BrainCrisisCare.flagged(BrainRules.crisisMark + "\u{301}"))
+    }
+}
+
+@Suite("PyPattern: IGNORECASE as Python's re")
+struct PyPatternCaseTests {
+    @Test func noFullCaseFolding() {
+        #expect(!PyRe(#"\bst\b"#, [.i]).found("\u{FB06}"), "Python: 'st' does not match the ligature")
+        #expect(!PyRe(#"\bss\b"#, [.i]).found("\u{DF}"))
+        #expect(PyRe(#"\bstay\b"#, [.i]).found("STAY"))
+        #expect(PyRe(#"\bs\b"#, [.i]).found("\u{17F}"), "Python: s matches long s")
+    }
+
+    @Test func rangesOverIHoldDotlessAndDottedI() {
+        #expect(PyRe(#"[a-z]+"#, [.i]).findall("ch\u{131}ll") == ["ch\u{131}ll"])
+        #expect(PyRe(#"[a-z]+"#, [.i]).findall("CH\u{130}LL") == ["CH\u{130}LL"])
+        #expect(PyRe(#"[a-h]+"#, [.i]).findall("ch\u{131}ll") == ["ch"])
+        #expect(PyRe(#"[a-z]+"#).findall("ch\u{131}ll") == ["ch", "ll"])
+    }
+
+    @Test func escapesKeepTheirDigits() {
+        #expect(PyRe(#"caf\xe9"#, [.i]).found("CAF\u{E9}"))
+        #expect(PyRe(#"été"#).found("\u{E9}t\u{E9}"))
+    }
+
+    @Test func threeDotsBeforeAMark() {
+        #expect(Honesty.normalise("so...\u{301}") == "so\u{2026}\u{301}")
+    }
+}

@@ -123,7 +123,10 @@ public enum BrainCrisisCare {
     static let stay = BrainSegment(BrainRules.crisisStaySegment.0, BrainRules.crisisStaySegment.1)
     static let help = BrainSegment(BrainRules.crisisHelpSegment.0, BrainRules.crisisHelpSegment.1)
 
-    public static func flagged(_ context: String) -> Bool { context.contains(BrainRules.crisisMark) }
+    /// `MARK in context`: by code unit, not by Character (a combining mark after the mark's last letter must not hide it).
+    public static func flagged(_ context: String) -> Bool {
+        (context as NSString).range(of: BrainRules.crisisMark, options: .literal).location != NSNotFound
+    }
 
     static func fine(_ text: String) -> String {
         BrainRules.crisisSentence.findall(text).filter { !BrainRules.crisisSmall.found($0) }.joined().pyStrip()

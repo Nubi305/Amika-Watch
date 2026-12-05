@@ -76,10 +76,7 @@ extension MemoryLearnCall {
     /// ollama.py `facts`' parse with the failure told apart: nil when the reply is not a JSON object with a "facts"
     /// list (it stores nothing and is counted); else its strings, at most five (MemoryLearnCall.parse).
     public static func parseChecked(_ raw: String) -> [String]? {
-        guard let data = raw.data(using: .utf8),
-              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              object["facts"] is [Any] else { return nil }
-        return parse(raw)
+        checked(raw)
     }
 }
 
