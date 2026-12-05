@@ -163,7 +163,7 @@ public struct MindTurnRecord: Codable, Sendable, Equatable {
     public var prefillMs: Double
     /// llama.cpp's own time for every prompt token read this reply (its t_p_eval_ms; a built prefix included).
     public var llamaPrefillMs: Double
-    /// From the call to the first token.
+    /// From the engine's reply call to the first token: after any load (that is `loadMs`).
     public var firstTokenMs: Double
     /// Decoding speed after the first token; 0 with fewer than 2 tokens.
     public var decodeTokensPerSecond: Double
@@ -176,11 +176,14 @@ public struct MindTurnRecord: Codable, Sendable, Equatable {
     /// The reply ran in the second sequence (a learn call beside her conversation's KV, MindLlamaConfig.sideSequence).
     public var sideSequence: Bool
     public var stop: MindStop
+    /// The model load (or the unload and load to switch GPU and CPU) this reply waited for before the engine ran it;
+    /// nil when it was already loaded. Set by MindGovernor; nil from the engine.
+    public var loadMs: Double?
 
     public init(prefixCount: Int, prefixUse: MindPrefixUse, promptTokens: Int, cachedTokens: Int, readTokens: Int,
                 generatedTokens: Int, keepMs: Double, restoreMs: Double, prefillMs: Double, llamaPrefillMs: Double,
                 firstTokenMs: Double, decodeTokensPerSecond: Double, compute: MindCompute, metal: Bool, kvBytes: Int64,
-                sideSequence: Bool, stop: MindStop) {
+                sideSequence: Bool, stop: MindStop, loadMs: Double? = nil) {
         self.prefixCount = prefixCount
         self.prefixUse = prefixUse
         self.promptTokens = promptTokens
@@ -198,6 +201,7 @@ public struct MindTurnRecord: Codable, Sendable, Equatable {
         self.kvBytes = kvBytes
         self.sideSequence = sideSequence
         self.stop = stop
+        self.loadMs = loadMs
     }
 
     /// Her own turn (her prefix asked for), not the learn call.

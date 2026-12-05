@@ -113,7 +113,7 @@ public final class MindGovernor: @unchecked Sendable {
         var attempt = 0
         while true {
             attempt += 1
-            let compute = try enterEngine()
+            let (compute, loadMs) = try enterEngine()
             let result: (MindCounts, MindStop)
             do {
                 result = try engine.reply(request) { piece in
@@ -125,7 +125,8 @@ public final class MindGovernor: @unchecked Sendable {
                 _ = leaveEngine()
                 throw error
             }
-            let record = engine.lastTurn  // the engine is ours until leaveEngine: no other reply has run since
+            var record = engine.lastTurn  // the engine is ours until leaveEngine: no other reply has run since
+            record?.loadMs = loadMs
             cond.lock(); _lastTurn = record; cond.unlock()
             let cut = leaveEngine()
             if cut && compute == .gpu && !spoke && attempt == 1 {
@@ -138,22 +139,25 @@ public final class MindGovernor: @unchecked Sendable {
 
     /// Loads the engine for the compute the app's state allows now, and marks the reply as inside it. Waits while
     /// resign-active is freeing the GPU.
-    private func enterEngine() throws -> MindCompute {
+    private func enterEngine() throws -> (compute: MindCompute, loadMs: Double?) {
         cond.lock()
         while resigning { cond.wait() }
         let compute = policy.compute(appActive: appActive, thermal: thermal)
         let threads = policy.threads(thermal: thermal)
         defer { cond.unlock() }
+        var loadMs: Double?
         if engine.loaded != compute {
+            let loadStart = clock()
             if engine.loaded != nil {
                 engine.unload()
                 _stats.unloads += 1
             }
             try engine.load(compute: compute, threads: threads)
             _stats.loads.append(compute)
+            loadMs = clock().timeIntervalSince(loadStart) * 1000
         }
         inEngine = compute
-        return compute
+        return (compute, loadMs)
     }
 
     /// The reply is out of the engine. Returns whether resign-active cut it; waits for resign-active to finish.

@@ -118,12 +118,17 @@ struct MindGovernorTests {
         let talk = MindRequest(messages: [MindMessage(role: "system", content: "s"), MindMessage(role: "user", content: "hi")],
                                prefixCount: 1, sampling: .greedy())
         _ = try mind.reply(talk) { _ in true }
-        let first = try #require(mind.lastTurn)
+        var first = try #require(mind.lastTurn)
+        #expect(first.loadMs != nil && engine.lastTurn?.loadMs == nil)  // this reply waited for the GPU load
+        first.loadMs = nil
         #expect(first == engine.lastTurn && first.isTalk && first.prefixUse == .restored)
         #expect(first.compute == .gpu && first.metal && first.generatedTokens == 3 && first.stop == .end)
         mind.appWillResignActive()
         _ = try mind.reply(request) { _ in true }  // the learn call, in the background: the CPU
         let learn = try #require(mind.lastTurn)
+        #expect(learn.loadMs != nil)  // the switch to the CPU
+        _ = try mind.reply(request) { _ in true }
+        #expect(mind.lastTurn?.loadMs == nil)  // already loaded
         #expect(!learn.isTalk && learn.prefixUse == MindPrefixUse.none && learn.compute == .cpu && !learn.metal)
         engine.failNext = true
         #expect(throws: MindError.decodeFailed(-1)) { try mind.reply(request) { _ in true } }
@@ -134,7 +139,7 @@ struct MindGovernorTests {
         let turn = MindTurnRecord(prefixCount: 5, prefixUse: .reused, promptTokens: 1_902, cachedTokens: 1_790, readTokens: 112,
                                   generatedTokens: 40, keepMs: 0.2, restoreMs: 0, prefillMs: 7_900, llamaPrefillMs: 7_850,
                                   firstTokenMs: 8_100, decodeTokensPerSecond: 3.4, compute: .cpu, metal: false,
-                                  kvBytes: 387_973_120, sideSequence: false, stop: .end)
+                                  kvBytes: 387_973_120, sideSequence: false, stop: .end, loadMs: 2_400)
         let back = try JSONDecoder().decode(MindTurnRecord.self, from: JSONEncoder().encode(turn))
         #expect(back == turn && back.isTalk)
     }
