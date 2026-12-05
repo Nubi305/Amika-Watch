@@ -7,3 +7,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 
 - lead: first request (compile.yml added)
 - lead 831f580b: F-build-78 fix, phone-ship round 3, phone-turn round 2, before the next deciding run
+- crisis-reach (claude/v15-crisis-reach): round 3, the crisis screen's Settings line in AmikaPhone/Views/SettingsGroupViews.swift
