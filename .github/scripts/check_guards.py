@@ -456,12 +456,17 @@ def ui_snapshot_on_main_actor(root: Path) -> list[str]:
     """XCUIElement / XCUIApplication .snapshot() is main-actor isolated and its result is not Sendable: Xcode 26 (Swift 6)
     refuses a call to it from a nonisolated function, which a Linux parse does not see (CI run 47259536886 lost its whole
     iPhone UI test run to one such line). Each .snapshot() call must be inside a function marked @MainActor (the
-    nearest enclosing `func`, nested ones included), or in a type marked @MainActor."""
+    nearest enclosing `func`, nested ones included), or in a type marked @MainActor, or inside a
+    `MainActor.assumeIsolated { ... }` closure on the same line (DynamicTypeUITests' scrollIntoReach, after run
+    47437996197: its callers are nonisolated, so the function cannot be @MainActor)."""
     problems = []
     for f in swift_files(root, UI_TEST_DIRS):
         code = lex_swift(f.read_text()).code
         for m in re.finditer(r"\.snapshot\(\s*\)", code):
             before = code[:m.start()]
+            line_start = before.rfind("\n") + 1
+            if re.search(r"MainActor\.assumeIsolated\s*\{[^{}]*$", before[line_start:]):
+                continue
             funcs = list(_FUNC.finditer(before))
             if funcs:
                 head = before[max(0, funcs[-1].start() - 200):funcs[-1].start()]
@@ -669,6 +674,19 @@ def ui_tests_show_no_notification_banners(root: Path) -> list[str]:
     return problems
 
 
+def no_view_that_fits_on_iphone(root: Path) -> list[str]:
+    """No ViewThatFits in the iPhone app: its unchosen copies stay in the accessibility tree, and Apple's text-clipped
+    audit reports their text as clipped, with no element at accessibilityXXXL (Digest chips, CI run 47040633621; Home
+    chips, run 47437996197's bisect). Choose the layout from dynamicTypeSize instead."""
+    problems = []
+    for f in swift_files(root, ["AmikaPhone"]):
+        code = lex_swift(f.read_text()).code
+        for m in re.finditer(r"\bViewThatFits\b", code):
+            problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: ViewThatFits (its unchosen copy stays in the "
+                            "accessibility tree and audits as clipped text; pick the layout from dynamicTypeSize)")
+    return problems
+
+
 def system_voice_moves_her_mouth(root: Path) -> list[str]:
     """Every system-voice synthesizer in the iPhone and Watch apps is a MouthSpeech."""
     problems = []
@@ -685,7 +703,8 @@ def system_voice_moves_her_mouth(root: Path) -> list[str]:
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
           ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth,
-          no_modifiers_on_views_that_may_be_empty, ui_tests_show_no_notification_banners]
+          no_modifiers_on_views_that_may_be_empty, ui_tests_show_no_notification_banners,
+          no_view_that_fits_on_iphone]
 
 
 def run(root: Path) -> list[str]:

@@ -18,7 +18,7 @@ struct PhoneRootView: View {
     var body: some View {
         TabView(selection: $navigator.tab) {
             Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) {
-                HomeView(model: model).demoModeBanner(model.isDemoMode)
+                HomeView(model: model).demoModeBanner(model.isDemoMode && !HomeBisect.hides("banner"))
             }
             Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) {
                 ChatView(model: model).demoModeBanner(model.isDemoMode)
@@ -111,9 +111,16 @@ struct HomeView: View {
             } else if model.shownDigest == nil {
                 HomeWaiting(model: model)  // Home loading; after 10 s "Tap to retry" (spec 19.4). Not in Demo Mode.
             }
-            ViewThatFits {
-                HStack(spacing: AmikaSpacing.s) { homeChips }
-                VStack(alignment: .leading, spacing: AmikaSpacing.s) { homeChips }
+            if !HomeBisect.hides("chips") {
+                // Laid out once, chosen by text size. Not ViewThatFits: its unchosen copy stays in the accessibility
+                // tree, and at accessibilityXXXL Apple's audit reported that copy's chip text as clipped with no
+                // element (CI run 47437996197: the bisect's 2 issues went to 0 with only the chips hidden; the same
+                // cause as the Digest chips, run 47040633621). check_guards.py: no_view_that_fits_on_iphone.
+                if typeSize >= .xLarge {
+                    VStack(alignment: .leading, spacing: AmikaSpacing.s) { homeChips }
+                } else {
+                    HStack(spacing: AmikaSpacing.s) { homeChips }
+                }
             }
             if let look = model.lastLook {
                 AmikaCard {
@@ -124,7 +131,9 @@ struct HomeView: View {
             }
             ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
             HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
-            JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
+            if !HomeBisect.hides("journal") {
+                JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
+            }
         }
         .accessibilitySortPriority(PhoneHomeOrder.more.priority)
     }

@@ -1500,16 +1500,30 @@ Why: run 47385559777 showed the field top (223) under the Demo Mode banner (bott
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1446 tool","01e77706:L1457 tool","01e77706:L1493 tool"],"by":["claude-code"]} -->
 
-## D-246 fast-mind bake-off: voice_gaps runs only the shipped way (`--ways old`)
+## D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints)
+Decision: the element-less clipped text on iPhone Home at accessibilityXXXL is hunted with probes, not an app change. (1) Drift watch: after reaching the composer, Home is watched 10 s with no audit running and must not move by itself (AUDIT-HOME-DRIFT). (2) One test, testBisectTheElementlessClippedTextAtTheLargestTextSize, relaunches once per Home section hidden with -AmikaHideHomeSection <section> (header, approvals, sparks, helpers, composer) and prints AUDIT-HOME-BISECT with issues and elementless counts; the section whose removal clears it holds the text. The switch (AmikaCore HomeBisect) is honoured only with -AmikaUITest. (3) Element-less AUDIT-DT-CLIPPED lines print issue.auditType and issue.detailedDescription. No audit rule is widened and nothing is ignored.
+Why: the lead's cross-session message: "Lead: run 47417221050 (7ac16341). Everything is green except PhoneHome AX5." and the lead asked for the probes: "Keep it to one test so the run stays affordable."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"],"by":["claude-code","person"]} -->
+
+## D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
+Decision: AmikaPhone/Views/PhoneViews.swift lays the status chips out with an if on typeSize.isAccessibilitySize (stacked at xLarge and up, side by side below), not ViewThatFits. .github/scripts/check_guards.py adds no_view_that_fits_on_iphone, which fails on ViewThatFits in iPhone views.
+Why: run 47437996197's bisect pinned the element-less clipped text at AX5 to the chips, and the ViewThatFits copy stays in the tree (see the finding above).
+Rejected: keeping ViewThatFits with its copy hidden: not stated.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"],"by":["claude-code","person"]} -->
+
+## D-248 fast-mind bake-off: voice_gaps runs only the shipped way (`--ways old`)
 Decision: amika-brain/tools/voice_gaps.py (unverified) takes --ways old|both (unverified); the bake-off uses `old` only, so it does not spend half its Talks on the unshipped 'new' way.
 Why: the agent's own reason, before the change: so the bake-off doesn't spend half its Talks on the unshipped way.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"]} -->
 
-## D-247 fast-mind bake-off: screen candidates before spending Intel runner time
+## D-249 fast-mind bake-off: screen candidates before spending Intel runner time
 Decision: the bake-off drops a candidate early when it fails format or writing speed (`mind_bakeoff.screen`), and pairs each candidate with the baseline gemma3:4b on the same runner. The agent planned to spend scarce Intel time only on survivors.
 Why: the brief says to drop a candidate early when it clearly fails speed or format and say why; Intel runner time is scarce (the macOS runner jam, R-011).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"]} -->

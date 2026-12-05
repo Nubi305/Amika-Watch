@@ -160,7 +160,17 @@ git push -u origin claude/v15-honest-week (unverified) printed `remote: This rep
 
 <!-- librarian {"since":"2026-12-04","evidence":["a5fab8da:L1707 tool","a5fab8da:L1709 agent","a5fab8da:L1710 tool","a5fab8da:L1712 agent","a5fab8da:L1713 tool"],"by":["claude-code"]} -->
 
-## F-tools-38 A chained sleep longer than the Bash limit is blocked
+## F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once
+After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cli.mjs sync` printed: `Warning: memory/STATE.md had 38 of its 54 open tasks gone at once, so it was not read in: the notes kept the state as it was (no task dropped) and wrote the file again whole.` It offered `sync --allow-deletions`, which would remove 38 task lines; that was not used. What worked: a short Python script put the Done (recent) lines back under the heading, then sync imported them as hand edits and the Done lines stayed.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"by":["claude-code","person"]} -->
+
+## F-tools-39 Bash tool moves commands past 120 s to background
+A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"by":["claude-code"]} -->
+
+## F-tools-40 A chained sleep longer than the Bash limit is blocked
 sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
 
-<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"]} -->
