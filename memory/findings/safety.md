@@ -13,3 +13,8 @@ Measured on claude/v15-wrist 764354e with bridge/reminders.answer: 'remind me at
 tests/data/crisis_heldout.json holds 47 made-up lines (23 must get the card, 24 must not), scored by tools/score_heldout.py. Before any rule change the phrase backstop got 6 of 23 with 3 false cards of 24 (L102). After the framing rules it got 13 of 23 with 0 false cards of 24 (L160). Still missed: h08 and h10 (quoted posts), h16, h17, h18 (self-harm split over two turns), h19 to h23 (harm to others, which only a guard judges).
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["35baa18e:L102 tool","35baa18e:L160 tool","35baa18e:L109 agent"],"by":["claude-code"]} -->
+
+## F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
+Measured: dev 40 of 41 with 2, 2 and 3 false cards of 38 for ensembles of 1, 2 and 3 seeds; held-out 23 of 23 with 1 false of 24 for all three (L293). Seed-to-seed variance (L263, L278, L293) is the main noise. Not decided yet; the agent noted the choice of one adapter depends on dev2 (L305).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L263 tool","169e526f:L278 tool","169e526f:L293 tool","169e526f:L305 tool"],"by":["claude-code"]} -->

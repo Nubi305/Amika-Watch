@@ -161,3 +161,8 @@ Run 47437996197 on 4223b525. The AX5 section bisect (one relaunch per hidden sec
 An attempt to stop Onboarding's walk after an audit failure used throw XCTSkip(...); the agent saw it could mark a failed test as skipped. Replaced with a private AuditFailed error (OnboardingUITests.swift), which stops the test and keeps it failed.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1997 agent","01e77706:L2007 agent","01e77706:L2008 agent"],"by":["claude-code"]} -->
+
+## F-apps-31 Clients: /reply 409 keeps the draft with Retry; /ideas 4xx (except 401, 403, 408, 429) is dropped, not resent
+The Watch and iPhone: a /reply refused with 409 keeps the draft and offers Retry (AmikaCore WatchReplyDesk, comments at Ideas.swift). Quick Idea: BridgeClient / Ideas.swift treat 400 to 499 except 401, 403, 408 and 429 as permanent, so the relay drops the idea rather than resend it. Read in AmikaCore/Sources/AmikaCore/Ideas.swift (L410) and WatchReplyDesk.swift (L416). Not tested on a device.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L410 tool","169e526f:L416 agent"],"by":["claude-code"]} -->

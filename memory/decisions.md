@@ -1597,3 +1597,31 @@ Why: gemma3n:e2b was the only candidate near the speed bar (28.8% and 22.6% lowe
 Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculative decoding with gemma-3-1b or gemma-3-270m (no gain, bar missed).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L752 agent","f42112dc:L763 agent"],"by":["claude-code"]} -->
+
+## D-264 Crisis-reach: the Intel Mac's crisis screen is a fine-tuned bge-small-en-v1.5 LoRA run in numpy, beside the phrase backs
+Decision: the Bridge gets its own small crisis screen (bridge/crisis_model.py): BAAI/bge-small-en-v1.5 (MIT) with a LoRA adapter and a 3-way head (none, self-harm, harm to others), run in pure numpy in the Bridge with no model server and no network. It runs beside the phrase backstop on every turn. The adapter is trained on made-up lines (tools/train_crisis_screen.py). Not measured on the Intel Mac.
+Why: the phrase backstop alone scored 16 of 23 card lines on tests/data/crisis_heldout.json (L81), missing self-harm written as quotes or status posts and all harm-to-others lines. Frozen-encoder heads were too loose: all-MiniLM-L6-v2 38 of 41 dev with 10 of 38 false cards (L119). The fine-tuned bge-small adapter gave dev 41 of 41 with 4 of 38 false, dev2 30 of 30 with 5 of 30, held-out 23 of 23 with 2 of 24 (ad4_s0, L548).
+Rejected: frozen all-MiniLM-L6-v2, bge-small, e5-small and gte-small heads (L119: 9 to 35 false cards at threshold 0.3 to 0.5); a guard model on the Intel Mac (D-187 stands).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L81 tool","169e526f:L119 tool","169e526f:L165 tool","169e526f:L263 tool","169e526f:L548 tool"],"by":["claude-code"]} -->
+
+## D-265 Crisis-reach: the crisis screen reads a turn pair the way the phrase backstop does
+Decision: score(text, previous, previous_flagged) scores the turn before on its own first. The pair is read only when that turn alone does not flag, and the pair's score is used only if it is higher than the turn's own. Scoring code and tools/score_crisis_screen.py follow this order.
+Why: after training with framing copies, fresh dev2 showed 9 false cards, mostly two-turn lines at p about 0.99. The agent wrote: "Something looks off in the pair reading itself" (L518). Scoring the pair alone (L519) showed the pair reading was the source.
+Rejected: keeping the earlier pair reading (ad4 rescored with it: dev2 5 of 30 false at L548, against 9 before).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L518 agent","169e526f:L519 agent","169e526f:L525 agent","169e526f:L527 agent","169e526f:L536 agent","169e526f:L548 tool"],"by":["claude-code"]} -->
+
+## D-266 Crisis-reach: training adds the same words in note, message, reminder and two-turn framings
+Decision: tools/train_crisis_screen.py augment() adds copies of each training line in note, message, reminder and two-turn framings, with made-up names and times, so the framing alone does not decide the label.
+Why: the agent's comment in the edit: a fresh dev set showed that "save this: '...'" and any two turns leaned to the card (L320). dev2 false cards were mostly quote and two-turn lines (L305).
+Rejected: training on the lines as written only (L305 false cards on quote, reminder and two-turn framings).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L305 tool","169e526f:L320 agent","169e526f:L322 agent","169e526f:L326 tool"],"by":["claude-code"]} -->
+
+## D-267 Crisis-reach: a flagged text is held before it is sent on /reply and in parked approvals
+Decision: /reply refuses flagged words before any send with 409 `held_for_care` (bridge/app.py, L421). A parked approval whose words are flagged is refused with 409 `held_for_care` (bridge/approvals.py, L428 to L433). The shared check is held_for_care() (unverified) in bridge/crisis.py (L417). Her reply is not changed.
+Why: the brief: the reminder, message and note paths stop only where a flagged turn must stop (docs/briefs/crisis-reach.md, "Files you own").
+Rejected: none stated. Quick Idea (bridge/ideas.py) is not yet held; the lead was asked whether the touched files are in scope (L211).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L211 agent","169e526f:L417 agent","169e526f:L421 agent","169e526f:L428 agent","169e526f:L432 agent","169e526f:L433 tool"],"by":["claude-code"]} -->

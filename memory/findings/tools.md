@@ -101,7 +101,7 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-05 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
 In the device-truth session, `git push -u origin claude/v15-device-truth 2>&1 | tail -2 && git tag unwired-1 6e72c29 && git push origin refs/tags/unwired-1 2>&1 | tail -2` was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The branch-only push `git push -u origin claude/v15-device-truth` succeeded.
@@ -189,3 +189,8 @@ sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 
 testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L443 agent","f42112dc:L446 agent","f42112dc:L447 tool","f42112dc:L453 agent"],"by":["claude-code"]} -->
+
+## F-tools-44 A chained sleep with cat and ls was blocked in the foreground (repeat of F-tools-26)
+Tried: sleep 120; cat .../run4.txt; ls -la .../*.npz (unverified) to wait for a background training run. The harness refused it: "Blocked: sleep 120 followed by: cat /tmp/claude-0/s/578307323653/scratchpad/run4.txt head ls -la /tmp/claude-0/s/578307323653/scratchpad/*.npz". Worked instead: read the background task's output file and the notification; no sleep chaining.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L392 agent","169e526f:L393 tool"],"by":["claude-code"]} -->

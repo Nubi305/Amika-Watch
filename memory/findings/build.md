@@ -236,3 +236,8 @@ After a test run of the amika-brain suite (from the scratchpad copy, run from /h
 The Watch and Phone app targets for M2 were written and only checked by parsing and type-checking view models; no Xcode is on this PC, so they are NOT compiled. The first real compile is docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) on the user's Mac. Tested here at M2: AmikaCore 71 swift tests, Bridge 70 pytest (including /audio and both vision routes). Main is recorded as 753e18a (last fully tested) in that session.
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-50 Installing torch from the pytorch CPU index fails in this scratchpad
+Tried: `pip install -q --index-url https://download.pytorch.org/whl/cpu torch` in a scratchpad venv. Error: "ERROR: Could not find a version that satisfies the requirement torch (from versions: none)". Worked instead: pip install sentence-transformers scikit-learn (unverified) from the default index, which brought torch 2.15.0+cu132. Not checked: whether the index URL was reachable or only lacks the wheel.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L101 tool"],"by":["claude-code"]} -->
