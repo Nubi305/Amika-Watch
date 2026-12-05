@@ -266,3 +266,8 @@ cd AmikaCore && PAUSE_SET_DIR=DIR /opt/swift/usr/bin/swift test --filter PauseSe
 Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in tests/test_seam_routes.py::test_the_talk_doors_the_iphone_uses_are_the_ones_the_talk_path_tests_cover (1 failed, 3598 passed, 19 skipped). Fix: talk/confirm joins talk/stop in the set of doors that start no turn; test_seam_routes.py and test_listen_ahead.py then pass (7 tests).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
+
+## F-build-56 Brain tests need the bridge venv's pytest, not a scratchpad venv
+Run amika-brain tests with `cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider`. A venv without pytest fails with `No module named pytest`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2524 tool","f42112dc:L2536 agent"],"by":["claude-code"]} -->

@@ -218,4 +218,4 @@ A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) 
 ## F-tools-49 A foreground until-loop wait with a 600000 ms timeout is moved to the background
 Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->

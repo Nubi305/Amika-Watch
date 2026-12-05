@@ -1631,9 +1631,9 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
 
-## D-270 Listen-ahead: a provisional turn reads its prompt in 16-token pieces, so a dropped turn stops at once
-Decision: in amika-brain, OllamaMind.stream reads a provisional (listen-ahead) turn's prompt in pieces of 16 tokens (the same pieces as preread), so a stop lands between pieces. An ordinary, confirmed turn still reads in one request.
-Why: the lead's cross-session request after the dropped-turn finding (F-mind-07): the model kept reading the dropped turn's prompt after the stop, which slowed the next Talk's ears; the lead asked that a dropped speculative turn stop its read at once.
-Rejected: not stated (the lead also listed lowering the read's priority and holding ears until the read yields as candidates; not tried).
+## D-271 Listen-ahead: her model server runs at niceness 10 in new rounds (measurement only; product placement open)
+Decision: first_sound.py --nice-new 10 renices her model's Ollama server to 10 in new (listen-ahead) rounds and to 0 in old rounds; the listen-ahead job in .github/workflows/intel-mac.yml runs with it. Nothing in the product changes yet.
+Why: llama-server keeps reading a dropped turn's prompt after the client stops (F-mind-07), so her ears wait on the CPU; the pieces approach failed (F-voice-14), so the next test lowers that read's priority.
+Rejected: 16-token pieces for a provisional turn (missed the bars, D-270). Where the niceness lives in the product is not decided; the lead was asked (L2581).
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2220 tool","f42112dc:L2252 agent","f42112dc:L2276 tool","f42112dc:L2279 agent","f42112dc:L2280 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2554 agent","f42112dc:L2581 agent","f42112dc:L2586 agent"],"by":["claude-code"]} -->
