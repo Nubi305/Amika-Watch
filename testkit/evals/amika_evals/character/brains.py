@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -329,18 +330,19 @@ class Choice:
     """The run's brain, from the command line: which, and where its model is."""
 
     kind: str = "python"
-    exe: str = ""        # swift: the amika-phone-turn binary (default: AmikaCore's release build)
+    exe: str = ""        # swift: the amika-phone-turn command line, binary first (default: AmikaCore's release build)
     mind_url: str = ""   # swift: llama-server's URL; python-pipe: Ollama's (default: the run's --ollama-url)
 
     def command(self) -> list[str]:
         if self.kind == "python-pipe":
             return [sys.executable, "-m", "amika_evals.character.brains", "serve"]
         if self.kind == "swift":
-            exe = Path(self.exe) if self.exe else DEFAULT_SWIFT
+            words = shlex.split(self.exe) if self.exe else [str(DEFAULT_SWIFT)]
+            exe = Path(words[0])
             if not exe.is_file():
                 raise BrainError(f"no Swift brain at {exe}: build it with `swift build -c release --product "
                                  f"amika-phone-turn` in AmikaCore")
-            return [str(exe)]
+            return [str(exe), *words[1:]]
         raise ValueError(self.kind)
 
 
@@ -351,7 +353,8 @@ def add_arguments(parser) -> None:
     parser.add_argument("--brain", choices=KINDS, default="python",
                         help="python: her brain in this process (today's path); python-pipe: the same over the channel; "
                              "swift: amika-phone-turn")
-    parser.add_argument("--brain-exe", default="", help=f"swift: the amika-phone-turn binary (default {DEFAULT_SWIFT})")
+    parser.add_argument("--brain-exe", default="", help=f"swift: the brain's command line, binary first: amika-phone-turn (default {DEFAULT_SWIFT}), or "
+                             "PhoneEval's amika-phone-turn-mind --gguf PATH --sha HEX (the phone's engine)")
     parser.add_argument("--mind-url", default="", help="the brain's model server: llama-server for swift (default: --ollama-url)")
 
 
