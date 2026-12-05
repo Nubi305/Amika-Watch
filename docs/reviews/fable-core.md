@@ -446,7 +446,7 @@ that outlasts Delete All and a new turn before it ends.
 ## Round 6: phone-turn at 5bfb5ed2 (f37da8d1, f8a58c9c, bcb3dcca, 5c4cb639, 5c9ea0b6, 17133f96, ebeca9e7)
 
 Run on Linux in a worktree at `origin/claude/v15-phone-turn` 5bfb5ed2; AmikaPhone read only. Under the filter
-`Fable|BrainLearn|BrainHeard|TurnVerdict|PhoneTurn|LearnQueue`: 112 Swift Testing tests and 5 XCTests pass.
+`Fable|BrainLearn|BrainHeard|TurnVerdict|PhoneTurn|LearnQueue`: 112 Swift Testing tests pass, and the XCTests under it end with 0 failures.
 
 | Finding | At 5bfb5ed2 |
 | --- | --- |
