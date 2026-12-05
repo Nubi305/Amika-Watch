@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T07:38:03.090Z"
+through: "2026-12-05T08:08:20.535Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I pushed the notes on their own (7b0cde6). The code that's still uncommitted waits for check_all to pass before it goes up. That batch holds: - the Delete All entry for her saved prefix, plus a test for it; - `PhoneMind.swift`, back in the app; - the llama.cpp framework script, with its wiring in project.yml and ci.yml. Mind run 47494827379 (`ollama-ids`) is still waiting in the queue.
+- **Last step**: I'm waiting for run 47497508108 to put Ollama's token ids in its log. One correction for my next report: llama.cpp's count for call 0 is 2,443 prompt tokens, not 2,444, so the gap is 25.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -27,19 +27,17 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 
 ## Next
-- [ ] T-155 After check_all passes: push the Delete All + PhoneMind + XCFramework batch with [skip ci]
 - [ ] T-156 Fetch the ollama-tokens artifact from Mind run 47494827379 into AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/ollama_tokens.json; check render and token parity on 50 turns; check /api/show top_k/top_p
 - [ ] T-148 Then run mind.yml linux (20-turn parity: restored vs cold must be 20/20; report the one-pass gap), then app (macOS), then proxy (macOS), one macOS at a time
 - [ ] T-146 Check whether Opus runs again (weekly limit reset Dec 5 01:00 UTC, now passed). If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus.
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
+- [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps; then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time). T-144: phone-wiring, onboarding, watch-screens, resilience and streaming are already running per T-145.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
 - [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379),…
 - [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL…
 - [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
-- [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
-- [ ] T-154 After check_all passes: apply the drafted ci.yml cache and fetch step (scratchpad ci_step.yml; ci.yml not yet touched) and link MindLlama in project.yml (not yet touched). Commit.
 - [ ] T-151 [blocked] Run tools/mind/fetch_llama_xcframework.sh (written at L938, not run) and compile the held PhoneMind.swift (scratchpad PhoneMind.swift.held, observers already @Sendable). Blocked on the lead's T-147 answer and the DeleteAll OK.
 - [ ] T-149 phone-mind: make Fixtures/ollama_tokens.json by running tools/mind/ollama_tokens.py where Ollama and gemma3:4b exist (mind.yml's ollama-ids job). Until then the MindLlama test 'MindLlama: her prompt, token for token' fails with 'Fixtures/ollama_tokens.json is missing' (the 1 issue, L839).
 
@@ -61,29 +59,24 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `memory/STATE.md`, `memory/.records.jsonl`: notes pushed as 7b0cde6 (checkpoint); the notes commit 9348a6a came before.
-- `docs/mind/RUN.md`: jobs line set to `jobs: ollama-ids`; pushed in 3776b9d, which started Mind run 47494827379. Git status at L1105 still shows it modified.
-- `.github/workflows/mind.yml`: uncommitted. Jobs linux, app and proxy; the app job runs tools/mind/fetch_llama_xcframework.sh --official and builds for the simulator and unsigned device; build filters use awk NR<=60 instead of head (SIGPIPE).
-- `tools/mind/fetch_llama_xcframework.sh`: untracked, not committed, made executable (L1101). Builds the ios-sim slice from the pinned llama.cpp b13004 commit and assembles AmikaCore/MindLlama/Vendor/llama.xcframework. Approved by the lead (D-271). Run on macOS, not on this Linux PC.
-- `AmikaPhone/Services/PhoneMind.swift`: untracked, restored from PhoneMind.swift.held into the app; observers are @Sendable. Goes with T-155.
-- `AmikaCore/Sources/AmikaCore/DeleteAll.swift`: uncommitted. Adds the mindState store case and her prefix-state wipe, approved by the lead (L1017).
-- `AmikaPhone/Models/PhoneModel.swift`: uncommitted. wipeThisPhone calls the PhoneMindFiles deleteAll.
-- `AmikaCore/Tests/AmikaCoreTests/MindTests.swift`: uncommitted. Adds MindDeleteAllTests (wipeThisPhoneDeletesHerPrefixState); 21 tests in 6 suites passed (L1080).
-- `AmikaCore/MindLlama/Package.swift`: uncommitted. XCFramework binary target from Vendor/llama.xcframework.
-- `AmikaCore/MindLlama/.gitignore`: uncommitted change (git-ignores the Vendor framework).
-- `project.yml`: uncommitted. MindLlama package added and linked to AmikaPhone.
-- `.github/workflows/ci.yml`: uncommitted. llama.xcframework cache step (key from the script's hash) and fetch step, from scratchpad ci_step.yml; yaml checked.
-- `AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift`, `AmikaCore/Sources/AmikaCore/Mind.swift`, `AmikaCore/Sources/AmikaCore/MindGovernor.swift`, `AmikaCore/Sources/AmikaCore/MindChatTemplate.swift`, `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: committed in fd0979b and 2002b13, pushed in 9348a6a.
+- `.github/workflows/mind.yml`: ollama-ids step now prints AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/ollama_tokens.json base64-encoded into the job log between OLLAMA-TOKENS markers (OLLAMA-TOKENS-END is the end), because artifact download is refused; pushed in e638df5.
+- `docs/mind/RUN.md`: jobs line toggled (trailing space) to re-trigger ollama-ids; pushed in 27ea263 and e638df5.
+- `tools/mind/ollama_tokens.py`: reads the rendered prompt from `_debug_info` (was `debug_info`, which raised KeyError in run 47494827379); committed in db3e66b.
+- `AmikaPhone/Services/PhoneMind.swift`: committed in db3e66b, restored from PhoneMind.swift.held; observers are @Sendable. Compile not yet run on macOS. (checked 2026-12-05: `AmikaPhone/Services/PhoneMind.swift` exists on disk)
+- `AmikaCore/Sources/AmikaCore/DeleteAll.swift`, `AmikaPhone/Models/PhoneModel.swift`, `AmikaCore/Tests/AmikaCoreTests/MindTests.swift`: committed in db3e66b. Delete All wipes her prefix state (lead-approved) and has a test.
+- `tools/mind/fetch_llama_xcframework.sh`: committed in db3e66b, executable; builds the ios-sim slice from the pinned llama.cpp b13004 commit and assembles AmikaCore/MindLlama/Vendor/llama.xcframework. Not yet run on macOS. (checked 2026-12-05: `tools/mind/fetch_llama_xcframework.sh` exists on disk)
+- `project.yml`, `.github/workflows/ci.yml`, `AmikaCore/MindLlama/Package.swift`, `AmikaCore/MindLlama/.gitignore`: committed in db3e66b; MindLlama linked to AmikaPhone; ci.yml has the llama.xcframework cache and fetch step.
+- `memory/STATE.md`, `memory/.records.jsonl`: notes pushed as 938e8c2.
 
 ## Done (recent)
+- [x] T-155 Pushed db3e66b [skip ci] after check_all ALL PASSED (1527 tests in 248 suites): Delete All her prefix state, PhoneMind.swift, the llama.xcframework script with project.yml and ci.yml wiring, and the `_debug_info` fix.
+- [x] T-154 ci.yml cache and fetch step and project.yml MindLlama link: committed in db3e66b.
+- [x] Mind run 47494827379 (ollama-ids, 3776b9d) failed: `KeyError: 'debug_info'` at tools/mind/ollama_tokens.py line 50.
+- [x] Mind run 47496082211 (ollama-ids, 27ea263) ran: our Ollama-template render has the same character count as Ollama's rendered prompt on 50 of 50 turns; token ids differ.
+- [x] Quick check_all (`bash .github/scripts/check_all.sh quick`) passed: 257 pytest, ALL PASSED (L1308).
+- [x] Reported to the lead (phone-mind report, L1316): db3e66b pushed, first Ollama result, gap on token ids.
 - [x] T-150 check_all (task bcnqcxogp, log check_all2.log) passed: 1082, 341 and 3602 pytest passes, check_guards 15 guards clean, and swift test 1526 tests in 247 suites; ALL PASSED, exit 0 (L1042). Its first run had failed on Delete All, lint_isolation and scripts pytest (also R-011, R-003)
 - [x] T-152 the lead approved the two DeleteAll.swift additions (a `mindState` store case and wiping her prefix state) (also T-151)
-- [x] T-147 The lead approved fetch_llama_xcframework.sh mixing the release slices with a sim slice built from the pin (D-271) (L1017) (also T-147)
-- [x] T-153 claude/v15-phone-mind pushed at 9348a6a with the engine, prefix cache, governor, MindLlama, Ollama gemma3 template and the docs/mind filter, after check_all passed. PhoneMind.swift and the Delete All change were NOT in that push (also R-011, R-003)
-- [x] Pushed 3776b9d (docs/mind/RUN.md only) to start Mind run 47494827379 (ollama-ids); the ci.yml paths-ignore skipped the macOS jobs (L1056, L1060).
-- [x] Pushed 7b0cde6: notes only, [skip ci] (L1147).
-- [x] phone-mind: fresh builds save, clear and restore their prefix; built vs fresh-engine restore max_abs_diff went from 1.1574 to 0 (L600, L656).
-- [x] phone-mind: local parity on 3 turns: restored == cold 3 of 3, restored == one-pass 1 of 3; restore 41 to 58 ms (L673).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004 (T-003).
@@ -92,11 +85,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Branch claude/v15-phone-mind: origin head 7b0cde6 (notes), 3776b9d (docs/mind/RUN.md), 9348a6a (code). Local uncommitted batch is the one in T-155.
-- Scratchpad for this session: /tmp/claude-0/s/484831841817/scratchpad (check_all2.log, check_all3.log). Task output files: /tmp/claude-0/-home-user-Amika-Watch/fa7f166a-1004-526b-a080-876235eb439e/tasks/ (bfmmt9qr6.output, bcnqcxogp.output).
-- Swift on this Linux PC: /opt/swift/usr/bin/swift (6.2.4). Run AmikaCore tests in the background; a foreground run is killed at the time limit (F-build-03).
-- Lead's cross-session message: push with [skip ci] even if unfinished, as long as swift test passes; mark the public API with doc comments; send signatures one line each. The lead renumbers D-271..274 at merge. The lead is sending signatures to phone-turn, phone-pocket and phone-eval, and told them to fetch fd0979b.
-- Lead's words, L1017: "Delete All removing her prefix state is right: it holds nothing of his and is rebuilt on the next reply."
+- Branch claude/v15-phone-mind: origin head e638df5 (run 47497508108); db3e66b is the batch commit; 27ea263 and 938e8c2 came before. Run 47494827379 was on 3776b9d.
+- Artifact download refused: `Forbidden (agent proxy: no rule or network setting allows this host)` for productionresultssa18.blob.core.windows.net. Read job logs instead.
+- Scratchpad: /tmp/claude-0/s/484831841817/scratchpad holds ollama_ids.log (run 47494827379), ollama_ids2.log (run 47496082211), ours.json, theirs.txt, art/.
+- Our ids: in AmikaCore/MindLlama, `swift build -c release --product MindBench`, then .build/release/MindBench tokens --vocab .models/gemma3-vocab.gguf --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --out <file> (unverified).
+- Ollama 0.40.21 on the Linux runner, gemma3:4b; rendered prompt via `_debug_render_only` returns _debug_info.rendered_template (unverified). Ollama reports a shared prefix of 2363 ids across the 50 turns.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.

@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 250 decisions
+- `decisions.md`: 251 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -288,6 +288,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-277 Build the llama.cpp simulator slice here from the pinned commit
   - D-278 PhoneMind.swift and the Delete All change: not in 9348a6a (corrected)
   - D-279 AmikaPhone links MindLlama; other app workflows need the XCFramework fetch first
+  - D-280 Mind ollama-ids: the token file goes into the job log, not an artifact
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -635,7 +636,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-13 Merging the lead's notes into a branch can give two decisions one number
   - F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers
   - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
-- `findings/mind.md`: 10 findings
+- `findings/mind.md`: 11 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -646,6 +647,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
   - F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
   - F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
+  - F-mind-12 Ollama 0.40.21 prompt versus our gemma3 render: same length, different token counts
 - `findings/phone.md`: 6 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter

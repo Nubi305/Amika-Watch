@@ -73,9 +73,9 @@ Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm ove
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
-POST /api/chat with `_debug_render_only` true makes Ollama return DebugInfo.rendered_template (JSON key `rendered_template`) without calling the model. Source: api/types.go and server/routes.go in ollama v0.40.21. Used by tools/mind/ollama_tokens.py to get the prompt Ollama feeds gemma3:4b. Not yet run against a live Ollama.
+POST /api/chat with `_debug_render_only` true returns the prompt under the JSON key `_debug_info`, whose field `rendered_template` holds the rendered prompt (Ollama 0.40.21, api/types.go and server/routes.go). Used by tools/mind/ollama_tokens.py. Live on run 47496082211 (gemma3:4b): it returned the rendered prompt for all 50 turns. The first live run 47494827379 failed with `KeyError: 'debug_info'` because the script read the key without the leading underscore.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L153 agent","fa7f166a:L156 agent","fa7f166a:L157 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L153 agent","fa7f166a:L156 agent","fa7f166a:L157 tool","fa7f166a:L1189 tool","fa7f166a:L1194 tool","fa7f166a:L1196 agent","fa7f166a:L1199 agent","fa7f166a:L1285 tool"],"by":["claude-code"]} -->
 
 ## F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
 `MindBench parity` with --count 3 --max 40 --threads 4 took 3m18s real (user 12m57s), with 2 of 3 calls equal to the cold read. The 20-turn run was started in the background (task bjehvx6rs) and killed at L497 because it had no logit data for diagnosis.
@@ -86,3 +86,8 @@ POST /api/chat with `_debug_render_only` true makes Ollama return DebugInfo.rend
 llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-token prefix is byte-identical to the state read back (llama_state_seq_get_data: 169,435,320 bytes, 0 differing). A made-up prefix of 10 or 60 short messages gives identical first logits live and restored (max diff 0); 100 messages differ (max 3.04), her prefix 1.52, same top token. Two cold layouts of her prompt (swa_full off vs on) differ by 1.22 too, and flash attention off still differs (1.16): summation order over a different cell layout, not a wrong state. Decision in MindLlamaEngine: a fresh build saves, clears and restores its prefix, so warm and cold caches reply identically (3 of 3 local turns equal, logits diff 0; restore 41-58 ms). Restored vs one-pass greedy text: 1 of 3 local turns equal.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-12 Ollama 0.40.21 prompt versus our gemma3 render: same length, different token counts
+Our MindChatTemplate.ollamaGemma3 render (MindBench `tokens`, gemma3-vocab.gguf) has the same character count as Ollama's rendered prompt on 50 of 50 turns (run 47496082211), but the token counts differ. On call 0 our render is 2,443 prompt tokens and Ollama reads 2,468 (gap 25); the id counts match on 0 of 50 turns. Ollama's shared prefix across the 50 turns is 2,363 ids. Not resolved: token parity needs the ids to match.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1285 tool","fa7f166a:L1288 agent","fa7f166a:L1293 tool","fa7f166a:L1317 tool","fa7f166a:L1322 agent"],"by":["claude-code"]} -->
