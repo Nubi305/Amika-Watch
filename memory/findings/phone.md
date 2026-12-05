@@ -30,24 +30,14 @@ Model survey 2026-12-05: llama.cpp b13004 ships an iOS XCFramework (MIT) with pr
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-phone-06 Swift MemoryStore matches memory.py row for row; the vectors come from tools/memory_vectors.py
-Her memory on the iPhone is `AmikaCore/Sources/AmikaCore/Memory*.swift` (`MemoryStore`, `MemoryRules`, `MemorySQLite`, `MemorySHA256`, `MemoryLearnCall`).
+Her memory on the iPhone is `AmikaCore/Sources/AmikaCore/Memory*.swift` (`MemoryStore`, `MemoryRules`, `MemorySQLite`, `MemorySHA256`, `MemoryLearnCall`), pushed at 074fe1c on `claude/v15-phone-memory`.
 
-**SQLite access:**
-- On Apple it uses `import SQLite3`.
-- On Linux it uses `dlopen("libsqlite3.so.0")`, because swift:6.2-noble has the library but no header.
-- Package.swift is unchanged.
+SQLite access: on Apple it uses `import SQLite3`; on Linux it uses `dlopen("libsqlite3.so.0")`, because swift:6.2-noble has the library but no header. Package.swift is unchanged.
 
-**Parity:** `MemoryParityTests` replays every MemoryStore call that the brain's memory tests and the week, follow-up and memory-long eval tests make. The vectors are the brain.json, evals.json and learn.json files in `AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/`, recorded by `python3 tools/memory_vectors.py`, which uses a pytest plugin with a frozen clock, TZ=America/New_York and PYTHONHASHSEED=0. After each call it compares:
-- a SHA-256 of every row;
-- the return value.
+Parity: `MemoryParityTests` replays every MemoryStore call that the brain's memory tests and the week, follow-up and memory-long eval tests make, against `AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/` (brain.json, evals.json, learn.json), recorded by `python3 tools/memory_vectors.py` (pytest plugin, frozen clock, TZ=America/New_York, PYTHONHASHSEED=0). After each call it compares a SHA-256 of every row and the return value. Local result: 0 mismatches (brain 1,233 calls, evals 2,364 calls). Left out by name (`notOnThePhone`): test_it_refuses_to_live_in_the_repository and the wipe test that patches Path.unlink; its behaviour has a separate Swift test in MemoryStoreTests. Recall by meaning is skipped (139 brain calls).
 
-To debug a mismatch:
-1. Record the rows as text: `MEMORY_VECTORS_TEXT=1 python3 tools/memory_vectors.py --out <dir>`.
-2. Run `MEMORY_PARITY_VECTORS=<dir> swift test --filter MemoryParity`. It prints the first differing row lines.
+Debug a mismatch: `MEMORY_VECTORS_TEXT=1 python3 tools/memory_vectors.py --out <dir>`, then `MEMORY_PARITY_VECTORS=<dir> swift test --filter MemoryParity`.
 
-**Left out by name** (`notOnThePhone`): `test_it_refuses_to_live_in_the_repository` and the wipe test that patches `Path.unlink`. The second one's behaviour is covered by the `wipeThatFails` test in `MemoryStoreTests.swift`. Ops that use recall by meaning (embed) are skipped.
+Speed (local Linux container, 10,100 facts, 5,000 turns): release build recall p95 10.74 ms, filing p95 1.61 ms; debug build recall p95 about 35 to 50 ms, so the 20 ms assertion is release-only. memory.py on the same fill: recal…
 
-**Speed:** recall uses a `FactIndex` (an inverted index on fact row ids) that is kept in step through TEMP triggers (`facts_written`, on the connection only, never in the file). It gives the same sums in the same order as memory.py's loop. Measure it with `swift test -c release --filter MemoryStoreTests/speed`; the release build takes about 8 minutes on this container.
-Why: How the phone's memory port is checked and how to debug a parity mismatch
-
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["2b5c70e6:L498 agent","2b5c70e6:L623 tool","2b5c70e6:L707 tool","2b5c70e6:L734 tool","2b5c70e6:L809 agent","2b5c70e6:L804 agent"],"by":["agent","claude-code"]} -->

@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 245 decisions
+- `decisions.md`: 246 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -283,6 +283,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-271 Phone-memory: her memory is ported to AmikaCore MemoryStore.swift on the same SQLite schema as memory.py
   - D-272 Phone-memory: SHA-256 is written in plain Swift (MemorySHA256.swift)
   - D-273 Phone-memory: SQLite through the system library, with no package added
+  - D-274 Phone memory: the 20 ms recall and filing bar is asserted in release builds only
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

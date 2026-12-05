@@ -1648,3 +1648,10 @@ Decision: MemorySQLite.swift uses SQLite3 on Apple platforms and Glibc on Linux;
 Why: the code comment in MemorySQLite.swift says the layer is built 'with no package to add'; the brief allows a SQLite target only.
 
 <!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L184 agent","2b5c70e6:L240 agent","2b5c70e6:L246 agent"],"by":["claude-code"]} -->
+
+## D-274 Phone memory: the 20 ms recall and filing bar is asserted in release builds only
+Decision: the 20 ms p95 bar for recall and filing (10,000 facts, 5,000 turns) is asserted by the speed test when built in release (`swift test -c release --filter MemoryStoreTests/speed`). Debug builds keep a looser limit.
+Why: debug recall measured p95 35.59 ms and 49.80 ms against the 20 ms bar, while release measured 10.74 ms; CI's `swift test` builds debug.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L623 tool","2b5c70e6:L707 tool","2b5c70e6:L734 tool","2b5c70e6:L809 agent"],"by":["claude-code"]} -->
