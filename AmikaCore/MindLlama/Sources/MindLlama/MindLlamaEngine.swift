@@ -32,10 +32,11 @@ public struct MindLlamaConfig: Sendable {
     /// How her messages become text (MindChatTemplate): Ollama's gemma3 template unless told otherwise.
     public var chatTemplate: MindChatTemplate = .ollamaGemma3
     /// Keep the context's KV after a reply and, on the next, read only what follows the longest common prefix with
-    /// it (llama.cpp server's reuse). Off until D-381's run passes: the user's eval bars with reuse on within reuse
-    /// off's spread on the same commit, first token judged by the median of turns 2-13 (a single turn swings about
-    /// 40% on the proxy, F-mind-30), peak memory within today's + 10%. Greedy replies differ on gemma (counted).
-    public var reuseAcrossTurns = false
+    /// it (llama.cpp server's reuse). On since D-403: with it on, phone-eval's run (a54aedc3) met every eval bar within
+    /// reuse off's spread (held-out, week, follow-up, memory-long, crisis; 168/168 Swift replies the same), her first
+    /// token on turns 2 and later at 0.44x / 0.47x of reuse off's, peak memory within + 10% (D-381, F-mind-29/30).
+    /// Greedy replies on gemma can differ from a fresh read (counted, F-mind-29); off reads every turn from the restore.
+    public var reuseAcrossTurns = true
     /// A request with no prefix (the learn call) runs in a second sequence of the same context, so her conversation's
     /// KV in the first stays for cross-turn reuse. The KV is shared by both (unified), and llama.cpp sizes the
     /// sliding-window cache for two sequences (about 1,024 more cells). Off by default; D-381's eval decides it.

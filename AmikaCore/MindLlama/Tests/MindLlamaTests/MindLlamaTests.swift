@@ -145,8 +145,12 @@ struct MindLlamaEngineTests {
 
     func folder() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("mindllama-\(UUID().uuidString)") }
 
-    func engine(_ folder: URL?, sha: String = TestModels.tinySHA) throws -> MindLlamaEngine {
-        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: sha, stateFolder: folder, contextTokens: 512, batchTokens: 64))
+    /// An engine on the tiny model. Reuse is off here (on by default since D-403): these tests are about the prefix's
+    /// restore and save, which a reused KV would skip; the reuse tests set it themselves.
+    func engine(_ folder: URL?, sha: String = TestModels.tinySHA, reuse: Bool = false) throws -> MindLlamaEngine {
+        var config = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: sha, stateFolder: folder, contextTokens: 512, batchTokens: 64)
+        config.reuseAcrossTurns = reuse
+        let e = MindLlamaEngine(config: config)
         try e.load(compute: .cpu, threads: 2)
         return e
     }
@@ -205,8 +209,8 @@ struct MindLlamaEngineTests {
         return out
     }
 
-    @Test func reuseAcrossTurnsIsOffByDefault() {
-        #expect(!MindLlamaConfig(modelPath: "m", modelSHA256: "s", stateFolder: nil).reuseAcrossTurns)
+    @Test func reuseAcrossTurnsIsOnByDefault() {  // D-403
+        #expect(MindLlamaConfig(modelPath: "m", modelSHA256: "s", stateFolder: nil).reuseAcrossTurns)
     }
 
     @Test func crossTurnReuseRepliesTheSameAndReadsOnlyTheSuffix() throws {

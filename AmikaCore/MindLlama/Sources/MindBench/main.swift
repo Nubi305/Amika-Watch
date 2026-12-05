@@ -57,6 +57,7 @@ func config(_ stateFolder: URL?) -> MindLlamaConfig {
     var config = MindLlamaConfig(modelPath: arg("model"), modelSHA256: arg("sha"), stateFolder: stateFolder,
                                  cpuRepack: arg("repack", "0") == "1")
     config.swaFull = arg("swa-full", "0") == "1"
+    config.reuseAcrossTurns = arg("reuse", "0") == "1"  // MindBench keeps reuse=0/1 explicit (default 0), whatever the engine's default
     return config
 }
 
