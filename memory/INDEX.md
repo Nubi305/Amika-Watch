@@ -616,7 +616,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-89 The job log of a running job returns 404 BlobNotFound until the job ends
   - F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
   - F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
-- `findings/crisis.md`: 9 findings
+- `findings/crisis.md`: 10 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -626,6 +626,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-08 Phone screen: int8 weights keep every card decision but miss the 0.02 probability bar
   - F-crisis-09 Phone crisis screen parity and timing on this Linux PC with the fp16 file
   - F-crisis-10 Phone crisis screen timing on the arm64 macOS runner (a proxy, run 47500222673)
+  - F-crisis-11 The phone's Swift crisis screen on the lead's blind set: card 29/30, false 3/29, the same decisions as Python
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)

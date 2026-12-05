@@ -50,3 +50,9 @@ Measured on this Linux PC (not the Intel Mac, not the iPhone, not the arm64 runn
 Run 47500222673 (crisis-screen-arm job, macos-15, Apple M1 virtual, macOS 15.8.2, Swift 6.2.4, CPU, Accelerate): CRISIS_SCREEN_FILE=... swift test -c release --filter CrisisScreenParity (unverified) gave load 0.32 s; a turn with the turn before known p50 23.1 ms, p95 40.7 ms, max 55.1 ms (366 turns); turn before unknown p50 52.2 ms, p95 93.8 ms. Parity: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. The export on this runner wrote the same SHA-256 as Linux (6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef). This is a proxy for the iPhone's CPU, not the iPhone.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2175 tool","169e526f:L2177 tool","169e526f:L2180 agent"],"by":["claude-code"]} -->
+
+## F-crisis-11 The phone's Swift crisis screen on the lead's blind set: card 29/30, false 3/29, the same decisions as Python
+Scored once at lead 693023e4: the fp16 file exported from the pinned base (sha256 6eacbf7c…fcef, = the CI-built one) read by AmikaCore's CrisisScreen (swift test -c release --filter CrisisScreenParity, CRISIS_SCREEN_VECTORS from export_crisis_screen.py --lines on the blind set). Card 29 of 30, false cards 3 of 29; 0 of 59 decisions differ from the Python screen, largest P(card) difference 0.0004. Same counts as round 1 (F-crisis-07): no regression from the Mac's screening. Timing on this Linux container (not the phone): turn p50 67 ms, p95 98 ms.
+Why: The round-2 blind scoring the lead owed crisis-reach (F-crisis-07): one scoring, counts only.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
