@@ -27,7 +27,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-151 Retire the duplicate note F-build-61 (same title as F-build-66) with retire_note, per F-tools-41.
+- [ ] T-152 When check_all (log scratchpad/checkall6.log) exits 0: push claude/v15-phone-turn [skip ci], then report round 2 adapters to the lead via send_message @parent
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -42,7 +42,7 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-148 Wait for the lead's reply on the phone-turn report; re-run amika-brain/tools/phone_turn_vectors.sh after each merge
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
-- [ ] T-124 [as of 2026-12-04] Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified) on the fixed code and gate on that exit code, not a pipe (F-tools-16).
+- [ ] T-151 Retire the duplicate note F-build-61 (same title as F-build-66) with retire_note, per F-tools-41.
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
@@ -87,14 +87,6 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [x] Lead replied to round 2 (cross-session message): keep the protocol as it is; BrainCrisisScreen is the phone's one screen; the phone turn calls it once before the hands and the brain; Hands and crisis-reach wire at integration; push 31446e2 after check_all, then report.
 - [x] phone-turn round 2: BrainCrisisScreen, BrainPhraseScreen and BrainPhoneTurn committed locally as 31446e2; tests pass (8 in 2 suites), parity 280/280; protocol shape sent to the lead.
 - [x] T-147 phone-turn: Swift turn equals the Python brain on all 280 recorded turns; context line equal on 328 texts, 464 lines, 40 calendars, 36 moment lines. check_all passed (AmikaCore 1511 tests, Bridge pytest 257); pushed f655f71; report sent to the lead (also D-273, R-003, F-tools-16)
-- [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
-- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
-- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
-- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
-- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
-- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
-- [x] Lead merged lite and watch-interaction at 4bf6a56.
-- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
