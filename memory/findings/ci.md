@@ -523,3 +523,8 @@ Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for gen
 First probe (D-364), compile run 47522393927 on fb088c10: PairingUITests.testSettingsPairBridgeOpensTheScanner passed with Pair Bridge first in the Bridge section. Failed: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (Settings key text clipped, element-less; the on-screen lines and fullres-dt-settings-key-text show the Demo Mode banner 3 lines and 234 pt tall at accessibilityXXXL, the first row settingsGroup.voice (y 118-273) under it and a large 'Settings' title half-hidden at its edge; also a new 'Amika: text-clipped audit could not run ... Code=-902 Invalid target app'), MindDownloadUITests x2 (mindDownloadCellular / modelsKeepOnDelete not reachable; Text clipped at :75), SettingsGroupsUITests light (Contrast) and dark (Text clipped), PocketUITests x2 on the old test code. Second probe, run 47525851874 on d047b645 (58b85d3d reveal()): PocketUITests both passed (132 s, 90 s). The probe costs about 17 min end to end for two tests; the first, with six names, about 37 min.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-103 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"]} -->

@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
-- `decisions.md`: 346 decisions
+- `decisions.md`: 348 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -385,6 +385,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-376 RUN.md runs linux and proxy now; app follows proxy
   - D-377 The grammar sampler runs first in the llama.cpp chain, so one JSON object is the only possible reply
   - D-378 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
+  - D-379 Crisis verdict on the iPhone: one TurnVerdicts type in AmikaCore, tested on Linux with a gate
+  - D-380 Her memory's files on the iPhone: completeUntilFirstUserAuthentication
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -426,7 +428,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 87 findings
+- `findings/build.md`: 89 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -514,6 +516,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-91 Bridge test_stop_ends_the_turn_within_500_ms took 657 ms once in a full check_all run; a full re-run passed
   - F-build-92 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
   - F-build-93 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+  - F-build-94 Thread.sleep is unavailable inside async Swift tests on Linux
+  - F-build-95 On Linux a @MainActor test is not on the main thread
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -594,7 +598,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 96 findings
+- `findings/ci.md`: 97 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -691,6 +695,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-100 mind.yml reads its job list from the jobs: line of docs/mind/RUN.md
   - F-ci-101 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
   - F-ci-102 Probes 47522393927 and 47525851874: Pairing and Pocket green; DT Settings clip is under the XXXL Demo banner; MindDownlo
+  - F-ci-103 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
 - `findings/crisis.md`: 13 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
