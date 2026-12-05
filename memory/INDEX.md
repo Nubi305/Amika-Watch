@@ -361,8 +361,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-352 One memory adapter and one mind adapter for her phone turn, shared by the eval and the app
   - D-353 Her-warmth round 2 variants warmth-r2a and warmth-r2b
   - D-354 Her-warmth rounds 3 and 4: r3a and r3b built on r2b; round 4 warms the example replies; losing variants deleted
-  - D-355 Ship warmth-r3a as her persona
-  - D-357 Her late-night scrolling line cut from persona.md; the scene stays in scenes.json
+  - D-358 Shipped persona is the lead's b797eff version; the late-night cut and warmth-r3a base are not kept
+  - D-359 Her-warmth ablation: ablate-a moves his silence example last; ablate-b changes the anger line and adds an owns-it exampl
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -758,7 +758,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
-- `findings/merge.md`: 20 findings
+- `findings/merge.md`: 21 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -779,6 +779,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-20 phone-mind into phone-pocket: PhoneModel.swift wipeThisPhone conflict
   - F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
   - F-merge-21 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
+  - F-merge-22 Merging the lead's notes into a branch with its own notes collides on note ids
 - `findings/mind.md`: 16 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -892,4 +893,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 90 superseded or retired entries
+- `ARCHIVE.md`: 92 superseded or retired entries

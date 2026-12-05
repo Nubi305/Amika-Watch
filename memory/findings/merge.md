@@ -112,3 +112,8 @@ After `git merge-file --union` of memory/decisions.md on the merge with claude/e
 Merging origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship conflicted in memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md and memory/findings/build.md. The agent removed the conflict markers keeping both sides (commit ce62d53, [skip ci]). Check the memory files after such a merge.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L875 tool","5e21f526:L878 tool","5e21f526:L885 agent"],"by":["claude-code"]} -->
+
+## F-merge-22 Merging the lead's notes into a branch with its own notes collides on note ids
+Merging origin/claude/epic-brown-wgr4lg (b797eff) into claude/v15-her-warmth: decisions D-326 to D-329, F-build-71 and F-ci-89 collided with the lead's entries. The librarian gave the agent's entries new ids and renumbered nothing by hand. A round-5 decision (warmth-r5 and warmth-r5-t06) dropped out of decisions.md in that merge; the lead said it will restore it from the report.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L1019 tool","1e93b0ad:L1026 agent","1e93b0ad:L1091 agent","1e93b0ad:L1103 tool"],"by":["claude-code"]} -->
