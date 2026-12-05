@@ -27,14 +27,14 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-125 [as of 2026-12-04] Wait for the lead's deciding run on 7106be9; read AUDIT-HOME-DRIFT, AUDIT-HOME-BISECT(-ISSUE) and AUDIT-DT-CLIPPED auditType/detail lines in the apple job; fix from that evidence; check_all; push [skip ci]; report
-- [ ] T-148 [in progress] check_all is running in the background (task b9dw65h8i, log /tmp/claude-0/s/415220326351/scratchpad/ca3.log, exit line `exit=`) on this round: chips moved off ViewThatFits with a guard (no_view_that_fits_on_iphone), the bisect made opt-in (TEST_RUNNER_AMIKA_HOME_BISECT=1), Onboarding evidence (AUDIT-EVIDENCE-SHIFT, AUDIT-MEASURED, AuditFailed in place of XCTSkip), and the DynamicType scrollIntoReach snapshot via MainActor.assumeIsolated. Gate on the exit code, not a pipe; do not start a second copy.
-- [ ] T-149 [blocked] Once check_all exits 0: push with [skip ci] and send the lead the head with what each fix rests on. Blocked on the check_all exit code.
-- [ ] T-147 Push the one notes-only commit on claude/v15-phone-amika (memory/.records.jsonl, ahead of origin by 1) together with the push above, with [skip ci]. The lead's run 47437996197 has ended and its results arrived, so the hold has lifted.
+- [ ] T-125 Wait for the lead's deciding run on a6b4f04; read Home AX5 (chips fix), DynamicType pairBridge, and AUDIT-EVIDENCE-SHIFT-ALL / AUDIT-SYSTEM for Onboarding 'Test Connection'; fix from that evidence; check_all; push [skip ci]; report
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
 - [ ] T-144 Lead: the lead merged 4e3f80a as 4223b525 and dispatched deciding run 47437996197 on it; the lead must send the bisect table and drift lines when it ends. Until then the agent does not push (the lead asked for no pushes), and the PhoneHome AX5 fix waits on that evidence.
+- [ ] T-148 [in progress] check_all is running in the background (task b9dw65h8i, log /tmp/claude-0/s/415220326351/scratchpad/ca3.log, exit line `exit=`) on this round: chips moved off ViewThatFits with a guard (no_view_that_fits_on_iphone), the bisect made opt-in (TEST_RUNNER_AMIKA_HOME_BISECT=1), Onboarding evidence (AUDIT-EVIDENCE-SHIFT, AUDIT-MEASURED, AuditFailed in place of XCTSkip), and the DynamicType scrollIntoReach snapshot via MainActor.assumeIsolated. Gate on the exit code, not a pipe; do not start a second copy.
+- [ ] T-149 [blocked] Once check_all exits 0: push with [skip ci] and send the lead the head with what each fix rests on. Blocked on the check_all exit code.
+- [ ] T-147 Push the one notes-only commit on claude/v15-phone-amika (memory/.records.jsonl, ahead of origin by 1) together with the push above, with [skip ci]. The lead's run 47437996197 has ended and its results arrived, so the hold has lifted.
 - [ ] T-127 [as of 2026-12-04] [blocked] Mac app (T-072): the one Touch Bar change in AmikaMacUITests/MacAuditRules.swift waits on the lead's choice in T-051.
 - [ ] T-116 [as of 2026-12-04] Before committing memory/ files, check git diff HEAD~1 HEAD -- memory/STATE.md (F-tools-14).
 - [ ] T-146 [as of 2026-12-04] Then run `/opt/swift/usr/bin/swift test --package-path AmikaCore` on its own (F-ci-21).
@@ -43,7 +43,6 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-003 [as of 2026-12-03] Ask user: vision route V1 or V2 (D-06)
 - [ ] T-004 [as of 2026-12-03] User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
 - [ ] T-005 [as of 2026-12-03] M2b: Look from Watch when the iPhone is locked (Time Sensitive notification), real-device check
-- [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
