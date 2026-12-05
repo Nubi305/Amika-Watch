@@ -1,6 +1,7 @@
 """compile.yml: the cheap macOS compile a worker branch can start before the lead's deciding run (F-build-75)."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
@@ -47,6 +48,18 @@ def test_it_compiles_both_apps_with_every_test_target_and_runs_no_test_unless_a_
     assert "-retry-tests-on-failure" not in probe["run"]  # evidence, run once
     assert "steps.phone.outcome == 'success'" in probe["if"] and step_named(job, "AmikaPhone")["id"] == "phone"
     assert probe["timeout-minutes"] <= 35 and "set -o pipefail" in probe["run"]
+    # A long probe is stopped with SIGINT before the step's limit, so xcodebuild writes its result bundle and the
+    # screenshots step has something to print (run 47531554516 was killed at the limit and left none).
+    watchdog = re.search(r"\( sleep (\d+) && echo \"[^\"]*\" && pkill -INT -x xcodebuild \)", probe["run"])
+    assert watchdog, "the probe step has no SIGINT stop before its limit"
+    assert int(watchdog.group(1)) <= (probe["timeout-minutes"] - 3) * 60  # 3 minutes for xcodebuild to write the bundle
+    assert probe["run"].index("( sleep") < probe["run"].index("xcodebuild test-without-building -scheme")
+    # Not on the step's pipe (a background child holding it keeps the step open), and ended with the step.
+    trap = re.search(r"\) > build/probe-stop\.log 2>&1 &\n\s*STOP=\$!\n\s*trap '([^']*)' EXIT", probe["run"])
+    assert trap and "pkill -P $STOP" in trap.group(1)
+    # The step's shell runs with -e: every command in the trap but the last must not end it when it fails.
+    parts = [part.strip() for part in trap.group(1).split(";")]
+    assert all(part.endswith("|| true") for part in parts), parts
     shots = step_named(job, "Probe screenshots")
     assert "steps.probe.outcome != 'skipped'" in shots["if"] and "SCREENSHOT-BEGIN" in shots["run"]
 

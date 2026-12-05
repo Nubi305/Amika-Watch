@@ -309,6 +309,18 @@ struct ModelFetchTests {
         #expect(MindDownloadText.homeLine(gate: .waitForWiFi, done: 10, total: 100) == "Downloading her mind: 10% of 0 MB")
     }
 
+    /// Settings > Her Mind's row: where the download stands, in a few words (the card is on its own screen).
+    @Test func theSettingsRowSaysWhereTheDownloadStands() {
+        let ask = MindDownloadGate.ask(bytes: 2_500_000_000, licence: "Apache-2.0")
+        #expect(MindDownloadText.linkLine(gate: ask, ready: false, done: nil, total: 0) == "Ready to download (2.5 GB)")
+        #expect(MindDownloadText.linkLine(gate: ask, ready: true, done: nil, total: 0) == "On this iPhone")
+        #expect(MindDownloadText.linkLine(gate: .go(allowCellular: false), ready: false, done: 1_050_000_000, total: 2_500_000_000)
+                == "Downloading her mind: 42% of 2.5 GB")
+        #expect(MindDownloadText.linkLine(gate: .notChosen, ready: false, done: nil, total: 0) == "Not chosen yet")
+        #expect(MindDownloadText.linkLine(gate: .waitForWiFi, ready: false, done: nil, total: 0) == MindDownloadText.waitForWiFi)
+        #expect(MindDownloadText.linkLine(gate: .offline, ready: false, done: nil, total: 0) == "Offline")
+    }
+
     // MARK: Delete All
 
     @Test func deleteAllKeepsOrRemovesModelFilesAsSettingsSays() {

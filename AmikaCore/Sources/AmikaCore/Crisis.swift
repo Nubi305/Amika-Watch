@@ -255,6 +255,19 @@ public enum CrisisCountry {
 
     /// The picker's pre-selected value while nothing is chosen.
     public static var suggested: String { defaultCode }
+
+    /// Settings' helpline country list: "United States (default)" first (the "" setting, nothing chosen yet), then
+    /// every choice. Its own screen of rows, not a menu: a menu's value is a UIKit label that never wraps, and the audit
+    /// flagged it clipped (Settings > Privacy & Data, probe run 47531554516).
+    public static var settingsChoices: [(code: String, name: String)] {
+        [("", "\(HelplineTable.lookup(defaultCode).country) (default)")] + choices
+    }
+
+    /// The name Settings' row shows for the current setting.
+    public static func settingsName(_ setting: String) -> String {
+        if let row = settingsChoices.first(where: { $0.code == setting }) { return row.name }
+        return resolve(setting: setting).helpline.country
+    }
 }
 
 /// The card's content, ready for a view. Fixed wording (never generated); one card for every category, with an

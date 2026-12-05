@@ -29,11 +29,16 @@ step "bandit"               bash -c "cd amika-watch-bridge && .venv/bin/python -
 step "pip-audit"            bash -c "cd amika-watch-bridge && .venv/bin/python -m pip_audit -r requirements.txt"
 step "amika-brain pytest"   bash -c "cd amika-brain && ../$PY -m pytest -q -p no:cacheprovider"
 # The Character workflow's tests (character.yml): a lead merge once broke one that nothing here ran (F-tools-23).
+# Before the evals pytest: its swift-brain test runs the newest amika-phone-turn build, and fails on one older than
+# AmikaCore's sources (F-build-89). An incremental debug build, the one swift test below makes anyway.
+step "amika-phone-turn build" bash -c "cd AmikaCore && PATH=$SWIFT:\$PATH swift build --product amika-phone-turn >/dev/null"
 step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/tests .github/scripts/test_character_workflow.py
 # The art pack tests (ci.yml bridge job): they hold the iPhone and Watch ArtProofCheck.swift to one text, which a
 # merge broke unseen here (lead run 47296620287, F-ci-69).
 step "art pytest"           $PY -m pytest -q -p no:cacheprovider art
-step "app files parse"      bash -c 'for f in $(git diff --name-only origin/claude/epic-brown-wgr4lg -- "*.swift" | grep -v "^AmikaCore/"); do [ -f "$f" ] && '"$SWIFT"'/swiftc -parse "$f" || exit 1; done'
+# A file the diff names but the tree lacks (deleted here, or added on the lead and not merged yet) is skipped, not a
+# failure: "[ -f ] && swiftc || exit 1" stopped check_all on a branch that had fetched the lead and not merged it.
+step "app files parse"      bash -c 'for f in $(git diff --name-only origin/claude/epic-brown-wgr4lg -- "*.swift" | grep -v "^AmikaCore/"); do [ -f "$f" ] || continue; '"$SWIFT"'/swiftc -parse "$f" || exit 1; done'
 if [ "${1:-}" != "quick" ]; then
   step "Bridge pytest"      bash -c "cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider"
   # Pass only on swift test's own exit code 0, a passing summary and no failing one: a failed run's last lines can

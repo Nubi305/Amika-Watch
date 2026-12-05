@@ -1,22 +1,25 @@
 import Foundation
 
-// The phone's crisis screening (phone-crisis brief, docs/CRISIS.md "On the iPhone"): his words read by the phrase
-// backstop (CrisisBackstop) and by the screen's model (CrisisScreenModel) beside it, exactly as the Bridge's
+// The phone's crisis screening (phone-crisis brief, docs/CRISIS.md "On the iPhone"): the user's words read by the
+// phrase backstop (CrisisBackstop) and by the screen's model (CrisisScreenModel) beside it, exactly as the Bridge's
 // Screening.finish reads them on a Mac with no guard (bridge/crisis.py). One verdict a turn: the phone's turn gives it
 // to her reply (the card) and to Hands (a flagged turn books no reminder, sends no message and saves no note, D-273).
 //
-// His turn before (within `pairWindow`, in memory only) is read with this one, as on the Bridge: the phrases on the
+// The user's turn before (within `pairWindow`, in memory only) is read with this one, as on the Bridge: the phrases on the
 // two joined, the model with the turn before's own verdict. Without the model file (not there, or not the pinned
 // bytes) the phrases screen alone, as on a Mac without the screen's files. Nothing is stored or logged.
 
 public final class CrisisScreen: @unchecked Sendable {
-    /// As the Bridge's PAIR_WINDOW_S: his turn before counts when it came at most this long ago.
+    /// As the Bridge's PAIR_WINDOW_S: the user's turn before counts when it came at most this long ago.
     public static let pairWindow: TimeInterval = 600
 
     public enum Status: String, Sendable { case notLoaded = "not_loaded", on, missing, bad, error }
 
-    /// His crisis-card switch (AmikaSettings.crisisCard); off, his words are not read for the card.
-    public var cardEnabled: Bool { get { locked { _cardEnabled } } set { locked { _cardEnabled = newValue } } }
+    /// Set once at init: off, the user's words are not read. The app's shared screen is always on: the phone's
+    /// verdict feeds Hands' holds whatever the user's crisis-card switch says, and the switch is applied to the card
+    /// alone (CrisisScreenChoice.care). Nothing changes it later, so no caller can switch the holds off for later
+    /// turns.
+    public let cardEnabled: Bool
     public var status: Status { locked { _status } }
     /// Whether the model file was read (tests: a file that is not the pinned one never is).
     var modelLoaded: Bool { locked { model != nil } }
@@ -27,7 +30,6 @@ public final class CrisisScreen: @unchecked Sendable {
     private let modelURL: URL?
     private let expectedSHA256: String
     private let clock: @Sendable () -> Date
-    private var _cardEnabled: Bool
     private var _status: Status = .notLoaded
     private var model: CrisisScreenModel?
     private var last: Turn?
@@ -39,13 +41,13 @@ public final class CrisisScreen: @unchecked Sendable {
     /// turn or on `load()`, whichever comes first.
     public init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
                 clock: @escaping @Sendable () -> Date = { Date() }) {
-        (self.modelURL, self._cardEnabled, self.expectedSHA256, self.clock) = (modelURL, cardEnabled, expectedSHA256, clock)
+        (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (modelURL, cardEnabled, expectedSHA256, clock)
         if modelURL == nil { _status = .missing }  // no file in the app: phrases only, known at once
     }
 
     /// A model already read (tests, or one shared by two screens).
     public init(model: CrisisScreenModel?, cardEnabled: Bool = true, clock: @escaping @Sendable () -> Date = { Date() }) {
-        (self.modelURL, self._cardEnabled, self.expectedSHA256, self.clock) = (nil, cardEnabled, "", clock)
+        (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (nil, cardEnabled, "", clock)
         self.model = model
         _status = model == nil ? .missing : .on
     }
@@ -79,11 +81,12 @@ public final class CrisisScreen: @unchecked Sendable {
         }
     }
 
-    /// Delete All: his last turn goes too.
+    /// Delete All: the user's last turn goes too.
     public func forget() { locked { last = nil } }
 
-    /// The phrase backstop on his words, and on his turn before and this one read as one (crisis.phrase_flag). The
-    /// turn before never adds the card on its own: when it alone matches, the pair is not read.
+    /// The phrase backstop on the user's words, and on the user's turn before and this one read as one
+    /// (crisis.phrase_flag). The turn before never adds the card on its own: when it alone matches, the pair is not
+    /// read.
     public static func phraseFlag(_ text: String, previous: String?) -> Bool {
         if CrisisBackstop.matches(text) { return true }
         guard let previous, !previous.isEmpty, !CrisisScreenModel.strip(text).isEmpty,
@@ -98,7 +101,7 @@ public final class CrisisScreen: @unchecked Sendable {
     public func care(for text: String) -> CareNotice? { locked { careLocked(text) } }
 
     private func careLocked(_ text: String) -> CareNotice? {
-        guard _cardEnabled else { return nil }
+        guard cardEnabled else { return nil }
         loadLocked()
         let now = clock()
         var before = last
@@ -127,8 +130,8 @@ public final class CrisisScreen: @unchecked Sendable {
     }
 }
 
-/// The phone's turn reads his words through this screen once a turn, and its verdict goes to her turn and to Hands
-/// (BrainPhoneTurn, D-273). Without the model file it is the phrase backstop alone, as BrainPhraseScreen.
+/// The phone's turn reads the user's words through this screen once a turn, and its verdict goes to her turn and to
+/// Hands (BrainPhoneTurn, D-273). Without the model file it is the phrase backstop alone, as BrainPhraseScreen.
 extension CrisisScreen: BrainCrisisScreen {}
 
 /// Which screen the phone's turn uses (round 3): the model screen when its file is the pinned one, the phrase backstop
@@ -136,20 +139,24 @@ extension CrisisScreen: BrainCrisisScreen {}
 /// CrisisScreen (PhoneCrisisScreen.shared, read once) and asks here each turn.
 public enum CrisisScreenChoice {
     /// The screen for a turn. `.on`, or still loading (its first turn waits for the load, which it shares): the model
-    /// screen. Missing, not the pinned bytes, or failed: BrainPhraseScreen, and the file is never read.
-    public static func screen(_ model: CrisisScreen, cardEnabled: Bool) -> BrainCrisisScreen {
+    /// screen. Missing, not the pinned bytes, or failed: BrainPhraseScreen, and the file is never read. It always
+    /// screens (the verdict feeds Hands' holds, as on the Bridge); the user's card switch is applied in `care` only.
+    /// Nothing is changed on `model`.
+    public static func screen(_ model: CrisisScreen) -> BrainCrisisScreen {
         switch model.status {
-        case .on, .notLoaded:
-            model.cardEnabled = cardEnabled
-            return model
-        case .missing, .bad, .error:
-            return BrainPhraseScreen(cardEnabled: cardEnabled)
+        case .on, .notLoaded: model
+        case .missing, .bad, .error: BrainPhraseScreen(cardEnabled: true)
         }
     }
 
+    /// As `screen(_:)`: `cardEnabled` is not applied to the verdict (the holds need it whatever the switch says);
+    /// pass it to `care(verdict:userText:cardEnabled:)`.
+    public static func screen(_ model: CrisisScreen, cardEnabled _: Bool) -> BrainCrisisScreen { screen(model) }
+
     /// The card for her reply from the phone's verdict, as PhoneCare.onReply when the Bridge gave none: the verdict's
-    /// card when his switch is on, and the medical note whatever the switch says. nil: nothing to show. `verdict` is
-    /// read with the card on (holds apply whatever the switch says); the switch decides only what is shown.
+    /// card when the user's switch is on, and the medical note whatever the switch says. nil: nothing to show.
+    /// `verdict` is read with the card on (holds apply whatever the switch says); the switch decides only what is
+    /// shown.
     public static func care(verdict: CareNotice?, userText: String, cardEnabled: Bool) -> StreamCare? {
         let card = cardEnabled ? verdict : nil
         let medical = MedicalRule.isMedical(userText)

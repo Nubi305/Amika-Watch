@@ -72,6 +72,14 @@ jobs:
           if [ -z "$ONLY" ]; then echo "no probe asked"; exit 0; fi
           IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
           echo "probe on $IPHONE:" $ONLY
+          # A probe that runs past 31 minutes is stopped with SIGINT, so xcodebuild ends its result bundle and the next
+          # step can print the screenshots: run 47531554516 hit the 35-minute limit, was killed, and left no bundle.
+          # Its output goes to a file, not the step's pipe (a background child holding the pipe keeps the step open
+          # until it exits), and it is ended with the step. "|| true" in the trap: the step's shell runs with -e, and a
+          # pkill that finds nothing would end the trap before the log is printed.
+          ( sleep 1860 && echo "probe: stopping xcodebuild at 31 min (SIGINT)" && pkill -INT -x xcodebuild ) > build/probe-stop.log 2>&1 &
+          STOP=$!
+          trap 'pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-stop.log 2>/dev/null || true' EXIT
           # $ONLY unquoted on purpose: one argument per name; compile_probe.py lets only [A-Za-z0-9_/] names through.
           xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd \
             -resultBundlePath build/probe.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \

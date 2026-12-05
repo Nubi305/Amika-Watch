@@ -31,6 +31,11 @@ public struct MindLlamaConfig: Sendable {
     public var swaFull: Bool = false
     /// How her messages become text (MindChatTemplate): Ollama's gemma3 template unless told otherwise.
     public var chatTemplate: MindChatTemplate = .ollamaGemma3
+    /// Keep the context's KV after a reply and, on the next, read only what follows the longest common prefix with
+    /// it (llama.cpp server's reuse). Off until D-381's run passes: the user's eval bars with reuse on within reuse
+    /// off's spread on the same commit, first token judged by the median of turns 2-13 (a single turn swings about
+    /// 40% on the proxy, F-mind-30), peak memory within today's + 10%. Greedy replies differ on gemma (counted).
+    public var reuseAcrossTurns = false
 
     public init(modelPath: String, modelSHA256: String, stateFolder: URL?, contextTokens: Int32 = 4096,
                 batchTokens: Int32 = 512, engineTag: String = MindLlamaConfig.llamaBuild, cpuRepack: Bool = false) {
@@ -58,6 +63,8 @@ public enum MindPrefixUse: String, Sendable, Equatable {
     case built
     /// Restored from its file: only the new tokens read.
     case restored
+    /// Kept from the last reply (cross-turn reuse): only the tokens after the longest common prefix read.
+    case reused
 }
 
 /// llama.cpp's log, kept for the budget's numbers (KV and compute buffer sizes) and for failures.
@@ -65,6 +72,12 @@ final class MindLlamaLog: @unchecked Sendable {
     static let shared = MindLlamaLog()
     private let lock = NSLock()
     private var text = ""
+    /// Bytes cut from the front so far: marks count from the start of the whole log, so a cut between a mark and
+    /// `since` (a big model's load logs past the cap) loses only what was cut, not everything after the mark.
+    private var dropped = 0
+    /// The buffer-size lines (KV, compute) with where they start in the whole log, kept apart from the cut: gemma's
+    /// load logs past the cap after its KV lines, so the cut dropped them and its budget read KV 0 (F-mind-27).
+    private var sizes: [(at: Int, line: String)] = []
     private var installed = false
 
     func install() {
@@ -79,16 +92,33 @@ final class MindLlamaLog: @unchecked Sendable {
 
     func append(_ line: String) {
         lock.lock(); defer { lock.unlock() }
+        if line.contains("buffer size =") {
+            sizes.append((dropped + text.utf8.count, line))
+            if sizes.count > 1000 { sizes.removeFirst(sizes.count - 1000) }
+        }
         text += line
-        if text.count > 200_000 { text = String(text.suffix(100_000)) }
+        if text.utf8.count > MindLlamaLog.cap {
+            let kept = String(decoding: Array(text.utf8).suffix(MindLlamaLog.cap / 2), as: UTF8.self)
+            dropped += text.utf8.count - kept.utf8.count
+            text = kept
+        }
     }
 
-    /// Everything logged since `mark` (a value of `mark()`).
-    func mark() -> Int { lock.lock(); defer { lock.unlock() }; return text.utf8.count }
+    static let cap = 200_000
+
+    /// Everything logged since `mark` (a value of `mark()`) that is still kept.
+    func mark() -> Int { lock.lock(); defer { lock.unlock() }; return dropped + text.utf8.count }
+    /// The buffer-size lines logged since `mark`, cut or not.
+    func sizeLines(since mark: Int) -> String {
+        lock.lock(); defer { lock.unlock() }
+        return sizes.filter { $0.at >= mark }.map(\.line).joined()
+    }
+
     func since(_ mark: Int) -> String {
         lock.lock(); defer { lock.unlock() }
         let bytes = Array(text.utf8)
-        return mark < bytes.count ? String(decoding: bytes[mark...], as: UTF8.self) : ""
+        let start = max(0, mark - dropped)
+        return start < bytes.count ? String(decoding: bytes[start...], as: UTF8.self) : ""
     }
 }
 
@@ -187,14 +217,27 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     private var vocab: MindLlamaVocab?
     private var _loaded: MindCompute?
     private var prefixMemo: (messages: [MindMessage], tokens: [Int32])?
+    /// The tokens the context's KV holds now, at positions 0..<count (cross-turn reuse); empty when unknown.
+    private var held: [Int32] = []
     /// What the last reply did with the prefix.
     public private(set) var lastPrefixUse: MindPrefixUse = .none
     /// The static budget of the loaded model: weights (llama_model_size), KV and compute (llama.cpp's own log).
     public private(set) var budget: MindBudget?
     /// The loaded model's static budget in bytes (weights mmapped, KV, compute buffers); nil when not loaded.
     public var residentBytes: Int64? { loaded == nil ? nil : budget?.totalBytes }
-    /// Seconds the last prefix restore took (reading the state file).
+    /// Seconds the last reply's prefix restore took (reading the state file); 0 when it restored nothing.
     public private(set) var lastRestoreSeconds: Double = 0
+    /// Seconds the last reply spent reading its prompt tokens into the cache after any restore (the new tokens when
+    /// restored, all of them when cold): first token = render and tokenize + restore + this + the first sample.
+    public private(set) var lastPrefillSeconds: Double = 0
+    /// Cross-turn reuse's own cost in the last reply: finding the common prefix and dropping the KV past it (seq_rm).
+    public private(set) var lastKeepSeconds: Double = 0
+    /// The prompt read as llama.cpp timed it (its perf counter t_p_eval), against lastPrefillSeconds' wall clock.
+    public private(set) var lastLlamaPrefillMs: Double = 0
+    /// Tokens the last reply kept from the reply before it (cross-turn reuse); 0 when it kept none.
+    public private(set) var lastReusedTokens = 0
+    /// The tokens the last reply sampled (her words as llama.cpp chose them, the end of turn left out).
+    public private(set) var lastReplyTokens: [Int32] = []
     /// Bytes of the prefix state file.
     public private(set) var prefixStateBytes: Int64 = 0
     /// Keep the logits the prompt ends with (parity checks: how close a restored prefix is to a cold read).
@@ -220,6 +263,13 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
 
     /// The tokenizer and template of the loaded model.
     public var tokenizer: MindLlamaVocab? { lock.lock(); defer { lock.unlock() }; return vocab }
+    /// The context's size in tokens (llama_n_ctx) and the bytes of the KV its sequence holds now (llama.cpp's size of
+    /// that sequence's state: the cells in use, keys and values); nil when no model is loaded. For the bench's report.
+    public var contextSize: (tokens: Int, heldBytes: Int64)? {
+        lock.lock(); defer { lock.unlock() }
+        guard let context else { return nil }
+        return (Int(llama_n_ctx(context)), Int64(llama_state_seq_get_size(context, 0)))
+    }
 
     public func load(compute: MindCompute, threads: Int) throws {
         lock.lock(); defer { lock.unlock() }
@@ -276,7 +326,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         batch = newBatch
         vocab = MindLlamaVocab(model: loadedModel, owned: false)
         _loaded = compute
-        let sizes = MindBudget.fromLlamaLog(MindLlamaLog.shared.since(mark))
+        let sizes = MindBudget.fromLlamaLog(MindLlamaLog.shared.sizeLines(since: mark))
         budget = MindBudget(weightsBytes: Int64(llama_model_size(loadedModel)), kvBytes: sizes.kv, computeBytes: sizes.compute)
     }
 
@@ -295,9 +345,28 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         model = nil
         _loaded = nil
         prefixMemo = nil
+        held = []
     }
 
     public func cancel() { abortFlag.set() }
+
+    /// For the bench's cost split (MindBench reusecost): keep only the first `n` held tokens, dropping the KV past
+    /// them, so the same next prompt can be read again from the same live cells. False when it holds fewer.
+    public func rewind(to n: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard let context, n <= held.count, llama_memory_seq_rm(llama_get_memory(context), 0, llama_pos(n), -1) else { return false }
+        held = Array(held.prefix(n))
+        return true
+    }
+
+    /// Forgets what the KV holds: the next reply clears it and restores her prefix, as with reuse off.
+    public func forgetHeld() {
+        lock.lock(); defer { lock.unlock() }
+        held = []
+    }
+
+    /// How many tokens the KV holds for cross-turn reuse (0 when the next reply starts clean).
+    public var heldTokens: Int { lock.lock(); defer { lock.unlock() }; return held.count }
 
     private struct Aborted: Error {}
 
@@ -313,11 +382,28 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         let prefixTokens = try tokens(ofPrefix: request.prefix, vocab: vocab)
         let plan = MindPrefixCache.plan(prompt: prompt, prefix: prefixTokens)
         llama_perf_context_reset(ctx)
-        llama_memory_clear(llama_get_memory(ctx), true)
+        let keepStart = Date()
+        let kept = config.reuseAcrossTurns && plan.restore ? keep(prompt: prompt, prefix: prefixTokens, ctx: ctx) : 0
+        lastKeepSeconds = Date().timeIntervalSince(keepStart)
+        if kept == 0 {
+            llama_memory_clear(llama_get_memory(ctx), true)
+        }
+        held = []
         var cached = 0
         lastPrefixUse = .none
+        lastRestoreSeconds = 0
+        lastPrefillSeconds = 0
+        lastReusedTokens = kept
+        lastReplyTokens = []
         do {
-            if plan.restore, let folder = config.stateFolder {
+            if kept > 0 {
+                cached = kept
+                lastPrefixUse = .reused
+                let prefillStart = Date()
+                try decode(Array(prompt[kept...]), from: Int32(kept), logitsAtEnd: true, ctx: ctx)
+                llama_synchronize(ctx)
+                lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
+            } else if plan.restore, let folder = config.stateFolder {
                 let key = MindPrefixKey(modelSHA256: config.modelSHA256, prefixTokens: prefixTokens,
                                         engine: config.engineTag, layout: config.layout)
                 let url = MindPrefixCache.url(for: key, in: folder)
@@ -346,9 +432,15 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
                     let n = llama_state_seq_get_data(ctx, &buf, buf.count, 0)
                     prefixState = Array(buf.prefix(n))
                 }
+                let prefillStart = Date()
                 try decode(plan.newTokens, from: Int32(prefixTokens.count), logitsAtEnd: true, ctx: ctx)
+                llama_synchronize(ctx)
+                lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
             } else {
+                let prefillStart = Date()
                 try decode(prompt, from: 0, logitsAtEnd: true, ctx: ctx)
+                llama_synchronize(ctx)
+                lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
             }
         } catch is Aborted {
             llama_synchronize(ctx)
@@ -356,11 +448,13 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             return (MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: Int(perf.n_p_eval)), .stopped)
         }
         llama_synchronize(ctx)  // llama.cpp adds to its counters when it synchronizes
+        held = prompt  // the KV now holds the whole prompt, at positions 0..<prompt.count
+        lastLlamaPrefillMs = llama_perf_context(ctx).t_p_eval_ms
         let read = Int(llama_perf_context(ctx).n_p_eval)
         if keepPromptLogits, let logits = llama_get_logits_ith(ctx, -1) {
             promptLogits = Array(UnsafeBufferPointer(start: logits, count: Int(llama_vocab_n_tokens(vocab.vocab))))
         }
-        let sampler = Self.sampler(request.sampling, nVocab: llama_vocab_n_tokens(vocab.vocab))
+        let sampler = try Self.sampler(request.sampling, vocab: vocab.vocab)
         defer { llama_sampler_free(sampler) }
         var position = Int32(prompt.count)
         var generated = 0
@@ -372,6 +466,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             let token = llama_sampler_sample(sampler, ctx, -1)
             if vocab.isEndOfGeneration(token) { stop = .end; break }
             generated += 1
+            lastReplyTokens.append(token)
             pending += vocab.pieceBytes(token)
             let (text, rest) = Self.completeUTF8(pending)
             pending = rest
@@ -381,9 +476,11 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             do {
                 try decode([token], from: position, logitsAtEnd: true, ctx: ctx)
             } catch is Aborted {
+                held = []  // the cut ubatch may or may not be in the KV: the next reply starts clean
                 stop = .stopped
                 break generation
             }
+            held.append(token)
             position += 1
         }
         if !pending.isEmpty, stop != .stopped { _ = onToken(String(decoding: pending, as: UTF8.self)) }
@@ -392,6 +489,27 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         let rate = generated > 1 && decodeSeconds > 0 ? Double(generated - 1) / decodeSeconds : 0
         return (MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: read, generatedTokens: generated,
                            firstTokenMs: firstMs, decodeTokensPerSecond: rate), stop)
+    }
+
+    /// Cross-turn reuse: how many of `prompt`'s first tokens the KV already holds (the longest common prefix with the
+    /// last reply's prompt and words), with everything after them dropped from the KV; 0 when it must start clean.
+    /// The common part must cover her whole prefix (else a new prefix, model or layout: the prefix file is restored)
+    /// and leave at least one token to read (for the logits). With sliding-window layers, the cells a token at the
+    /// cut attends to must still be held: llama.cpp server's rule (server_prompt::get_reuse), pos_min below
+    /// n - n_swa + 2.
+    private func keep(prompt: [Int32], prefix: [Int32], ctx: OpaquePointer) -> Int {
+        guard !held.isEmpty, !prefix.isEmpty, let model else { return 0 }
+        let limit = min(held.count, prompt.count - 1)
+        var n = 0
+        while n < limit && held[n] == prompt[n] { n += 1 }
+        guard n >= prefix.count else { return 0 }
+        let memory = llama_get_memory(ctx)
+        let swa = config.swaFull ? 0 : Int(llama_model_n_swa(model))
+        let posMin = Int(llama_memory_seq_pos_min(memory, 0))
+        let threshold = swa > 0 ? max(0, n - swa + 2) : n
+        guard posMin >= 0, posMin < threshold else { return 0 }
+        guard llama_memory_seq_rm(memory, 0, llama_pos(n), -1) else { return 0 }
+        return n
     }
 
     /// The prefix's tokens: the prefix messages rendered as the start of the conversation (no reply opened).
@@ -458,8 +576,17 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
 
     /// Her sampling as a llama.cpp sampler chain: repeat penalty, top-k, top-p, min-p, temperature, then a seeded
     /// draw; greedy at temperature 0.
-    static func sampler(_ s: MindSampling, nVocab: Int32) -> UnsafeMutablePointer<llama_sampler> {
+    static func sampler(_ s: MindSampling, vocab: OpaquePointer) throws -> UnsafeMutablePointer<llama_sampler> {
+        let nVocab = llama_vocab_n_tokens(vocab)
         let chain = llama_sampler_chain_init(llama_sampler_chain_default_params())!
+        // The grammar first: every later step only sees tokens it allows (an ended grammar allows only end of turn).
+        if let grammar = s.grammar {
+            guard let constrained = llama_sampler_init_grammar(vocab, grammar, "root") else {
+                llama_sampler_free(chain)
+                throw MindError.badGrammar
+            }
+            llama_sampler_chain_add(chain, constrained)
+        }
         if s.temperature <= 0 {
             llama_sampler_chain_add(chain, llama_sampler_init_greedy())
             return chain

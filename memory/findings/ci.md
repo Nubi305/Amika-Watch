@@ -474,3 +474,80 @@ Dynamic shard: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL, one 'Text cli
 Rest shard: SettingsGroupsUITests light, Her Mind footer 'Amika's art downloads from your Mac...' Contrast nearly passed; dark, Privacy 'United States (default)' Text clipped (a UILabel). MindDownloadUITests both tests: the Moments footer 'At most 3 moments a day...' measured 3.33:1, element-less Text clipped on Her Mind, and mindDownloadCellular / modelsKeepOnDelete not reachable in Settings. PocketUITests: no pocket.b10.peak, no pocketTasks. Onboarding passed on retry only (Test Connection moved 20 pt during the audit; one audit timed out, -56). Main not moved.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
+compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md (plus workflow_dispatch) and runs the apple and apple-watch compile of both apps. ci.yml's paths-ignore is docs/**, memory/**, **/*.md and AMIKA_WATCH_SPEC.md, so a push that only changes those does not start ci.yml. A push whose range includes code (such as a merged lead branch) starts ci.yml, so push the code merge alone with [skip ci] first. Run 47518887652 on c64d606 passed (apple job success).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
+
+## F-ci-95 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"],"by":["claude-code"]} -->
+
+## F-ci-96 mind.yml: phone-eval must stay the last job
+The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2340 agent"],"by":["claude-code"]} -->
+
+## F-ci-97 macos-15 runner's default Xcode has Swift 6.1; MindLlama needs Swift tools 6.2
+A macOS job that runs `swift build` without first selecting Xcode 26 fails. Run 47513930304 (mind.yml proxy job, commit c8c5db1) failed at `cd AmikaCore/MindLlama && swift build -c release --product MindBench` with `error: 'mindllama': package 'mindllama' is using Swift tools version 6.2.0 but the installed version is 6.1.0`. The app job selects Xcode 26 first (`ls -d /Applications/Xcode_26*.app`), which is why it was not hit there. Fixed in the proxy job by commit 9b4d1b4.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2604 tool","fa7f166a:L2611 agent","fa7f166a:L2612 agent","fa7f166a:L2613 tool"],"by":["claude-code"]} -->
+
+## F-ci-98 A macOS job without the Xcode 26 selection builds with Swift 6.1 and fails; a guard now catches it
+mind.yml's proxy job ran `swift build` on macos-15 with no Xcode selection, so the runner's default Swift 6.1 refused MindLlama's tools 6.2 (run 47513930304). Fixed in 9b4d1b4 with ci.yml's line `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` plus `sudo xcode-select -s "$XCODE"`. Guard: `.github/scripts/test_macos_jobs_select_xcode26.py`. It checks every job in .github/workflows/*.yml whose runs-on names macOS, and fails when a step runs swift, swiftc or xcodebuild (directly or through xcrun) before a step containing `ls -d /Applications/Xcode_26`. The guard ignores version queries (`xcodebuild -version`, `swift --version`) and tool names inside quotes. Its first pass found three jobs:
+- ci.yml install-macos: false positive, `grep -q "+ xcodebuild build"`.
+- setup-mac-intel.yml: only `xcodebuild -version`, reporting the runner's default.
+- testflight.yml upload: picked the newest Xcode when no version was named. It now falls back to the Xcode 26 line, like ipa.yml.
+Limits: the guard reads the workflow steps only, not the scripts they call (setup-mac.sh, resideload.sh).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-99 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+On 0757177 a single push, which merged the lead's b797eff and changed MindLlama code and RUN.md, started five workflows: Mind 47519931896, CI 47519931862, Compile 47519931833, Swift coverage 47519931873 and amika-brain 47519931852. `[skip ci]` would have stopped Mind too, so it could not be used. CI and Compile are macOS runs, so they went against R-011 and the one-macOS-run rule; both were cancelled within a minute. Next time, push the code with `[skip ci]` first, then push a commit that changes only docs/mind/RUN.md (ci.yml's paths-ignore skips docs).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-100 mind.yml reads its job list from the jobs: line of docs/mind/RUN.md
+mind.yml starts only on pushes that touch docs/mind/** on the phone-mind branch. Its plan step takes the job list from the `jobs:` line of docs/mind/RUN.md (`grep -m1 '^jobs:' docs/mind/RUN.md`), so changing that line picks which jobs run. A docs-only commit appending a line to docs/mind/RUN.md started run 47502260824 at 9ca7cb8.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1949 tool","fa7f166a:L1951 agent","fa7f166a:L1955 tool"]} -->
+
+## F-ci-101 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
+Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for generic/platform=iOS Simulator with `error: cannot find 'NSURLErrorCannotResumeDownload' in scope` at AmikaPhone/Services/ModelDownloads.swift:218:28. The line compares nsError.code to that constant. It came in with phone-ship round 2 (82fd86e). Not fixed on phone-mind: the lead owns that file. Unverified idea: compare against `URLError.Code.cannotResumeDownload.rawValue`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2000 tool","fa7f166a:L2009 tool","fa7f166a:L2013 agent"]} -->
+
+## F-ci-102 Probes 47522393927 and 47525851874: Pairing and Pocket green; DT Settings clip is under the XXXL Demo banner; MindDownlo
+First probe (D-364), compile run 47522393927 on fb088c10: PairingUITests.testSettingsPairBridgeOpensTheScanner passed with Pair Bridge first in the Bridge section. Failed: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (Settings key text clipped, element-less; the on-screen lines and fullres-dt-settings-key-text show the Demo Mode banner 3 lines and 234 pt tall at accessibilityXXXL, the first row settingsGroup.voice (y 118-273) under it and a large 'Settings' title half-hidden at its edge; also a new 'Amika: text-clipped audit could not run ... Code=-902 Invalid target app'), MindDownloadUITests x2 (mindDownloadCellular / modelsKeepOnDelete not reachable; Text clipped at :75), SettingsGroupsUITests light (Contrast) and dark (Text clipped), PocketUITests x2 on the old test code. Second probe, run 47525851874 on d047b645 (58b85d3d reveal()): PocketUITests both passed (132 s, 90 s). The probe costs about 17 min end to end for two tests; the first, with six names, about 37 min.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-103 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"]} -->
+
+## F-ci-104 Probe 47522393927: a Settings contrast failure measured 16.96:1 and still failed
+AUDIT-MEASURED for Settings-bridge gave 16.96:1 over one line for 'Wrong IP? Use the Mac's current address, or Re-scan' (the element the audit named), and the same element still produced AUDIT [Settings-bridge] Contrast failed at frame (16.0, 729.67, 370.0, 52.0). So a measured ratio above 4.5:1 does not clear the audit's failure on a text whose frame does not shift.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3316 tool"],"by":["claude-code"]} -->
+
+## F-ci-105 amika-brain.yml's tests job has no pydantic, so test_context_vectors_are_current fails
+Run 47519931852 (head 07571773) failed its `tests` job (145673768418) with `ModuleNotFoundError: No module named 'pydantic'` from record_context.py, under amika-brain/tests/test_brain_swift.py:32 (`test_context_vectors_are_current`); result `1 failed, 1084 passed, 5 skipped`. The job's install line (`pip install -r amika-brain/requirements.txt pytest==9.2.0 httpx==0.28.1 pillow==13.0.0`) does not add pydantic, which record_context.py needs. The two other amika-brain jobs passed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3920 tool","fa7f166a:L3922 tool","fa7f166a:L3931 agent","fa7f166a:L3932 tool"],"by":["claude-code"]} -->
+
+## F-ci-106 Probe 47531554516 (lead 3da3deaa): Crisis 3/3 and Pairing 4/4 green; DT XXXL, MindDownload x2, SettingsGroups dark red;
+Probe run 47531554516 on lead 3da3deaa (phone-amika round 5) named DT XXXL, MindDownloadUITests, SettingsGroupsUITests, CrisisUITests and PairingUITests (about ten tests).
+- Green: CrisisUITests 3/3, PairingUITests 4/4.
+- DynamicTypeUITests/testKeyTextsAtAccessibilityXXXL: Digest -902 "Invalid target app" twice, with app state 4 and a springboard notification-permission alert up (the -902 retry does not clear it); Settings key text clipped on an element-less node.
+- MindDownloadUITests (both tests, 610 s and 255 s): element-less "Text clipped" and "Dynamic Type unsupported" at line 78; contrast failed on 'Read the licence' and 'Allow cellular'; mindDownloadStatus not reachable in Settings.
+- SettingsGroupsUITests dark: the picker's value label 'United States (default)' clipped on Settings-privacy; the page moved up 52 pt between evidence and audit.
+- The light test had just started when the step hit its 35-minute limit. xcodebuild was killed, wrote no result bundle, and the screenshots step printed nothing.
+Fix on the lead: compile.yml's probe step stops xcodebuild with SIGINT at 31 minutes so it can end its bundle (watchdog output to a file, trap with "|| true" under the step's -e shell, checked with a fake xcodebuild: a short run ends at once with no leftover process, a long one is stopped at the limit). Whether the real xcodebuild writes a readable bundle on SIGINT is not measured until a probe runs long.
+A probe should hold about 25 minutes of tests; MindDownload alone took 14 minutes.
+Why: The probe's evidence and why it printed no screenshots; compile.yml now stops a long probe with SIGINT at 31 min
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

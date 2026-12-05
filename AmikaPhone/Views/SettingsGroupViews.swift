@@ -50,7 +50,7 @@ struct SettingsGroupScreen: View {
                 AmikaArtSettingsSection()
                 BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)
-                MindDownloadSection()  // her mind's download: size, licence, Wi-Fi (ModelDownloadViews.swift)
+                MindDownloadLinkSection()  // her mind's download on its own screen: size, licence, Wi-Fi (ModelDownloadViews.swift)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
             case .privacy:
@@ -74,6 +74,7 @@ struct SettingsGroupScreen: View {
 struct BridgeSettingsSection: View {
     @Bindable var model: PhoneModel
     @Environment(\.amikaPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Section("Bridge") {
@@ -88,6 +89,11 @@ struct BridgeSettingsSection: View {
             TextField("http://192.168.1.10:8000", text: $model.bridgeURL,
                       prompt: Text("http://192.168.1.10:8000").foregroundStyle(Color(palette.textSecondary)), axis: .vertical)
                 .lineLimit(1...3).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                // A new field at each text size, as the thread's Reply field (D-266): a vertical-axis field grew during
+                // the audit's own text-size change and moved the rows below it. Here 'Wrong IP? ...' failed contrast
+                // in the light audit though it measured 16.96:1 where it rests (probe run 47522393927). That this is
+                // the same cause is a guess from D-266; SettingsGroupsUITests now prints every row's shift to settle it.
+                .id(typeSize)
                 .onChange(of: model.bridgeURL) { _, url in
                     let oneLine = url.filter { !$0.isNewline }
                     if oneLine != url { model.bridgeURL = oneLine }
@@ -159,7 +165,7 @@ struct WatchTalkSettingsSection: View {
         } header: {
             Text("Watch Talk")
         } footer: {
-            Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.")
+            Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.").foregroundStyle(.amikaText)
         }
     }
 }
@@ -188,7 +194,7 @@ struct AmikaArtSettingsSection: View {
         } header: {
             Text("Amika")
         } footer: {
-            Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.")
+            Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.").foregroundStyle(.amikaText)
         }
     }
 }
@@ -226,7 +232,7 @@ struct CrisisSettingsSection: View {
         } header: {
             Text("Crisis support")
         } footer: {
-            Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.")
+            Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.").foregroundStyle(.amikaText)
         }
     }
 }
