@@ -803,3 +803,43 @@ provisional turn is dropped and his whole clip goes on as before. In the other 2
 the voice level, inside the tail. The held clip ends about 0.35 s before it, and her ears heard the same words in both.
 Confirm sooner (item 5) is not built: the set already has 25 Talks that today's 1.5 s cuts inside a pause, so there is
 no room to shorten it.
+
+### On the Intel runner: her first sound from his last word, old and new (run 47477661178, job listen-ahead)
+
+i7-8700B, 4 cores given, gemma3:4b on Ollama as setup-mac.sh sets it on Intel (OLLAMA_DEBUG=1), Kokoro ONNX, her ears
+base.en. Tool: `tools/first_sound.py --listen both --rounds 8`, 48 Talks. There are four blocks of two rounds (old new,
+new old, new old, old new; the third block as `listen_of` orders it), and old and new are compared only within a block
+(F-mind-06). "old": her ears start 1.8 s after his last word. "new": her ears start at the pause set's 0.55 s; her voice
+is held until 1.8 s and counted from there.
+
+| way | blocks | sooner (old - new), median of the blocks | worst block | bar |
+|---|---|---|---|---|
+| none | 4 | 1.96 s | 0.26 s | >= 1.0 s sooner: met |
+| before | 4 | 2.97 s | 1.47 s | >= 1.0 s sooner: met |
+| during | 4 | 2.38 s | 1.67 s | no worse: met |
+
+- **What the gain is**: the hold was 0.0 s in every new Talk, because her first sound comes about 4 to 12 s after her
+  ears start on this CPU and never waits for the confirm. Her ears, model and voice cost the same old and new (ears +
+  first sound, pooled medians: none 12.21 old vs 12.53 new, before 5.43 vs 4.38). So the gain is the 1.25 s that her
+  ears start sooner (1.8 - 0.55), plus runner drift inside a block. Block 1's old rounds came first, on a cold runner
+  (old none 24.67 s against 13.34 s new), and block 2's "none" gained only 0.26 s. With one or two Talks per way per
+  block the per-block numbers are noisy; the median over the blocks meets the bars.
+- **"during"**: his clip reaches her ears 1.25 s sooner, so the reading ahead is stopped 1.25 s sooner. It read 0.91 s
+  instead of 2.14 s, and then the Talk read 224 tokens after the cache instead of 198 (llama-server's log). It was
+  still no worse: 2.38 s sooner, median of the blocks.
+- **A Talk right after a dropped speculative turn** (her ears on the first half of his line, her mind for 0.8 s,
+  stopped, then his whole Talk at once, with nothing in between): 1.29 s sooner than "none" (median of the blocks;
+  block 4 was 0.97 s slower). The bar (no slower) is met, but for a reason worth knowing. The client's stop lands in
+  0.07 s, yet llama-server goes on reading the dropped turn's prompt. That read takes the CPU from his whole clip's
+  ears (7.72 s against 0.69 s) and then serves as his Talk's cache: it read 12 tokens after the cache, against 250.5
+  for "none". In life his second half (0.5 s or more) lies between the drop and his whole clip.
+- **Tokens each Talk read after the cache** (llama_log.py on llama-server's log, medians): "before" 23 (21 to 24),
+  against F-mac-34's ~55 and the ~10 to 20 estimated in F-mind-06; "none" 247 to 250; "during" 198 to 224; after a
+  dropped turn 12.
+- **Wasted work** on this runner: a dropped turn kept llama-server reading its whole prompt, about 7 s of CPU (the
+  ears' slowdown above). That happens 49.1 times per 100 Talks on the pause set, but most drops in life come while
+  her ears are still on the clip (start to drop: median 0.8 s; ears ~0.7 s on Intel), before her mind is asked. Not
+  measured: how many drops reach her mind in life.
+
+Not measured: a real Watch microphone and the WatchConnectivity hop, the Bridge's hold and /talk/confirm hop over the
+network, the user's devices and 6-core Mac.
