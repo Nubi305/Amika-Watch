@@ -271,3 +271,8 @@ Run 47532186464 (proxy, 2 threads, gemma) ran MindBench reusecost: A (reuse) and
 - Greedy replies differed again on turns 3, 4, 5, 6, 10, 12, 13 and 14 (the same turns as before: deterministic). Peak RSS 0.997x.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-31 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
+On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` returned `model failed: MindError` with prompt=0. `LearnCost --smoke` (one learn call alone) ran: prompt=405 read=405 generated=40. This shows the wiring only; it is not a measurement. The cause of the turn errors is not yet found.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2815 agent","722d2df1:L2821 tool","722d2df1:L2827 tool"],"by":["claude-code"]} -->
