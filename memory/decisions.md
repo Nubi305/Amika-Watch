@@ -1605,17 +1605,11 @@ Status (2026-12-05): committed locally on claude/v15-fast-mind, not pushed: Amik
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1049 agent","f42112dc:L1094 agent","f42112dc:L1153 agent","f42112dc:L1207 agent","f42112dc:L1305 agent","f42112dc:L1373 agent","f42112dc:L1389 agent","f42112dc:L1405 agent","f42112dc:L1458 agent","f42112dc:L1463 tool"],"by":["agent","claude-code"]} -->
 
-## D-265 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
-Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
-Why: the brief (docs/briefs/listen-ahead.md) names streaming.py and the Bridge's Talk route as the agent's files; the lead's answer on openamika_live.py was not given (asked at L1012).
-Rejected: editing openamika_live.py talk_stream and _message now, before the lead answers.
-
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->
 ## D-265 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling
 Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and frame in one MainActor.assumeIsolated snapshot. If the row vanishes between checks, the test keeps scrolling rather than failing.
 Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code","person"]} -->
 
 ## D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
 Decision: ThreadScreen's Reply field (AmikaPhone/Views/DigestWiringViews.swift) is rebuilt when dynamicTypeSize changes (`.id(dynamicTypeSize)`); the wiring test asserts the Reply field's height is unchanged across the audit. In AmikaPhoneUITests/DynamicTypeUITests.swift scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s), each direction is capped at 64, and a miss fails fast.
@@ -1623,3 +1617,10 @@ Why: the lead's message: "25 minutes on one failing iteration is most of a run's
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
+
+## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
+Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
+Why: the brief (docs/briefs/listen-ahead.md) names streaming.py and the Bridge's Talk route as the agent's files; the lead's answer on openamika_live.py was not given (asked at L1012).
+Rejected: editing openamika_live.py talk_stream and _message now, before the lead answers.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"]} -->

@@ -8,7 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
-- F-tools-44 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
+- F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
 - F-tools-45 Cancelling stale queued CI runs is refused by the permission check (finding, tools, 2026-12-05)
 - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
 - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
@@ -23,12 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719) (finding, mind, 2026-12-05)
 - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up (finding, mind, 2026-12-05)
 - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b (finding, mind, 2026-12-05)
-- F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers (finding, merge, 2026-12-05)
-- F-mac-42 Desktop Mac app passed 18 of 18 Mac UI tests in run 47052876123 (finding, mac, 2026-12-05)
-- F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it (finding, general, 2026-12-05)
-- F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in… (finding, general, 2026-12-05)
-- F-ci-83 macos-15 runner image has only the 26.2 SDK (finding, ci, 2026-12-05)
-- F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves (finding, ci, 2026-12-05)
 
 ## Every entry
 
@@ -43,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 239 decisions
+- `decisions.md`: 241 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -282,10 +276,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-262 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job
   - D-263 fast-mind: nothing ships; gemma3:4b stays the Intel tier's model
   - D-264 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
-  - D-265 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
-- `findings/apps.md`: 31 findings
   - D-265 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling
   - D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
+  - D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -326,8 +319,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 44 findings
-- `findings/build.md`: 43 findings
+- `findings/build.md`: 45 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -370,9 +362,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-46 Tests run from a scratchpad copy still load the repo's persona.py
   - F-build-47 Full amika-brain tests run from a scratchpad copy fail 15 tests
   - F-build-48 amika-brain test runs can leave an untracked memory.sqlite3
-  - F-build-49 A defaulted request field is dumped as its default and breaks test_contract; use exclude_if
-  - F-build-50 Kokoro is not installed on this PC, so pause-set clips cannot be made here
   - F-build-49 M2 Swift app targets cannot be compiled on this Linux PC
+  - F-build-50 Kokoro is not installed on this PC, so pause-set clips cannot be made here
+  - F-build-51 A defaulted request field is dumped as its default and breaks test_contract; use exclude_if
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -450,9 +442,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
-- `findings/ci.md`: 76 findings
 - `findings/ci.md`: 77 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -625,9 +615,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-11 After merging the lead's notes, check memory/ for conflict markers before any push
   - F-merge-12 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
   - F-merge-13 Merging the lead's notes into a branch can give two decisions one number
-- `findings/mind.md`: 6 findings
   - F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers
-- `findings/mind.md`: 5 findings
+- `findings/mind.md`: 6 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -637,8 +626,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 36 findings
-- `findings/tools.md`: 37 findings
+- `findings/tools.md`: 38 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -674,9 +662,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note
   - F-tools-42 A chained sleep longer than the Bash limit is blocked
   - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
-  - F-tools-44 Artifact zip download of a GitHub Actions run is refused by the agent proxy
   - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC
   - F-tools-45 Cancelling stale queued CI runs is refused by the permission check
+  - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
 - `findings/voice.md`: 13 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
@@ -691,4 +679,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-09 The Bridge voices her later sentences only from deep_done
   - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
   - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
-- `ARCHIVE.md`: 80 superseded or retired entries
+- `ARCHIVE.md`: 79 superseded or retired entries
