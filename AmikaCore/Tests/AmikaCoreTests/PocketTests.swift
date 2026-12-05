@@ -386,7 +386,7 @@ struct PocketLabTests {
         #expect(s.backgroundAnswered == 2 && s.backgroundTalks == 3)
         #expect(s.relaunchAnswered == 1 && s.relaunchTalks == 1)
         // 90 -> 89 -> 87 -> 86 unplugged: 4 points. The charge is not counted, nor the fall from the unknown level
-        // he unplugged at to 98 (no unplugged reading before it).
+        // they unplugged at to 98 (no unplugged reading before it).
         #expect(abs((s.batteryUsedPoints ?? 0) - 4) < 1e-9)
         #expect(abs((s.batteryPer60TalksPoints ?? 0) - 60) < 1e-9)
         #expect(s.seriousOrWorse == 1 && s.hottest == .serious)
@@ -410,7 +410,7 @@ struct PocketLabTests {
         for line in PocketDayText.lines(s).dropFirst() { #expect(line.text.contains("not measured"), "\(line.text)") }
     }
 
-    /// The export holds numbers, booleans and fixed codes only: no string of his could pass.
+    /// The export holds numbers, booleans and fixed codes only: no string of theirs could pass.
     @Test func theExportHoldsNumbersOnly() throws {
         let data = try day().exportJSON(now: 1_800_000_000 + 3600)
         let json = try JSONSerialization.jsonObject(with: data)
@@ -580,5 +580,66 @@ struct PocketMindAdapterTests {
         governor.fails = true
         let failed = await PocketReload.prepare(plan, mind: adapter, backends: backends, now: { ProcessInfo.processInfo.systemUptime })
         #expect(failed.engine == .foundationLite && failed.fellBack)
+    }
+}
+
+@Suite("Pocket: a turn with and without phone-mind")
+struct PocketTurnTests {
+    private let clock: @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+
+    /// No mind attached (today's build): lite is the only engine, nothing is loaded, nothing is readied, and the
+    /// record keeps today's rule. The same plan as PocketPolicy on today's readings.
+    @Test func withoutAMindTheTurnGoesAsToday() async {
+        let base = PocketConditions(app: .background, loaded: .cpu, modelBytes: 1)
+        let start = await PocketTurn.start(base, mind: nil, liteAvailable: true, now: clock)
+        var today = base
+        today.backends = [.foundationLite]
+        today.loaded = nil
+        #expect(start.plan == PocketPolicy.plan(today))
+        #expect(start.plan.engine == .foundationLite && start.ready == nil)
+        #expect(start.engine(answeredHere: true) == .foundationLite && start.engine(answeredHere: false) == .none)
+        let none = await PocketTurn.start(PocketConditions(app: .foreground), mind: nil, liteAvailable: false, now: clock)
+        #expect(none.plan.engine == .none && none.ready == nil)
+    }
+
+    /// A mind attached: its engines and her measured size reach the policy, the chosen engine is loaded before the
+    /// turn, and that engine is what the record says.
+    @Test func withAMindTheAdapterReadiesTheEngine() async throws {
+        let governor = FakeGovernor()
+        governor.appActive = false
+        let adapter = PocketMindAdapter(governor: governor)
+        let c = await PocketTurn.conditions(PocketConditions(app: .background), mind: adapter, liteAvailable: true)
+        #expect(c.backends == [.gpu, .cpu, .foundationLite] && c.loaded == nil && c.modelBytes == PocketPolicy.defaultModelBytes)
+        let start = await PocketTurn.start(PocketConditions(app: .background), mind: adapter, liteAvailable: true, now: clock)
+        #expect(start.plan.engine == .cpu && start.plan.reload)
+        let ready = try #require(start.ready)
+        #expect(ready.engine == .cpu && !ready.fellBack)
+        #expect(governor.loads.count == 1 && governor.loads.first?.0 == .cpu)
+        #expect(start.engine(answeredHere: false) == .cpu)
+        // The next turn finds it loaded and measured: no second load.
+        let again = await PocketTurn.start(PocketConditions(app: .background), mind: adapter, liteAvailable: true, now: clock)
+        #expect(again.plan.engine == .cpu && !again.plan.reload && governor.loads.count == 1)
+        #expect(adapter.modelBytes == 2_600_000_000)
+    }
+
+    @Test func aFailedLoadThroughTheMindGoesToLite() async throws {
+        let governor = FakeGovernor()
+        governor.fails = true
+        let adapter = PocketMindAdapter(governor: governor)
+        let start = await PocketTurn.start(PocketConditions(app: .foreground), mind: adapter, liteAvailable: true, now: clock)
+        let ready = try #require(start.ready)
+        #expect(start.plan.engine == .gpu && ready.engine == .foundationLite && ready.fellBack)
+    }
+
+    /// The iPhone's PhonePocket goes through PocketTurn, with the mind behind a nil check.
+    @Test func phonePocketGoesThroughPocketTurn() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhonePocket.swift"), encoding: .utf8)
+        #expect(source.contains("private(set) var mind: PocketMindAdapter?"))
+        #expect(source.contains("PocketTurn.start(conditions(), mind: mind"))
+        #expect(source.contains("PocketTurn.conditions(conditions(), mind: mind"))
+        #expect(source.contains(".engine(answeredHere: turn.here)"))
+        #expect(!source.contains("backends ?? [.foundationLite]"))
     }
 }

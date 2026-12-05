@@ -1722,18 +1722,18 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L498 tool","58cc6f4e:L508 agent"],"by":["claude-code"]} -->
 
 ## D-281 Pocket day records the memory limit the app actually gets at each launch
-Decision: the Lab records, at each launch, the memory limit the app got (os_proc_available_memory plus the current footprint), as numbers only, keeping the lowest and highest seen. His phone run then shows whether increased-memory-limit took effect.
+Decision: the Lab records, at each launch, the memory limit the app got (os_proc_available_memory plus the current footprint), as numbers only, keeping the lowest and highest seen. Their phone run then shows whether increased-memory-limit took effect.
 Why: the lead's message: "The Lab records the memory limit it actually got at launch ... His phone run then shows whether increased-memory-limit took effect, whatever the docs say."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L435 agent","58cc6f4e:L436 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L435 agent","58cc6f4e:L436 agent"],"by":["claude-code","person"]} -->
 
 ## D-282 Mac signing check for the pocket entitlements is written as plain steps in docs/LAB.md; free versus paid stays the user'
-Decision: docs/LAB.md gives the user a plain-step signing check on his Mac (what he does, what a refusal looks like) and records the result as not measured until he runs it. The free-versus-paid choice is not made here; it is reported to the user.
+Decision: docs/LAB.md gives the user a plain-step signing check on their Mac (what they do, what a refusal looks like) and records the result as not measured until they run it. The free-versus-paid choice is not made here; it is reported to the user.
 Why: the lead's message: "Free versus paid stays his decision. Report it, don't decide it."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code","person"]} -->
 
 ## D-283 Delete All stops a running pocket day and clears it from memory
 Decision: PhoneModel.wipeThisPhone calls PhonePocket.shared.deleteAll(), which stops a running pocket day at once and clears it from memory, not only its saved copy. AmikaCore test deleteAllStopsThePocketDay checks that call is in wipeThisPhone; it fails with the call removed.
@@ -2016,3 +2016,8 @@ Why: the agent's own rule was to merge the lead's branch in before reporting; th
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L806 agent","58cc6f4e:L807 agent","58cc6f4e:L812 agent","58cc6f4e:L887 tool","58cc6f4e:L894 agent"],"by":["claude-code"]} -->
+
+## D-329 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
+Decision: PhonePocket holds a PocketMindAdapter only after attachMind(PhoneMind.governor); nil until PhoneMind exists. Each Talk goes through AmikaCore PocketTurn.start: with no mind, lite is the only engine, nothing is loaded and the record keeps today's rule (answeredHere -> foundation_lite, else none); with a mind, its engines, what it has loaded and her measured size reach PocketPolicy, PocketReload readies the chosen engine before the turn, and the record names the engine made ready. The Lab's plan line reads the same view (planNow). Why: the lead's message: "wire PocketMindAdapter into PhonePocket now behind the nil check ... with a test that the nil path keeps today's behaviour and the non-nil path uses the adapter." Rejected: wiring PhoneMind's creation from here; who creates PhoneMind is phone-mind/phone-ship's (after the model download).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
