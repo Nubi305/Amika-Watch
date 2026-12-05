@@ -2978,3 +2978,9 @@ AmikaCore/Sources/AmikaCore/PyPattern.swift rewrites each Python pattern before 
 Why: One shared cause for C-5, B-8, B-10, B-11 (review fable-core): ICU's \w/\b/\s are not Python's
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-415 phone-turn rounds 8 and 9 held: C-2's take-back loses facts she already knew
+phone-turn's ee8ce3c (rounds 8 and 9, C-2/C-4 f37da8d1) is not merged into the lead until its take-back undoes exactly what one write changed. Fable round 6 (fable-review-core, docs/reviews/fable-core.md on claude/v15-fable-review-core d604aa5, FableRound6Tests) measured: MemoryStore.takeBack(writtenAt:) finds a write by facts.at, and learn gives a fact restated in the same words the new time with no history row, so a fact held for months, restated in the turn before a flagged turn, is deleted. A correction taken back does not restore the retired fact. learnedAt is in memory only, so a relaunch between the halves leaves the learn call's facts. A re-read during the first screen pairs with the first reading. Asked for: a per-write record of each touched key's prior state (facts and threads), stored in the same transaction, dropped after the 600 s pairing window or once learned, emptied by Delete All. Also held for fable-review-app round 5: careFirst and MacAway.answer must both read herReady; StreamingRelay's startedWords is zeroed at every run (a stale count cut her memory of a Watch-spoken turn); a Stop with nothing played keeps nothing he did not hear (D-413's empty reply for a flagged turn); a Stop while writing cuts by what played; her own path's turnVerdict bounded at 2 s. Bars: FableRound6Tests, FableRound3CrisisTests and FableAppReviewRound5Tests green, check_all exit 0 on a clean .build, compile run green.
+Why: A crisis fix that deletes long-held memory is worse than the gap it closes; Fable round 6 measured the loss
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
