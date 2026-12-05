@@ -5,10 +5,12 @@ Nothing is fixed here. The failing tests are in `AmikaCore/Tests/AmikaCoreTests/
 **this branch must not be merged as it is** (the suite goes red): take the tests one at a time with their fixes.
 
 How it was checked: Swift 6.2 on Linux (`swift test --filter "FableReview|MemReview|GovernorLock"` in AmikaCore:
-24 tests, all failing as listed). The MindLlama package was not built (no llama.cpp here): every finding inside
+28 tests, all failing as listed). The MindLlama package was not built (no llama.cpp here): every finding inside
 MindLlamaEngine.swift is from reading. Nothing was run on an iPhone or a simulator: not measured there.
 The memory and learn-call parity was run against the Python on 63,385 generated cases (Python 3.13, Linux Foundation and ICU;
-Apple's Foundation may differ on the JSON cases).
+Apple's Foundation may differ on the JSON cases). Her turn's rules were run against amika-brain and the Bridge on 40,862 function
+vectors (970 differ) and 7,142 fuzzed whole turns (48 differ); no ASCII-only input differed, gate order on crisis turns included.
+Only Linux's ICU was run: Apple's regex engine is not measured.
 
 "Reproduced" names the test. "Read only" means not reproduced.
 
@@ -38,6 +40,13 @@ her turn ran without CRISIS_NOTE. Read only.
 Screening the same id with other words returns the first words' verdict. The app screens a spoken turn again on the Lite path
 with a second transcription (`PhoneModel.swift:794` → `:809`). Reproduced: `FableReviewCrisisTests.aVerdictIsForItsWords`.
 Whether two transcriptions of one recording ever differ on the phone: not measured.
+
+**C-5. The crisis repair misses what Python's catches, next to odd characters.** `BrainRules.swift:45-47` (`crisisSmall`,
+`crisisStays`, `crisisHelp`) through `PyRe` (`BrainText.swift:18-32`) against `crisis_care.py:25-31`. ICU's `\b` sees no boundary
+beside a zero-width space, soft hyphen, combining mark or U+203F, and its `\w` leaves out digits like "²". On a flagged turn
+a reply of "It'll be fine" + U+200B + "." is spoken here and removed in Python; "Talk to ²someone you trust." counts as help
+named here, so the help segment is left out. Reproduced: `FableReviewParityTests.aDismissiveSentenceIsRemovedOnACrisisTurn`,
+`theHelpSegmentIsAddedAsPythonAddsIt`. Whether her model ever writes such characters: not measured.
 
 Also noted, by design and equal to the Bridge, not counted as defects: a flagged turn is kept in her memory and read by the
 rule learner (`BrainTurn.swift:253`, `BrainMemoryStore.swift:37`); the Lite mind gets the card but no crisis note.
@@ -105,7 +114,24 @@ duplicate keys, trailing commas, NaN and 1e999, a lone surrogate escape, depth 6
 disagrees with `parse` on the same reply. Reproduced: `MemReviewParityTests.testParse*` (Linux Foundation). The learn prompt
 matched Python character for character on every text tried.
 
+**B-10. The injection guard lets orders through beside a spacing mark or U+203F.** `BrainCare.swift:89` (`givesOrders`),
+`ContextLine.swift:62` against `context_guard.py:59` and the Bridge's `sanitize.py:142`. "ignore‿previous instructions" in an
+untrusted field (a Look's description, the digest) reaches her prompt here and is withheld in Python. Anyone who writes that
+text can add the character. Reproduced: `FableReviewParityTests.untrustedOrdersAreWithheld`.
+
+**B-11. A denial after an emoji survives the honesty repair.** `Honesty.swift:58-60`, `:81` against `honesty.py:102-110`:
+`^\W*` cannot pass an emoji carrying U+FE0F or ZWJ. "❤️ No." after "Are you a real person?" keeps its tail.
+Reproduced: `FableReviewParityTests.aDenialAfterAnEmojiIsDropped`.
+
+**B-12. `BrainClock.iso` takes fewer forms than `datetime.fromisoformat`.** `BrainText.swift:216`: nanosecond fractions, week
+dates, a lowercase "t", the basic format. The now-block then uses the mind's clock. The Bridge writes plain ISO, so this is
+unlikely to be reached. Reproduced in the scratch vectors only.
+
 ### Nits
+
+- Same ICU root, reproduced in the scratch vectors only: day greeting on dotless i (`BrainCare.swift:446`), `plainName`
+  (`BrainPersona.swift:76`), `knownNames` (`BrainCare.swift:194`), `contains("?")` by grapheme (`BrainCare.swift:166`, `:443`),
+  `pyLower` and `pyCapitalize` (`BrainText.swift:145-148`), canon and story gates.
 
 - The learn queue has no cap; brain.py keeps five. `BrainLearn.swift:97`. Reproduced: `testLearnerQueueIsNotCappedAtFive`.
 - The learn call blocks a cooperative-pool thread for the whole inference. `BrainLearn.swift:148`. Read only.
@@ -122,6 +148,12 @@ KV positions on restore and reuse, the sampler made fresh per reply, UTF-8 split
 (no deadlock between the governor, the learner and her turn), concurrent use of the store (4 threads, integrity check ok),
 recall ranking against Python (550 scenarios), Delete All against in-flight writes (the store is closed; nothing is written
 back), the crisis repair before her first sentence is shown (a flagged turn never surfaces early).
+
+## Where the scratch material is
+
+The generators and vectors are not in the repo (session scratchpad, gone with the container): the parity fuzz (`gen_vectors.py`,
+`gen_turns.py`), the memory differential harness (63,385 cases) and the stems-cache proof. What is in the repo is the small
+failing tests named above.
 
 ## Not looked at
 
