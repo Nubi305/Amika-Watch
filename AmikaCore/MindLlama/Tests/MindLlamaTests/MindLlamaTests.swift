@@ -157,6 +157,82 @@ struct MindLlamaEngineTests {
         return (text, counts, stop)
     }
 
+    /// A made-up 14-turn chat laid out as BrainSession lays it out: her prefix, the history window
+    /// (brainHistoryWindow, 12 turns, then the newest 6), then the message with a made-up now-block before it.
+    /// Returns each turn's reply, counts, prefix use, kept tokens and whether the KV held what the test predicts.
+    struct ChatTurn { var text: String; var counts: MindCounts; var use: MindPrefixUse; var kept: Int; var expectedKept: Int; var window: Int }
+
+    func chat(reuse: Bool, turns: Int = 14, changePrefixAt: Int? = nil) throws -> [ChatTurn] {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var config = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir,
+                                     contextTokens: 2048, batchTokens: 64)
+        config.reuseAcrossTurns = reuse
+        let e = MindLlamaEngine(config: config)
+        try e.load(compute: .cpu, threads: 2)
+        let vocab = try #require(e.tokenizer)
+        let messages = ["Hi, I walked to the park.", "The dog ran after a ball.", "Then it rained a little.",
+                        "We went home for soup.", "Tom the cat was asleep.", "I read a book about boats.",
+                        "My friend Sam came by.", "We played a card game.", "Sam won twice.", "Then we had tea.",
+                        "The sun came out again.", "We saw a rainbow.", "Sam went home.", "Now I am tired."]
+        var kept: [(user: String, reply: String)] = []
+        var first: Int? = nil
+        var held: [Int32] = []  // what the engine's KV should hold after each reply: its prompt and the words it read
+        var out: [ChatTurn] = []
+        for turn in 0..<turns {
+            let window = brainHistoryWindow(kept, first: first, maxTurns: 12)
+            first = window.first
+            var system = prefix
+            if let at = changePrefixAt, turn >= at { system[0].content += " Tom also liked fish." }
+            let history = window.turns.flatMap { [MindMessage(role: "user", content: $0.user), MindMessage(role: "assistant", content: $0.reply)] }
+            let now = "[Now: day \(turn + 1), 10:\(String(format: "%02d", turn * 3)), a walk of \(turn * 400) steps]"
+            let message = MindMessage(role: "user", content: now + "\n\n" + messages[turn % messages.count])
+            let request = MindRequest(messages: system + history + [message], prefixCount: system.count, sampling: .greedy(maxTokens: 16))
+            let prompt = vocab.tokenize(try vocab.render(request.messages, addAssistant: true))
+            var expected = 0
+            let limit = min(held.count, prompt.count - 1)
+            while expected < limit && held[expected] == prompt[expected] { expected += 1 }
+            let prefixCount = vocab.tokenize(try vocab.render(system, addAssistant: false)).count
+            if !reuse || expected < prefixCount { expected = 0 }
+            let (text, counts, stop) = try say(e, request)
+            out.append(ChatTurn(text: text, counts: counts, use: e.lastPrefixUse, kept: e.lastReusedTokens, expectedKept: expected, window: window.turns.count))
+            // Held after the reply: the prompt and each word read back; a reply cut at its length never reads its last.
+            held = prompt + (stop == .length ? Array(e.lastReplyTokens.dropLast()) : e.lastReplyTokens)
+            kept.append((messages[turn % messages.count], text))
+        }
+        return out
+    }
+
+    @Test func reuseAcrossTurnsIsOffByDefault() {
+        #expect(!MindLlamaConfig(modelPath: "m", modelSHA256: "s", stateFolder: nil).reuseAcrossTurns)
+    }
+
+    @Test func crossTurnReuseRepliesTheSameAndReadsOnlyTheSuffix() throws {
+        let off = try chat(reuse: false)
+        let on = try chat(reuse: true)
+        #expect(on.map(\.text) == off.map(\.text))  // greedy, the same words with and without reuse
+        #expect(off.allSatisfy { $0.kept == 0 && $0.use != .reused })
+        #expect(on[0].use == .built && on[0].kept == 0)
+        for (i, t) in on.enumerated().dropFirst() {
+            #expect(t.use == .reused, "turn \(i + 1)")
+            #expect(t.kept == t.expectedKept, "turn \(i + 1): kept \(t.kept), predicted \(t.expectedKept)")
+            #expect(t.counts.cachedTokens == t.kept && t.counts.readTokens == t.counts.promptTokens - t.kept, "turn \(i + 1)")
+        }
+        // The window cut (12 turns, then the newest 6) rereads the history it keeps, once, and still reuses her prefix.
+        let cut = try #require(on.indices.dropFirst().first { on[$0].window < on[$0 - 1].window })
+        print("reuse per turn (window, kept, read): " + on.map { "(\($0.window), \($0.kept), \($0.counts.readTokens))" }.joined(separator: " "))
+        #expect(on[cut].use == .reused && on[cut].counts.readTokens > 2 * on[cut - 1].counts.readTokens)
+        // Reuse reads fewer tokens than restoring her prefix each turn.
+        #expect(on.dropFirst().map(\.counts.readTokens).reduce(0, +) < off.dropFirst().map(\.counts.readTokens).reduce(0, +))
+    }
+
+    @Test func aChangedSystemPrefixFallsBackToTheRestore() throws {
+        let on = try chat(reuse: true, turns: 5, changePrefixAt: 3)
+        #expect(on[2].use == .reused)
+        #expect(on[3].use == .built && on[3].kept == 0)  // a new prefix: built and saved, not reused
+        #expect(on[4].use == .reused)
+    }
+
     @Test func restoredPrefixReadsOnlyTheNewTokensAndRepliesTheSame() throws {
         let dir = folder()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -280,6 +356,7 @@ struct MindLlamaEngineTests {
                                                         contextTokens: 1024, batchTokens: 256))
         try e.load(compute: .cpu, threads: max(2, ProcessInfo.processInfo.activeProcessorCount))
         defer { e.unload() }
+        #expect((e.budget?.kvBytes ?? 0) > 0)  // her KV lines are logged before a long stretch the log's cut drops
         // A made-up exchange in the shape of her memory's learn call: facts out as one JSON object.
         let messages = [
             MindMessage(role: "system", content: "Read the conversation and list the lasting facts the user said about themself. "
@@ -339,6 +416,19 @@ struct MindLlamaUTF8Tests {
         log.append("llama_kv_cache: size = 1.00 MiB\n" + String(repeating: "y", count: 50))  // past the cap: the front is cut
         #expect(log.since(mark).hasPrefix("llama_kv_cache: size = 1.00 MiB"))
         #expect(log.since(log.mark()) == "")
+    }
+
+    @Test func bufferSizesOutliveTheLogsCut() {
+        // Gemma's load logs past the cap after its KV lines: the budget read KV 0 (F-mind-27). Size lines stay.
+        let log = MindLlamaLog()
+        let mark = log.mark()
+        log.append("llama_kv_cache:        CPU KV buffer size =    80.00 MiB\n")
+        log.append(String(repeating: "z", count: MindLlamaLog.cap + 10))
+        log.append("sched_reserve:        CPU compute buffer size =   542.53 MiB\n")
+        #expect(!log.since(mark).contains("KV buffer"))
+        let sizes = MindBudget.fromLlamaLog(log.sizeLines(since: mark))
+        #expect(sizes.kv == 80 * 1_048_576 && sizes.compute == Int64(542.53 * 1_048_576))
+        #expect(log.sizeLines(since: log.mark()) == "")
     }
 
     @Test func incompleteCharactersWaitForTheirLastByte() {

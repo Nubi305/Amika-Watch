@@ -236,3 +236,8 @@ Proxy first token (runner time × 0.59–0.63; proxy, not the user's phone): tok
 Not counted: the restore (under 0.25 s) and the speech after the first token. Not measured: Metal and GPU prefill (the runner's GPU is paravirtual, so the real phone only), peak memory, battery.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-27 Gemma's KV bytes read 0 because llama.cpp's log cut dropped the KV lines; size lines are now kept apart
+MindBudget.kvBytes was 0 for gemma-3-4b on macOS (proxy run 47519931896) and on Linux. Loading gemma logs about 149k bytes after the KV lines; that pushes the log past MindLlamaLog's 200,000-byte cap, and the cut drops the 'KV buffer size' lines before load() parses them. The compute line comes later, so it survived. The fix: MindLlamaLog keeps every 'buffer size =' line apart from the cut, with its position in the log, and the budget parses sizeLines(since:). Gemma with n_ctx 4096, checked locally on Linux: KV buffers 80.00 + 174.00 MiB = 266,338,304 bytes, compute 568,883,937 bytes. llama_state_seq_get_size after a 3-turn chat (about 2,500 tokens) was 172,509,120 bytes. Tests: bufferSizesOutliveTheLogsCut, plus kvBytes > 0 in the gemma learn test.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

@@ -139,39 +139,35 @@ jobs:
           swift --version
       - name: MindBench (the engine, CPU only), release
         run: cd AmikaCore/MindLlama && swift build -c release --product MindBench 2>&1 | tail -5
-      - name: Speed, 2 threads, one cold turn then 5 restored runs; each repack with its own time limit
+      - name: Cross-turn KV reuse, 2 threads, a made-up 14-turn chat without then with reuse; each with its own time limit
         shell: bash
         run: |
           sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
           cd AmikaCore/MindLlama
-          # Repack 1 ran 36 min without finishing in run 47514218560: each repack now has a limit (perl's alarm; macOS
-          # has no timeout), its lines print as they come, and a stop at the limit is said with the last line printed.
-          for repack in 0 1; do
-            limit=$([ "$repack" = 0 ] && echo 900 || echo 600)
-            log="$RUNNER_TEMP/speed-repack$repack.log"
+          # One process per mode (each peak RSS its own), each under a limit (perl's alarm; macOS has no timeout). Repack 1
+          # is dropped: it ran past 600 s without a line in run 47519931896. Lines print as they come.
+          for reuse in 0 1; do
+            log="$RUNNER_TEMP/chat-reuse$reuse.log"
             set +e
-            perl -e 'alarm shift; exec @ARGV' "$limit" .build/release/MindBench speed --model .models/gemma-3-4b-it-Q4_K_M.gguf \
+            perl -e 'alarm shift; exec @ARGV' 1200 .build/release/MindBench chat --model .models/gemma-3-4b-it-Q4_K_M.gguf \
               --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
-              --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --runs 5 --new 250 --threads 2 --repack $repack \
-              --out "$RUNNER_TEMP/speed-repack$repack.json" 2>&1 >/dev/null | while IFS= read -r line; do
+              --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --chat-turns 14 --max 32 --threads 2 --reuse $reuse \
+              --out "$RUNNER_TEMP/chat-reuse$reuse.json" 2>&1 >/dev/null | while IFS= read -r line; do
                 echo "$line" >> "$log"
-                case "$line" in "run "*) echo "repack $repack $(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
+                case "$line" in "turn "*) echo "reuse $reuse $(date -u +%H:%M:%S): $line" | tee -a "$GITHUB_STEP_SUMMARY";; esac
               done
             code=${PIPESTATUS[0]}
             set -e
             if [ "$code" != 0 ]; then
-              echo "repack $repack: stopped with exit $code after the ${limit} s limit or an error; not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
-              continue
+              echo "reuse $reuse: stopped with exit $code after the 1200 s limit or an error; not measured. Last line printed: $(grep -Ev '^(llama|load|print_info)' "$log" | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
             fi
-            # Load time, prefix size and the reported memory budget into the log (artifacts are out of reach).
-            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('repack', sys.argv[2], {k: d[k] for k in ('load_s','prefix_tokens_built','prefix_state_bytes','budget','threads')})" \
-              "$RUNNER_TEMP/speed-repack$repack.json" "$repack" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+          python3 ../../tools/mind/chat_reuse_report.py "$RUNNER_TEMP/chat-reuse0.json" "$RUNNER_TEMP/chat-reuse1.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mind-proxy
-          path: ${{ runner.temp }}/speed-*
+          path: ${{ runner.temp }}/chat-*
           retention-days: 30
 
   app:
