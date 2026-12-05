@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun (finding, voice, 2026-12-05)
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
 - F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check (finding, tools, 2026-12-05)
 - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-05)
-- F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 243 decisions
+- `decisions.md`: 244 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -281,6 +281,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
   - D-271 Listen-ahead: her model server runs at niceness 10 in new rounds (measurement only; product placement open)
   - D-272 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
+  - D-273 Round 2 nice run: stop and report if it misses; no pieces, no product placement yet
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -553,7 +554,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
-- `findings/mac.md`: 36 findings
+- `findings/mac.md`: 37 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -590,6 +591,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-40 Intel first-word reads come from llama-server's log: Ollama's prompt_eval_count counts the whole prompt, cache included
   - F-mac-41 First word Intel run 47334186157: reading ahead from when her reply is written makes her voice choppy (18 of 24 Talks) a
   - F-mac-42 Desktop Mac app passed 18 of 18 Mac UI tests in run 47052876123
+  - F-mac-43 setup-mac.sh writes no Ollama launchd plist; niceness cannot be set there as the lead's answer assumed
 - `findings/mac-brain.md`: 12 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
@@ -677,7 +679,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-47 A foreground wait longer than 600 s is moved to the background
   - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
   - F-tools-49 A foreground until-loop wait with a 600000 ms timeout is moved to the background
-- `findings/voice.md`: 16 findings
+- `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
@@ -694,4 +696,5 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
+  - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
 - `ARCHIVE.md`: 82 superseded or retired entries

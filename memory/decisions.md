@@ -1637,3 +1637,9 @@ Why: the first sound waits 1.8 s after his last word (docs/briefs/listen-ahead.m
 Status (2026-12-05): pushed to claude/v15-fast-mind at 2820801 (check_all ALL PASSED, L2006). Measured on the pause set (F-voice-13) and on the Intel runner (F-mind-07, run 47477661178): ears 0.544 s after his last word vs 1.836 s; 0 early; first sound 1.96 to 2.97 s sooner than old. Not measured: the real Watch microphone, the WatchConnectivity hop, the network hold and confirm, the user's devices.
 
 <!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-273 Round 2 nice run: stop and report if it misses; no pieces, no product placement yet
+Decision: If Intel run 47489307714 misses its bars (drop no slower in every block, ears within 0.3 s, and before/none at nice 10 no slower than nice 0), stop round 2 there and report it as it stands, with the pieces backed out. Do not place the niceness in the product on the strength of a miss.
+Why: the lead's message (L2639): "If the nice run misses its bars, stop there and report round 2 as it stands, with the pieces backed out."
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2639 tool","f42112dc:L2671 agent"],"by":["claude-code"]} -->
