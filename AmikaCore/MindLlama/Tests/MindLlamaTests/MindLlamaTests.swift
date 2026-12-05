@@ -226,6 +226,27 @@ struct MindLlamaEngineTests {
         #expect(on.dropFirst().map(\.counts.readTokens).reduce(0, +) < off.dropFirst().map(\.counts.readTokens).reduce(0, +))
     }
 
+    @Test func aRewoundReuseReadsTheSameSuffixAgainAndAForgottenOneRestores() throws {
+        // MindBench reusecost's trials: rewind to the common prefix and read the same suffix again; forget and restore.
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var config = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir, contextTokens: 512, batchTokens: 64)
+        config.reuseAcrossTurns = true
+        let e = MindLlamaEngine(config: config)
+        try e.load(compute: .cpu, threads: 2)
+        _ = try say(e, request("Who was Tom?"))
+        let (first, counts, _) = try say(e, request("Where was the sun?", max: 1))
+        let kept = e.lastReusedTokens
+        #expect(e.lastPrefixUse == .reused && kept > 0 && e.lastKeepSeconds >= 0)
+        #expect(e.rewind(to: kept) && e.heldTokens == kept)
+        let (again, againCounts, _) = try say(e, request("Where was the sun?", max: 1))
+        #expect(e.lastPrefixUse == .reused && e.lastReusedTokens == kept && againCounts.readTokens == counts.readTokens && again == first)
+        #expect(!e.rewind(to: e.heldTokens + 1))
+        e.forgetHeld()
+        _ = try say(e, request("Where was the sun?", max: 1))
+        #expect(e.lastPrefixUse == .restored && e.lastReusedTokens == 0 && e.lastLlamaPrefillMs > 0)
+    }
+
     @Test func aChangedSystemPrefixFallsBackToTheRestore() throws {
         let on = try chat(reuse: true, turns: 5, changePrefixAt: 3)
         #expect(on[2].use == .reused)

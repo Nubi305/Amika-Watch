@@ -229,6 +229,10 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     /// Seconds the last reply spent reading its prompt tokens into the cache after any restore (the new tokens when
     /// restored, all of them when cold): first token = render and tokenize + restore + this + the first sample.
     public private(set) var lastPrefillSeconds: Double = 0
+    /// Cross-turn reuse's own cost in the last reply: finding the common prefix and dropping the KV past it (seq_rm).
+    public private(set) var lastKeepSeconds: Double = 0
+    /// The prompt read as llama.cpp timed it (its perf counter t_p_eval), against lastPrefillSeconds' wall clock.
+    public private(set) var lastLlamaPrefillMs: Double = 0
     /// Tokens the last reply kept from the reply before it (cross-turn reuse); 0 when it kept none.
     public private(set) var lastReusedTokens = 0
     /// The tokens the last reply sampled (her words as llama.cpp chose them, the end of turn left out).
@@ -345,6 +349,24 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
 
     public func cancel() { abortFlag.set() }
 
+    /// For the bench's cost split (MindBench reusecost): keep only the first `n` held tokens, dropping the KV past
+    /// them, so the same next prompt can be read again from the same live cells. False when it holds fewer.
+    public func rewind(to n: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard let context, n <= held.count, llama_memory_seq_rm(llama_get_memory(context), 0, llama_pos(n), -1) else { return false }
+        held = Array(held.prefix(n))
+        return true
+    }
+
+    /// Forgets what the KV holds: the next reply clears it and restores her prefix, as with reuse off.
+    public func forgetHeld() {
+        lock.lock(); defer { lock.unlock() }
+        held = []
+    }
+
+    /// How many tokens the KV holds for cross-turn reuse (0 when the next reply starts clean).
+    public var heldTokens: Int { lock.lock(); defer { lock.unlock() }; return held.count }
+
     private struct Aborted: Error {}
 
     public func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
@@ -359,7 +381,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         let prefixTokens = try tokens(ofPrefix: request.prefix, vocab: vocab)
         let plan = MindPrefixCache.plan(prompt: prompt, prefix: prefixTokens)
         llama_perf_context_reset(ctx)
+        let keepStart = Date()
         let kept = config.reuseAcrossTurns && plan.restore ? keep(prompt: prompt, prefix: prefixTokens, ctx: ctx) : 0
+        lastKeepSeconds = Date().timeIntervalSince(keepStart)
         if kept == 0 {
             llama_memory_clear(llama_get_memory(ctx), true)
         }
@@ -424,6 +448,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         }
         llama_synchronize(ctx)  // llama.cpp adds to its counters when it synchronizes
         held = prompt  // the KV now holds the whole prompt, at positions 0..<prompt.count
+        lastLlamaPrefillMs = llama_perf_context(ctx).t_p_eval_ms
         let read = Int(llama_perf_context(ctx).n_p_eval)
         if keepPromptLogits, let logits = llama_get_logits_ith(ctx, -1) {
             promptLogits = Array(UnsafeBufferPointer(start: logits, count: Int(llama_vocab_n_tokens(vocab.vocab))))
