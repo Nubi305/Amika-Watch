@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-05T12:28:09.296Z"
+through: "2026-12-05T12:52:05.450Z"
 newest: 2026-12-05
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Round 3 of the crisis-screen work is done and reported to the lead. The branch head `c64d606` is pushed on `claude/v15-crisis-reach`, with the lead's and phone-ship's branches merged in. The app build check (compile run 47518887652) passed, and the full local test script passed on the final tree. **What's in the round:** - **Which screen a turn uses** (`30c28a7`): the iPhone uses the screen's model when the model file is the pinned one, and the crisis phrases alone when the file is missing or wrong. A wrong file is never read. phone-turn can now wire this into the app's turn. - **Settings…
+- **Last step**: I did the lead's review fix: the crisis screen the app shares now always checks the user's words. The card switch only decides whether the card is shown. I pushed it as `0162847` on `claude/v15-crisis-reach` and reported it to the lead. - **The fix:** a turn with the card switched off can no longer turn the screen off for later turns. Before, it could, and that would also have stopped flagged turns from blocking reminders, messages and notes. - **Compatibility:** the old call that passes the switch still compiles but now ignores it, so phone-turn's code on the lead's branch doesn't break. -…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -20,16 +20,17 @@ newest: 2026-12-05
 _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-171 phone-turn (via the lead): wire the app's turn to PhoneCrisisScreen.shared, one verdict per turn before Hands, the Bridge's verdict first, then CrisisScreenChoice.care(verdict:cardEnabled:). Round 3's API is on claude/v15-crisis-reach at c64d606; PhoneModel.swift and PhoneHands.swift are not the crisis-reach agent's files (also T-172, T-173)
+- [ ] T-171 phone-turn (via the lead): wire the app's turn to PhoneCrisisScreen.shared, one verdict per turn before Hands, the Bridge's verdict first, then CrisisScreenChoice.care(verdict:cardEnabled:). The API is on claude/v15-crisis-reach at 0162847 (head 4f54f13); the lead has phone-turn round 3 merged locally as c644e1bd. PhoneModel.swift and PhoneHands.swift are not the crisis-reach agent's files…
 - [ ] T-177 Lead: pick the launch measurement (screen memory and load are done at run 47515334589; simulator launch with and without the file is about 1 h of macOS build, or say skip). Launch time stays not measured until then (also T-172)
-- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-167 Lead: score the round 2 blind set once more on the phone's fp16 file, after the vectors export in T-163 (the round 2 bar; the lead scores, the agent doesn't).
+- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 
 ## Next
+- [ ] T-178 [blocked] Merge the lead's branch origin/claude/epic-brown-wgr4lg again after the lead's next push (the lead's message says to merge after the next push of crisis-reach). Blocked until the lead pushes (also T-172, T-173)
 - [ ] T-176 Confirm the lead has the gap: with the Mac away, PhoneHands.line asks only the Bridge for a crisis verdict, so a flagged reminder or message can still be booked. Not confirmed in the L2824 report; send it if it was left out.
 - [ ] T-163 [blocked on the lead, see T-167] T-163 Export the lead's blind set with `--vectors --lines` only if the lead sends the lines.
 
@@ -66,25 +67,25 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `docs/compile/REQUEST.md`: added the crisis-reach round 3 line (Settings line in AmikaPhone/Views/SettingsGroupViews.swift); committed in the docs-only push that ran compile.yml run 47518887652 (passed on c64d606).
-- `docs/CRISIS.md`: added the arm64 memory and timing from run 47515334589 (load peak +294.4 MB, ~122 MB held, 0.41 s load, turn p50 20.8 / p95 33.6 ms) and the screen in the app; committed in the docs-only push on claude/v15-crisis-reach.
-- `AmikaPhone/Views/SettingsGroupViews.swift`: CrisisSettingsSection shows the crisis screen's status line (loading, on, or phrases only with the reason) and polls PhoneCrisisScreen.shared.status until the launch load ends; commit 69468d3. Not checked by a UI test or a simulator.
-- `AmikaCore/Sources/AmikaCore/CrisisScreen.swift`: CrisisScreenChoice.settingsLine wording changed to 'Crisis screen: on', 'loading', 'phrases only (file missing)', 'phrases only (file not the pinned one)', 'phrases only (file not read)'; commit 69468d3. (checked 2026-12-05: `AmikaCore/Sources/AmikaCore/CrisisScreen.swift` exists on disk)
-- `AmikaCore/Tests/AmikaCoreTests/CrisisScreenTurnTests.swift`: settings-line and screen-choice tests; 23 tests in 5 suites pass on Linux.
-- `.github/scripts/test_phone_crisis_warmup.py`: static guard: AmikaPhoneApp's launch calls PhoneCrisisScreen.warmUp(), the load runs only inside a detached task, and nothing else calls load() on the shared screen. 2 tests pass.
-- `memory/` (STATE.md, decisions.md, findings/*.md): merges of the lead's b797eff (as 7c4f30d) and phone-ship's 7dc8e33 (as 6480ae4), with conflicts resolved by taking the incoming side; F-crisis-14 is recorded.
-- `AmikaCore/Sources/AmikaCore/CrisisScreen.swift` and `AmikaCore/Tests/AmikaCoreTests/CrisisScreenParityTests.swift`: round 3 AmikaCore part (CrisisScreenChoice and care helper, footprint line), commit 30c28a7, pushed.
-- `/tmp/claude-0/s/578307323653/scratchpad/test_phone_crisis_warmup.py`: written (L2565)
+- `AmikaCore/Sources/AmikaCore/CrisisScreen.swift`: commit 0162847 (pushed). `cardEnabled` is now a `let` set once at init, so the shared screen always screens. `screen(_:cardEnabled:)` is kept as a forwarder that ignores the flag. The phrase fallback is BrainPhraseScreen(cardEnabled: true). Changed for the lead's review: a card-off choice no longer switches the holds off for later turns.
+- `AmikaCore/Tests/AmikaCoreTests/CrisisScreenTests.swift`: the card-switch test was rewritten in the same commit 0162847 to check that a screen still flags a crisis text after a card-off turn and that a later turn still flags. 24 tests in 5 suites pass.
+- `memory/` (STATE.md, decisions.md, findings/*.md): notes committed as 4f54f13 [skip ci] and pushed on claude/v15-crisis-reach.
+- `docs/compile/REQUEST.md`: added the crisis-reach round 3 line; committed in the docs-only push that ran compile.yml run 47518887652 (passed on c64d606). The 0162847 change touched no app file, so no new compile run.
+- `docs/CRISIS.md`: arm64 memory and timing from run 47515334589 (load peak +294.4 MB, ~122 MB held, 0.41 s load, turn p50 20.8 / p95 33.6 ms); committed in the docs-only push.
+- `AmikaPhone/Views/SettingsGroupViews.swift`: CrisisSettingsSection shows the crisis screen's status line and polls PhoneCrisisScreen.shared.status until the launch load ends; commit 69468d3. Not checked by a UI test or simulator.
+- `AmikaCore/Sources/AmikaCore/CrisisScreen.swift` and `AmikaCore/Tests/AmikaCoreTests/CrisisScreenParityTests.swift`: round 3 AmikaCore part (CrisisScreenChoice and care helper), commit 30c28a7.
+- `AmikaCore/Tests/AmikaCoreTests/CrisisScreenTurnTests.swift`: settings-line and screen-choice tests; pass on Linux.
+- .github/scripts/test_phone_crisis_warmup.py: static guard: launch calls PhoneCrisisScreen.warmUp(), the load runs only in a detached task, and nothing else calls load() on the shared screen. 2 tests pass.
 
 ## Done (recent)
-- [x] T-174 check_all exit=0 on the round 3 tree (ALL PASSED, L2587); pushed claude/v15-crisis-reach 30c28a7 and notes b8280e0 (L2600).
-- [x] T-173 merged claude/v15-phone-ship at 7dc8e33 into claude/v15-crisis-reach as 6480ae4 [skip ci] (L2611). The lead had asked for this merge in a forwarded message.
-- [x] T-172 (Settings edit part): the Settings crisis row was edited at L2618 and pushed in 69468d3 after the lead's forwarded message (L2480). The lead's explicit OK on the file edit is not shown in this transcript.
+- [x] Lead's review hardening on the crisis screen (L2856): the shared screen always screens; the card switch applies only in CrisisScreenChoice.care(verdict:cardEnabled:). Pushed as 0162847, notes 4f54f13. Reported to the lead at L2929.
+- [x] Full AmikaCore `swift test` (run in the background from L2889): one run failed on `PocketTests.swift:578` (`theReloadPathThroughTheAdapter`, `ready.engine == .cpu && !ready.fellBack → false`), not crisis code. The rerun passed 1680 tests in 275 suites (L2918). Flagged to the lead as a timing-sensitive test for the Pocket owner.
+- [x] T-174 check_all exit=0 on the round 3 tree (ALL PASSED, L2587); pushed 30c28a7 and notes b8280e0 (L2600).
+- [x] T-173 merged claude/v15-phone-ship at 7dc8e33 into claude/v15-crisis-reach as 6480ae4 [skip ci] (L2611).
 - [x] T-175 compile.yml run 47518887652 on c64d606: apple job success (L2818, L2821).
-- [x] (memory part): arm64 run 47515334589 measured screen memory and load on the macOS arm64 runner: 12.2 MB before load, 306.6 MB right after load (+294.4 MB), 133.8 MB after 366 turns; load 0.41 s; turn p50 20.8 / p95 33.6 ms; 0 of 366 decisions differ (L2716, L2721) (also T-172)
 - [x] Round 3 reported to the lead at L2824: branch claude/v15-crisis-reach head c64d606, lead's b797eff and phone-ship merged in; check_all exit 0 on the final tree.
-- [x] T-170 answered at L2356: the screen file sits in a folder inside the app; phone-ship's `PhoneCrisisScreen.shared` reads it once off main, `warmUp()` at launch, and the phone's turn asks it for its verdict. Agreed to use that one screen.
-- [x] Merged lead 0578bd7 into claude/v15-crisis-reach locally as 9d69617 [skip ci] (L2392); it took the lead's side of memory/ conflicts.
+- [x] (memory part): arm64 run 47515334589 measured screen memory and load on the macOS arm64 runner: 12.2 MB before load, 306.6 MB right after load (+294.4 MB), 133.8 MB after 366 turns; load 0.41 s; turn p50 20.8 / p95 33.6 ms; 0 of 366 decisions differ (L2716, L2721) (also T-172)
+- [x] T-172 (Settings edit part): the Settings crisis row was edited at L2618 and pushed in 69468d3 after the lead's forwarded message (L2480). The lead's explicit OK on the file edit is not shown in this transcript.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open.
@@ -92,11 +93,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
 
 ## Key context
-- Branch claude/v15-crisis-reach: head c64d606 (pushed); notes at b8280e0; lead merge b797eff as 7c4f30d; phone-ship merge as 6480ae4; last code commit 69468d3 (Settings status line and the launch-load guard).
-- Lead origin/claude/epic-brown-wgr4lg was at b797eff. phone-ship origin/claude/v15-phone-ship at 7dc8e33.
+- Branch claude/v15-crisis-reach: head 4f54f13 (pushed); code commit 0162847 (lead's hardening); earlier 30c28a7 (round 3 AmikaCore), 69468d3 (Settings status line and launch-load guard); lead merge b797eff as 7c4f30d; phone-ship merge as 6480ae4.
+- Lead origin/claude/epic-brown-wgr4lg at b797eff on origin; the lead has phone-turn round 3 merged locally as c644e1bd (per the lead's message).
 - Pinned screen file: 66,605,760 bytes, SHA-256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef; same on Linux and the arm64 runner; parity 366 lines, 0 decisions differ, largest P(card) difference 0.0009.
-- Linux memory and timing (not the iPhone): resident 45.7 MB before, 161.0 MB loaded (+115.2 MB), 164.0 MB after the turns; load 2.57 s; turn p50 62.6 ms, p95 91.3 ms.
-- Measurement runs: arm64 proxy run 47500222673 (p50 23.1 ms, p95 40.7 ms, earlier); memory run 47515334589 (see done). Neither is the iPhone.
+- Measurement runs: arm64 proxy run 47500222673 (p50 23.1 ms, p95 40.7 ms, earlier); memory run 47515334589. Neither is the iPhone.
+- Swift on this Linux PC: `export PATH=/opt/swift/usr/bin:$PATH` before `swift test` in AmikaCore/. Run it in the background; a foreground run is killed at 115 s.
 - shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.

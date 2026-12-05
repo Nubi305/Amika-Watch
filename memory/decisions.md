@@ -2172,3 +2172,10 @@ Why: the push range included the lead's code, which would trigger ci.yml (L2804)
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2804 agent","169e526f:L2805 agent","169e526f:L2810 tool"],"by":["claude-code"]} -->
+
+## D-354 Phone crisis screen: the shared screen always screens; the card switch applies only to the card
+Decision: PhoneCrisisScreen.shared always screens the user's words. CrisisScreen.cardEnabled is a `let` set once at init, and the card switch is applied only in CrisisScreenChoice.care(verdict:cardEnabled:). CrisisScreenChoice.screen(_:cardEnabled:) stays as a forwarder that ignores the flag. The phrase fallback is BrainPhraseScreen(cardEnabled: true).
+Why: the lead's review of round 3: a card-off choice that changed the shared screen would also switch the holds off for every later turn, so a flagged reminder or message could be booked.
+Rejected: mutating cardEnabled on the shared screen (the earlier code, which the lead flagged).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2856 tool","169e526f:L2874 agent","169e526f:L2929 agent"],"by":["claude-code"]} -->
