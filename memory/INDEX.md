@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 418 decisions
+- `decisions.md`: 427 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -457,6 +457,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1000 mind-next: her phone mind stays gemma-3-4b-it Q4_K_M; no switch and no fast mind (Gemma 4 E2B out on crisis, E4B out on
   - D-416 Element-less 'Text clipped' at XXXL: a frame-based coverage rule is proposed and waits for the user's yes (phone-amika's
   - D-417 F-general-07's fix goes to parity-guard: everyday care words do not count as a word shared with her day
+  - D-40300 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
+  - D-40301 swift_brain.sh reads the brain's whole answer before showing its first line
+  - D-40302 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-341 step 2)
+  - D-40303 Code comments and test names cite no D- or F- note ids
+  - D-40310 Phone learn call uses phone-mind's JSON grammar, not free text
+  - D-40311 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
+  - D-40312 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
+  - D-40313 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
+  - D-75911 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -499,7 +508,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 113 findings
+- `findings/build.md`: 114 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -613,6 +622,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-103 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
   - F-build-104 aStreamEndedEarlyStopsTheReply fails in full runs but passes alone
   - F-build-105 The Watch's Int is 32 bits (arm64_32): only a device build sees it
+  - F-build-40302 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -983,7 +993,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-parity-03 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
   - F-parity-1402 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
   - F-parity-1403 CrisisBackstop.swift now agrees with backstop.py on non-ASCII input (closes F-parity-1401)
-- `findings/phone.md`: 33 findings
+- `findings/phone.md`: 36 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -1017,6 +1027,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-34 B-7: the engine keeps room for her reply; long days trim the oldest exchanges, and reuse falls back to her prefix
   - F-phone-36 Phone-first audit of Lab checks 5, 8, 13, 14
   - F-phone-1000 Gemma 4 E2B/E4B write on llama.cpp b13004; the gemma3 chat format made them copy its markers as words
+  - F-phone-48000 reuse across turns on vs off: every bar inside reuse-off's seed spread; first token 0.44x
+  - F-phone-48001 Learn-call junk filter and the F-phone-35 prompt sentence: memory-long learn-on runs 47564293092 and 47566193152
+  - F-phone-37 Learn call files another person's fact as his: swift 13 a seed, python 9 and 9 (memory-long 47527457310, hand-read)
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands

@@ -372,6 +372,20 @@ LEARN_ANSWERS = [
     '{"facts": []}', '{"facts": "He likes tea."}', '["He likes tea."]', 'not json', '',
     '{"facts": ["a", 1, null, "b", "c", "d", "e", "f", "g"]}', '  {"facts": ["He runs."], "other": 2}  ',
     '{"facts": ["He said \\"hi\\" \\u00e9."]}', '{"nope": ["x"]}', 'null', '{"facts": ["One.", ["nested"]]}',
+    # made-up non-facts (ollama.py LEARN_EMPTY): dropped before the five are kept, so a sixth real one gets in
+    '{"facts": ["His sister\'s name is not mentioned.", "He has a cat called Pip.", "His job is UNKNOWN.", '
+    '"His address is Not Specified.", "His age is not known.", "He runs on Sundays.", "He likes tea.", '
+    '"He lives in Ostrava.", "He plays the oboe.", "He has a brother called Tomas."]}',
+    '{"facts": ["His favourite band: unknown", "He knows Lena.", "Not mentioned"]}',
+]
+# made-up facts, each with whether ollama.py `learn_empty` drops it; the fold is A-Z only, so a Kelvin sign ("\u212a")
+# is not read as k and a capital dotted I ("\u0130") is left as it is, the same in Python and Swift
+LEARN_EMPTY_FACTS = [
+    "His job is unknown.", "His job is Unknown.", "HIS JOB IS NOT KNOWN.", "his pet is not specified", "Not mentioned",
+    "He knows a lot.", "He is known for his jokes.", "He mentioned his sister.", "He is not mentioning it.",
+    "His job is \u0130 unknown", "His job is un\u212anown.", "His job is unknow n.", "", "He likes tea.",
+    "His name is unspecified.", "His age is UNSPECIFIED", "His job is not stated.", "Not Stated", "He stated his plans.",
+    "He specified the date.", "He is not stating it.",
 ]
 
 
@@ -410,8 +424,11 @@ def record_learn(out: Path) -> Path:
         mind.clock = lambda: datetime(2026, 11, 10, 12)
         mind.body = lambda messages, num_predict=None, json_format=False: {}
         parses.append({"raw": raw, "facts": mind.facts("He said.", "She said.", _threading.Event())})
+    from amika_brain.ollama import LEARN_EMPTY, learn_empty
+    empty = {"phrases": list(LEARN_EMPTY), "cases": [{"fact": f, "empty": learn_empty(f)} for f in LEARN_EMPTY_FACTS]}
     path = out / "learn.json"
-    path.write_text(json.dumps({"learn_tokens": LEARN_TOKENS, "prompts": prompts, "parses": parses}, ensure_ascii=False, indent=1) + "\n",
+    path.write_text(json.dumps({"learn_tokens": LEARN_TOKENS, "prompts": prompts, "parses": parses, "learn_empty": empty},
+                               ensure_ascii=False, indent=1) + "\n",
                     encoding="utf-8")
     return path
 

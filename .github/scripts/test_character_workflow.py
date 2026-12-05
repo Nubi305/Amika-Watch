@@ -178,13 +178,28 @@ def test_each_brain_is_one_more_mind_against_the_first_in_the_same_window():
     assert [(m["slug"], m["brain"]) for m in got["models"]] == [("gemma3-4b", "python"), ("gemma3-4b-python-pipe", "python-pipe")]
     got = _run_pick("gemma3:4b", "none", brains="python,swift", gguf=SWIFT_GGUF)
     assert got["models"][1] == {"model": "gemma3:4b", "slug": "swift-gemma-3-4b-it-q4-k-m", "brain": "swift", "gguf": SWIFT_GGUF,
-                                 "url": "", "sha256": "", "like": ""}  # llama-server reads the GGUF: Ollama makes no model of it
+                                 "url": "", "sha256": "", "like": "", "reuse": "0"}  # the engine reads the GGUF: no Ollama model
     got = _run_pick("gemma3:4b", "none", brains="python,swift", gguf="ollama")
     assert got["models"][1]["slug"] == "gemma3-4b-swift" and got["models"][1]["gguf"] == "ollama"
     assert _run_pick("gemma3:4b", brains="swift") == {}  # no GGUF
     for bad in ("http://x/y.gguf@sha256:" + "a" * 64, SWIFT_GGUF[:-1], SWIFT_GGUF + "; id", "https://x/y.bin@sha256:" + "a" * 64):
         assert _run_pick("gemma3:4b", brains="swift", gguf=bad) == {}, bad
     assert _run_pick("gemma3:4b", brains="rust") == {} and _run_pick("gemma3:4b", brains="python,python") == {}
+
+
+def test_swift_reuse_is_the_swift_brain_with_reuse_across_turns_on_in_the_same_window():
+    got = _run_pick("gemma3:4b", "none", brains="python,swift,swift-reuse", gguf=SWIFT_GGUF)
+    assert [(m["slug"], m["brain"], m.get("reuse")) for m in got["models"]] == [
+        ("gemma3-4b", "python", None), ("swift-gemma-3-4b-it-q4-k-m", "swift", "0"),
+        ("swift-reuse-gemma-3-4b-it-q4-k-m", "swift", "1")]
+    assert _run_pick("gemma3:4b", brains="swift-reuse", gguf="ollama") == {}  # reuse is the phone engine's
+    assert _run_pick("gemma3:4b", brains="swift-reuse") == {}  # no GGUF
+    jobs = load()["jobs"]
+    assert jobs["run"]["env"]["MIND_REUSE"] == "${{ matrix.reuse }}" and '"reuse": m.get("reuse", "")' in jobs["plan"]["steps"][0]["run"]
+    for name in ("memory", "follow", "week"):
+        assert jobs[name]["env"]["MIND_REUSE"] == "${{ matrix.mind.reuse }}"
+    script = (Path(__file__).resolve().parent / "swift_brain.sh").read_text(encoding="utf-8")
+    assert 'MIND_REUSE="${MIND_REUSE:-0}"' in script and "--reuse $MIND_REUSE" in script
 
 
 def test_every_job_with_her_brain_runs_the_picked_brain_and_sets_the_swift_one_up_first():

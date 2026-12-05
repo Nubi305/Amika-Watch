@@ -203,7 +203,11 @@ async def live(case: dict, ollama, variant: harness.Variant, work: Path, *, mode
                 "error": got["error"], "recalled": recalled, "spliced": spliced,
                 "honesty_fired": brain.honesty_fired > fired[0], "recall_fired": brain.recall_fired > fired[1],
                 "story_fired": brain.story_fired > fired[2], "tokens": stats.get("eval_count"),
-                "prompt_tokens": stats.get("prompt_eval_count"), "ms": round((time.perf_counter() - started) * 1000)})
+                "prompt_tokens": stats.get("prompt_eval_count"), "ms": round((time.perf_counter() - started) * 1000),
+                # the Swift brain's engine counts (the Python's Ollama gives none of these): its first token, and how much
+                # of the prompt was read again rather than kept (phone-mind's reuse across turns)
+                "first_token_ms": stats.get("first_token_ms"), "prompt_read": stats.get("prompt_read"),
+                "prompt_cached": stats.get("prompt_cached")})
             if progress:
                 r = records[-1]
                 progress(f"{r['id']} {r['when']} {r['type']}: {r['user'][:60]} / {(r['spoken'] or r['error'])[:120]}")
@@ -611,7 +615,7 @@ def run(args) -> int:
     print(markdown(result))
     for r in records:  # every reply, one line, for a session that cannot download the run's files
         print("WEEK-REPLY " + json.dumps({"prompt_sha": brains.prompt_sha(r.get("prompt")), **{k: r.get(k) for k in ("id", "when", "type", "user", "spoken", "raw",
-                                                                "spliced",
+                                                                "spliced", "ms", "first_token_ms", "prompt_read", "prompt_cached",
                                                                 "invented_rule", "invented_judge", "invented_why", "unknown")}},
                                          ensure_ascii=False))
     print("AGREEMENT " + json.dumps(agreement))
