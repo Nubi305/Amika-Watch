@@ -2102,3 +2102,24 @@ Why: the conflicts were notes only, and the lead renumbers note ids at merge (th
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2365 tool","fa7f166a:L2373 agent","fa7f166a:L2377 agent"],"by":["claude-code"]} -->
+
+## D-342 Speed summary is printed into the proxy job log
+Decision: the mind.yml proxy job prints load time, prefix size and the reported memory budget into the job log as well as the JSON artifact.
+Why: the artifact zip cannot be downloaded from here (F-tools-46: Forbidden from the agent proxy), so the log is the only place to read the numbers.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2561 agent","fa7f166a:L2567 agent","fa7f166a:L2571 agent","fa7f166a:L2572 agent","fa7f166a:L2575 agent"],"by":["claude-code"]} -->
+
+## D-343 PocketTurn.swift fix goes to the lead, not into this branch
+Decision: the agent sent the lead the compile error and the fix instead of editing `AmikaCore/Sources/AmikaCore/PocketTurn.swift`.
+Why: the agent's message said 'I won't change PocketTurn.swift (not mine) unless you tell me to'; the lead then fixed it at b797eff0 and confirmed the right call.
+Rejected: editing the file on this branch.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2525 agent","fa7f166a:L2530 agent","fa7f166a:L2553 agent"],"by":["claude-code"]} -->
+
+## D-344 Proxy run goes before the app rerun
+Decision: run the proxy job now on c8c5db1, and rerun the app job after merging the lead's b797eff0.
+Why: the lead's message: 'Yes, run proxy now since it doesn't build AmikaPhone.'
+Rejected: waiting for the app fix before the proxy run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2553 agent","fa7f166a:L2556 agent","fa7f166a:L2575 agent"],"by":["claude-code"]} -->

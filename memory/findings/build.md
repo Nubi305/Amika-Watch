@@ -392,3 +392,8 @@ The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized co
 Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
+
+## F-build-80 AmikaCore public struct with no public init cannot be built by the iPhone app
+`AmikaCore/Sources/AmikaCore/PocketTurn.swift` declares `public struct PocketTurnStart` with public `plan` and `ready` but no public init. The app's `AmikaPhone/Services/PhonePocket.swift:287` calls PocketTurnStart(plan:ready:) (unverified) and the simulator build fails with `error: 'PocketTurnStart' initializer is inaccessible due to 'internal' protection level` (exit 65, BUILD FAILED). The Linux check_all cannot catch it, because AmikaCore's tests import with `@testable` and can see internal inits. Fix: `public init(plan:ready:)`; the lead did this at b797eff0 and added a lint_core_access.py check for an app building a core type with no public init.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2513 tool","fa7f166a:L2530 agent","fa7f166a:L2553 agent"],"by":["claude-code"]} -->

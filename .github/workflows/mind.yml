@@ -131,6 +131,12 @@ jobs:
           echo "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863  AmikaCore/MindLlama/.models/gemma-3-4b-it-Q4_K_M.gguf" | shasum -a 256 -c
       - name: llama.xcframework (the release's macOS slice; no build)
         run: tools/mind/fetch_llama_xcframework.sh --official
+      - name: Xcode 26 (Swift 6.2; the runner's default Xcode has Swift 6.1, run 47513930304)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          swift --version
       - name: MindBench (the engine, CPU only), release
         run: cd AmikaCore/MindLlama && swift build -c release --product MindBench 2>&1 | tail -5
       - name: Speed after a restored prefix, 2 threads, 5 runs
