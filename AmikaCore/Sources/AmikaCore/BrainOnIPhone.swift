@@ -155,13 +155,24 @@ extension BrainPhoneTurn {
             let heard = HeardWords()
             // After the turn before has ended on her session (B-4): it may still be keeping its words.
             let task = chain.then {
-                let result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
+                // Stopped while it waited its place (review round 2, B-4): it reads nothing of her memory and asks
+                // her model nothing.
+                if Task.isCancelled {
+                    go.finish()
+                    return
+                }
+                var result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
                                                   extra: extra, turnId: turnId) { event in
                     if let grown = spoken.take(event) { go.yield(grown) }
                 }
-                // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory.
+                // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory, and the
+                // app (her learn call) is handed the turn as he heard it, never words he did not (review round 2, D-2).
                 if let words = heard.words, result.turn.kept != nil {
-                    box.value.session.heard(turnId, words: words)
+                    switch box.value.session.heard(turnId, words: words) {
+                    case .cut: result.turn.kept = box.value.session.kept(turnId)
+                    case .dropped: result.turn.kept = nil
+                    case .none, .whole: break
+                    }
                 }
                 finished(result)
                 if result.turn.segments.isEmpty {

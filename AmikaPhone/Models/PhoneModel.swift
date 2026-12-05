@@ -1517,6 +1517,14 @@ extension PhoneModel {
         screening?.cancel()
         // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1).
         let shown = relay.careNotice
+        // D-2 (review round 2): a Stop while she still spoke a reply her model had finished: her turn keeps what he
+        // heard (her history, her memory), and her learn call gets the turn as he heard it. The Mac's line said before
+        // her reply (MacAway.withHer) is not hers to cut. A turn the Watch spoke is not cut here (its position is not
+        // known on the iPhone).
+        if let spoken = streaming.heardWords(id), herEnding.kept != nil, let herTurn = herMind.turn {
+            let words = max(0, spoken - (herTurnForAway != nil ? BrainHeard.words(awayLine ?? "") : 0))
+            herEnding.kept = await herTurn.heardKept(id, words: words)
+        }
         if relay.hasSentAnything { await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : verdict) }
         guard relay.hasSentAnything else {
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn

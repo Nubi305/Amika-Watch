@@ -113,6 +113,8 @@ public final class BrainSession {
     public var exactHistory = false
     public private(set) var history: [BrainKeptTurn]
     var windowFirst: String?
+    /// The newest turns the screen flagged (D-413): a Stop leaves his words in her history and memory.
+    private var flaggedTurns: [String] = []
     /// Barge-in: where he cut her off, for the next message's context (barge.py `note`), set by the caller.
     public var cutNote = ""
     public private(set) var fired = BrainFired()
@@ -137,23 +139,30 @@ public final class BrainSession {
         let segments = BrainReply.parse(turn.raw).isEmpty ? [BrainSegment(turn.reply, "casual_smile")] : BrainReply.parse(turn.raw)
         let kept = BrainHeard.cut(segments, words: max(0, words))
         if kept == segments { return .whole }
-        if kept.isEmpty {
+        // D-413 (the lead, review round 2): a flagged turn he stopped keeps his words, in her history and her memory,
+        // as one she finished does; her part is cut to what reached him, which may be nothing. An unflagged turn he
+        // heard none of is forgotten, as before.
+        if kept.isEmpty && !flaggedTurns.contains(turnId) {
             history.remove(at: i)
             memory.drop(turnId)
             return .dropped
         }
         var cut = turn
         cut.reply = kept.map(\.text).joined(separator: " ")
-        cut.raw = BrainReply.tagged(kept)
+        cut.raw = kept.isEmpty ? "" : BrainReply.tagged(kept)
         cut.sent = nil
         history[i] = cut
         memory.cut(turnId, reply: cut.reply, raw: cut.raw)
         return .cut
     }
 
+    /// Her history's turn `turnId` as it stands now (after a cut, as he heard it).
+    public func kept(_ turnId: String) -> BrainKeptTurn? { history.last { $0.turnId == turnId } }
+
     /// The turns the model is given (brain.py `_history_for`): (his message as the model reads it, her tagged reply).
     func historyFor() -> [(String, String)] {
-        let kept = history.filter { !$0.reply.isEmpty }
+        // A talk turn with nothing of hers is a flagged turn he stopped before she spoke (D-413): his words stay.
+        let kept = history.filter { !$0.reply.isEmpty || ($0.kind == "talk" && !$0.text.isEmpty) }
         let first = windowFirst.flatMap { id in kept.firstIndex { $0.turnId == id } }
         let (turns, _) = brainHistoryWindow(kept, first: first, maxTurns: maxTurns)
         windowFirst = turns.first?.turnId
@@ -193,6 +202,7 @@ public final class BrainSession {
         let said0 = proactive ? BrainRules.noteLead + text : text
         let asked = !proactive && Honesty.asks(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))
         let crisis = !proactive && BrainCrisisCare.flagged(context)
+        if crisis { flaggedTurns = Array((flaggedTurns + [turnId]).suffix(16)) }
         let given = historyFor()
         let unheld = !proactive && !asked && !crisis && BrainRecallCare.asks(text)
             && !BrainRecallCare.held(text, said: given.map(\.0) + [recall.block], context: fullContext)

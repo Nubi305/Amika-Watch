@@ -14,9 +14,12 @@ import AmikaCore
 final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     /// One sentence: her voice from the Bridge, or (when her voice failed for it) its text for the system voice.
     private enum Sentence {
-        case voice(Data)
+        case voice(Data, words: Int)
         case words(String)
     }
+
+    /// Words of this turn's sentences that began to play: what reached him when a Stop comes (review round 2, D-2).
+    private(set) var startedWords = 0
 
     private var waiting: [Sentence] = []
     private var player: AVAudioPlayer?
@@ -51,6 +54,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     func begin() {
         stop()
         finishedSeconds = 0
+        startedWords = 0
         noddedThisTurn = false
         // Always Listening's session is left as it is (its mic keeps running), as PhoneTalkVoice does.
         if PhoneListening.shared.isListening { return }
@@ -67,8 +71,9 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         playNext()
     }
 
-    func enqueue(_ pcm: Data) {
-        waiting.append(.voice(pcm))
+    /// `words`: the sentence's words, counted as BrainHeard counts them, for what he heard.
+    func enqueue(_ pcm: Data, words: Int) {
+        waiting.append(.voice(pcm, words: words))
         // Her voice from this speaker must not wake her through the iPhone's own wake mic (as PhoneTalkVoice does).
         PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
         playNext()
@@ -119,7 +124,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         guard player == nil, !reading, !paused else { return }
         while !waiting.isEmpty {
             switch waiting.removeFirst() {
-            case .voice(let pcm):
+            case .voice(let pcm, let words):
                 guard let next = try? AVAudioPlayer(data: WAV.wrap(pcm: pcm)) else { continue }
                 next.delegate = self
                 // Her mouth follows each sentence (it was a flap on a timer here; mouth-everywhere).
@@ -129,6 +134,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                 MouthTrace.note("stream sentence: \(pcm.count) bytes, play() \(played), \(waiting.count) waiting")
                 if played {
                     player = next
+                    startedWords += words
                     return
                 }
                 VoiceMouth.shared.stop(owner: ObjectIdentifier(next))
@@ -136,6 +142,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                 // The voice is looked up off main (SystemVoice; on the Watch the lookup held main for 34 s).
                 // `reading` holds the queue meanwhile; stop() during the lookup cancels the sentence.
                 reading = true
+                startedWords += BrainHeard.words(text)
                 let turn = readTurn
                 SystemVoice.withEnglish { [weak self] voice in
                     guard let self, self.readTurn == turn, self.reading else { return }
@@ -212,6 +219,9 @@ final class StreamingRelay {
     @ObservationIgnored private var relayed: StreamRelay?
     /// After Stop the Bridge ends the stream itself; if it has not by then, the turn is closed here.
     @ObservationIgnored private var stopDeadline = Date.distantFuture
+    /// The turn a Stop came for while this iPhone spoke it, and the words of hers that had begun to play by then
+    /// (review round 2, D-2: her turn keeps what he heard). Nil when the Watch spoke it: its position is not known here.
+    @ObservationIgnored private var heardAtStop: (id: String, words: Int)?
     static let stopGrace: TimeInterval = 2
     /// Ends the running turn's event stream from outside (the Stop grace ran out; keep-alive lines are not events).
     @ObservationIgnored private var endStream: (() -> Void)?
@@ -270,7 +280,7 @@ final class StreamingRelay {
                 try? await Task.sleep(for: .seconds(seconds))
                 guard let self else { return }
                 self.voice.begin()
-                for _ in 0..<MadeUpSpeech.uiTestPhoneSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10)) }
+                for _ in 0..<MadeUpSpeech.uiTestPhoneSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10), words: 10) }
                 AmikaLog.app.notice("MOUTH-PROOF phone streamed reply queued, speaking: \(self.voice.isSpeaking, privacy: .public)")
                 MouthTrace.note("made-up streamed reply queued: \(MadeUpSpeech.uiTestPhoneSentences) sentences")
             }
@@ -317,6 +327,7 @@ final class StreamingRelay {
         currentFromWatch = fromWatch
         voice.speed = speed
         stopped = false
+        heardAtStop = nil
         note = nil
         draft.reset()
         status.phase = .thinking
@@ -363,7 +374,7 @@ final class StreamingRelay {
                 if event.parksAnApproval { Task { @MainActor in await SparksModel.shared.refresh() } }
                 if speakHere, !stopped, case .sentence(let sentence) = event {
                     // Her voice, or the system voice for a sentence whose voice failed (review r2 N3): never silent.
-                    if let audio = sentence.audio { voice.enqueue(audio) } else { voice.enqueue(text: sentence.text) }
+                    if let audio = sentence.audio { voice.enqueue(audio, words: BrainHeard.words(sentence.text)) } else { voice.enqueue(text: sentence.text) }
                 }
                 status.phase = relay.phase
                 if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
@@ -392,6 +403,12 @@ final class StreamingRelay {
         return (relay, diverted)
     }
 
+    /// How many of her words had begun to play on this iPhone when a Stop came for turn `id`; nil without one.
+    func heardWords(_ id: String) -> Int? {
+        guard let heard = heardAtStop, heard.id == id else { return nil }
+        return heard.words
+    }
+
     /// Stop: her voice here ends now. The caller also tells the Bridge (POST /talk/stop), which ends the stream.
     /// The Watch lost a chunk of her voice in a streamed turn: the message to send again, once per index.
     func retransmit(id: String, index: Int) -> TalkReplyChunk? {
@@ -407,6 +424,7 @@ final class StreamingRelay {
     }
 
     func markStopped() {
+        if !stopped, let current, voice.isSpeaking || voice.startedWords > 0 { heardAtStop = (current.id, voice.startedWords) }
         stopped = true
         stopDeadline = Date().addingTimeInterval(Self.stopGrace)
         let turn = turnSerial

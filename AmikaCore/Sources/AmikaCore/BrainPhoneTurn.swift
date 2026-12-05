@@ -46,6 +46,18 @@ public final class BrainPhoneTurn {
         chain.then { box.value.session.heard(turnId, words: words) }
     }
 
+    /// The same cut, for the app once the relay ended (a Stop while she still spoke a reply her model had finished):
+    /// her turn as he heard it once it is cut, nil when nothing of it stays (D-2: her learn call gets only that).
+    public func heardKept(_ turnId: String, words: Int) async -> BrainKeptTurn? {
+        let box = UncheckedBox(self)
+        let kept = HeardKept()
+        await chain.then {
+            let what = box.value.session.heard(turnId, words: words)
+            kept.set(what == .dropped ? nil : box.value.session.kept(turnId))
+        }.value
+        return kept.value
+    }
+
     /// Every turn and cut queued so far has run.
     public func settled() async { await chain.settled() }
 
@@ -69,4 +81,11 @@ public final class BrainPhoneTurn {
         let turn = await session.turn(text, context: line, turnId: turnId, listener: listener)
         return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
     }
+}
+
+private final class HeardKept: @unchecked Sendable {
+    private let lock = NSLock()
+    private var turn: BrainKeptTurn?
+    var value: BrainKeptTurn? { lock.lock(); defer { lock.unlock() }; return turn }
+    func set(_ t: BrainKeptTurn?) { lock.lock(); turn = t; lock.unlock() }
 }
