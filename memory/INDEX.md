@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works (finding, tools, 2026-12-05)
 - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo (finding, tools, 2026-12-05)
 - F-tools-52 GitHub is unreachable from this session (finding, tools, 2026-12-05)
 - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
 - F-tools-45 Cancelling stale queued CI runs is refused by the permission check (finding, tools, 2026-12-05)
 - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
-- F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 295 decisions
+- `decisions.md`: 300 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -333,6 +333,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-324 llama.cpp pinned to one release, b13004, for both the Linux load check and the macOS proxy
   - D-325 The Linux phone-memory job joins the lead's gate beside apple, apple-watch and bridge
   - D-326 iPhone Settings is a root list of 7 groups that push sub-screens; UI tests open a group with SettingsNav
+  - D-331 Mind ollama-ids: the token file goes into the job log, not an artifact
+  - D-327 Linux llama.cpp libraries find each other through $ORIGIN, not the deleted build folder
+  - D-328 (reversed before push) Her prompt keeps llama.cpp's tokenization; Ollama's split was not adopted
+  - D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
+  - D-330 ipa.yml keeps both the llama fetch and phone-ship's voice-file steps
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -374,7 +379,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 64 findings
+- `findings/build.md`: 65 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -439,6 +444,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-68 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
   - F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
   - F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
+  - F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
 - `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -518,7 +524,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
-- `findings/ci.md`: 82 findings
+- `findings/ci.md`: 85 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -601,6 +607,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-87 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
   - F-ci-86 A push touching only docs/mind/** starts only mind.yml
   - F-ci-88 Character report heading named only the model, so python and python-pipe looked identical
+  - F-ci-89 The job log of a running job returns 404 BlobNotFound until the job ends
+  - F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
+  - F-ci-91 Guard test: every workflow that runs xcodegen fetches the llama XCFramework first
 - `findings/crisis.md`: 5 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -709,7 +718,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
   - F-merge-16 Decision ids D-271 to D-273 are saved on three branches
   - F-merge-17 Lead merge into claude/v15-crisis-reach conflicts in intel-mac.yml and its workflow test when both add a skip input
-- `findings/mind.md`: 10 findings
+- `findings/mind.md`: 14 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -720,6 +729,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
   - F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
   - F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
+  - F-mind-12 Ollama 0.40.21 prompt versus our gemma3 render: same length, different token counts
+  - F-mind-13 Ollama 0.40.21 token file from run 47497508108: model parameters and shared prefix
+  - F-mind-15 Token bar closed: llama.cpp matches gemma-3's reference tokenizer on 50/50 turns; Ollama differs by 26–50 tokens per tur
+  - F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
 - `findings/phone.md`: 17 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
@@ -747,7 +760,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
-- `findings/tools.md`: 45 findings
+- `findings/tools.md`: 46 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -793,6 +806,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
   - F-tools-52 GitHub is unreachable from this session
   - F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
+  - F-tools-54 Decoding the token file from a job log: shell pipeline fails; Python with the BEGIN sha works
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
@@ -811,4 +825,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 88 superseded or retired entries
+- `ARCHIVE.md`: 89 superseded or retired entries
