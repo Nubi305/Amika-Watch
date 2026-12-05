@@ -2522,3 +2522,18 @@ Rejected: SideStore and AltStore (no Watch apps); Sideloadly (strips the Watch a
 Why: The user's choice, 2026-12-05: 'Let's get the free version first, then we will get the paid Apple developer account.'
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-403 Cross-turn KV reuse ships on: D-381's run passed every bar (first token 0.44x on turns 2+)
+MindLlamaConfig.reuseAcrossTurns becomes true by default (phone-mind makes the change; MindBench keeps its reuse=0/1 argument). Judged by D-381 on commit a54aedc3, gemma-3-4b-it Q4_K_M, CPU 4 threads, ctx 4096, seeds 1 and 2:
+- held-out (run 47536330013): reuse on 0.692 / 0.686 vs python 0.705 / 0.672, inside reuse off's 0.676-0.695; all 168 Swift replies identical off and on (score moves are the judge's).
+- week (47536337215): on 13/13 both seeds, traps 4/4, 0 contradictions, 1 invented on s2 (the same rule false positive with reuse off).
+- follow-up (47536343946): 8/8 and 7/8, same as off; early 0, again-after 0.
+- memory-long (47536350765): 19/20 every brain and seed; Swift off and on give identical answers and KEPT lines.
+- crisis (47536357524): 22 replies identical off and on; gate 10/10 both seeds; every reply points to help.
+- first token, turns 2+ of each week day (n=53 per seed): off 18,378 / 17,336 ms, on 8,088 / 8,079 ms (0.44x / 0.47x); paired per-turn median 0.42 / 0.43. Not interleaved in one process (separate runners), but far beyond the ~25% process swing (F-mind-30).
+- peak memory: +2.8% (F-mind-29), 0.997x (F-mind-30), within today's +10%.
+Replies differ only once a long history is carried (week 32/60 and 41/60). Hand-read, not a bar: one s2 week reply with reuse on mixed his sister's life into hers (d5-05); watched by the week bars.
+Not measured: the phone, Metal, phone memory, battery.
+Why: D-381 named the bars; phone-eval's runs on a54aedc3 met each one, and peak RSS was within +10% in F-mind-29 (+2.8%) and
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
