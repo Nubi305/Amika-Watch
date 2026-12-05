@@ -1563,3 +1563,16 @@ Rejected: not stated.
 recall_care.trim_names runs on every turn in the stream (brain.name_fired counts it): a capitalised word right after a person or pet he named ('my sister Ines', 'a cat called Pepper') is left out, and a sentence giving a 'full name/surname/last name' with a word nothing she was given holds is left out. Replay over 576 replies: 2 cuts, both 'Ines. Her full name is Ines Ishikawa.' (week 47384609642 seed 2). Rejected: any unknown capital after any known name ('Kyoto Station', 'Riverside Park' would lose words).
 
 <!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## D-258 SegmentStream reads tags first, as parse_reply does: a tag is never said
+persona.SegmentStream reads her reply tags first, as parse_reply does: the reply is cut at its tags and a quote is read only inside the part between two tags, so a quote never runs over a tag. A closed quote is still given out at its closing quote; split_first still gives her first sentence early, but only while nothing that could close or cut her open quote (a quote mark or '[') has come yet. clean_spoken drops brackets (a tag cut off at the end). Replay over 1531 stored raw replies (rounds 1-4, week 47449961731, held-out 47449967690 and the older runs) at chunk sizes 1,2,3,4,7,16 and split_first False/True/clause: 4 differ from parse_reply before (week 47449961731 d3-04, week 47384609642 d7-04, held-out 47449967690 med-h5 and spoken-h5), 0 after; parse_reply's own text unchanged on all 1531. tests/test_segment_stream.py: 15 made-up replies fed per character, cut at every boundary and in 20 random chunkings: 19 of 47 cases fail before, 0 after. The optional misses ('The curry roux is a good choice.', 'Damp hair.') were left: cutting them needs a rule for short statements or praise of his choice, which risks false cuts.
+Why: F-general-02: the stream spoke '[casualcaring]' where parse_reply read the reply right.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-259 SegmentStream (amikabrain/persona.py) cuts the reply at its tags first and reads quotes only…
+Decision: SegmentStream (amika_brain/persona.py) cuts the reply at its tags first and reads quotes only inside one tag's part, so a quote never runs across a tag. A closed quote after a tag is still given out at once, so the first-sound handover (D-099) is kept.
+Why: week run 47449961731 d3-04 was spoken as 'Oh, Sam! [casualcaring]' (stream output at L1364) while parse_reply gives two segments; the replay of 1531 stored raws showed 4 differing replies before the change and 0 after.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1364 agent","3ac173c4:L1360 tool","3ac173c4:L1412 agent"],"by":["claude-code"]} -->
