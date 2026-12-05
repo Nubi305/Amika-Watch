@@ -2091,12 +2091,12 @@ Rejected: not stated. Status: committed and pushed at 6daaed01 (check_all exit=0
 ## F-phone-40303 Week 47522913764: swift s2 d7-03 'Inkwell' for Halden is a one-seed sampling miss; 'Boil' invented is a name-rule false
 Week run 47522913764 (c2345a4f): all week bars pass on both seeds for python gemma3:4b and the swift brain. Swift s2 is at the edge: recall 12/13 and invented 1 (python 0). d7-03 ('What was the name of the company I interviewed with?'): swift s2 said 'Inkwell. You design for them.', which is his current employer; python s2 and swift s1 said Halden. The prompt itself is not in the job log, only prompt_sha (swift 4d74948275b4079b, python 64aec14f7663a1ab, which differ because her earlier replies differ). Replaying each seed's turns through memory.py (add_turn plus learn_from at the turn times, recall with skip 12) gives the same recall block for both brains, and it holds 'job interview at Halden on Friday', 'Halden moved my interview' and 'They want me back for a second round'. So Halden was in her prompt: this is a sampling miss on one seed, not the q20 class of two holders for one slot. The replay ran on Python memory.py, not on the Swift MemoryStore of that run. Her swift s2 history also had 'Where do I work right now? / Inkwell' (d6-07) and her calling him 'Halden' as if it were his name (d6-02 'That's fantastic, Halden!', d6-08, d7-08, d7-09); no other seed or brain did that. The 'invented 1' is d1-00 'Boil your water, I'm making tea': the name rule took a capitalised imperative at the start of a sentence for a name. It is a false positive; the scorer is unchanged (D-243).
 
-<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-phone-40304 Phone memory release-build speed at 6481080 (Linux container, not CI, not the phone)
 On this Linux container, release build, swift 6.2, 10,100 facts and 5,000 turns over 190 rounds: recall p50 4.89 ms, p95 12.00 ms, max 20.17 ms; filing p50 0.94 ms, p95 1.68 ms, max 62.31 ms. These newer numbers stand in for the 10.74 ms and 1.61 ms in F-phone-12. Parity stayed at 0 mismatches. The cold command `cd AmikaCore && swift test -c release --filter "MemoryStoreTests|MemoryParity"` took 468 s wall: build 440 s, tests 27 s (9 tests passed).
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L889 tool","2b5c70e6:L892 agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L889 tool","2b5c70e6:L892 agent"],"by":["claude-code"]} -->
 
 ## D-66923 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
 
@@ -2647,3 +2647,244 @@ Why: the conflicts were notes only, and the lead renumbers note ids at merge (th
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2365 tool","fa7f166a:L2373 agent","fa7f166a:L2377 agent"]} -->
+
+## D-48313 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48314 swift_brain.sh reads the brain's whole answer before showing its first line
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48315 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-341 step 2)
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48316 Code comments and test names cite no D- or F- note ids
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48317 Notes merge conflicts from the lead's 0578bd7: both sides kept, duplicate note ids left for the lead to renumber
+Decision: when merging origin/claude/epic-brown-wgr4lg (0578bd7) into claude/v15-phone-mind, the only conflicts were in memory/decisions.md, memory/findings/build.md and memory/findings/mind.md. A script kept both sides of each conflict block; the duplicate ids F-mind-17 and F-mind-18 were left for the lead to renumber at merge.
+Why: the conflicts were notes only, and the lead renumbers note ids at merge (the lead's own rule as the agent quoted it at L2377).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2365 tool","fa7f166a:L2373 agent","fa7f166a:L2377 agent"]} -->
+
+## D-48318 Speed summary is printed into the proxy job log
+Decision: the mind.yml proxy job prints load time, prefix size and the reported memory budget into the job log as well as the JSON artifact.
+Why: the artifact zip cannot be downloaded from here (F-tools-46: Forbidden from the agent proxy), so the log is the only place to read the numbers.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2561 agent","fa7f166a:L2567 agent","fa7f166a:L2571 agent","fa7f166a:L2572 agent","fa7f166a:L2575 agent"]} -->
+
+## D-48319 PocketTurn.swift fix goes to the lead, not into this branch
+Decision: the agent sent the lead the compile error and the fix instead of editing `AmikaCore/Sources/AmikaCore/PocketTurn.swift`.
+Why: the agent's message said 'I won't change PocketTurn.swift (not mine) unless you tell me to'; the lead then fixed it at b797eff0 and confirmed the right call.
+Rejected: editing the file on this branch.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2525 agent","fa7f166a:L2530 agent","fa7f166a:L2553 agent"]} -->
+
+## D-48320 Proxy run goes before the app rerun
+Decision: run the proxy job now on c8c5db1, and rerun the app job after merging the lead's b797eff0.
+Why: the lead's message: 'Yes, run proxy now since it doesn't build AmikaPhone.'
+Rejected: waiting for the app fix before the proxy run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2553 agent","fa7f166a:L2556 agent","fa7f166a:L2575 agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2856 tool","169e526f:L2874 agent","169e526f:L2929 agent"]} -->
+
+## D-48321 Eval's Swift brain runs her turn through MindGovernor and BrainMindModel, as the app does
+Decision: the character eval's Swift brain (amika-phone-turn) reads her mind through MindGovernor and her turn through BrainMindModel, with her persona's whole fixed prefix (system and example exchanges) saved and restored, the same as the app. The bare engine path (EngineMind, system-only prefix) is not used for the re-run.
+Why: the lead's message: "Use the governor like the app does, not a bare engine, so the re-run measures the app's path." Our diff found the prefix boundary differs (system only vs system plus examples), which can change sampled text (F-mind-11).
+Rejected: the bare-engine EngineMind path, which is what held-out 47508063289 measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2427 tool","8072da25:L2430 agent","8072da25:L2341 agent"]} -->
+
+## D-48322 PhoneEval's mind is PhoneMind (MindGovernor + BrainMindModel), not EngineMind
+Decision: the character eval's Swift mind is the new PhoneMind target in AmikaCore/PhoneEval (MindLlamaEngine under MindGovernor, read by her turn through BrainMindModel as GovernorMind). The PhoneEngineMind target (EngineMind wrapper) is deleted with git rm.
+Why: her turn must run through MindGovernor and BrainMindModel as the app does (D-360, D-360); EngineMind wrapped the bare engine with a system-only prefix, which is not the app's path (F-phone-23).
+Rejected: keeping EngineMind as the eval's mind.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2564 agent","8072da25:L2568 agent","8072da25:L2572 agent","8072da25:L2577 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2060 tool","8072da25:L2093 agent"]} -->
+
+## D-48323 Swift turn tests run their channel line on a thread of their own (OffPool.swift)
+Decision: AmikaCore's AmikaPhoneTurnTests await each channel line on a Thread of its own (answer(_:_:) (unverified) in OffPool.swift), not on Swift's shared pool; turn tests are async.
+Why: the full `AmikaCorePackageTests.xctest` run hung at 0 tests finished after 1433 tests started (rc=124 at 500 s) because CoreTurn.turn blocks its caller while her turn needs a pool thread; with 4 cores all pool threads waited. After the change the full run passed: 1,689 tests in 71 s.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2686 tool","8072da25:L2689 agent","8072da25:L2715 tool","8072da25:L2717 agent","8072da25:L2718 tool","8072da25:L2722 agent"]} -->
+
+## D-48324 A Swift turn with no learn call refuses learn=on
+Decision: the Channel's start op refuses learn=on when the turn has no learn call (the stub turn), so a run with learn on is never scored as if the learn call had run.
+Why: a brain without a learn call could report learn=on as run; the agent wrote this guard so the Swift brain's learn-on results are real (test in ChannelTests.swift, 'learn on is refused').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2838 agent","8072da25:L2879 agent","8072da25:L2880 tool"]} -->
+
+## D-48325 AmikaPhone does not link AmikaPhoneTurnKit; a guard test keeps it so
+Decision: AmikaPhone does not link AmikaPhoneTurnKit. The semaphore stays inside the eval's CoreTurn. `.github/scripts/test_phone_turn_kit.py` fails if project.yml names the kit or an app folder imports it.
+Why: the lead asked whether AmikaPhone links the kit; project.yml lists only the AmikaCore and MindLlama products, and no app file imports AmikaPhoneTurnKit.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L3091 tool","8072da25:L3099 tool","8072da25:L3183 agent"]} -->
+
+## D-48326 swift-brain test runs only a build newer than AmikaCore's sources
+Decision: testkit/evals/tests/test_brains.py takes the newer of the release and debug `amika-phone-turn` builds and fails, with the rebuild command, when it is older than any file in AmikaCore/Sources. check_all.sh builds the debug product (step "amika-phone-turn build") just before "evals pytest".
+Why: F-build-89: the test picked `.build/release/amika-phone-turn` first whatever its age, so it ran stale code after AmikaCore changed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L3129 agent","8072da25:L3135 agent","8072da25:L3140 agent"]} -->
+
+## D-48327 Phone learn call uses phone-mind's JSON grammar, not free text
+Decision: the phone's learn call (GovernorModel learnCall in AmikaPhoneTurnKit/Governor.swift) asks for MindSampling.json(maxTokens: MemoryLearnCall.maxTokens), which carries a JSON grammar, instead of greedy free text.
+Why: Round 2 (F-phone-31) parsed 0 of 60 swift learn answers per seed because every answer came back as a json code fence; phone-mind's grammar (ea6d2431) keeps fences out, as Ollama's format json does for the Python brain.
+Rejected: not stated. Status: committed and pushed at 6daaed01 (check_all exit=0). The with-grammar re-count is memory-long run 47527457310, done: swift learn parses 60/60 per seed and keeps 149 facts a seed (F-phone-34).
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L3324 tool","8072da25:L3343 agent","8072da25:L3348 tool","8072da25:L3363 tool","8072da25:L3370 agent","8072da25:L3371 tool","8072da25:L3666 tool","8072da25:L3684 agent"]} -->
+
+## D-48328 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48329 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48330 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48331 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48332 swift_brain.sh reads the brain's whole answer before showing its first line
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48333 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-341 step 2)
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48334 Code comments and test names cite no D- or F- note ids
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48335 Notes merge conflicts from the lead's 0578bd7: both sides kept, duplicate note ids left for the lead to renumber
+Decision: when merging origin/claude/epic-brown-wgr4lg (0578bd7) into claude/v15-phone-mind, the only conflicts were in memory/decisions.md, memory/findings/build.md and memory/findings/mind.md. A script kept both sides of each conflict block; the duplicate ids F-mind-17 and F-mind-18 were left for the lead to renumber at merge.
+Why: the conflicts were notes only, and the lead renumbers note ids at merge (the lead's own rule as the agent quoted it at L2377).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2365 tool","fa7f166a:L2373 agent","fa7f166a:L2377 agent"]} -->
+
+## D-48336 Speed summary is printed into the proxy job log
+Decision: the mind.yml proxy job prints load time, prefix size and the reported memory budget into the job log as well as the JSON artifact.
+Why: the artifact zip cannot be downloaded from here (F-tools-46: Forbidden from the agent proxy), so the log is the only place to read the numbers.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2561 agent","fa7f166a:L2567 agent","fa7f166a:L2571 agent","fa7f166a:L2572 agent","fa7f166a:L2575 agent"]} -->
+
+## D-48337 PocketTurn.swift fix goes to the lead, not into this branch
+Decision: the agent sent the lead the compile error and the fix instead of editing `AmikaCore/Sources/AmikaCore/PocketTurn.swift`.
+Why: the agent's message said 'I won't change PocketTurn.swift (not mine) unless you tell me to'; the lead then fixed it at b797eff0 and confirmed the right call.
+Rejected: editing the file on this branch.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2525 agent","fa7f166a:L2530 agent","fa7f166a:L2553 agent"]} -->
+
+## D-48338 Proxy run goes before the app rerun
+Decision: run the proxy job now on c8c5db1, and rerun the app job after merging the lead's b797eff0.
+Why: the lead's message: 'Yes, run proxy now since it doesn't build AmikaPhone.'
+Rejected: waiting for the app fix before the proxy run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2553 agent","fa7f166a:L2556 agent","fa7f166a:L2575 agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2856 tool","169e526f:L2874 agent","169e526f:L2929 agent"]} -->
+
+## D-48339 Eval's Swift brain runs her turn through MindGovernor and BrainMindModel, as the app does
+Decision: the character eval's Swift brain (amika-phone-turn) reads her mind through MindGovernor and her turn through BrainMindModel, with her persona's whole fixed prefix (system and example exchanges) saved and restored, the same as the app. The bare engine path (EngineMind, system-only prefix) is not used for the re-run.
+Why: the lead's message: "Use the governor like the app does, not a bare engine, so the re-run measures the app's path." Our diff found the prefix boundary differs (system only vs system plus examples), which can change sampled text (F-mind-11).
+Rejected: the bare-engine EngineMind path, which is what held-out 47508063289 measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2427 tool","8072da25:L2430 agent","8072da25:L2341 agent"]} -->
+
+## D-48340 PhoneEval's mind is PhoneMind (MindGovernor + BrainMindModel), not EngineMind
+Decision: the character eval's Swift mind is the new PhoneMind target in AmikaCore/PhoneEval (MindLlamaEngine under MindGovernor, read by her turn through BrainMindModel as GovernorMind). The PhoneEngineMind target (EngineMind wrapper) is deleted with git rm.
+Why: her turn must run through MindGovernor and BrainMindModel as the app does (D-360, D-360); EngineMind wrapped the bare engine with a system-only prefix, which is not the app's path (F-phone-23).
+Rejected: keeping EngineMind as the eval's mind.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2564 agent","8072da25:L2568 agent","8072da25:L2572 agent","8072da25:L2577 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2060 tool","8072da25:L2093 agent"]} -->
+
+## D-48341 Swift turn tests run their channel line on a thread of their own (OffPool.swift)
+Decision: AmikaCore's AmikaPhoneTurnTests await each channel line on a Thread of its own (answer(_:_:) (unverified) in OffPool.swift), not on Swift's shared pool; turn tests are async.
+Why: the full `AmikaCorePackageTests.xctest` run hung at 0 tests finished after 1433 tests started (rc=124 at 500 s) because CoreTurn.turn blocks its caller while her turn needs a pool thread; with 4 cores all pool threads waited. After the change the full run passed: 1,689 tests in 71 s.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2686 tool","8072da25:L2689 agent","8072da25:L2715 tool","8072da25:L2717 agent","8072da25:L2718 tool","8072da25:L2722 agent"]} -->
+
+## D-48342 A Swift turn with no learn call refuses learn=on
+Decision: the Channel's start op refuses learn=on when the turn has no learn call (the stub turn), so a run with learn on is never scored as if the learn call had run.
+Why: a brain without a learn call could report learn=on as run; the agent wrote this guard so the Swift brain's learn-on results are real (test in ChannelTests.swift, 'learn on is refused').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2838 agent","8072da25:L2879 agent","8072da25:L2880 tool"]} -->
+
+## D-48343 AmikaPhone does not link AmikaPhoneTurnKit; a guard test keeps it so
+Decision: AmikaPhone does not link AmikaPhoneTurnKit. The semaphore stays inside the eval's CoreTurn. `.github/scripts/test_phone_turn_kit.py` fails if project.yml names the kit or an app folder imports it.
+Why: the lead asked whether AmikaPhone links the kit; project.yml lists only the AmikaCore and MindLlama products, and no app file imports AmikaPhoneTurnKit.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L3091 tool","8072da25:L3099 tool","8072da25:L3183 agent"]} -->
+
+## D-48344 swift-brain test runs only a build newer than AmikaCore's sources
+Decision: testkit/evals/tests/test_brains.py takes the newer of the release and debug `amika-phone-turn` builds and fails, with the rebuild command, when it is older than any file in AmikaCore/Sources. check_all.sh builds the debug product (step "amika-phone-turn build") just before "evals pytest".
+Why: F-build-89: the test picked `.build/release/amika-phone-turn` first whatever its age, so it ran stale code after AmikaCore changed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L3129 agent","8072da25:L3135 agent","8072da25:L3140 agent"]} -->
+
+## D-48345 Phone learn call uses phone-mind's JSON grammar, not free text
+Decision: the phone's learn call (GovernorModel learnCall in AmikaPhoneTurnKit/Governor.swift) asks for MindSampling.json(maxTokens: MemoryLearnCall.maxTokens), which carries a JSON grammar, instead of greedy free text.
+Why: Round 2 (F-phone-31) parsed 0 of 60 swift learn answers per seed because every answer came back as a json code fence; phone-mind's grammar (ea6d2431) keeps fences out, as Ollama's format json does for the Python brain.
+Rejected: not stated. Status: committed and pushed at 6daaed01 (check_all exit=0). The with-grammar re-count is memory-long run 47527457310, done: swift learn parses 60/60 per seed and keeps 149 facts a seed (F-phone-34).
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L3324 tool","8072da25:L3343 agent","8072da25:L3348 tool","8072da25:L3363 tool","8072da25:L3370 agent","8072da25:L3371 tool","8072da25:L3666 tool","8072da25:L3684 agent"]} -->
+
+## D-48346 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48347 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-48348 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-phone-40305 Memory-long 47527457310: with MindSampling.json the swift learn call parses 60/60 and keeps 149 facts a seed; learn-on c
+Memory-long run 47527457310 (6daaed01, the swift learn call under MindSampling.json, phone-mind's GBNF grammar). Compared with 47522868723 (c2345a4f, no grammar), on the same made-up exchanges. Swift learn answers that parse: 60/60 on each seed, up from 0/60 (all fenced before). Facts kept: swift 149 and 149; python 139 and 147, identical in both runs. Learn call time mean/max: swift 10.14/15.69 s and 8.74/13.75 s (no grammar: 10.27/14.32 and 8.68/11.95); python 6.72/12.2 and 9.84/13.41. Python's raw learn answers are not reported, so its parse rate is not measured; only facts kept is. Learn-on, like for like (s1/s2): recalled swift 19/20 and 19/20, python 19/20 and 19/20; right swift 13 and 13, python 10 and 9; contradicted-in-prompt swift 6 (q02 q03 q07 q11 q14 q19) and 7 (q03 q05 q06 q07 q11 q14 q19), python 10 and 10. Learn-off in the same run: swift 8 and 8, python 6 and 8. Junk among kept facts ('...not mentioned / not specified / not known'): swift 15 and 15, python 10 and 12. Swift also kept 'He is eight months old' (his nephew Leo's age, filed as his) on both seeds; python did not. MemoryLearnCall.parse is unchanged.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-phone-40306 B-7: the engine keeps room for her reply; long days trim the oldest exchanges, and reuse falls back to her prefix
+MindLlamaEngine.reply (1324d58c) keeps room for the reply's maxTokens: while prompt + maxTokens + 1 > context, it drops the oldest whole exchange (his message and hers) after her prefix. Her prefix (persona, examples) and the newest message are never dropped. It throws MindError.tooLong, before reading anything, only when nothing is left to drop. Before this, prompts of 3,877-4,095 tokens (4,096 context, 220 reply) were accepted and failed mid-reply with decodeFailed.
+
+Test numbers, tiny test model (stories tokenizer, not gemma3), 4,096 context, maxTokens 220, greedy, MindLlamaTests.aLongDayKeepsRoomForTheWholeReply:
+- asked 3,800: whole prompt 3,803 tokens, 0 messages dropped, 3,803 read, 220 generated (stop length)
+- asked 4,000: whole 4,043, 4 messages (2 exchanges) dropped, 3,805 read, 220 generated (stop length)
+- asked 4,200: whole 4,283, 8 messages (4 exchanges) dropped, 3,807 read, 220 generated (stop length)
+No reply was cut by the context. One exchange fewer dropped would not have fit (asserted).
+
+The Mac's brain differs. Python keeps only a turn-count window (brain.py history_window). Ollama's chatPrompt keeps system messages and the newest message, drops the oldest of the rest until the prompt alone fits num_ctx, reserves nothing for the reply, and shifts the context while writing. So Ollama would drop her example exchanges before his turns; the engine keeps them.
+
+Consequence, not measured: on a long day every turn past the limit trims again, so the prompt's start after her prefix changes each turn and cross-turn KV reuse (D-403) falls back to her prefix. phone-turn's history window is unchanged; MindLlamaEngine.lastDroppedMessages tells them how many were dropped. On gemma3 and a real day: not measured.
+Why: The lead asked for a finding with the test numbers (fable-review-core B-7, fable-review-app's context item).
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
