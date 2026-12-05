@@ -1680,3 +1680,9 @@ bridge/crisis_screen_adapter.npz (sha256 3ad3fbaa...) = tools/merge_crisis_adapt
 Why: No single fine-tune met the held-out false-card bar; the merge did, at the cost of one adapter, and a fresh dev5 confirm
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-279 Crisis round 2 (phone): int8 weights, fp16 only if int8 changes a card decision
+Decision: the Swift port of the crisis screen in AmikaCore ships int8 weights; fp16 only if int8 changes any card decision. The size is reported either way.
+Why: the lead's message: "Size: the .ipa is about 99 MB with her voice, and the bar is ≤ 200 MB. Aim for int8, or fp16 if int8 changes any decision. Report the size."
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1643 tool"],"by":["claude-code"]} -->

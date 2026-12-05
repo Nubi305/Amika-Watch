@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 250 decisions
+- `decisions.md`: 251 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -288,6 +288,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-276 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
   - D-277 Crisis-reach round 1 stays portable for the Swift phone port
   - D-278 crisis-reach: ship the weight average of two fine-tunes (ad4 + ad7) as one rank-16 adapter
+  - D-279 Crisis round 2 (phone): int8 weights, fp16 only if int8 changes a card decision
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
