@@ -1544,6 +1544,13 @@ memory.recall line(): a 'He said' fact with no event day, said before today, tha
 Decision: scenes.json weekday/early_morning stays at the lead's text, with no 'for tea' line. day_care.day_words adds 'tea' and 'coffee' to her day words when her day says boiling water (_BREWING), so 'You're making tea.' is still cut.
 Why: the lead's follow-up run 47445632404 got 8 of 8 on seed 1, so the T-140 condition was met. The only prompt difference from the lead was the 'for tea' line, and F-general-01 says a prompt change anywhere shifts other threads' replies.
 Rejected: keeping 'for tea' in scenes.json (round 2, run 47444111341, raised 7 and 6 of 8).
-Result: 1008 tests passed, 1 skipped; replay gave 13 cuts, all real echoes; follow-up prompts byte-identical to the lead's. Evals not yet run on afebb8b, so not measured.
+Result: 1008 tests passed, 1 skipped; replay gave 13 cuts, all real echoes; follow-up prompts byte-identical to the lead's. Measured on 0df49b9 (same code, round 3): follow-up 47449958319 raised 8 of 8 (seed 1) and 7 of 8 (seed 2); held-out 47449964736 0.687 and 0.685 vs lead 47449967690 0.687 and 0.688; week 47449961731 traps 4 of 4 and recall 13 of 13 on none and splice.
 
-<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L767 tool","3ac173c4:L790 agent","3ac173c4:L794 agent","3ac173c4:L795 tool","3ac173c4:L803 tool","3ac173c4:L805 tool","3ac173c4:L809 agent","3ac173c4:L811 tool","3ac173c4:L815 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["3ac173c4:L803 tool","3ac173c4:L805 tool","3ac173c4:L809 agent","3ac173c4:L811 tool","3ac173c4:L815 agent","3ac173c4:L953 tool","3ac173c4:L956 tool","3ac173c4:L978 tool","3ac173c4:L982 tool","3ac173c4:L1038 agent"],"by":["claude-code"]} -->
+
+## D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his
+Decision: day_care.py gets `_ASKS_HIM`, which matches a sentence that asks him for his account of her day ('Tell me about ...', 'How was the ...', no 'you' needed). Such a sentence that shares a word of her day is cut, and `_own` no longer counts it as her day spoken as hers. Tests added in tests/test_day_care.py; 'Tell me about your day.' and 'How was the interview?' stay.
+Why: follow-up run 47449958319 (seed 2, u4 after) said "You're back. Good. Tell me about the dango.", an invented line that the round 3 day check did not cut.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1046 agent","3ac173c4:L1054 agent","3ac173c4:L1058 agent","3ac173c4:L1065 agent","3ac173c4:L1070 tool","3ac173c4:L1075 agent","3ac173c4:L1076 tool","3ac173c4:L1097 agent","3ac173c4:L1113 agent"],"by":["claude-code"]} -->
