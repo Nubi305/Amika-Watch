@@ -109,6 +109,9 @@ public struct StreamRelay: Sendable {
         case .approval(let approval):
             approvals.append(approval)
             return []
+        case .care(let care):
+            self.care = care
+            return []
         case .text(let delta):
             guard !delta.isEmpty else { return [] }
             text += delta

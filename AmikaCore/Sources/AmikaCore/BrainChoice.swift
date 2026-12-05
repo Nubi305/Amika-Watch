@@ -886,10 +886,16 @@ public enum PhoneBrainTurn {
                 await send(stream.feed(snapshot))
             }
         } catch {
+            // Broke off after a sentence (the app review's crisis finding): the turn's care still goes out, so the
+            // closing message carries the card. Nothing sent: the turn is answered another way, which screens it.
+            if sent, let care = await care() { await emit(.care(care)) }
             return .failed(sentAnything: sent)
         }
         let end = stream.finish(latest, repair: repair)
-        guard !end.text.isEmpty else { return .failed(sentAnything: sent) }
+        guard !end.text.isEmpty else {
+            if sent, let care = await care() { await emit(.care(care)) }
+            return .failed(sentAnything: sent)
+        }
         await send(end.pieces)
         var done = StreamDone(text: end.text)
         done.care = await care()
