@@ -24,8 +24,12 @@ public enum BrainWords {
         if let hit { return hit }
         let out = computeStem(word)
         cache.lock.lock()
-        if cache.stems.count > 50_000 { cache.stems.removeAll() }
-        cache.stems[word] = out
+        // A turn asked before the last emptying keeps nothing (MemoryRules.turnEpoch). The epoch is read with this
+        // lock held, so an emptying either comes after this store (and clears it) or before it (and refuses it).
+        if MemoryRules.mayKeep() {
+            if cache.stems.count > 50_000 { cache.stems.removeAll() }
+            cache.stems[word] = out
+        }
         cache.lock.unlock()
         return out
     }
