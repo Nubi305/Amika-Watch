@@ -1509,17 +1509,19 @@ extension PhoneModel {
         brain.ended(id)
         screening?.cancel()
         let shown = relay.careNotice
+        // Delete All came during this turn: nothing of it is kept (WipeFence), Chat's line nor her learner, and a turn
+        // her mind dropped because Delete All came while it waited (BrainTurnFailed.deleted, review fable-core round 7)
+        // goes to neither the Mac nor Lite: his message was said before Delete All. The check comes before her learner
+        // (round 5): a turn that outlasts Delete All and ends once the next turn has made her mind again would hand his
+        // words from before Delete All to the new learner. Not measured on the iPhone: these orders need a reply
+        // outlasting Delete All, or a turn waiting behind one.
+        guard brain.current(id) else { return true }
         guard relay.hasSentAnything else {
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn
             // The Mac is not there either: Lite's error path (never a canned refusal in her voice).
             await liteUnavailable(id: id, sessionId: sessionId, why: liteSwitch.reason ?? .pcAsleep, userText: heard, original: nil)
             return true
         }
-        // Delete All came during this turn: nothing of it is kept (WipeFence), Chat's line nor her learner. The check
-        // comes first (review fable-core round 5): a turn that outlasts Delete All and ends once the next turn has made
-        // her mind again would hand his words from before Delete All to the new learner (learn-queue.json, then her
-        // new memory). Not measured on the iPhone: that order needs a reply outlasting Delete All and a new turn.
-        guard brain.current(id) else { return true }
         // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1).
         await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : verdict)
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label)) }
