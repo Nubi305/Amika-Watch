@@ -23,7 +23,9 @@ struct ChatLine: Identifiable, Equatable {
 @MainActor
 @Observable
 final class PhoneModel {
-    var bridgeURL = UserDefaults.standard.string(forKey: "amika.bridgeURL") ?? "http://192.168.1.10:8000"
+    /// What the Bridge field holds. Empty until he pairs or saves one: the example address is hint text only
+    /// (BridgePairing.hint), never an address a request goes to.
+    var bridgeURL = UserDefaults.standard.string(forKey: "amika.bridgeURL") ?? ""
     var apiKey = PhoneModel.uiTestBridgeKey ?? KeychainManager.read() ?? ""
     var settings: AmikaSettings = PhoneModel.loadSettings()
     private(set) var bridgeStatus = "Not checked"
@@ -111,16 +113,20 @@ final class PhoneModel {
         #endif
     }
 
+    /// The saved Bridge's client. Nothing goes out unless a Mac was paired: an address he saved and a key
+    /// (BridgePairing, the app review's finding A); otherwise BridgeError.unreachable, read as "the Mac is away".
     func client() throws -> BridgeClient {
-        guard let url = URL(string: bridgeURL) else { throw BridgeError.insecureURL("Bridge URL must look like http://192.168.1.10:8000") }
-        if case .lanHTTP(let warning) = BridgeURLPolicy.check(url) { urlWarning = warning } else { urlWarning = nil }
-        // Spec 16.13: "Never send API key over HTTP on public WiFi" (checked on every network change, AmikaCore PublicWiFi).
-        // The UI tests' in-app Bridge (phone-wiring) sends nothing over a network, so the hold-back skips it only.
+        // The UI tests' in-app Bridge (phone-wiring) sends nothing over a network: the hint address is only its name.
         if let inApp = PhoneWiring.uiTestBridge {
+            guard let url = URL(string: bridgeURL.isEmpty ? BridgePairing.hint : bridgeURL) else { throw BridgeError.insecureURL("Bridge URL must look like \(BridgePairing.hint)") }
             return try BridgeClient(baseURL: url, apiKey: apiKey, transport: inApp)
         }
+        let saved = UserDefaults.standard.string(forKey: "amika.bridgeURL")
+        guard let url = BridgePairing.address(saved: saved, apiKey: apiKey) else { throw BridgeError.unreachable(BridgePairing.notPaired) }
+        if case .lanHTTP(let warning) = BridgeURLPolicy.check(url) { urlWarning = warning } else { urlWarning = nil }
+        // Spec 16.13: "Never send API key over HTTP on public WiFi" (checked on every network change, AmikaCore PublicWiFi).
         if PhoneResilience.shared.blocksPlainHTTP(url) { throw BridgeError.insecureURL(PublicWiFi.warning) }
-        return try BridgeClient(baseURL: url, apiKey: apiKey, transport: URLSessionTransport())
+        return try BridgePairing.client(saved: saved, apiKey: apiKey, transport: URLSessionTransport())
     }
 
     func saveConnection() {
@@ -1370,7 +1376,7 @@ extension PhoneModel {
         liteAvailability = lite.availability
         // Known before this turn. With her mind ready, a Mac never paired or not heard from is away too (MacPresence):
         // LiteSwitch starts .full at each launch, which does not mean the Mac is there.
-        let paired = UserDefaults.standard.string(forKey: "amika.bridgeURL") != nil && !apiKey.isEmpty
+        let paired = BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey)
         let presence = MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)
         var macAway = liteSwitch.mode == .lite || (herMind.ready && presence == .away)
         guard brain.answerer(text: nil, herMindReady: herMind.ready, liteAvailable: liteAvailability.isAvailable,
@@ -1394,6 +1400,20 @@ extension PhoneModel {
             answerer = brain.answerer(text: heard, herMindReady: herMind.ready, liteAvailable: true, macAway: macAway)
         }
         let choice = answerer.choice
+        // He talked over her: the older turn ends first, before anything of this turn is booked (review finding B).
+        if streaming.isBusy {
+            stopAmika()
+            for _ in 0..<20 where streaming.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
+        }
+        switch TurnOverlap.outcome(stillBusy: streaming.isBusy, stoppedByWatch: stoppedTurns.remove(id) != nil) {
+        case .go: break
+        case .stoppedByWatch: return true
+        case .busy:
+            brain.untimed(id)
+            relay(await onPhone(TalkResponse(text: TurnOverlap.busyLine, avatarState: "idle", fallback: true, error: "busy"), id: id,
+                                userText: heard, original: nil), id: id, sessionId: sessionId)
+            return true
+        }
         // One crisis verdict for the turn, before the hands (D-273): the same one holds the hands, gives her the crisis
         // note and the card when the Bridge gave none. With the Mac away it is the only one.
         let verdict = await turnVerdict(id, heard)
@@ -1407,11 +1427,6 @@ extension PhoneModel {
         let herTurnForAway = handsLine == nil && awayLine != nil && herMind.ready ? herMind.turn : nil
         if awayLine != nil, herTurnForAway == nil { brain.untimed(id) }  // a fixed line is not a speed of the iPhone's mind
         if macAway { Task { _ = await liteRoute() } }  // time to see if the Mac is back: in the background
-        if streaming.isBusy {
-            stopAmika()  // he talked over her: the older turn ends first
-            for _ in 0..<20 where streaming.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
-        }
-        guard !streaming.isBusy, stoppedTurns.remove(id) == nil else { return true }
 
         let bridge = macAway ? nil : try? client()
         let screening: Task<BrainScreenResponse?, Never>? = bridge.map { b in Task { try? await b.brainScreen(heard) } }

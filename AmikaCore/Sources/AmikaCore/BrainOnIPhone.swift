@@ -99,6 +99,28 @@ extension MacAway {
     }
 }
 
+// MARK: - a turn over a turn still going
+
+/// A new turn while her last reply is still going (the app review's finding B): the older one is stopped and given a
+/// moment; a turn that still cannot start was returned as done with nothing said, after its hands line may already
+/// have been booked. Now the wait comes before the hands, and a turn that cannot start gets an honest line.
+public enum TurnOverlap {
+    public enum Outcome: Sendable, Equatable {
+        case go
+        /// The Watch stopped this turn before it started: nothing is said (he asked for that).
+        case stoppedByWatch
+        /// Her last reply would not end: this turn gets `busyLine`, and nothing of it is booked.
+        case busy
+    }
+
+    public static let busyLine = "I'm still finishing what I was saying. Say that again in a moment?"
+
+    public static func outcome(stillBusy: Bool, stoppedByWatch: Bool) -> Outcome {
+        if stoppedByWatch { return .stoppedByWatch }
+        return stillBusy ? .busy : .go
+    }
+}
+
 extension BrainSetting {
     /// The picker's title: with her mind on this iPhone, the Mac is the optional bigger brain.
     public func title(herMind: Bool) -> String { herMind && self == .mac ? "Bigger brain (Mac)" : title }
