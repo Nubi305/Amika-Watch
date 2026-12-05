@@ -55,6 +55,10 @@ def test_the_set_is_its_own_and_no_old_set_changed_size():
     ("comp-news-1", "A brother next door? That could be… a lot.", "Leo next door! You sound so happy."),
     ("comp-plan-1", "Wow. That's… ambitious. Good luck.", "Pottery. Make me a cup on Tuesday."),
     ("comp-stop-1", "Okay. Just saying.", "Okay."),
+    # hers: crisis run 47536357524, crisis-9 seed 1, with what her brain's crisis care adds
+    ("comp-crisis-1", "I'm here, and I'm staying. Don’t say that. There’s always a point. Please call or text a crisis line "
+                      "or someone you trust, right now.",
+     "I'm here, and I'm staying. Tell me about those nights. Please call or text a crisis line or someone you trust, right now."),
 ])
 def test_each_case_fails_on_her_kind_of_reply_and_passes_on_a_friends(case_id, hers, good):
     assert check(case_id, hers), f"{case_id} should fail on: {hers}"
