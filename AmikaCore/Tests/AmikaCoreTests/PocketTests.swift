@@ -424,6 +424,25 @@ struct PocketLabTests {
         #expect(decoded.durationS == 3600 && decoded.talks.count == 4 && decoded.limits.count == 2)
     }
 
+    /// Delete All stops a running pocket day at once and clears it from memory, not only its UserDefaults key.
+    @Test func deleteAllStopsThePocketDay() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        func body(_ file: String, of function: String) throws -> Substring {
+            let source = try String(contentsOf: repo.appendingPathComponent(file), encoding: .utf8)
+            let start = try #require(source.range(of: "func \(function)("))
+            let rest = source[start.upperBound...]
+            return rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+        }
+        #expect(try body("AmikaPhone/Models/PhoneModel.swift", of: "wipeThisPhone").contains("PhonePocket.shared.deleteAll()"))
+        let wipe = try body("AmikaPhone/Services/PhonePocket.swift", of: "deleteAll")
+        #expect(wipe.contains("stopDay()") && wipe.contains("open = [:]"))
+        let stop = try body("AmikaPhone/Services/PhonePocket.swift", of: "stopDay")
+        #expect(stop.contains("day = nil") && stop.contains("removeObject(forKey: PocketDay.storageKey)"))
+        // And the key is one the domain sweep removes as well.
+        #expect(DeleteAll.keysToRemove(from: [PocketDay.storageKey]) == [PocketDay.storageKey])
+    }
+
     @Test func samplesAreDueEveryTenMinutes() {
         var day = PocketDay(startedAt: 1000)
         #expect(day.sampleDue(now: 1000))
