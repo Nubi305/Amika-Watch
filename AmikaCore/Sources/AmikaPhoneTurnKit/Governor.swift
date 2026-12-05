@@ -79,12 +79,13 @@ final class GovernorModel: TurnModel, @unchecked Sendable {
 
     func reset() { lock.lock(); _raw = ""; _error = nil; lock.unlock() }
 
-    /// The learn call on the governor as one request of its own: no prefix (her persona is not in it), greedy, at most
-    /// MemoryLearnCall.maxTokens. The phone's engine has no JSON mode (Ollama's `format: json`): its answer is as written.
+    /// The learn call on the governor as one request of its own: no prefix (her persona is not in it), greedy under
+    /// llama.cpp's JSON grammar (MindSampling.json, the counterpart of the Python's Ollama `format: "json"`), at most
+    /// MemoryLearnCall.maxTokens (the cap also ends a string the model never closes).
     func learnCall(_ prompt: String) throws -> String {
         var text = ""
         _ = try inner.backend.reply(MindRequest(messages: [MindMessage(role: "user", content: prompt)], prefixCount: 0,
-                                                sampling: .greedy(maxTokens: MemoryLearnCall.maxTokens))) { text += $0; return true }
+                                                sampling: .json(maxTokens: MemoryLearnCall.maxTokens))) { text += $0; return true }
         return text
     }
     private func tap(_ token: String) { lock.lock(); _raw += token; lock.unlock() }

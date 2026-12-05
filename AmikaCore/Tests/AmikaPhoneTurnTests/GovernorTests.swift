@@ -110,18 +110,20 @@ import Testing
         let learned = await ask(c, ["id": 4, "op": "wait_learning"])
         #expect(learned["calls"] == 1 && learned["error"] == "", "\(learned.line())")
         let asked = try #require(engine.seen.last)
-        // one user message (MemoryLearnCall's prompt, the mind's date in it), no prefix, greedy, the learn call's tokens
+        // one user message (MemoryLearnCall's prompt, the mind's date in it), no prefix, greedy under the JSON grammar
+        // (Ollama's format "json" for the Python), the learn call's tokens
         let prompt = MemoryLearnCall.prompt(userText: Self.said, replyText: "Big week.",
                                             now: Date(timeIntervalSince1970: 1_795_162_500), zone: TimeZone(identifier: "UTC")!)
         #expect(asked.messages.map(\.content) == [prompt] && asked.messages[0].role == "user" && prompt.contains("2026-11-20"))
-        #expect(asked.prefixCount == 0 && asked.sampling == .greedy(maxTokens: MemoryLearnCall.maxTokens))
+        #expect(asked.prefixCount == 0 && asked.sampling == .json(maxTokens: MemoryLearnCall.maxTokens) && asked.sampling.grammar != nil)
         let facts = await ask(c, ["id": 5, "op": "facts"])["facts"]?.array ?? []
         #expect(facts.contains { $0["text"] == "His sister Wren is moving to Galway." && $0["kind"] == "learned" }, "\(facts)")
         #expect(await ask(c, ["id": 6, "op": "wait_learning"])["calls"] == 0)  // nothing waits now
     }
 
     @Test func theEnginesAnswerIsReadAsWrittenAFencedAnswerKeepsNothing() async {
-        // no JSON mode on the phone's engine: an answer in a code fence is not JSON to MemoryLearnCall.parse
+        // MemoryLearnCall.parse is the Python's, character for character: an answer in a code fence is not JSON to it
+        // (the grammar is what keeps fences out, as Ollama's format "json" does for the Python)
         let engine = FakeEngine()
         engine.learnAnswer = "```json\n{\"facts\": [\"His sister Wren is moving to Galway.\"]}\n```"
         let (c, _) = await channel(mind(engine))

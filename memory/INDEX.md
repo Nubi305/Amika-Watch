@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 343 decisions
+- `decisions.md`: 346 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -381,6 +381,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-373 PhoneEval's mind is PhoneMind (MindGovernor + BrainMindModel), not EngineMind
   - D-374 Swift turn tests run their channel line on a thread of their own (OffPool.swift)
   - D-375 A Swift turn with no learn call refuses learn=on
+  - D-376 AmikaPhone does not link AmikaPhoneTurnKit; a guard test keeps it so
+  - D-377 swift-brain test runs only a build newer than AmikaCore's sources
+  - D-378 Phone learn call uses phone-mind's JSON grammar, not free text
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -814,7 +817,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
   - F-mind-17 phone-mind MindGovernor API at 5692162
   - F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
-- `findings/phone.md`: 28 findings
+- `findings/phone.md`: 29 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -843,6 +846,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-29 The crisis screen file is a folder resource in the app bundle
   - F-phone-30 Swift turn tests deadlock Swift's shared pool when they block on CoreTurn.turn
   - F-phone-31 Round 2 at c2345a4f: follow-up, crisis, memory-long python vs swift; the swift learn call parses 0/60 (every answer fenc
+  - F-phone-32 Learn-call JSON grammar: keep a maxTokens cap
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
