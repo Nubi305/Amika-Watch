@@ -1635,33 +1635,33 @@ Rejected: not stated.
 phone-mind asked to host a self-built llama.cpp XCFramework (ios-sim + ios-device + macOS) as a GitHub release asset on nubi305/amika-watch. Rejected. Chosen: a pinned script (fetch or build) writes a git-ignored xcframework that project.yml references by path. The device and macOS slices come from the official release zip, pinned by SHA-256 (what ships to the phone is upstream's bytes); the simulator slice is built from the same pinned commit and is test-only, never shipped. If combining them proves fiddly, all three slices may be built from the pinned commit. CI caches the result with actions/cache keyed by the pin and the script's hash; the lead branch is the default branch, so its cache reaches every branch. The worker adds the step to ci.yml's apple job; the lead adds it to ipa.yml and unwired.yml at integration (phone-ship owns ipa.yml). Also rejected: fetching from a workflow artifact (expires) and a device-only framework with no llama.cpp in simulator builds (no simulator run of the real engine).
 Why: The official llama-b13004 XCFramework has no iOS simulator slice, so linking it breaks every simulator build in ci.yml.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L220 agent","722d2df1:L227 tool","722d2df1:L237 tool"],"by":["agent"]} -->
 
 ## D-272 Phone hands book on the iPhone; with the Mac as her mind and reachable the Bridge still books
 AmikaCore Hands.onPhone: the iPhone's hands take a reminder, timer, alarm or calendar read when the iPhone answers the turn or the Mac is away; otherwise the Bridge (reminders.py) as before. Hands-booked reminders are iPhone notifications (ReminderBooking, id prefix amika-reminder-), not reminder_set to the Watch. Timers and alarms: AlarmKit (PhoneHandsAlarmKit.swift, booked as a fixed-time alarm, no countdown widget), else a notification. MacNeed lost .reminder; MacNeed.of returns nil for any Hands.intent. Branch claude/v15-phone-hands.
 Why: Only what the iPhone books can be listed and cancelled (no WC message cancels a Watch notification), and an iPhone notif
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L150 agent","722d2df1:L151 tool","722d2df1:L345 agent","722d2df1:L390 agent","722d2df1:L392 agent"],"by":["agent"]} -->
 
 ## D-273 The phone runs one crisis screen per turn, before her hands and her brain
 On the iPhone path the turn calls BrainCrisisScreen once with his words alone, before anything else. The verdict goes to both: Hands books nothing on a flagged turn, and her brain answers with CRISIS_NOTE in her context, as /talk does. crisis-reach's Swift screen conforms to BrainCrisisScreen; BrainPhraseScreen (today's phrase backstop) is the fallback conformer. The lead wires Hands to take the verdict at integration; HandsCrisisScreen stays only as the hands' phrase-backstop fallback. The iPhone becomes her default mind only after crisis-reach's screen conforms (F-phone-hands-02: without it, harm to others is not flagged on the phone).
 Why: phone-hands (HandsCrisisScreen, a sync Bool) and phone-turn (BrainCrisisScreen, an async CareNotice?) each made a protoc
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
 
 ## D-274 Her turn in Swift is generated from amika-brain's rule files, not retyped
 Decision: `amika-brain/tools/gen_brain_swift.py` writes the rule tables and patterns from amika-brain's Python modules (persona.py, emotion.py, context_guard.py, crisis_care.py, memory.py, recall_care.py, story_care.py, canon_care.py, day_care.py) and the Bridge's openamika.py, sanitize.py and moments.py into `AmikaCore/Sources/AmikaCore/BrainRules.swift`. The hand-written Brain*.swift files read those tables.
 Why: the iPhone must run her turn with the same words as amika-brain (the generator's own docstring; docs/briefs/phone-turn.md).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L220 agent","722d2df1:L227 tool","722d2df1:L237 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L844 agent","722d2df1:L871 tool"],"by":["claude-code","person"]} -->
 
 ## D-275 Parity for her turn is checked on recorded replays, not on CI artifacts
 Decision: `amika-brain/tools/record_turns.py` runs the character eval's held-out, crisis, week, follow-up and memory-long sets, plus a made-up 'gates' set, through amika-brain's own AmikaBrain with her model replaced by recorded raw output. It writes `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json`, which `BrainParityTests.swift` replays through the Swift turn.
 Why: fetching the raw model outputs from the CI artifacts was refused by the agent proxy (F-tools-46): the zip download failed with Forbidden (agent proxy: no rule or network setting a... (unverified).
 Rejected: downloading the CI artifacts (refused by the proxy).
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L150 agent","722d2df1:L151 tool","722d2df1:L345 agent","722d2df1:L390 agent","722d2df1:L392 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code","person"]} -->
 
 ## D-276 Phone turn: her turn and context line ported to Swift, proved equal by recorded vectors
 Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
@@ -1734,12 +1734,6 @@ Why: the lead's message: "Free versus paid stays his decision. Report it, don't 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L844 agent","722d2df1:L871 tool"],"by":["claude-code"]} -->
-
-## D-275 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
-Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and BrainMindModel.swift (BrainModel on phone-mind's MindGovernor) are committed on claude/v15-phone-turn, tested against fakes shaped like the real APIs. The real MemoryStore and MindGovernor are checked in a throwaway local worktree with both branches merged, and that worktree is never pushed. Why: the lead said not to merge phone-memory or phone-mind into this branch; the lead joins them at integration (lead's cross-session message, L943). Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
 
 ## D-283 Delete All stops a running pocket day and clears it from memory
 Decision: PhoneModel.wipeThisPhone calls PhonePocket.shared.deleteAll(), which stops a running pocket day at once and clears it from memory, not only its saved copy. AmikaCore test deleteAllStopsThePocketDay checks that call is in wipeThisPhone; it fails with the call removed.
@@ -1856,3 +1850,10 @@ bridge/crisis_screen_adapter.npz (sha256 3ad3fbaa...) = tools/merge_crisis_adapt
 Why: No single fine-tune met the held-out false-card bar; the merge did, at the cost of one adapter, and a fresh dev5 confirm
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-303 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
+Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and BrainMindModel.swift (BrainModel on phone-mind's MindGovernor) are committed on claude/v15-phone-turn, tested against fakes shaped like the real APIs. The real MemoryStore and MindGovernor are checked in a throwaway local worktree with both branches merged, and that worktree is never pushed. Why: the lead said not to merge phone-memory or phone-mind into this branch; the lead joins them at integration (lead's cross-session message, L943). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"]} -->
