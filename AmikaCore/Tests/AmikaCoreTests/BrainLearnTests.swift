@@ -30,6 +30,9 @@ struct BrainLearnTests {
             return !prompts.isEmpty
         }
         var maxTokens: [Int] { lock.lock(); defer { lock.unlock() }; return _maxTokens }
+        private var _cuts = 0
+        var cuts: Int { lock.lock(); defer { lock.unlock() }; return _cuts }
+        func cut() { lock.lock(); _cuts += 1; lock.unlock() }
 
         func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
             lock.lock(); _prompts.append(prompt); _maxTokens.append(maxTokens); let first = _prompts.count == 1; lock.unlock()
@@ -129,6 +132,17 @@ struct BrainLearnTests {
         #expect(try store.facts() == before, "the stopped call stored nothing")
         #expect(await learner.counts.stopped == 1)
         #expect(await learner.queued == 1)
+        #expect(mind.cuts == 1, "cut too, for a call still reading its prompt")
+    }
+
+    @Test("No call running: his turn cuts nothing in the mind")
+    func nothingToCut() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store)
+        await learner.turnStarted()
+        await learner.wipe()
+        #expect(mind.cuts == 0)
     }
 
     @Test("After a stop, the same learner asks the waiting exchange again when the next turn ends")
@@ -241,9 +255,19 @@ struct MindGovernorLearnMindTests {
         var loaded: MindCompute? { lock.lock(); defer { lock.unlock() }; return _loaded }
         func load(compute: MindCompute, threads: Int) throws { lock.lock(); _loaded = compute; lock.unlock() }
         func unload() { lock.lock(); _loaded = nil; lock.unlock() }
-        func cancel() {}
+        private var _cancels = 0
+        var cancels: Int { lock.lock(); defer { lock.unlock() }; return _cancels }
+        func cancel() { lock.lock(); _cancels += 1; lock.unlock() }
+        /// Holds inside the engine until `release` (the learn call reading its prompt).
+        let held = LearnTestFlag(), release = LearnTestFlag()
+        var holding = false
         func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
             lock.lock(); _requests.append(request); lock.unlock()
+            if holding {
+                held.set()
+                let end = Date().addingTimeInterval(30)
+                while !release.isSet, Date() < end { usleep(1000) }
+            }
             for piece in [#"{"facts": ["#, #""His sister Wren lives in Galway.""#, "]}"] where !onToken(piece) {
                 return (MindCounts(promptTokens: 312, generatedTokens: 1), .stopped)
             }
@@ -270,4 +294,29 @@ struct MindGovernorLearnMindTests {
         let reply = try mind.learn(prompt: "p", maxTokens: 200) { false }
         #expect(MemoryLearnCall.parseChecked(reply.text) == nil)
     }
+
+    @Test("Cut reaches the engine's abort only while the learn call is in the governor")
+    func cutWhileReading() async throws {
+        let engine = JSONEngine()
+        engine.holding = true
+        let mind = MindGovernorLearnMind(MindGovernor(engine: engine))
+        mind.cut()
+        #expect(engine.cancels == 0, "no learn call: nothing is cut")
+        let call = Task.detached { _ = try? mind.learn(prompt: "p", maxTokens: 200) { true } }
+        let end = Date().addingTimeInterval(30)
+        while !engine.held.isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        mind.cut()
+        #expect(engine.cancels == 1, "cut while reading its prompt")
+        engine.release.set()
+        await call.value
+        mind.cut()
+        #expect(engine.cancels == 1, "after the call: nothing is cut")
+    }
+}
+
+final class LearnTestFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    var isSet: Bool { lock.lock(); defer { lock.unlock() }; return flag }
+    func set() { lock.lock(); flag = true; lock.unlock() }
 }

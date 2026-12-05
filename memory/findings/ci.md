@@ -451,7 +451,7 @@ In run 47490543858 the report's `# her brain:` heading read `gemma3:4b` for both
 ## F-ci-89 The job log of a running job returns 404 BlobNotFound until the job ends
 `gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` returned `<Error><Code>BlobNotFound</Code>` with HTTP 404 while app job 145606773267 of run 47498404082 was still running. Read the job's log after the job completes; the step statuses are readable during the run through gh api .../runs/<id>/jobs.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1601 agent","fa7f166a:L1602 tool","fa7f166a:L1604 agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1601 agent","fa7f166a:L1602 tool","fa7f166a:L1604 agent"],"by":["agent"]} -->
 
 ## F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
 project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `find build/dd-sim -name "Amika.app"` therefore can return the Watch app. In mind.yml, the simulator app is now set to build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app and the device app is found under build/dd-ios/Build/Products as *-iphoneos/Amika.app.
@@ -478,6 +478,9 @@ Rest shard: SettingsGroupsUITests light, Her Mind footer 'Amika's art downloads 
 ## F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
 compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md (plus workflow_dispatch) and runs the apple and apple-watch compile of both apps. ci.yml's paths-ignore is docs/**, memory/**, **/*.md and AMIKA_WATCH_SPEC.md, so a push that only changes those does not start ci.yml. A push whose range includes code (such as a merged lead branch) starts ci.yml, so push the code merge alone with [skip ci] first. Run 47518887652 on c64d606 passed (apple job success).
 
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"],"by":["claude-code"]} -->
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
 
 ## F-ci-95 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
@@ -522,6 +525,55 @@ Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for gen
 ## F-ci-102 Probes 47522393927 and 47525851874: Pairing and Pocket green; DT Settings clip is under the XXXL Demo banner; MindDownlo
 First probe (D-364), compile run 47522393927 on fb088c10: PairingUITests.testSettingsPairBridgeOpensTheScanner passed with Pair Bridge first in the Bridge section. Failed: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (Settings key text clipped, element-less; the on-screen lines and fullres-dt-settings-key-text show the Demo Mode banner 3 lines and 234 pt tall at accessibilityXXXL, the first row settingsGroup.voice (y 118-273) under it and a large 'Settings' title half-hidden at its edge; also a new 'Amika: text-clipped audit could not run ... Code=-902 Invalid target app'), MindDownloadUITests x2 (mindDownloadCellular / modelsKeepOnDelete not reachable; Text clipped at :75), SettingsGroupsUITests light (Contrast) and dark (Text clipped), PocketUITests x2 on the old test code. Second probe, run 47525851874 on d047b645 (58b85d3d reveal()): PocketUITests both passed (132 s, 90 s). The probe costs about 17 min end to end for two tests; the first, with six names, about 37 min.
 
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2340 agent"],"by":["agent"]} -->
+
+## F-ci-77900 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77901 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77902 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"]} -->
+
+## F-ci-77903 mind.yml: phone-eval must stay the last job
+The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2340 agent"]} -->
+
+## F-ci-77904 mind.yml: phone-eval must stay the last job
+The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"]} -->
+
+## F-ci-77905 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+On 0757177 a single push, which merged the lead's b797eff and changed MindLlama code and RUN.md, started five workflows: Mind 47519931896, CI 47519931862, Compile 47519931833, Swift coverage 47519931873 and amika-brain 47519931852. `[skip ci]` would have stopped Mind too, so it could not be used. CI and Compile are macOS runs, so they went against R-011 and the one-macOS-run rule; both were cancelled within a minute. Next time, push the code with `[skip ci]` first, then push a commit that changes only docs/mind/RUN.md (ci.yml's paths-ignore skips docs).
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77906 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77907 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77908 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"]} -->
+
+## F-ci-77909 mind.yml: phone-eval must stay the last job
+The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2340 agent"]} -->
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-ci-103 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml

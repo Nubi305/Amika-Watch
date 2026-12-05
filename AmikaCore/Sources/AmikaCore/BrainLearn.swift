@@ -13,9 +13,15 @@ import Foundation
 // The phone's own rule (the lead's round 5): a turn the crisis screen flagged is never learned from.
 
 /// The model side of one learn call: `prompt` as the only user message, no persona, JSON grammar, greedy, at most
-/// `maxTokens`. `keepGoing` is asked after every token; false stops the reply.
+/// `maxTokens`. `keepGoing` is asked after every token; false stops the reply. `cut()` ends a call that is reading
+/// its prompt, where no token is asked about (round 6: a 187-token prompt takes 4.5 s to read on the runner proxy).
 public protocol BrainLearnMind: AnyObject, Sendable {
     func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply
+    func cut()
+}
+
+public extension BrainLearnMind {
+    func cut() {}
 }
 
 /// What one learn call gave, with its cost (prompt tokens read, the part of them from the cache, the time).
@@ -122,6 +128,7 @@ public actor BrainLearner {
 
     private func stopLearning() {
         stop.set()
+        if running != nil { mind.cut() }  // the call may be reading its prompt: no token comes to stop it there
         running?.cancel()
         running = nil
     }
@@ -177,10 +184,12 @@ final class LearnStop: @unchecked Sendable {
 /// The learn call on her mind's governor (phone-mind): the prompt as the only user message, no persona and no prefix
 /// to reuse (D-074: `facts` is asked without her persona), JSON grammar, greedy (MindSampling.json, ollama.py's
 /// format "json" at temperature 0), at most `maxTokens`. The governor runs one reply at a time: her next turn waits for
-/// a learn call to stop (BrainLearner.turnStarted stops it at its next token).
-public final class MindGovernorLearnMind: BrainLearnMind {
+/// a learn call to stop (BrainLearner.turnStarted cuts it, also while it reads its prompt).
+public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
     public let governor: MindGovernor
     private let clock: @Sendable () -> Date
+    private let lock = NSLock()
+    private var inside = false
 
     public init(_ governor: MindGovernor, clock: @escaping @Sendable () -> Date = { Date() }) {
         (self.governor, self.clock) = (governor, clock)
@@ -193,6 +202,8 @@ public final class MindGovernorLearnMind: BrainLearnMind {
     public func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
         let start = clock()
         var text = ""
+        lock.lock(); inside = true; lock.unlock()
+        defer { lock.lock(); inside = false; lock.unlock() }
         let (counts, _) = try governor.reply(Self.request(prompt, maxTokens: maxTokens)) { token in
             text += token
             return keepGoing()
@@ -200,5 +211,17 @@ public final class MindGovernorLearnMind: BrainLearnMind {
         return BrainLearnReply(text: text, promptTokens: counts.promptTokens, cachedTokens: counts.cachedTokens,
                                seconds: clock().timeIntervalSince(start), readTokens: counts.readTokens,
                                generatedTokens: counts.generatedTokens)
+    }
+
+    /// He is talking while the learn call is in the governor: MindGovernor.stop(), which reaches llama.cpp's abort
+    /// callback (MindLlamaEngine), so a prompt being read is cut too. Round 6, learn-cost run 47537903977 (Linux, 4
+    /// threads, the runner proxy, median of 10): her first token 2,180 ms later than with no learn call with the
+    /// per-token stop alone, 24 ms later with this. Only while this call is inside MindGovernor.reply: her next turn
+    /// starts after heard() returns, so it is not in the engine yet. Not closed (phone-mind's governor): while this
+    /// call waits for the engine, another reply in it would be cut; and a stop that lands after the engine returned but
+    /// before the governor marks the reply out leaves the engine's abort set, so the next reply ends at once.
+    public func cut() {
+        lock.lock(); defer { lock.unlock() }
+        if inside { governor.stop() }
     }
 }
