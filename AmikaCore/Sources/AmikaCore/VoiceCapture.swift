@@ -23,12 +23,20 @@ public struct VoiceActivity: Sendable, Equatable {
     /// A peak at this level fills the meter.
     public static let fullScalePeak: Int32 = 12_000
 
+    /// A provisional end (docs/briefs/listen-ahead.md): after this much silence following speech her ears and mind may
+    /// start on the clip so far, while she speaks only at the confirmed end (`silenceToEnd`, then `MicStop.tail`).
+    public static let pauseToGuess: TimeInterval = 0.5
+
     public let startedAt: TimeInterval
+    /// The provisional end's silence; `pauseToGuess` unless a measurement sets another.
+    public let guessAfter: TimeInterval
     public private(set) var heardVoice = false
     private var lastVoiceAt: TimeInterval
+    private var guessedThisPause = false
 
-    public init(startedAt: TimeInterval) {
+    public init(startedAt: TimeInterval, guessAfter: TimeInterval = VoiceActivity.pauseToGuess) {
         self.startedAt = startedAt
+        self.guessAfter = guessAfter
         lastVoiceAt = startedAt
     }
 
@@ -37,11 +45,17 @@ public struct VoiceActivity: Sendable, Equatable {
         public var level: Double
         /// True once per stretch of speech, when 1.5 s of silence follows it.
         public var speechEnded: Bool
+        /// True once per pause after speech, when `guessAfter` of silence follows it: the provisional end.
+        public var pauseGuessed: Bool
+        /// This reading is voice.
+        public var voiced: Bool
 
         /// Public: the Watch app builds one (the memberwise init would be internal to AmikaCore).
-        public init(level: Double, speechEnded: Bool) {
+        public init(level: Double, speechEnded: Bool, pauseGuessed: Bool = false, voiced: Bool = false) {
             self.level = level
             self.speechEnded = speechEnded
+            self.pauseGuessed = pauseGuessed
+            self.voiced = voiced
         }
     }
 
@@ -50,13 +64,20 @@ public struct VoiceActivity: Sendable, Equatable {
         if peak > Self.voicePeak {
             heardVoice = true
             lastVoiceAt = time
-            return Reading(level: level, speechEnded: false)
+            guessedThisPause = false
+            return Reading(level: level, speechEnded: false, voiced: true)
+        }
+        var guessed = false
+        if heardVoice, !guessedThisPause, time - lastVoiceAt >= guessAfter - 1e-9 {  // audio time adds up in float steps
+            guessedThisPause = true
+            guessed = true
         }
         if heardVoice, time - lastVoiceAt >= Self.silenceToEnd {
             heardVoice = false
-            return Reading(level: level, speechEnded: true)
+            guessedThisPause = false
+            return Reading(level: level, speechEnded: true, pauseGuessed: guessed)
         }
-        return Reading(level: level, speechEnded: false)
+        return Reading(level: level, speechEnded: false, pauseGuessed: guessed)
     }
 
     /// The loudest sample of little-endian 16-bit PCM.
@@ -102,6 +123,82 @@ public struct PhoneSpeechEnd: Sendable, Equatable {
             }
         }
         return false
+    }
+}
+
+/// The iPhone's speculative end of one Watch turn (docs/briefs/listen-ahead.md): from the Watch's chunks, in index order
+/// and audio time as `PhoneSpeechEnd`, it says when to start her ears and mind on the clip so far (a provisional end,
+/// `VoiceActivity.guessAfter` of silence), when to drop that turn because he went on, and, once the Watch's final chunk
+/// is in (its confirmed end: 1.5 s of silence and the stop tail), whether to let the standing turn speak or to send the
+/// whole clip as before. A dropped turn is followed by the next guess with the whole clip from his first word.
+public struct SpeculativeTurn: Sendable, Equatable {
+    public enum Action: Sendable, Equatable {
+        /// Send chunks 0..<chunks as provisional turn `attempt`: her ears and mind start, her voice is held.
+        case start(attempt: Int, chunks: Int)
+        /// He went on: close provisional turn `attempt` (the Stop path), leaving nothing of it.
+        case drop(attempt: Int)
+        /// The end is confirmed with no voice since the guess: turn `attempt` may speak.
+        case confirm(attempt: Int)
+        /// No provisional turn stands at the confirmed end: send the whole clip, as before.
+        case sendWhole
+    }
+
+    private var activity: VoiceActivity
+    private var nextIndex = 0
+    private var waiting: [Int: Data] = [:]
+    private var audioTime: TimeInterval = 0
+    private var finalIndex: Int?
+    public private(set) var attempts = 0
+    /// The provisional turn now standing, if any.
+    public private(set) var standing: Int?
+    public private(set) var finished = false
+
+    public init(guessAfter: TimeInterval = VoiceActivity.pauseToGuess) {
+        activity = VoiceActivity(startedAt: 0, guessAfter: guessAfter)
+    }
+
+    /// One Watch chunk (any order; a gap waits for the missing chunk). Returns what to do now, in order.
+    public mutating func add(index: Int, data: Data, isFinal: Bool,
+                             sampleRate: Int = AudioFormat.uploadSampleRate) -> [Action] {
+        guard !finished, index >= nextIndex else { return [] }
+        if isFinal { finalIndex = index }
+        waiting[index] = data
+        var actions: [Action] = []
+        let bytesPerSlice = Int(Double(sampleRate) * PhoneSpeechEnd.slice) * 2
+        while let chunk = waiting.removeValue(forKey: nextIndex) {
+            nextIndex += 1
+            var offset = 0
+            while offset < chunk.count {
+                let piece = chunk.subdata(in: offset..<min(chunk.count, offset + bytesPerSlice))
+                audioTime += Double(piece.count / 2) / Double(sampleRate)
+                offset += bytesPerSlice
+                let reading = activity.feed(peak: VoiceActivity.peak(ofPCM16: piece), at: audioTime)
+                if reading.voiced, let attempt = standing {
+                    actions.append(.drop(attempt: attempt))
+                    standing = nil
+                }
+                if reading.pauseGuessed, standing == nil {
+                    attempts += 1
+                    standing = attempts
+                    actions.append(.start(attempt: attempts, chunks: nextIndex))
+                }
+            }
+            if let last = finalIndex, nextIndex > last {
+                finished = true
+                actions.append(standing.map { .confirm(attempt: $0) } ?? .sendWhole)
+                return actions
+            }
+        }
+        return actions
+    }
+
+    /// Provisional turn `attempt` failed (the Bridge or the network): it no longer stands. At the confirmed end the
+    /// whole clip goes as before.
+    public mutating func failed(attempt: Int) -> [Action] {
+        guard standing == attempt else { return [] }
+        standing = nil
+        if finished { return [.sendWhole] }
+        return []
     }
 }
 

@@ -30,13 +30,14 @@ def test_one_intel_runner_free_models_and_no_torch():
     # The main job; the first-word measurement (first_word: true), the crisis-guard measurement (crisis: true), her
     # tone alone (her_tone: true) and the barge-in check alone (barge_in: true), each a job of its own that runs only
     # when asked; first_word, her_tone and barge_in each skip the main job.
-    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "her-tone", "barge-in", "voice-gaps", "fast-mind-plan", "fast-mind", "draft"]
-    # every job on the Intel runner but the fast-mind plan, which only reads its input
-    assert all(job["runs-on"] == "macos-15-intel" for name, job in jobs.items() if name != "fast-mind-plan")
+    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "her-tone", "barge-in", "voice-gaps", "fast-mind-plan",
+                          "fast-mind", "draft", "pause-set", "listen-ahead"]
+    # every job on the Intel runner but the fast-mind plan, which only reads its input, and the pause set (Linux)
+    assert all(job["runs-on"] == "macos-15-intel" for name, job in jobs.items() if name not in ("fast-mind-plan", "pause-set"))
     assert jobs["fast-mind-plan"]["runs-on"].startswith("ubuntu") and "steps" in jobs["fast-mind-plan"]
     assert jobs["crisis-guard"]["if"] == "inputs.crisis"
     # nightly (no inputs) the main job runs and none of first-word, her-tone or barge-in does
-    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft }}"
+    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead }}"
     assert jobs["first-word"]["if"] == "inputs.first_word"
     assert jobs["her-tone"]["if"] == "inputs.her_tone"
     assert "ollama" not in str(jobs["her-tone"]).lower()  # Kokoro alone
@@ -149,3 +150,23 @@ def test_the_draft_job_times_gemma3_4b_plain_and_with_each_free_draft_on_one_run
     assert run["timeout-minutes"] < job["timeout-minutes"]
     draft = load()["on"]["workflow_dispatch"]["inputs"]["draft"]
     assert draft["type"] == "boolean" and draft["default"] is False
+
+
+def test_the_listen_ahead_jobs_judge_the_pause_set_on_linux_and_first_sound_old_and_new_on_one_intel_runner():
+    jobs = load()["jobs"]
+    pause, listen = jobs["pause-set"], jobs["listen-ahead"]
+    assert pause["if"] == listen["if"] == "inputs.listen_ahead"
+    assert pause["runs-on"].startswith("ubuntu") and pause["container"].startswith("swift:")  # no macOS runner for it
+    body = str(pause["steps"])
+    assert "tools/pause_set.py make" in body and "PAUSE_SET_DIR=" in body and "--filter PauseSetReplay" in body
+    assert "tools/pause_set.py judge" in body and "--ear base.en" in body and "requirements-voice-intel.txt" in body
+    assert listen["runs-on"] == "macos-15-intel"
+    body = str(listen["steps"])
+    assert "--listen both" in body and "--rounds 8" in body and "tools/first_sound.py" in body
+    assert "OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1" in body
+    assert "tools/llama_log.py" in body and "--first-sound" in body  # the tokens each Talk read after the cache
+    assert "${{ inputs" not in body and "secrets." not in body
+    run = [s for s in listen["steps"] if "first_sound.py" in str(s.get("run", ""))][0]
+    assert run["timeout-minutes"] < listen["timeout-minutes"]
+    flag = load()["on"]["workflow_dispatch"]["inputs"]["listen_ahead"]
+    assert flag["type"] == "boolean" and flag["default"] is False

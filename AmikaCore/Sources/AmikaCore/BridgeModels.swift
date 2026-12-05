@@ -150,17 +150,22 @@ public struct AudioRequest: Codable, Sendable, Equatable {
     public var audioBase64: String
     public var audioFormat: String
     public var context: TalkContext
+    /// Listen-ahead (`SpeculativeTurn`): his clip at a short pause, held by the Bridge until POST /talk/confirm. Left
+    /// out (nil) on an ordinary turn, as the Bridge's examples and older apps have it.
+    public var provisional: Bool?
 
     enum CodingKeys: String, CodingKey {
-        case sessionId = "session_id", audioBase64 = "audio_base64", audioFormat = "audio_format", context
+        case sessionId = "session_id", audioBase64 = "audio_base64", audioFormat = "audio_format", context, provisional
     }
 
     /// `sampleRate`: the rate the PCM was recorded at; 16 kHz from this build's Watch and iPhone (D-47).
-    public init(sessionId: String, pcm: Data, context: TalkContext, sampleRate: Int = AudioFormat.uploadSampleRate) {
+    public init(sessionId: String, pcm: Data, context: TalkContext, sampleRate: Int = AudioFormat.uploadSampleRate,
+                provisional: Bool = false) {
         self.sessionId = sessionId
         self.audioBase64 = pcm.base64EncodedString()
         self.audioFormat = AudioFormat.pcmFormatName(sampleRate: sampleRate)
         self.context = context
+        self.provisional = provisional ? true : nil
     }
 
     /// The rate `audioFormat` says (24 kHz for the older "pcm16_24k_mono").

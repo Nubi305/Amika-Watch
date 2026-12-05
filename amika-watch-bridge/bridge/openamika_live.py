@@ -400,13 +400,16 @@ class LiveOpenAmika:
             return text
 
     # ------------------------------------------------------------------------------------------- barge-in
-    def _message(self, text: str, turn: _Turn, context_line: str, image: Optional[str] = None) -> dict:
+    def _message(self, text: str, turn: _Turn, context_line: str, image: Optional[str] = None,
+                 provisional: bool = False) -> dict:
         """The brain `message` for a turn. When she was cut off mid-reply, her last words ride along once
         (`my_partial`, brain/PROTOCOL.md): her brain marks that reply interrupted and tells her where. `image`: a
         Look's photo for amika-brain (base64 JPEG, this message only; docs/LOOK.md)."""
         payload = {"text": text, "turn_id": turn.turn_id, "context": context_line, "channel": "", "voice": True}
         if image:
             payload["image"] = image
+        if provisional:  # listen-ahead: her brain marks no follow-up before `protect`, and a drop leaves no trace
+            payload["provisional"] = True
         if self._interrupted_partial:
             payload["my_partial"], self._interrupted_partial = self._interrupted_partial, ""
         return payload
@@ -501,7 +504,8 @@ class LiveOpenAmika:
         return sees if isinstance(sees, bool) else None
 
     async def talk_stream(self, text: str, context_line: str, session_id: str,
-                          budget_s: float = STREAM_BUDGET_S, image: Optional[str] = None) -> AsyncIterator[tuple[str, dict]]:
+                          budget_s: float = STREAM_BUDGET_S, image: Optional[str] = None,
+                          provisional: bool = False) -> AsyncIterator[tuple[str, dict]]:
         """One turn as (event, data) pairs, in the order of docs/V15_DESIGN.md section 1: `status`, `text` (her
         words as soon as her brain has them), `sentence` (one per sentence, with her voice for it, in order: the
         first goes out as soon as it is ready, not when the whole reply is), then `done`. Raises OpenAmikaDown or
@@ -509,7 +513,11 @@ class LiveOpenAmika:
         is gone: that counts as an interruption.
 
         `protect` is sent once her first sentence has gone out ("when her reply starts playing"), `speech_done`
-        after `done`. Never her private thoughts: only parsed speech segments are read (`_on_brain`)."""
+        after `done`. Never her private thoughts: only parsed speech segments are read (`_on_brain`).
+
+        `provisional` (listen-ahead, bridge/streaming.py): the turn started at his short pause; the caller holds what
+        it yields until his end is confirmed, so `protect` waits too, and a turn closed before that is dropped by her
+        brain without a trace."""
         if not text.strip():
             yield "done", _done(TalkResponse(text=DID_NOT_HEAR, avatar_state="idle", fallback=True, error="empty_text"))
             return
@@ -529,7 +537,7 @@ class LiveOpenAmika:
             finished = False
             try:
                 try:
-                    await sio.emit("message", self._message(text, turn, context_line, image))
+                    await sio.emit("message", self._message(text, turn, context_line, image, provisional))
                 except Exception as exc:
                     raise OpenAmikaDown("brain link failed") from exc
                 image = None  # sent: the Bridge keeps no copy of a Look's photo

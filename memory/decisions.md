@@ -1610,3 +1610,23 @@ Why: the lead's message: "25 minutes on one failing iteration is most of a run's
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
+
+## D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
+Decision: speculative end of turn (docs/briefs/listen-ahead.md). AmikaCore: VoiceActivity.pauseToGuess at 0.5 s fires once per pause; SpeculativeTurn state machine (guess, voice again, final chunk -> start, drop, confirm, sendWhole), 11 swift tests; HeldTalk and confirmTalk (POST /talk/confirm) in StreamEvents.swift. At the guess the iPhone POSTs the clip so far to /audio/stream with provisional: true. The Bridge (streaming.py) holds transcript, text, sentence, protect and chat_history writes until POST /talk/confirm. The iPhone sends on the final chunk when no voice came since the guess. 'He went on': the iPhone closes the held stream through the Stop path (the Watch is not told); the next guess carries the whole clip. Brain 'no trace': provisional message -> recall(mark=False), marking at protect; cut note and window restored on a drop. The Watch is unchanged: 1.5 s + 0.3 s stays the confirmed end.
+Why: the first sound waits 1.8 s after his last word (docs/briefs/listen-ahead.md).
+Status (2026-12-05): pushed to claude/v15-fast-mind at 2820801 (check_all ALL PASSED, L2006). Measured on the pause set (F-voice-13) and on the Intel runner (F-mind-07, run 47477661178): ears 0.544 s after his last word vs 1.836 s; 0 early; first sound 1.96 to 2.97 s sooner than old. Not measured: the real Watch microphone, the WatchConnectivity hop, the network hold and confirm, the user's devices.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1389 agent","f42112dc:L1405 agent","f42112dc:L1458 agent","f42112dc:L1463 tool","f42112dc:L2015 tool","f42112dc:L2058 tool","f42112dc:L2066 tool","f42112dc:L2070 tool","f42112dc:L2128 agent","f42112dc:L2162 tool"],"by":["agent","claude-code"]} -->
+
+## D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
+Decision: the judge reports Talks that the Watch's own 1.5 s end cuts inside his pause (old and new alike) as their own row, not as listen-ahead early starts; the early bar (0) counts only listen-ahead's own early starts.
+Why: the first judge run reported 2 early Talks, mid-17-am_michael and mid-23-am_michael; in both the Watch's 1.5 s end came inside his pause, which the old rule also does. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1569 tool","f42112dc:L1576 agent","f42112dc:L1584 agent","f42112dc:L1590 tool","f42112dc:L1599 tool"],"by":["claude-code"]} -->
+
+## D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
+Decision: openamika_live.py passes `provisional` to talk_stream and _message, so her brain knows the turn is provisional. In amika-brain's brain.py, a provisional turn dropped before protect restores the cut note and window, and `_preread_later` keeps `_preread_context` so the next idle read-ahead still starts. The crisis screen starts at once on a provisional turn, and its care rides on the confirmed turn.
+Why: the lead's two musts on the listen-ahead design: 'The crisis screen still runs on the provisional turn, at once.' and 'A dropped turn must not leave her reading ahead stopped for good: the next idle read-ahead still starts.' The lead also approved the openamika_live change (L1898).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->

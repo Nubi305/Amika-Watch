@@ -718,6 +718,14 @@ extension BridgeClient {
         return try Self.decode(TalkStopResponse.self, response.body)
     }
 
+    /// Listen-ahead: his end is confirmed (the Watch's final chunk, no voice since his pause): the provisional turn the
+    /// Bridge holds for this session may speak. False: none was held.
+    public func confirmTalk(sessionId: String) async throws -> Bool {
+        let response = try await send("POST", "talk/confirm", body: try Self.encode(TalkConfirmRequest(sessionId: sessionId)))
+        try Self.check(response, allow: [200])
+        return try Self.decode(TalkConfirmResponse.self, response.body).confirmed
+    }
+
     /// The same streamed events for another route (`lookStream`, LookTurn.swift).
     func streamedEvents(_ path: String, body: @escaping @Sendable () throws -> Data) -> AsyncThrowingStream<StreamEvent, Error> {
         events(path, body: body)

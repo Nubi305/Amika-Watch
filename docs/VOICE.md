@@ -296,6 +296,32 @@ so none is taken (the lead's decision). The tool reads no ahead (first token 12 
 reads ahead in the quiet, first-word), which shifts both ways alike. Not measured: his ears, the hops, the Watch's
 playback, his 6-core Mac.
 
+## 2f. Listen-ahead: her ears and mind start at his short pause (docs/briefs/listen-ahead.md)
+
+The Watch ends his turn after 1.5 s of quiet and a 0.3 s tail (`VoiceActivity.silenceToEnd`, `MicStop.tail`), so
+everything after waited 1.8 s past his last word. Listen-ahead keeps that confirmed end and adds a provisional one:
+
+- **Where**: on the iPhone, from the Watch's 0.2 s chunks as they arrive (`SpeculativeTurn`, AmikaCore
+  `VoiceCapture.swift`), so the Watch app is unchanged and the guess costs no extra hop. `VoiceActivity.pauseToGuess`
+  (0.5 s of quiet after voice) fires once per pause; a voiced slice after it means "he went on".
+- **The provisional turn**: the clip so far goes to `POST /audio/stream` with `provisional: true` (left out of the
+  JSON otherwise, so older apps and Bridges are unchanged). The Bridge transcribes, screens it for crisis care at once,
+  and starts her brain (`message` with `provisional: true`); everything it would send or write (the transcript, her
+  sentences, `protect`, his line in the chat history, a reminder) is held (`streaming.Hold`).
+- **Confirmed**: at the Watch's final chunk the iPhone posts `POST /talk/confirm`; the held stream flows on as an
+  ordinary turn, and the crisis card rides on its `done` as on any flagged turn.
+- **He went on**: the iPhone closes the held stream; the Bridge's hang-up path (the one `/talk/stop` uses) sends her
+  brain `interrupt` with nothing heard, and her brain drops the unprotected turn: no memory written, no follow-up
+  marked (`recall(mark=False)` until `protect`), its cut note and history window put back, nothing in her history, and
+  her reading ahead queued again for the next quiet. A newer clip, `/talk/stream` or `/talk/stop` releases a held turn
+  too; one not confirmed in `HOLD_S` (15 s) ends with nothing sent. His next provisional end carries his whole clip.
+- **Confirm sooner** (brief item 5) is not built: the confirmed end stays 1.5 s + 0.3 s.
+
+Tests at every layer: AmikaCore `SpeculativeTurnTests`, `PauseSetReplayTests`, `ContractAndClientTests`; the Bridge's
+tests/test_listen_ahead.py and test_contract.py; amika-brain tests/test_listen_ahead.py. App file changed:
+`AmikaPhone/Models/PhoneModel.swift` (the Talk upload only; checked by `swiftc -parse`, compiled only in the lead's
+deciding run). Numbers: docs/PERF.md, "Listen-ahead".
+
 ## 3. Lab (docs/LAB.md)
 
 | Check | What | Where |
