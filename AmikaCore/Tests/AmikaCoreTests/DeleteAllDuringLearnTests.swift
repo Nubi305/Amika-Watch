@@ -8,7 +8,7 @@ import Testing
 /// queue file). These tests play that order on Linux with made-up words and check that nothing of the learn call is
 /// left: no learned row, no queued exchange on disk, and her next Talk starts from an empty memory and queue.
 /// Not measured: the same on an iPhone with llama.cpp (the engine here is a fake).
-@Suite("Delete All while her learn call runs")
+@Suite("Delete All while her learn call runs", .serialized)
 struct DeleteAllDuringLearnTests {
     /// Folders made on disk, no protection classes (Linux has none).
     struct PlainFolders: ProtectedFolders {
@@ -135,6 +135,113 @@ struct DeleteAllDuringLearnTests {
         await learner.wipe()
         #expect(await learner.queued == 0)
         try await Self.nextTalkStartsClean(folder)
+    }
+
+    /// PhoneModel.answerOnIPhone's ending (review fable-core round 5): `fenceFirst` is the order now (the WipeFence check,
+    /// then herMind.replied); false is the order before. Returns whether the learner was given the turn.
+    static func appEnding(_ kept: BrainKeptTurn, fence: WipeFence, learner: BrainLearner, fenceFirst: Bool) async -> Bool {
+        if fenceFirst {
+            guard fence.current(kept.turnId) else { return false }
+            await learner.turnEnded(kept, verdict: nil)
+            return true
+        }
+        await learner.turnEnded(kept, verdict: nil)  // before: the learner first, then the fence (for Chat's line only)
+        return true
+    }
+
+    @Test("A turn Delete All came during, ended after the next turn made her mind again, is never given to the new learner",
+          arguments: [true, false])
+    func outlivingTurnAndTheNewLearner(fenceFirst: Bool) async throws {
+        let folder = Self.folder()
+        var fence = WipeFence()
+        let old = try Self.open(folder)
+        let oldLearner = Self.learner(BrainLearnTests.FakeLearnMind { BrainLearnTests.answer($0) }, old, folder)
+        fence.start(BrainLearnTests.sister.turnId)                       // his Talk begins (brain.started)
+        _ = MemoryStoreBrainMemory(store: old).keep(BrainLearnTests.sister)  // her session keeps it as it runs
+        fence.wipe()                                                     // Delete All: PhoneBrain.wipe
+        await Self.herMindWipe(oldLearner, old, folder).value             // PhoneHerMind.wipe
+        // His next turn: prepareIfReady makes her mind again, with a new store and learner in the same folder.
+        let new = try Self.open(folder)
+        let mind = BrainLearnTests.FakeLearnMind { BrainLearnTests.answer($0) }
+        let learner = Self.learner(mind, new, folder)
+        await learner.resume()
+        // The turn from before Delete All ends now.
+        let given = await Self.appEnding(BrainLearnTests.sister, fence: fence, learner: learner, fenceFirst: fenceFirst)
+        await learner.settled()
+        #expect(given == !fenceFirst, fenceFirst ? "the fence comes first: the learner never sees it" : "the order before")
+        #expect(await learner.queued == 0 && mind.prompts.isEmpty)
+        #expect(await learner.counts.skippedNotKept == (fenceFirst ? 0 : 1),
+                "before the fix only the learner's own check (the new store has no such turn) kept it out")
+        #expect(!FileManager.default.fileExists(atPath: LearnQueueFile(folder: folder).url.path))
+        #expect(try new.facts().isEmpty && new.recentTurns(8).isEmpty)
+        new.close()
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Her model: the first call holds until `release`; every call is counted with the words it was given.
+    final class CountingModel: BrainModel, @unchecked Sendable {
+        let started = LearnTestFlag(), release = LearnTestFlag()
+        private let lock = NSLock()
+        private var _asked: [String] = []
+        var asked: [String] { lock.withLock { _asked } }
+        func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+            let first = lock.withLock { _asked.append(messages.last?.content ?? ""); return _asked.count == 1 }
+            return AsyncThrowingStream { go in
+                Thread { [started, release] in
+                    go.yield(#"[casual_smile]"I think so. "#)
+                    if first {
+                        started.set()
+                        while !release.isSet { usleep(2000) }
+                    }
+                    go.yield(#"[casual_smile]"Tell me more."#)
+                    go.finish()
+                }.start()
+            }
+        }
+    }
+
+    /// Two turns, the second waiting behind the first; `between` runs while it waits. Returns how the second ended
+    /// and what her model was asked.
+    static func waitingTurn(_ between: (MemoryStore) -> Void) async throws -> (Error?, [String]) {
+        let store = try BrainMemoryStoreTests.store()
+        let model = CountingModel()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
+                                   model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
+        let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
+        let context = BrainTalkContext(time: "18:00")
+        let one = turn.snapshots("How was the market today?", verdict: nil, context: context, turnId: "a")
+        let first = Task { for try await _ in one {} }
+        while !model.started.isSet { try await Task.sleep(for: .milliseconds(5)) }
+        let two = turn.snapshots("Do you remember my cousin Velmorra?", verdict: nil, context: context, turnId: "b")
+        let second = Task { () -> Error? in
+            do { for try await _ in two {}; return nil } catch { return error }
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        between(store)
+        model.release.set()
+        _ = try? await first.value
+        let ended = await second.value
+        await turn.settled()
+        store.close()
+        MemoryRules.forgetCachedText()
+        return (ended, model.asked)
+    }
+
+    @Test("A turn that waited through Delete All is dropped before her model: its message was said before Delete All")
+    func waitingTurnDropped() async throws {
+        let (ended, asked) = try await Self.waitingTurn { store in
+            store.close()  // Delete All
+            MemoryRules.forgetCachedText()
+        }
+        #expect((ended as? BrainTurnFailed)?.reason == BrainTurnFailed.deleted)
+        #expect(asked.count == 1 && !asked.joined().contains("Velmorra"), "her model never got the waiting message")
+    }
+
+    @Test("A memory warning alone (her store open) drops no turn: the waiting turn runs whole")
+    func memoryWarningDropsNothing() async throws {
+        let (ended, asked) = try await Self.waitingTurn { _ in MemoryRules.forgetCachedText() }
+        #expect(ended == nil)
+        #expect(asked.count == 2 && asked[1].contains("Velmorra"))
     }
 
     @Test("The app's Delete All keeps this order: the governor forgets, then her mind's wipe drops the learner first")
