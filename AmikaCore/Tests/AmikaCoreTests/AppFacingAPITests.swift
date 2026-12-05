@@ -24,4 +24,12 @@ struct AppFacingAPITests {
         #expect(touch.tick(at: HoldTouch.pressDelay) == .pressDown)
         #expect(TalkMachine().state == .idle)
     }
+
+    @Test func pocketTurnRecordValues() {
+        // PhonePocket.finishTurn rebuilds the turn's start (CI run 47510274805 failed on its internal init).
+        let plan = PocketPolicy.plan(PocketConditions(app: .foreground, backends: [.foundationLite]))
+        let start = PocketTurnStart(plan: plan, ready: nil)
+        #expect(start.engine(answeredHere: true) == .foundationLite)
+        #expect(start.engine(answeredHere: false) == PocketEngine.none)
+    }
 }

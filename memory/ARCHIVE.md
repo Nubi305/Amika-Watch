@@ -768,7 +768,7 @@ llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-tok
 
 **Removed 2026-12-05:** deleted from findings/phone.md by hand
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L652 agent","5e21f526:L656 tool","5e21f526:L660 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-mind-08 A restored gemma3 4B prefix does not match a cold read when swa_full is off
 Restoring the saved prefix state (llama_state_seq_save_file / load) gave a different greedy reply on turn 1 of the character eval: cold read '[intimate_smile]"Still up? What are you watching?"', restored '[intimate_smile]"Still up? It's late."' (max_abs_diff 1.5177593231201172 in the first-token logits). Repeating the restore from a fresh engine gave max_abs_diff 0, so graph reuse is not the cause. With swa_full 1 (`--swa-full 1`) the one turn checked matched cold (max_abs_diff 1.0404634475708008, greedy text equal). Not checked over the 20 turns.
@@ -793,3 +793,12 @@ Why: mind.yml ollama-ids run 47497508108 (Ollama 0.40.21, gemma3:4b digest 68cea
 **Superseded 2026-12-05:** Lead's decision (R-006): text parity required, ids judged against the Hugging Face reference, not Ollama; F-mind-14's 't; replaced by F-mind-15
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-348 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
+Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and BrainMindModel.swift (BrainModel on phone-mind's MindGovernor) are committed on claude/v15-phone-turn, tested against fakes shaped like the real APIs. The real MemoryStore and MindGovernor are checked in a throwaway local worktree with both branches merged, and that worktree is never pushed. Why: the lead said not to merge phone-memory or phone-mind into this branch; the lead joins them at integration (lead's cross-session message, L943). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code"]} -->
+
+**Superseded 2026-12-05:** The lead's branch now holds phone-memory and phone-mind (e386c43), so the real-store checks no longer need a throwaway w
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->

@@ -1,7 +1,7 @@
 // Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
 // phone-ship: her mind's download card in Settings, in a seeded state (-AmikaSeedMindDownload: a made-up 2.5 GB mind,
 // no network), at the default text size and at the largest accessibility size. Its words say the size, that her mind
-// stays on the phone, Wi-Fi unless he allows cellular, and that until then her replies are "lite"; every control has a
+// stays on the phone, Wi-Fi unless the user allows cellular, and that until then her replies are "lite"; every control has a
 // VoiceOver label; Apple's audit counts nothing on the card (AuditRules: only D-46 and the tab-bar rules are skipped).
 import XCTest
 
@@ -23,7 +23,7 @@ final class MindDownloadUITests: XCTestCase {
             for part in ["2.5 GB", "Apache-2.0", "stays on this iPhone", "Wi-Fi unless you allow cellular", "\"lite\""] {
                 XCTAssertTrue(words.contains(part), "the ask must say '\(part)': \(words)")
             }
-            XCTAssertTrue(reach(app, "mindDownloadCellular").exists, "cellular is his choice, off until he allows it")
+            XCTAssertTrue(reach(app, "mindDownloadCellular").exists, "cellular is the user's choice, off until they allow it")
             XCTAssertTrue(reach(app, "mindDownloadStart").label.contains("2.5 GB"), "the button names the size")
             audit(app, ids: Self.askIDs, prefix: "AUDIT-MIND-ASK-\(size == nil ? "default" : "ax")")
             app.terminate()

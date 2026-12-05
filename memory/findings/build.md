@@ -270,7 +270,7 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 ## F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
 static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L408 tool","5e21f526:L416 agent","5e21f526:L417 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"by":["claude-code"]} -->
 
 ## F-build-57 An alternation --filter ran 18 suites here
 `swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
@@ -346,13 +346,13 @@ During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timi
 ## F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
 After merging the lead's 5800f0f, `swift test` in AmikaCore/MindLlama failed with `error: cannot find 'ModelKeep' in scope` (AmikaCore/Sources/AmikaCore/DeleteAll.swift:17) and `error: cannot find 'Hands' in scope` (BrainChoice.swift:204), then `error: emit-module command failed with exit code 1`. Both symbols exist in the source (ModelFetch.swift, Hands.swift) and Package.swift has no conditional compilation. Cause: stale SwiftPM build plan in AmikaCore/MindLlama/.build. What worked: removing the cached AmikaCore debug build products under .build/x86_64-unknown-linux-gnu/debug (AmikaCore.build, description.json, Modules/AmikaCore.*) and .build/debug.yaml; the rerun passed 16 tests in 4 suites.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1851 tool","fa7f166a:L1860 tool","fa7f166a:L1868 tool","fa7f166a:L1871 agent","fa7f166a:L1873 tool"],"by":["claude-code"]} -->
 
 ## F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
 Neither NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists (both fail swiftc -typecheck; the first failed Xcode 26.3's iOS build). A refused resume is now read from the task itself: ModelTransportError.ended(resumed:resumeData:cancelled:) in AmikaCore says a transfer started from resume data that fails without new resume data, and wasn't cancelled, was refused (start over once); BackgroundModelTransport keeps the ids of tasks it started from resume data. Tested in ModelFetchTests (5 cases). Lesson: an Apple-only constant in AmikaPhone is only checked by the macOS apple job, so a phone-ship merge can break the lead's compile silently on Linux.
 Why: The lead at e1ebe3a8 failed to compile AmikaPhone on Xcode 26.3 (phone-mind's app run 47502260824): ModelDownloads.swift
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
 resignActiveCutsAGPUReplyAndNoGPUWorkFollows took mark = engine.calls.count after appWillResignActive returned and looked for .load(.cpu, 4) after it. appWillResignActive broadcasts and unlocks before returning, so the reply thread can reload on the CPU before the test thread reads mark; the stats (retriedOnCPU == 1) passed in the failing run, which shows the retry happened. The CPU check now counts from the last .cancel; the no-GPU-after-resign check keeps mark.
@@ -360,13 +360,71 @@ Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-build-74 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
-Tried: `lock.lock()` and `lock.unlock()` inside `public func screen(_ text: String) async` in AmikaCore/Sources/AmikaCore/CrisisScreen.swift. Error from `swift build` on Linux: `error: instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead`. Worked: a synchronous care(for:) (unverified) that runs the work inside a locked { } (unverified) helper; `screen` calls it.
+## F-build-74 Swift 6.2: NSLock.lock() is unavailable in async functions; one var line with several defaulted names breaks the memberw
+swift build (Linux, Swift 6.2.4) refused lock.lock()/unlock() inside an async func: 'instance method lock is unavailable from asynchronous contexts'. Fix in CrisisScreen.swift: the async screen(_:) calls a synchronous care(for:) that takes the lock. Also: a struct line 'var q: [Int8] = [], scale: [Float] = [], ..., rows: Int, cols: Int' failed with 'return from initializer without initializing all stored properties'; one property per line fixed it.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
 
-## F-build-75 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
-Tried: CrisisScreenModel.swift's QuantRows declared `var q: [Int8] = [], scale: [Float] = [], half: [UInt16] = [], full: [Float] = [], rows: Int, cols: Int, group: Int = 0` on one line. The check_all run (AmikaCore swift test) failed with `error: return from initializer without initializing all stored properties` (note: 'self.cols' not initialized, 'self.rows' not initialized).
-Worked: each stored property on its own line (with rows, cols having no default); `swift test --filter CrisisScreenTests` then passed 13 of 13.
+## F-build-75 Swift 6 on Xcode 26.3 refuses two UI-test patterns: waitForExpectations, and an audit handler that changes a local var
+LiteUITests' waitForExpectations(timeout:) gave 'sending value of non-Sendable type LiteChatUITests risks causing data races'; MindDownloadUITests' performAccessibilityAudit handler appended to a local var used after it ('sending value of non-Sendable type (XCUIAccessibilityAuditIssue) -> Bool'). Fixes, as the files that compile do: let e = expectation(for:evaluatedWith:) then XCTWaiter.wait(for: [e], timeout:) (OnboardingUITests), and a final class box @unchecked Sendable for what the handler collects (CrisisUITests.Counted). Linux swiftc -parse cannot catch either; only the macOS apple job compiles the UI tests.
+Why: Deciding run 47505213291 apple (dynamic) failed to compile AmikaPhoneUITests on LiteUITests.swift:73 and MindDownloadUIT
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-76 Windows installers: taskkill /T on a tree with a child already exiting failed uninstall.ps1 (exit 1)
+uninstall.ps1:71 ran '& taskkill.exe /T /F /PID ... 2>$null'; taskkill said 'The process with PID ... (child process of PID ...) could not be terminated' and Windows PowerShell 5.1 under $ErrorActionPreference = 'Stop' made that stderr line a terminating NativeCommandError, so the script exited 1. install.ps1 and uninstall.ps1 now kill through Stop-ProcessTree (Continue inside, try/catch, $global:LASTEXITCODE = 0); the port check after it still stops a python left listening. test_install_ps1.py checks every taskkill goes through it.
+Why: install-windows failed in deciding run 47505213291 after passing in 47485494026, 47474147288 and 47457820967 with the sa
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-77 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
+tests/conftest.py's settings left MODEL_DIR unset, so the Bridge's lifespan loaded amika-watch-bridge/models/crisis-screen when present: on CI it never is, on the user's Mac it is (the Bridge downloads it). The settings fixture now sets MODEL_DIR to an empty folder beside the test's log dir, as CRISIS_GUARD is off. Tests that need the real files say so with CRISIS_SCREEN_DIR (test_crisis_screen.py, test_crisis_screen_tools.py), unchanged. Full Bridge pytest with the real model present: 3661 passed, 21 skipped.
+Why: check_all on 8b13a422 failed test_crisis.py's always-late-guard test (sources ['user','phrase'], not ['phrase']) after t
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-78 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
+Deciding run 47510274805 (0578bd73) failed every macOS build on one error: AmikaPhone/Services/PhonePocket.swift:287 'PocketTurnStart' initializer is inaccessible due to 'internal' protection level. phone-pocket's AmikaCore struct had public fields but only Swift's implicit memberwise init, which is never public; AmikaCore's tests use @testable import and so compiled. Fixed: PocketTurnStart gets a public init; AppFacingAPITests (plain import AmikaCore) builds one and fails on Linux without it; lint_core_access.py now flags app code calling Type( on an AmikaCore struct/class/actor with no public init (it found exactly this one site). compile.yml existed but phone-pocket merged before it did.
+Why: Every apple job and wc-pair in 47510274805 failed on one compile error that Linux could not see
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-79 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
+Writing BrainMindModel over phone-mind's MindGovernor, `swift test` on Linux (Swift 6.2.4) failed with `error: capture of 'request' with non-Sendable type 'Backend.Request' in a '@Sendable' closure` and `capture of 'backend' with non-Sendable type 'Backend' in a '@Sendable' closure`. Fixed by making BrainMindBackend and its associated types Sendable (`Request: Sendable`, `Counts: Sendable`, `Stop: Sendable`) and capturing `backend = self.backend` in onTermination.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1088 tool","722d2df1:L1091 agent","722d2df1:L1092 tool"]} -->
+
+## F-build-80 Phone turn adapters pass on the real MemoryStore and MindGovernor
+On claude/v15-phone-turn, merged with origin/claude/epic-brown-wgr4lg (e386c43), AmikaCore holds BrainStoreConformance.swift (empty extensions), BrainStoreRealTests.swift and BrainMindRealTests.swift. `swift test --filter "BrainMindReal|BrainStoreReal|BrainParity|BrainMindModel|BrainStoreMemory|BrainPhoneTurn|MindGovernor|MemoryStore"` gave 38 tests in 8 suites passed. Earlier, in a throwaway worktree with phone-memory 074fe1c and phone-mind 9348a6a, 22 tests in 5 suites passed. The barge-in cancel is the path that stops the engine; a break after a few tokens from a 10,000-token engine can see .end. Real llama.cpp and iOS build: not measured.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1491 agent","722d2df1:L1498 agent","722d2df1:L1513 tool"],"by":["claude-code"]} -->
+
+## F-build-81 BrainMindModelTests barge-in test races under check_all load
+Under check_all load, `aStreamEndedEarlyStopsTheReply` failed with `Expectation failed: (mind.stops → 0) == 1` and `(brainModel.last?.stop == .stopped → false)` in BrainMindModelTests.swift (check_all run bughz5d4f: 1524 Swift tests in 249 suites, 2 issues). The fake engine emitted tokens with a 2 ms delay and finished before the stop arrived. Standalone runs of the BrainMindModel suite passed, so only the load run showed it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1213 tool","722d2df1:L1217 tool"]} -->
+
+## F-build-82 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
+After merging the lead's branch at 21eb30d into claude/v15-phone-turn, check_all.sh hung in the Bridge pytest step and hit the 1 h tool limit. Bridge pytest run alone passed (3653 passed, 20 skipped) in about 6 min. The check was re-run to scratchpad/checkall6.log. Treat a check_all hang as a possible load or timing issue to recheck alone before assuming a code failure.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"]} -->
+
+## F-build-83 AmikaCore test helper names must be unique across test files
+After merging the lead's branch, swift test failed with `invalid redeclaration of 'FakeMind'`: both Tests/AmikaCoreTests/PocketTests.swift:264 and BrainMindModelTests.swift declare FakeMind. Fixed by renaming ours to `BrainFakeMind` (sed in BrainMindModelTests.swift); swift test then passed 1592 tests in 259 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1399 tool","722d2df1:L1407 agent","722d2df1:L1409 agent","722d2df1:L1410 tool"]} -->
+
+## F-build-84 Bridge pytest rejects --timeout
+cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider -x --timeout=120 (unverified) failed with `python -m pytest: error: unrecognized arguments: --timeout=120`; pytest-timeout is not in the Bridge venv. Run without --timeout; the Bridge suite takes about 6 min (368.92 s).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"]} -->
+
+## F-build-85 aStreamEndedEarlyStopsTheReply failed under the full AmikaCore suite; waits lengthened
+Full `swift test` (checkall7: 1592 tests in 259 suites) recorded 2 issues: aStreamEndedEarlyStopsTheReply() at BrainMindModelTests.swift:78:9 `(mind.stops → 0) == 1` and at :79:9 `(brainModel.last?.stop == .stopped → false)`. Fix: the stream-end wait went from 200 x 5 ms to 3,000 x 10 ms, and the barge-in wait (comment "waits (up to 10 s) to be stopped") now allows 60 s. checkall8 then passed (1592 tests in 259 suites, rc=0). Related: F-build-81.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1440 tool","722d2df1:L1444 agent","722d2df1:L1467 tool"],"by":["claude-code"]} -->
+
+## F-build-86 AmikaCore test count after phone-turn round 2
+After phone-turn round 2 (pushed 57a1ac6, epic-brown merged to a5ca805), check_all reported ALL PASSED with AmikaCore 1639 tests in 268 suites. Earlier full runs on this branch: 1592 tests in 259 suites (checkall8).
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

@@ -2,8 +2,8 @@
 // at PhoneModels/voice/crisis/<CrisisScreenModel.fileName> (built in CI by .github/scripts/build_crisis_screen.sh,
 // SHA-256 checked there and by check_ipa.py, and again by CrisisScreenModel.load before one byte is read). A missing or
 // corrupt file never stops the app: CrisisScreen then screens with the phrases alone (status .missing or .bad). The
-// one log line is that status; never his words, a verdict or a path. The phone's turn asks `shared` for its verdict.
-// Written on Linux; compiled and judged by the macOS CI. On his iPhone: load time and memory not measured.
+// one log line is that status; never the user's words, a verdict or a path. The phone's turn asks `shared` for its verdict.
+// Written on Linux; compiled and judged by the macOS CI. On the iPhone itself: load time and memory not measured.
 import AmikaCore
 import Foundation
 import os
@@ -17,7 +17,7 @@ enum PhoneCrisisScreen {
         return size == file.size ? url : nil
     }
 
-    /// One screen for the app: his crisis-card switch is set on it by the turn that asks.
+    /// One screen for the app: the user's crisis-card switch is set on it by the turn that asks.
     static let shared = CrisisScreen(modelURL: modelURL)
 
     private static let log = Logger(subsystem: "amika.phone", category: "crisis-screen")
