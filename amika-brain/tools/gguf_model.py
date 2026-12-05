@@ -2,6 +2,7 @@
 llama.cpp runs on the iPhone, so the character measure scores that exact file through Ollama.
 
     python tools/gguf_model.py create --name phone-gemma3-q4km --url URL --sha256 HEX [--like gemma3:4b] --dir DIR
+    python tools/gguf_model.py fetch 'NAME=URL@SHA256[@LIKE]' --dir DIR   # only the file, checked; prints its path
     python tools/gguf_model.py info FILE.gguf          # architecture, file type, tensors, chat template (and its hash)
     python tools/gguf_model.py spec 'NAME=URL@SHA256[@LIKE]'   # check one `models` entry of character.yml
 
@@ -240,6 +241,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     make.add_argument("--like", default="")
     make.add_argument("--dir", required=True)
     make.add_argument("--keep", action="store_true", help="keep the downloaded file (Ollama has its own copy)")
+    get = sub.add_parser("fetch", help="only fetch and check one entry's file; prints its path")
+    get.add_argument("entry")
+    get.add_argument("--dir", required=True)
     info = sub.add_parser("info")
     info.add_argument("file")
     info.add_argument("--template", action="store_true", help="print the chat template too")
@@ -248,6 +252,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "create":
         return create(args)
+    if args.command == "fetch":
+        spec = parse_spec(args.entry)
+        if not spec["url"]:
+            print(f"{args.entry} is an Ollama tag, not a pinned file", file=sys.stderr)
+            return 1
+        print(fetch(spec["url"], spec["sha256"], Path(args.dir)))
+        return 0
     if args.command == "info":
         data = gguf_info(Path(args.file))
         if not args.template:
