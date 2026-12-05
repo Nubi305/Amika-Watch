@@ -6,4 +6,4 @@ skips docs). At most one macOS job (`proxy`, `app`) at a time (R-010, R-011).
 
 jobs: linux
 
-Run: linux (20-turn restore parity, logit gaps in the log).
+Run: linux again (one compiler family for llama.cpp).
