@@ -71,3 +71,18 @@ Test noFileGivesThePhrases failed: `Expectation failed: (CrisisScreenChoice.scre
 Run 47515334589 (intel-mac.yml crisis_screen_arm, macos-15 arm64 runner, task_info phys_footprint): 12.2 MB before the load, 306.6 MB right after CrisisScreenModel.load (+294.4 MB), 133.8 MB after 366 turns with the model still held. Load 0.41 s; a turn p50 20.8 / p95 33.6 ms. Parity: 366 lines, 0 decisions differ, max dP 0.0009. Cause of the load peak not measured (likely the file read plus float32 copies). On the iPhone itself and app launch time: not measured (real phone only).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-15 Launch overlap: the crisis screen's read and her mind's load; one gap in PhonePocket.startTurn
+On the lead at d047b64: PhoneCrisisScreen.warmUp starts the crisis screen's read (66.6 MB file, ~0.4 s on the arm64 runner) at launch in a detached task. Her mind's ~3 GB load never happens at launch: PhoneMind and MindLlamaEngine init only store config; MindGovernor loads in enterEngine (a reply) or PocketReload.prepare. In PhoneModel.answerOnIPhone the order is prepareIfReady (makes PhoneMind, attachMind, no load), then turnVerdict (CrisisScreen.care takes the screen's lock, which warmUp's load holds, so it waits for the read), then herTurn.snapshots (her mind loads). So on that path the screen's read always ends before her mind loads. Gap: PhonePocket.received -> startTurn -> Task { PocketTurn.start(..., mind:) } can load her mind when a Watch Talk arrives, in parallel with the verdict. On the first Talk after launch mind is nil (attachMind runs only in prepareIfReady), so no load then; a second Talk within the screen's read could overlap. Proposed (phone-pocket's file, handed to phone-pocket by the lead): before PocketTurn.start, await Task.detached { PhoneCrisisScreen.shared.load() } (a no-op once loaded; until then it waits on the lock). Nothing of this measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-crisis-16 The arm64 crisis-screen memory reading of run 47515334589 is unreliable
+The arm64 memory reading from run 47515334589 (+294.4 MB at load, ~122 MB held) is not trustworthy. Another test loaded the same real file in the same process, possibly at the same time, so the reading may have held two models. The 'model held' figure may also be wrong, because Swift can free the model after its last use. Fix: run the parity test alone with the model kept alive until the after-turns reading. Not measured on the iPhone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2947 agent","169e526f:L3086 tool","169e526f:L3190 agent"],"by":["claude-code"]} -->
+
+## F-crisis-17 Phone crisis screen memory on arm64: +117 MB held, load peak +0 MB over held
+Run 47528155893 (intel-mac.yml crisis_screen_arm, macos-15 arm64, parity suite alone in its process, task_info phys_footprint and ledger_phys_footprint_peak): 11.7 MB before, 127.1 MB loaded (+115.4 MB), 129.1 MB held after 366 turns (+117.3 MB), peak 129.1 MB (+0.0 MB over held). Load 0.24 s; turn p50 18.7 / p95 31.0 ms. Parity 0 of 366 differ, max dP 0.0009. The load maps the file, hashes and parses it in place (no [UInt8] copy), one tensor at a time into final buffers, inside an autoreleasepool on Darwin. Linux resident memory counts the mapped file's clean pages (peak +63 MB over held there). On the iPhone itself: not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

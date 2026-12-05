@@ -541,3 +541,24 @@ On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not sho
 A full check_all run on claude/v15-phone-amika failed once at the evals pytest step: `FAILED testkit/evals/tests/test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow`, with `FAILED: evals pytest`; the Swift tests before it passed (1700 tests in 280 suites). `swift build --product amika-phone-turn` reported the product up to date, and then `python -m pytest -q testkit/evals/tests/test_brains.py -k swift_brain` gave 3 passed. The cause is not settled. The test is skipped when amika-phone-turn is not built (SWIFT_BUILT in test_brains.py:204).
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3197 tool","01e77706:L3200 tool","01e77706:L3209 tool","01e77706:L3217 tool"],"by":["claude-code"]} -->
+
+## F-build-97 swift test -c release needs -Xswiftc -enable-testing: AmikaPhoneTurnTests uses @testable
+crisis-reach round 4 (arm64 job in intel-mac.yml): a release-mode swift test of AmikaCore fails to build without -Xswiftc -enable-testing, because AmikaPhoneTurnTests imports with @testable. The arm64 job passes the flag (0f0f7703). Any other job or script that runs swift test -c release needs it too.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-98 BrainMindModelTests.aStreamEndedEarlyStopsTheReply failed again under load after F-build-85's longer wait (stops 0, test
+phone-pocket's full AmikaCore run, 2026-12-05: #expect(mind.stops == 1) failed with stops 0 after the 3,000 x 10 ms wait; the test took 120 s; 5/5 alone and the full rerun passed. The reply runs on its own Thread (BrainMindModel), and stop() is called from the stream's onTermination(.cancelled) when the consumer breaks; stops 0 means onTermination had not run in 120 s, so a longer wait is not the fix. Next time: log when onTermination fires and with what reason, and whether the consuming task's break reached the iterator's deinit; the fake's 60 s hold (BrainFakeMind.holdAfter) blocks only its own thread.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-99 check_all's 'app files parse' step fails on a lead file the tree lacks; lead's fix b4a63919 skips missing files
+check_all's 'app files parse' step fails whenever a Swift file in the lead's diff is not yet in the worker's tree. The lead changed it in b4a63919: a file the tree lacks is skipped; one that does not parse still fails.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3581 agent","fa7f166a:L3602 agent"],"by":["claude-code"]} -->
+
+## F-build-100 MindBench on Linux: getrusage needs RUSAGE_SELF.rawValue, and a long output dictionary literal does not type-check
+Building MindBench on Linux (Swift 6.2.4) with `getrusage(RUSAGE_SELF, &usage)` failed with `cannot convert value of type '__rusage_who' to expected argument type '__rusage_who_t' (aka 'Int32')`. Fix: under `#if os(Linux)` call `getrusage(RUSAGE_SELF.rawValue, &usage)`.
+A single try write([...]) (unverified) dictionary literal with many nested `??` terms failed with `the compiler is unable to type-check this expression in reasonable time`. Fix: build the output dictionary in several statements.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3758 tool","fa7f166a:L3764 tool","fa7f166a:L3769 agent","fa7f166a:L3773 tool"],"by":["claude-code"]} -->
