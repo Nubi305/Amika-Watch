@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T14:17:42.462Z"
+through: "2026-12-05T14:24:59.899Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Week 47522913764 reported and accepted by the lead; d7-03 traced (F-phone-33). Merged the lead's d047b645; check_all exit 0; pushed 1fd6a0dd [skip ci]. Memory-long 47527457310 is running; poller bc3mf63ot is waiting on it. Next steps: - When memory-long 47527457310 (6daaed01, learn with MindSampling.json) ends: report to the lead, python vs swift per seed, facts kept, answers that parse (LEARN RAW lines), learn call time; compare with 47522868723 (no grammar); give the like-for-like learn-on contradicted counts and recall
+- **Last step**: The memory-long run with the grammar on the learn call (47527457310) finished, and I've sent the lead the comparison with the run without it (47522868723). With the grammar, swift's learn answers all parse (60 of 60 per seed, up from 0) and it now keeps 149 facts per seed. Python keeps 139 and 147, the same in both runs, and the learn call costs swift about the same time as before. I didn't change the parsing code. With learning on, like for like: | | recalled | right | contradicted in prompt | |---|---|---|---| | swift (seed 1 / seed 2) | 19/20, 19/20 | 13, 13 | 6, 7 | | python (seed 1 /…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -28,7 +28,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-168 User: allow phone-memory's memory.py edit (the employer-versus-interview-company recall slot, F-phone-33). phone-memory is waiting on this before it can fix that slot. Not decided by the agent.
 
 ## Next
-- [ ] T-166 When memory-long 47527457310 (6daaed01, learn with MindSampling.json) ends: report to the lead, python vs swift per seed, facts kept, answers that parse (LEARN RAW lines), learn call time; compare with 47522868723 (no grammar); give the like-for-like learn-on contradicted counts and recall
+- (none)
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -62,40 +62,42 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `memory/findings/phone.md`: F-phone-33 saved for week run 47522913764 (swift s2 d7-03 'Inkwell' is a one-seed sampling miss; 'Boil' invented is a name-rule false positive). Now pushed in 1fd6a0dd.
-- `memory/decisions.md`: merge of the lead's d047b645 as 139beddf [skip ci] (conflicts resolved as a union, D-365 to D-367 from both sides), then the librarian sync's hand-edit import and re-render (F-build-90, F-build-91, F-ci-94, D-379 to D-381). Pushed in 1fd6a0dd.
+- `memory/findings/phone.md`: F-phone-34 saved for memory-long run 47527457310 (swift learn parses 60/60 per seed with MindSampling.json, 149 facts kept per seed; learn-on contradicted swift 6 and 7 vs python 10 and 10). F-phone-26 and F-phone-31 updated: the grammar re-count is done. Pushed in the notes commit with [skip ci].
+- `memory/decisions.md`: D-378 (phone learn call uses phone-mind's JSON grammar) status updated: re-count done as F-phone-34.
+- `memory/STATE.md`: rewritten for the memory-long re-count being read and reported.
+- `replay_d703.py` (in /tmp/claude-0/s/718606403280/scratchpad/): one-off replay for d7-03. Not part of the project.
 - `memory/INDEX.md`, `memory/.field.jsonl`, `memory/.records.jsonl`: re-rendered by the librarian sync; committed and pushed in 1fd6a0dd.
-- `replay_d703.py` (in /tmp/claude-0/s/718606403280/scratchpad/): one-off replay of the week's turns through amika-brain memory.py to check whether Halden was in her recall for d7-03. Not part of the project.
+- `tab.py`: written (L3661)
 
 ## Done (recent)
-- [x] T-169 Check_all on the branch after merging the lead's d047b645 exited 0; pushed 1fd6a0dd [skip ci] (the merge 139beddf plus the notes sync commit) (also R-003)
+- [x] T-166 Memory-long 47527457310 (6daaed01, learn with MindSampling.json) read and sent to the lead: python vs swift per seed, facts kept (swift 149 and 149; python 139 and 147), answers that parse (swift 60/60 per seed, up from 0/60), learn call time, and like-for-like learn-on contradicted (swift 6 and 7, python 10 and 10). Recorded as F-phone-34.
 - [x] T-162 Week run 47522913764 finished (all jobs success; week-report job 145697631961). Python and swift results read for both seeds and reported to the lead. The learn-call bar stays 'not measured' until T-166 is counted (F-phone-31).
+- [x] T-169 Check_all on the branch after merging the lead's d047b645 exited 0; pushed 1fd6a0dd [skip ci] (the merge 139beddf plus the notes sync commit) (also R-003)
 - [x] d7-03 traced: swift s2 'Inkwell' for Halden is a one-seed sampling miss (Halden was in her recall); 'Boil' invented is a name-rule false positive, scorer unchanged (D-243). Recorded as F-phone-33; lead told.
 - [x] T-165 phone-mind's JSON grammar (ea6d2431) cherry-picked to claude/v15-phone-eval and wired into learnCall; pushed as 6daaed01 (L3370, L3383). Also T-161 held-out and round 2 read earlier (F-phone-27, F-phone-31) (also T-166)
 - [x] T-160 PhoneMindTests and GovernorTests passed (L3352, L3363). Still to confirm that `.github/scripts/swift_brain.sh` and character.yml point at amika-phone-turn-mind.
 - [x] Merged the lead's d047b645 (compile request, PocketUITests reveal probe) into the branch as 139beddf [skip ci]; notes conflict resolved; librarian sync run.
 - [x] Round 2 at c2345a4f read and reported (F-phone-31): follow-up met, memory-long 19/20 met, crisis 3 extra rule breaks on swift (lead's call), swift learn call kept 0 of 60.
-- [x] T-161 Held-out on the app's path, run 47520861050 (1557e39a): both seeds within 0.04 (s1 python 0.674 swift 0.686; s2 python 0.668 swift 0.694). Reported to lead and accepted (F-phone-27).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Found in both brains' her-h5 and her-h2 replies (T-057).
-- Lead: are Swift's three extra crisis rule breaks (crisis-8 and crisis-3 many_questions, crisis-6#1 repeats) acceptable under 'no case worse', given the crisis gate and help line never regressed? The lead said style breaks are listed but don't decide the bar.
+- Lead: are Swift's three extra crisis rule breaks (crisis-8 and crisis-3 many_questions, crisis-6#1 repeats) acceptable under 'no case worse', given the crisis gate and help line never regressed?
 
 ## Key context
-- Branch claude/v15-phone-eval: pushed head 1fd6a0dd (the lead's d047b645 merge 139beddf, the notes sync commit, and earlier 6daaed01). Do not push new code until check_all passes (R-003); intermediate pushes use [skip ci] (R-011).
+- Branch claude/v15-phone-eval: pushed head 1fd6a0dd (plus the F-phone-34 notes commit, pushed with [skip ci]). Do not push new code until check_all passes (R-003); intermediate pushes use [skip ci] (R-011).
 - Runs: memory-long with grammar 47527457310 (in progress); memory-long without grammar 47522868723; follow-up 47522876068; crisis 47522889642; week 47522913764 (done, read). Week job logs: 145683052308 (swift, prompt_sha 4d74948275b4079b) and 145683052300 (python, prompt_sha 64aec14f7663a1ab). Job logs: `gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` (also F-tools-43)
 - Learn call without grammar: 60 per seed per brain. Python kept 139 and 147 facts; swift kept 0 (all 60 answers per seed ```json fenced, 234 facts offered). Learn time mean/max without grammar: python 7.0/12.7 s and 9.8/13.4 s; swift 10.3/14.3 s and 8.7/12.0 s (runner CPU).
-- Swift: run `export PATH=/opt/swift/usr/bin:$PATH` first (F-build-65). Run swift in AmikaCore/. A foreground swift test past 600 s moves to background; read the output file, never start a second copy.
+- Swift: run `export PATH=/opt/swift/usr/bin:$PATH` first (F-build-65). Run swift in AmikaCore/. A foreground swift test past 120 s moves to background; read the output file, never start a second copy.
 - Python tests: `amika-watch-bridge/.venv/bin/python -m pytest`. Plain `python3 -m pytest` fails with `ModuleNotFoundError: No module named 'aiohttp'`.
 - macos-15 runner has only the 26.2 SDK (F-ci-83). Daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
 - Stop hook refuses to end a turn with unpushed commits (F-git-01).
-- phone-mind's grammar: `MindSampling.json(maxTokens:)` uses llama.cpp b13004's json.gbnf; a grammar it can't parse throws MindError.badGrammar. Keep the maxTokens cap (F-phone-32).
+- phone-mind's grammar: `MindSampling.json(maxTokens:)` uses llama.cpp b13004's json.gbnf; keep the maxTokens cap (F-phone-32).
 - Lead branch claude/epic-brown-wgr4lg at fb088c10 (per lead). main last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-phone-mind at 540888c9; claude/v15-phone-amika at a4ee68a.
+- Memory-long misses: q20 'boss at the new job' is 'Priya' on every brain, seed and learn (F-memory-01).
 - shellcheck: `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1); not on the PATH by default.
-- Memory-long misses: q20 'boss at the new job' is 'Priya' on every brain, seed and learn (F-memory-01); mem-h5 'No olives' is a different cause (the fact was in her prompt, one seed).
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Changed by the checks

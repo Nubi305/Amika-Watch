@@ -2338,9 +2338,9 @@ Rejected: not stated.
 ## D-378 Phone learn call uses phone-mind's JSON grammar, not free text
 Decision: the phone's learn call (GovernorModel learnCall in AmikaPhoneTurnKit/Governor.swift) asks for MindSampling.json(maxTokens: MemoryLearnCall.maxTokens), which carries a JSON grammar, instead of greedy free text.
 Why: Round 2 (F-phone-31) parsed 0 of 60 swift learn answers per seed because every answer came back as a json code fence; phone-mind's grammar (ea6d2431) keeps fences out, as Ollama's format json does for the Python brain.
-Rejected: not stated. Status: committed and pushed at 6daaed01 (check_all exit=0). The with-grammar re-count is memory-long run 47527457310 (in progress, T-166).
+Rejected: not stated. Status: committed and pushed at 6daaed01 (check_all exit=0). The with-grammar re-count is memory-long run 47527457310, done: swift learn parses 60/60 per seed and keeps 149 facts a seed (F-phone-34).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L3324 tool","8072da25:L3343 agent","8072da25:L3348 tool","8072da25:L3363 tool","8072da25:L3370 agent","8072da25:L3371 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L3324 tool","8072da25:L3343 agent","8072da25:L3348 tool","8072da25:L3363 tool","8072da25:L3370 agent","8072da25:L3371 tool","8072da25:L3666 tool","8072da25:L3684 agent"],"by":["claude-code"]} -->
 
 ## D-379 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
 
