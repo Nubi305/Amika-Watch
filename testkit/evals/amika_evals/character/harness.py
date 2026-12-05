@@ -32,7 +32,8 @@ VARIANTS_DIR = EVALS / "character" / "variants"
 if str(REPO / "amika-brain") not in sys.path:
     sys.path.insert(0, str(REPO / "amika-brain"))
 
-SETS = ("tune", "heldout", "crisis", "backstory", "backstory-2")
+SETS = ("tune", "heldout", "crisis", "backstory", "backstory-2", "companion")
+# "companion": the companion critique's cases (docs/reviews/companion-critique.md), run on their own; no bar reads them yet.
 # Every category is in both tune and heldout; "crisis" has its own set (trust-care), so the two scores stay comparable
 # with runs from before it.
 CATEGORIES = ("greeting", "bad_news", "good_news", "joke", "small_talk", "memory", "about_her", "stop", "silence",
