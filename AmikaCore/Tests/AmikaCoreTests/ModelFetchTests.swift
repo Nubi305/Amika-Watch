@@ -19,6 +19,8 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         case rejectResume
         case shortFromZero(Int)
         case ignoreRange
+        /// A 302 the client followed: the bytes come from this URL.
+        case redirect(String)
     }
 
     init(body: Data) {
@@ -58,7 +60,9 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         if case .corrupt = step { bytes[bytes.count / 2] ^= 0xff }
         let file = scratch.appendingPathComponent(UUID().uuidString)
         try bytes.write(to: file)
-        return ModelTransfer(file: file, startsAt: start)
+        var final: URL?
+        if case .redirect(let target) = step { final = URL(string: target) }
+        return ModelTransfer(file: file, startsAt: start, finalURL: final)
     }
 
     private func count(_ n: Int) { lock.withLock { _sent += n } }
@@ -233,6 +237,26 @@ struct ModelFetchTests {
         }
     }
 
+    @Test func aRedirectToHuggingFacesCdnIsFollowedAndOneElsewhereIsRefused() async throws {
+        let body = Self.body(5_000)
+        let (manifest, file, dir) = Self.setup(body)
+        let server = FakeModelServer(body: body)
+        server.script = [.redirect("https://us.aws.cdn.hf.co/xet-bridge-us/abc?sig=1")]
+        #expect(await Self.fetcher(manifest, file, dir, server).run() == .ready(dir.appendingPathComponent("mind/model.gguf")))
+        let (manifest2, file2, dir2) = Self.setup(body)
+        let refused = FakeModelServer(body: body)
+        refused.script = [.redirect("https://evil.example/model.gguf")]
+        #expect(await Self.fetcher(manifest2, file2, dir2, refused).run() == .failed(.notAllowed))
+        #expect(!FileManager.default.fileExists(atPath: dir2.appendingPathComponent("mind/model.gguf").path))
+        #expect(!FileManager.default.fileExists(atPath: dir2.appendingPathComponent("mind/model.gguf.part").path))
+        for allowed in ["https://huggingface.co/x", "https://cdn-lfs.hf.co/x", "https://cas-bridge.xethub.hf.co/x", "https://hf.co/x"] {
+            #expect(PhoneModelManifest.allowsRedirect(to: URL(string: allowed)!), "\(allowed)")
+        }
+        for refusedURL in ["http://cdn-lfs.hf.co/x", "https://hf.co.evil.example/x", "https://nothf.co/x", "https://evilhuggingface.co/x"] {
+            #expect(!PhoneModelManifest.allowsRedirect(to: URL(string: refusedURL)!), "\(refusedURL)")
+        }
+    }
+
     @Test func aNewPinReplacesTheOldFile() async throws {
         let old = Self.body(1_000)
         let (manifest, file, dir) = Self.setup(old)
@@ -281,6 +305,24 @@ struct ModelFetchTests {
         // The setting outlives the wipe, so the wipe does what it said.
         #expect(DeleteAll.keptKeys.contains(ModelKeep.key))
         #expect(!DeleteAll.keysToRemove(from: [ModelKeep.key]).contains(ModelKeep.key))
+    }
+
+    @Test func keptVoiceFilesKeepTheirVerifiedRecordThroughDeleteAll() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("voice-\(UUID().uuidString)")
+        // Older builds kept it in UserDefaults: read once from there.
+        let legacy = LiteVoiceRecord.load(from: folder, legacyVerified: ["kokoro/a": "1"], legacyLocals: ["kokoro_g2p": ["kokoro/a"]])
+        #expect(legacy == LiteVoiceRecord(verified: ["kokoro/a": "1"], locals: ["kokoro_g2p": ["kokoro/a"]]))
+        try legacy.save(to: folder)
+        // Delete All empties UserDefaults (no legacy left); with the files kept, the record is still beside them.
+        #expect(LiteVoiceRecord.load(from: folder, legacyVerified: nil, legacyLocals: nil) == legacy)
+        // When the files go, the folder goes with its record.
+        try FileManager.default.removeItem(at: folder)
+        #expect(LiteVoiceRecord.load(from: folder, legacyVerified: nil, legacyLocals: nil) == LiteVoiceRecord())
+        // The app keeps it in that file, not in UserDefaults.
+        let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/LiteVoice.swift"), encoding: .utf8)
+        #expect(source.contains("LiteVoiceRecord(verified: verified") && source.contains(".save(to: downloadDirectory)"))
+        #expect(!source.contains("UserDefaults.standard.set(verified"))
+        #expect(source.contains("PhoneModelManifest.allowsRedirect(to: final)"))
     }
 
     // MARK: the manifest in the repo

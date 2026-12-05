@@ -40,6 +40,14 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
         return file.size > 0 && Self.isHex64(file.sha256) && LiteModelPlan.isSafe(file.local)
     }
 
+    /// Where a pinned URL may lead (the lead's rule, 2026-12-05): Hugging Face answers a resolve URL with a 302 to its
+    /// CDN (us.aws.cdn.hf.co, checked with curl -sI -L on the pinned URLs), so the bytes may come only from https on
+    /// hf.co or huggingface.co or a host under them. The first URL must be on an allowed host (`isFetchable`).
+    public static func allowsRedirect(to url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased() else { return false }
+        return ["hf.co", "huggingface.co"].contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
     /// The bundled files (voice, VAD): local path -> size.
     public var bundledFiles: [PhoneModelFile] {
         models.filter { $0.delivery == .bundled && $0.isReady }.flatMap(\.files)
@@ -126,6 +134,33 @@ public enum LiteVoiceSource: Equatable, Sendable {
     }
 }
 
+/// What LiteVoice knows of the voice files it downloaded (a build without the bundled ones): which files were checked
+/// (local path -> SHA-256) and which files each group has. Kept in a file next to them (`fileName` in the models
+/// folder), not in UserDefaults, so kept files stay usable through Delete All, as her mind's sidecar record does; when
+/// the files are removed, the folder goes with its record.
+public struct LiteVoiceRecord: Codable, Sendable, Equatable {
+    public static let fileName = "verified.json"
+    public var verified: [String: String]
+    public var locals: [String: [String]]
+
+    public init(verified: [String: String] = [:], locals: [String: [String]] = [:]) {
+        self.verified = verified
+        self.locals = locals
+    }
+
+    /// The record in `folder`, else the one older builds kept in UserDefaults (moved once), else empty.
+    public static func load(from folder: URL, legacyVerified: [String: String]?, legacyLocals: [String: [String]]?) -> LiteVoiceRecord {
+        if let data = try? Data(contentsOf: folder.appendingPathComponent(fileName)),
+           let record = try? JSONDecoder().decode(LiteVoiceRecord.self, from: data) { return record }
+        return LiteVoiceRecord(verified: legacyVerified ?? [:], locals: legacyLocals ?? [:])
+    }
+
+    public func save(to folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try JSONEncoder().encode(self).write(to: folder.appendingPathComponent(Self.fileName), options: .atomic)
+    }
+}
+
 // MARK: - asking first
 
 public enum NetworkKind: String, Codable, Sendable {
@@ -178,14 +213,17 @@ public enum ModelRequest: Equatable, Sendable {
     case range(URL, from: Int)
 }
 
-/// One finished transfer: a file the transport wrote, holding the bytes from `startsAt` to the end.
+/// One finished transfer: a file the transport wrote, holding the bytes from `startsAt` to the end, and the URL the
+/// bytes finally came from after any redirect (nil: no redirect was followed).
 public struct ModelTransfer: Sendable {
     public var file: URL
     public var startsAt: Int
+    public var finalURL: URL?
 
-    public init(file: URL, startsAt: Int) {
+    public init(file: URL, startsAt: Int, finalURL: URL? = nil) {
         self.file = file
         self.startsAt = startsAt
+        self.finalURL = finalURL
     }
 }
 
@@ -350,6 +388,13 @@ public actor ModelFetcher {
                 return fail(.network)
             }
             record.resumeData = nil
+            if let final = transfer.finalURL, !PhoneModelManifest.allowsRedirect(to: final) {
+                // Redirected off Hugging Face: the bytes are dropped unread (a background session follows redirects
+                // on its own, so this is where the rule holds).
+                try? FileManager.default.removeItem(at: transfer.file)
+                save(record)
+                return fail(.notAllowed)
+            }
             do {
                 guard try assemble(transfer, onDisk: onDisk) else {
                     // The server answered from another offset: what is on disk is gone; start again, once.

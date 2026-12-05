@@ -155,6 +155,14 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+def redirect_allowed(url: str) -> bool:
+    """Hugging Face answers a resolve URL with a 302 to its CDN (us.aws.cdn.hf.co): bytes may come only from https on
+    hf.co or huggingface.co or a host under them (the lead's rule, as PhoneModelManifest.allowsRedirect)."""
+    match = re.match(r"^https://([^/:?#]+)", url or "", re.I)
+    host = match.group(1).lower() if match else ""
+    return any(host == h or host.endswith("." + h) for h in ("hf.co", "huggingface.co"))
+
+
 def fetch(manifest: dict, dest: Path, opener=urllib.request.urlopen) -> int:
     """Downloads every bundled file into dest/<local>; a file already there with the right SHA-256 is kept. Any
     mismatch removes the file and exits 1: a wrong byte never reaches the .ipa."""
@@ -167,6 +175,10 @@ def fetch(manifest: dict, dest: Path, opener=urllib.request.urlopen) -> int:
         target.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
             with opener(f["url"]) as response:
+                final = response.geturl() if hasattr(response, "geturl") else f["url"]
+                if not redirect_allowed(final):
+                    Path(tmp.name).unlink()
+                    raise SystemExit(f"{f['local']}: redirected off Hugging Face; not bundled")
                 for block in iter(lambda: response.read(1 << 20), b""):
                     tmp.write(block)
         part = Path(tmp.name)

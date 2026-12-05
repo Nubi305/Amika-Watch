@@ -201,7 +201,10 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             // 206: the bytes from the asked offset; 200: the whole file (a resume from resume data, or a server
             // that ignored the range).
             let startsAt = status == 206 ? Self.rangeStart(downloadTask.response) ?? entry?.startsAt ?? 0 : 0
-            finish(entry, .success(ModelTransfer(file: kept, startsAt: startsAt)))
+            // Where the bytes came from after HF's 302 to its CDN: AmikaCore refuses any host but hf.co and
+            // huggingface.co (PhoneModelManifest.allowsRedirect). A background session follows redirects itself.
+            let final = downloadTask.response?.url ?? downloadTask.currentRequest?.url
+            finish(entry, .success(ModelTransfer(file: kept, startsAt: startsAt, finalURL: final)))
         } catch {
             finish(entry, .failure(.network))
         }
@@ -217,6 +220,14 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
         } else {
             finish(entry, .failure(.interrupted(resumeData: resumeData)))
         }
+    }
+
+    /// iOS asks this only outside background sessions (it follows their redirects itself); where it asks, a redirect
+    /// off Hugging Face is refused here too.
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        guard let url = request.url, PhoneModelManifest.allowsRedirect(to: url) else { return nil }
+        return request
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {

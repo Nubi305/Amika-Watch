@@ -20,7 +20,9 @@ final class LiteVoice {
     static let shared = LiteVoice()
 
     private enum Keys {
+        /// Older builds only (now LiteVoiceRecord's file): read once and removed.
         static let verified = "amika.lite.models.verified"
+        static let locals = "amika.lite.models.locals"
         static let guardState = "amika.lite.voice.guard"
         static let bargeIn = "amika.lite.bargeIn"
     }
@@ -42,11 +44,12 @@ final class LiteVoice {
     @ObservationIgnored var publishLab: (@MainActor (LabResult) -> Void)?
     @ObservationIgnored private let listener: BargeInListener
 
-    /// Downloaded voice files (a build without the bundled ones).
-    let downloadDirectory: URL = {
+    /// Downloaded voice files (a build without the bundled ones), with their record (LiteVoiceRecord).
+    static let downloadFolder: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("LiteModels", isDirectory: true)
     }()
+    var downloadDirectory: URL { Self.downloadFolder }
 
     /// Every voice and VAD file is in the app (checked once per launch: the bundle does not change).
     @ObservationIgnored private let bundled: Bool
@@ -65,7 +68,14 @@ final class LiteVoice {
     private init() {
         listener = BargeInListener()
         bundled = Self.voiceIsBundled()
-        verified = UserDefaults.standard.dictionary(forKey: Keys.verified) as? [String: String] ?? [:]
+        let record = LiteVoiceRecord.load(
+            from: Self.downloadFolder,
+            legacyVerified: UserDefaults.standard.dictionary(forKey: Keys.verified) as? [String: String],
+            legacyLocals: UserDefaults.standard.dictionary(forKey: Keys.locals) as? [String: [String]])
+        verified = record.verified
+        manifestLocals = record.locals.mapValues(Set.init)
+        UserDefaults.standard.removeObject(forKey: Keys.verified)  // older builds kept it here: moved to the file
+        UserDefaults.standard.removeObject(forKey: Keys.locals)
         guardState = UserDefaults.standard.data(forKey: Keys.guardState)
             .flatMap { try? JSONDecoder().decode(LiteVoiceGuard.self, from: $0) } ?? LiteVoiceGuard()
         guardState.launched()  // a mark left from last time: Kokoro crashed the app; use the system voice
@@ -111,7 +121,9 @@ final class LiteVoice {
         if let (manifest, urls) = Self.pinnedFiles(), await download(manifest, fetch: { file in
             guard let url = urls[file.local] else { throw LiteVoiceError.badManifest }
             let (data, response) = try await URLSession(configuration: .ephemeral).data(from: url)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw LiteVoiceError.badManifest }
+            // HF's 302 to its CDN is followed; bytes from any other host are refused (and SHA-256 checked below).
+            guard (response as? HTTPURLResponse)?.statusCode == 200,
+                  let final = response.url, PhoneModelManifest.allowsRedirect(to: final) else { throw LiteVoiceError.badManifest }
             return data
         }) { return }
         guard let client else { return }
@@ -143,7 +155,7 @@ final class LiteVoice {
                 try data.write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
                 try? ModelSealer().seal(target)  // out of backups, like her mind's file
                 verified[file.local] = file.sha256
-                UserDefaults.standard.set(verified, forKey: Keys.verified)
+                saveRecord()
                 done += file.size
             }
             kokoro = nil  // new files: load again
@@ -156,13 +168,10 @@ final class LiteVoice {
 
     private func remember(_ manifest: LiteModelManifest) {
         manifestLocals = Dictionary(grouping: manifest.files, by: \.group).mapValues { Set($0.map(\.local)) }
-        UserDefaults.standard.set(manifestLocals.mapValues { Array($0) }, forKey: "amika.lite.models.locals")
+        saveRecord()
     }
 
     private func refreshStatus() {
-        if manifestLocals.isEmpty, let saved = UserDefaults.standard.dictionary(forKey: "amika.lite.models.locals") as? [String: [String]] {
-            manifestLocals = saved.mapValues(Set.init)
-        }
         if guardState.disabled {
             status = LiteText.voiceStoppedOnce
         } else if bundled {
@@ -192,10 +201,15 @@ final class LiteVoice {
     func wipe() {
         guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }
         try? FileManager.default.removeItem(at: downloadDirectory)
-        verified = [:]
-        UserDefaults.standard.removeObject(forKey: Keys.verified)
+        verified = [:]  // its record went with the folder
+        manifestLocals = [:]
         kokoro = nil
         refreshStatus()
+    }
+
+    /// Next to the files, so kept files stay verified through Delete All (LiteVoiceRecord).
+    private func saveRecord() {
+        try? LiteVoiceRecord(verified: verified, locals: manifestLocals.mapValues { Array($0).sorted() }).save(to: downloadDirectory)
     }
 
     private func saveGuard() {

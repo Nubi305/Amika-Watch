@@ -122,3 +122,24 @@ def test_table_lists_every_file_and_measures_what_the_ipa_holds(tmp_path):
     assert any(first["local"] in line and "not in this .ipa" not in line for line in lines)
     assert any("mind/model.gguf" in line and "downloaded" in line for line in lines)
     assert any("crisis_screen" in line and "pending" in line for line in lines)
+
+
+class Redirected(io.BytesIO):
+    def __init__(self, data, url):
+        super().__init__(data)
+        self.url = url
+
+    def geturl(self):
+        return self.url
+
+
+def test_fetch_follows_a_redirect_to_the_hf_cdn_and_refuses_one_elsewhere(tmp_path):
+    data = b"weights"
+    manifest = fake_manifest(data, hashlib.sha256(data).hexdigest())
+    ok = pm.fetch(manifest, tmp_path / "a", lambda url: Redirected(data, "https://us.aws.cdn.hf.co/xet-bridge-us/x?sig=1"))
+    assert ok == len(data)
+    with pytest.raises(SystemExit, match="redirected off Hugging Face"):
+        pm.fetch(manifest, tmp_path / "b", lambda url: Redirected(data, "https://evil.example/x"))
+    assert not list((tmp_path / "b").rglob("*.bin"))
+    assert pm.redirect_allowed("https://cas-bridge.xethub.hf.co/x") and pm.redirect_allowed("https://huggingface.co/x")
+    assert not pm.redirect_allowed("http://cdn-lfs.hf.co/x") and not pm.redirect_allowed("https://hf.co.evil.example/x")
