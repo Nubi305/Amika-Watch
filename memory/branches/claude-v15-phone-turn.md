@@ -77,3 +77,55 @@ The phone-eval session appended a `phone-eval` job at the end of mind.yml on cla
 On 0757177 a single push, which merged the lead's b797eff and changed MindLlama code and RUN.md, started five workflows: Mind 47519931896, CI 47519931862, Compile 47519931833, Swift coverage 47519931873 and amika-brain 47519931852. `[skip ci]` would have stopped Mind too, so it could not be used. CI and Compile are macOS runs, so they went against R-011 and the one-macOS-run rule; both were cancelled within a minute. Next time, push the code with `[skip ci]` first, then push a commit that changes only docs/mind/RUN.md (ci.yml's paths-ignore skips docs).
 
 <!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## D-77904 Crisis verdict on the iPhone: one TurnVerdicts type in AmikaCore, tested on Linux with a gate
+Decision: the turn's one crisis verdict is kept in a new AmikaCore type, `TurnVerdicts`: once per turn id, screened on a detached task off the main actor. The Linux test checks that a screen which holds until the main actor lets it go is let go, not that it avoids `Thread.isMainThread`.
+Why: a test asserting the screen was not on the main thread failed on Linux: "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" (L2376). `Thread.sleep` in the async test failed to compile (L2368).
+Rejected: checking the thread in a Linux test (failed as above); `Thread.sleep` inside an async test (compile error).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2327 agent","722d2df1:L2343 agent","722d2df1:L2368 tool","722d2df1:L2376 tool","722d2df1:L2386 agent","722d2df1:L2398 agent"]} -->
+
+## D-77905 Her memory's files on the iPhone: completeUntilFirstUserAuthentication
+Decision: her memory's folder and files are opened with `completeUntilFirstUserAuthentication` through the seam `HerMemoryFiles`, so a Watch Talk with the phone locked after the first unlock can recall and file.
+Why: the lead's round 4 ask: a Watch Talk while the iPhone is locked must work; the stricter `.complete` class would keep the file shut whenever the phone locks (L2329, L2398).
+Rejected: `.complete` (the file stays shut while the phone is locked, so the Watch Talk cannot recall or file).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2315 agent","722d2df1:L2320 tool","722d2df1:L2323 tool","722d2df1:L2329 agent","722d2df1:L2398 agent"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2315 agent","722d2df1:L2320 tool","722d2df1:L2323 tool","722d2df1:L2329 agent","722d2df1:L2398 agent"]} -->
+
+## D-77906 Her learn call on the iPhone runs after her reply goes out, and stops when he talks
+Decision: after a kept Talk her reply has gone out, her phone mind is asked the learn call once 20 s pass with no talk; a new turn stops a call in flight and nothing from it is stored; the exchange is asked again after the next turn. A crisis-flagged turn is never learned from.
+Why: the port of brain.py `_archive` → `_learn_later` → `_learn` (stop on his talk via `_stop_learning`), so her memory learns the same things on the phone as on the Mac.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2587 agent","722d2df1:L2691 tool","722d2df1:L2852 agent"],"by":["claude-code"]} -->
+
+## F-build-77902 Thread.sleep is unavailable inside async Swift tests on Linux
+Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on Linux Swift 6.2: "error: class method 'sleep' is unavailable from asynchronous contexts". Use a gate (a DispatchSemaphore that the test releases) instead.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"]} -->
+
+## F-build-77903 On Linux a @MainActor test is not on the main thread
+On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not show the main thread: the assertion "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" failed. Test the off-main guarantee with a gate that holds until the main actor is free, and check the real thread only on the phone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"]} -->
+
+## F-ci-77906 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77907 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-ci-77908 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2184 tool","fa7f166a:L2189 tool"]} -->
+
+## F-ci-77909 mind.yml: phone-eval must stay the last job
+The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2340 agent"]} -->
