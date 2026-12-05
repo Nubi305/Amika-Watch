@@ -2049,3 +2049,28 @@ New .github/workflows/compile.yml (one macos-15 job, 45 min limit): xcodebuild b
 Why: Deciding run 47505213291 was spent on two UI-test compile errors (F-build-75) and the lead's 47502260824-era build on on
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-334 phone-pocket adapter: PocketMindHost wraps phone-mind's MindGovernor through its own protocol; phone-mind's types stay o
+Decision: AmikaCore/Sources/AmikaCore/PocketMindAdapter.swift defines PocketMindHost over a PocketGovernorPort protocol in phone-pocket's own types. The governor's blocking calls run on a background queue, never on the caller's thread. The adapter reports what was actually loaded (the governor loads CPU when the GPU is not allowed). The conformance to phone-mind's MindGovernor is AmikaCore/Sources/AmikaCore/PocketMindGovernor.swift, with tests in AmikaCore/Tests/AmikaCoreTests/PocketMindGovernorTests.swift; both moved out of AmikaCore/Integration/phone-mind/ into the build in 48d8672, once the lead's branch carried phone-mind's MindGovernor.
+Why: first, write the adapter against phone-mind's real API and test it against a fake engine without merging their branch. Then the lead's branch (110 commits ahead) already held MindGovernor.swift.
+Rejected: merging claude/v15-phone-mind alone to compile the conformance here (not done; the lead's merge brought the code in instead).
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L704 agent","58cc6f4e:L708 agent","58cc6f4e:L759 agent","58cc6f4e:L802 agent","58cc6f4e:L812 agent","58cc6f4e:L822 agent","58cc6f4e:L894 agent"],"by":["claude-code"]} -->
+
+## D-335 phone-pocket: merge the lead's branch before reporting round 2 item 2
+Decision: merged origin/claude/epic-brown-wgr4lg (110 commits ahead) into claude/v15-phone-pocket as 48d8672 and pushed with [skip ci]. check_all.sh exited 0 on the merged tree (1638 tests in 266 suites).
+Why: the agent's own rule was to merge the lead's branch in before reporting; the lead's branch already held phone-mind's MindGovernor (AmikaCore/Sources/AmikaCore/MindGovernor.swift), so the conformance could move into the build.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L806 agent","58cc6f4e:L807 agent","58cc6f4e:L812 agent","58cc6f4e:L887 tool","58cc6f4e:L894 agent"],"by":["claude-code"]} -->
+
+## D-336 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
+Decision: PhonePocket holds a PocketMindAdapter only after attachMind(PhoneMind.governor); nil until PhoneMind exists. Each Talk goes through AmikaCore PocketTurn.start: with no mind, lite is the only engine, nothing is loaded and the record keeps today's rule (answeredHere -> foundation_lite, else none); with a mind, its engines, what it has loaded and her measured size reach PocketPolicy, PocketReload readies the chosen engine before the turn, and the record names the engine made ready. The Lab's plan line reads the same view (planNow). Why: the lead's message: "wire PocketMindAdapter into PhonePocket now behind the nil check ... with a test that the nil path keeps today's behaviour and the non-nil path uses the adapter." Rejected: wiring PhoneMind's creation from here; who creates PhoneMind is phone-mind/phone-ship's (after the model download).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-337 Notes, comments and docs refer to the user as they, not he/his
+In notes, code comments, test messages and docs, the user is 'they' ('their words', 'heard them stop'), never he/his. Quotes of someone's words stay as written. Amika herself stays 'she/her'.
+Why: The lead asked the workers on 2026-12-05 (phone-pocket filed it as R-012, a user rule; it is the lead's convention, so i
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

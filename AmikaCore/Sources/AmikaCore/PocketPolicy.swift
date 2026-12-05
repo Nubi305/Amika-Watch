@@ -97,7 +97,7 @@ public struct PocketPlan: Sendable, Equatable {
     public var threads: Int
     /// Her model must be (re)loaded before this turn: not loaded, or loaded on another engine.
     public var reload: Bool
-    /// The reasons, in order, as short codes for the Lab and the log (never his words).
+    /// The reasons, in order, as short codes for the Lab and the log (never the user's words).
     public var why: [String]
 
     /// "lite" wherever Foundation Models answers (the label the Watch and the chat show).
