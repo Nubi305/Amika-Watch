@@ -188,6 +188,8 @@ def test_the_listen_ahead_jobs_judge_the_pause_set_on_linux_and_first_sound_old_
     assert listen["runs-on"] == "macos-15-intel"
     body = str(listen["steps"])
     assert "--listen both" in body and "--rounds 8" in body and "tools/first_sound.py" in body
+    # Measured as shipped: his Mac does not renice Ollama (F-mac-43), so neither does the job (round 2 missed, F-voice-15)
+    assert "--nice-new" not in body
     assert "OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1" in body
     assert "tools/llama_log.py" in body and "--first-sound" in body  # the tokens each Talk read after the cache
     assert "${{ inputs" not in body and "secrets." not in body

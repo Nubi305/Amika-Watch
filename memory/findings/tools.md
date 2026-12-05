@@ -101,7 +101,7 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-05 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"missed":["2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-27 A git tag push is denied when chained with a branch push in the same Bash call
 In the device-truth session, `git push -u origin claude/v15-device-truth 2>&1 | tail -2 && git tag unwired-1 6e72c29 && git push origin refs/tags/unwired-1 2>&1 | tail -2` was denied: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The branch-only push `git push -u origin claude/v15-device-truth` succeeded.
@@ -193,7 +193,7 @@ testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON pe
 ## F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC
 Reached about 17:40 UTC on 2026-12-02. Six sessions failed mid-work and three reviewers died. The lead alone kept merging (heart, design, pairing, installer, lab) until the reset.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L392 agent","169e526f:L393 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## F-tools-45 Cancelling stale queued CI runs is refused by the permission check
 Tried: cancelling stale queued CI runs on the repo. The permission check refused it, so the cancellation was left to the user. Worked: nothing; the user must cancel the stale queued runs themselves.
@@ -203,14 +203,39 @@ Tried: cancelling stale queued CI runs on the repo. The permission check refused
 ## F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
 gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified) for run 47448429000 failed: `Forbidden (agent proxy: no rule or network setting allows this host)` for productionresultssa9.blob.core.windows.net (HTTP 403 from the egress proxy). The artifact list itself (gh api .../runs/<id>/artifacts (unverified)) works. Use the job logs already saved in the scratchpad (for example fm-145443807085.log) to read run results.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L392 agent","169e526f:L393 tool"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"]} -->
 
 ## F-tools-47 A foreground wait longer than 600 s is moved to the background
 A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverified) and a timeout of 1500000 ms did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bgfd6c0ov)." Use a Monitor or a background run and wait for the notice.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1016 agent","169e526f:L1017 tool","169e526f:L1019 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"by":["claude-code"]} -->
 
 ## F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2094 tool","f42112dc:L2116 tool","f42112dc:L2117 agent"],"by":["claude-code"]} -->
+
+## F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message
+SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name — there is only one team per session`. The error text says to message that session with mcp__claude-code-remote__send_message and the session_id instead.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L712 agent","722d2df1:L713 tool"],"by":["claude-code"]} -->
+
+## F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
+Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
+`gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L60 agent","fa7f166a:L61 tool","fa7f166a:L64 agent","fa7f166a:L65 tool","fa7f166a:L67 agent","fa7f166a:L71 tool","fa7f166a:L105 agent"],"by":["claude-code"]} -->
+
+## F-tools-52 GitHub is unreachable from this session
+`gh api repos/ggml-org/llama.cpp/releases/latest` answered: "GitHub access to this repository is not enabled for this session". curl to https://github.com/ggml-org/llama.cpp/releases/latest and https://api.github.com/repos/ggml-org/llama.cpp/releases/latest both returned 403. So llama.cpp release assets and digests cannot be fetched from this session.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L375 tool","8072da25:L379 tool"],"by":["claude-code"]} -->
+
+## F-tools-53 Hugging Face rate-limits some repos from this container; GitHub API reaches only the Amika repo
+Hugging Face API answered 'We had to rate limit your IP ... make sure you pass a HF_TOKEN' for google/gemma-3-4b-it-qat-q4_0-gguf and bartowski/google_gemma-3-4b-it-GGUF; ggml-org and unsloth repos answered. `curl -sI` on a resolve URL returned the X-Linked-Etag and size. `gh api repos/ggml-org/llama.cpp/releases/tags/b13004` returned 403 'GitHub access to this repository is not enabled for this session'. gh api repos/nubi305/amika-watch/... (unverified) works. `git ls-remote --tags https://github.com/ggml-org/llama.cpp` works for tag and commit checks.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L62 tool","5426e97a:L286 tool","5426e97a:L289 tool","5426e97a:L400 tool","5426e97a:L408 agent"],"by":["claude-code"]} -->

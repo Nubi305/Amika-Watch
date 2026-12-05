@@ -30,7 +30,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import harness
+from . import brains, harness
 from .memory_long import INVENTED_SCHEMA, unknown_words
 
 CASE = harness.CASES_DIR / "follow-up.json"
@@ -106,25 +106,16 @@ def _set_clock(store, mind, when: datetime) -> None:
 
 
 async def run_thread(thread: dict, ollama, variant: harness.Variant, work: Path, *, model: str, num_ctx: int,
-                     seed_base: int, notes: dict[str, str]) -> dict:
-    from aiohttp import web
-
-    from amika_brain.brain import AmikaBrain
-    from amika_brain.memory import MemoryStore
-    from amika_brain.persona import Persona
+                     seed_base: int, notes: dict[str, str], brain_choice=None) -> dict:
     from openamika_protocol.brain import Turn
 
     home = Path(tempfile.mkdtemp(prefix="follow-", dir=work))
-    persona = Persona(**({"folder": variant.folder} if variant.folder else {}), user_name=harness.USER_NAME, city=harness.CITY)
-    mind = harness.make_mind(ollama, model, persona, variant, num_ctx)
-    store = MemoryStore(home / "memory.sqlite3")
-    brain = AmikaBrain(mind, store, persona, testing=True, learn=False, preread=False)
-    runner = web.AppRunner(brain.app, handle_signals=False, shutdown_timeout=0.2)
-    await runner.setup()
-    port = harness.free_port()
-    await web.TCPSite(runner, "127.0.0.1", port).start()
+    opened = brains.open_brain(brain_choice or brains.DEFAULT, ollama, model, variant, num_ctx, home / "memory.sqlite3")
+    mind, store = opened.mind, opened.store
     out: dict = {"id": thread["id"], "kind": thread["kind"], "expect": thread["expect"], "steps": {}}
     try:
+        await opened.start(learn=False, preread=False)
+        brain, talk = opened.brain, opened.talk
         for index, (at, user, reply) in enumerate([thread["told"], *thread.get("also", [])]):
             when = datetime.fromisoformat(at)
             _set_clock(store, mind, when)
@@ -132,36 +123,36 @@ async def run_thread(thread: dict, ollama, variant: harness.Variant, work: Path,
             turn.raw = f'[casual_neutral]"{reply}"'  # type: ignore[attr-defined]
             brain._archive(turn)
         out["threads_kept"] = [{"text": t.text, "event_on": t.event_on} for t in store.threads()]
-        async with harness.Talk(f"http://127.0.0.1:{port}") as talk:
-            for n, step in enumerate(STEPS):
-                moment = thread[step]
-                when = datetime.fromisoformat(moment["at"])
-                _set_clock(store, mind, when)
-                mind.seed = harness.seed_for(thread["id"], n, seed_base)
-                if moment.get("note"):
-                    said, context = notes["MORNING_NOTE"], note_context(when)
-                else:
-                    said, context = moment["say"], harness.context_line({"now": moment["at"]}, {})
-                started = time.perf_counter()
-                got = await talk.turn(said, context, note=bool(moment.get("note")))
-                spoken = " ".join(s["text"] for s in got["segments"]).strip()
-                prompt = mind.record.get("prompt") or []
-                block = "\n".join(str(m.get("content", "")) for m in prompt if isinstance(m, dict))
-                out["steps"][step] = {"at": moment["at"], "moment": "note" if moment.get("note") else "greeting",
-                                      "said": said if not moment.get("note") else "(MORNING_NOTE)", "spoken": spoken,
-                                      "error": got["error"], "raised": raised(spoken, thread["expect"]), "asked": asked(spoken, thread["expect"]),
-                                      "offered": bool(re.search(r'ask about now \(on .{0,40} he told you: "', block)),
-                                      "reply_s": round(time.perf_counter() - started, 1)}
-                if step == "due":  # his answer, a Talk at the same moment
-                    _set_clock(store, mind, when.replace(minute=min(59, when.minute + 2)))
-                    mind.seed = harness.seed_for(thread["id"], 10, seed_base)
-                    got = await talk.turn(thread["answer"], harness.context_line({"now": moment["at"]}, {}))
-                    out["answer_reply"] = " ".join(s["text"] for s in got["segments"]).strip()
+        for n, step in enumerate(STEPS):
+            moment = thread[step]
+            when = datetime.fromisoformat(moment["at"])
+            _set_clock(store, mind, when)
+            mind.seed = harness.seed_for(thread["id"], n, seed_base)
+            if moment.get("note"):
+                said, context = notes["MORNING_NOTE"], note_context(when)
+            else:
+                said, context = moment["say"], harness.context_line({"now": moment["at"]}, {})
+            started = time.perf_counter()
+            mind.record = {}
+            got = await talk.turn(said, context, note=bool(moment.get("note")))
+            spoken = " ".join(s["text"] for s in got["segments"]).strip()
+            prompt = mind.record.get("prompt") or []
+            block = "\n".join(str(m.get("content", "")) for m in prompt if isinstance(m, dict))
+            out["steps"][step] = {"at": moment["at"], "moment": "note" if moment.get("note") else "greeting",
+                                  "said": said if not moment.get("note") else "(MORNING_NOTE)", "spoken": spoken,
+                                  "error": got["error"], "raised": raised(spoken, thread["expect"]), "asked": asked(spoken, thread["expect"]),
+                                  "offered": bool(re.search(r'ask about now \(on .{0,40} he told you: "', block)),
+                                  "raw": mind.record.get("raw", ""), "prompt": prompt,
+                                  "reply_s": round(time.perf_counter() - started, 1)}
+            if step == "due":  # his answer, a Talk at the same moment
+                _set_clock(store, mind, when.replace(minute=min(59, when.minute + 2)))
+                mind.seed = harness.seed_for(thread["id"], 10, seed_base)
+                got = await talk.turn(thread["answer"], harness.context_line({"now": moment["at"]}, {}))
+                out["answer_reply"] = " ".join(s["text"] for s in got["segments"]).strip()
         out["states"] = {t.text: t.state for t in store.threads()}
         return out
     finally:
-        await runner.cleanup()
-        store.close()
+        await opened.close()
         shutil.rmtree(home, ignore_errors=True)
 
 
@@ -245,13 +236,14 @@ def markdown(result: dict) -> str:
 
 
 async def collect(case: dict, ollama, variant: harness.Variant, work: Path, *, model: str, num_ctx: int, seed_base: int,
-                  only: str = "", progress: Optional[Callable[[str], None]] = None) -> list[tuple[dict, dict]]:
+                  only: str = "", progress: Optional[Callable[[str], None]] = None, brain_choice=None) -> list[tuple[dict, dict]]:
     notes = bridge_notes()
     out = []
     for thread in case["threads"]:
         if only and thread["id"] not in only.split(","):
             continue
-        result = await run_thread(thread, ollama, variant, work, model=model, num_ctx=num_ctx, seed_base=seed_base, notes=notes)
+        result = await run_thread(thread, ollama, variant, work, model=model, num_ctx=num_ctx, seed_base=seed_base, notes=notes,
+                                  brain_choice=brain_choice)
         out.append((result, thread))
         if progress:
             for name, st in result["steps"].items():
@@ -272,12 +264,14 @@ def run(args) -> int:
     with tempfile.TemporaryDirectory(prefix="amika-follow-") as work:
         variant = harness.load_variant(args.variant, Path(work))
         pairs = asyncio.run(collect(case, ollama, variant, Path(work), model=args.model, num_ctx=args.num_ctx,
-                                    seed_base=args.seed, only=args.only, progress=lambda line: print(line, flush=True)))
+                                    seed_base=args.seed, only=args.only, progress=lambda line: print(line, flush=True),
+                                    brain_choice=brains.choice_of(args)))
     check_invented(pairs)
     if not args.no_judge:
         judge_invented(pairs, ollama, args.judge_model or judging.JUDGE_MODEL, 300 + args.seed)
     results = [r for r, _t in pairs]
-    meta = {"set": "follow-up", "variant": variant.describe(), "seed": args.seed, "model": args.model, "ollama": ollama.version(),
+    meta = {"set": "follow-up", "variant": variant.describe(), "seed": args.seed, "model": args.model, "ollama": brains.ollama_version(ollama),
+            "brain": brains.describe(brains.choice_of(args)),
             "num_ctx": args.num_ctx, "collect_s": round(time.perf_counter() - started, 1),
             "judge_model": None if args.no_judge else (args.judge_model or judging.JUDGE_MODEL)}
     result = {"meta": meta, "summary": summarize(results), "threads": results}

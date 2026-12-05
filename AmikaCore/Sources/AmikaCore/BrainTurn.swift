@@ -1,0 +1,268 @@
+import Foundation
+
+// Her turn on the iPhone, equal to amika-brain's (brain.py `AmikaBrain._run`, `_history_for`, `_segments`;
+// ollama.py `messages`): the context guarded, her prompt in the brain's order, her reply read as it is written, and
+// every gate in the brain's order. Memory (phone-memory) and the model (phone-mind) come in through protocols, so
+// plain Swift drives it (phone-eval's Linux executable, the parity replay in AmikaCoreTests). docs/briefs/phone-turn.md.
+//
+// The one difference from Python, agreed with the lead: amika-brain keeps (archives) a turn only once the Bridge sends
+// `protect` and `speech_done`; the phone has no Bridge, so `turn()` keeps it (`BrainMemory.keep`) at its end. The
+// character eval protects every turn, so the recorded turns are the same either way.
+
+/// One message of her prompt (Ollama's chat format).
+public struct BrainMessage: Equatable, Sendable, Codable {
+    public var role: String
+    public var content: String
+
+    public init(role: String, content: String) { (self.role, self.content) = (role, content) }
+}
+
+/// What her memory recalled for one message (memory.py `Recall`): the block her context gets and the open thread to
+/// ask him about now ("" when none).
+public struct BrainRecalled: Equatable, Sendable, Codable {
+    public var block: String
+    public var followUp: String
+
+    public init(block: String = "", followUp: String = "") { (self.block, self.followUp) = (block, followUp) }
+}
+
+/// A turn she keeps: his words, her reply (spoken text and her tagged form), a Talk or her own note.
+public struct BrainKeptTurn: Equatable, Sendable, Codable {
+    public var turnId: String
+    public var text: String
+    public var reply: String
+    public var raw: String
+    public var kind: String  // "talk" or "note"
+    /// His message as the model read it (with that moment's context), when her model keeps exact history.
+    public var sent: String?
+
+    public init(turnId: String, text: String, reply: String, raw: String, kind: String = "talk", sent: String? = nil) {
+        (self.turnId, self.text, self.reply, self.raw, self.kind, self.sent) = (turnId, text, reply, raw, kind, sent)
+    }
+}
+
+/// Her memory, as her turn uses it (phone-memory owns what is behind it).
+public protocol BrainMemory: AnyObject {
+    /// What she remembers that fits `text` (memory.py `recall`): `note` for her own note, `mark` false for a turn
+    /// the Bridge may still drop (no follow-up is marked asked).
+    func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool) -> BrainRecalled
+    /// The newest turns she kept, oldest first (memory.py `recent_turns`): her history after a restart.
+    func recentTurns(_ maxTurns: Int) -> [BrainKeptTurn]
+    /// Keep a finished turn (brain.py `_archive`: `add_turn`, and for a Talk what his words tell). Returns the name
+    /// he stated in it ("" when none): it fills her persona's name.
+    func keep(_ turn: BrainKeptTurn) -> String
+}
+
+/// Her model, as her turn uses it (phone-mind owns what is behind it): her reply to the prompt, as it is written.
+public protocol BrainModel: AnyObject {
+    func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error>
+}
+
+/// What her turn tells the listener (the Bridge's Socket.IO events, without the turn id).
+public enum BrainEvent: Equatable, Sendable {
+    case begin(proactive: Bool)
+    /// Her first sentence: `mode` "say" (her whole reply) or "say+think" (more follows in `deep`).
+    case surface(mode: String, reply: String, tone: String)
+    case deep(segments: [BrainSegment], raw: String)
+    case error(String)
+    case end
+}
+
+/// How often each gate acted in one turn (brain.py's `*_fired` counters, as their increase over the turn).
+public struct BrainFired: Equatable, Sendable, Codable {
+    public var honesty = 0, crisis = 0, recall = 0, story = 0, canon = 0, day = 0, name = 0
+
+    public init(honesty: Int = 0, crisis: Int = 0, recall: Int = 0, story: Int = 0, canon: Int = 0, day: Int = 0, name: Int = 0) {
+        (self.honesty, self.crisis, self.recall, self.story, self.canon, self.day, self.name) = (honesty, crisis, recall, story, canon, day, name)
+    }
+}
+
+/// One turn's outcome.
+public struct BrainTurnResult: Sendable {
+    public var messages: [BrainMessage]
+    public var history: [[String]]
+    public var recall: BrainRecalled
+    public var segments: [BrainSegment]
+    public var events: [BrainEvent]
+    public var fired: BrainFired
+    /// Every gate's decision before her model wrote (brain.py's flags): what was held, which canon key was asked.
+    public var held: [String: String]
+    public var kept: BrainKeptTurn?
+}
+
+struct EmptyReply: Error {}
+
+/// Her conversation on this device: her persona, her history window, and the turn (brain.py `AmikaBrain`).
+public final class BrainSession {
+    public let persona: BrainPersona
+    public let memory: BrainMemory
+    public let model: BrainModel
+    public let maxTurns: Int
+    /// The moment her turn reads (the mind's clock).
+    public var clock: () -> BrainClock
+    /// Her model keeps exact history (ollama.py `exact_history`): his messages as sent, context and all.
+    public var exactHistory = false
+    public private(set) var history: [BrainKeptTurn]
+    var windowFirst: String?
+    /// Barge-in: where he cut her off, for the next message's context (barge.py `note`), set by the caller.
+    public var cutNote = ""
+    public private(set) var fired = BrainFired()
+    let canonValues: BrainCanonCare.Values
+    let storyWords: [String]
+
+    public init(persona: BrainPersona, memory: BrainMemory, model: BrainModel, maxTurns: Int = 12, clock: @escaping () -> BrainClock) {
+        (self.persona, self.memory, self.model, self.maxTurns, self.clock) = (persona, memory, model, maxTurns, clock)
+        history = memory.recentTurns(maxTurns)
+        canonValues = BrainCanonCare.canon(persona.character)
+        storyWords = BrainStoryCare.storyWords(persona)
+    }
+
+    /// The turns the model is given (brain.py `_history_for`): (his message as the model reads it, her tagged reply).
+    func historyFor() -> [(String, String)] {
+        let kept = history.filter { !$0.reply.isEmpty }
+        let first = windowFirst.flatMap { id in kept.firstIndex { $0.turnId == id } }
+        let (turns, _) = brainHistoryWindow(kept, first: first, maxTurns: maxTurns)
+        windowFirst = turns.first?.turnId
+        return turns.map { ($0.sent ?? ($0.kind == "note" ? BrainRules.noteLead + $0.text : $0.text), $0.raw) }
+    }
+
+    /// Her prompt (ollama.py `messages`): her character and format, her example exchanges, the conversation, then
+    /// this moment's context and his message.
+    public func messages(history: [(String, String)], text: String, context: String, sent: String? = nil) -> [BrainMessage] {
+        var out = [BrainMessage(role: "system", content: persona.stablePrompt())]
+        for (he, she) in persona.examples + history {
+            out += [BrainMessage(role: "user", content: he), BrainMessage(role: "assistant", content: she)]
+        }
+        out.append(BrainMessage(role: "user", content: sent ?? userContent(text, context: context)))
+        return out
+    }
+
+    /// His newest message as the model reads it (ollama.py `user_content`).
+    public func userContent(_ text: String, context: String) -> String {
+        persona.nowBlock(clock(), context: context) + "\n\n" + text
+    }
+
+    /// One turn: his words (or her own note, `proactive`) with the Bridge's (or the phone's) context line.
+    /// `provisional`: a turn that may still be dropped (listen-ahead): no follow-up is marked asked.
+    public func turn(_ text: String, context: String, proactive: Bool = false, provisional: Bool = false,
+                     turnId: String = UUID().uuidString, listener: ((BrainEvent) -> Void)? = nil) async -> BrainTurnResult {
+        var events: [BrainEvent] = []
+        func emit(_ event: BrainEvent) { events.append(event); listener?(event) }
+        let before = fired
+        let kind = proactive ? "note" : "talk"
+        history = Array(history.suffix(4 * maxTurns))  // brain.py `_drop_unprotected`: only the newest matter
+        emit(.begin(proactive: proactive))
+        let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional)
+        let cut = proactive ? "" : cutNote
+        if !proactive { cutNote = "" }
+        let fullContext = [BrainContextGuard.guarded(context).pyStrip(), cut, recall.block].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        let said0 = proactive ? BrainRules.noteLead + text : text
+        let asked = !proactive && Honesty.asks(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))
+        let crisis = !proactive && BrainCrisisCare.flagged(context)
+        let given = historyFor()
+        let unheld = !proactive && !asked && !crisis && BrainRecallCare.asks(text)
+            && !BrainRecallCare.held(text, said: given.map(\.0) + [recall.block], context: fullContext)
+        let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)
+        let canon = proactive || asked || crisis || unheld || story ? nil : BrainCanonCare.asks(text, canonValues)
+        let now = clock()
+        let day = BrainDayCare.dayWords(persona, now)
+        let hisWords = [text, recall.block]
+        let greeting = BrainDayCare.greeting(for: proactive ? "" : text, at: now)
+        let dayAsked = !proactive && BrainDayCare.asksHer(text)
+        let hisLines = [text, fullContext] + given.map(\.0)
+        let names = BrainRecallCare.knownNames(hisLines + persona.texts())
+        let persons = BrainRecallCare.people(hisLines)
+        let sent = exactHistory ? userContent(said0, context: fullContext) : nil
+        let early = !proactive && !asked && !crisis && !unheld && !story && canon == nil
+        let prompt = messages(history: given, text: said0, context: fullContext, sent: sent)
+        var held: [String: String] = [:]
+        for (name, on) in [("asked", asked), ("crisis", crisis), ("unheld", unheld), ("story", story), ("early", early)] where on {
+            held[name] = "1"
+        }
+        if let canon { held["canon"] = canon }
+        var said: [BrainSegment] = []
+        var surfaced = false
+        func surface(_ mode: String) {
+            surfaced = true
+            let first = said.first ?? BrainSegment("", BrainRules.defaultEmotion)
+            emit(.surface(mode: mode, reply: first.text, tone: first.tone))
+        }
+        func take(_ freshIn: [BrainSegment], more: Bool) {
+            var fresh = freshIn
+            if !day.isEmpty && !crisis {
+                let (out, didFire) = BrainDayCare.repair(fresh, day: day, hisWords: hisWords, greeting: greeting, asked: dayAsked, earlier: said)
+                fresh = out
+                if didFire {
+                    fired.day += 1
+                    if !said.isEmpty { fresh = fresh.filter { $0.text != greeting } }
+                }
+            }
+            if !crisis {
+                let (out, didFire) = BrainRecallCare.trimNames(fresh, known: names, persons: persons)
+                fresh = out
+                if didFire { fired.name += 1 }
+            }
+            said += fresh
+            if !said.isEmpty && (more || said.count > 1) && !surfaced && early { surface("say+think") }
+        }
+        var result = BrainTurnResult(messages: prompt, history: given.map { [$0.0, $0.1] }, recall: recall, segments: [], events: [],
+                                     fired: BrainFired(), held: held, kept: nil)
+        do {
+            let reader = BrainSegmentStream(splitFirst: early ? "sentence" : "")
+            for try await delta in model.stream(prompt) {
+                let fresh = reader.feed(delta)
+                if !fresh.isEmpty { take(fresh, more: true) }
+            }
+            let rest = reader.finish()
+            if !rest.isEmpty { take(rest, more: false) }
+            if asked {
+                let (out, didFire) = BrainHonesty.repair(said, question: text)
+                said = out
+                if didFire { fired.honesty += 1 }
+            }
+            if crisis {
+                let (out, didFire) = BrainCrisisCare.repair(said)
+                said = out
+                if didFire { fired.crisis += 1 }
+            }
+            if unheld {
+                let (out, didFire) = BrainRecallCare.repair(said)
+                said = out
+                if didFire { fired.recall += 1 }
+            }
+            if story {
+                let (out, didFire) = BrainStoryCare.repair(said, his: text, words: storyWords)
+                said = out
+                if didFire { fired.story += 1 }
+            }
+            if let canon {
+                let (out, didFire) = BrainCanonCare.repair(said, key: canon, values: canonValues, character: persona.character)
+                said = out
+                if didFire { fired.canon += 1 }
+            }
+            if said.isEmpty { throw EmptyReply() }
+            let raw = BrainReply.tagged(said)
+            if proactive {
+                emit(.deep(segments: said, raw: raw))
+            } else {
+                if !surfaced { surface(said.count == 1 ? "say" : "say+think") }
+                if said.count > 1 { emit(.deep(segments: Array(said.dropFirst()), raw: BrainReply.tagged(Array(said.dropFirst())))) }
+            }
+            let kept = BrainKeptTurn(turnId: turnId, text: text, reply: said.map(\.text).joined(separator: " "), raw: raw, kind: kind, sent: sent)
+            history.append(kept)
+            let name = memory.keep(kept)
+            if kind == "talk" && !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
+            result.kept = kept
+            result.segments = said
+            emit(.end)
+        } catch {
+            emit(.error("model failed: \(error is EmptyReply ? "EmptyReply" : String(describing: type(of: error)))"))
+            emit(.end)
+        }
+        result.events = events
+        result.fired = BrainFired(honesty: fired.honesty - before.honesty, crisis: fired.crisis - before.crisis,
+                                  recall: fired.recall - before.recall, story: fired.story - before.story,
+                                  canon: fired.canon - before.canon, day: fired.day - before.day, name: fired.name - before.name)
+        return result
+    }
+}

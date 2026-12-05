@@ -28,3 +28,8 @@ Memory-long run 47211860215, learn on: the seed 2 job with 8 facts after day 1 r
 memory.stem keeps 'revise' whole, but stems 'revising' and 'revised' to 'revis', and 'cramming' to 'cram'. A synonym group must list the -ing and -ed forms as well, or the question's word never links. rc3-h04 ('Do you remember what I'm revising for?') had an empty recall block until 'revising' was added to the exam and study groups in memory.py.
 
 <!-- librarian {"since":"2026-12-03","evidence":["c016366e:L2329 tool","c016366e:L2333 agent","c016366e:L2335 tool","c016366e:L2339 agent"],"by":["claude-code"]} -->
+
+## F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
+tools/memory_vectors.py runs the brain's memory tests and the week, follow-up and memory-long eval tests under pytest as a plugin (-p memory_vectors). It swaps MemoryStore for a recording subclass and writes AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/brain.json (165 scenarios), evals.json (15 scenarios) and learn.json. Run `amika-watch-bridge/.venv/bin/python tools/memory_vectors.py` (about 23 s; 35 passed). Reads that follow from the rows (facts, threads, history, people, recent_turns, counts) are not recorded: this cut evals.json from 6.3 MB to 2.5 MB. Tests on the real clock record different times each run, so a new recording is not byte-for-byte the old.
+
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L124 agent","2b5c70e6:L134 tool","2b5c70e6:L145 agent","2b5c70e6:L146 agent","2b5c70e6:L150 tool","2b5c70e6:L153 agent"],"by":["claude-code"]} -->
