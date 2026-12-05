@@ -1636,3 +1636,16 @@ AmikaCore Hands.onPhone: the iPhone's hands take a reminder, timer, alarm or cal
 Why: Only what the iPhone books can be listed and cancelled (no WC message cancels a Watch notification), and an iPhone notif
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-272 Phone hands round 2: Bridge reminders.py parses weekdays and uses real elapsed time; Python first, then the Swift port
+Decision: in bridge/reminders.py, parse weekdays (on/next/this Friday) and use real elapsed time for 'in N minutes'; alarms accept weekdays. Python is changed first with tests, the vectors are regenerated (including clock-change nights and weekdays), and the Swift port follows. Bars: 100% parity, Bridge pytest, swift test, check_all; push with [skip ci]; report to the lead.
+Why: the lead approved round 2 after round 1 was pushed at 32b7eea; the known gap is in F-phone-hands-01 (wall-clock 'in N minutes' and ignored weekdays).
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-273 Reminder wording: name the weekday beyond tomorrow; the fixed line says 'this week'
+Decision: a reminder more than a day out says the weekday ('Okay. I'll remind you on Friday at 7am to call Sam.'), and CANNOT_SET reads "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am." in bridge/reminders.py and HandsReminder.swift.
+Why: the weekday parsing approved in round 2 (lead); the old line said 'today or tomorrow', which no longer matches what is booked.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L464 agent","812182fb:L473 tool","812182fb:L474"],"by":["claude-code"]} -->
