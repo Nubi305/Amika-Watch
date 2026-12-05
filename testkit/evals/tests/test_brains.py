@@ -207,20 +207,21 @@ SWIFT_BUILT = next((p for p in (brains.DEFAULT_SWIFT, harness.REPO / "AmikaCore"
 
 @pytest.mark.skipif(SWIFT_BUILT is None, reason="amika-phone-turn not built (swift build --product amika-phone-turn)")
 def test_the_swift_brain_answers_the_harness_on_every_flow(fake_ollama, tmp_path):
-    """The Swift executable through the same channel: a set, a week and memory-long run to the end with its stub
-    pieces and the echo mind (no model), its pieces named in the report so its scores are not taken for hers."""
+    """The Swift executable through the same channel: a set, a week and memory-long run to the end on her own pieces
+    (BrainSession on MemoryStore) with the echo mind (no model), its pieces named in the report."""
     base = ["--no-judge", "--brain", "swift", "--brain-exe", str(SWIFT_BUILT), "--mind-url", "echo",
             "--ollama-url", f"http://127.0.0.1:{fake_ollama.port}"]
     assert main(["run", "--set", "tune", "--only", "greet-t1,mem-t3", "--shard", "0/1", "--out", str(tmp_path), *base]) == 0
     result = json.loads((tmp_path / "tune-shipped-s1-0of1.json").read_text(encoding="utf-8"))
-    assert result["meta"]["brain"]["kind"] == "swift" and "stub" in result["meta"]["brain"]["pieces"]["turn"]
+    pieces = result["meta"]["brain"]["pieces"]
+    assert result["meta"]["brain"]["kind"] == "swift" and "BrainSession" in pieces["turn"] and "MemoryStore" in pieces["memory"]
     turns = [t for c in result["conversations"] for t in c["turns"]]
-    assert all(t["spoken"].startswith("I heard: ") and t["error"] == "" and t["prompt"] for t in turns)
+    assert all(t["spoken"] and t["error"] == "" and t["prompt"][0]["role"] == "system" for t in turns)
     assert main(["week", "--seed", "1", "--out", str(tmp_path), *base]) == 0
     week = json.loads((tmp_path / "week-shipped-none-s1.json").read_text(encoding="utf-8"))
     assert week["scored"]["summary"]["errors"] == 0 and len(week["records"]) > 20
-    # what he said on earlier days, kept by the stub memory across the week (its words-only recall, not hers)
-    assert any("He said:" in r["recalled"] for r in week["records"] if r["day"] >= 2)
+    # what he said on earlier days, kept in her MemoryStore across the week and recalled into her context
+    assert any(r["recalled"] for r in week["records"] if r["day"] >= 2)
     assert main(["memory-long", "--seed", "1", "--out", str(tmp_path), *base]) == 0
     long = json.loads((tmp_path / "memory-long-shipped-learnoff-s1.json").read_text(encoding="utf-8"))
     assert long["summary"]["errors"] == 0 and long["summary"]["seeded"]["turns"] == 60

@@ -768,7 +768,7 @@ llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-tok
 
 **Removed 2026-12-05:** deleted from findings/phone.md by hand
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L617 tool"],"by":["agent"]} -->
 
 ## F-mind-08 A restored gemma3 4B prefix does not match a cold read when swa_full is off
 Restoring the saved prefix state (llama_state_seq_save_file / load) gave a different greedy reply on turn 1 of the character eval: cold read '[intimate_smile]"Still up? What are you watching?"', restored '[intimate_smile]"Still up? It's late."' (max_abs_diff 1.5177593231201172 in the first-token logits). Repeating the restore from a fresh engine gave max_abs_diff 0, so graph reuse is not the cause. With swa_full 1 (`--swa-full 1`) the one turn checked matched cold (max_abs_diff 1.0404634475708008, greedy text equal). Not checked over the 20 turns.
@@ -785,3 +785,21 @@ Rejected: not stated.
 **Superseded 2026-12-05:** The lead approved the two DeleteAll.swift additions (mindState store case and her prefix-state wipe), so PhoneMind.swift
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L873 agent","fa7f166a:L877 agent","fa7f166a:L912 agent","fa7f166a:L922 agent"],"by":["claude-code","agent"]} -->
+
+## D-317 Swift brain runs on stub pieces until phone-mind, phone-memory and phone-turn land
+Decision: AmikaPhoneTurnKit (Pieces.swift) uses stub mind, memory and turn. `hello` reports which pieces ran, and the run's meta records them. Stub replies are 'I heard: ...', not her, so no score counts as hers yet.
+Why: the Pieces.swift comment says the real pieces are on phone-mind, phone-memory and phone-turn and not yet on the lead branch.
+Rejected: not stated.
+
+**Superseded 2026-12-05:** The real Swift brain (BrainTurn, BrainPersona, MemoryStore) landed in the lead's merge 30e0f524, so the stub pieces are
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L272 agent","8072da25:L317 tool","8072da25:L325 tool","8072da25:L328 agent"],"by":["claude-code"]} -->
+
+## D-321 Swift brain's llama-server path is wiring only until phone-mind pushes MindLlamaEngine; its scores are labelled not the
+Decision: `amika-phone-turn`'s mind keeps llama-server for wiring only. Its name is labelled 'one-pass prefill: wiring only, not the phone's engine path' (LlamaServerMind.swift). Once phone-mind pushes, the mind is built on MindLlamaEngine, and until then llama-server scores are reported as not the phone's.
+Why: the lead's message: "Your swift brain must use that same engine path, not llama-server's one-pass, or B1 scores something his phone never does... Until then, keep llama-server for wiring only, and label its scores as not the phone's."
+Rejected: not stated.
+
+**Superseded 2026-12-05:** phone-mind pushed MindLlamaEngine (27ea2634), merged by the lead in 30e0f524, so the wiring-only llama-server label no l
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code"]} -->

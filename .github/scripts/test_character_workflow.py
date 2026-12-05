@@ -214,8 +214,7 @@ def test_the_swift_setup_checks_the_gguf_and_runs_the_phones_engine():
 
 
 def test_phone_names_the_phones_pinned_gguf():
-    pick = load()["jobs"]["pick"]["steps"][0]["run"] if "pick" in load()["jobs"] else ""
-    pick = pick or "\n".join(str(s.get("run", "")) for j in load()["jobs"].values() for s in j.get("steps", []))
+    pick = "\n".join(str(s.get("run", "")) for s in load()["jobs"]["pick"]["steps"])
     # the GGUF phone-mind pins (tools/mind/fetch_test_models.sh)
     assert "gemma-3-4b-it-Q4_K_M.gguf@sha256:882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863" in pick
 
