@@ -162,4 +162,4 @@ stacks and device data, none of his words.
 ## Round 2 (b): fixes
 
 None of the fixes had landed on `origin/claude/v15-phone-turn` or `origin/claude/v15-phone-ship` when this was
-written (heads 707c970 and 6b45bf5).
+written (heads 707c970 and 72e9dc3).
