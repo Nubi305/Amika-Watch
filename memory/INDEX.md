@@ -20,9 +20,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves (finding, ci, 2026-12-05)
 - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175) (finding, character, 2026-12-05)
 - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long) (finding, character, 2026-12-05)
+- F-build-49 M2 Swift app targets cannot be compiled on this Linux PC (finding, build, 2026-12-05)
 - F-build-48 amika-brain test runs can leave an untracked memory.sqlite3 (finding, build, 2026-12-05)
 - F-build-47 Full amika-brain tests run from a scratchpad copy fail 15 tests (finding, build, 2026-12-05)
-- F-build-46 Tests run from a scratchpad copy still load the repo's persona.py (finding, build, 2026-12-05)
 
 ## Every entry
 
@@ -313,7 +313,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 42 findings
+- `findings/build.md`: 43 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -356,6 +356,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-46 Tests run from a scratchpad copy still load the repo's persona.py
   - F-build-47 Full amika-brain tests run from a scratchpad copy fail 15 tests
   - F-build-48 amika-brain test runs can leave an untracked memory.sqlite3
+  - F-build-49 M2 Swift app targets cannot be compiled on this Linux PC
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly

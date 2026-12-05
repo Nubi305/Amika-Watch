@@ -231,3 +231,8 @@ Full `tests` run from a copy of amika_brain in the scratchpad gave 15 failed, 10
 After a test run of the amika-brain suite (from the scratchpad copy, run from /home/user/Amika-Watch/amika-brain), an untracked file `amika-brain/memory.sqlite3` appeared (created 02:00:26 UTC, owned by root). It was not in the repo; it was removed with rm. Check `git status --short` for it after any test run.
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1396 agent","3ac173c4:L1397 tool","3ac173c4:L1401 agent"],"by":["claude-code"]} -->
+
+## F-build-49 M2 Swift app targets cannot be compiled on this Linux PC
+The Watch and Phone app targets for M2 were written and only checked by parsing and type-checking view models; no Xcode is on this PC, so they are NOT compiled. The first real compile is docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) on the user's Mac. Tested here at M2: AmikaCore 71 swift tests, Bridge 70 pytest (including /audio and both vision routes). Main is recorded as 753e18a (last fully tested) in that session.
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
