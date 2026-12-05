@@ -126,7 +126,8 @@ struct MemoryStoreTests {
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../Sources/AmikaCore/MemoryStore.swift").standardizedFileURL, encoding: .utf8)
         #expect(source.contains("fileProtection = FileProtectionType.completeUntilFirstUserAuthentication"))
-        #expect(source.contains("        try protect()\n        try db.script(MemoryStore.changeLog)"))
+        #expect(source.contains("        do { try protecting(folder, files); pendingProtection = false } catch { pendingProtection = true }\n        try db.script(MemoryStore.changeLog)"))
+        #expect(source.contains("protecting: MemoryStore.setProtection)"))
         #expect(source.contains("setAttributes([.protectionKey: MemoryStore.fileProtection], ofItemAtPath: folder.path)"))
         let home = try Self.folder()
         defer { try? FileManager.default.removeItem(at: home) }
@@ -144,6 +145,56 @@ struct MemoryStoreTests {
         #else
         #expect(try store.counts().turns == 2)  // no data protection classes here (macOS, Linux): the source check stands
         #endif
+    }
+
+    @Test("a protection class iOS refuses does not keep her memory shut: she opens, and sets it again at the next unlock")
+    func protectionThatThrows() throws {
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        struct Refused: Error {}
+        final class Phone: @unchecked Sendable { var locked = true; var tries = 0 }
+        let phone = Phone()
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone) { _, _ in
+            phone.tries += 1
+            if phone.locked { throw Refused() }
+        }
+        defer { store.close() }
+        #expect(store.protectionPending)
+        try store.addTurn(turnId: "t1", userText: "My sister Wren moved to Oslo.", replyText: "Oh, nice.", replyRaw: "Oh, nice.")
+        #expect(try store.learnFrom("My sister Wren moved to Oslo.") > 0)
+        #expect(try store.recall("Where did my sister move?").block().contains("Oslo"))  // her memory works meanwhile
+        #expect(store.protectionPending && phone.tries > 1)  // each call tried it again
+        phone.locked = false
+        NotificationCenter.default.post(name: MemoryStore.protectedDataAvailable, object: nil)  // he unlocked
+        #expect(!store.protectionPending)
+        let tries = phone.tries
+        _ = try store.counts()
+        #expect(phone.tries == tries)  // set: not tried again
+    }
+
+    @Test("Delete All leaves none of his words in the stem caches; a store closed and a memory warning drop them too")
+    func stemCachesForgetHisWords() throws {
+        let home = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone)
+        let said = "My cousin Zorvelle plays the quintabone on Thursdays."
+        try store.addTurn(turnId: "t1", userText: said, replyText: "Fun.", replyRaw: "Fun.")
+        try store.learnFrom(said)
+        _ = try store.recall("What does Zorvelle play?")
+        _ = MemoryRules.stems(said)
+        try store.deleteAll()
+        #expect(!MemoryRules.cacheHolds("zorvelle") && !MemoryRules.cacheHolds("quintabone"))
+        #expect(store.textsHeld == 0)
+        // closed (PhoneHerMind.wipe closes the store, then removes the folder)
+        let again = try MemoryStore(path: home.appendingPathComponent("memory.sqlite3"), zone: Self.zone)
+        try again.learnFrom("My landlord Brixley fixed the quintabone shelf.")
+        _ = MemoryRules.stems("My landlord Brixley fixed the quintabone shelf.")
+        again.close()
+        #expect(!MemoryRules.cacheHolds("brixley"))
+        // the system's memory warning
+        _ = MemoryRules.stems("Ondrava sings in the choir.")
+        NotificationCenter.default.post(name: MemoryRules.memoryWarning, object: nil)
+        #expect(!MemoryRules.cacheHolds("ondrava"))
     }
 
     // MARK: the Mac's file

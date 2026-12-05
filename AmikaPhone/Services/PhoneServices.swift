@@ -38,15 +38,20 @@ final class PhoneConnectivityManager: NSObject {
 
     /// Immediate (talk_reply, look_reply, chunk_missing, talk_timeout). Always with an error handler (spec 22.5).
     func send(_ message: WCMessage) {
-        PhonePocket.shared.sent(message)  // phone-pocket: the turn's last reply chunk ends its background task
         let session = WCSession.default
         let wire = message.dictionary()
         let type = wire["type"] as? String ?? "?"
-        guard session.activationState == .activated, session.isReachable else {
-            AmikaLog.link.debug("not sent, Watch not reachable: \(type, privacy: .public)")
+        // phone-pocket (fable-app review): only what WatchConnectivity takes counts as sent (B8); a drop is counted
+        // with its reason and closes the turn as not delivered.
+        if let drop = PocketDelivery.drop(activated: session.activationState == .activated, reachable: session.isReachable) {
+            AmikaLog.link.debug("not sent (\(drop.rawValue, privacy: .public)): \(type, privacy: .public)")
+            PhonePocket.shared.dropped(message, drop)
             return
         }
-        session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type))
+        PhonePocket.shared.sent(message)  // the turn's last reply chunk ends its background task
+        session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type) { @Sendable _ in
+            Task { @MainActor in PhonePocket.shared.dropped(message, .sendFailed) }
+        })
     }
 
     /// Spec 22.1: digest goes with transferUserInfo (queued, delivered in order, survives the Watch app being closed).
@@ -218,8 +223,13 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             return
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }
+        // phone-pocket (fable-app review item 13, phone-hands' nit): iOS could suspend the app between here and the
+        // main actor, before PhonePocket begins the Talk's background task. A Talk's message takes an expiring
+        // activity here, synchronously, and gives it back once PhonePocket holds its own task.
+        let handover = PocketWake.event(for: message) == nil ? nil : PocketHandover(reason: "amika.pocket.handover")
         Task { @MainActor in
             PhonePocket.shared.received(message)  // phone-pocket: a Talk holds a background task until its reply is sent
+            handover?.end()
             self.received(message)
         }
     }

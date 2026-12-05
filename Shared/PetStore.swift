@@ -13,8 +13,14 @@ import WidgetKit
 import AmikaCore
 
 enum PetStore {
-    /// From Info.plist `AmikaAppGroup` (= group.$(AMIKA_BUNDLE_PREFIX).amikawatch), so the prefix is set in one place.
-    static var groupID: String? { Bundle.main.object(forInfoDictionaryKey: "AmikaAppGroup") as? String }
+    /// The group as this bundle was signed with it. Built as Info.plist `AmikaAppGroup` (= group.$(AMIKA_BUNDLE_PREFIX)
+    /// .amikawatch, so the prefix is set in one place); WatchBridge's free-account signing renames it to
+    /// group.<bundle id>.<TEAM ID>, so AmikaCore AppGroupResolver reads the bundle's embedded.mobileprovision and picks
+    /// the granted name. Every reader (snapshot, quiet hours, day, Delete All, art pack) goes through this one value.
+    static let groupID: String? = AppGroupResolver.group(built: builtGroupID, bundleURL: Bundle.main.bundleURL)
+
+    /// The name the bundle was built with, before signing (Device day compares it with `groupID`: a suffix added or not).
+    static let builtGroupID: String? = Bundle.main.object(forInfoDictionaryKey: "AmikaAppGroup") as? String
 
     /// The group's defaults; nil only when the Info.plist key is missing (not when the group is unprovisioned).
     static var shared: UserDefaults? { groupID.flatMap { UserDefaults(suiteName: $0) } }

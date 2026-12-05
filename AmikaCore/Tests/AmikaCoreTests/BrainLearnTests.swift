@@ -285,6 +285,9 @@ struct MindGovernorLearnMindTests {
             lock.lock(); _requests.append(request); lock.unlock()
             if holding {
                 held.set()
+                // Until the test releases it. A cap only keeps a broken test from hanging forever: in a full run
+                // (about 1,800 tests on 4 cores) the test's task can wait over 30 s to resume, and a 30 s cap let the
+                // call leave before the test's cut, which then cut nothing (cancels 0: runs on 71117b8b and 80578096).
                 let end = Date().addingTimeInterval(600)
                 while !release.isSet, Date() < end { usleep(1000) }
             }

@@ -17,9 +17,11 @@ enum PhoneMemoryFiles {
         return base.appendingPathComponent("Memory", isDirectory: true)
     }
 
-    /// Delete All: her memory of him goes, the folder with it (SQLite's side files too).
+    /// Delete All: her memory of him goes, the folder with it (SQLite's side files too), and the words the stem caches
+    /// still hold from it (MemoryRules.forgetCachedText; a store that is open forgets them itself).
     static func deleteAll() {
         try? FileManager.default.removeItem(at: folder())
+        MemoryRules.forgetCachedText()
     }
 }
 
@@ -115,7 +117,9 @@ final class PhoneHerMind {
         // Made for a Watch turn in the background: it waits for the foreground.
         let inFront = UIApplication.shared.applicationState == .active
         Task { if inFront { await learner.resume() } else { await learner.pause() } }
-        turn = BrainOnIPhone.turn(persona: persona, store: store, model: model, screen: PhoneCrisisScreen.shared) {
+        // A prompt over her context is asked again with less history (review fable-app item 13), not dropped.
+        let fitting = BrainFittingModel(model, prefixCount: persona.prefixMessages)
+        turn = BrainOnIPhone.turn(persona: persona, store: store, model: fitting, screen: PhoneCrisisScreen.shared) {
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")
