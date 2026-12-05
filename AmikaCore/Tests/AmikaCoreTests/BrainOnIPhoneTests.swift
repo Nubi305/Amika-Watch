@@ -176,9 +176,9 @@ struct BrainOnIPhoneCrisisTests {
         let text = try Self.flaggedRequest(try Self.screen())
         let intent = try #require(Hands.intent(text))
         let model = try Self.screen()
-        model.cardEnabled = false
-        // the turn screens with the card on, on purpose: holds apply whatever his switch says
-        let verdict = await CrisisScreenChoice.screen(model, cardEnabled: true).screen(text)
+        // The shared screen always screens (D-366): holds apply whatever the user's switch says. The switch is the
+        // user's, off here, and reaches only the card.
+        let verdict = await CrisisScreenChoice.screen(model).screen(text)
         #expect(verdict?.kind == "crisis")
         #expect(Hands.reply(to: text, intent: intent, clock: Self.clock, ledger: HandsLedger(),
                             bridge: HandsVet.care(bridge: nil, screened: verdict)) == nil)

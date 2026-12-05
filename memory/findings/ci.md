@@ -513,3 +513,7 @@ mind.yml starts only on pushes that touch docs/mind/** on the phone-mind branch.
 Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for generic/platform=iOS Simulator with `error: cannot find 'NSURLErrorCannotResumeDownload' in scope` at AmikaPhone/Services/ModelDownloads.swift:218:28. The line compares nsError.code to that constant. It came in with phone-ship round 2 (82fd86e). Not fixed on phone-mind: the lead owns that file. Unverified idea: compare against `URLError.Code.cannotResumeDownload.rawValue`.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2000 tool","fa7f166a:L2009 tool","fa7f166a:L2013 agent"]} -->
+## F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
+compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md (plus workflow_dispatch) and runs the apple and apple-watch compile of both apps. ci.yml's paths-ignore is docs/**, memory/**, **/*.md and AMIKA_WATCH_SPEC.md, so a push that only changes those does not start ci.yml. A push whose range includes code (such as a merged lead branch) starts ci.yml, so push the code merge alone with [skip ci] first. Run 47518887652 on c64d606 passed (apple job success).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
