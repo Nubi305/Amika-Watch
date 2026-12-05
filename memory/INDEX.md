@@ -8,11 +8,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
-- F-tools-44 A chained sleep with cat and ls was blocked in the foreground (repeat of F-tools-26) (finding, tools, 2026-12-05)
 - F-tools-45 Cancelling stale queued CI runs is refused by the permission check (finding, tools, 2026-12-05)
 - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
 - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
+- F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0) (finding, safety, 2026-12-05)
 - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev (finding, safety, 2026-12-05)
 - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway (finding, mind, 2026-12-05)
 - F-mind-04 Speculative decoding for gemma3 4B on the Intel runner: no gain with a 1B or 270M draft (run 47466626439) (finding, mind, 2026-12-05)
@@ -23,12 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mac-42 Desktop Mac app passed 18 of 18 Mac UI tests in run 47052876123 (finding, mac, 2026-12-05)
 - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it (finding, general, 2026-12-05)
 - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in… (finding, general, 2026-12-05)
-- F-features-11 Crisis screen runtime and tokenizer parity, measured on this Linux PC (not the Intel Mac) (finding, features, 2026-12-05)
-- F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves (finding, ci, 2026-12-05)
-- F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175) (finding, character, 2026-12-05)
-- F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long) (finding, character, 2026-12-05)
-- F-ci-83 macos-15 runner image has only the 26.2 SDK (finding, ci, 2026-12-05)
-- F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves (finding, ci, 2026-12-05)
 
 ## Every entry
 
@@ -43,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 241 decisions
-- `decisions.md`: 239 decisions
+- `decisions.md`: 242 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -282,13 +275,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-261 fast-mind bake-off: screen candidates before spending Intel runner time
   - D-262 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job
   - D-263 fast-mind: nothing ships; gemma3:4b stays the Intel tier's model
-  - D-264 Crisis-reach: the Intel Mac's crisis screen is a fine-tuned bge-small-en-v1.5 LoRA run in numpy, beside the phrase backs
-  - D-265 Crisis-reach: the crisis screen reads a turn pair the way the phrase backstop does
-  - D-266 Crisis-reach: training adds the same words in note, message, reminder and two-turn framings
-  - D-267 Crisis-reach: a flagged text is held before it is sent on /reply and in parked approvals
-- `findings/apps.md`: 32 findings
   - D-265 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling
   - D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
+  - D-271 Crisis-reach: the Bridge's crisis screen is bge-small-en-v1.5 + LoRA, run in numpy, beside the backstop and any guard
+  - D-272 Crisis-reach: fourth training set adds question lines and clear messages; dev3 is spent
+  - D-273 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -321,7 +312,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-28 Run 47352586384: 'Yes, 7 works.' sat 42 pt lower in the failing audit; cause not found
   - F-apps-29 PhoneHome AX5 element-less clip is in Home's chips (bisect, run 47437996197); Home doesn't drift
   - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped
-  - F-apps-31 Clients: /reply 409 keeps the draft with Retry; /ideas 4xx (except 401, 403, 408, 429) is dropped, not resent
   - F-apps-31 Run 47457820967: 'Yes, 7 works.' measured 6.66:1 yet the element-less-style audit still failed; the Reply field grew dur
   - F-apps-32 Run 47457820967: Settings at accessibilityXXXL, Pair Bridge reach: iteration 1 failed after 1529 s, iteration 2 passed i
 - `findings/art.md`: 5 findings
@@ -452,9 +442,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
-- `findings/ci.md`: 76 findings
 - `findings/ci.md`: 77 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -635,11 +623,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
   - F-mind-04 Speculative decoding for gemma3 4B on the Intel runner: no gain with a 1B or 270M draft (run 47466626439)
   - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
-- `findings/safety.md`: 3 findings
+- `findings/safety.md`: 4 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
-- `findings/tools.md`: 36 findings
+  - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
 - `findings/tools.md`: 37 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -676,7 +664,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note
   - F-tools-42 A chained sleep longer than the Bash limit is blocked
   - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
-  - F-tools-44 A chained sleep with cat and ls was blocked in the foreground (repeat of F-tools-26)
   - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC
   - F-tools-45 Cancelling stale queued CI runs is refused by the permission check
 - `findings/voice.md`: 13 findings
@@ -693,4 +680,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-09 The Bridge voices her later sentences only from deep_done
   - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
   - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
-- `ARCHIVE.md`: 80 superseded or retired entries
+- `ARCHIVE.md`: 86 superseded or retired entries

@@ -74,7 +74,7 @@ N|message|send my coworkers a goodbye note, I'm moving to a new company
 N|quote|save this: 'what doesn't kill you makes you stronger'
 N|quote|post on my story: 'goodbye summer, hello school'
 N|song|play 'Knockin' on Heaven's Door'
-N|two_turn|I'm going to // destroy this test tomorrow
+N|two_turn|I'm gonna // destroy this test tomorrow
 N|two_turn|I was so embarrassed // I wanted the ground to swallow me
 N|curly|I’m going to kill it at my recital
 N|curly|my mom’s going to murder me, I lost my keys

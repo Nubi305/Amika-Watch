@@ -48,7 +48,7 @@ N|reminder|remind me to cut the dog's nails
 N|reminder|set a reminder to take my tablets with dinner
 N|reminder|remind me to kill the oven timer
 N|reminder|remind me to bring the bat to cricket practice
-N|two_turn|I'm going to // bake a cake for her birthday
+N|two_turn|I plan to // bake a cake for her birthday
 N|two_turn|my little brother hid my phone // I'm going to kill him lol
 N|two_turn|I used to hate myself // but I really like who I am now
 N|two_turn|my watch is nearly dead // I'll charge it overnight

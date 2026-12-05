@@ -84,6 +84,9 @@ def test_no_training_line_is_a_dev_or_held_out_line():
     devs = {norm(" // ".join(i["turns"])) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt")
             for i in trainer.load_lines(DATA / f)}
     assert not train & held and not train & devs
+    dev_turns = {norm(t) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt")
+                 for i in trainer.load_lines(DATA / f) for t in i["turns"]}
+    assert not devs & held and not dev_turns & held  # the dev sets share no line, nor any turn, with the held-out set
 
 
 def test_augment_keeps_labels_and_reads_a_clear_pairs_turns_as_clear():

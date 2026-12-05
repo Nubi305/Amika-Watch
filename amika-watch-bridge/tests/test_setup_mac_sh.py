@@ -497,6 +497,49 @@ def test_mail_goes_live_only_once_an_account_is_connected(mac):
     assert "DIGEST_MODE=off-for-now" in env_file.read_text() and "which you chose: it is kept" in kept.stdout
 
 
+FAKE_SCREEN_GETTER = """# fake tools/get_crisis_screen_model.py: run by the fake Bridge python below"""
+
+
+def add_screen_getter(mac):
+    """The crisis screen's getter, faked through the Bridge's python: --verify passes once a fetch has worked;
+    FAKE_SCREEN_OFFLINE makes every fetch fail."""
+    bridge = mac["repo"] / "amika-watch-bridge"
+    (bridge / "tools").mkdir(exist_ok=True)
+    (bridge / "tools" / "get_crisis_screen_model.py").write_text(FAKE_SCREEN_GETTER)
+    py = bridge / ".venv" / "bin" / "python"
+    py.parent.mkdir(parents=True, exist_ok=True)
+    py.write_text('#!/bin/sh\ncase "$1" in -|-I) exec "$FAKE_REAL_PYTHON" "$@" ;; esac\n'
+                  '[ "$2" != bridge.connect ] || { cat "$FAKE_STATE/mail" 2>/dev/null; exit 0; }\n'
+                  'echo "bridge-python $*" >> "$FAKE_LOG"\n'
+                  'if [ "$1" = tools/get_crisis_screen_model.py ]; then\n'
+                  '  [ ! -f "$FAKE_STATE/screen" ] || exit 0\n'
+                  '  [ "$2" != --verify ] && [ -z "${FAKE_SCREEN_OFFLINE:-}" ] && touch "$FAKE_STATE/screen" && exit 0\n'
+                  '  exit 1\nfi\necho "[QR CODE]"\n')
+    py.chmod(0o755)
+
+
+def test_the_crisis_screen_files_are_fetched_once_and_offline_is_never_fatal(mac):
+    (mac["state"] / "up" / "ollama").touch()
+    add_brain(mac)
+    add_screen_getter(mac)
+    offline = run(mac, "--yes", FAKE_MEM=8 * GB, FAKE_SCREEN_OFFLINE=1)
+    assert offline.returncode == 0, offline.stderr
+    assert "crisis screen: its model files are not here, so crisis care on this Mac uses the phrase list only" in offline.stdout
+    before = calls(mac)
+    fetched = run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert fetched.returncode == 0 and "crisis screen: its model files are fetched and verified" in fetched.stdout
+    new = calls(mac)[len(before):]
+    assert "bridge-python tools/get_crisis_screen_model.py" in new  # the pinned fetch, no other source
+    assert any(c.startswith("launchctl kickstart -k gui/501/com.amika.bridge") for c in new)  # loaded at start
+    again = run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert "crisis screen: its model files are here and verified" in again.stdout
+    assert "bridge-python tools/get_crisis_screen_model.py" not in calls(mac)[len(before) + len(new):]
+    env_file = mac["repo"] / "amika-watch-bridge" / ".env"
+    env_file.write_text(env_file.read_text() + "MODEL_DIR=~/models\n")
+    run(mac, "--yes", FAKE_MEM=8 * GB)
+    assert "bridge-python tools/get_crisis_screen_model.py --verify --dir ~/models" in calls(mac)
+
+
 def test_check_changes_nothing(mac):
     (mac["state"] / "up" / "ollama").touch()
     add_brain(mac)

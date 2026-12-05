@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T03:18:19.122Z"
+through: "2026-12-05T04:29:07.510Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead at 4835c23c (pushed, [skip ci]): her-day rounds 4+5 (D-249..D-256, D-258; F-general-02 fixed: SegmentStream reads tags first) and fast-mind (not shipped; gemma3:4b stays, D-263; tools merged) are in. Deciding run 47457820967 on 8ea4dc20 red on wiring-thread only (F-ci-82), main not moved. T-051, T-072 and T-127 are done: desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not. listen-ahead (speculative end of turn) sent to fast-mind; her-day idle. Next steps: - Review fast-mind's listen-ahead report…
+- **Last step**: The screen isn't finished yet: the retrain with the new question lines has been running about 8 minutes, and I'll pick up when it finishes scoring. Nothing is committed or pushed, and no run on the Intel runner has started. **Done since the last update (in the working tree):** - **Intel workflow:** `intel-mac.yml` has a new `crisis_screen` option. When it is on, only the screen's job runs (the main job is skipped). That job fetches the pinned model files, loads her model (gemma3:4b), and records the time the screen adds per turn, its memory, and its scores on each set. The workflow's own…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -27,6 +27,15 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
+- [ ] T-151 Score ad6 (run6.txt in scratchpad) on dev/dev2/held-out; write a fresh dev4 for the honest number; ship the best adapter and its SHA; docs/CRISIS.md 'The screen'; rerun check_all.sh; commit, push; dispatch intel-mac.yml crisis_screen; character.yml crisis set 2 seeds; report to lead
+
+## Still open, off the lists
+_Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
+- [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379),…
+- [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL…
+- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
+- [ ] T-126 Send the lead the fix commit as the final message, as the lead asked; the lead puts it in the next deciding run. Say the three causes are not measured until that run.
+- [ ] T-004 User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
 - [ ] T-140 Review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md) and merge on bars met
 - [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
 - [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
@@ -34,20 +43,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-146 [in progress] Check whether Opus runs again; the weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus if they fail on Fable.
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
-
-## Still open, off the lists
-_Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
-- [ ] T-113 [in progress] Wait for the background check run on claude/v15-phone-amika: task bu1puo67y writes /tmp/claude-0/s/415220326351/scratchpad/check_all.log and ends with an exit= line; Monitor bervxengz waits for it. Do not start a second copy. This run began before the last edits (HomeActionButton and the composer in AmikaPhone/Views/HomeStageViews.swift at L358 to L375, docs/PHONE_HOME.md at L379), so it cannot approve the push.
-- [ ] T-123 [in progress] Background `.github/scripts/check_all.sh` (task blysg3acv, started at L715 with `> /tmp/claude-0/s/415220326351/scratchpad/check_all.log 2>&1; echo EXIT $?`) is running on the three Home fixes. Do not start a second copy. Read its EXIT line from the output file /tmp/claude-0/-home-user-Amika-Watch/01e77706-d0a1-5e07-8157-1aee4e54da80/tasks/blysg3acv.output and grep -a for ALL PASSED in the log. Gate on its own exit code, not a pipe (F-tools-16). Only on exit 0 commit the fixes and the docs, then push.
-- [ ] T-144 Then start phone-wiring, onboarding, watch-screens, resilience and streaming (briefs bffccd5); these are already running per T-145.
-- [ ] T-124 [as of 2026-12-04] Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified) on the fixed code and gate on that exit code, not a pipe (F-tools-16).
-- [ ] T-116 [as of 2026-12-04] Before committing memory/ files, check git diff HEAD~1 HEAD -- memory/STATE.md (F-tools-14).
-- [ ] T-126 [as of 2026-12-04] Send the lead the fix commit as the final message, as the lead asked; the lead puts it in the next deciding run. Say the three causes are not measured until that run.
-- [ ] T-127 [as of 2026-12-04] [blocked] Mac app (T-072): the one Touch Bar change in AmikaMacUITests/MacAuditRules.swift waits on the lead's choice in T-051.
-- [ ] T-003 [as of 2026-12-03] Ask user: vision route V1 or V2 (D-06)
-- [ ] T-004 [as of 2026-12-03] User: run docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) and report; then fast-forward main
-- [ ] T-005 [as of 2026-12-03] M2b: Look from Watch when the iPhone is locked (Time Sensitive notification), real-device check
-- [ ] T-006 [as of 2026-12-03] M3: WidgetKit complication (4 families) + hourly local notifications + spoken time
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
@@ -79,16 +74,19 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed)
 - `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed)
 - `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed)
+- `amika-watch-bridge/tests/data/crisis_dev3.txt`: third made-up dev set (18 self-harm, 12 harm to others, 30 clear). Scored once with ad4_s0 and now spent: it was the basis of crisis_train4.txt. One line reworded (L737) so no training line duplicates it.
+- `amika-watch-bridge/tests/data/crisis_train4.txt`: fourth training set: questions that seek a way to die or hurt someone, beside clear questions on the same subjects, plus clear messages, reminders and notes using sorry, knife, goodbye and pills (L679).
+- `amika-watch-bridge/tools/train_crisis_screen.py`: TRAIN_FILES now includes crisis_train4.txt (L686).
 
 ## Done (recent)
+- [x] crisis-reach: dev3 scored with ad4_s0 (L661): card 28 of 30 (screen alone 27, phrases alone 5), false cards 5 of 30 (screen alone 2). Held-out unchanged: 23 of 23, 2 of 24.
+- [x] crisis-reach: Bridge pytest 3633 passed, 20 skipped, 1 deselected (L752); tests/test_crisis_screen_tools.py 10 passed (L738).
+- [x] crisis-reach: crisis_train4.txt added to TRAIN_FILES and training run ad6_s0 started (L686, L690).
+- [x] crisis-reach: D-264 updated to version 2; duplicate D-268 retired (L784, L785, L790, L791).
 - [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
 - [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
 - [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
 - [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
-- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
-- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
-- [x] Lead merged lite and watch-interaction at 4bf6a56.
-- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).

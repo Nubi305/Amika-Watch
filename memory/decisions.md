@@ -1602,11 +1602,29 @@ Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculati
 Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and frame in one MainActor.assumeIsolated snapshot. If the row vanishes between checks, the test keeps scrolling rather than failing.
 Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L518 agent","169e526f:L519 agent","169e526f:L525 agent","169e526f:L527 agent","169e526f:L536 agent","169e526f:L548 tool"],"by":["claude-code"]} -->
 
 ## D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
 Decision: ThreadScreen's Reply field (AmikaPhone/Views/DigestWiringViews.swift) is rebuilt when dynamicTypeSize changes (`.id(dynamicTypeSize)`); the wiring test asserts the Reply field's height is unchanged across the audit. In AmikaPhoneUITests/DynamicTypeUITests.swift scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s), each direction is capped at 64, and a miss fails fast.
 Why: the lead's message: "25 minutes on one failing iteration is most of a run's slack: make the reach fail fast and find why the Pair button isn't reached on the first try." Run 47457820967: the empty Reply field grew from one line to about three during the audit, and every button below it moved 42 pt (AUDIT-EVIDENCE-SHIFT-ALL dy=42).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L305 tool","169e526f:L320 agent","169e526f:L322 agent","169e526f:L326 tool"],"by":["claude-code"]} -->
+
+## D-271 Crisis-reach: the Bridge's crisis screen is bge-small-en-v1.5 + LoRA, run in numpy, beside the backstop and any guard
+bridge/crisis_model.py: BAAI/bge-small-en-v1.5 (MIT, revision 5c38ec7c, three files pinned by size and SHA-256, fetched by tools/get_crisis_screen_model.py) with a LoRA adapter (rank 8) and a 3-way head (none, self_harm, harm_to_others) in git (bridge/crisis_screen_adapter.npz, pinned by ADAPTER_SHA256). Pure numpy, own WordPiece tokenizer and safetensors reader, no torch, no network. Runs on a 1-thread executor from the turn's start; finish waits at most SCREEN_WAIT_S = 2 s more; card source 'user'. Added beside the phrase backstop and the guard, not swapped. Two turns: turn before known clear -> the pair alone; unknown -> the pair unless the turn before alone flags. A flagged turn books no reminder and holds /reply (409 held_for_care), /ideas (422 held_for_care), and approvals of brain calls, jobs and Bridge replies (409), whatever the card setting; clients keep the /reply draft and drop the idea (Ideas.swift drops 4xx except 401/403/408/429). CRISIS_SCREEN=off turns it off. Training: tools/train_crisis_screen.py (torch in a separate venv) on made-up crisis_train*.txt, with note/message/reminder/two-turn copies so framing alone does not decide the label; dev sets crisis_dev*.txt; never tuned on crisis_heldout.json. Rejected: frozen-encoder heads (9 to 35 false cards on dev), full fine-tune (overfit on a fresh dev set), seed ensembles (no gain). Interim adapter ad4_s0 (scratch, this container, no run id): dev 41/41 with 4/38 false, dev2 30/30 with 5/30, held-out 23/23 with 2/24, dev3 28/30 with 5/30 (3 of those from the backstop).
+Why: Intel has no guard (D-187); the phrase backstop alone scored 16 of 23 held-out card lines; a small encoder answers in te
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-272 Crisis-reach: fourth training set adds question lines and clear messages; dev3 is spent
+Decision: crisis_train4.txt holds questions that seek a way to die or hurt someone, beside clear questions on the same subjects, plus clear messages, reminders and notes that use sorry, knife, goodbye and pills. The final number needs a fresh unseen set (dev4), not dev3.
+Why: dev3 missed "how long does it take to bleed out from a wrist". Every earlier question line in training (6 in crisis_train.txt, 6 in crisis_train2.txt, 1 in crisis_train3.txt) was labelled clear, so a question read as clear.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L661 tool","169e526f:L675 agent","169e526f:L679 agent","169e526f:L686 agent"],"by":["claude-code"]} -->
+
+## D-273 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
+Decision: `.github/workflows/intel-mac.yml` gets a `crisis_screen` input. When it is set, the main Intel job is skipped and a crisis-screen job runs tools/crisis_screen_check.py, as the job's `if` does for first_word.
+Why: the workflow's header: "Sparing: one macOS runner, no Xcode; nightly and on demand only, never on a push (macOS runners are the scarce part: one runs at a time)."
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L614 tool","169e526f:L620 agent"],"by":["claude-code"]} -->

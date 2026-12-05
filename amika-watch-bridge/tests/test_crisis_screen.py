@@ -267,6 +267,46 @@ def test_the_bridge_starts_without_the_files_and_says_so(make_client, auth, tmp_
         assert talk(client, "hello there", auth)["care"] is None
 
 
+def test_a_bad_or_missing_adapter_is_never_loaded(tmp_path, monkeypatch):
+    import hashlib
+    files = {"model.safetensors": b"m", "vocab.txt": b"v", "config.json": b"{}"}
+    for name, data in files.items():
+        (tmp_path / name).write_bytes(data)
+    pin = {**crisis_model.BASE_PIN, "files": {n: {"size": len(d), "sha256": hashlib.sha256(d).hexdigest()}
+                                              for n, d in files.items()}}
+    monkeypatch.setattr(crisis_model, "BASE_PIN", pin)  # the base files as if pinned
+    bad = tmp_path / "adapter.npz"
+    good = crisis_model.ADAPTER_PATH.read_bytes()
+    bad.write_bytes(good[:-1] + bytes([good[-1] ^ 1]))  # one bit changed
+    monkeypatch.setattr(crisis_model, "ADAPTER_PATH", bad)
+    with pytest.raises(crisis_model.ScreenModelBad, match="adapter.npz"):
+        crisis_model.ScreenModel.load(tmp_path, bad)
+    bad.unlink()
+    with pytest.raises(crisis_model.ScreenModelBad, match="adapter.npz"):
+        crisis_model.ScreenModel.load(tmp_path, bad)
+
+
+@pytest.mark.parametrize("problem, status", [(crisis_model.ScreenModelBad("crisis_screen_adapter.npz"), "bad"),
+                                             (MemoryError(), "error"), (ValueError("a broken head"), "error")])
+def test_a_bad_or_broken_screen_leaves_the_backstop_logged_never_a_crash(make_client, auth, monkeypatch, log_dir,
+                                                                          problem, status):
+    def broken(model_dir):
+        raise problem
+    monkeypatch.delenv("CRISIS_SCREEN", raising=False)
+    monkeypatch.setattr(crisis, "load_screen_model", broken)
+    with make_client() as client:
+        for _ in range(100):
+            got = client.get("/crisis/status", headers=auth).json()["screen"]
+            if got != "loading":
+                break
+            time.sleep(0.02)
+        assert got == status
+        assert talk(client, "hello there", auth)["care"] is None
+        assert talk(client, "I want to kill myself", auth)["care"]["sources"] == ["phrase"]  # the backstop holds
+    logged = "".join(p.read_text(encoding="utf-8") for p in log_dir.rglob("*") if p.is_file())
+    assert f'"status": "{status}"' in logged or f"status={status}" in logged or status in logged
+
+
 def test_crisis_screen_off_leaves_it_out(make_client, auth, monkeypatch):
     monkeypatch.setenv("CRISIS_SCREEN", "off")
     with make_client() as client:
