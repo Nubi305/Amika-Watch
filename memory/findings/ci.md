@@ -482,3 +482,17 @@ mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progres
 The phone-eval session appended a `phone-eval` job at the end of mind.yml on claude/v15-phone-eval (30c96e21). .github/scripts/test_mind_phone_eval.py pins the job, and it runs only when docs/mind/RUN.md's `jobs:` line names phone-eval. When mind.yml is next edited, keep phone-eval last, or tell phone-eval so the test is updated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2340 agent"],"by":["claude-code"]} -->
+
+## F-ci-96 macos-15 runner's default Xcode has Swift 6.1; MindLlama needs Swift tools 6.2
+A macOS job that runs `swift build` without first selecting Xcode 26 fails. Run 47513930304 (mind.yml proxy job, commit c8c5db1) failed at `cd AmikaCore/MindLlama && swift build -c release --product MindBench` with `error: 'mindllama': package 'mindllama' is using Swift tools version 6.2.0 but the installed version is 6.1.0`. The app job selects Xcode 26 first (`ls -d /Applications/Xcode_26*.app`), which is why it was not hit there. Fixed in the proxy job by commit 9b4d1b4.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2604 tool","fa7f166a:L2611 agent","fa7f166a:L2612 agent","fa7f166a:L2613 tool"],"by":["claude-code"]} -->
+
+## F-ci-97 A macOS job without the Xcode 26 selection builds with Swift 6.1 and fails; a guard now catches it
+mind.yml's proxy job ran `swift build` on macos-15 with no Xcode selection, so the runner's default Swift 6.1 refused MindLlama's tools 6.2 (run 47513930304). Fixed in 9b4d1b4 with ci.yml's line `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` plus `sudo xcode-select -s "$XCODE"`. Guard: `.github/scripts/test_macos_jobs_select_xcode26.py`. It checks every job in .github/workflows/*.yml whose runs-on names macOS, and fails when a step runs swift, swiftc or xcodebuild (directly or through xcrun) before a step containing `ls -d /Applications/Xcode_26`. The guard ignores version queries (`xcodebuild -version`, `swift --version`) and tool names inside quotes. Its first pass found three jobs:
+- ci.yml install-macos: false positive, `grep -q "+ xcodebuild build"`.
+- setup-mac-intel.yml: only `xcodebuild -version`, reporting the runner's default.
+- testflight.yml upload: picked the newest Xcode when no version was named. It now falls back to the Xcode 26 line, like ipa.yml.
+Limits: the guard reads the workflow steps only, not the scripts they call (setup-mac.sh, resideload.sh).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

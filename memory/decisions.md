@@ -2123,3 +2123,18 @@ Why: the lead's message: 'Yes, run proxy now since it doesn't build AmikaPhone.'
 Rejected: waiting for the app fix before the proxy run.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2553 agent","fa7f166a:L2556 agent","fa7f166a:L2575 agent"],"by":["claude-code"]} -->
+
+## D-345 Proxy job selects Xcode 26 before building MindBench
+Decision: the mind.yml proxy job has a step, before the MindBench build, that runs `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` and `sudo xcode-select -s "$XCODE"`, the same selection as the app job.
+Why: the build failed with `error: 'mindllama': package 'mindllama' is using Swift tools version 6.2.0 but the installed version is 6.1.0` on the runner's default Xcode.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2604 tool","fa7f166a:L2612 agent","fa7f166a:L2615 agent","fa7f166a:L2620 agent"],"by":["claude-code"]} -->
+
+## D-346 Guard test: every macOS job that runs swift or xcodebuild selects Xcode 26 first
+Decision: `.github/scripts/test_macos_jobs_select_xcode26.py` checks every macOS job in .github/workflows/*.yml that runs swift or xcodebuild; the Xcode 26 selection must come before its first such step.
+Why: the lead's message: "every macOS job in .github/workflows/*.yml that runs swift or xcodebuild must select Xcode 26 before its first swift or xcodebuild step... Then no macOS job can fall back to the default Swift 6.1."
+Rejected: not stated.
+Status: written and run; it fails on ci.yml job install-macos step 3 (resideload.sh runs before the selection), so that step needs the selection too.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2653 tool","fa7f166a:L2658 agent","fa7f166a:L2659 agent","fa7f166a:L2662 tool"],"by":["claude-code"]} -->
