@@ -17,4 +17,6 @@ On 2026-12-05 (claude/v15-parity-guard at 8b66b87, Linux ICU, Python 3.13), 75,5
 ## F-parity-03 Parity left after PyPattern: 55 rule vectors, 545 memory cases, and their causes
 After 2c2fa7d, the review's judge (tools/parity-fuzz, b853e60) shows 55 of 40,862 rule vectors differ: day_asks_her 12, py_capitalize 16, py_lower 4, stem 4, recall_asks 8, parse 9, emotion 1, stream 1. Causes: (1) Swift pyLower/pyCapitalize differ from Python str.lower/capitalize on ß, ligatures, titlecase digraphs (ǅ) and final sigma; (2) Swift checks by Character (hasSuffix/contains("?") with a combining mark after it, BrainCare.swift:166, :443, and the reply parser); (3) Unicode-version gaps between Python 3.13 (15.1) and ICU. Memory: 545 of 63,385, mostly oneLine (Unicode 15.1 printability), sentences/stems (NFC vs NFD cache key), ß in distress, OverflowError on far days. None reaches the crisis repair, the help segment or the injection guard; the lead deferred them.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+After 10e7903 (the fable-core reviewer's round-3 fixes: IGNORECASE scoped by group, case-locked classes, braced escapes, ? by code point), parity-guard reported the reviewer's parity-fuzz at 29 rule vectors on seed 7 and 29 on seed 8 (966 before PyPattern), 0 newly differing; crisis, guard, bridge, untrusted, ctxline and honesty kinds 0; whole turns 48 to 0; memory and learn call 706 to 545, 0 new.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->

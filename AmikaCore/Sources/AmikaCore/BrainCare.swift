@@ -181,12 +181,12 @@ public enum BrainRecallCare {
     public static func asks(_ text: String) -> Bool {
         let t = text.replacingOccurrences(of: "’", with: "'")
         guard BrainRules.recallHis.found(t) else { return false }
-        return BrainRules.recallAsks.found(t) || (t.contains("?") && BrainRules.recallPoints.found(t))
-            || (t.contains("?") && BrainRules.recallParticular.found(t) && !BrainRules.recallGuess.found(t))
+        return BrainRules.recallAsks.found(t) || (t.unicodeScalars.contains("?") && BrainRules.recallPoints.found(t))
+            || (t.unicodeScalars.contains("?") && BrainRules.recallParticular.found(t) && !BrainRules.recallGuess.found(t))
     }
 
     static func statements(_ text: String) -> String {
-        PyRe(#"[^.!?]+[.!?]*"#).findall(text).filter { !$0.pyRStrip().hasSuffix("?") }.joined(separator: " ")
+        PyRe(#"[^.!?]+[.!?]*"#).findall(text).filter { $0.pyRStrip().unicodeScalars.last != "?" }.joined(separator: " ")
     }
 
     /// Does anything she was given hold it?
@@ -414,7 +414,7 @@ public enum BrainDayCare {
         BrainRules.dayWord.findall(BrainRules.dayAside.sub(sentence, " ")).filter { !BrainRules.dayFiller.contains($0.pyLower) }.count <= 2
     }
 
-    static func echo(_ sentence: String) -> Bool { sentence.contains("?") || BrainRules.dayAside.found(sentence) }
+    static func echo(_ sentence: String) -> Bool { sentence.unicodeScalars.contains("?") || BrainRules.dayAside.found(sentence) }
 
     static func given(_ sentenceIn: String, day: Set<String>, his: Set<String>, own: Bool = false) -> Bool {
         let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'")
@@ -428,7 +428,7 @@ public enum BrainDayCare {
         }
         if BrainRules.dayAsksHim.found(sentence) && !own { return true }
         if !BrainRules.dayHis.found(sentence) { return false }
-        return shared.count >= 2 || (shared.count == 1 && (sentence.contains("?") || BrainRules.dayAboutHim.found(sentence)))
+        return shared.count >= 2 || (shared.count == 1 && (sentence.unicodeScalars.contains("?") || BrainRules.dayAboutHim.found(sentence)))
     }
 
     static func ownDay(_ sentenceIn: String, day: Set<String>) -> Bool {
@@ -458,7 +458,7 @@ public enum BrainDayCare {
     }
 
     /// Does he ask her something? Then a short answer of her day is hers.
-    public static func asksHer(_ text: String) -> Bool { text.contains("?") && BrainRules.dayHis.found(text) }
+    public static func asksHer(_ text: String) -> Bool { text.unicodeScalars.contains("?") && BrainRules.dayHis.found(text) }
 
     /// What stands in when nothing is left: his own greeting word back, else one for the time of day.
     public static func greeting(for text: String, at now: BrainClock) -> String {
