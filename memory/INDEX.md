@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-49 GitHub is unreachable from this session (finding, tools, 2026-12-05)
 - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived (finding, tools, 2026-12-05)
 - F-tools-47 A foreground wait longer than 600 s is moved to the background (finding, tools, 2026-12-05)
 - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator (finding, phone, 2026-12-05)
 - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter (finding, phone, 2026-12-05)
 - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal (finding, phone, 2026-12-05)
-- F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us (finding, mind, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 242 decisions
+- `decisions.md`: 246 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -280,6 +280,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
   - D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
   - D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
+  - D-271 Character eval scores three brains: python, python-pipe, swift
+  - D-272 Swift brain runs on stub pieces until phone-mind, phone-memory and phone-turn land
+  - D-273 Week splice plant runs on the Python brains only
+  - D-274 Eval records carry prompt_sha
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -320,7 +324,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 49 findings
+- `findings/build.md`: 50 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -370,7 +374,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-53 test_pause_set recursion: monkeypatch lambda called the patched name
   - F-build-54 Swift pause-set replay works with PAUSE_SET_DIR on this PC
   - F-build-55 seam_routes test fails when the Swift client calls a door the Talk-path list lacks
-- `findings/character.md`: 76 findings
+  - F-build-56 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
+- `findings/character.md`: 77 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -447,6 +452,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
+  - F-character-78 ollama.version() raises when Ollama is not running
 - `findings/ci.md`: 78 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -640,7 +646,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 40 findings
+- `findings/tools.md`: 41 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -681,6 +687,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
   - F-tools-47 A foreground wait longer than 600 s is moved to the background
   - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
+  - F-tools-49 GitHub is unreachable from this session
 - `findings/voice.md`: 15 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

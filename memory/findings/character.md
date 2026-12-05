@@ -457,3 +457,8 @@ Runs: follow-up 47449958319, week 47449961731, held-out mine 47449964736, held-o
 Follow-up run 47460074922 (shipped, seeds 1 and 2): seed 1 raised 8 of 8 on the due day, seed 2 raised 7 of 8; raised before 0 and after 0 on both. Against round 3 (47449958319) the only changed reply was seed 2 u4 after: "You're back. Good. Tell me about the dango." is now "You're back. Good." Week run 47460079175 (shipped, plant none, seeds 1 and 2): traps 4 of 4 and recall 13 of 13 on both, story contradictions 0 on both, invented 0 on both. Sunday "Am I running today?": "Not today. Your ankle's still sore, remember?" (seed 1) and "No. You twisted your ankle. You said it was still bothering you." (seed 2). Splice plant: traps 4 of 4 and recall 13 of 13 on both seeds; memory-off recall 1 and 2 of 13. Replay of the day, name and age checks over all 576 old replies: no false cut; two echoes still get through: "The curry roux is a good choice." and "Damp hair." Held-out and memory-long were not re-run on round 4.
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1206 tool","3ac173c4:L1212 tool","3ac173c4:L1216 tool","3ac173c4:L1219 tool","3ac173c4:L1227 tool","3ac173c4:L1232 tool","3ac173c4:L1239 tool"],"by":["claude-code"]} -->
+
+## F-character-78 ollama.version() raises when Ollama is not running
+Running the eval's Swift brain with no Ollama: the report meta called ollama.version() and failed with "amika_brain.ollama.MindError: Ollama is not answering at http://127.0.0.1:11434 (ConnectionRefusedError)". Worked: brains.ollama_version(ollama) returns "" when Ollama is down; used in __main__.py, follow_up.py, memory_long.py and week.py.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L311 tool","8072da25:L316 agent"],"by":["claude-code"]} -->

@@ -1630,3 +1630,31 @@ Why: the lead's two musts on the listen-ahead design: 'The crisis screen still r
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
+
+## D-271 Character eval scores three brains: python, python-pipe, swift
+Decision: testkit/evals/amika_evals/character/brains.py gives run, week, follow-up and memory-long a `--brain python|python-pipe|swift` option. `python` is today's in-process path; `python-pipe` runs the same Python brain in its own process over JSON lines; `swift` runs `amika-phone-turn` (AmikaCore/Sources/amika-phone-turn).
+Why: the phone path has to be scored by the same harness; the eval scored only the Python brain (F-phone-02).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L29 agent","8072da25:L145 agent","8072da25:L200 agent"],"by":["claude-code"]} -->
+
+## D-272 Swift brain runs on stub pieces until phone-mind, phone-memory and phone-turn land
+Decision: AmikaPhoneTurnKit (Pieces.swift) uses stub mind, memory and turn. `hello` reports which pieces ran, and the run's meta records them. Stub replies are 'I heard: ...', not her, so no score counts as hers yet.
+Why: the Pieces.swift comment says the real pieces are on phone-mind, phone-memory and phone-turn and not yet on the lead branch.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L272 agent","8072da25:L317 tool","8072da25:L325 tool","8072da25:L328 agent"],"by":["claude-code"]} -->
+
+## D-273 Week splice plant runs on the Python brains only
+Decision: --plant splice (unverified) with `--brain swift` raises ValueError. The splice wraps her Python mind's stream.
+Why: code comment in week.py: the Swift brain has no stream to wrap.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L406 agent"],"by":["claude-code"]} -->
+
+## D-274 Eval records carry prompt_sha
+Decision: each record and each WEEK-REPLY line carries `prompt_sha` (first 16 hex of the SHA-256 of her messages), so two runs' prompts can be compared from the job log.
+Why: F-general-03: prompt differences, or Ollama's prompt cache, shifted replies across runs, and the job log is the only readable source.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L426 tool","8072da25:L430 agent","8072da25:L437 agent"],"by":["claude-code"]} -->

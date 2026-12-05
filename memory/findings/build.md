@@ -266,3 +266,9 @@ cd AmikaCore && PAUSE_SET_DIR=DIR /opt/swift/usr/bin/swift test --filter PauseSe
 Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in tests/test_seam_routes.py::test_the_talk_doors_the_iphone_uses_are_the_ones_the_talk_path_tests_cover (1 failed, 3598 passed, 19 skipped). Fix: talk/confirm joins talk/stop in the set of doors that start no turn; test_seam_routes.py and test_listen_ahead.py then pass (7 tests).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
+
+## F-build-56 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
+Tried: public static let stubs = Pieces(...) (unverified) in AmikaCore/Sources/AmikaPhoneTurnKit/Channel.swift failed with "static property 'stubs' is not concurrency-safe because non-'Sendable' type 'Channel.Pieces' may have shared mutable state [#MutableGlobalVariable]". Worked: public static var stubs: Pieces { Pieces(...) } (unverified) (computed).
+Tried: a test passing an array literal to JSON([...]) (unverified) failed with "missing argument label 'arrayLiteral:' in call". Worked: a typed `let hello: JSON = ["id": 1, "op": "hello"]`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L298 tool","8072da25:L300 agent","8072da25:L339 tool","8072da25:L341 agent"],"by":["claude-code"]} -->

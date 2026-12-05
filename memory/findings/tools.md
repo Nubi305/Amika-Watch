@@ -214,3 +214,8 @@ A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverifie
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2094 tool","f42112dc:L2116 tool","f42112dc:L2117 agent"],"by":["claude-code"]} -->
+
+## F-tools-49 GitHub is unreachable from this session
+`gh api repos/ggml-org/llama.cpp/releases/latest` answered: "GitHub access to this repository is not enabled for this session". curl to https://github.com/ggml-org/llama.cpp/releases/latest and https://api.github.com/repos/ggml-org/llama.cpp/releases/latest both returned 403. So llama.cpp release assets and digests cannot be fetched from this session.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L375 tool","8072da25:L379 tool"],"by":["claude-code"]} -->
