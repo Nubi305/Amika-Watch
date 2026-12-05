@@ -35,7 +35,7 @@ struct VoiceAtHourSettingsSection: View {
         } header: {
             Text("Amika at :00")
         } footer: {
-            Text("With none of these, the Watch taps at :00 and she speaks when you tap the hourly.")
+            Text("With none of these, the Watch taps at :00 and she speaks when you tap the hourly.").foregroundStyle(.amikaText)
         }
     }
 }

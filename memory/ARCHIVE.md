@@ -768,7 +768,7 @@ llama.cpp b13004, gemma-3-4b-it Q4_K_M, CPU: the state saved after her 2,332-tok
 
 **Removed 2026-12-05:** deleted from findings/phone.md by hand
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["8072da25:L617 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-mind-08 A restored gemma3 4B prefix does not match a cold read when swa_full is off
 Restoring the saved prefix state (llama_state_seq_save_file / load) gave a different greedy reply on turn 1 of the character eval: cold read '[intimate_smile]"Still up? What are you watching?"', restored '[intimate_smile]"Still up? It's late."' (max_abs_diff 1.5177593231201172 in the first-token logits). Repeating the restore from a fresh engine gave max_abs_diff 0, so graph reuse is not the cause. With swa_full 1 (`--swa-full 1`) the one turn checked matched cold (max_abs_diff 1.0404634475708008, greedy text equal). Not checked over the 20 turns.
@@ -791,13 +791,6 @@ Ollama 0.40.21 hands its llamacpp runner its own token ids, not llama.cpp's toke
 Why: mind.yml ollama-ids run 47497508108 (Ollama 0.40.21, gemma3:4b digest 68ceab7e…, runner llamacpp): its context ids and p
 
 **Superseded 2026-12-05:** Lead's decision (R-006): text parity required, ids judged against the Hugging Face reference, not Ollama; F-mind-14's 't; replaced by F-mind-15
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
-
-## F-phone-20 MindGovernorTests.resignActiveCutsAGPUReplyAndNoGPUWorkFollows flaked once under check_all load
-check_all on claude/v15-phone-eval (2026-12-05 ~09:45 UTC): resignActiveCutsAGPUReplyAndNoGPUWorkFollows failed after 61.4 s at MindGovernorTests.swift:168 (after.contains(.load(.cpu, 4)) false); alone it passed 3/3 in 0.02 s. The change under test touched only swift_brain.sh and a Python test. Phone-mind's test; told the lead.
-
-**Retired 2026-12-05:** Covered by F-build-73: the governor test's race (it counts from the cancel), fixed on the lead's branch at 0578bd73 and
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
 

@@ -10,27 +10,41 @@ import Foundation
 import AmikaCore
 
 /// Her memory on disk: Application Support/Memory/memory.sqlite3 (DeleteAll.Store.memory). His words are in it: kept
-/// readable after first unlock (a Watch Talk with the phone locked recalls and files) and never backed up.
+/// readable after first unlock (a Watch Talk with the phone locked recalls and files: HerMemoryFiles) and never backed up.
 enum PhoneMemoryFiles {
     static func folder() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("Memory", isDirectory: true)
     }
 
-    /// The store's file, its folder made with the protection and the backup exclusion first.
-    static func storeURL() -> URL {
-        var folder = folder()
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
-                                                 attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? folder.setResourceValues(values)
-        return folder.appendingPathComponent("memory.sqlite3")
-    }
-
     /// Delete All: her memory of him goes, the folder with it (SQLite's side files too).
     static func deleteAll() {
         try? FileManager.default.removeItem(at: folder())
+    }
+}
+
+/// iOS data protection for HerMemoryFiles: the folder made with the class and kept out of backups; opening is left to
+/// iOS (it refuses a shut class itself; before the first unlock MemoryStore's open throws).
+struct PhoneProtectedFolders: ProtectedFolders {
+    func make(_ folder: URL, protection: DataProtection) throws {
+        var folder = folder
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                attributes: [.protectionKey: Self.ios(protection)])
+        try FileManager.default.setAttributes([.protectionKey: Self.ios(protection)], ofItemAtPath: folder.path)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+    }
+
+    func opening(_ file: URL) throws {}
+
+    static func ios(_ protection: DataProtection) -> FileProtectionType {
+        switch protection {
+        case .complete: .complete
+        case .completeUnlessOpen: .completeUnlessOpen
+        case .completeUntilFirstUserAuthentication: .completeUntilFirstUserAuthentication
+        case .none: .none
+        }
     }
 }
 
@@ -61,8 +75,9 @@ final class PhoneHerMind {
         guard let persona = try? BrainPersona.bundled(.main) else { return Self.log.error("her mind: no persona in the app") }
         let store: MemoryStore
         do {
-            store = try MemoryStore(path: PhoneMemoryFiles.storeURL())
+            store = try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders())
         } catch {
+            // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
             return Self.log.error("her mind: memory store not opened")  // never his words or a path
         }
         let mind = mind ?? PhoneMind(model: PhoneMind.Model(path: file.path, sha256: sha))

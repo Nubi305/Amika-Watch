@@ -18,3 +18,13 @@ Week run 47449961731 (seed 2, splice, d3-04): raw [casual_concerned]"Oh, Sam! Th
 With a stub Ollama (no model), her-day round 2 built byte-identical prompts to the lead's at follow-up u3/u4 before moments, yet run 47444111341 seed 1 replied differently there than lead run 47445632404 (u3, u4 due not raised: 6/8 vs 8/8). The only prompt difference was earlier threads' early-morning scene text (tea words). Likely Ollama's prompt cache carried across threads changes sampling, so a prompt change anywhere in the run shifts other threads' replies; one seed's 1-2 thread swing is noise, not the change's effect. Round 3 reverted the scene (day_care infers tea/coffee from boiling water) so prompts equal the lead's.
 
 <!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## F-general-04 Run 47514814572: first CI run of the iPhone Settings groups failed in three jobs
+Run 47514814572: apple (dynamic) failure (job 145657982010), apple (rest) failure (145657982025), wc-pair failure (145657982027); the rest passed. In MindDownloadUITests, testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit failed on Contrast and two Text clipped issues, and the Her Mind download card's footers measured 3.33:1 on the system grey. Text clipped at AUDIT-MIND-ASK-default had no element name. Not measured: the agent's reading that Apple's audit scrolls the page itself is not confirmed.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3139 tool","01e77706:L3142 tool","01e77706:L3136 tool"],"by":["claude-code"]} -->
+
+## F-general-05 A foreground until-loop wait with a 600 s timeout is moved to the background (again)
+A foreground until grep -q "EXIT=" ...; do sleep 5; done (unverified) with timeout 600000 and then 590000 ms returned: "Command did not complete within its 600s timeout and was moved to the background". The output then came from the background file. Use a background run and read its output file rather than a foreground wait.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2877 agent","01e77706:L2878 tool","01e77706:L2970 agent","01e77706:L2971 tool"],"by":["claude-code"]} -->

@@ -203,8 +203,11 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public private(set) var budget: MindBudget?
     /// The loaded model's static budget in bytes (weights mmapped, KV, compute buffers); nil when not loaded.
     public var residentBytes: Int64? { loaded == nil ? nil : budget?.totalBytes }
-    /// Seconds the last prefix restore took (reading the state file).
+    /// Seconds the last reply's prefix restore took (reading the state file); 0 when it restored nothing.
     public private(set) var lastRestoreSeconds: Double = 0
+    /// Seconds the last reply spent reading its prompt tokens into the cache after any restore (the new tokens when
+    /// restored, all of them when cold): first token = render and tokenize + restore + this + the first sample.
+    public private(set) var lastPrefillSeconds: Double = 0
     /// Bytes of the prefix state file.
     public private(set) var prefixStateBytes: Int64 = 0
     /// Keep the logits the prompt ends with (parity checks: how close a restored prefix is to a cold read).
@@ -326,6 +329,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         llama_memory_clear(llama_get_memory(ctx), true)
         var cached = 0
         lastPrefixUse = .none
+        lastRestoreSeconds = 0
+        lastPrefillSeconds = 0
         do {
             if plan.restore, let folder = config.stateFolder {
                 let key = MindPrefixKey(modelSHA256: config.modelSHA256, prefixTokens: prefixTokens,
@@ -356,9 +361,15 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
                     let n = llama_state_seq_get_data(ctx, &buf, buf.count, 0)
                     prefixState = Array(buf.prefix(n))
                 }
+                let prefillStart = Date()
                 try decode(plan.newTokens, from: Int32(prefixTokens.count), logitsAtEnd: true, ctx: ctx)
+                llama_synchronize(ctx)
+                lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
             } else {
+                let prefillStart = Date()
                 try decode(prompt, from: 0, logitsAtEnd: true, ctx: ctx)
+                llama_synchronize(ctx)
+                lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
             }
         } catch is Aborted {
             llama_synchronize(ctx)

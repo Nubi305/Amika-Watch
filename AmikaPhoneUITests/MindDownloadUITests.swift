@@ -49,13 +49,16 @@ final class MindDownloadUITests: XCTestCase {
         return app
     }
 
-    /// Scrolls Settings until the element is on screen and clear of the tab bar.
+    /// Scrolls Settings > Her Mind until the element is on screen and clear of the tab bar, looking below and then
+    /// above: Apple's audit scrolls the page itself and leaves it near the end, below the card (run 47514814572: the
+    /// first audit ended on Moments and Your day, and 16 swipes further down never found mindDownloadCellular).
     @discardableResult
     private func reach(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         let element = app.descendants(matching: .any)[id].firstMatch
-        for _ in 0..<16 where !(element.exists && element.isHittable && element.frame.maxY < AuditRules.tabBarFrame(app).minY) {
-            app.swipeUp()
-        }
+        func clear() -> Bool { element.exists && element.isHittable && element.frame.maxY < AuditRules.tabBarFrame(app).minY }
+        for _ in 0..<8 where !clear() { app.swipeUp() }
+        for _ in 0..<16 where !clear() { app.swipeDown() }
+        for _ in 0..<2 where !clear() { app.swipeUp() }  // found just under the tab bar on the way up
         XCTAssertTrue(element.exists, "\(id) must be reachable in Settings")
         return element
     }
@@ -88,6 +91,8 @@ final class MindDownloadUITests: XCTestCase {
             } catch {
                 counted.items.append("audit could not run: \(error)")
             }
+            // An element-less issue: every text and button on screen with its frame, and a fullres shot (AuditRules).
+            if let shot = AuditRules.describeElementless(app, prefix: prefix, screen: "phone settings mind") { add(shot) }
         }
         for issue in counted.items { XCTFail("\(prefix): \(issue)") }
     }
