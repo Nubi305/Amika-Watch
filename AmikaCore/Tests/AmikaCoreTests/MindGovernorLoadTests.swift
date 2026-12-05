@@ -232,8 +232,11 @@ final class LockFaithfulMindEngine: MindEngine, @unchecked Sendable {
     private var _loaded: MindCompute?
     private var cancelled = false
     let replySeconds: Double
+    /// Seconds after the first token that do not poll the cancel (a state-file read or save llama.cpp can't cut).
+    let deafSeconds: Double
     var onReplyStarted: (@Sendable () -> Void)?
-    init(replySeconds: Double) { self.replySeconds = replySeconds }
+    var onFirstToken: (@Sendable () -> Void)?
+    init(replySeconds: Double, deafSeconds: Double = 0) { self.replySeconds = replySeconds; self.deafSeconds = deafSeconds }
 
     var loaded: MindCompute? { lock.lock(); defer { lock.unlock() }; return _loaded }
     var residentBytes: Int64? { lock.lock(); defer { lock.unlock() }; return _loaded == nil ? nil : 2_000 }
@@ -241,9 +244,20 @@ final class LockFaithfulMindEngine: MindEngine, @unchecked Sendable {
     func unload() { lock.lock(); _loaded = nil; lock.unlock() }
     func cancel() { flag.lock(); cancelled = true; flag.unlock() }  // takes no engine lock, as MindLlamaEngine's
     func clearCancel() { flag.lock(); cancelled = false; flag.unlock() }
+    /// Delete All's forget: counted, and whether it came while a reply held the engine (it must not).
+    private(set) var forgets = 0
+    private(set) var forgetsDuringAReply = 0
+    private(set) var heldPrompt = false
+    func forget() {
+        guard lock.try() else { flag.lock(); forgetsDuringAReply += 1; flag.unlock(); return }
+        forgets += 1
+        heldPrompt = false
+        lock.unlock()
+    }
 
     func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         lock.lock(); defer { lock.unlock() }
+        heldPrompt = true
         defer { clearCancel() }
         onReplyStarted?()
         let end = Date().addingTimeInterval(replySeconds)
@@ -254,6 +268,10 @@ final class LockFaithfulMindEngine: MindEngine, @unchecked Sendable {
             Thread.sleep(forTimeInterval: 0.002)
             made += 1
             _ = onToken("t ")
+            if made == 1 {
+                onFirstToken?()
+                if deafSeconds > 0 { Thread.sleep(forTimeInterval: deafSeconds) }
+            }
         }
         return (MindCounts(generatedTokens: made), .end)
     }
@@ -281,6 +299,52 @@ struct MindGovernorStatusTests {
         #expect(governor.loadedCompute != .gpu && engine.loaded != .gpu)
     }
 
+    // Review B-2 (fable-review-core's testResignWaitIsNotBoundedAndLeavesGPUModelLoaded): resign-active is bounded by
+    // resignWaitSeconds even when the engine is in work that does not poll the cancel, and the GPU model is freed
+    // once that reply is out, though resign-active had already returned.
+    @Test func resignIsBoundedByItsWaitAndTheGPUModelGoesWhenTheReplyLeaves() throws {
+        let engine = LockFaithfulMindEngine(replySeconds: 3, deafSeconds: 1.5)
+        let governor = MindGovernor(engine: engine, policy: MindPolicy(resignWaitSeconds: 0.2), appActive: true)
+        _ = try governor.load(.gpu, threads: 2)
+        let spoke = DispatchSemaphore(value: 0)
+        engine.onFirstToken = { spoke.signal() }
+        let (done, box) = replyInBackground(governor)
+        spoke.wait()
+        Thread.sleep(forTimeInterval: 0.05)
+        let took = timed { governor.appWillResignActive() }
+        #expect(took >= 0.15 && took < 0.25)  // it waited its 0.2 s, no longer
+        #expect(governor.stats.resignTimeouts == 1)  // the engine was still in uncuttable work
+        #expect(done.wait(timeout: .now() + 5) == .success)
+        #expect(box.result?.1 == .stopped)
+        #expect(governor.loadedCompute == nil && engine.loaded == nil)  // freed as the reply left
+        #expect(governor.nextCompute == .cpu)
+    }
+
+    // Review P-2: Delete All leaves nothing of her last prompt in the engine, and her state files go, even when a
+    // reply is running (it is stopped, and the engine forgets once it is out).
+    @Test func deleteAllDuringAReplyStopsItAndTheEngineForgetsOnceItIsOut() throws {
+        let engine = LockFaithfulMindEngine(replySeconds: 3)
+        let governor = MindGovernor(engine: engine, appActive: true)
+        let started = DispatchSemaphore(value: 0)
+        engine.onReplyStarted = { started.signal() }
+        let deletes = Counter()
+        let (done, box) = replyInBackground(governor)
+        started.wait()
+        #expect(timed { governor.forget(files: { deletes.add() }) } < 0.05)
+        #expect(deletes.value == 1)  // the files went at once
+        #expect(done.wait(timeout: .now() + 5) == .success)
+        #expect(box.result?.1 == .stopped)
+        #expect(engine.forgets == 1 && engine.forgetsDuringAReply == 0 && !engine.heldPrompt)
+        #expect(deletes.value == 2)  // and again once the reply was out
+        // With no reply running, it forgets at once; the next reply runs as usual.
+        _ = try governor.reply(hello) { _ in true }
+        #expect(engine.heldPrompt)
+        governor.forget(files: { deletes.add() })
+        #expect(engine.forgets == 2 && !engine.heldPrompt && deletes.value == 3)
+        let next = try governor.reply(hello) { _ in true }
+        #expect(next.1 == .end)
+    }
+
     @Test func stopDuringAReplyReturnsAtOnce() throws {
         let engine = LockFaithfulMindEngine(replySeconds: 3)
         let governor = MindGovernor(engine: engine, appActive: true)
@@ -299,4 +363,11 @@ final class LearnBox: @unchecked Sendable {
     private var value: BrainLearnReply?
     func set(_ v: BrainLearnReply?) { lock.lock(); value = v; lock.unlock() }
     var reply: BrainLearnReply? { lock.lock(); defer { lock.unlock() }; return value }
+}
+
+final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func add() { lock.lock(); n += 1; lock.unlock() }
+    var value: Int { lock.lock(); defer { lock.unlock() }; return n }
 }

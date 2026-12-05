@@ -91,6 +91,8 @@ public final class MindGovernor: @unchecked Sendable {
     private var loadCut = false
     /// stop() came while the busy reply was loading or between its steps: it ends before the engine runs it.
     private var stopPending = false
+    /// Delete All came while busy: the engine forgets, and these files go again, when the reply or load ends.
+    private var forgetPending: (@Sendable () -> Void)?
     /// What the engine has loaded, as this governor loaded it (never read from the engine while it may be busy).
     private var loadedNow: MindCompute?
     private var residentNow: Int64?
@@ -133,6 +135,7 @@ public final class MindGovernor: @unchecked Sendable {
             cond.lock()
             busy = false
             stopPending = false
+            forgetIfPending()
             lastUse = clock()
             cond.broadcast()
             cond.unlock()
@@ -236,6 +239,14 @@ public final class MindGovernor: @unchecked Sendable {
         engine.clearCancel()
         cond.broadcast()
         while resigning { cond.wait() }
+        // Resign-active timed out waiting for this GPU reply (llama.cpp was in work that does not poll the abort
+        // flag): free the GPU model now that the reply is out, so nothing of hers stays on the GPU (review B-2).
+        if !appActive, loadedNow == .gpu {
+            engine.unload()
+            loadedNow = nil
+            residentNow = nil
+            _stats.unloads += 1
+        }
         let cut = cutByResign
         cutByResign = false
         if cut { _stats.cutByResign += 1 }
@@ -249,6 +260,30 @@ public final class MindGovernor: @unchecked Sendable {
         cond.lock()
         defer { cond.unlock() }
         if inEngine != nil { engine.cancel() } else if busy { stopPending = true }
+    }
+
+    /// Delete All (review P-2): `files` (the app's prefix state files) are deleted now, and the engine forgets every
+    /// token of her last prompt and reply it holds. With no reply in the engine it forgets now; during one, the reply
+    /// is stopped (her prompt held what she remembered of him) and, once it is out, the engine forgets and `files`
+    /// runs again, for a state file a reply already writing has saved. Returns at once.
+    public func forget(files: @escaping @Sendable () -> Void = {}) {
+        cond.lock()
+        defer { cond.unlock() }
+        files()
+        if busy {
+            forgetPending = files
+            if inEngine != nil { engine.cancel() } else { stopPending = true }
+        } else {
+            engine.forget()
+        }
+    }
+
+    /// With `cond` locked, as the reply or load that held `busy` ends.
+    private func forgetIfPending() {
+        guard let files = forgetPending else { return }
+        forgetPending = nil
+        engine.forget()
+        files()
     }
 
     /// UIApplication.willResignActiveNotification: from here on, no GPU work. Cuts a GPU reply, waits for llama.cpp
@@ -307,6 +342,7 @@ public final class MindGovernor: @unchecked Sendable {
         defer {
             busy = false
             stopPending = false
+            forgetIfPending()
             lastUse = clock()
             cond.broadcast()
             cond.unlock()

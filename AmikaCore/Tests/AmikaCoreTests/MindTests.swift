@@ -164,6 +164,12 @@ struct MindDeleteAllTests {
         let files = try #require(mind.range(of: "enum PhoneMindFiles"))
         let gate = try #require(mind.range(of: "#if canImport(MindLlama)"))
         #expect(files.lowerBound < gate.lowerBound)
+        // Review P-2: deleteAll also has each live mind forget her last prompt, through its governor (tested in
+        // MindGovernorStatusTests); PhoneMind registers itself when it is made.
+        let deleteAll = try #require(mind.range(of: "static func deleteAll()"))
+        let deleteAllBody = mind[deleteAll.upperBound...].prefix(400)
+        #expect(deleteAllBody.contains("removeFolder()") && deleteAllBody.contains("minds"))
+        #expect(mind.contains("PhoneMindFiles.register") && mind.contains("forget(files: PhoneMindFiles.removeFolder)"))
         #expect(DeleteAll.knownStoringCalls["AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:"] == .mindState)
     }
 }

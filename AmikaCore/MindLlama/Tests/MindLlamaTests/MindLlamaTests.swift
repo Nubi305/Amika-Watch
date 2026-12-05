@@ -426,6 +426,119 @@ struct MindLlamaEngineTests {
         #expect(next != .stopped)
     }
 
+    @Test func aCutReplyStartsNoStateFileReadOrSave() throws {
+        // The state file's read and save do not poll llama.cpp's abort flag (review B-2): a reply already cut
+        // starts neither, so resign-active's wait is not spent on them.
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let e = try engine(dir)
+        e.cancel()
+        let (_, cold) = try e.reply(request("What did Tom do next?")) { _ in true }
+        #expect(cold == .stopped && e.lastPrefixUse == MindPrefixUse.none)
+        let files = { (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] }
+        #expect(files().isEmpty)  // nothing saved
+        _ = try say(e, request("What did Tom do next?"))  // the flag cleared: this one builds and saves
+        #expect(e.lastPrefixUse == .built && !files().isEmpty)
+        e.cancel()
+        let (_, warm) = try e.reply(request("What did Tom do next?")) { _ in true }
+        #expect(warm == .stopped && e.lastPrefixUse == MindPrefixUse.none && e.lastRestoreSeconds == 0)  // not read
+        let record = try #require(e.lastTurn)
+        #expect(record.stop == .stopped && record.generatedTokens == 0)
+    }
+
+    @Test func deleteAllLeavesNoStateFileWithHisWordsAndTheEngineForgetsHisPrompt() throws {
+        // Review P-2: her prefix (BrainPersona) carries the user's name and city. Made-up ones here.
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let e = try engine(dir, reuse: true)
+        e.keepPrefixState = true
+        let his = [MindMessage(role: "system", content: "You talk with Marisol, who lives in Quillhaven. Tom was a cat.")]
+        let r = MindRequest(messages: his + [MindMessage(role: "user", content: "Tell me about Tom.")], prefixCount: 1,
+                            sampling: .greedy(maxTokens: 8))
+        _ = try say(e, r)
+        let vocab = try #require(e.tokenizer)
+        // The state file holds his words as token ids (int32, little-endian), not as text: the ids of his city as
+        // they stand in her prefix (found by their text, so the match does not hang on how a lone word tokenizes).
+        let prefixIds = vocab.tokenize(try vocab.render(his, addAssistant: false))
+        let piece = { (ids: ArraySlice<Int32>) in String(decoding: ids.flatMap { vocab.pieceBytes($0) }, as: UTF8.self) }
+        let start = try #require(prefixIds.indices.first { piece(prefixIds[$0...].prefix(6)).hasPrefix(" Quill") || piece(prefixIds[$0...].prefix(6)).hasPrefix("Quill") })
+        let end = try #require((start..<prefixIds.count).first { piece(prefixIds[start...$0]).contains("Quillhaven") })
+        let ids = Array(prefixIds[start...end])
+        let needle = ids.withUnsafeBufferPointer { Data(buffer: $0) }
+        func filesHoldingHisCity() -> Int {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+            return names.filter { (try? Data(contentsOf: dir.appendingPathComponent($0)))?.range(of: needle) != nil }.count
+        }
+        #expect(filesHoldingHisCity() == 1)  // the check sees them before Delete All
+        #expect(e.heldTokens > 0 && !e.lastReplyTokens.isEmpty && !e.prefixState.isEmpty)
+        // Delete All: the app deletes the files (PhoneMindFiles) and the engine forgets.
+        try FileManager.default.removeItem(at: dir)
+        e.forget()
+        #expect(filesHoldingHisCity() == 0)
+        #expect(e.heldTokens == 0 && e.lastReplyTokens.isEmpty && e.prefixState.isEmpty && e.promptLogits.isEmpty)
+        // Nothing of his stayed in the KV either: the next reply reuses nothing and reads its whole prompt.
+        let (_, counts, _) = try say(e, request("Where was the sun?"))
+        #expect(e.lastReusedTokens == 0 && e.lastPrefixUse == .built && counts.readTokens == counts.promptTokens)
+    }
+
+    /// A made-up long day: her prefix, exchanges until the whole prompt reaches `tokens`, then this turn.
+    func longDay(_ e: MindLlamaEngine, tokens: Int, max: Int) throws -> MindRequest {
+        let vocab = try #require(e.tokenizer)
+        var history: [MindMessage] = []
+        let now = MindMessage(role: "user", content: "What did Tom do after lunch?")
+        var n = 0
+        while true {
+            let messages = prefix + history + [now]
+            n = vocab.tokenize(try vocab.render(messages, addAssistant: true)).count
+            if n >= tokens { return MindRequest(messages: messages, prefixCount: prefix.count, sampling: .greedy(maxTokens: max)) }
+            let i = history.count / 2
+            history += [MindMessage(role: "user", content: "Turn \(i): Tom and Lily walked to the park and saw a big red ball."),
+                        MindMessage(role: "assistant", content: "That sounds fun. Tom liked the ball, and Lily laughed in the sun.")]
+        }
+    }
+
+    @Test(arguments: [3_800, 4_000, 4_200])
+    func aLongDayKeepsRoomForTheWholeReply(_ size: Int) throws {
+        // Review B-7: a 4,096-token context, her reply's 220 (the Mac's ANSWER_TOKENS). Before this, 3,877 to 4,095
+        // prompt tokens failed mid-reply and more gave no reply.
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var config = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir, contextTokens: 4_096, batchTokens: 256)
+        config.reuseAcrossTurns = true
+        let e = MindLlamaEngine(config: config)
+        try e.load(compute: .cpu, threads: 2)
+        let r = try longDay(e, tokens: size, max: 220)
+        let vocab = try #require(e.tokenizer)
+        let whole = vocab.tokenize(try vocab.render(r.messages, addAssistant: true)).count
+        #expect(whole >= size && whole < size + 200)  // one made-up exchange past the size
+        let (_, counts, stop) = try say(e, r)
+        // The reply was never cut by the context: it ended, or wrote its whole 220.
+        #expect(stop == .end || (stop == .length && counts.generatedTokens == 220))
+        #expect(counts.promptTokens + 220 + 1 <= 4_096)
+        // What went: the oldest whole exchanges after her prefix, only as many as needed; her prefix and this turn stay.
+        let dropped = e.lastDroppedMessages
+        #expect(dropped % 2 == 0)
+        #expect((dropped == 0) == (whole + 221 <= 4_096))
+        var kept = r.messages
+        kept.removeSubrange(prefix.count..<(prefix.count + dropped))
+        #expect(kept.first == prefix.first && kept.last == r.messages.last)
+        #expect(vocab.tokenize(try vocab.render(kept, addAssistant: true)).count == counts.promptTokens)
+        if dropped > 0 {  // one exchange fewer would not have fit
+            var oneMore = r.messages
+            oneMore.removeSubrange(prefix.count..<(prefix.count + dropped - 2))
+            #expect(vocab.tokenize(try vocab.render(oneMore, addAssistant: true)).count + 221 > 4_096)
+        }
+        #expect(e.lastPrefixUse == .built)  // her prefix is the prompt's start: read and saved as such
+    }
+
+    @Test func aTurnThatCannotFitWithItsReplyThrowsTooLongBeforeReading() throws {
+        let e = try engine(nil)  // 512 tokens
+        let huge = MindMessage(role: "user", content: String(repeating: "Tom ran. ", count: 60))
+        let r = MindRequest(messages: prefix + [huge], prefixCount: prefix.count, sampling: .greedy(maxTokens: 220))
+        #expect(throws: MindError.self) { try e.reply(r) { _ in true } }
+        #expect(e.lastTurn == nil)
+    }
+
     @Test func aGrammarMakesTheGreedyReplyOneJSONObjectAndEnds() throws {
         // The tiny model writes stories, not JSON, so a reply that parses is the grammar's doing. Its grammar is
         // bounded: the tiny model never closes an open-ended JSON string (it runs to max tokens), gemma3 does (below).

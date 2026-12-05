@@ -228,7 +228,8 @@ public enum MindError: Error, Equatable, Sendable {
     /// No GGUF at the path (phone-ship's download has not finished), or llama.cpp could not load it.
     case modelMissing(String)
     case loadFailed(String)
-    /// The prompt does not fit the context window.
+    /// The prompt does not fit the context window with room for the whole reply (its maxTokens), even with every
+    /// message between her prefix and the newest one left out.
     case tooLong(tokens: Int, context: Int)
     /// llama.cpp returned an error while reading or generating.
     case decodeFailed(Int32)
@@ -262,6 +263,9 @@ public protocol MindEngine: AnyObject, Sendable {
     /// Forgets a `cancel` no reply has taken (one that came after the reply ended). Called by the governor when the
     /// reply has left the engine, so a late Stop never cuts the next reply.
     func clearCancel()
+    /// Delete All: forget every token of the last prompt and reply it holds (KV, held tokens); the model may stay
+    /// loaded. Called by the governor only when no reply is inside the engine.
+    func forget()
 }
 
 public extension MindEngine {
@@ -269,4 +273,5 @@ public extension MindEngine {
     var lastTurn: MindTurnRecord? { nil }
     func cancelLoad() {}
     func clearCancel() {}
+    func forget() {}
 }

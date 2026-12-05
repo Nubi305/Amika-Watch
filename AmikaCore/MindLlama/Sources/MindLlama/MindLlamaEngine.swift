@@ -239,6 +239,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public private(set) var lastReusedTokens = 0
     /// The tokens the last reply sampled (her words as llama.cpp chose them, the end of turn left out).
     public private(set) var lastReplyTokens: [Int32] = []
+    /// How many of the last request's oldest messages after her prefix were left out so the reply had room (B-7).
+    public private(set) var lastDroppedMessages = 0
     /// Bytes of the prefix state file.
     public private(set) var prefixStateBytes: Int64 = 0
     /// Keep the logits the prompt ends with (parity checks: how close a restored prefix is to a cold read).
@@ -383,6 +385,20 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         held = []
     }
 
+    /// Delete All (review P-2): nothing of her last prompt stays in this process. The KV (both sequences) is cleared
+    /// and the tokens, prompt logits and prefix state held for it go; the model stays loaded (it holds only its
+    /// weights). The state files are the app's to delete (PhoneMindFiles); MindGovernor.forget calls this once no
+    /// reply is inside the engine.
+    public func forget() {
+        lock.lock(); defer { lock.unlock() }
+        if let context { llama_memory_clear(llama_get_memory(context), true) }
+        held = []
+        lastReplyTokens = []
+        promptLogits = []
+        prefixState = []
+        prefixStateBytes = 0
+    }
+
     /// llama.cpp's own line of what this build of it uses on this CPU (NEON, DOTPROD, I8MM, ... = 1 or 0): the bench
     /// prints it, so a slice built without a feature shows itself (the simulator slice, run 47536376540).
     public static var systemInfo: String {
@@ -401,10 +417,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         lastTurn = nil
         guard let ctx = context, let vocab else { throw MindError.modelMissing(config.modelPath) }
         let started = Date()
-        let prompt = vocab.tokenize(try vocab.render(request.messages, addAssistant: true, template: config.chatTemplate))
-        if prompt.count + 1 > Int(config.contextTokens) {
-            throw MindError.tooLong(tokens: prompt.count, context: Int(config.contextTokens))
-        }
+        let (prompt, dropped) = try fitted(request, vocab: vocab)
+        lastDroppedMessages = dropped
         let prefixTokens = try tokens(ofPrefix: request.prefix, vocab: vocab)
         let plan = MindPrefixCache.plan(prompt: prompt, prefix: prefixTokens)
         llama_perf_context_reset(ctx)
@@ -446,17 +460,23 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
                 let key = MindPrefixKey(modelSHA256: config.modelSHA256, prefixTokens: prefixTokens,
                                         engine: config.engineTag, layout: config.layout)
                 let url = MindPrefixCache.url(for: key, in: folder)
+                // A state-file read or save does not poll the abort flag: check it around each, so a cut reply
+                // starts no more of them (resign-active's bound, review B-2).
+                if abortFlag.isSet { throw Aborted() }
                 if restore(url, expecting: prefixTokens, ctx: ctx) {
                     cached = prefixTokens.count
                     lastPrefixUse = .restored
+                    if abortFlag.isSet { throw Aborted() }
                 } else {
                     llama_memory_clear(llama_get_memory(ctx), true)
                     try decode(prefixTokens, from: 0, logitsAtEnd: false, ctx: ctx)
+                    if abortFlag.isSet { throw Aborted() }
                     // Read back what was just saved, so this reply runs on the same cell layout as every later
                     // restored one: past the sliding window's ring (1,536 cells) the live layout differs, and
                     // the order cells are summed in moves her logits by about 1 (F-phone-mind restore gap).
                     // With it, a warm and a cold cache give the same reply for the same seed.
                     if save(url, tokens: prefixTokens, ctx: ctx, folder: folder, key: key) {
+                        if abortFlag.isSet { throw Aborted() }
                         llama_memory_clear(llama_get_memory(ctx), true)
                         if !restore(url, expecting: prefixTokens, ctx: ctx) {
                             llama_memory_clear(llama_get_memory(ctx), true)
@@ -532,6 +552,30 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
                                 firstTokenMs: firstMs, decodeTokensPerSecond: rate)
         lastTurn = record(request, counts, llamaPrefillMs: lastLlamaPrefillMs, side: side, stop: stop)
         return (counts, stop)
+    }
+
+    /// The prompt's tokens, with room kept for the whole reply (review B-7): llama.cpp here has no context shift, so
+    /// a prompt within `maxTokens` of the context would fail mid-sentence. While it does not fit, the oldest messages
+    /// after her prefix go, a whole exchange (his message and hers) at a time; her prefix (persona, examples) and the
+    /// newest message never go. Ollama's chatPrompt (the Mac's brain) also keeps the system messages and the newest
+    /// one and drops the oldest of the rest, but checks the prompt alone against num_ctx and shifts the context
+    /// while it writes; it would drop her examples before his turns. Throws tooLong when nothing is left to drop.
+    private func fitted(_ request: MindRequest, vocab: MindLlamaVocab) throws -> (tokens: [Int32], dropped: Int) {
+        let room = Int(config.contextTokens) - request.sampling.maxTokens - 1
+        var messages = request.messages
+        var dropped = 0
+        while true {
+            let prompt = vocab.tokenize(try vocab.render(messages, addAssistant: true, template: config.chatTemplate))
+            if prompt.count <= room { return (prompt, dropped) }
+            let first = request.prefixCount
+            let last = messages.count - 1  // this turn: never dropped
+            guard first < last else {
+                throw MindError.tooLong(tokens: prompt.count + request.sampling.maxTokens + 1, context: Int(config.contextTokens))
+            }
+            let n = first + 1 < last && messages[first].role == "user" && messages[first + 1].role == "assistant" ? 2 : 1
+            messages.removeSubrange(first..<(first + n))
+            dropped += n
+        }
     }
 
     /// The reply's MindTurnRecord, from its counts and what this engine timed and knows.
