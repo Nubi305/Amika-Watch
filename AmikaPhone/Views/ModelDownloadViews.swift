@@ -52,9 +52,14 @@ struct MindDownloadSection: View {
                 Text(MindDownloadText.notChosen).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("mindDownloadStatus")
             case .ask(let bytes, let licence):
-                Text(MindDownloadText.ask(bytes: bytes, licence: licence)).font(.footnote)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("mindDownloadStatus")
+                // A row per paragraph: as one text it was 602 pt tall at the largest size, taller than the space
+                // between the bars, and Apple's audit called it clipped (probe run 47550242118).
+                ForEach(Array(MindDownloadText.askParagraphs(bytes: bytes, licence: licence).enumerated()),
+                        id: \.offset) { index, words in
+                    Text(words).font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier(index == 0 ? "mindDownloadStatus" : "mindDownloadStatus.\(index)")
+                }
                 if let link = download.mind.flatMap({ URL(string: $0.licenceURL) }) {
                     Link("Read the licence", destination: link)
                 }

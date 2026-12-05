@@ -8,7 +8,10 @@ import XCTest
 final class MindDownloadUITests: XCTestCase {
     private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
     /// The card's elements in each state, by identifier.
-    private static let askIDs = ["mindDownloadStatus", "mindDownloadCellular", "mindDownloadStart", "modelsKeepOnDelete"]
+    /// The ask is a text per paragraph (MindDownloadText.askParagraphs): as one it was 602 pt tall at the largest size,
+    /// taller than the space between the bars, and the audit called it clipped (probe run 47550242118).
+    private static let askWords = ["mindDownloadStatus"] + (1...4).map { "mindDownloadStatus.\($0)" }
+    private static let askIDs = askWords + ["mindDownloadCellular", "mindDownloadStart", "modelsKeepOnDelete"]
     private static let progressIDs = ["mindDownloadStatus", "modelsKeepOnDelete"]
 
     override func setUp() {
@@ -18,8 +21,7 @@ final class MindDownloadUITests: XCTestCase {
     func testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit() {
         for size in [nil, Self.largest] {
             let app = launch(state: "ask", size: size)
-            let status = reach(app, "mindDownloadStatus")
-            let words = status.label
+            let words = Self.askWords.map { reach(app, $0).label }.joined(separator: " ")
             for part in ["2.5 GB", "Apache-2.0", "stays on this iPhone", "Wi-Fi unless you allow cellular", "\"lite\""] {
                 XCTAssertTrue(words.contains(part), "the ask must say '\(part)': \(words)")
             }

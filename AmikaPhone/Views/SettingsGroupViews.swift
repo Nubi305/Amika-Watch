@@ -70,6 +70,10 @@ struct SettingsGroupScreen: View {
         .headerProminence(.increased)
         .amikaScreenBackground()
         .navigationTitle(group.title)
+        // Inline, as iOS Settings' own pushed screens: a large title collapsed while Apple's audit scrolled the page,
+        // every row moved up 52 pt mid-audit and texts failed contrast (Her Mind dark, lead run 47537418155; the same
+        // 52 pt in Privacy & Data dark, probe run 47531554516).
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

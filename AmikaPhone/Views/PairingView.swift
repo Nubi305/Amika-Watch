@@ -136,9 +136,13 @@ struct PairingView: View {
                     .accessibilityIdentifier("bonjourBridge")
                 }
             case .nothingFound, .denied:
-                Text(BridgeDiscovery.blockedHelp)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("bonjourHelp")
+                // A row per paragraph: as one text it was taller than the space between the bars at the largest
+                // size, and Apple's audit called it clipped (probe runs 47538123209 and 47550242118).
+                ForEach(Array(BridgeDiscovery.blockedHelpParagraphs.enumerated()), id: \.offset) { index, words in
+                    Text(words)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier(index == 0 ? "bonjourHelp" : "bonjourHelp.\(index)")
+                }
                 Button("Look Again") { browser.start() }
             }
             if let picked {

@@ -393,6 +393,9 @@ struct PhoneLabView: View {
         }
         .headerProminence(.increased)
         .navigationTitle("Lab")
+        // Inline, as iOS Settings' own pushed screens: a large title collapsed while Apple's audit scrolled the page,
+        // every row moved up 52 pt mid-audit, and three rows failed contrast (lead run 47537418155, both tries).
+        .navigationBarTitleDisplayMode(.inline)
         // Nothing sits under the tab bar's glass: the audit judged rows behind it as low contrast.
         .toolbar(.hidden, for: .tabBar)
     }
