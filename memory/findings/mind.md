@@ -202,3 +202,37 @@ With exactHistory true (ollama.py exact_history), turn N's sent message stays in
 Today the engine clears the KV every reply and restores only the persona prefix. Cross-turn KV is not built, and nothing in the layout was changed (the layout is shared with the Python brain and the held-out bar).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-25 MindLlamaLog cut loses the budget mark after large model loads
+llama.cpp's log in MindLlamaEngine.swift is capped at 200,000 characters. Loading gemma3 writes enough that the cap cut the text, and then `budgetComesFromLlamaCpp` failed with `budget.weightsBytes > 0 && budget.kvBytes > 0` false, because the budget was read as zero. Fix: the log counts bytes cut from the front, so a mark taken before a cut still works. Test: the full MindLlama suite passes 20 of 20.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3326 tool","fa7f166a:L3345 agent","fa7f166a:L3346 tool"],"by":["claude-code"]} -->
+
+## F-mind-26 Proxy first-token breakdown (run 47519931896): prefill 18.2 tok/s restored, 20.2 cold; restore 25–228 ms; repack 1 stopp
+Run 47519931896, mind.yml job proxy, head 0757177: macos-15 runner, Apple M1 (Virtual), 3 CPUs, 7.5 GB; CPU, 2 threads; gemma3 4B Q4_K_M.
+
+Repack 0:
+
+| Run | Restore | Tokens read | Prefill | First token | Decode |
+|---|---|---|---|---|---|
+| Cold | 0 ms | 2,586 | 127,775 ms (20.2 tok/s) | 127,891 ms | 2.90 tok/s |
+| Restored 1–5 | 228 / 100 / 39 / 70 / 25 ms | 250 (2,336 cached) | 15.2–19.7 tok/s, median 18.2 | 12,769–16,614 ms, median 13,818 | 2.61–3.38 tok/s |
+
+Also: load 27.79 s; prefix state 169,526,636 bytes.
+
+First token is almost all prefill. With the prefix restored, the turn reads 250 tokens instead of 2,586, which is 9.3× quicker to the first token.
+
+Repack 1 was killed by SIGALRM (exit 142) at its 600 s limit and printed no run line, not even the cold turn. It is not measured, and whether it was slow or hung is not known. The phone keeps repack 0.
+
+Proxy first token (runner time × 0.59–0.63; proxy, not the user's phone): tokens after the prefix (F-mind-23) ÷ 18.2 tok/s:
+
+| Turn | Tokens | Runner | Proxy |
+|---|---|---|---|
+| p50 | 119 | ≈ 6.5 s | ≈ 3.9–4.1 s |
+| p90 | 161 | ≈ 8.8 s | ≈ 5.2–5.6 s |
+| Full 12-turn history | 485 | ≈ 26.6 s | ≈ 15.7–16.8 s |
+| Cross-turn KV estimate (F-mind-24) | ≈ 148 | ≈ 8.1 s | ≈ 4.8–5.1 s |
+
+Not counted: the restore (under 0.25 s) and the speech after the first token. Not measured: Metal and GPU prefill (the runner's GPU is paravirtual, so the real phone only), peak memory, battery.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

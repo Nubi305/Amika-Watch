@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T12:33:44.899Z"
+through: "2026-12-05T12:52:08.317Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I have answers for two of the lead's three questions. The third, the proxy first-token time, needs Mind run 47519931896. Nothing has been sent to the lead yet. **1. Tokens after the cached prefix (2,332 tokens).** I counted the 50 held-out prompts already on my branch. They are tokenized with the gemma-3 reference tokenizer, which matches llama.cpp on all 50. | Section | p50 | p90 | max | |---|---|---|---| | Total after the prefix | 119 | 161 | 485 | | History | 0 | 32 | 342 | | Recall | 0 | 0 | 35 | | Context (device, time, calendar, notes) | 33 | 52 | 91 | | Her own day | 63 | 63 | 63 | |…
+- **Last step**: The lead's JSON grammar item is built and tested locally, but nothing is committed or pushed yet. check_all is running on it, and Mind run 47519931896 (linux, proxy) is still in progress. **The grammar:** - Reply settings can now carry an optional grammar. A new JSON setting picks the most likely token at each step and must produce one JSON object, which is what Ollama's `format: "json"` gives the Python brain. - The engine applies the grammar before anything else picks a token. A grammar llama.cpp can't read now throws a new `badGrammar` error. **Tests:** - **Tiny model:** under a short…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -29,10 +29,10 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Next
 - [ ] T-171 [in progress] Mind run 47519931896 (head 0757177, jobs linux then proxy) was still queued at its plan job at 12:29:40Z. Monitor brkxdk5mt watches it (30 min). When the proxy job finishes, read the per-run lines for repack 0 (15 min limit) and repack 1 (10 min limit). Report to the lead: restore ms, tokens read, prefill tok/s, first token and decode, labelled as a proxy on the macos-15 runner, not the user's phone. Metal, peak memory and battery stay not measured. If repack 1 hits its limit, record it as hung with the last line printed.
-- [ ] T-173 [blocked] Push the local notes commits (c60825f, 4e75c86, and the commit after 4e75c86 holding F-mind-23 and F-mind-24) to claude/v15-phone-mind. Blocked until run 47519931896 has no macOS job running (R-010). These commits carry `[skip ci]`.
+- [ ] T-175 [in progress] Lead's JSON grammar item (cross-session message, L3241): built and tested locally, not committed. The MindLlama suite passes 20 of 20 (L3346). check_all plus check_guards runs in background task bqb9gjggh, logging to scratchpad check_all9.log; read its `check_all exit` line (R-003) before committing. Then push after run 47519931896 has no macOS job running (R-010, R-011), and…
+- [ ] T-173 [blocked] Push the local notes commits, `3340a0a7` (Notes [skip ci]) on top of c60825f and 4e75c86 (F-mind-23, F-mind-24 included), with `[skip ci]`, together with the T-175 grammar commit. Blocked until run 47519931896 has no macOS job running (R-010).
 - [ ] T-174 Send the lead answers 2 and 3 of the cross-session question: 2 is the cross-turn KV estimate (F-mind-24; nothing changed, about 148 tokens per turn instead of up to 485 at p50 with a full history); 3 is Metal (none on the macos-15 arm64 runner; GPU prefill stays not measured, real phone only). Answer 1 was already sent at L3056.
-- [ ] T-172 After the proxy job ends: set `jobs: app` in docs/mind/RUN.md for the app run (simulator build, launch, unsigned device build), once only one macOS job runs at a time (R-010, R-011). Send the lead the run id.
-- [ ] T-168 After the app run, the lead merges claude/v15-phone-mind. Send the lead the final branch head.
+- [ ] T-172 After the proxy job ends: set `jobs: app` in docs/mind/RUN.md for the app run (simulator build, launch, unsigned device build), once only one macOS job runs at a time (R-010, R-011). Send the lead the run id. After the app run, the lead merges claude/v15-phone-mind; send the lead the final branch head.
 - [ ] T-165 After run 47512835244 ends: add one line under the 'lead: first request' entry in docs/compile/REQUEST.md naming claude/v15-phone-mind and why (AmikaPhone changed), push without `[skip ci]` so compile.yml starts, and send the lead the run id and head.
 - [ ] T-166 Keep the phone-eval job last in .github/workflows/mind.yml (test .github/scripts/test_mind_phone_eval.py pins it, on claude/v15-phone-eval at 30c96e21); if it must move, tell phone-eval.
 - [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
@@ -70,22 +70,24 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
+- `AmikaCore/Sources/AmikaCore/Mind.swift`: MindSampling gains an optional `grammar`, a `jsonObjectGrammar` string and json(maxTokens:) (unverified); MindError gains `badGrammar`. Local only, not pushed (lead's grammar item, L3254 to L3269).
+- `AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift`: sampler(_:vocab:) (unverified) throws and applies the grammar first, via llama_sampler_init_grammar; MindLlamaLog keeps marks valid after its 200,000-character cut (L3345). Local only, not pushed.
+- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: grammar tests `aGrammarMakesTheGreedyReplyOneJSONObjectAndEnds`, `aGrammarLlamaCppCannotParseIsAnError` and `aConstrainedGreedyLearnReplyOnGemma3IsOneJSONObject` (serialized suite, runs where the gemma3 file is present). Full suite 20 of 20 passes. Local only, not pushed.
+- `AmikaCore/Tests/AmikaCoreTests/MindTests.swift`: added `onlyTheLearnCallsSamplingHasAGrammar` and a Codable check for the grammar field; not yet run under check_all. Local only. (checked 2026-12-05: `AmikaCore/Tests/AmikaCoreTests/MindTests.swift` exists on disk)
+- `memory/`: local notes commit 3340a0a7 ('Notes [skip ci]', after 4e75c86) with F-mind-23 and F-mind-24; not pushed (R-010).
 - `AmikaCore/MindLlama/Sources/MindBench/main.swift`: `speed` subcommand: one cold turn, then restored runs; each line gives restore ms, tokens read, prefill tok/s, first token, decode. Pushed at 0757177.
-- `AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift`: `lastRestoreSeconds` reset each reply; `lastPrefillSeconds` recorded on every reply. Pushed at 0757177.
-- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: restored-turn test asserts restore and prefill times; a cold turn has restore 0 and prefill above 0. Passed (16 tests in 4 suites) in check_all8. Pushed at 0757177.
-- `.github/workflows/mind.yml`: proxy job: one cold turn then 5 restored runs per repack, a limit per repack (15 min repack 0, 10 min repack 1, via perl alarm), each run line printed as it finishes, job timeout-minutes 60. Pushed at 0757177; keep phone-eval last (T-166).
+- `.github/workflows/mind.yml`: proxy job: one cold turn then 5 restored runs per repack, a limit per repack (15 min repack 0, 10 min repack 1, via perl alarm), job timeout-minutes 60. Pushed at 0757177; keep phone-eval last (T-166).
 - `docs/mind/RUN.md`: `jobs: linux,proxy` with a per-run breakdown line. Pushed at 0757177; T-172 changes it to `jobs: app` later.
-- `memory/`: local notes commits c60825f ('Notes after the merge'), 4e75c86 ('Notes: F-ci-98') and one more holding F-mind-23 (held-out token split) and F-mind-24 (cross-turn KV). Not pushed (R-010).
 
 ## Done (recent)
 - [x] Answered the lead's first question on first-token time (L3056): restore is used (250 new tokens read, 2,336 cached); restore 40 to 61 ms; cold turn 2,586 tokens in 81,771 ms; restored turn about 10.9 s at about 23 tok/s, which is prefill of the 250 new tokens.
+- [x] Lead's JSON grammar item built locally (L3243 to L3346): optional grammar on MindSampling, badGrammar error, learn-call JSON check on gemma3 4B. Not pushed.
+- [x] Fixed MindLlamaLog: after the 200,000-character cut, the next model load read its budget as zero (`budgetComesFromLlamaCpp`). Fixed by counting cut bytes so marks stay valid (L3326 to L3346).
+- [x] Notes committed locally as 3340a0a7 (L3200); not pushed.
+- [x] Mind run 47519931896: plan and linux jobs succeeded; MindBench build passed on the proxy job (L3219, L3355).
+- [x] T-164 Proxy run 47514218560 (head dc1376f): repack 0 read (first token median 13,508 ms, generation median 2.99 tok/s on the macos-15 runner); repack 1 ran 36 min without finishing and was cancelled at timeout-minutes 45. Reported to the lead (L2896) (also F-ci-89, F-tools-46, R-002, R-010)
 - [x] Saved F-mind-23: held-out turns read 119 tokens after the cached prefix at p50 (p90 161, max 485); history in 7 of 50 turns; her day (63) and context (33) are always new.
 - [x] Saved F-mind-24: cross-turn KV estimate; four things in BrainSession's layout break pure appending. Nothing changed.
-- [x] T-164 Proxy run 47514218560 (head dc1376f): repack 0 read (first token median 13,508 ms, generation median 2.99 tok/s on the macos-15 runner); repack 1 ran 36 min without finishing and was cancelled at timeout-minutes 45. Reported to the lead (L2896) (also F-ci-89, F-tools-46, R-002, R-010)
-- [x] Proxy speed code now times the restore and the prefill on every reply, with two Linux test checks (L2971, L2975, L2979).
-- [x] Merge 9420182 of the lead's b797eff into local claude/v15-phone-mind, with notes conflicts resolved (L2884 to L2891). Not pushed (also F-build-80)
-- [x] Notes committed locally as b72fd8d with [skip ci] (L2907). Not pushed.
-- [x] Pushed dc1376f..3c26a9e to claude/v15-phone-mind: the guard test and testflight change (31d0aa4) plus notes commits 712fb8e and b941976 (L2849).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -94,11 +96,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Other runs from push 0757177: Mind 47519931896, Swift coverage 47519931873 (ubuntu-24.04, left running), amika-brain 47519931852 (Linux, left running), CI 47519931862 and Compile 47519931833 (macOS, cancelled).
-- Proxy numbers from run 47514218560 (head dc1376f, runner time x 0.59 to 0.63, labelled a proxy): first token about 8.0 to 8.5 s, about 4.7 to 5.1 tok/s. Repack 0: load_s 37.13, prefix_state_bytes 169,526,636, budget total 3,052,102,369 bytes. Repack 1 ran 36 min and was cancelled at timeout-minutes 45.
-- Local timing (this container, check_all running alongside, so rough): cold turn 2,586 tokens in 81,771 ms (31.6 tok/s); restored turn 250 new tokens in about 10,800 ms (23 tok/s); restore 40 to 61 ms.
-- Held-out prefix: 2,332 tokens cached; tokens after it at p50 119 (p90 161, max 485), counted with the gemma-3 reference tokenizer at `/tmp/claude-0/s/484831841817/scratchpad/hf/tokenizer.json` (hfvenv tokenizers 0.23.3).
-- Metal: none on the macos-15 arm64 runner (F-mac-29: 'Apple Paravirtual device that does not support Metal 2.0'); GPU prefill stays not measured (real phone only).
+- Scratchpad: `/tmp/claude-0/s/484831841817/scratchpad`. Check log: `/tmp/claude-0/s/484831841817/scratchpad/check_all9.log`.
+- Run the MindLlama tests with `env -u LD_LIBRARY_PATH PATH=/opt/swift/usr/bin:/usr/bin:/bin swift test` in AmikaCore/MindLlama.
+- Runs from push 0757177: Mind 47519931896 (linux and proxy in progress), Swift coverage 47519931873 (ubuntu-24.04, left running), amika-brain 47519931852 (Linux, left running), CI 47519931862 and Compile 47519931833 (macOS, cancelled).
+- Local timing (this container, rough): cold turn 2,586 tokens in 81,771 ms (31.6 tok/s); restored turn 250 new tokens in about 10,800 ms (23 tok/s); restore 40 to 61 ms.
+- Under the open JSON grammar the tiny stories model never closes its string and runs to the token limit, so the grammar tests use a short object grammar on the tiny model and the full JSON grammar on gemma3 4B.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
