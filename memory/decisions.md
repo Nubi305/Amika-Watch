@@ -2001,3 +2001,9 @@ tools/export_crisis_screen.py exports bge-small with the shipped adapter merged 
 Why: int8 per row (33.9 MB) moved P(card) by up to 0.066 (bar 0.02); int8 in groups of 32/64 or on the word vectors only flip
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-327 crisis-reach: the arm64 job runs every CrisisScreen test with the real file
+Decision: the crisis-screen-arm step in .github/workflows/intel-mac.yml runs `swift test -c release --filter CrisisScreen` with CRISIS_SCREEN_FILE set, Parity included, so the harm-to-others test through BrainPhoneTurn runs on CI with the real file.
+Why: the lead's message: "widen the arm job's filter to `CrisisScreen` so test (b) runs on CI with the real file (keep Parity in it)."
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2242 agent","169e526f:L2243 agent","169e526f:L2287 agent"],"by":["claude-code"]} -->

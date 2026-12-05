@@ -50,3 +50,8 @@ Measured on this Linux PC (not the Intel Mac, not the iPhone, not the arm64 runn
 Run 47500222673 (crisis-screen-arm job, macos-15, Apple M1 virtual, macOS 15.8.2, Swift 6.2.4, CPU, Accelerate): CRISIS_SCREEN_FILE=... swift test -c release --filter CrisisScreenParity (unverified) gave load 0.32 s; a turn with the turn before known p50 23.1 ms, p95 40.7 ms, max 55.1 ms (366 turns); turn before unknown p50 52.2 ms, p95 93.8 ms. Parity: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. The export on this runner wrote the same SHA-256 as Linux (6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef). This is a proxy for the iPhone's CPU, not the iPhone.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2175 tool","169e526f:L2177 tool","169e526f:L2180 agent"],"by":["claude-code"]} -->
+
+## F-crisis-11 arm64 runner timing for the phone crisis screen varies between runs
+Run 47500222673 gave a turn p50 23.1 ms, p95 40.7 ms (366 turns, load 0.32 s). Run 47504707430 (same weights, branch head a4e9eef) gave p50 31.6 ms, p95 44.5 ms, max 58.1 ms; turn before unknown p50 69.9 ms, p95 103.6 ms; load 0.43 s. Both are under the 50 ms bar. This is a proxy on GitHub's arm64 macOS runner, not the iPhone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2288 tool","169e526f:L2289 agent","169e526f:L2291 agent"],"by":["claude-code"]} -->
