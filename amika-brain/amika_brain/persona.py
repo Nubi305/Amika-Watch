@@ -327,10 +327,11 @@ def _emphasis_kept(text: str) -> str:
 
 
 def clean_spoken(text: str) -> str:
-    """Words to say aloud: no emoji, *stage directions*, (asides), 【sound cues】, markdown or speaker label. A starred
+    """Words to say aloud: no emoji, *stage directions*, (asides), 【sound cues】, markdown, brackets or speaker label. A starred
     word inside a sentence is said without its stars (`_emphasis_kept`)."""
     text = _SFX.sub(" ", _STAGE.sub(" ", _emphasis_kept(_EMOJI.sub("", text))))
     text = re.sub(r"[#`*_~]+", "", text)
+    text = re.sub(r"[\[\]]+", " ", text)  # a bracket is never said: a tag cut off at the end ("Hi. [casual_"), "[...]"
     text = re.sub(r"^\s*(?:amika|mika|assistant)\s*[:：]\s*", "", text, flags=re.I)
     text = " ".join(text.split()).strip(" \"“”「」『』")
     return text[:MAX_SEGMENT_CHARS].rstrip()
@@ -395,83 +396,83 @@ class SegmentStream:
 
     def __init__(self, split_first: "bool | str" = False) -> None:
         self.raw = ""
-        self.done = 0  # how much of `raw` has been given out (or skipped: words outside quotes after a quote)
-        self.tag: Optional[str] = None  # the tag the next quote belongs to
         self.count = 0
         self.split_first = split_first
         self.split = False  # her first sentence was given out before its quote closed
-        self.inside = False  # the rest of that quote is still to come
+        self.begun = False  # her first tag has been read
+        self.tag: Optional[str] = None  # the tag of the part being read: what follows it up to the next tag
+        self.start = 0  # where that part starts (just after its tag)
+        self.given = 0  # how far into that part its quotes have been given out
+        self.cut: Optional[int] = None  # where her first sentence ended in that part's open quote, given out early
 
     def _cap(self) -> int:
         return MAX_SEGMENTS + (1 if self.split else 0)  # the split costs her reply none of its segments
 
     def feed(self, delta: str) -> list[Segment]:
         self.raw += delta
+        return self._give(self._read(final=False))
+
+    def _read(self, final: bool) -> list[Segment]:
+        """Tags first, as `parse_reply` reads them: the reply is cut at its tags, and a quote is read only inside the
+        part between two tags, so a quote never runs over a tag (week run 47449961731: "...okay?“[casual_caring]”Let
+        me..." gave "[casualcaring]")."""
         view = _THOUGHT.sub("", self.raw)
         out: list[Segment] = []
-        while self.count + len(out) < self._cap():
-            rest = view[self.done:]
-            lead = len(rest) - len(rest.lstrip())
-            body = rest[lead:]
-            if self.inside:  # the rest of the quote her first sentence was taken from
-                close = next((i for i, ch in enumerate(body) if ch in _CLOSE), None)
-                if close is None:
-                    break
-                out += [replace(seg, joined=True) for seg in _segments_between(self.tag, '"' + body[:close] + '"')]
-                self.inside, self.done = False, self.done + lead + close + 1
+        while True:
+            if not self.begun:  # before her first tag: complete once a tag starts
+                first = _TAG.search(view)
+                if first is None:
+                    if final and view.strip():
+                        out += _segments_between(None, view)
+                    return out
+                if _has_words(clean_spoken(_unquote_all(view[:first.start()]))):
+                    out += _segments_between(None, view[:first.start()])
+                self.begun, self.tag, self.start, self.given, self.cut = True, first.group(1), first.end(), 0, None
                 continue
-            tag = _TAG.match(body)
-            if tag is not None:
-                after = body[tag.end():]
-                pad = len(after) - len(after.lstrip())
-                after = after[pad:]
-                if after[:1] and after[0] in _OPEN:
-                    close = next((i for i, ch in enumerate(after[1:], 1) if ch in _CLOSE), None)
-                    if close is None:
-                        cut = self._first_sentence(after[1:], self.split_first == "clause") if self.split_first and not self.split \
-                            and self.count + len(out) == 0 else None
-                        if cut is None:
-                            break
-                        first = _segments_between(tag.group(1), '"' + after[1:1 + cut] + '"')
-                        if not first:
-                            break
-                        out += first
-                        self.split = self.inside = True
-                        self.tag, self.done = tag.group(1), self.done + lead + tag.end() + pad + 1 + cut
-                        continue
-                    out += _segments_between(tag.group(1), after[:close + 1])
-                    self.tag, self.done = tag.group(1), self.done + lead + tag.end() + pad + close + 1
-                    continue
-                nxt = _TAG.search(after)
-                if nxt is None or not after:
-                    break  # words without quotes: complete once the next tag starts
-                out += _segments_between(tag.group(1), after[:nxt.start()])
-                self.tag, self.done = None, self.done + lead + tag.end() + pad + nxt.start()
-                continue
-            if not body:
-                break
-            if self.tag is None:  # before the first tag: complete once a tag starts
-                nxt = _TAG.search(body)
-                if nxt is None:
-                    break
-                if _has_words(clean_spoken(_unquote_all(body[:nxt.start()]))):
-                    out += _segments_between(None, body[:nxt.start()])
-                self.done += lead + nxt.start()
-                continue
-            if body[0] in _OPEN:  # another quote after the same tag
-                close = next((i for i, ch in enumerate(body[1:], 1) if ch in _CLOSE), None)
-                if close is None:
-                    break
-                out += _segments_between(self.tag, body[:close + 1])
-                self.done += lead + close + 1
-                continue
-            # words outside quotes after a quote (an action, a stray word): not spoken, as `parse_reply` leaves them
-            stops = [i for i in (next((i for i, ch in enumerate(body) if ch in _OPEN), None),
-                                 (lambda m: m.start() if m else None)(_TAG.search(body))) if i is not None]
-            if not stops:
-                break
-            self.done += lead + min(stops)
-        return self._give(out)
+            nxt = _TAG.search(view, self.start)
+            out += self._part(view[self.start:nxt.start() if nxt else len(view)], nxt is not None or final, len(out))
+            if nxt is None:
+                return out
+            self.tag, self.start, self.given, self.cut = nxt.group(1), nxt.end(), 0, None
+
+    def _part(self, body: str, complete: bool, pending: int) -> list[Segment]:
+        """What is now certain of the words after one tag. A closed quote stays closed whatever comes after it, so it
+        is given out at once; a part with no closed quote is said whole, unquoted, once it ends (`parse_reply`)."""
+        out: list[Segment] = []
+        quotes = [m for m in _QUOTED.finditer(body) if _has_words(m.group(1))]
+        lead = len(body) - len(body.lstrip())
+        if self.cut is not None:  # her first sentence went out from this part's open quote
+            first = next((m for m in quotes if m.start() == lead), None)
+            if first is not None:
+                rest = body[self.cut:first.end() - 1]
+                out += [replace(seg, joined=True) for seg in _segments_between(self.tag, '"' + rest + '"')]
+                self.cut, self.given = None, first.end()
+            elif complete and not quotes:  # it never closed: the rest of this part is still hers
+                out += [replace(seg, joined=True) for seg in _segments_between(self.tag, '"' + _unquote_all(body[self.cut:]) + '"')]
+                self.cut, self.given = None, len(body)
+                return out
+            else:
+                return out
+        for m in quotes:
+            if m.start() >= self.given:
+                out += _segments_between(self.tag, m.group(0))
+                self.given = m.end()
+        if complete:
+            if not quotes and self.given == 0 and _has_words(body):
+                out += _segments_between(self.tag, body)
+            self.given = len(body)
+            return out
+        if self.split_first and not self.split and not quotes and self.count + pending + len(out) == 0 \
+                and body[lead:lead + 1] and body[lead] in _OPEN:
+            inner = body[lead + 1:]
+            if not re.search(rf"[{_OPEN}{_CLOSE}\[]", inner):  # nothing yet that could end or cut her quote
+                cut = self._first_sentence(inner, self.split_first == "clause")
+                if cut is not None:
+                    first_out = _segments_between(self.tag, '"' + inner[:cut] + '"')
+                    if first_out:
+                        out += first_out
+                        self.split, self.cut = True, lead + 1 + cut
+        return out
 
     @staticmethod
     def _first_sentence(inner: str, clause: bool = False) -> Optional[int]:
@@ -487,23 +488,7 @@ class SegmentStream:
         return None
 
     def finish(self) -> list[Segment]:
-        out = self.feed("")
-        if self.inside:  # her first quote never closed: the rest of it, up to her next tag, is still hers
-            view = _THOUGHT.sub("", self.raw)
-            rest = view[self.done:]
-            nxt = _TAG.search(rest)
-            head = rest[:nxt.start()] if nxt else rest
-            out += [replace(seg, joined=True) for seg in _segments_between(self.tag, '"' + _unquote_all(head) + '"')]
-            self.inside, self.done = False, self.done + len(head)
-        rest = _THOUGHT.sub("", self.raw)[self.done:]
-        if self.tag is not None and not _TAG.match(rest.lstrip()):
-            first = _TAG.search(rest)
-            head, rest = (rest[:first.start()], rest[first.start():]) if first else (rest, "")
-            quotes = [q for q in _QUOTED.findall(head) if _has_words(q)]
-            if quotes:
-                out += _segments_between(self.tag, head)
-        out += parse_reply(rest) if rest.strip() else []
-        return self._give(out)
+        return self._give(self._read(final=True))
 
     def _give(self, segments: list[Segment]) -> list[Segment]:
         fresh = segments[:max(0, self._cap() - self.count)]

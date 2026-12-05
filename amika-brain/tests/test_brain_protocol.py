@@ -963,6 +963,29 @@ def test_her_own_day_is_not_said_to_him_as_his(start, clients, said, answer, spo
     events = clients(url).say(said, "t1", "[Context: time 07:10]")
     assert spoken_words(events) == spoken and brain.day_fired == (spoken[0] != answer.split('"')[1])
 
+@pytest.mark.parametrize("said, answer, spoken", [  # her-day: short forms, made up (follow-up run 47384627380)
+    ("Hey Amika.", '[casual_smile]"You\'re home. Dango?"', ["You're home."]),
+    ("Hey Amika.", '[casual_smile]"You\'re back. Want some dango?"', ["You're back. Want some dango?"]),
+])
+def test_her_day_in_a_short_echo_is_not_said_to_him(start, clients, said, answer, spoken):
+    from datetime import datetime
+    mind = StubMind(answer)
+    mind.clock = lambda: datetime(2026, 11, 21, 18, 0)  # a Saturday evening: her dango
+    brain, url, _store = start(mind)
+    events = clients(url).say(said, "t1", "[Context: time 18:00]")
+    assert spoken_words(events) == spoken and brain.day_fired == (spoken[0] != answer.split('"')[1])
+
+
+def test_a_surname_she_adds_to_a_name_he_gave_is_not_said(start, clients):
+    mind = StubMind('[casual_neutral]"Pia."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("My sister Pia is coming to stay on Saturday.", "t0", "[Context: time 12:00]")
+    mind.answer = '[casual_neutral]"Pia. Her full name is Pia Lindqvist."'
+    events = client.say("What's my sister called again?", "t1", "[Context: time 12:30]")
+    assert spoken_words(events) == ["Pia."] and brain.name_fired == 1
+
+
 # ------------------------------------------------------------------------------------------------ the backstory leak: story care
 @pytest.mark.parametrize("asked, answer", [  # made up; replies like those of the backstory set's shipped run
     ("Where do my folks live, do you think?", '[casual_neutral]"Kyoto. Always Kyoto."'),

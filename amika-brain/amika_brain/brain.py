@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import json
 import contextlib
 import logging
 import threading
@@ -109,6 +110,7 @@ class AmikaBrain(Brain):
         self.canon_fired = 0  # times canon care (canon_care.py) put her own age, birthday or home back (a count)
         self._canon = canon_care.canon(persona.character) if persona is not None else {}
         self.day_fired = 0  # times day care (day_care.py) left out her own day said to him as his (a count)
+        self.name_fired = 0  # times recall care left out a name she added to one he gave (recall_care.trim_names)
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
         self._learn_stop = threading.Event()
@@ -488,6 +490,14 @@ class AmikaBrain(Brain):
             now = None
         return now if isinstance(now, datetime) else datetime.now()
 
+    def _persona_texts(self) -> list[str]:
+        """Her persona's own words (character, scenes, the names filled in): names in them are hers to say."""
+        if self.persona is None:
+            return []
+        scenes = getattr(self.persona, "scenes", None) or {}
+        return [self.persona.character, json.dumps(scenes, ensure_ascii=False), str(getattr(self.persona, "user_name", "")),
+                str(getattr(self.persona, "city", ""))]
+
     def _day_words(self) -> frozenset:
         scenes = getattr(self.persona, "scenes", None) if self.persona is not None else None
         return day_care.day_words(scenes, self._now()) if scenes else frozenset()
@@ -566,6 +576,11 @@ class AmikaBrain(Brain):
             day = self._day_words()
             his_words = [turn.text, recall.block()]
             greeting = day_care.greeting_for("" if proactive else turn.text, self._now())
+            day_asked = not proactive and day_care.asks_her(turn.text)
+            # a name he gave stays as he gave it: no surname of her own added to it (recall_care.trim_names)
+            his_lines = [turn.text, full_context, *(his for his, _hers in history)]
+            names = recall_care.known_names([*his_lines, *(self._persona_texts())])
+            persons = recall_care.people(his_lines)
             sent = None
             if getattr(self.mind, "exact_history", False) and hasattr(self.mind, "user_content"):
                 sent = self.mind.user_content(text, full_context)
@@ -574,11 +589,16 @@ class AmikaBrain(Brain):
             early = not proactive and not asked and not crisis and not unheld and not story and not canon
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 if day and not crisis:
-                    fresh, fired = day_care.repair(fresh, day, his_words, greeting)
+                    fresh, fired = day_care.repair(fresh, day, his_words, greeting, day_asked, said)
                     if fired:
                         self.day_fired += 1
                         log.info("day care: a sentence gave her own day to him as his; it was left out")
                         fresh = [x for x in fresh if x.text != greeting] if said else fresh
+                if not crisis:
+                    fresh, fired = recall_care.trim_names(fresh, names, persons)
+                    if fired:
+                        self.name_fired += 1
+                        log.info("recall care: a name was added to one he gave; it was left out")
                 said += fresh
                 turn.said = list(said)  # type: ignore[attr-defined]  # what a cut is placed in (barge.py)
                 if said and (more or len(said) > 1) and not surfaced and not proactive and not asked and not crisis \

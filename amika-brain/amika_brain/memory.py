@@ -300,6 +300,11 @@ def event_day(text: str, said: date) -> Optional[date]:
     return day
 
 
+# what he says when a plan is off or changed: "I'm out of the 10k", "I can't run on it", "it's cancelled"
+_CALLED_OFF = re.compile(r"\b(?:out of|can'?t|cannot|won'?t be able|no longer|not going|cancel+ed|called off|"
+                         r"postponed|pulled out|dropped out)\b", re.I)
+
+
 def when_label(day: date, today: date) -> str:
     """"Fri 20 Nov, in 2 days" / "today" / "Thu 12 Nov, 6 days ago": what she needs to say when it is or was."""
     delta = (day - today).days
@@ -1167,7 +1172,16 @@ class MemoryStore:
         lines: dict[str, str] = {}
 
         def line(f: Fact) -> str:
-            text = f"He said: \"{f.text}\"" if f.key.startswith("life:") else f.text
+            # His words that call off what he had planned carry the day he said them: told on Wednesday, "I twisted my
+            # ankle, I'm out of the 10k" is something she knows on Sunday, not news (her-day; week run 47384609642,
+            # seed 1, d7-02: "You twisted your ankle? Seriously?"). Only these: a day on every line costs her budget.
+            told = date.fromtimestamp(f.at) if f.at else today
+            if f.key.startswith("life:") and not f.event_on and told < today and _CALLED_OFF.search(f.text):
+                text = f"He told you {'yesterday' if (today - told).days == 1 else 'on ' + told.strftime('%a')}: \"{f.text}\""
+            elif f.key.startswith("life:"):
+                text = f"He said: \"{f.text}\""
+            else:
+                text = f.text
             return f"{text} [{when_label(date.fromisoformat(f.event_on), today)}]" if f.event_on else text
 
         # What the learn call drew from his words mostly repeats them: a learned fact that says little more than one of

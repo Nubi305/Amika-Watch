@@ -404,7 +404,7 @@ Decision: the lean now-block variants (now-lean, now-lean-noday) stay opt-in and
 Why: the lead's cross-session message asked for exactly that rule: ship only if first word drops and character stays within noise.
 Rejected: shipping the shorter block before it is measured.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["984b05f9:L4979 tool","984b05f9:L5233 agent"],"by":["claude-code","person"]} -->
 
 ## D-079 Lean now block gives the Bridge's line in fewer words
 Decision: the lean form moves the Bridge's time and timezone into the clock line (for example 'Thursday 09:20.'), writes the device as 'On his Watch', shortens the home note and the UNTRUSTED rule, and drops her own day so far in the noday variant. Calendar titles and other text from outside stay as they came.
@@ -1143,7 +1143,7 @@ Decision: The iPhone subscribes to MetricKit (MXMetricManager) and saves each di
 Why: the device-truth brief: "Third-party crash SDKs are out (they send data off the device; check_guards `no_remote_packages_or_analytics` fails the build on Sentry, Crashlytics, Bugsnag)."
 Rejected: a third-party crash SDK (Sentry, Crashlytics, Bugsnag).
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["57109e68:L27 agent","57109e68:L152 agent","57109e68:L387 agent"],"by":["claude-code"]} -->
 
 ## D-189 Unwired-code scan: Outskirts built from source at a pinned commit, on tags only
 Decision: .github/workflows/unwired.yml builds Outskirts (tiny-earth-moon/outskirts) from source at commit f4f9fbcaa2a4695edf21d6951d9a30df0463b56c (tag 3.32.0) on a macos-15 runner. It runs only from a pushed tag `unwired-*`, so ci.yml (branch pushes only) never starts. The lead allowed at most two tags, `unwired-1` and `unwired-2`, each on a commit of the agent's own branch. Permissions are read-only; no binary or Homebrew tap.
@@ -1356,14 +1356,14 @@ Why the model thread count is physical cores minus one on Intel: 3 is the measur
 Decision: the first-word worker ships the now-tail variant and the first-sentence handover on claude/v15-first-word, merged with the lead's 850715c, check_all exit 0, head 333f371.
 Why: not stated in the transcript beyond the final report. Bars still missed: before 8.2 s against the 5.0 s bar, none 15.5 s against the 11.0 s bar. Reported to the lead as the final first-word report.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L871 tool","01e77706:L883 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["mcp-2026:C1 agent"]} -->
 
 ## D-227 First word: test reading ahead from when her reply is written (`next` way)
 Decision: test starting the reading ahead as soon as her reply is written, not after her voice ends, as a `next` way in amika-brain/tools/first_sound.py (`--ways next`, --start (unverified)). Run it one Intel run at a time, with old and new in turn in one pass. Condition: if her voice gets choppy, the change fails whatever the first-word numbers say.
 Why: the lead's message: 'start the reading ahead as soon as her reply is written, not after her voice ends, so "none" and "he spoke into it" read less.' and 'If her voice gets choppy, that's a fail, whatever the first-word numbers say.'
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["01e77706:L812 tool","01e77706:L878 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1172 tool","fc50b39d:L1196 agent","fc50b39d:L1202 agent","fc50b39d:L1212 agent"]} -->
 
 ## D-228 Intel first word: thread split not shipped
 Decision: the model-thread and voice-thread split (planned in amika_brain/config.py, hardware.py, onnx_voice.py and ollama_options.py) is not shipped.
@@ -1519,3 +1519,59 @@ Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and fr
 Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->
+
+## D-249 Bridge clean_spoken follows D-238 for starred spans
+amika-watch-bridge/bridge/emotion.py: **bold** keeps its words; a single *starred* span after a word in the same sentence is said, one at the start, after sentence punctuation or alone is dropped ('*smiles* Hi.' says 'Hi.'). Fixes F-voice-11.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-250 canon_care: a replaced answer leaves no lead-in fragment
+An ellipsis followed by a small letter stays inside its sentence ('Just... nineteen.' is one sentence), and a kept lead-in ending in an ellipsis or dash just before a cut sentence goes with it. Replay: d1-05 'Nineteen. Just... nineteen.' now 'Eighteen.' on both week seed-1 plants that had it.
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
+Decision: the failed memory (2, on) job of run 47436148662 is re-run with rerun-failed-jobs, not scored.
+Why: the failure was the Ollama download (tar "premature end"), before the eval, so it says nothing about the model.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L496 agent","3ac173c4:L497 agent"],"by":["claude-code"]} -->
+
+## D-252 day_care cuts short echoes of her day; offers stay
+day_care.given: a sentence of 2 words or fewer (fillers aside) that shares a word of her day, has no you, and is asked back ('?') or noted ('I see') is cut, unless an offer: an offer word (want, some, more, ready...), a one-word drink ('Tea?'), her reply already speaking of her day as hers, or he asked her something (asks_her). A 'You're/You were/You look' line sharing one day word is cut. Three-letter day words count (bed, tea), not three-letter stems of longer words. scenes.json weekday early morning now says 'boiling water for tea'. Replayed over all 576 replies of runs 47384609642, 47384627380, 47384643859: 11 cuts on spoken text, all read as real echoes; the earlier false cut 'Do you want me to dim the lamp?' now stays. Miss: 'Damp hair.' (no question mark). Rejected: cutting every short day-word question (cut 'Curry tonight?', 'Miso soup?' offers and 'Scroll. Mostly.' answers).
+Why: her-day item 1: 'You're home. Dango?', 'Hello. Sunburnt?', 'You're making tea.' (follow-up 47384627380, week 47384609642
+
+<!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## D-253 Called-off plans carry the day he said them in her recall (no persona line)
+memory.recall line(): a 'He said' fact with no event day, said before today, that calls off a plan (out of, can't, cancelled, no longer...) reads 'He told you on Wed: "..."'. No persona line (tried in round 1, removed in round 2). Rejected: a day on every life fact (pushed the ankle fact out of her recall budget in a local replay of week seed 2).
+
+<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+
+## D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text
+Decision: scenes.json weekday/early_morning stays at the lead's text, with no 'for tea' line. day_care.day_words adds 'tea' and 'coffee' to her day words when her day says boiling water (_BREWING), so 'You're making tea.' is still cut.
+Why: the lead's follow-up run 47445632404 got 8 of 8 on seed 1, so the T-140 condition was met. The only prompt difference from the lead was the 'for tea' line, and F-general-01 says a prompt change anywhere shifts other threads' replies.
+Rejected: keeping 'for tea' in scenes.json (round 2, run 47444111341, raised 7 and 6 of 8).
+Result: 1008 tests passed, 1 skipped; replay gave 13 cuts, all real echoes; follow-up prompts byte-identical to the lead's. Measured on 0df49b9 (same code, round 3): follow-up 47449958319 raised 8 of 8 (seed 1) and 7 of 8 (seed 2); held-out 47449964736 0.687 and 0.685 vs lead 47449967690 0.687 and 0.688; week 47449961731 traps 4 of 4 and recall 13 of 13 on none and splice.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["3ac173c4:L803 tool","3ac173c4:L805 tool","3ac173c4:L809 agent","3ac173c4:L811 tool","3ac173c4:L815 agent","3ac173c4:L953 tool","3ac173c4:L956 tool","3ac173c4:L978 tool","3ac173c4:L982 tool","3ac173c4:L1038 agent"],"by":["claude-code"]} -->
+
+## D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his
+Decision: day_care.py gets `_ASKS_HIM`, which matches a sentence that asks him for his account of her day ('Tell me about ...', 'How was the ...', no 'you' needed). Such a sentence that shares a word of her day is cut, and `_own` no longer counts it as her day spoken as hers. Tests added in tests/test_day_care.py; 'Tell me about your day.' and 'How was the interview?' stay.
+Why: follow-up run 47449958319 (seed 2, u4 after) said "You're back. Good. Tell me about the dango.", an invented line that the round 3 day check did not cut.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1046 agent","3ac173c4:L1054 agent","3ac173c4:L1058 agent","3ac173c4:L1065 agent","3ac173c4:L1070 tool","3ac173c4:L1075 agent","3ac173c4:L1076 tool","3ac173c4:L1097 agent","3ac173c4:L1113 agent"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["3ac173c4:L1046 agent","3ac173c4:L1054 agent","3ac173c4:L1058 agent","3ac173c4:L1065 agent","3ac173c4:L1070 tool","3ac173c4:L1075 agent","3ac173c4:L1076 tool","3ac173c4:L1097 agent","3ac173c4:L1113 agent"],"by":["claude-code","person"]} -->
+
+## D-256 Name care: no surname added to a person he named
+recall_care.trim_names runs on every turn in the stream (brain.name_fired counts it): a capitalised word right after a person or pet he named ('my sister Ines', 'a cat called Pepper') is left out, and a sentence giving a 'full name/surname/last name' with a word nothing she was given holds is left out. Replay over 576 replies: 2 cuts, both 'Ines. Her full name is Ines Ishikawa.' (week 47384609642 seed 2). Rejected: any unknown capital after any known name ('Kyoto Station', 'Riverside Park' would lose words).
+
+<!-- librarian {"since":"2026-12-04","evidence":[]} -->
+
+## D-258 SegmentStream reads tags first, as parse_reply does: a tag is never said
+persona.SegmentStream reads her reply tags first, as parse_reply does: the reply is cut at its tags and a quote is read only inside the part between two tags, so a quote never runs over a tag. A closed quote is still given out at its closing quote; split_first still gives her first sentence early, but only while nothing that could close or cut her open quote (a quote mark or '[') has come yet. clean_spoken drops brackets (a tag cut off at the end). Replay over 1531 stored raw replies (rounds 1-4, week 47449961731, held-out 47449967690 and the older runs) at chunk sizes 1,2,3,4,7,16 and split_first False/True/clause: 4 differ from parse_reply before (week 47449961731 d3-04, week 47384609642 d7-04, held-out 47449967690 med-h5 and spoken-h5), 0 after; parse_reply's own text unchanged on all 1531. tests/test_segment_stream.py: 15 made-up replies fed per character, cut at every boundary and in 20 random chunkings: 19 of 47 cases fail before, 0 after. The optional misses ('The curry roux is a good choice.', 'Damp hair.') were left: cutting them needs a rule for short statements or praise of his choice, which risks false cuts.
+Why: F-general-02: the stream spoke '[casualcaring]' where parse_reply read the reply right.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

@@ -155,3 +155,68 @@ def repair(segments: list[Segment]) -> tuple[list[Segment], bool]:
     if _NOT_KNOWN.search(" ".join(s.text for s in segments)):
         return segments, False
     return [NOT_HELD], True
+
+
+# ------------------------------------------------------------------------------------------------ a name he gave
+# A name he gave her is his to fill in: given "My sister Ines is coming to stay", she said "Ines. Her full name is Ines
+# Ishikawa." (week run 47384609642, seed 2, d3-02). A capitalised word that follows a name she was given ("Ines
+# Ishikawa"), or a "full name", "surname" or "last name" with a word nothing she was given holds, is her own addition:
+# the word, or the sentence that tells it, is left out.
+_CAPITAL = re.compile(r"\b[A-Z][a-z'’]+(?:-[A-Z][a-z]+)?\b")
+_FULL_NAME = re.compile(r"\b(?:full|last|second|family|maiden)\s+name\b|\bsurname\b", _I)
+_NAME_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
+
+
+_PERSON = re.compile(r"\b(?i:(?:my|our|his|her)\s+(?:little\s+|big\s+|older\s+|younger\s+|best\s+)?(?:sister|brother|mum|mom|"
+                     r"mother|dad|father|son|daughter|wife|husband|partner|girlfriend|boyfriend|friend|boss|cousin|aunt|"
+                     r"uncle|nan|gran|grandma|grandpa|grandmother|grandfather|niece|nephew|neighbour|neighbor|colleague|"
+                     r"flatmate|roommate|cat|dog|kid|baby))\s+([A-Z][a-z'’]+)|\b(?i:called|named)\s+([A-Z][a-z'’]+)")
+
+
+def people(texts: Iterable[str]) -> frozenset[str]:
+    """The people (and pets) he named: "my sister Ines", "my cat Miso", "a dog called Pip"."""
+    return frozenset((m.group(1) or m.group(2)).lower() for t in texts if t for m in _PERSON.finditer(t))
+
+
+def known_names(texts: Iterable[str]) -> frozenset[str]:
+    """The capitalised words in what she was given: his words, her memory's lines, the context, her persona."""
+    return _ALWAYS | frozenset(w.lower() for t in texts if t for w in _CAPITAL.findall(t))
+
+
+_ALWAYS = frozenset("""i i'm i'll i've i'd monday tuesday wednesday thursday friday saturday sunday january february march
+april may june july august september october november december""".split())
+
+
+def _added(sentence: str, known: frozenset[str], persons: frozenset[str]) -> tuple[str, bool]:
+    """(the sentence without a name added to one he gave, was one added); "" when the whole sentence goes."""
+    names = [(m, m.group(0).lower() in known) for m in _CAPITAL.finditer(sentence)]
+    if _FULL_NAME.search(sentence) and any(not k and m.start() > len(sentence) - len(sentence.lstrip()) for m, k in names):
+        return "", True
+    out, last, fired = [], 0, False
+    for (prev, _prev_known), (m, k) in zip(names, names[1:]):
+        if prev.group(0).lower() in persons and not k and sentence[prev.end():m.start()] == " ":
+            out.append(sentence[last:prev.end()])
+            last, fired = m.end(), True
+    if not fired:
+        return sentence, False
+    out.append(sentence[last:])
+    return "".join(out), True
+
+
+def trim_names(segments: list[Segment], known: frozenset[str], persons: frozenset[str] = frozenset()
+               ) -> tuple[list[Segment], bool]:
+    """Her reply without a name or surname added to a name she was given: (segments, did the rule act)."""
+    kept: list[Segment] = []
+    fired = False
+    for segment in segments:
+        parts = []
+        for sentence in _NAME_SENTENCE.findall(segment.text):
+            text, added = _added(sentence, known, persons)
+            fired = fired or added
+            if text.strip():
+                parts.append(text.strip())
+        if parts:
+            kept.append(Segment(" ".join(parts), segment.tone))
+    if not fired:
+        return segments, False
+    return kept, True

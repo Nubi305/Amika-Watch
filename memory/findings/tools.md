@@ -51,7 +51,7 @@ On 2026-12-03 (character-c) a push chained after `check_all.sh 2>&1 | tail -1` w
 ## F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup
 Note IDs saved on a branch collide with the lead's IDs on merge, and saved notes vanish from lookup. `node .context-librarian/cli.mjs save --kind decision` saved amika-brain's decision as D-023, which the setup-mac decision already uses (on the mac-setup branch), so the lead must renumber. On claude/v15-character-c, F-tools-10, F-tools-11 and D-050 were saved before merging the lead (c2ea4c0), and the lead had used the same IDs. After taking the lead's memory/ copies and running `node .context-librarian/cli.mjs sync`, the lead's notes answered to those IDs (for example F-tools-10 showed 'Research sandbox blocks some hosts for the iOS 27 install research'). The notes were re-saved as F-tools-12, F-tools-13 and D-053, and a missing_note problem was flagged. Check IDs with `node .context-librarian/cli.mjs show` after each merge.
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool","01e77706:L933 tool","01e77706:L935 agent","01e77706:L939 tool"],"missed":["2026-12-04 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["15d24ad3:L612 tool","15d24ad3:L616 agent","15d24ad3:L617 tool","15d24ad3:L620 agent","15d24ad3:L628 agent","15d24ad3:L633 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["person"]} -->
 
 ## F-tools-18 Two similar IDs: --replaces D-041 superseded the wrong note
 Tried: saving the lead's Talk-timers decision with --replaces D-041. D-041 in the notes is the Watch Home decision, so that note was superseded and moved to ARCHIVE. The Talk-timers decision is the D-41 row in docs/DECISIONS.md, which has no note of its own. Worked: moved the D-041 block back by hand into memory/decisions.md and ran sync (it printed Imported hand edits: D-041, D-107); show D-041 then lists it active. Check an ID with show before using --replaces.
@@ -169,3 +169,13 @@ After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cl
 A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"by":["claude-code"]} -->
+
+## F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
+Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
+
+<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L70 tool"]} -->
+
+## F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note
+`node .context-librarian/cli.mjs save --kind decision` filed D-257 as a second copy of D-255 (the same day_care decision), taken from the session summary. Retire the copy with `mcp__context-librarian__retire_note` (load it first with ToolSearch `select:mcp__context-librarian__retire_note`); it archives the note to ARCHIVE.md. Check the decisions file for an existing title before saving a decision.
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1245 agent","3ac173c4:L1250 tool","3ac173c4:L1263 agent","3ac173c4:L1268 tool"],"by":["claude-code"]} -->

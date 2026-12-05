@@ -151,3 +151,19 @@ def test_a_wipe_that_cannot_remove_the_file_still_leaves_her_a_memory_that_works
     store.add_turn("t2", "Still there?", "Yes.", '[casual_smile]"Yes."')
     assert store.wipe()["turns"] == 2 and store.counts() == {"turns": 0, "facts": 0}
     store.close()
+
+
+def test_his_words_that_call_off_a_plan_carry_the_day_he_said_them(home):
+    """her-day: told on Wednesday that he is out of the race, she knows it on Sunday (week run 47384609642, d7-02)."""
+    from datetime import datetime
+    now = {"t": datetime(2026, 11, 18, 17, 45).timestamp()}
+    store = store_at(home, clock=lambda: now["t"])
+    store.learn_from("I hurt my wrist at the climbing wall. I'm out of the regatta, I can't row on it.")
+    store.learn_from("I like to swim in the sea on Sundays.")
+    now["t"] = datetime(2026, 11, 22, 10, 30).timestamp()
+    facts = store.recall("Am I rowing today? And do I swim on Sundays?").facts
+    assert 'He told you on Wed: "I hurt my wrist at the climbing wall. I\'m out of the regatta, I can\'t row on it."' in facts
+    assert 'He said: "I like to swim in the sea on Sundays"' in facts  # nothing called off: no day, no cost
+    now["t"] = datetime(2026, 11, 18, 18, 0).timestamp()
+    assert any(f.startswith('He said: "I hurt my wrist') for f in store.recall("Am I rowing today?").facts)  # same day
+    store.close()

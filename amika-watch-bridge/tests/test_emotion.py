@@ -104,3 +104,18 @@ def test_sentences_and_languages_for_the_voice_server():
     assert split_sentences("Hi! You said: hello. Right? 好的。那走吧") == ["Hi!", "You said: hello.", "Right?", "好的。", "那走吧"]
     assert tts_language("Hello there") == "English" and tts_language("こんにちは") == "Japanese"
     assert tts_language("今天天气很好") == "Chinese" and tts_language("Hello 今天天气") is None and tts_language("123") is None
+
+
+@pytest.mark.parametrize("raw, said", [  # her-day item 5: the Brain's rule (D-238), F-voice-11
+    ('[casual_smile]"*smiles* Hi."', "Hi."),
+    ('[casual_neutral]"Okay. *laughs*"', "Okay."),
+    ('[casual_playful]"You have *taste*."', "You have taste."),
+    ('[casual_playful]"Well, *fine*."', "Well, fine."),
+    ('[casual_happy]"That is **really** good."', "That is really good."),
+])
+def test_a_starred_stage_direction_is_not_said_a_starred_word_is(raw, said):
+    assert [s.text for s in parse_tagged(raw)] == [said]
+
+
+def test_a_segment_of_only_a_stage_direction_says_nothing():
+    assert parse_tagged('[casual_shy]"*looks away*"[casual_smile]"Fine."') == [Segment("Fine.", "casual_smile")]
