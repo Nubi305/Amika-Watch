@@ -72,3 +72,8 @@ Merging origin/claude/epic-brown-wgr4lg (12aa76f) into claude/v15-honest-week co
 Merging origin/claude/epic-brown-wgr4lg (4223b52) into claude/v15-her-day: memory/decisions.md conflicted. The conflict script kept both sides of every conflict, which left two entries numbered D-246 (her day_care cut and the lead's iPhone Home note). Check the highest decision number on the merged branch and renumber before pushing. A merge with modified memory/ files aborted first (`Aborting`, 'Merge with strategy ort failed'); committing the memory/ files first, then merging, worked.
 
 <!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L606 tool","3ac173c4:L609 tool","3ac173c4:L615 agent","3ac173c4:L616 tool"],"by":["claude-code"]} -->
+
+## F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers
+Merging the lead's 3141563 (from claude/epic-brown-wgr4lg, 31 commits ahead) into claude/v15-phone-amika (merge a8b7095) conflicted only in memory/decisions.md and memory/STATE.md. Both sides had added new D-numbers (lead D-248 to D-259 region, agent D-248 to D-256 region). Resolved by keeping both sides' entries; memory/STATE.md was kept as the agent's own version (git checkout --ours). Then `node .context-librarian/cli.mjs sync` was run.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2270 agent","01e77706:L2274 tool","01e77706:L2281 agent","01e77706:L2282 tool","01e77706:L2285 agent","01e77706:L2286 agent","01e77706:L2287 tool"],"by":["claude-code"]} -->
