@@ -28,3 +28,9 @@ Run 47514814572: apple (dynamic) failure (job 145657982010), apple (rest) failur
 A foreground until grep -q "EXIT=" ...; do sleep 5; done (unverified) with timeout 600000 and then 590000 ms returned: "Command did not complete within its 600s timeout and was moved to the background". The output then came from the background file. Use a background run and read its output file rather than a foreground wait.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2877 agent","01e77706:L2878 tool","01e77706:L2970 agent","01e77706:L2971 tool"],"by":["claude-code"]} -->
+
+## F-general-07 day_care cuts "Did you eat yet?" on weekend nights: her scene's "eating properly" makes his ordinary question her day gi
+day_care.given('Did you eat yet?', day_words(scenes, Sat 21:00), {}) is True: the weekend/night 'today' line 'She asked three times whether I am eating properly.' puts 'eat' in her day words, and _ASKS_HIM matches, so repair() drops the sentence. Weekday 9am, 3pm and 9pm keep it. Her answer then loses its one caring question (for D-65's evasive and denying cases she says only the honest line). Tests now pin a weekday 9pm clock (8362dcd2); the rule itself is unchanged. A caring question to him that shares one word with her day is not her day given to him: the rule needs a narrower test (e.g. two shared words for an asks-him question, or a stoplist of everyday care words such as eat, sleep, rest). Not measured: how often this fires in real evenings; the brain's tests with no clock also depend on the weekday and hour.
+Why: Three D-65 honesty tests in amika-brain failed every Saturday/Sunday after 20:00 local (wall clock), found by check_all
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
