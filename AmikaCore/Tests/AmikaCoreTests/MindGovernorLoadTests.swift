@@ -69,10 +69,10 @@ class SlowLoadMindEngine: MindEngine, @unchecked Sendable {
     }
 }
 
-private let hello = MindRequest(messages: [MindMessage(role: "user", content: "hello")], prefixCount: 0, sampling: .greedy())
+let hello = MindRequest(messages: [MindMessage(role: "user", content: "hello")], prefixCount: 0, sampling: .greedy())
 
 /// Starts a reply on its own thread; `done` is signalled with its result when it returns.
-private func replyInBackground(_ governor: MindGovernor, _ request: MindRequest = hello,
+func replyInBackground(_ governor: MindGovernor, _ request: MindRequest = hello,
                                keepGoing: @escaping @Sendable () -> Bool = { true }) -> (DispatchSemaphore, LoadReplyBox) {
     let done = DispatchSemaphore(value: 0)
     let box = LoadReplyBox()
@@ -90,7 +90,7 @@ final class LoadReplyBox: @unchecked Sendable {
     var result: (MindCounts, MindStop)? { lock.lock(); defer { lock.unlock() }; return try? value?.get() }
 }
 
-private func timed(_ f: () -> Void) -> Double {
+func timed(_ f: () -> Void) -> Double {
     let start = Date()
     f()
     return Date().timeIntervalSince(start)
@@ -221,6 +221,76 @@ struct MindGovernorLoadTests {
         #expect(talkBox.result?.1 == .end && talkBox.result?.0.generatedTokens == 20)
         #expect(learnDone.wait(timeout: .now() + 10) == .success)
         #expect((learnBox.reply?.generatedTokens ?? 99) <= 1)  // it stops at its first token once it runs
+    }
+}
+
+/// Holds one lock for the whole of load and reply, and takes it for `loaded` and `residentBytes`, as
+/// MindLlamaEngine does (fable-review-core): a status read through the engine during a reply would wait for it.
+final class LockFaithfulMindEngine: MindEngine, @unchecked Sendable {
+    private let lock = NSLock()
+    private let flag = NSLock()
+    private var _loaded: MindCompute?
+    private var cancelled = false
+    let replySeconds: Double
+    var onReplyStarted: (@Sendable () -> Void)?
+    init(replySeconds: Double) { self.replySeconds = replySeconds }
+
+    var loaded: MindCompute? { lock.lock(); defer { lock.unlock() }; return _loaded }
+    var residentBytes: Int64? { lock.lock(); defer { lock.unlock() }; return _loaded == nil ? nil : 2_000 }
+    func load(compute: MindCompute, threads: Int) throws { lock.lock(); _loaded = compute; lock.unlock() }
+    func unload() { lock.lock(); _loaded = nil; lock.unlock() }
+    func cancel() { flag.lock(); cancelled = true; flag.unlock() }  // takes no engine lock, as MindLlamaEngine's
+    func clearCancel() { flag.lock(); cancelled = false; flag.unlock() }
+
+    func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
+        lock.lock(); defer { lock.unlock() }
+        defer { clearCancel() }
+        onReplyStarted?()
+        let end = Date().addingTimeInterval(replySeconds)
+        var made = 0
+        while Date() < end {
+            flag.lock(); let stop = cancelled; flag.unlock()
+            if stop { return (MindCounts(generatedTokens: made), .stopped) }
+            Thread.sleep(forTimeInterval: 0.002)
+            made += 1
+            _ = onToken("t ")
+        }
+        return (MindCounts(generatedTokens: made), .end)
+    }
+}
+
+@Suite("Her mind's governor: status reads during a reply", .serialized)
+struct MindGovernorStatusTests {
+    @Test func statusStopAndResignNeverWaitForARunningReply() throws {
+        let engine = LockFaithfulMindEngine(replySeconds: 3)
+        let governor = MindGovernor(engine: engine, policy: MindPolicy(resignWaitSeconds: 2), appActive: true)
+        _ = try governor.load(.gpu, threads: 2)
+        let started = DispatchSemaphore(value: 0)
+        engine.onReplyStarted = { started.signal() }
+        let (done, box) = replyInBackground(governor)
+        started.wait()
+        // PocketTurn.conditions on a new Talk reads these during her GPU reply.
+        var status: (MindCompute?, Int64?) = (nil, nil)
+        #expect(timed { status = (governor.loadedCompute, governor.residentBytes) } < 0.05)
+        #expect(status.0 == .gpu && status.1 == 2_000)
+        #expect(timed { _ = governor.nextCompute; _ = governor.stats } < 0.05)
+        // Resign-active cuts the GPU reply; the reply stops at its next step, and the GPU model goes.
+        #expect(timed { governor.appWillResignActive() } < 0.05)
+        #expect(done.wait(timeout: .now() + 5) == .success)
+        #expect(box.result?.1 == .stopped || box.result?.1 == .end)
+        #expect(governor.loadedCompute != .gpu && engine.loaded != .gpu)
+    }
+
+    @Test func stopDuringAReplyReturnsAtOnce() throws {
+        let engine = LockFaithfulMindEngine(replySeconds: 3)
+        let governor = MindGovernor(engine: engine, appActive: true)
+        let started = DispatchSemaphore(value: 0)
+        engine.onReplyStarted = { started.signal() }
+        let (done, box) = replyInBackground(governor)
+        started.wait()
+        #expect(timed { governor.stop(); _ = governor.loadedCompute } < 0.05)
+        #expect(done.wait(timeout: .now() + 5) == .success)
+        #expect(box.result?.1 == .stopped)
     }
 }
 
