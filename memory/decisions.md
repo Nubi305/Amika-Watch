@@ -1932,3 +1932,45 @@ Why: not stated beyond the agent's note that the same two steps are needed befor
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1089 agent","fa7f166a:L1114 agent"],"by":["claude-code"]} -->
+
+## D-316 Character eval scores three brains: python, python-pipe, swift
+Decision: testkit/evals/amika_evals/character/brains.py gives run, week, follow-up and memory-long a `--brain python|python-pipe|swift` option. `python` is today's in-process path; `python-pipe` runs the same Python brain in its own process over JSON lines; `swift` runs `amika-phone-turn` (AmikaCore/Sources/amika-phone-turn).
+Why: the phone path has to be scored by the same harness; the eval scored only the Python brain (F-phone-02).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L29 agent","8072da25:L145 agent","8072da25:L200 agent"],"by":["claude-code"]} -->
+
+## D-317 Swift brain runs on stub pieces until phone-mind, phone-memory and phone-turn land
+Decision: AmikaPhoneTurnKit (Pieces.swift) uses stub mind, memory and turn. `hello` reports which pieces ran, and the run's meta records them. Stub replies are 'I heard: ...', not her, so no score counts as hers yet.
+Why: the Pieces.swift comment says the real pieces are on phone-mind, phone-memory and phone-turn and not yet on the lead branch.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L272 agent","8072da25:L317 tool","8072da25:L325 tool","8072da25:L328 agent"],"by":["claude-code"]} -->
+
+## D-318 Week splice plant runs on the Python brains only
+Decision: --plant splice (unverified) with `--brain swift` raises ValueError. The splice wraps her Python mind's stream.
+Why: code comment in week.py: the Swift brain has no stream to wrap.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L406 agent"],"by":["claude-code"]} -->
+
+## D-319 Eval records carry prompt_sha
+Decision: each record and each WEEK-REPLY line carries `prompt_sha` (first 16 hex of the SHA-256 of her messages), so two runs' prompts can be compared from the job log.
+Why: F-general-03: prompt differences, or Ollama's prompt cache, shifted replies across runs, and the job log is the only readable source.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L426 tool","8072da25:L430 agent","8072da25:L437 agent"],"by":["claude-code"]} -->
+
+## D-320 Swift phone brain uses llama.cpp b13004; Package.swift changes limited to targets
+Decision: the Swift brain's mind is llama.cpp b13004, set in `.github/scripts/swift_brain.sh`. It is the prebuilt release through `llama_release.py` when that file is in the checkout, otherwise the same tag built from source. The phone-eval change to AmikaCore/Package.swift adds targets only. Sampling is to be checked against `ollama show --parameters` later.
+Why: the lead replied on claude/v15-phone-eval: "use b13004, Package.swift targets only".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent","8072da25:L522 tool","8072da25:L539 agent","8072da25:L547 agent"],"by":["agent","claude-code"]} -->
+
+## D-321 Swift brain's llama-server path is wiring only until phone-mind pushes MindLlamaEngine; its scores are labelled not the
+Decision: `amika-phone-turn`'s mind keeps llama-server for wiring only. Its name is labelled 'one-pass prefill: wiring only, not the phone's engine path' (LlamaServerMind.swift). Once phone-mind pushes, the mind is built on MindLlamaEngine, and until then llama-server scores are reported as not the phone's.
+Why: the lead's message: "Your swift brain must use that same engine path, not llama-server's one-pass, or B1 scores something his phone never does... Until then, keep llama-server for wiring only, and label its scores as not the phone's."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L617 tool","8072da25:L620 agent"],"by":["claude-code"]} -->

@@ -229,3 +229,8 @@ Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) wi
 `gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L60 agent","fa7f166a:L61 tool","fa7f166a:L64 agent","fa7f166a:L65 tool","fa7f166a:L67 agent","fa7f166a:L71 tool","fa7f166a:L105 agent"],"by":["claude-code"]} -->
+
+## F-tools-52 GitHub is unreachable from this session
+`gh api repos/ggml-org/llama.cpp/releases/latest` answered: "GitHub access to this repository is not enabled for this session". curl to https://github.com/ggml-org/llama.cpp/releases/latest and https://api.github.com/repos/ggml-org/llama.cpp/releases/latest both returned 403. So llama.cpp release assets and digests cannot be fetched from this session.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L375 tool","8072da25:L379 tool"],"by":["claude-code"]} -->

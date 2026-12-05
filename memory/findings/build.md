@@ -331,3 +331,9 @@ With -DLLAMA_BUILD_EXAMPLES=OFF, `cmake --build build -j4 --target llama llama-c
 In MindLlamaEngine.swift the swift build failed with `cannot convert value of type 'MindChatTemplate' to expected argument type 'UnsafePointer<CChar>'`. Fixed by renaming the parameter to `format` (default `.ollamaGemma3`); the MindLlama swift test then ran.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L827 tool","fa7f166a:L835 tool","fa7f166a:L837 agent","fa7f166a:L838 agent"],"by":["claude-code"]} -->
+
+## F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
+Tried: public static let stubs = Pieces(...) (unverified) in AmikaCore/Sources/AmikaPhoneTurnKit/Channel.swift failed with "static property 'stubs' is not concurrency-safe because non-'Sendable' type 'Channel.Pieces' may have shared mutable state [#MutableGlobalVariable]". Worked: public static var stubs: Pieces { Pieces(...) } (unverified) (computed).
+Tried: a test passing an array literal to JSON([...]) (unverified) failed with "missing argument label 'arrayLiteral:' in call". Worked: a typed `let hello: JSON = ["id": 1, "op": "hello"]`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L298 tool","8072da25:L300 agent","8072da25:L339 tool","8072da25:L341 agent"],"by":["claude-code"]} -->

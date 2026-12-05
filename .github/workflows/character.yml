@@ -44,6 +44,14 @@ on:
       week_plants:
         description: "week: the plants, comma separated (none is the healthy brain; memory-off and splice the planted bad brains)"
         default: "none,memory-off,splice"
+      # phone-eval (docs/briefs/phone-eval.md): which brain the models run in. Each brain is one more "model" in the
+      # report, against the first (so "python,swift" scores the Swift brain against the Python one in the same window).
+      brains:
+        description: "Her brain, comma separated: python (in-process, today's), python-pipe (the same over the channel), swift (amika-phone-turn)"
+        default: "python"
+      gguf:
+        description: "swift: her model as https://...gguf@sha256:HEX (llama-server), or ollama (each model above through Ollama's OpenAI endpoint)"
+        default: ""
 
 permissions:
   contents: read
@@ -82,6 +90,8 @@ jobs:
         env:
           MODELS: ${{ inputs.models }}
           PLANTS: ${{ inputs.week_plants }}
+          BRAINS: ${{ inputs.brains }}
+          GGUF: ${{ inputs.gguf }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os, re
@@ -90,7 +100,22 @@ jobs:
           assert all(re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,40}(:[a-z0-9][a-z0-9._-]{0,30})?", m) for m in models), models
           plants = [p.strip() for p in os.environ["PLANTS"].split(",") if p.strip()]
           assert plants and set(plants) <= {"none", "memory-off", "splice"}, plants
-          print("models=" + json.dumps([{"model": m, "slug": re.sub(r"[^a-z0-9-]", "-", m)} for m in models]))
+          # phone-eval: each brain (python keeps the plain slug), and the Swift brain's GGUF
+          brains = [b.strip() for b in os.environ.get("BRAINS", "python").split(",") if b.strip()] or ["python"]
+          gguf = os.environ.get("GGUF", "").strip()
+          assert len(set(brains)) == len(brains) and set(brains) <= {"python", "python-pipe", "swift"}, brains
+          assert gguf in ("", "ollama") or re.fullmatch(r"https://[A-Za-z0-9._/%+-]+\.gguf@sha256:[0-9a-f]{64}", gguf), gguf
+          assert "swift" not in brains or gguf, "the swift brain needs a gguf"
+          minds = []
+          for b in brains:
+              if b == "swift" and gguf != "ollama":  # one GGUF: the model names it in the report only
+                  stem = re.sub(r"[^a-z0-9-]", "-", gguf.split("@")[0].rsplit("/", 1)[-1][:-5].lower())[:40]
+                  minds.append({"model": models[0], "slug": f"swift-{stem}", "brain": b, "gguf": gguf})
+                  continue
+              minds += [{"model": m, "slug": re.sub(r"[^a-z0-9-]", "-", m) + ("" if b == "python" else f"-{b}"), "brain": b,
+                         "gguf": gguf if b == "swift" else ""} for m in models]
+          assert len(minds) <= 12, minds
+          print("models=" + json.dumps(minds))
           print("plants=" + json.dumps(plants))
           PY
 
@@ -118,6 +143,7 @@ jobs:
           assert variants and seeds and 1 <= shards <= 12 and len(variants) * len(seeds) * shards * len(minds) <= 120
           assert all(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,40}", v) for v in variants), variants
           print("matrix=" + json.dumps({"include": [{"variant": v, "seed": s, "shard": f"{i}/{shards}", "model": m["model"],
+                                                     "brain": m.get("brain", "python"), "gguf": m.get("gguf", ""),
                                                      "part": f"{m['slug']}-{v}-s{s}-{i}"}
                                                     for m in minds for v in variants for s in seeds for i in range(shards)]}))
           PY
@@ -132,6 +158,8 @@ jobs:
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     env:
       HER_MODEL: ${{ matrix.model }}
+      BRAIN: ${{ matrix.brain }}
+      GGUF: ${{ matrix.gguf }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -151,18 +179,25 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          for model in "$HER_MODEL" qwen2.5:7b; do
+          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF is llama-server's
+          for model in $her qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
           nproc; free -g | sed -n 2p
+      - name: The Swift brain (phone-eval) and its mind
+        if: env.BRAIN == 'swift'
+        env:
+          NUM_CTX: "4096"
+        run: .github/scripts/swift_brain.sh
       - name: Her brain on the conversations, then the judge
         working-directory: testkit/evals
         env:
           AMIKA_BRAIN_HOME: ${{ runner.temp }}/amika-brain-home
         run: |
           python -m amika_evals.character run --set "${{ inputs.set }}" --variant "${{ matrix.variant }}" \
-            --seed "${{ matrix.seed }}" --shard "${{ matrix.shard }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/character"
+            --seed "${{ matrix.seed }}" --shard "${{ matrix.shard }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/character" \
+            --brain "$BRAIN" ${BRAIN_ARGS:-}
       - name: Ollama's log (the lines about the CPU and the models)
         if: always()
         run: grep -i -E "cpu|avx|threads|inference compute|library|error|runner started" "$RUNNER_TEMP/ollama.log" | head -40 || true
@@ -205,7 +240,7 @@ jobs:
           for pair in $slugs; do
             slug="${pair%%=*}"; model="${pair#*=}"; first="${first:-$slug}"
             out="$root/$slug"; mkdir -p "$out"
-            echo "# her brain: $model" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "# her brain: $model ($slug)" | tee -a "$GITHUB_STEP_SUMMARY"
             for variant in ${VARIANTS//,/ }; do
               merged=()
               for seed in ${SEEDS//,/ }; do
@@ -254,6 +289,8 @@ jobs:
         mind: ${{ fromJson(needs.pick.outputs.models) }}
     env:
       HER_MODEL: ${{ matrix.mind.model }}
+      BRAIN: ${{ matrix.mind.brain }}
+      GGUF: ${{ matrix.mind.gguf }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -273,12 +310,18 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          for model in "$HER_MODEL" qwen2.5:7b; do
+          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF is llama-server's
+          for model in $her qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
           nproc; free -g | sed -n 2p
           grep -m1 'model name' /proc/cpuinfo; grep -o -w -E 'avx512f|avx512_bf16|avx_vnni|avx2' /proc/cpuinfo | sort -u | tr '\n' ' '; echo
+      - name: The Swift brain (phone-eval) and its mind
+        if: env.BRAIN == 'swift'
+        env:
+          NUM_CTX: "4096"
+        run: .github/scripts/swift_brain.sh
       - name: A month of his life, then 20 questions
         working-directory: testkit/evals
         env:
@@ -287,8 +330,8 @@ jobs:
         run: |
           [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "memory-long takes one variant name"; exit 1; }
           python -m amika_evals.character memory-long --variant "$VARIANT" --seed "${{ matrix.seed }}" \
-            --learn "${{ matrix.learn }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/memory-long"
-          echo "her brain: $HER_MODEL" >> "$GITHUB_STEP_SUMMARY"
+            --learn "${{ matrix.learn }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/memory-long" --brain "$BRAIN" ${BRAIN_ARGS:-}
+          echo "her brain: $HER_MODEL ($BRAIN)" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP"/memory-long/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -312,6 +355,8 @@ jobs:
         mind: ${{ fromJson(needs.pick.outputs.models) }}
     env:
       HER_MODEL: ${{ matrix.mind.model }}
+      BRAIN: ${{ matrix.mind.brain }}
+      GGUF: ${{ matrix.mind.gguf }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -331,11 +376,17 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          for model in "$HER_MODEL" qwen2.5:7b; do
+          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF is llama-server's
+          for model in $her qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
           nproc; free -g | sed -n 2p
+      - name: The Swift brain (phone-eval) and its mind
+        if: env.BRAIN == 'swift'
+        env:
+          NUM_CTX: "4096"
+        run: .github/scripts/swift_brain.sh
       - name: Eight threads, each told, then before, due, his answer, after
         working-directory: testkit/evals
         env:
@@ -344,8 +395,8 @@ jobs:
         run: |
           [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "follow-up takes one variant name"; exit 1; }
           python -m amika_evals.character follow-up --variant "$VARIANT" --seed "${{ matrix.seed }}" --model "$HER_MODEL" \
-            --out "$RUNNER_TEMP/follow-up"
-          echo "her brain: $HER_MODEL" >> "$GITHUB_STEP_SUMMARY"
+            --out "$RUNNER_TEMP/follow-up" --brain "$BRAIN" ${BRAIN_ARGS:-}
+          echo "her brain: $HER_MODEL ($BRAIN)" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP"/follow-up/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -370,6 +421,8 @@ jobs:
         mind: ${{ fromJson(needs.pick.outputs.models) }}
     env:
       HER_MODEL: ${{ matrix.mind.model }}
+      BRAIN: ${{ matrix.mind.brain }}
+      GGUF: ${{ matrix.mind.gguf }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -389,11 +442,17 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          for model in "$HER_MODEL" qwen2.5:7b; do
+          her="$HER_MODEL"; [ "$BRAIN" = swift ] && [ "$GGUF" != ollama ] && her=""   # phone-eval: her GGUF is llama-server's
+          for model in $her qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
           nproc; free -g | sed -n 2p
+      - name: The Swift brain (phone-eval) and its mind
+        if: env.BRAIN == 'swift'
+        env:
+          NUM_CTX: "4096"
+        run: .github/scripts/swift_brain.sh
       - name: A week with her
         working-directory: testkit/evals
         env:
@@ -402,8 +461,8 @@ jobs:
         run: |
           [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "week takes one variant name"; exit 1; }
           python -m amika_evals.character week --variant "$VARIANT" --seed "${{ matrix.seed }}" \
-            --plant "${{ matrix.plant }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/week"
-          echo "her brain: $HER_MODEL" >> "$GITHUB_STEP_SUMMARY"
+            --plant "${{ matrix.plant }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/week" --brain "$BRAIN" ${BRAIN_ARGS:-}
+          echo "her brain: $HER_MODEL ($BRAIN)" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP"/week/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()

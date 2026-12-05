@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-52 GitHub is unreachable from this session (finding, tools, 2026-12-05)
 - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work (finding, tools, 2026-12-05)
 - F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background (finding, tools, 2026-12-05)
 - F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
 - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
-- F-safety-05 Crisis dev lines must not share any turn with the held-out set (finding, safety, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 284 decisions
+- `decisions.md`: 290 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -322,6 +322,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-313 Build the llama.cpp simulator slice here from the pinned commit
   - D-314 PhoneMind.swift and the Delete All change: not in 9348a6a (corrected)
   - D-315 AmikaPhone links MindLlama; other app workflows need the XCFramework fetch first
+  - D-316 Character eval scores three brains: python, python-pipe, swift
+  - D-317 Swift brain runs on stub pieces until phone-mind, phone-memory and phone-turn land
+  - D-318 Week splice plant runs on the Python brains only
+  - D-319 Eval records carry prompt_sha
+  - D-320 Swift phone brain uses llama.cpp b13004; Package.swift changes limited to targets
+  - D-321 Swift brain's llama-server path is wiring only until phone-mind pushes MindLlamaEngine; its scores are labelled not the
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -363,7 +369,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 62 findings
+- `findings/build.md`: 63 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -426,7 +432,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
   - F-build-67 llama.cpp b13004 builds only the `llama` target with examples off
   - F-build-68 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
-- `findings/character.md`: 76 findings
+  - F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
+- `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -503,7 +510,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
-- `findings/ci.md`: 81 findings
+  - F-character-78 ollama.version() raises when Ollama is not running
+  - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
+- `findings/ci.md`: 82 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -585,6 +594,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-85 Run 47485494026 (0cc07275): DynamicType failed both iterations, each miss 8-13 min; the dynamic shard hit 115 min
   - F-ci-87 lint_isolation: closures passed to addObserver from @MainActor code must be @Sendable
   - F-ci-86 A push touching only docs/mind/** starts only mind.yml
+  - F-ci-88 Character report heading named only the model, so python and python-pipe looked identical
 - `findings/crisis.md`: 5 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -704,7 +714,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
   - F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
   - F-mind-11 gemma3 restored prefix state is exact; past the SWA ring a live cache's cell layout moves logits by about 1
-- `findings/phone.md`: 11 findings
+- `findings/phone.md`: 14 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -716,6 +726,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-10 Hugging Face's API rate-limits this IP; the resolve URLs still serve the model files
   - F-phone-11 Hugging Face resolve URLs redirect to a CDN that honours Range
   - F-phone-12 Swift MemoryStore matches memory.py row for row; the vectors come from tools/memory_vectors.py
+  - F-phone-14 Phone-first worker branches had no code pushed as of 2026-12-05
+  - F-phone-15 llama_release.py lives on claude/v15-phone-bakeoff, not the phone-eval branch
+  - F-phone-16 Restored-prefix prefill differs from one-pass prefill on gemma3 (sliding-window cache)
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
@@ -725,7 +738,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
-- `findings/tools.md`: 43 findings
+- `findings/tools.md`: 44 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -769,6 +782,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message
   - F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
   - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
+  - F-tools-52 GitHub is unreachable from this session
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format

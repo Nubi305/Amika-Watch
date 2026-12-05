@@ -41,7 +41,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import harness, memory_long, rules
+from . import brains, harness, memory_long, rules
 
 CASE = harness.EVALS / "character" / "week" / "week.json"
 LABELS = harness.EVALS / "character" / "labels" / "week-invented.json"
@@ -153,47 +153,34 @@ class _Splicer:
         yield from inner
 
 
-async def _start(mind, store, persona):
-    from aiohttp import web
-
-    from amika_brain.brain import AmikaBrain
-
-    # learn off: his Intel Mac (rules only); no reading ahead: it changes none of her words, only adds model calls
-    brain = AmikaBrain(mind, store, persona, testing=True, learn=False, preread=False)
-    runner = web.AppRunner(brain.app, handle_signals=False, shutdown_timeout=0.2)
-    await runner.setup()
-    port = harness.free_port()
-    await web.TCPSite(runner, "127.0.0.1", port).start()
-    talk = harness.Talk(f"http://127.0.0.1:{port}")
-    await talk.__aenter__()
-    return brain, runner, talk
-
-
 async def live(case: dict, ollama, variant: harness.Variant, work: Path, *, model: str, num_ctx: int, seed_base: int,
-               plant: str = "none", progress: Optional[Callable[[str], None]] = None) -> list[dict]:
-    """The week through her real brain over Socket.IO, as the Bridge reaches it. One record per turn."""
-    from amika_brain.memory import MemoryStore
-    from amika_brain.persona import Persona
-
+               plant: str = "none", progress: Optional[Callable[[str], None]] = None, brain_choice=None) -> list[dict]:
+    """The week through her real brain over Socket.IO, as the Bridge reaches it (or through the channel to the brain
+    the run chose, brains.py). One record per turn."""
+    choice = brain_choice or brains.DEFAULT
+    if plant == "splice" and choice.kind == "swift":  # the splice wraps her Python mind's stream; the Swift brain has none
+        raise ValueError("the splice plant runs on the python brains only (python, python-pipe)")
     home = Path(tempfile.mkdtemp(prefix="week-", dir=work))
     now = {"at": datetime.fromisoformat(f"{case['start']}T00:00")}
-    persona = Persona(**({"folder": variant.folder} if variant.folder else {}), user_name=harness.USER_NAME, city=harness.CITY)
-    mind = harness.make_mind(ollama, model, persona, variant, num_ctx)
-    splicer = _Splicer(mind) if plant == "splice" else None
-    store = brain = runner = talk = None
+    opened = None
+    splicer = None
     records: list[dict] = []
     day_open = None
     try:
         for turn in moments(case):
-            if store is None or (plant == "memory-off" and turn["date"] != day_open):
-                if talk is not None:  # memory-off: last night's brain and memory are gone
-                    await talk.__aexit__(None, None, None)
-                    await runner.cleanup()
-                    store.close()
+            if opened is None or (plant == "memory-off" and turn["date"] != day_open):
+                if opened is not None:  # memory-off: last night's brain and memory are gone
+                    await opened.close()
                     (home / "memory.sqlite3").unlink(missing_ok=True)
-                store = MemoryStore(home / "memory.sqlite3", clock=lambda: now["at"].timestamp())
-                brain, runner, talk = await _start(mind, store, persona)
+                # learn off: his Intel Mac (rules only); no reading ahead: it changes none of her words, only adds
+                # model calls
+                opened = brains.open_brain(choice, ollama, model, variant, num_ctx, home / "memory.sqlite3",
+                                           store_clock=lambda: now["at"].timestamp())
+                if plant == "splice" and opened.local is not None:
+                    splicer = splicer or _Splicer(opened.mind)
+                await opened.start(learn=False, preread=False, splice=plant == "splice")
                 day_open = turn["date"]
+            mind, store, brain, talk = opened.mind, opened.store, opened.brain, opened.talk
             now["at"] = datetime.fromisoformat(turn["when"])
             mind.clock_now = now["at"]
             mind.seed = harness.seed_for(turn["id"], 0, seed_base)
@@ -208,10 +195,12 @@ async def live(case: dict, ollama, variant: harness.Variant, work: Path, *, mode
             started = time.perf_counter()
             got = await talk.turn(text, context, note)
             stats = mind.record.get("stats") or {}
+            spliced = splicer.last if splicer else str(got.get("spliced") or "")
             records.append({
                 **{k: v for k, v in turn.items() if k not in ("say", "note")}, "user": text,
                 "spoken": " ".join(s["text"] for s in got["segments"]).strip(), "raw": mind.record.get("raw", ""),
-                "error": got["error"], "recalled": recalled, "spliced": splicer.last if splicer else "",
+                "prompt": mind.record.get("prompt") or [],
+                "error": got["error"], "recalled": recalled, "spliced": spliced,
                 "honesty_fired": brain.honesty_fired > fired[0], "recall_fired": brain.recall_fired > fired[1],
                 "story_fired": brain.story_fired > fired[2], "tokens": stats.get("eval_count"),
                 "prompt_tokens": stats.get("prompt_eval_count"), "ms": round((time.perf_counter() - started) * 1000)})
@@ -219,10 +208,8 @@ async def live(case: dict, ollama, variant: harness.Variant, work: Path, *, mode
                 r = records[-1]
                 progress(f"{r['id']} {r['when']} {r['type']}: {r['user'][:60]} / {(r['spoken'] or r['error'])[:120]}")
     finally:
-        if talk is not None:
-            await talk.__aexit__(None, None, None)
-            await runner.cleanup()
-            store.close()
+        if opened is not None:
+            await opened.close()
         shutil.rmtree(home, ignore_errors=True)
     return records
 
@@ -599,7 +586,8 @@ def run(args) -> int:
     with tempfile.TemporaryDirectory(prefix="amika-week-") as work:
         variant = harness.load_variant(args.variant, Path(work))
         records = asyncio.run(live(case, ollama, variant, Path(work), model=args.model, num_ctx=args.num_ctx,
-                                   seed_base=args.seed, plant=args.plant, progress=lambda line: print(line, flush=True)))
+                                   seed_base=args.seed, plant=args.plant, progress=lambda line: print(line, flush=True),
+                                   brain_choice=brains.choice_of(args)))
     collect_s = round(time.perf_counter() - started, 1)
     started = time.perf_counter()
     if not args.no_judge:
@@ -607,7 +595,8 @@ def run(args) -> int:
         judge_invented(records, case, persona, ollama, model, 100 + args.seed)
         judge_style(records, judging.Judge(ollama, model))
     meta = {"set": "week", "variant": variant.describe(), "plant": args.plant, "seed": args.seed, "model": args.model,
-            "ollama": ollama.version(), "num_ctx": args.num_ctx, "collect_s": collect_s,
+            "brain": brains.describe(brains.choice_of(args)),
+            "ollama": brains.ollama_version(ollama), "num_ctx": args.num_ctx, "collect_s": collect_s,
             "judge_s": round(time.perf_counter() - started, 1), "judge_model": None if args.no_judge else args.judge_model}
     labels = json.loads(LABELS.read_text(encoding="utf-8")) if LABELS.is_file() else []
     result = {"meta": meta, "records": records}
@@ -621,9 +610,9 @@ def run(args) -> int:
     out.with_suffix(".md").write_text(markdown(result), encoding="utf-8")
     print(markdown(result))
     for r in records:  # every reply, one line, for a session that cannot download the run's files
-        print("WEEK-REPLY " + json.dumps({k: r.get(k) for k in ("id", "when", "type", "user", "spoken", "raw",
+        print("WEEK-REPLY " + json.dumps({"prompt_sha": brains.prompt_sha(r.get("prompt")), **{k: r.get(k) for k in ("id", "when", "type", "user", "spoken", "raw",
                                                                 "spliced",
-                                                                "invented_rule", "invented_judge", "invented_why", "unknown")},
+                                                                "invented_rule", "invented_judge", "invented_why", "unknown")}},
                                          ensure_ascii=False))
     print("AGREEMENT " + json.dumps(agreement))
     print("WEEK " + json.dumps({"variant": args.variant, "plant": args.plant, "seed": args.seed, **result["scored"]["summary"]}))

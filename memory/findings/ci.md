@@ -442,3 +442,8 @@ lint_isolation (docs/ISOLATION.md) fails with `closure passed to addObserver fro
 ci.yml has paths-ignore `docs/**`, `memory/**`, `**/*.md`, so a docs-only push does not start ci.yml. mind.yml's push filter (docs/mind/**, on claude/v15-phone-mind) does start. Push 3776b9d (docs/mind/RUN.md only) started Mind run 47494827379 alone, with no macOS jobs.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1055 agent","fa7f166a:L1056 tool","fa7f166a:L1060 tool"],"by":["claude-code"]} -->
+
+## F-ci-88 Character report heading named only the model, so python and python-pipe looked identical
+In run 47490543858 the report's `# her brain:` heading read `gemma3:4b` for both python and python-pipe blocks. Fixed in .github/workflows/character.yml line 243 to `echo "# her brain: $model ($slug)"` and covered by a test in .github/scripts/test_character_workflow.py. Not yet pushed; check_all running on the earlier tree.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L721 tool","8072da25:L742 agent","8072da25:L755 agent"],"by":["claude-code"]} -->
