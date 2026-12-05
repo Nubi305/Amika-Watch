@@ -26,7 +26,7 @@ public enum MemoryLearnCall {
     public static let format = "json"
 
     /// ollama.py LEARN_EMPTY: a "fact" saying the exchange did not tell ("His job is unknown.") is not one.
-    public static let emptyPhrases = ["not mentioned", "not specified", "not known", "unknown"]
+    public static let emptyPhrases = ["not mentioned", "not specified", "not known", "not stated", "unknown", "unspecified"]
 
     /// ollama.py `learn_empty`: one of `emptyPhrases` is in the fact, with A-Z read as a-z and nothing else folded.
     public static func empty(_ fact: String) -> Bool {

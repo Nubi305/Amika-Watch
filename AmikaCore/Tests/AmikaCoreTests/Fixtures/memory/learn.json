@@ -124,7 +124,9 @@
    "not mentioned",
    "not specified",
    "not known",
-   "unknown"
+   "not stated",
+   "unknown",
+   "unspecified"
   ],
   "cases": [
    {
@@ -181,6 +183,34 @@
    },
    {
     "fact": "He likes tea.",
+    "empty": false
+   },
+   {
+    "fact": "His name is unspecified.",
+    "empty": true
+   },
+   {
+    "fact": "His age is UNSPECIFIED",
+    "empty": true
+   },
+   {
+    "fact": "His job is not stated.",
+    "empty": true
+   },
+   {
+    "fact": "Not Stated",
+    "empty": true
+   },
+   {
+    "fact": "He stated his plans.",
+    "empty": false
+   },
+   {
+    "fact": "He specified the date.",
+    "empty": false
+   },
+   {
+    "fact": "He is not stating it.",
     "empty": false
    }
   ]
