@@ -26,6 +26,17 @@ KEEP_ALIVE = "30m"
 ANSWER_TOKENS = 220       # one to three short spoken segments
 LEARN_TOKENS = 200        # the learn call: up to five short sentences about him (memory.py)
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
+# A learned "fact" saying the exchange did not tell (gemma: "His sister's name is not mentioned.", "His job is unknown.",
+# memory-long run 47527457310) is not a fact about him: it is dropped before the five are kept. AmikaCore
+# MemoryLearnCall.empty is the same list; the match is a substring with A-Z read as a-z only, so both agree exactly.
+LEARN_EMPTY = ("not mentioned", "not specified", "not known", "unknown")
+
+
+def learn_empty(fact: str) -> bool:
+    folded = "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in fact)
+    return any(phrase in folded for phrase in LEARN_EMPTY)
+
+
 PREREAD_PIECE_TOKENS = 16  # the reading ahead's pieces (OllamaMind.preread): a stop lands at the end of the one under way
 CHARS_PER_TOKEN = 4       # a piece is cut by characters: about this many per token of her model, in English
 
@@ -512,7 +523,7 @@ class OllamaMind:
             return []
         if not isinstance(found, list):
             return []
-        return [f for f in found if isinstance(f, str)][:5]
+        return [f for f in found if isinstance(f, str) and not learn_empty(f)][:5]
 
     def note(self, note: str) -> str:
         return NOTE_LEAD + note

@@ -35,9 +35,12 @@ struct MemoryStoreTests {
         struct Prompt: Decodable { let user: String; let reply: String; let now: Double; let tz: String; let prompt: String
                                    let num_predict: Int; let json: Bool }
         struct Parse: Decodable { let raw: String; let facts: [String] }
+        struct Empty: Decodable { struct Case: Decodable { let fact: String; let empty: Bool }
+                                  let phrases: [String]; let cases: [Case] }
         let learn_tokens: Int
         let prompts: [Prompt]
         let parses: [Parse]
+        let learn_empty: Empty
     }
 
     @Test("the learn call's prompt and parser are ollama.py's, character for character")
@@ -54,6 +57,12 @@ struct MemoryStoreTests {
         }
         for p in v.parses {
             #expect(MemoryLearnCall.parse(p.raw) == p.facts, "parse of \(p.raw.prefix(60))")
+        }
+        // ollama.py LEARN_EMPTY and learn_empty: the same phrases, and the same verdict on every made-up fact
+        #expect(v.learn_empty.phrases == MemoryLearnCall.emptyPhrases)
+        #expect(v.learn_empty.cases.count >= 12 && v.learn_empty.cases.contains { $0.empty } && v.learn_empty.cases.contains { !$0.empty })
+        for c in v.learn_empty.cases {
+            #expect(MemoryLearnCall.empty(c.fact) == c.empty, "empty(\(c.fact))")
         }
     }
 

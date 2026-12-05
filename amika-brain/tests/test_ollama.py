@@ -9,7 +9,7 @@ import pytest
 from conftest import FakeOllama, _build, free_port
 
 from amika_brain.hardware import TIERS, tier_for
-from amika_brain.ollama import MindError, Ollama, OllamaMind, loopback_url
+from amika_brain.ollama import MindError, Ollama, OllamaMind, learn_empty, loopback_url
 from amika_brain.persona import Persona
 
 
@@ -154,6 +154,17 @@ def test_facts_are_asked_in_json_mode(fake_ollama):
     assert "Sakurai" not in body["messages"][0]["content"] and "Answer with JSON only" in body["messages"][0]["content"]
     fake_ollama.facts = lambda body: "not a list"
     assert mind_for(fake_ollama).facts("x", "y", threading.Event()) == []
+
+
+def test_a_fact_saying_the_exchange_did_not_tell_is_not_kept_and_does_not_use_up_one_of_the_five(fake_ollama):
+    fake_ollama.facts = lambda body: ["His sister's name is not mentioned.", "He has a dog called Max.", "His job is Unknown.",
+                                      "His address is NOT SPECIFIED.", "His age is not known.", "He knows Ana.",
+                                      "He is known for his jokes.", "He mentioned Tampa.", "He likes tea.", "He runs."]
+    facts = mind_for(fake_ollama).facts("Max and I visited Ana.", "Did Max behave?", threading.Event())
+    assert facts == ["He has a dog called Max.", "He knows Ana.", "He is known for his jokes.", "He mentioned Tampa.",
+                     "He likes tea."]
+    assert [learn_empty(f) for f in ("unknown", "UNKNOWN", "unKnown", "Not mentioned", "He is not mentioning it", "")] == [
+        True, True, False, True, False, False]  # A-Z is folded, nothing else (AmikaCore MemoryLearnCall.empty)
 
 
 @pytest.mark.parametrize("gb, machine, tier, route", [
