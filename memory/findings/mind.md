@@ -156,3 +156,11 @@ Proxy figures (runner time × 0.59–0.63, the brief's M1 → A19 Pro scale), la
 Repack 1 printed nothing in 36 minutes: repack 0 ended at 11:32:27, and the job hit timeout-minutes 45 at 12:08:49 and was cancelled. Repack 1 is not measured, and the cause (slow or stuck) is not known. Not measured anywhere: the user's phone, Metal, peak memory and battery.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-22 Local restored turn: the first token is prefill of the new tokens, not a restore fault
+Local run on this container, `MindBench speed` with 2 runs, 250 new tokens, 4 threads, gemma-3-4b-it Q4_K_M (check_all running at the same time, so rough):
+- cold turn: read 2,586 tokens in 81,771 ms (31.6 tok/s); first token 81,808 ms.
+- restored turns: restore 40 and 61 ms; read 250 (cached 2,336) in about 10,800 ms (23 tok/s); first token about 10,880 ms.
+A restored turn reads only the new tokens, so the slow first token is prefill of those tokens, not an unused restore.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2991 tool","fa7f166a:L2916 tool"],"by":["claude-code"]} -->

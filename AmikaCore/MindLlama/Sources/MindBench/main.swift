@@ -9,7 +9,7 @@ import MindLlama
 //   MindBench parity --model GGUF --sha SHA256 --turns eval_turns.json --count 20 [--threads N] [--out JSON]
 //       greedy (temperature 0) replies with a restored prefix against a cold prefill of the whole prompt
 //   MindBench speed --model GGUF --sha SHA256 --turns eval_turns.json [--runs 5] [--new 250] [--threads 2] [--out JSON]
-//       a restored prefix, then 250 new tokens read: time to first token and decode speed (the runner proxy)
+//       one cold turn, then a restored prefix and 250 new tokens read: restore, prefill, first token, decode (the runner proxy)
 //
 // Numbers only: no words of the user's. The recorded turns are the eval's made-up conversations.
 
@@ -176,18 +176,26 @@ func speed() throws {
     let messages = turns.prefix + [MindMessage(role: "user", content: message)]
     var sampling = MindSampling.her(seed: 1)
     sampling.maxTokens = Int(arg("max", "64")) ?? 64
-    // The first reply builds the prefix state; the timed ones restore it.
+    // The first reply builds the prefix state; the timed ones restore it. One cold turn (no prefix: every token read)
+    // runs in the same process first, so the breakdown shows what the restore saves.
     let (_, buildCounts, _) = try reply(e, MindRequest(messages: messages, prefixCount: turns.prefix.count, sampling: sampling))
     var rows: [[String: Any]] = []
-    for run in 0..<runs {
-        sampling.seed = UInt32(run + 1)
+    for run in 0...runs {
+        let cold = run == 0
+        sampling.seed = UInt32(max(run, 1))
         let t0 = Date()
-        let (_, counts, _) = try reply(e, MindRequest(messages: messages, prefixCount: turns.prefix.count, sampling: sampling))
-        rows.append(["run": run + 1, "first_token_ms": counts.firstTokenMs.rounded(), "decode_tps": (counts.decodeTokensPerSecond * 100).rounded() / 100,
-                     "read_tokens": counts.readTokens, "cached_tokens": counts.cachedTokens, "generated": counts.generatedTokens,
-                     "restore_ms": (e.lastRestoreSeconds * 1000).rounded(), "total_ms": (Date().timeIntervalSince(t0) * 1000).rounded(),
-                     "prefix": e.lastPrefixUse.rawValue])
-        FileHandle.standardError.write(Data("run \(run + 1): first token \(Int(counts.firstTokenMs)) ms, \(String(format: "%.2f", counts.decodeTokensPerSecond)) tok/s, read \(counts.readTokens), cached \(counts.cachedTokens)\n".utf8))
+        let (_, counts, _) = try reply(e, MindRequest(messages: messages, prefixCount: cold ? 0 : turns.prefix.count, sampling: sampling))
+        let label = cold ? "cold" : "\(run)"
+        let prefillTps = e.lastPrefillSeconds > 0 ? Double(counts.readTokens) / e.lastPrefillSeconds : 0
+        rows.append(["run": label, "prefix": e.lastPrefixUse.rawValue, "first_token_ms": counts.firstTokenMs.rounded(),
+                     "restore_ms": (e.lastRestoreSeconds * 1000).rounded(), "read_tokens": counts.readTokens,
+                     "prefill_ms": (e.lastPrefillSeconds * 1000).rounded(), "prefill_tps": (prefillTps * 10).rounded() / 10,
+                     "decode_tps": (counts.decodeTokensPerSecond * 100).rounded() / 100, "cached_tokens": counts.cachedTokens,
+                     "generated": counts.generatedTokens, "total_ms": (Date().timeIntervalSince(t0) * 1000).rounded()])
+        let line = "run \(label) (\(e.lastPrefixUse.rawValue)): restore \(Int(e.lastRestoreSeconds * 1000)) ms, read \(counts.readTokens) "
+            + "(cached \(counts.cachedTokens)) in \(Int(e.lastPrefillSeconds * 1000)) ms = \(String(format: "%.1f", prefillTps)) tok/s, "
+            + "first token \(Int(counts.firstTokenMs)) ms, decode \(String(format: "%.2f", counts.decodeTokensPerSecond)) tok/s\n"
+        FileHandle.standardError.write(Data(line.utf8))
     }
     let budget = e.budget
     try write(["engine": MindLlamaConfig.llamaBuild, "threads": Int(arg("threads", "4")) ?? 4, "runs": rows,

@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T12:10:11.288Z"
+through: "2026-12-05T12:20:21.340Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I reported the proxy result to the lead. Repack 0 completed, labelled as a proxy, not a measurement on the user's phone: | | On the runner (median of 5) | Proxy (× 0.59–0.63) | |---|---|---| | First token | 13.5 s | about 8.0–8.5 s | | Generation | 2.99 tok/s | about 4.7–5.1 tok/s | Repack 1 is not measured. It printed nothing for 36 minutes, and the job's 45-minute timeout cancelled the run, before anything of mine was pushed. I don't know whether it was slow or stuck. The Xcode 26 guard and the testflight.yml change are pushed in 31d0aa4. I've also merged the lead's b797eff into my branch.…
+- **Last step**: The next proxy round is ready but not pushed: check_all is still running on the merge. **First-token question:** I tested this locally first. The restore takes 40–61 ms, and a restored turn reads only the 250 new tokens; a cold turn reads all 2,586 tokens. Prefill on this container's CPU runs at about 23–32 tok/s. So the runner's 13.5 s is slow prefill of the new tokens, not a restore that went unused. check_all was running at the same time, so these local numbers are rough. The runner will confirm it with the new breakdown. **What changed for the next run:** - **Engine:** records the…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -28,11 +28,13 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-159 Lead: renumber the colliding note ids. From the phone-mind merges: D-279 duplicated the lead's D-315 (the agent kept D-315); the merge of b797eff added a second set of D-338 to D-352 and F-build-78 and F-build-79 appear twice; F-mind-17 and F-mind-18 each appear twice; F-build-78 names two notes (also T-159)
 
 ## Next
-- [ ] T-169 [in progress] Merge of origin/claude/epic-brown-wgr4lg b797eff is done locally as 9420182 (commit message amended). Background check_all plus MindLlama swift test (task b5f63m2i2, log /tmp/claude-0/s/484831841817/scratchpad/check_all8.log, ends with a `check_all exit` line) is running on it. If it passes: set `jobs: app` in docs/mind/RUN.md, commit, push (no push during a macOS run, R-010), rerun the app job for the simulator build, launch and unsigned device build, and send the lead the run id and head.
+- [ ] T-169 [in progress] wait for background task boditx8q3 (check_all plus the MindLlama swift test on the merge; log /tmp/claude-0/s/484831841817/scratchpad/check_all8.log, which ends with a `check_all exit` line; output /tmp/claude-0/-home-user-Amika-Watch/fa7f166a-1004-526b-a080-876235eb439e/tasks/boditx8q3.output). If it passes: commit the engine timing, MindBench, mind.yml and RUN.md changes, push with the merge (no push while a macOS run is in progress, R-010), then the proxy round runs (`jobs: linux,proxy`). Send the lead the run id and head.
+- [ ] T-171 Read the proxy round's per-run lines for repack 0 and repack 1 (each has its own limit: 15 min and 10 min). Report to the lead: restore ms, tokens read, prefill tok/s, first token and decode, labelled as a proxy, not the user's phone. Metal, peak memory and battery stay not measured. If repack 1 hits its limit, record it as hung with the last line printed.
+- [ ] T-172 After the proxy job ends: set `jobs: app` in docs/mind/RUN.md for the app run (simulator build, launch, unsigned device build), once only one macOS job runs at a time (R-010, R-011). Send the lead the run id.
 - [ ] T-165 After run 47512835244 ends: add one line under the 'lead: first request' entry in docs/compile/REQUEST.md naming claude/v15-phone-mind and why (AmikaPhone changed), push without `[skip ci]` so compile.yml starts, and send the lead the run id and head.
 - [ ] T-168 After the app run, the lead merges claude/v15-phone-mind. Send the lead the final branch head.
-- [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
 - [ ] T-166 Keep the phone-eval job last in .github/workflows/mind.yml (test .github/scripts/test_mind_phone_eval.py pins it, on claude/v15-phone-eval at 30c96e21); if it must move, tell phone-eval.
+- [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -67,36 +69,35 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `memory/` (notes): merge 9420182 (the lead's b797eff into claude/v15-phone-mind, message amended) with memory/decisions.md and memory/findings/build.md conflicts resolved; local only, not pushed.
-- `memory/findings/mind.md`: F-mind-21 saved with the proxy speed numbers for run 47514218560 (repack 0 read; repack 1 not measured).
-- `docs/mind/RUN.md`: still `jobs: proxy` as pushed at dc1376f; must be set back to `jobs: app` for the app rerun (T-169).
-- `.github/workflows/mind.yml`: proxy job runs with Xcode 26 selected and prints load time, prefix size and memory budget; its run was cancelled by timeout-minutes 45 during repack 1.
-- `.github/workflows/testflight.yml`: upload picks the newest Xcode 26 when no version is named (pushed in 31d0aa4 / 3c26a9e). Not our file; the lead must be told.
-- `.github/scripts/test_macos_jobs_select_xcode26.py`: guard test, 3 passed; pushed in 31d0aa4 / 3c26a9e.
+- `docs/mind/RUN.md`: changed from `jobs: proxy` to `jobs: linux,proxy` with a new run line (per-run breakdown, each repack with its own time limit, linux for the engine timing test, app follows). Not pushed.
+- `.github/workflows/mind.yml`: proxy job rewritten: one cold turn then 5 restored runs per repack, a limit per repack (15 min repack 0, 10 min repack 1, via perl alarm), each run line printed as it finishes, a stop reports the last line printed, job timeout-minutes 60 (was 45). Not pushed.
+- `AmikaCore/MindLlama/Sources/MindBench/main.swift`: `speed` subcommand rewritten: one cold turn, then restored runs; each line gives restore ms, tokens read, prefill tok/s, first token, decode. Builds on Linux (L2979, L2991). Not pushed.
+- `AmikaCore/MindLlama/Sources/MindLlama/MindLlamaEngine.swift`: `lastRestoreSeconds` reset each reply; new `lastPrefillSeconds` recorded on every reply. Not pushed.
+- `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift`: restored-turn test asserts restore and prefill times; a cold turn has restore 0 and prefill above 0. Not yet run (check_all is running on it). (checked 2026-12-05: `AmikaCore/MindLlama/Tests/MindLlamaTests/MindLlamaTests.swift` exists on disk)
+- `memory/`: local commit b72fd8d 'Notes after the merge [skip ci]' on top of the merge 9420182. Not pushed.
 
 ## Done (recent)
-- [x] T-164 Proxy run 47514218560 (head dc1376f) ended: repack 0 read (first token median 13,508 ms, generation median 2.99 tok/s on the macos-15 runner); repack 1 printed nothing and the job was cancelled at timeout-minutes 45. Reported to the lead (L2896). Not measured: the iPhone, Metal, peak memory, battery (also F-ci-89, F-tools-46, R-002, R-010)
+- [x] T-164 Proxy run 47514218560 (head dc1376f): repack 0 read (first token median 13,508 ms, generation median 2.99 tok/s on the macos-15 runner); repack 1 ran 36 min without finishing and was cancelled at timeout-minutes 45. Reported to the lead (L2896) (also F-ci-89, F-tools-46, R-002, R-010)
+- [x] Answered the lead's cross-session question on slow restore: a restored turn reads only the new tokens (`read 250 (cached 2336)`), restore takes 40 to 61 ms, and the first-token time is prefill of the new tokens (L2991). Recorded as a finding.
+- [x] Proxy speed code now times the restore and the prefill on every reply, with two Linux test checks (L2971, L2975, L2979).
+- [x] Merge 9420182 of the lead's b797eff into local claude/v15-phone-mind, with notes conflicts resolved (L2884 to L2891). Not pushed (also F-build-80)
+- [x] Notes committed locally as b72fd8d with [skip ci] (L2907). Not pushed.
 - [x] Pushed dc1376f..3c26a9e to claude/v15-phone-mind: the guard test and testflight change (31d0aa4) plus notes commits 712fb8e and b941976 (L2849).
-- [x] Lead's b797eff merged into claude/v15-phone-mind as 9420182 (L2884 to L2891); notes conflicts resolved and the agent's duplicate F-build-80 block dropped.
 - [x] T-158 check_all7 ALL PASSED, `check_all exit 0`, check_guards 15 guards no problems, 1659 tests in 270 suites (L2809) (also R-003)
 - [x] F-mind-21 saved (L2861).
-- [x] Testflight upload Xcode default changed to Xcode 26 fallback and the guard refined to 3 of 3 (L2736, L2744); F-ci-97 saved and notes committed locally as b941976 (L2783).
-- [x] Proxy run 47513930304 (c8c5db1) failed at the MindBench build: the default Xcode's Swift 6.1 cannot build tools 6.2. Fixed by 9b4d1b4 (proxy selects Xcode 26); rerun 47514218560 at dc1376f started. Lead informed (L2625).
-- [x] T-148 Linux 20-turn restore check, run 47504561699 (f5e4617): restored vs cold 20/20 equal text and identical first-token logits (max_abs_diff 0); restored vs one pass 12/20 equal, first-token logit gap 0.94 to 2.31. Reported; the lead accepted it (T-160).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
-- Lead: whether repack 1 of the proxy speed run should be rerun (a rerun would get its own time limit). The agent leaves it unless the lead asks.
 
 ## Key context
-- Xcode selection line, copy exactly, used in ci.yml, ipa.yml and the proxy job: `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` then `sudo xcode-select -s "$XCODE"`. The lead asks that compile.yml and ci.yml use the same line.
-- Guard test: `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts/test_macos_jobs_select_xcode26.py` (3 passed). Workflow tests: `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts` (284 passed at 9b4d1b4). Guards: `amika-watch-bridge/.venv/bin/python .github/scripts/check_guards.py` (15 guards, no problems).
-- Proxy numbers (runner time x 0.59 to 0.63, labelled a proxy): first token about 8.0 to 8.5 s, about 4.7 to 5.1 tok/s. Repack 0 load_s 37.13, prefix_state_bytes 169,526,636, budget total 3,052,102,369 bytes.
-- Still open with no Done line (keep until the notes show each finished or called off): T-113, T-123, T-144, T-140, T-125, T-142, T-143, T-124, T-116, T-005, T-006. Older list items in the prior state (T-113 to T-146) were not re-read in this session.
-- Branches: claude/v15-phone-mind pushed at 3c26a9e (local merge 9420182 on top, not pushed). Lead branch claude/epic-brown-wgr4lg at b797eff0.
+- Proxy numbers from run 47514218560 (head dc1376f, runner time x 0.59 to 0.63, labelled a proxy): first token about 8.0 to 8.5 s, about 4.7 to 5.1 tok/s. Repack 0: load_s 37.13, prefix_state_bytes 169,526,636, budget total 3,052,102,369 bytes.
+- Local timing (this container, check_all running at the same time, so rough): cold turn read 2,586 tokens in 81,771 ms (31.6 tok/s); restored turn read 250 new tokens in about 10,800 ms (23 tok/s), restore 40 to 61 ms.
+- Branches: claude/v15-phone-mind pushed at 3c26a9e; local merge 9420182 and notes commit b72fd8d on top, not pushed. Lead branch claude/epic-brown-wgr4lg at b797eff0.
+- Other open ids not re-read this session, still open (see the prior state): T-113, T-123, T-140, T-141, T-142, T-143, T-144, T-145, T-146, T-170, T-005, T-006, T-124, T-116, T-125.
+- R-010: no push during a macOS run. A push cancels the running macOS job.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.

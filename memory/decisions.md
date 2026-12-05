@@ -2236,3 +2236,17 @@ Why: the guard flagged testflight.yml upload: with no version named it took the 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2698 tool","fa7f166a:L2733 tool","fa7f166a:L2736 agent","fa7f166a:L2739 agent","fa7f166a:L2740 tool"]} -->
+
+## D-363 Proxy speed job: cold turn then 5 restored runs, a time limit per repack, progress per run
+Decision: the mind.yml proxy job runs one cold turn, then 5 restored runs per repack. Each repack has its own time limit (15 min for repack 0, 10 min for repack 1, via perl alarm). Each run line prints as soon as it finishes. A stop at the limit reports the last line printed. Job timeout-minutes is 60 (was 45).
+Why: the lead's message: "Repack 1: run it once more with its own time limit (10 min) and print progress per run. If it still hangs, record it as hung with the last line printed."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2916 tool","fa7f166a:L2971 agent","fa7f166a:L2975 tool","fa7f166a:L2979 tool"],"by":["claude-code"]} -->
+
+## D-364 RUN.md runs linux and proxy now; app follows proxy
+Decision: docs/mind/RUN.md is set to `jobs: linux,proxy`. The app job is set in a later round, after proxy ends.
+Why: the agent's stated reason: "The app run follows once proxy is done, since only one macOS job runs at a time."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3000 tool","fa7f166a:L3010 agent"],"by":["claude-code"]} -->

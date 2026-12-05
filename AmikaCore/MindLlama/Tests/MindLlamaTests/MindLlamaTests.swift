@@ -165,6 +165,7 @@ struct MindLlamaEngineTests {
         #expect(e.lastPrefixUse == .restored)
         #expect(counts.cachedTokens > 0)
         #expect(counts.readTokens == counts.promptTokens - counts.cachedTokens)  // llama.cpp's n_p_eval: only the new ones
+        #expect(e.lastRestoreSeconds > 0 && e.lastPrefillSeconds > 0)  // the bench's first-token breakdown
         #expect(restored == built)
         // A new engine (the app relaunched after eviction) restores the same file.
         e.unload()
@@ -252,6 +253,7 @@ struct MindLlamaEngineTests {
         let r = MindRequest(messages: [MindMessage(role: "user", content: "Tom")], prefixCount: 0, sampling: .greedy(maxTokens: 3))
         let (_, counts, _) = try say(e, r)
         #expect(e.lastPrefixUse == .none && counts.cachedTokens == 0 && counts.readTokens == counts.promptTokens)
+        #expect(e.lastRestoreSeconds == 0 && e.lastPrefillSeconds > 0)  // a cold turn restores nothing
     }
 
     @Test func budgetComesFromLlamaCpp() throws {
