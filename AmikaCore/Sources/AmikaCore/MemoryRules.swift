@@ -178,12 +178,13 @@ final class PyRegex: @unchecked Sendable {
     private let whole: NSRegularExpression
 
     init(_ pattern: String, ignoreCase: Bool = false, dotAll: Bool = false) {
-        var options: NSRegularExpression.Options = []
+        var options = PyPattern.baseOptions
         if ignoreCase { options.insert(.caseInsensitive) }
         if dotAll { options.insert(.dotMatchesLineSeparators) }
         do {
-            regex = try NSRegularExpression(pattern: pattern, options: options)
-            whole = try NSRegularExpression(pattern: "(?:" + pattern + ")\\z", options: options)
+            let translated = PyPattern.translate(pattern, ignoreCase: ignoreCase)
+            regex = try NSRegularExpression(pattern: translated, options: options)
+            whole = try NSRegularExpression(pattern: "(?:" + translated + ")\\z", options: options)
         } catch {
             preconditionFailure("memory pattern does not compile: \(pattern)")
         }
@@ -193,14 +194,18 @@ final class PyRegex: @unchecked Sendable {
         let text: String
         let result: NSTextCheckingResult
 
+        // UTF-16 offsets to indices without rounding to a Character: a Python boundary can fall inside a grapheme
+        // (between a letter and its combining mark), where `Range(_:in:)` gives nil.
+        private func index(_ offset: Int) -> String.Index { String.Index(utf16Offset: offset, in: text) }
+
         func group(_ index: Int) -> String? {
             let range = result.range(at: index)
-            guard range.location != NSNotFound, let r = Range(range, in: text) else { return nil }
-            return String(text[r])
+            guard range.location != NSNotFound else { return nil }
+            return (text as NSString).substring(with: range)
         }
 
-        var start: String.Index { Range(result.range, in: text)!.lowerBound }
-        var end: String.Index { Range(result.range, in: text)!.upperBound }
+        var start: String.Index { index(result.range.location) }
+        var end: String.Index { index(NSMaxRange(result.range)) }
     }
 
     func search(_ text: String) -> Match? {

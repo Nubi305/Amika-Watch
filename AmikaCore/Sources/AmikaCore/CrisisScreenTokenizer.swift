@@ -124,8 +124,29 @@ public struct CrisisScreenTokenizer: Sendable {
         return String(out)
     }
 
-    /// The ids the encoder reads: [CLS], the pieces (cut to fit), [SEP]. `text` is read as it is: call `prepare` first.
+    /// The ids the encoder reads: [CLS], the pieces, [SEP]. `text` is read as it is: call `prepare` first. A text too
+    /// long keeps its END (crisis_model.WordPiece.ids): the newest words are the ones the screen is for; cutting the
+    /// front lost a long pair's second turn whole (the fable-review-core review, F-1).
     public func ids(_ text: String, maxTokens: Int = CrisisScreenTokenizer.maxTokens) -> [Int32] {
+        wrap(pieces(text), maxTokens: maxTokens)
+    }
+
+    func wrap(_ pieces: [Int32], maxTokens: Int = CrisisScreenTokenizer.maxTokens) -> [Int32] {
+        [cls] + pieces.suffix(max(maxTokens - 2, 0)) + [sep]
+    }
+
+    /// `text` as the screen reads it (crisis_model.WordPiece.windows): whole when it fits; else windows of
+    /// maxTokens - 2 pieces, each half over the one before, the last ending at the text's end.
+    func windows(_ text: String, maxTokens: Int = CrisisScreenTokenizer.maxTokens) -> [[Int32]] {
+        let all = pieces(text), size = max(maxTokens - 2, 1)
+        guard all.count > size else { return [wrap(all, maxTokens: maxTokens)] }
+        let step = max(size / 2, 1)
+        let starts = Array(stride(from: 0, to: all.count - size, by: step)) + [all.count - size]
+        return starts.map { wrap(Array(all[$0..<$0 + size]), maxTokens: maxTokens) }
+    }
+
+    /// The word pieces of `text`, none cut. `text` is read as it is: call `prepare` first.
+    func pieces(_ text: String) -> [Int32] {
         var pieces: [Int32] = []
         for word in basic(text) {
             if word.count > 100 { pieces.append(unk); continue }
@@ -145,6 +166,6 @@ public struct CrisisScreenTokenizer: Sendable {
             }
             pieces.append(contentsOf: sub)
         }
-        return [cls] + pieces.prefix(max(maxTokens - 2, 0)) + [sep]
+        return pieces
     }
 }

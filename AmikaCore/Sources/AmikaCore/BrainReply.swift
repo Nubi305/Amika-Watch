@@ -86,7 +86,7 @@ public enum BrainReply {
     }
 
     static func guessTone(_ text: String) -> String {
-        if text.contains("?") { return "casual_smile" }
+        if text.unicodeScalars.contains("?") { return "casual_smile" }
         if text.contains("!") { return "casual_happy" }
         return BrainRules.defaultEmotion
     }

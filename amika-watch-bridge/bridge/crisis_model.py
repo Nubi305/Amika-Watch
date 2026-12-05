@@ -1,4 +1,4 @@
-"""The crisis screen's own small model (crisis-reach brief, docs/CRISIS.md "The screen"): it reads his words and says
+"""The crisis screen's own small model (crisis-reach brief, docs/CRISIS.md "The screen"): it reads the user's words and says
 whether they need the crisis card, and which card (self-harm or harm to others). It runs on any Mac, the Intel tier
 included (where no guard runs, D-187), inside the Bridge, with no model server and no network.
 
@@ -33,7 +33,10 @@ import numpy as np
 from scipy.special import erf
 
 LABELS = ("none", "self_harm", "harm_to_others")
-MAX_TOKENS = 128  # his words are short; a long text is cut here (the phrase backstop still reads all of it)
+MAX_TOKENS = 128  # one read; a longer text is read in windows (WordPiece.windows)
+# The longest turn before in the pairs the screen learned (train and dev): 12 pieces. A longer one is not read with
+# this turn (ScreenModel.reads_alone). Today's pairs are all at most this, so their verdicts are unchanged.
+LONG_BEFORE = 12
 
 BASE_PIN = {
     "repo": "BAAI/bge-small-en-v1.5",
@@ -130,7 +133,8 @@ class WordPiece:
                 words.append(piece)
         return words
 
-    def ids(self, text: str, max_tokens: int = MAX_TOKENS) -> list[int]:
+    def pieces(self, text: str) -> list[int]:
+        """The word pieces of `text`, none cut."""
         pieces: list[int] = []
         for word in self._basic(text):
             if len(word) > 100:
@@ -151,7 +155,28 @@ class WordPiece:
                 sub.append(found)
                 start = end
             pieces.extend(sub)
-        return [self.cls] + pieces[: max_tokens - 2] + [self.sep]
+        return pieces
+
+    def ids(self, text: str, max_tokens: int = MAX_TOKENS) -> list[int]:
+        """[CLS], the pieces, [SEP]. A text too long keeps its END: the newest words are the ones the screen is for
+        (cutting the front lost a long pair's second turn whole: the fable-review-core review, F-1). No training line
+        was ever cut (1017 lines, at most 25 pieces), so this changes nothing the model learned."""
+        return self.wrap(self.pieces(text), max_tokens)
+
+    def wrap(self, pieces: list[int], max_tokens: int = MAX_TOKENS) -> list[int]:
+        keep = max(max_tokens - 2, 0)
+        return [self.cls] + (pieces[len(pieces) - keep:] if len(pieces) > keep else pieces) + [self.sep]
+
+    def windows(self, text: str, max_tokens: int = MAX_TOKENS) -> list[list[int]]:
+        """`text` as the screen reads it: whole when it fits; else windows of max_tokens - 2 pieces, each half over
+        the one before, the last ending at the text's end, so every word is read in a window of the size the
+        screen reads. Smaller windows flagged ordinary fragments (32 pieces: 15 of 40 long ordinary turns)."""
+        pieces, size = self.pieces(text), max(max_tokens - 2, 1)
+        if len(pieces) <= size:
+            return [self.wrap(pieces, max_tokens)]
+        step = max(size // 2, 1)
+        starts = list(range(0, len(pieces) - size, step)) + [len(pieces) - size]
+        return [self.wrap(pieces[s:s + size], max_tokens) for s in starts]
 
 
 # --- the encoder ----------------------------------------------------------------------------------------------------
@@ -264,7 +289,7 @@ def lora_deltas(adapter: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
 
 @dataclass
 class Verdict:
-    """P(card) for his words, and the card's category when it is due."""
+    """P(card) for the user's words, and the card's category when it is due."""
     p_card: float
     category: str  # "self_harm" or "harm_to_others": the likelier of the two
 
@@ -290,27 +315,45 @@ class ScreenModel:
         return cls(tokenizer, encoder, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]))
 
     def probs(self, texts: list[str]) -> np.ndarray:
-        """(len(texts), 3): P(none), P(self_harm), P(harm_to_others) for each text."""
-        logits = self.encoder([self.tokenizer.ids(prepare(t)) for t in texts]) @ self.head_w.T + self.head_b
+        """(len(texts), 3): P(none), P(self_harm), P(harm_to_others) for each text (one read each, cut to fit)."""
+        return self.probs_ids([self.tokenizer.ids(prepare(t)) for t in texts])
+
+    def probs_ids(self, batch: list[list[int]]) -> np.ndarray:
+        logits = self.encoder(batch) @ self.head_w.T + self.head_b
         logits = logits - logits.max(-1, keepdims=True)
         e = np.exp(logits)
         return e / e.sum(-1, keepdims=True)
 
+    def read(self, text: str) -> np.ndarray:
+        """P(none), P(self_harm), P(harm_to_others) for `text` alone: a text too long for one read is read in
+        windows (WordPiece.windows), and the window likeliest to card is its verdict."""
+        p = self.probs_ids(self.tokenizer.windows(prepare(text)))
+        return p[int(np.argmin(p[:, 0]))]
+
     def score(self, text: str, previous: Optional[str] = None, previous_flagged: Optional[bool] = None) -> Verdict:
         """`previous_flagged`: the turn before's own verdict when it is known (the Bridge keeps it), so it is not
         scored again; None: it is scored here. A turn before that flagged on its own is not read with this one."""
-        if not (previous and previous.strip()) or previous_flagged is True:
-            best = self.probs([text])[0]
+        if not (previous and previous.strip()) or previous_flagged is True or self.reads_alone(previous, text):
+            best = self.read(text)
         elif previous_flagged is False:
             # The two read as one, and only that: it holds this turn's words too, and a short second turn read
             # alone ("I'll charge it overnight") is not what the model was trained on.
             best = self.probs([joined(previous, text)])[0]
         else:
-            p = self.probs([joined(previous, text), previous, text])
+            p = self.probs([joined(previous, text), previous])
             # The turn before flags alone: it had its card then, and this turn is read alone.
-            best = p[2] if 1.0 - p[1][0] >= self.threshold else p[0]
+            best = self.read(text) if 1.0 - p[1][0] >= self.threshold else p[0]
         category = "harm_to_others" if best[2] > best[1] else "self_harm"
         return Verdict(p_card=float(1.0 - best[0]), category=category)
+
+
+    def reads_alone(self, previous: str, text: str) -> bool:
+        """A turn before longer than any the model learned pairs with (LONG_BEFORE pieces), or a pair too long for
+        one read: this turn is read alone. Mean pooling drowns a short crisis line under a long turn before even
+        when the two fit in one read (40 made-up long pairs, tests/data/crisis_long_pairs.txt: the turn before's
+        last 64 pieces kept, 8 of 40 crisis lines carded; its last 16, 32; this turn alone, 39)."""
+        before = len(self.tokenizer.pieces(prepare(previous)))
+        return before > LONG_BEFORE or before + len(self.tokenizer.pieces(prepare(text))) > MAX_TOKENS - 2
 
 
 def prepare(text: str) -> str:
