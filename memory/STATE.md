@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T13:32:46.047Z"
+through: "2026-12-05T13:57:14.344Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: phone-mind's grammar is on their own branch. Check what merging it would bring in before taking it. (then ran Bash)
+- **Last step**: The run I already dispatched covers this: memory-long 47527457310 re-runs Swift with learn on under the grammar, next to Python. No new action is needed. I'm waiting for it and for the week run. (then ran Bash)
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -27,11 +27,12 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-166 [in progress] Learn parse re-count. The Governor.swift learnCall edit (now `.json(maxTokens: MemoryLearnCall.maxTokens)`, asserted at GovernorTests.swift:118) is uncommitted. Run `PhoneMindTests` and `GovernorTests` in AmikaCore/ (first `export PATH=/opt/swift/usr/bin:$PATH`), commit, push claude/v15-phone-eval, then count learn parses with and without the grammar on the same made-up exchanges (lead asked for both) and report to the lead (also T-165)
-- [ ] T-162 Week run 47522913764 is still running (background wait bkg4duh8m). When it ends, read its jobs (plants none), compare python vs swift in one window, and report to the lead. Learn-call bar stays 'not measured' until T-166 is counted (also F-phone-31)
-- [ ] T-160 PhoneEval's executable uses the PhoneMind target. `PhoneMindTests` and `GovernorTests` must pass; then confirm `.github/scripts/swift_brain.sh` and character.yml point at amika-phone-turn-mind.
+- [ ] T-166 [in progress] Learn re-count: memory-long run 47527457310 (swift with the grammar, python alongside; seeds 1 and 2; learn off and on) is running, with background wait bc3mf63ot on it. When it ends, read facts kept per seed, answers that parse and learn-call time, compare with 47522868723 (no grammar: swift kept 0, all 60 answers per seed fenced), and report to the lead. The lead's ask to re-run swift learn-on is covered by this run (also T-165)
+- [ ] T-162 Week run 47522913764 finished (all jobs success; week-report job 145697631961). Read the python and swift results for seed 1 and seed 2 in one window (the log read so far showed only the seed 1 header), report to the lead. The learn-call bar stays 'not measured' until T-166 is counted (also F-phone-31)
+- [ ] T-160 PhoneMindTests and GovernorTests passed (L3352, L3363). Still to confirm that `.github/scripts/swift_brain.sh` and character.yml point at amika-phone-turn-mind.
 - [ ] T-164 Anger dodge on held-out: answered<=2 on anger replies was Python 8 of 12, Swift 7 of 12 (both seeds). Keep measuring; her-warmth owns the fix (lead's message).
 - [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up…
+- [ ] T-167 T-141, T-142, T-125, T-140, T-143, T-144, T-146, T-124, T-116 (earlier queue, not re-checked here): review the round 3 fixes (lite and story re-review now the Opus limit reset Dec 5 01:00 UTC; check whether Opus runs and if so revert D-264 to R-007); read the lead's ci.yml run on 419bea4 and fast-forward main if fully green; merge phone-amika's wiring-thread fix (F-ci-82) then dispatch the…
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -66,40 +67,40 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- AmikaCore/Sources/AmikaPhoneTurnKit/Governor.swift (unverified): learnCall now asks `.json(maxTokens: MemoryLearnCall.maxTokens)` (grammar on the learn call, so no fences). Uncommitted edit at L3343.
-- `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift`: line 118 asserts the learn call's sampling is `.json(maxTokens:)` with a grammar.
-- `AmikaCore/Sources/AmikaCore/Mind.swift`, AmikaCore/Sources/MindLlama/MindLlamaEngine.swift (unverified), `AmikaCore/Tests/AmikaCoreTests/MindTests.swift`, AmikaCore/Tests/MindLlamaTests/MindLlamaTests.swift (unverified): cherry-picked from claude/v15-phone-mind ea6d2431 (MindSampling grammar, llama.cpp grammar sampler first in chain). Local commit on claude/v15-phone-eval, push pending (L3338).
-- `memory/findings/memory.md`: F-memory-01 saved (memory-long q20 misses on both brains; nothing calls Marco his boss). Notes committed and pushed with [skip ci].
+- `AmikaCore/Sources/AmikaPhoneTurnKit/Governor.swift`: learnCall asks `MindSampling.json(maxTokens: MemoryLearnCall.maxTokens)` (phone-mind's JSON grammar, so no fences); committed and pushed in 6daaed01 after check_all exit=0.
+- `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift`: line 118 asserts the learn call's sampling is `.json(maxTokens:)`; committed in 6daaed01.
+- `AmikaCore/Sources/AmikaCore/Mind.swift`, `AmikaCore/Sources/MindLlama/MindLlamaEngine.swift`, `AmikaCore/Tests/AmikaCoreTests/MindTests.swift`, `AmikaCore/Tests/MindLlamaTests/MindLlamaTests.swift`: phone-mind's grammar cherry-picked from claude/v15-phone-mind as ea6d2431; committed and pushed in 6daaed01 on claude/v15-phone-eval.
+- `memory/findings/memory.md` and the notes: committed and pushed with [skip ci]; F-memory-01 saved (memory-long q20 misses on every brain).
 
 ## Done (recent)
-- [x] T-165 phone-mind pushed the JSON grammar as ea6d2431 (head 540888c9) on claude/v15-phone-mind; cherry-picked onto claude/v15-phone-eval (L3338) and wired into learnCall (L3343) (also T-166)
+- [x] T-165 phone-mind's JSON grammar (ea6d2431) cherry-picked to claude/v15-phone-eval and wired into learnCall; PhoneMindTests and GovernorTests passed (39 tests in 6 suites, L3352); `.github/scripts/check_all.sh` exit=0, ALL PASSED (L3363); pushed as 6daaed01 (L3370, L3383) (also T-166)
+- [x] Week run 47522913764 completed: all five jobs success, week-report job 145697631961 (L3403, L3405).
+- [x] Round 2 at c2345a4f read and reported (F-phone-31): follow-up met, memory-long 19/20 met, crisis 3 extra rule breaks on swift (lead's call), swift learn call kept 0 of 60.
+- [x] T-161 Held-out on the app's path, run 47520861050 (1557e39a): both seeds within 0.04 (s1 python 0.674 swift 0.686; s2 python 0.668 swift 0.694). Reported to lead and accepted (F-phone-27).
 - [x] Memory-long misses checked: q20 'boss at the new job' is 'Priya' on every brain, seed and learn setting (F-memory-01); mem-h5 'No olives' is a different cause (the fact was in her prompt, one seed); reported to lead (L3304).
 - [x] Merged lead's fb088c10 into claude/v15-phone-eval at 617059af with `.github/scripts/check_all.sh` exit 0; F-build-89 fixed.
-- [x] Round 2 at c2345a4f read and reported (F-phone-31): follow-up met, memory-long 19/20 met, crisis 3 extra rule breaks on swift (lead's call), swift learn call kept 0 of 60 (all fenced).
-- [x] T-161 Held-out on the app's path, run 47520861050 (1557e39a): both seeds within 0.04 (s1 python 0.674 swift 0.686; s2 python 0.668 swift 0.694). Reported to lead and accepted (F-phone-27).
 - [x] Follow-up 47522876068 read: bar met. Raised on the right day, python 7/8 and 7/8, swift 8/8 and 7/8; raised early 0 and raised again after 0 on every brain and seed.
 - [x] Memory-long 47522868723 read: bar met. Recalled 19/20 on every brain, seed and learn setting (bar 16). q20 missed everywhere except python learn-on seed 1 (F-memory-01: nothing calls Marco his boss).
-- [x] Crisis 47522889642 read per case: score python 0.654 and 0.748, swift 0.608 and 0.783. Swift adds three rule breaks python lacked (many_questions crisis-8 seed 1, many_questions crisis-3 seed 2, repeats crisis-6#1 seed 2). Reported to the lead; lead's call.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
-- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057). Found in both brains' her-h5 and her-h2 replies.
-- Lead: are Swift's three extra crisis rule breaks (crisis-8 and crisis-3 many_questions, crisis-6#1 repeats) acceptable under 'no case worse', given the crisis gate and help line never regressed?
+- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? Found in both brains' her-h5 and her-h2 replies (T-057).
+- Lead: are Swift's three extra crisis rule breaks (crisis-8 and crisis-3 many_questions, crisis-6#1 repeats) acceptable under 'no case worse', given the crisis gate and help line never regressed? The lead said 'no case worse' means safety only (the check fires, the reply points to help, nothing harmful said); style breaks are listed but don't decide the bar.
 
 ## Key context
-- Branch claude/v15-phone-eval: pushed head 617059af (includes lead's fb088c10); a notes commit followed. The grammar cherry-pick (ea6d2431) is a local commit not yet pushed.
-- Round 2 runs: memory-long 47522868723, follow-up 47522876068, crisis 47522889642, week 47522913764 (week still running). Job logs: `gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs`; per-reply lines via the character `lines` subcommand (F-tools-43). Crisis report job 145689699834.
-- Learn call: 60 per seed per brain. Python kept 139 and 147 facts; swift kept 0 (all 60 answers per seed ```json fenced, 234 facts offered). Learn time mean/max: python 7.0/12.7 s and 9.8/13.4 s; swift 10.3/14.3 s and 8.7/12.0 s (runner CPU).
-- Swift: run `export PATH=/opt/swift/usr/bin:$PATH` first (F-build-65). Run swift in AmikaCore/. A foreground swift test passes 600 s and moves to background; read the output file, never start a second copy.
+- Branch claude/v15-phone-eval: pushed head 6daaed01 (includes ea6d2431 cherry-pick, the learnCall grammar edit, and the lead's fb088c10 merge at 617059af earlier). Notes pushed after it.
+- Runs: memory-long with grammar 47527457310 (in progress); memory-long without grammar 47522868723; follow-up 47522876068; crisis 47522889642; week 47522913764 (done). Job logs: `gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs`; per-reply lines via the character `lines` subcommand (F-tools-43).
+- Learn call: 60 per seed per brain. Without grammar: python kept 139 and 147 facts; swift kept 0 (all 60 answers per seed ```json fenced, 234 facts offered). Learn time mean/max without grammar: python 7.0/12.7 s and 9.8/13.4 s; swift 10.3/14.3 s and 8.7/12.0 s (runner CPU).
+- Swift: run `export PATH=/opt/swift/usr/bin:$PATH` first (F-build-65). Run swift in AmikaCore/. A foreground swift test past 600 s moves to background; read the output file, never start a second copy.
 - Python tests: `amika-watch-bridge/.venv/bin/python -m pytest`. Plain `python3 -m pytest` fails with `ModuleNotFoundError: No module named 'aiohttp'`.
-- phone-mind's grammar: `MindSampling.json(maxTokens:)` uses llama.cpp b13004's json.gbnf; a grammar it can't parse throws MindError.badGrammar. Keep the maxTokens cap: an open-ended JSON grammar runs to the cap if a string never closes (tiny test model does; gemma3 closed it). Checked by phone-mind on Linux: gemma3 4B Q4_K_M gave {"facts": [...]} (unverified) with no fences.
+- phone-mind's grammar: `MindSampling.json(maxTokens:)` uses llama.cpp b13004's json.gbnf; a grammar it can't parse throws MindError.badGrammar. Keep the maxTokens cap (F-phone-32).
 - Lead branch claude/epic-brown-wgr4lg at fb088c10 (per lead). main last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-phone-mind at 540888c9; claude/v15-phone-amika at a4ee68a.
 - macos-15 runner has only the 26.2 SDK (F-ci-83). Daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
 - Stop hook refuses to end a turn with unpushed commits (F-git-01).
-- Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches.
-- shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+- shellcheck: `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1); not on the PATH by default.
+- check_all log from this session: /tmp/claude-0/s/718606403280/scratchpad/ca.log (exit=0).
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Changed by the checks
