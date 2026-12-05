@@ -5,8 +5,8 @@ Mac (docs/briefs/phone-hands.md). Run after changing either module:
   python tools/gen_hands_vectors.py           writes AmikaCore/Tests/AmikaCoreTests/Fixtures/hands_vectors.json
   python tools/gen_hands_vectors.py --check   exit 1 while the file is behind the Python
 
-Every sentence here is made up. The times avoid the nights clocks change (the Python adds minutes on the wall clock,
-the iPhone on the real one: docs/briefs/phone-hands.md report).
+Every sentence here is made up. The clocks include the nights the clocks change (New York and London) and every
+weekday, so "in N minutes" (real elapsed time) and "on Friday at 7" are held on both sides.
 """
 from __future__ import annotations
 
@@ -31,6 +31,14 @@ CLOCKS = [
     ("2026-12-02T00:10:00-08:00", "America/Los_Angeles"),  # just after midnight
     ("2026-12-01T17:45:30+05:30", "Asia/Kolkata"),  # a half-hour zone, seconds on the clock
     ("2026-12-01T13:05:00-05:00", None),  # no zone: the turn's own offset
+    ("2026-11-01T01:50:00-04:00", "America/New_York"),  # 10 minutes before the clocks go back
+    ("2026-10-31T23:30:00-04:00", "America/New_York"),  # the evening before
+    ("2027-03-14T01:50:00-05:00", "America/New_York"),  # 10 minutes before the clocks go forward
+    ("2027-03-13T12:00:00-05:00", "America/New_York"),  # the day before: "tomorrow at 2:30am" does not exist
+    ("2026-03-29T00:45:00+00:00", "Europe/London"),  # 15 minutes before London's clocks go forward
+    ("2026-10-25T00:30:00+01:00", "Europe/London"),  # London's clocks go back at 2 BST
+    ("2026-12-04T09:00:00-05:00", "America/New_York"),  # a Friday
+    ("2026-12-06T22:15:00+01:00", "Europe/Berlin"),  # a Sunday night
 ]
 
 # tests/test_reminders.py's sentences first, then more of the same kind (made up).
@@ -112,6 +120,29 @@ REMINDERS = [
     "remind me to\nstretch at 4pm",
     "remind me — at 4pm — to stretch",
     "Remind me at 4pm to stretch I'm sore",
+    "remind me next Friday at 7 to call Sam",
+    "remind me next Friday at 7pm to call Sam",
+    "remind me on Friday at 9am to pay rent",
+    "remind me this Thursday at noon to eat",
+    "remind me at 7pm Friday to call Sam",
+    "remind me Wednesday at 8am to water the plants",
+    "remind me next Tuesday at 9am to stretch",
+    "remind me this Tuesday at 6pm to stretch",
+    "remind me on sunday at 10 to call grandma",
+    "remind me Monday by 5pm to send the invoice",
+    "remind me Saturday at midnight to sleep",
+    "remind me next sunday at noon to cook",
+    "remind me at 4 about Sunday dinner",
+    "remind me at 4 to plan next friday's party",
+    "remind me on Friday to pay rent",
+    "remind me tomorrow at 2:30am to check the stove",
+    "remind me tomorrow at 1:30am to check the stove",
+    "remind me tonight at 2 to check the stove",
+    "remind me in 3 hours to stretch",
+    "remind me in 200 hours to stretch",
+    "remind me in 150 hours to stretch",
+    "remind me at 2:30 to stretch",
+    "remind me at 1:15am to stretch",
 ]
 
 # Sentences for asked_for and words_flag only (some are not reminder requests at all).

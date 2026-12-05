@@ -147,8 +147,8 @@ struct HandsParityTests {
         }
     }
 
-    /// The one difference, on purpose: "in N minutes" is N real minutes here, also across the night the clocks change
-    /// (the Python adds them on the wall clock). 2026-11-01 01:50 EDT + 20 min = 01:10 EST.
+    /// "in N minutes" is N real minutes, also across the night the clocks change (both sides since round 2; the
+    /// vectors hold it too). 2026-11-01 01:50 EDT + 20 min = 01:10 EST.
     @Test func inMinutesIsRealTimeAcrossTheClockChange() throws {
         let c = clock("2026-11-01T01:50:00-04:00", "America/New_York")
         let got = try #require(HandsReminder.answer("remind me in 20 minutes to stretch", clock: c, id: "x"))
@@ -316,7 +316,11 @@ struct HandsBookingTests {
         #expect(booked(reply("set an alarm at 4 to take the bread out")).first?.text == "take the bread out")
         #expect(booked(reply("Set an alarm for 7am")).first?.text == "Alarm")
         #expect(reply("set an alarm")?.text == HandsTimer.cannotAlarm)
-        #expect(reply("set an alarm for next Friday at 7")?.text == HandsTimer.cannotAlarm)
+        // Weekdays, read as reminders read them (round 2): Tuesday 2026-12-01, so Friday is 2026-12-04.
+        #expect(reply("set an alarm for next Friday at 7am")?.text == "Okay. Alarm set for Friday at 7am.")
+        #expect(booked(reply("set an alarm for next Friday at 7am")).first?.fireAt == hDate("2026-12-04T07:00:00-05:00").timeIntervalSince1970)
+        #expect(reply("set an alarm for next week at 7")?.text == HandsTimer.cannotAlarm)
+        #expect(reply("set an alarm every day at 7")?.text == HandsTimer.cannotAlarm)
     }
 
     private func ledger() -> HandsLedger {
