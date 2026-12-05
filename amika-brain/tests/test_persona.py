@@ -374,3 +374,16 @@ def test_a_starred_word_inside_a_sentence_is_her_emphasis_and_is_said(text, spok
 ])
 def test_a_starred_span_at_the_start_after_a_sentence_or_alone_is_a_stage_direction(text, spoken):
     assert clean_spoken(text) == spoken
+
+
+def test_her_last_example_opens_no_topic_and_her_prompt_is_no_longer_than_before_her_warmth():
+    """Her examples are the turns just before his words, so the last one's topic carries over: with "the night market,
+    or a lazy day of manga with me" last, she answered his silence with "The night market sounds good" (held-out run
+    47449967690). The last example is a short reply that names nothing. Her warmth came by replacing lines, not adding
+    them: her character, format and examples are at most the 8,581 characters they were before (docs/briefs/her-warmth.md)."""
+    persona = Persona(user_name="Sam", city="Portland")
+    _he, last = persona.examples[-1]
+    assert len(clean_spoken(parse_reply(last)[0].text).split()) <= 3
+    assert not any("night market" in she for _he, she in persona.examples)
+    assert len(persona.stable_prompt()) + sum(len(he) + len(she) for he, she in persona.examples) <= 8581
+    assert "keep the talk alive" not in persona.character and "not feel like talking" not in persona.character
