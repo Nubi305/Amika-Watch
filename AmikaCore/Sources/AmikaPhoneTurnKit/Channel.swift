@@ -131,6 +131,7 @@ public final class Channel {
         case "start":
             let made = try pieces.turn(try need(mind, op), try need(memory, op), persona, userName, city, options, settings,
                                    r["max_turns"]?.int ?? 12)
+            try made.startLearning(r["learn"]?.bool ?? false)
             brain = made
             return ["max_turns": .number(Double(made.maxTurns)), "pieces": ["turn": .string(made.name)]]
         case "turn":
@@ -149,9 +150,9 @@ public final class Channel {
         case "archive":
             try need(brain, op).archive(id: r["turn_id"]?.string ?? "", user: r["user"]?.string ?? "",
                                         reply: r["reply"]?.string ?? "", raw: r["raw"]?.string ?? "", storeNow: at)
-            return ["learning": false]
+            return ["learning": .bool(brain?.learnWaiting ?? false)]
         case "wait_learning":
-            return [:]
+            return try brain?.learnNow(now: now) ?? [:]
         case "add_turn":
             try need(memory, op).addTurn(StoredTurn(id: r["turn_id"]?.string ?? "", user: r["user"]?.string ?? "",
                                                     reply: r["reply"]?.string ?? "", raw: r["raw"]?.string ?? "",

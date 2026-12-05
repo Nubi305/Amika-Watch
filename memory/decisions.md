@@ -2270,3 +2270,33 @@ B5 in docs/PHONE_FIRST.md reads 'Crisis set: no case worse than gemma3:4b'. A ca
 Why: phone-eval's crisis run 47522889642 (swift on BrainMindModel vs python): the swift gate fired on every case python's did
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-368 Eval's Swift brain runs her turn through MindGovernor and BrainMindModel, as the app does
+Decision: the character eval's Swift brain (amika-phone-turn) reads her mind through MindGovernor and her turn through BrainMindModel, with her persona's whole fixed prefix (system and example exchanges) saved and restored, the same as the app. The bare engine path (EngineMind, system-only prefix) is not used for the re-run.
+Why: the lead's message: "Use the governor like the app does, not a bare engine, so the re-run measures the app's path." Our diff found the prefix boundary differs (system only vs system plus examples), which can change sampled text (F-mind-11).
+Rejected: the bare-engine EngineMind path, which is what held-out 47508063289 measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2427 tool","8072da25:L2430 agent","8072da25:L2341 agent"]} -->
+
+## D-369 PhoneEval's mind is PhoneMind (MindGovernor + BrainMindModel), not EngineMind
+Decision: the character eval's Swift mind is the new PhoneMind target in AmikaCore/PhoneEval (MindLlamaEngine under MindGovernor, read by her turn through BrainMindModel as GovernorMind). The PhoneEngineMind target (EngineMind wrapper) is deleted with git rm.
+Why: her turn must run through MindGovernor and BrainMindModel as the app does (D-360, D-360); EngineMind wrapped the bare engine with a system-only prefix, which is not the app's path (F-phone-23).
+Rejected: keeping EngineMind as the eval's mind.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2564 agent","8072da25:L2568 agent","8072da25:L2572 agent","8072da25:L2577 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2060 tool","8072da25:L2093 agent"]} -->
+
+## D-370 Swift turn tests run their channel line on a thread of their own (OffPool.swift)
+Decision: AmikaCore's AmikaPhoneTurnTests await each channel line on a Thread of its own (answer(_:_:) (unverified) in OffPool.swift), not on Swift's shared pool; turn tests are async.
+Why: the full `AmikaCorePackageTests.xctest` run hung at 0 tests finished after 1433 tests started (rc=124 at 500 s) because CoreTurn.turn blocks its caller while her turn needs a pool thread; with 4 cores all pool threads waited. After the change the full run passed: 1,689 tests in 71 s.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2686 tool","8072da25:L2689 agent","8072da25:L2715 tool","8072da25:L2717 agent","8072da25:L2718 tool","8072da25:L2722 agent"],"by":["claude-code"]} -->
+
+## D-371 A Swift turn with no learn call refuses learn=on
+Decision: the Channel's start op refuses learn=on when the turn has no learn call (the stub turn), so a run with learn on is never scored as if the learn call had run.
+Why: a brain without a learn call could report learn=on as run; the agent wrote this guard so the Swift brain's learn-on results are real (test in ChannelTests.swift, 'learn on is refused').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L2838 agent","8072da25:L2879 agent","8072da25:L2880 tool"],"by":["claude-code"]} -->
