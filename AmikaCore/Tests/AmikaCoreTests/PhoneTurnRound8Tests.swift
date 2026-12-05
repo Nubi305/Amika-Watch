@@ -37,7 +37,7 @@ struct PhoneTurnRound8Tests {
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         let body = String(model[try #require(model.range(of: "func answerOnIPhone(")).lowerBound...])
-        let verdict = try #require(body.range(of: "let verdict = await turnVerdict(id, heard)")).lowerBound
+        let verdict = try #require(body.range(of: "let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)")).lowerBound
         let care = try #require(body.range(of: "let careFirst = MacAway.careFirst(")).lowerBound
         #expect(verdict < care)
         // Ready as the pocket plan says (herReady), as every readiness in answerOnIPhone (the lead's merge of phone-pocket).

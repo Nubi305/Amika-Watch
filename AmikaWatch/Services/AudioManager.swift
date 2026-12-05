@@ -222,10 +222,13 @@ final class VoicePlayer: NSObject {
     /// Samples of her voice the node has played since it started (round 10, WatchHeardWords); 0 when it is not
     /// playing. Read before `stop()`/`reset()`: stopping the node loses it. The node's clock also runs while it waits
     /// for a late chunk, so this may count a little ahead (not measured on a Watch).
-    var playedFrames: Int {
+    /// Int64 (AVAudioFramePosition): `Int` is 32 bits on the Watch (arm64_32), and a Double past it would trap.
+    var playedFrames: Int64 {
         guard node.isPlaying, let nodeTime = node.lastRenderTime, let playerTime = node.playerTime(forNodeTime: nodeTime),
               playerTime.sampleRate > 0 else { return 0 }
-        return max(0, Int(Double(playerTime.sampleTime) / playerTime.sampleRate * Double(AudioFormat.replySampleRate)))
+        let frames = Double(playerTime.sampleTime) / playerTime.sampleRate * Double(AudioFormat.replySampleRate)
+        guard frames.isFinite, frames > 0 else { return 0 }
+        return frames >= Double(Int64.max / 2) ? Int64.max / 2 : Int64(frames)
     }
 
     func pauseForRoute() {

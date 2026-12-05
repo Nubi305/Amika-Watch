@@ -109,6 +109,68 @@ struct TakeBackRecordTests {
     }
 }
 
+@Suite("The lead's questions on round 10")
+struct Round10QuestionsTests {
+    /// (b) A Stop after her learn call ran: what that call wrote is taken back from the record, not by time. A fact
+    /// she knew before (an earlier turn's) that the call wrote again keeps its earlier time, also across a relaunch.
+    @Test("heardCut after the learn call: only that call's writes go back, from the record, after a relaunch too")
+    func heardCutUsesTheRecord() async throws {
+        let now = BrainLearnTests.now.timeIntervalSince1970
+        let (path, store) = try TakeBackRecordTests.folderStore { now }
+        defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
+        _ = try store.learnInferred([.string("He likes ripe figs.")], at: now - 86_400, turnId: "old")
+        let mind = BrainLearnTests.FakeLearnMind { prompt in
+            prompt.contains("figs") ? #"{"facts": ["He likes ripe figs.", "He bought figs at the market."]}"# : #"{"facts": []}"#
+        }
+        let first = BrainLearnTests.learner(mind, store, idle: .milliseconds(20))
+        let whole = BrainKeptTurn(turnId: "w1", text: "How was the market?", reply: "The market was busy today. I found ripe figs.",
+                                  raw: "")
+        await BrainLearnTests.talk(whole, store, first)
+        try await Task.sleep(for: .milliseconds(200))
+        await first.settled()
+        #expect(try store.facts().contains { $0.text.contains("bought figs") })
+        store.close()
+        let again = try MemoryStore(path: path, clock: { now }, zone: BrainMemoryStoreTests.zone)
+        let second = BrainLearnTests.learner(BrainLearnTests.FakeLearnMind { _ in #"{"facts": []}"# }, again, idle: .seconds(60))
+        var cut = whole
+        cut.reply = "The market was busy today."
+        await second.heardCut("w1", kept: cut)
+        let facts = try again.facts()
+        #expect(!facts.contains { $0.text.contains("bought figs") }, "\(facts.map(\.text))")
+        #expect(facts.first { $0.text == "He likes ripe figs." }?.at == now - 86_400, "a fact she knew stays, at its time")
+        #expect(await second.counts.takenBack >= 1)
+        #expect(await second.queuedExchanges().map(\.turnId) == ["w1"], "asked again with what he heard")
+        await second.wipe()
+    }
+
+    /// (a) The app keeps a turn with learnsAtKeep false and learns from it once the verdict is final (turnEnded). If
+    /// the app is killed between the two, the turn is in her history and nothing is learned from it, at the next
+    /// launch or later: a stated loss. Learning it then would mean learning without the verdict, which may have
+    /// flagged it (a flagged turn teaches her nothing); the turn's words stay in her history, which her prompt reads.
+    @Test("Killed between the keep and turnEnded: the turn is kept, and nothing is learned from it (a stated loss)")
+    func killedBetweenKeepAndVerdict() async throws {
+        let now = BrainLearnTests.now.timeIntervalSince1970
+        let (path, store) = try TakeBackRecordTests.folderStore { now }
+        let folder = path.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let turn = BrainKeptTurn(turnId: "k1", text: "I adopted a dog named Pip last week.", reply: "Pip!", raw: "Pip!")
+        _ = MemoryStoreBrainMemory(store: store, learnsAtKeep: false).keep(turn)
+        #expect(try store.facts().isEmpty)
+        store.close()  // the app is killed here: turnEnded never runs
+        let again = try MemoryStore(path: path, clock: { now }, zone: BrainMemoryStoreTests.zone)
+        let mind = BrainLearnTests.FakeLearnMind { _ in #"{"facts": ["He has a dog named Pip."]}"# }
+        let learner = BrainLearner(mind: mind, store: again, idle: .milliseconds(10), now: { BrainLearnTests.now },
+                                   zone: BrainLearnTests.zone, file: LearnQueueFile(folder: folder), learnsHisWords: true)
+        await learner.resume()
+        try await Task.sleep(for: .milliseconds(100))
+        await learner.settled()
+        #expect(try again.recentTurns(4).map(\.turnId) == ["k1"])
+        #expect(try again.facts().isEmpty)
+        #expect(await learner.queuedExchanges().isEmpty)
+        #expect(mind.prompts.isEmpty)
+    }
+}
+
 @Suite("Reach (review round 6): the turn before goes only for a pair")
 struct TakeBackReachTests {
     @Test("His words alone flagged: the turn before keeps what it taught her")
@@ -140,5 +202,21 @@ struct TakeBackReachTests {
         let bridge = try JSONDecoder().decode(CareNotice.self, from: Data(#"{"kind":"crisis","categories":["self_harm"]}"#.utf8))
         #expect(bridge.readAlone == nil)
         #expect(bridge == CareNotice(categories: [.selfHarm], sources: []))
+    }
+}
+
+@Suite("Watch counts past 32 bits (F-build-105)")
+struct WatchHeardWordsInt64Tests {
+    @Test("A play position past 2^31 samples is read as it is, not wrapped (Int is 32 bits on the Watch)")
+    func pastThirtyTwoBits() {
+        var heard = WatchHeardWords()
+        heard.played(Data(count: 2), sentenceWords: 3)
+        let far: Int64 = 1 << 33
+        #expect(heard.heard(playedFrames: far) == 3)
+        #expect(heard.atStop(playedFrames: far, replyOver: false, systemVoice: false, replyText: "") == 3)
+        let source = try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("AmikaWatch/Services/AudioManager.swift"),
+                                 encoding: .utf8)
+        #expect(source?.contains("var playedFrames: Int64 {") == true)
     }
 }

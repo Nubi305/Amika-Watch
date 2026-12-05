@@ -9,9 +9,9 @@ import Foundation
 /// (VoicePlayer.playedFrames, before the player is reset) and asks `heard(playedFrames:)`.
 public struct WatchHeardWords: Sendable, Equatable {
     /// Where each sentence begins in her voice (in samples, 16-bit mono), and its words.
-    private var starts: [(frame: Int, words: Int)] = []
-    /// Samples handed to the player so far.
-    public private(set) var frames = 0
+    private var starts: [(frame: Int64, words: Int)] = []
+    /// Samples handed to the player so far. Int64: `Int` is 32 bits on the Watch (arm64_32, F-build-105).
+    public private(set) var frames: Int64 = 0
 
     public init() {}
 
@@ -22,16 +22,16 @@ public struct WatchHeardWords: Sendable, Equatable {
     /// A chunk of her voice handed to the player; `sentenceWords` from its `sentence_words` key.
     public mutating func played(_ chunk: Data, sentenceWords: Int?) {
         if let words = sentenceWords { starts.append((frames, max(0, words))) }
-        frames += chunk.count / 2
+        frames += Int64(chunk.count / 2)
     }
 
     /// The words of every sentence whose first sample had played (`playedFrames`: samples the player had played).
     /// Nil when it cannot be told: voice played and none of it was marked (an iPhone older than round 10 marks
     /// nothing). 0 when none of her voice had been handed over, or none had played.
-    public func heard(playedFrames: Int) -> Int? {
+    public func heard(playedFrames: Int64) -> Int? {
         if frames == 0 || playedFrames <= 0 { return 0 }
         if starts.isEmpty { return nil }
-        let played = max(0, playedFrames)
+        let played = max(Int64(0), playedFrames)
         return starts.reduce(0) { $0 + ($1.frame < played ? $1.words : 0) }
     }
 
@@ -39,7 +39,7 @@ public struct WatchHeardWords: Sendable, Equatable {
     /// reset). `replyOver`: her reply had already played to its end (TalkMachine back to idle): he heard all of it,
     /// the words of `replyText` or of every sentence handed over, the more. `systemVoice`: the system voice was
     /// reading her text, which keeps no count: nil, as from an older Watch.
-    public func atStop(playedFrames: Int, replyOver: Bool, systemVoice: Bool, replyText: String) -> Int? {
+    public func atStop(playedFrames: Int64, replyOver: Bool, systemVoice: Bool, replyText: String) -> Int? {
         if replyOver { return max(starts.reduce(0) { $0 + $1.words }, BrainHeard.words(replyText)) }
         if systemVoice { return nil }
         return heard(playedFrames: playedFrames)

@@ -107,8 +107,8 @@ struct WatchHeardWordsRound10Tests {
         heard.played(Data(count: Self.size), sentenceWords: 3)   // sentence 2 begins at frame size
         #expect(heard.heard(playedFrames: 0) == 0)
         #expect(heard.heard(playedFrames: 1) == 5)
-        #expect(heard.heard(playedFrames: Self.size) == 5, "the second sentence's first sample not yet played")
-        #expect(heard.heard(playedFrames: Self.size + 1) == 8)
+        #expect(heard.heard(playedFrames: Int64(Self.size)) == 5, "the second sentence's first sample not yet played")
+        #expect(heard.heard(playedFrames: Int64(Self.size) + 1) == 8)
     }
 
     @Test("No mark on any chunk (an iPhone before round 10): it cannot be told; nothing handed over: 0")
@@ -444,7 +444,7 @@ struct AppsWireRound10Tests {
         #expect(count < reset && reset < send)
         #expect(model.contains("sentenceWords: r.sentenceWords,") && model.contains("total: r.audioTotalChunks, at: now)"))
         let player = try Self.source("AmikaWatch/Services/AudioManager.swift")
-        #expect(player.contains("var playedFrames: Int {") && player.contains("var readsText: Bool { speech.isSpeaking }"))
+        #expect(player.contains("var playedFrames: Int64 {") && player.contains("var readsText: Bool { speech.isSpeaking }"))
     }
 
     @Test("The iPhone: a Watch turn of hers is noted, its Stop recorded, cut at its end or after it, and her learner told")
