@@ -409,12 +409,14 @@ public enum MemoryRules {
     }
     private static let cache = Cache()
 
-    /// Drops every word and text the stem caches hold (they hold his words as their keys).
+    /// Drops every word and text the stem caches hold (they hold his words as their keys), her turn's gates' too
+    /// (BrainWords).
     public static func forgetCachedText() {
         cache.lock.lock()
         cache.stem = [:]
         cache.stems = [:]
         cache.lock.unlock()
+        BrainWords.forgetCachedText()
     }
 
     /// Whether the stem caches hold `word` in any of their keys (Delete All's test: none of his).
