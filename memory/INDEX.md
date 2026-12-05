@@ -490,7 +490,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 110 findings
+- `findings/build.md`: 111 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -601,6 +601,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-77913 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
   - F-build-101 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
   - F-build-102 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
+  - F-build-103 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -924,7 +925,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-21 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
   - F-merge-22 Merging the lead's a5ca8056 conflicted in four memory/ files, and both sides used the same note ids
   - F-merge-23 Keeping both sides of a notes conflict doubles task lines in memory/STATE.md
-- `findings/mind.md`: 31 findings
+- `findings/mind.md`: 32 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -956,7 +957,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-31 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
   - F-mind-77900 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
   - F-mind-77901 tools/learncost on stories260K.gguf: full turns fail with MindError, one learn call alone runs
-- `findings/phone.md`: 31 findings
+  - F-mind-32 MindBench builds for and runs in the iOS simulator (simctl spawn), but 4x slower prefill and about 25x slower decode tha
+- `findings/phone.md`: 32 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -988,6 +990,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-31 Week 47522913764: swift s2 d7-03 'Inkwell' for Halden is a one-seed sampling miss; 'Boil' invented is a name-rule false
   - F-phone-32 Memory-long 47527457310: with MindSampling.json the swift learn call parses 60/60 and keeps 149 facts a seed; learn-on c
   - F-phone-33 Phone memory release-build speed at 6481080 (Linux container, not CI, not the phone)
+  - F-phone-34 B-7: the engine keeps room for her reply; long days trim the oldest exchanges, and reuse falls back to her prefix
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands

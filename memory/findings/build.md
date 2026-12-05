@@ -572,3 +572,8 @@ Tried: CrisisScreenModel.swift's QuantRows declared `var q: [Int8] = [], scale: 
 Worked: each stored property on its own line (with rows, cols having no default); `swift test --filter CrisisScreenTests` then passed 13 of 13.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2001 tool","169e526f:L2006 tool","169e526f:L2009 agent","169e526f:L2010 tool"]} -->
+
+## F-build-103 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
+After MindEngine gained cancelLoad and clearCancel (requirements with default implementations), an incremental 'swift test' in AmikaCore left AmikaPhoneTurnTests' FakeEngine with a stale witness table: GovernorTests crashed in MindGovernor.reply with signal 4 or 11, and an earlier build failed to link on a stale MindCounts init symbol. 'rm -rf AmikaCore/.build' and a full rebuild: 80/80 passed. Clean the build after changing a public protocol's requirements or a public init's signature before reading a crash as a bug.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

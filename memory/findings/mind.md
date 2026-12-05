@@ -286,3 +286,20 @@ On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` return
 On the tiny test model `stories260K.gguf`, every full turn in `LearnCost` returned `model failed: MindError` with prompt=0. `LearnCost --smoke` (one learn call alone) ran: prompt=405 read=405 generated=40. This shows the wiring only; it is not a measurement. The cause of the turn errors is not yet found.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2815 agent","722d2df1:L2821 tool","722d2df1:L2827 tool"],"by":["claude-code"]} -->
+
+## F-mind-32 MindBench builds for and runs in the iOS simulator (simctl spawn), but 4x slower prefill and about 25x slower decode tha
+Run 47536376540, mind.yml sim job, 10b75db7.
+What worked:
+- SwiftPM built MindBench for the iOS simulator against llama.xcframework's simulator slice: swift build -c release --triple arm64-apple-ios26.0-simulator --sdk iphonesimulator, 167 s. Mach-O arm64, LC_BUILD_VERSION platform 7, minos 26.0.
+- Signed ad hoc, it ran inside the booted simulator with xcrun simctl spawn, reading the GGUF by its host path.
+What it measured (gemma, 2 threads):
+- Prefix build: 2,414 tokens in 494 s (4.9 tok/s; macOS proxy about 20).
+- Turns 2 and 3: first token 24.5 s and 41.2 s, and about 4.5 min per turn for 32 tokens of decode.
+- reusecost trial A: 112 tokens in 27.3 s (4.1 tok/s).
+- The 1,500 s limit stopped it (exit 142). Medians not measured.
+Suspected causes, not verified:
+(1) llama.cpp's build-xcframework.sh builds the simulator slice for CMAKE_OSX_ARCHITECTURES arm64;x86_64, and ggml_get_system_arch (ggml/cmake/common.cmake) only matches when that is exactly arm64 or x86_64, so GGML_SYSTEM_ARCH is UNKNOWN. Against this: the release's macOS slice (also arm64_x86_64) runs at about 20 tok/s.
+(2) simctl spawn's process priority.
+MindBench now prints llama_print_system_info() so a run shows the compiled CPU features.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
