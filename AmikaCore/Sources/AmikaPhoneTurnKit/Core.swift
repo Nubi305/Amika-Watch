@@ -3,8 +3,8 @@ import Foundation
 
 // Her own pieces behind the channel: AmikaCore's MemoryStore (phone-memory: SQLite, equal to memory.py) and her turn,
 // BrainSession (phone-turn: brain.py's prompt, reading and gates), with the eval's mind as her model. The glue here is
-// the eval's own: brain.py `_archive` (add the turn, learn what his words state, take the name he gives) as
-// BrainMemory.keep, and the turn's seed and options on each model call. Not phone-turn's or phone-memory's files.
+// the eval's own: the turn's seed and options on each model call. Her BrainMemory is AmikaCore's MemoryStoreBrainMemory
+// (brain.py `_archive`), the one the app uses (the lead's D-328). Not phone-turn's or phone-memory's files.
 
 /// Her memory: AmikaCore's MemoryStore on the store's path, its clock the eval's (`clock.store`).
 public final class CoreMemory: EvalMemory {
@@ -87,7 +87,7 @@ public final class CoreTurn: EvalTurn {
     public let maxTurns: Int
     let memory: CoreMemory
     let model: Model
-    let keeper: Keeper
+    let keeper: MemoryStoreBrainMemory  // AmikaCore's, the app's own (D-328): brain.py `_archive` on MemoryStore
     let persona: BrainPersona
     let exactHistory: Bool
     var session: BrainSession
@@ -105,7 +105,7 @@ public final class CoreTurn: EvalTurn {
         self.memory = memory
         self.maxTurns = maxTurns
         model = Model(mind: mind, options: options)
-        keeper = Keeper(memory: memory)
+        keeper = MemoryStoreBrainMemory(store: memory.store)
         persona = try BrainPersona(folder: folder, userName: userName, city: city)
         exactHistory = settings["exact_history"]?.bool ?? false
         session = BrainSession(persona: persona, memory: keeper, model: model, maxTurns: maxTurns) { BrainClock(year: 2026, month: 1, day: 1) }
@@ -176,33 +176,6 @@ public final class CoreTurn: EvalTurn {
         let session: BrainSession
         var value: BrainTurnResult?
         init(session: BrainSession) { self.session = session }
-    }
-
-    /// brain.py `_archive` on her MemoryStore, as her turn keeps each finished turn.
-    final class Keeper: BrainMemory {
-        let memory: CoreMemory
-        init(memory: CoreMemory) { self.memory = memory }
-
-        func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool) -> BrainRecalled {
-            guard let r = try? memory.store.recall(text, skipRecent: maxTurns, note: note, mark: mark) else { return BrainRecalled() }
-            return BrainRecalled(block: r.block(), followUp: r.followUp)
-        }
-
-        func recentTurns(_ maxTurns: Int) -> [BrainKeptTurn] {
-            ((try? memory.store.recentTurns(maxTurns)) ?? []).map {
-                BrainKeptTurn(turnId: $0.turnId, text: $0.userText, reply: $0.replyText, raw: $0.replyRaw, kind: $0.kind)
-            }
-        }
-
-        /// brain.py: a full disk must not take her voice away, so a failed write is dropped here as there.
-        func keep(_ turn: BrainKeptTurn) -> String { (try? keepOrThrow(turn)) ?? "" }
-
-        func keepOrThrow(_ turn: BrainKeptTurn) throws -> String {
-            try memory.store.addTurn(turnId: turn.turnId, userText: turn.text, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind)
-            guard turn.kind == "talk" else { return "" }
-            _ = try memory.store.learnFrom(turn.text)
-            return MemoryRules.statedName(turn.text)
-        }
     }
 
     /// Her model for BrainSession: the eval's mind with the turn's seed and the variant's options, its text fed to her

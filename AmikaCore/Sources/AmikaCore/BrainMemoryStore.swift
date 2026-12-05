@@ -1,0 +1,40 @@
+import Foundation
+
+// Her turn's memory on her MemoryStore (the lead's D-328): one BrainMemory for the character eval (AmikaPhoneTurnKit)
+// and the app, so what the eval scores is what the phone runs. brain.py's side: `_archive` (add the turn; for a Talk,
+// learn what his words state and take the name he gives), `recall` and `recent_turns` on memory.py.
+
+/// BrainSession's memory over a MemoryStore, as brain.py uses memory.py.
+public final class MemoryStoreBrainMemory: BrainMemory {
+    public let store: MemoryStore
+
+    public init(store: MemoryStore) { self.store = store }
+
+    /// memory.py `recall`, skipping the turns already in her history. A store that cannot be read gives nothing to
+    /// recall: she still answers from this session.
+    public func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool) -> BrainRecalled {
+        guard let found = try? store.recall(text, skipRecent: maxTurns, note: note, mark: mark) else { return BrainRecalled() }
+        return BrainRecalled(block: found.block(), followUp: found.followUp)
+    }
+
+    /// memory.py `recent_turns`, oldest first.
+    public func recentTurns(_ maxTurns: Int) -> [BrainKeptTurn] {
+        ((try? store.recentTurns(maxTurns)) ?? []).map {
+            BrainKeptTurn(turnId: $0.turnId, text: $0.userText, reply: $0.replyText, raw: $0.replyRaw, kind: $0.kind)
+        }
+    }
+
+    /// brain.py `_archive`: a full disk must not take her voice away, so a failed write keeps nothing and states no
+    /// name, as there.
+    public func keep(_ turn: BrainKeptTurn) -> String { (try? keepOrThrow(turn)) ?? "" }
+
+    /// brain.py `_archive`'s writes, their failure thrown: `add_turn`; for a Talk, `learn_from` his words; the name he
+    /// stated (`stated_name`, "" when none). `at`: the store's time for the turn (its clock's now when nil).
+    @discardableResult
+    public func keepOrThrow(_ turn: BrainKeptTurn, at: Double? = nil) throws -> String {
+        try store.addTurn(turnId: turn.turnId, userText: turn.text, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind, at: at)
+        guard turn.kind == "talk" else { return "" }
+        _ = try store.learnFrom(turn.text, at: at)
+        return MemoryRules.statedName(turn.text)
+    }
+}
