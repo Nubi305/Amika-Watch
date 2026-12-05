@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""The iPhone's model files, in one manifest: PhoneModels/phone_models.json (docs/briefs/phone-ship.md item 1).
+
+Each model has a name, version, licence, how it reaches the iPhone (bundled in the .ipa, or downloaded by the app)
+and its files, each with URL, SHA-256 and size. The voice and VAD files are the Bridge's own pins
+(amika-watch-bridge/bridge/model_manifest.json): this script writes them from it and `check` fails when the two
+disagree. Her mind (phone-bakeoff picks it) and the crisis screen (phone-crisis) are listed as `pending` until their
+owners fill in URL, SHA-256, size and licence: `set-file` does that in one line.
+
+    python3 .github/scripts/phone_models.py write               regenerate the manifest from the Bridge's
+    python3 .github/scripts/phone_models.py check               exit 1 on any problem (CI and check_all run it)
+    python3 .github/scripts/phone_models.py fetch DIR           download every bundled file into DIR, SHA-256 checked
+    python3 .github/scripts/phone_models.py table [IPA]         the per-asset table (Markdown); with an .ipa, measured
+    python3 .github/scripts/phone_models.py set-file MODEL --url U --sha256 H --size N --licence L [--licence-url U]
+
+Standard library only. Hugging Face is the one public host allowed for model weights (decision recorded for the
+lead; the app's FluidAudio registry stays pointed at models.invalid, so nothing else reaches it).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = ROOT / "PhoneModels" / "phone_models.json"
+BRIDGE = ROOT / "amika-watch-bridge" / "bridge" / "model_manifest.json"
+ALLOWED_HOSTS = ["huggingface.co"]
+# The .ipa's ceiling (App Store asks before a cellular download above it; docs/PHONE_FIRST.md B11).
+IPA_LIMIT_BYTES = 200 * 1000 * 1000
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+KOKORO_LICENCE = "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md"
+SILERO_LICENCE = "https://huggingface.co/FluidInference/silero-vad-coreml"
+
+# What the Bridge's manifest does not say: names, licences, delivery. Groups are the Bridge's (LiteModelGroup).
+MODELS = [
+    {"id": "kokoro_ane", "name": "Kokoro 82M voice (Core ML, Neural Engine)", "role": "voice",
+     "licence": "Apache-2.0", "licence_url": KOKORO_LICENCE, "delivery": "bundled", "bridge_group": "kokoro_ane"},
+    {"id": "kokoro_g2p", "name": "Kokoro G2P (letters to phonemes)", "role": "voice",
+     "licence": "Apache-2.0", "licence_url": KOKORO_LICENCE, "delivery": "bundled", "bridge_group": "kokoro_g2p"},
+    {"id": "kokoro_lexicon", "name": "Kokoro US English lexicon", "role": "voice",
+     "licence": "Apache-2.0", "licence_url": KOKORO_LICENCE, "delivery": "bundled", "bridge_group": "kokoro_lexicon"},
+    {"id": "silero_vad", "name": "Silero VAD v6.2.1 (Core ML)", "role": "vad",
+     "licence": "MIT", "licence_url": SILERO_LICENCE, "delivery": "bundled", "bridge_group": "silero_vad"},
+]
+# Filled by their owners with `set-file`; kept as they are by `write`.
+PENDING = [
+    {"id": "mind", "name": "Her mind (GGUF; phone-bakeoff picks the file)", "role": "mind", "licence": "",
+     "licence_url": "", "delivery": "downloaded", "owner": "phone-bakeoff", "pending": True,
+     "files": [{"local": "mind/model.gguf", "url": "", "sha256": "", "size": 0}]},
+    {"id": "crisis_screen", "name": "Crisis screen (phone-crisis picks the file)", "role": "screen", "licence": "",
+     "licence_url": "", "delivery": "bundled", "owner": "phone-crisis", "pending": True, "files": []},
+]
+ROLES = {"voice", "vad", "mind", "screen"}
+DELIVERIES = {"bundled", "downloaded"}
+
+
+def hf_url(repo: str, revision: str, path: str) -> str:
+    return f"https://huggingface.co/{repo}/resolve/{revision}/{path}"
+
+
+def build(bridge: list[dict], existing: dict | None = None) -> dict:
+    """The manifest from the Bridge's pins, keeping what the owners of pending models already filled in."""
+    models = []
+    for meta in MODELS:
+        files = [{"local": f["local"], "url": hf_url(f["repo"], f["revision"], f["path"]), "sha256": f["sha256"],
+                  "size": f["size"]} for f in bridge if f["group"] == meta["bridge_group"]]
+        revisions = sorted({f"{f['repo']}@{f['revision']}" for f in bridge if f["group"] == meta["bridge_group"]})
+        models.append({**meta, "version": ", ".join(revisions), "files": files})
+    kept = {m["id"]: m for m in (existing or {}).get("models", [])}
+    for meta in PENDING:
+        models.append(kept.get(meta["id"], {**meta, "version": ""}))
+    return {"schema": 1, "allowed_hosts": ALLOWED_HOSTS, "ipa_limit_bytes": IPA_LIMIT_BYTES, "models": models}
+
+
+def safe_local(local: str) -> bool:
+    parts = local.split("/")
+    return bool(local) and not local.startswith("/") and all(p not in ("", ".", "..") for p in parts)
+
+
+def problems(manifest: dict, bridge: list[dict] | None = None) -> list[str]:
+    found: list[str] = []
+    hosts = set(manifest.get("allowed_hosts") or [])
+    if hosts != set(ALLOWED_HOSTS):
+        found.append(f"allowed_hosts is {sorted(hosts)}, expected {ALLOWED_HOSTS}")
+    ids, locals_ = set(), set()
+    for model in manifest.get("models", []):
+        mid = model.get("id", "?")
+        if mid in ids:
+            found.append(f"{mid}: listed twice")
+        ids.add(mid)
+        if model.get("role") not in ROLES:
+            found.append(f"{mid}: role {model.get('role')!r} is not one of {sorted(ROLES)}")
+        if model.get("delivery") not in DELIVERIES:
+            found.append(f"{mid}: delivery {model.get('delivery')!r} is not one of {sorted(DELIVERIES)}")
+        pending = model.get("pending") is True
+        if not pending:
+            for key in ("name", "version", "licence", "licence_url"):
+                if not model.get(key):
+                    found.append(f"{mid}: no {key}")
+            if not model.get("files"):
+                found.append(f"{mid}: no files")
+        for f in model.get("files", []):
+            local = f.get("local", "")
+            if not safe_local(local):
+                found.append(f"{mid}: unsafe local path {local!r}")
+            if local in locals_:
+                found.append(f"{mid}: local path {local} used twice")
+            locals_.add(local)
+            if pending and not f.get("url"):
+                continue
+            url = f.get("url", "")
+            host = re.match(r"^https://([^/]+)/", url)
+            if not host or host.group(1) not in hosts:
+                found.append(f"{mid}: {local}: URL {url!r} is not https on an allowed host")
+            if not HEX64.match(f.get("sha256", "")):
+                found.append(f"{mid}: {local}: sha256 is not 64 lowercase hex digits")
+            if not isinstance(f.get("size"), int) or f["size"] <= 0:
+                found.append(f"{mid}: {local}: size must be a positive integer")
+    if bridge is not None:
+        mine = {f["local"]: f for m in manifest.get("models", []) for f in m.get("files", [])}
+        for b in bridge:
+            f = mine.get(b["local"])
+            if f is None:
+                found.append(f"the Bridge's {b['local']} is not in the phone manifest")
+            elif (f["sha256"], f["size"], f["url"]) != (b["sha256"], b["size"], hf_url(b["repo"], b["revision"], b["path"])):
+                found.append(f"{b['local']}: differs from the Bridge's pin (sha256, size or revision)")
+    return found
+
+
+def load(path: Path | None = None) -> dict:
+    return json.loads((path or MANIFEST).read_text())
+
+
+def save(manifest: dict, path: Path | None = None) -> None:
+    (path or MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n")
+
+
+def bundled_files(manifest: dict) -> list[dict]:
+    return [f for m in manifest["models"] if m["delivery"] == "bundled" and not m.get("pending")
+            for f in m["files"]]
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def redirect_allowed(url: str) -> bool:
+    """Hugging Face answers a resolve URL with a 302 to its CDN (us.aws.cdn.hf.co): bytes may come only from https on
+    hf.co or huggingface.co or a host under them (the lead's rule, as PhoneModelManifest.allowsRedirect)."""
+    match = re.match(r"^https://([^/:?#]+)", url or "", re.I)
+    host = match.group(1).lower() if match else ""
+    return any(host == h or host.endswith("." + h) for h in ("hf.co", "huggingface.co"))
+
+
+def fetch(manifest: dict, dest: Path, opener=urllib.request.urlopen) -> int:
+    """Downloads every bundled file into dest/<local>; a file already there with the right SHA-256 is kept. Any
+    mismatch removes the file and exits 1: a wrong byte never reaches the .ipa."""
+    total = 0
+    for f in bundled_files(manifest):
+        target = dest / f["local"]
+        if target.exists() and target.stat().st_size == f["size"] and sha256_of(target) == f["sha256"]:
+            total += f["size"]
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
+            with opener(f["url"]) as response:
+                final = response.geturl() if hasattr(response, "geturl") else f["url"]
+                if not redirect_allowed(final):
+                    Path(tmp.name).unlink()
+                    raise SystemExit(f"{f['local']}: redirected off Hugging Face; not bundled")
+                for block in iter(lambda: response.read(1 << 20), b""):
+                    tmp.write(block)
+        part = Path(tmp.name)
+        if part.stat().st_size != f["size"] or sha256_of(part) != f["sha256"]:
+            part.unlink()
+            raise SystemExit(f"SHA-256 or size mismatch for {f['local']}: not bundled")
+        part.replace(target)
+        total += f["size"]
+    return total
+
+
+def table(manifest: dict, ipa: str | None = None) -> list[str]:
+    """Markdown: every model file of the manifest, with its size in the .ipa when one is given (compressed / as
+    stored), else 'not in this .ipa'."""
+    stored: dict[str, tuple[int, int]] = {}
+    if ipa:
+        with zipfile.ZipFile(ipa) as archive:
+            for info in archive.infolist():
+                marker = "/PhoneModels/voice/"
+                if marker in info.filename:
+                    stored[info.filename.split(marker, 1)[1]] = (info.compress_size, info.file_size)
+    lines = ["| Model | File | Delivery | Licence | Size (MB) | In the .ipa, compressed (MB) |", "|---|---|---|---|---|---|"]
+    for m in manifest["models"]:
+        files = m.get("files") or [{"local": "(none yet)", "size": 0}]
+        for f in files:
+            delivery = "pending" if m.get("pending") else m["delivery"]
+            got = stored.get(f["local"])
+            inside = f"{got[0] / 1e6:.2f}" if got else ("not in this .ipa" if ipa else "not measured")
+            lines.append(f"| {m['id']} | {f['local']} | {delivery} | {m.get('licence') or 'pending'} | "
+                         f"{f.get('size', 0) / 1e6:.2f} | {inside} |")
+    return lines
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("write")
+    sub.add_parser("check")
+    p_fetch = sub.add_parser("fetch")
+    p_fetch.add_argument("dest")
+    p_table = sub.add_parser("table")
+    p_table.add_argument("ipa", nargs="?")
+    p_set = sub.add_parser("set-file")
+    p_set.add_argument("model")
+    p_set.add_argument("--url", required=True)
+    p_set.add_argument("--sha256", required=True)
+    p_set.add_argument("--size", type=int, required=True)
+    p_set.add_argument("--licence", required=True)
+    p_set.add_argument("--licence-url", default="")
+    p_set.add_argument("--version", default="")
+    p_set.add_argument("--local", default="")
+    args = parser.parse_args(argv)
+    bridge = json.loads(BRIDGE.read_text())
+    if args.cmd == "write":
+        save(build(bridge, load() if MANIFEST.exists() else None))
+        print(f"wrote {MANIFEST}")
+        return 0
+    manifest = load()
+    if args.cmd == "check":
+        found = problems(manifest, bridge)
+        if manifest != build(bridge, manifest):
+            found.append("PhoneModels/phone_models.json is not what `phone_models.py write` makes from the Bridge's pins")
+        for p in found:
+            print(f"PROBLEM  {p}", file=sys.stderr)
+        if not found:
+            print(f"phone_models.json: ok ({sum(len(m['files']) for m in manifest['models'])} files)")
+        return 1 if found else 0
+    if args.cmd == "fetch":
+        total = fetch(manifest, Path(args.dest))
+        print(f"bundled model files in {args.dest}: {total} bytes ({total / 1e6:.1f} MB), SHA-256 checked")
+        return 0
+    if args.cmd == "table":
+        print("\n".join(table(manifest, args.ipa)))
+        return 0
+    model = next((m for m in manifest["models"] if m["id"] == args.model), None)
+    if model is None:
+        print(f"no model {args.model!r}", file=sys.stderr)
+        return 1
+    local = args.local or (model["files"][0]["local"] if model["files"] else f"{args.model}/{PurePosixPath(args.url).name}")
+    model["files"] = [{"local": local, "url": args.url, "sha256": args.sha256.lower(), "size": args.size}]
+    model.update(licence=args.licence, licence_url=args.licence_url or args.url, version=args.version or args.url)
+    model.pop("pending", None)
+    found = problems(manifest)
+    if found:
+        print("\n".join(f"PROBLEM  {p}" for p in found), file=sys.stderr)
+        return 1
+    save(manifest)
+    print(f"{args.model}: set; run check")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

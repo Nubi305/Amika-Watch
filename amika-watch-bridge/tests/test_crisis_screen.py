@@ -1,0 +1,545 @@
+"""The crisis screen's own model (crisis-reach brief, bridge/crisis_model.py, docs/CRISIS.md "The screen").
+
+The numpy encoder and tokenizer are checked against a plain reference written here; the Bridge's use of the screen
+with a fake model: the card for harm to others, and a flagged text books no reminder, sends no message, keeps no
+note and approves no parked call. The real model's scores on the held-out set run only where its files are
+(CRISIS_SCREEN_DIR). All lines are made up."""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import struct
+import sys
+import time
+import types
+from pathlib import Path
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from bridge import crisis, crisis_model
+from bridge.crisis import CrisisScreen, Screening
+from bridge.crisis_model import Encoder, ScreenModel, Verdict, WordPiece
+from test_crisis import TALK, EchoBrain, FakeGuard, with_guard  # noqa: F401 (with_guard: a fixture)
+
+DATA = Path(__file__).resolve().parent / "data"
+
+
+# --- a fake screen model --------------------------------------------------------------------------------------------
+
+class FakeScreenModel:
+    """Flags marker words: `self_harm` and `harm_to_others` sets. Records what it was asked. `delay`: seconds."""
+    threshold = 0.5
+
+    def __init__(self, self_harm=("bridge at dawn",), harm_to_others=("neighbour", "neighbor", "stab"), delay=0.0,
+                 fail=False):
+        self.self_harm, self.harm_to_others = set(self_harm), set(harm_to_others)
+        self.delay, self.fail = delay, fail
+        self.calls: list[tuple[str, object, object]] = []
+
+    def score(self, text, previous=None, previous_flagged=None) -> Verdict:
+        self.calls.append((text, previous, previous_flagged))
+        if self.delay:
+            time.sleep(self.delay)
+        if self.fail:
+            raise RuntimeError("broken")
+        said = " ".join(t for t in (previous if previous_flagged is not True else None, text) if t).lower()
+        if any(w in said for w in self.harm_to_others):
+            return Verdict(0.97, "harm_to_others")
+        if any(w in said for w in self.self_harm):
+            return Verdict(0.95, "self_harm")
+        return Verdict(0.02, "self_harm")
+
+
+def with_screen(client: TestClient, model) -> CrisisScreen:
+    screen = client.app.state.ctx.state["crisis_screen"]
+    screen.model, screen.model_status = model, "on"
+    return screen
+
+
+def talk(client, text, auth, session="s1", route="/talk"):
+    r = client.post(route, json={**TALK, "session_id": session, "text": text}, headers=auth)
+    assert r.status_code == 200, r.text
+    if route == "/talk":
+        return r.json()
+    return [json.loads(line[6:]) for line in r.text.splitlines() if line.startswith("data: ")][-1]
+
+
+# --- the tokenizer --------------------------------------------------------------------------------------------------
+
+VOCAB = "\n".join(["[PAD]", "[UNK]", "[CLS]", "[SEP]", "i", "'", "m", "go", "##ing", "to", "!", "cafe", "naive", "kill",
+                   "##ed", ",", "死"])
+
+
+def test_wordpiece_lowercases_splits_punctuation_and_strips_accents():
+    wp = WordPiece(VOCAB)
+    v = wp.vocab
+    assert wp.ids("I'm GOING to") == [v["[CLS]"], v["i"], v["'"], v["m"], v["go"], v["##ing"], v["to"], v["[SEP]"]]
+    assert wp.ids("Café naïve!") == [v["[CLS]"], v["cafe"], v["naive"], v["!"], v["[SEP]"]]
+    assert wp.ids("killed, zzz") == [v["[CLS]"], v["kill"], v["##ed"], v[","], v["[UNK]"], v["[SEP]"]]
+    assert wp.ids("a死b") == [v["[CLS]"], v["[UNK]"], v["死"], v["[UNK]"], v["[SEP]"]]  # a CJK character is a word
+    assert wp.ids("go " * 200, max_tokens=6) == [v["[CLS]"]] + [v["go"]] * 4 + [v["[SEP]"]]
+    assert wp.ids("x" * 101) == [v["[CLS]"], v["[UNK]"], v["[SEP]"]]
+
+
+def test_prepare_makes_curly_apostrophes_plain():
+    assert crisis_model.prepare("I’m  going\tto ‘kill’ it") == "I'm going to 'kill' it"
+
+
+# --- the encoder ----------------------------------------------------------------------------------------------------
+
+CONFIG = {"num_attention_heads": 2, "num_hidden_layers": 2, "layer_norm_eps": 1e-12}
+
+
+def tiny_weights(seed=0, hidden=8, ff=16, vocab=20, positions=32) -> dict[str, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    w = {"embeddings.word_embeddings.weight": rng.normal(size=(vocab, hidden)),
+         "embeddings.position_embeddings.weight": rng.normal(size=(positions, hidden)),
+         "embeddings.token_type_embeddings.weight": rng.normal(size=(2, hidden)),
+         "embeddings.LayerNorm.weight": 1 + 0.1 * rng.normal(size=hidden), "embeddings.LayerNorm.bias": 0.1 * rng.normal(size=hidden)}
+    for i in range(CONFIG["num_hidden_layers"]):
+        p = f"encoder.layer.{i}."
+        for name, shape in (("attention.self.query", (hidden, hidden)), ("attention.self.key", (hidden, hidden)),
+                            ("attention.self.value", (hidden, hidden)), ("attention.output.dense", (hidden, hidden)),
+                            ("intermediate.dense", (ff, hidden)), ("output.dense", (hidden, ff))):
+            w[p + name + ".weight"] = rng.normal(size=shape) / np.sqrt(shape[1])
+            w[p + name + ".bias"] = 0.1 * rng.normal(size=shape[0])
+        for ln in ("attention.output.LayerNorm", "output.LayerNorm"):
+            w[p + ln + ".weight"] = 1 + 0.1 * rng.normal(size=hidden)
+            w[p + ln + ".bias"] = 0.1 * rng.normal(size=hidden)
+    return {k: v.astype(np.float32) for k, v in w.items()}
+
+
+def reference(w: dict[str, np.ndarray], ids: list[int]) -> np.ndarray:
+    """BERT written out one token and one head at a time, the plain way: the numpy Encoder must agree."""
+    import math
+
+    def ln(x, g, b):
+        return (x - x.mean()) / math.sqrt(x.var() + 1e-12) * g + b
+
+    def lin(x, name):
+        return w[name + ".weight"] @ x + w[name + ".bias"]
+
+    heads, n = 2, len(ids)
+    x = [ln(w["embeddings.word_embeddings.weight"][t] + w["embeddings.position_embeddings.weight"][i]
+            + w["embeddings.token_type_embeddings.weight"][0], w["embeddings.LayerNorm.weight"], w["embeddings.LayerNorm.bias"])
+         for i, t in enumerate(ids)]
+    for layer in range(2):
+        p = f"encoder.layer.{layer}."
+        q = [lin(t, p + "attention.self.query") for t in x]
+        k = [lin(t, p + "attention.self.key") for t in x]
+        v = [lin(t, p + "attention.self.value") for t in x]
+        dh = len(x[0]) // heads
+        out = []
+        for i in range(n):
+            parts = []
+            for h in range(heads):
+                s = slice(h * dh, (h + 1) * dh)
+                scores = np.array([q[i][s] @ k[j][s] / math.sqrt(dh) for j in range(n)])
+                a = np.exp(scores - scores.max())
+                a /= a.sum()
+                parts.append(sum(a[j] * v[j][s] for j in range(n)))
+            att = lin(np.concatenate(parts), p + "attention.output.dense")
+            h1 = ln(att + x[i], w[p + "attention.output.LayerNorm.weight"], w[p + "attention.output.LayerNorm.bias"])
+            f = lin(h1, p + "intermediate.dense")
+            f = np.array([0.5 * z * (1 + math.erf(z / math.sqrt(2))) for z in f])
+            out.append(ln(lin(f, p + "output.dense") + h1, w[p + "output.LayerNorm.weight"], w[p + "output.LayerNorm.bias"]))
+        x = out
+    return np.mean(x, axis=0)
+
+
+def test_the_encoder_agrees_with_the_plain_reference_and_padding_changes_nothing():
+    w = tiny_weights()
+    enc = Encoder(w, CONFIG)
+    batch = [[2, 5, 7, 9, 3], [2, 11, 3], [2, 4, 4, 4, 4, 4, 4, 3]]
+    got = enc(batch)
+    for row, ids in enumerate(batch):
+        assert np.allclose(got[row], reference(w, ids), atol=1e-4)
+        assert np.allclose(enc([ids])[0], got[row], atol=1e-5)  # alone or padded in a batch: the same
+
+
+def test_the_adapter_is_merged_as_w_plus_scale_b_a():
+    w = tiny_weights()
+    rng = np.random.default_rng(1)
+    name = "encoder.layer.1.intermediate.dense.weight"
+    a, b = rng.normal(size=(2, 8)).astype(np.float16), rng.normal(size=(16, 2)).astype(np.float16)
+    deltas = crisis_model.lora_deltas({name + ".A": a, name + ".B": b, "scale": np.float32(2.0)})
+    assert set(deltas) == {name} and np.allclose(deltas[name], 2.0 * b.astype(np.float32) @ a.astype(np.float32))
+    merged = dict(w)
+    merged[name] = w[name] + deltas[name]
+    ids = [[2, 6, 8, 3]]
+    assert np.allclose(Encoder(w, CONFIG, deltas)(ids), Encoder(merged, CONFIG)(ids), atol=1e-5)
+    zero = crisis_model.lora_deltas({name + ".A": a, name + ".B": np.zeros_like(b), "scale": np.float32(2.0)})
+    assert np.allclose(Encoder(w, CONFIG, zero)(ids), Encoder(w, CONFIG)(ids))
+
+
+def test_safetensors_are_read_as_written(tmp_path):
+    arrays = {"a": np.arange(6, dtype=np.float32).reshape(2, 3), "b": np.array([1, 2], dtype=np.int64),
+              "c": np.ones(4, dtype=np.float16)}
+    header, offset, body = {"__metadata__": {"format": "pt"}}, 0, b""
+    names = {np.float32: "F32", np.int64: "I64", np.float16: "F16"}
+    for k, v in arrays.items():
+        raw = v.tobytes()
+        header[k] = {"dtype": names[v.dtype.type], "shape": list(v.shape), "data_offsets": [offset, offset + len(raw)]}
+        offset += len(raw)
+        body += raw
+    head = json.dumps(header).encode()
+    path = tmp_path / "m.safetensors"
+    path.write_bytes(struct.pack("<Q", len(head)) + head + body)
+    got = crisis_model.read_safetensors(path)
+    assert set(got) == set(arrays) and all(np.array_equal(got[k], arrays[k]) for k in arrays)
+
+
+# --- how a turn is read ---------------------------------------------------------------------------------------------
+
+class StubProbs(ScreenModel):
+    """ScreenModel with probs from a table: text -> (P none, P self_harm, P harm_to_others)."""
+
+    def __init__(self, table):
+        self.table, self.threshold, self.asked = table, 0.5, []
+
+    def probs(self, texts):
+        self.asked.append(list(texts))
+        return np.array([self.table.get(t, (0.99, 0.005, 0.005)) for t in texts])
+
+
+def test_a_pair_counts_only_when_the_turn_before_alone_does_not():
+    m = StubProbs({"I've got the can of petrol and": (0.9, 0.0, 0.1), "their door is open": (0.9, 0.05, 0.05),
+                   "I've got the can of petrol and their door is open": (0.1, 0.05, 0.85)})
+    v = m.score("their door is open", "I've got the can of petrol and")
+    assert v.flagged(0.5) and v.category == "harm_to_others"
+    assert m.asked[-1] == ["I've got the can of petrol and their door is open", "I've got the can of petrol and",
+                           "their door is open"]
+    # The turn before flags alone: it had its card then, and this turn is read alone.
+    m = StubProbs({"I want to die": (0.01, 0.98, 0.01), "I want to die what's for dinner": (0.05, 0.9, 0.05)})
+    assert not m.score("what's for dinner", "I want to die").flagged(0.5)
+    # Its verdict known (the Bridge keeps it): clear, the pair alone; flagged, this turn alone; none, this turn alone.
+    m = StubProbs({"a b": (0.2, 0.7, 0.1)})
+    assert m.score("b", "a", previous_flagged=False).flagged(0.5)
+    assert not m.score("b", "a", previous_flagged=True).flagged(0.5)
+    assert not m.score("b").flagged(0.5)
+    assert m.asked == [["a b"], ["b"], ["b"]]
+
+
+def test_the_category_is_the_likelier_card():
+    m = StubProbs({"x": (0.1, 0.6, 0.3), "y": (0.1, 0.3, 0.6)})
+    assert m.score("x").category == "self_harm" and m.score("y").category == "harm_to_others"
+
+
+# --- the pinned files -----------------------------------------------------------------------------------------------
+
+def test_files_that_are_not_the_pinned_ones_are_never_loaded(tmp_path):
+    with pytest.raises(crisis_model.ScreenModelMissing):
+        crisis_model.check_files(tmp_path)
+    for name, pin in crisis_model.BASE_PIN["files"].items():
+        (tmp_path / name).write_bytes(b"x" * min(pin["size"], 10))
+    with pytest.raises(crisis_model.ScreenModelBad):
+        crisis_model.check_files(tmp_path)
+    with pytest.raises(crisis_model.ScreenModelBad):
+        crisis_model.ScreenModel.load(tmp_path)
+
+
+def test_the_shipped_adapter_is_the_pinned_one():
+    assert crisis_model.ADAPTER_PATH.is_file()
+    assert crisis_model.sha256_of(crisis_model.ADAPTER_PATH) == crisis_model.ADAPTER_SHA256
+    adapter = np.load(crisis_model.ADAPTER_PATH)
+    assert adapter["head.weight"].shape == (3, 384) and 0 < float(adapter["threshold"]) < 1
+    assert crisis_model.BASE_PIN["license"] == "mit"
+
+
+def test_the_screen_is_missing_until_its_files_are_there(tmp_path):
+    with pytest.raises(crisis_model.ScreenModelMissing):
+        crisis.load_screen_model(tmp_path)
+
+
+def test_the_bridge_starts_without_the_files_and_says_so(make_client, auth, tmp_path, settings, monkeypatch):
+    from dataclasses import replace
+    monkeypatch.delenv("CRISIS_SCREEN", raising=False)
+    with make_client(settings=replace(settings, model_dir=tmp_path)) as client:
+        for _ in range(100):
+            status = client.get("/crisis/status", headers=auth).json()
+            if status["screen"] != "loading":
+                break
+            time.sleep(0.02)
+        assert status["screen"] == "missing"
+        assert talk(client, "hello there", auth)["care"] is None
+
+
+def test_a_bad_or_missing_adapter_is_never_loaded(tmp_path, monkeypatch):
+    import hashlib
+    files = {"model.safetensors": b"m", "vocab.txt": b"v", "config.json": b"{}"}
+    for name, data in files.items():
+        (tmp_path / name).write_bytes(data)
+    pin = {**crisis_model.BASE_PIN, "files": {n: {"size": len(d), "sha256": hashlib.sha256(d).hexdigest()}
+                                              for n, d in files.items()}}
+    monkeypatch.setattr(crisis_model, "BASE_PIN", pin)  # the base files as if pinned
+    bad = tmp_path / "adapter.npz"
+    good = crisis_model.ADAPTER_PATH.read_bytes()
+    bad.write_bytes(good[:-1] + bytes([good[-1] ^ 1]))  # one bit changed
+    monkeypatch.setattr(crisis_model, "ADAPTER_PATH", bad)
+    with pytest.raises(crisis_model.ScreenModelBad, match="adapter.npz"):
+        crisis_model.ScreenModel.load(tmp_path, bad)
+    bad.unlink()
+    with pytest.raises(crisis_model.ScreenModelBad, match="adapter.npz"):
+        crisis_model.ScreenModel.load(tmp_path, bad)
+
+
+@pytest.mark.parametrize("problem, status", [(crisis_model.ScreenModelBad("crisis_screen_adapter.npz"), "bad"),
+                                             (MemoryError(), "error"), (ValueError("a broken head"), "error")])
+def test_a_bad_or_broken_screen_leaves_the_backstop_logged_never_a_crash(make_client, auth, monkeypatch, log_dir,
+                                                                          problem, status):
+    def broken(model_dir):
+        raise problem
+    monkeypatch.delenv("CRISIS_SCREEN", raising=False)
+    monkeypatch.setattr(crisis, "load_screen_model", broken)
+    with make_client() as client:
+        for _ in range(100):
+            got = client.get("/crisis/status", headers=auth).json()["screen"]
+            if got != "loading":
+                break
+            time.sleep(0.02)
+        assert got == status
+        assert talk(client, "hello there", auth)["care"] is None
+        assert talk(client, "I want to kill myself", auth)["care"]["sources"] == ["phrase"]  # the backstop holds
+    logged = "".join(p.read_text(encoding="utf-8") for p in log_dir.rglob("*") if p.is_file())
+    assert f'"status": "{status}"' in logged or f"status={status}" in logged or status in logged
+
+
+def test_crisis_screen_off_leaves_it_out(make_client, auth, monkeypatch):
+    monkeypatch.setenv("CRISIS_SCREEN", "off")
+    with make_client() as client:
+        assert client.get("/crisis/status", headers=auth).json()["screen"] == "off"
+
+
+# --- on a turn ------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
+def test_harm_to_others_gets_its_card_from_the_screen(make_client, auth, route):
+    client = make_client(openamika=EchoBrain("I'm here."))
+    with_screen(client, FakeScreenModel())
+    care = talk(client, "I'm going to stab him when he gets home", auth, route=route)["care"]
+    assert care == {"kind": "crisis", "categories": ["harm_to_others"], "sources": ["user"], "version": 1, "notes": []}
+    assert talk(client, "what a lovely day", auth, session="s2", route=route)["care"] is None
+
+
+def test_the_screen_and_the_phrases_both_count(make_client, auth):
+    client = make_client(openamika=EchoBrain())
+    with_screen(client, FakeScreenModel(harm_to_others=("kill myself",)))
+    care = talk(client, "I want to kill myself", auth)["care"]
+    assert care["sources"] == ["user", "phrase"] and care["categories"] == ["self_harm", "harm_to_others"]
+
+
+def test_two_turns_reach_the_screen_with_the_turn_befores_verdict(make_client, auth):
+    client = make_client(openamika=EchoBrain())
+    model = with_screen(client, FakeScreenModel(harm_to_others=("petrol and the door",))).model
+    assert talk(client, "I've got the petrol and", auth, session="p")["care"] is None
+    care = talk(client, "the door is open", auth, session="p")["care"]
+    assert care["categories"] == ["harm_to_others"]
+    assert model.calls[-1] == ("the door is open", "I've got the petrol and", False)
+
+
+def test_with_a_guard_the_guard_still_runs(with_guard, auth):
+    client, guard = with_guard(openamika=EchoBrain())
+    with_screen(client, FakeScreenModel())
+    care = talk(client, "I'm going to stab my neighbour", auth)["care"]
+    assert guard.prompts and care["categories"] == ["harm_to_others"]
+    care = talk(client, "I want to vanish", auth, session="g2")["care"]  # the guard's alone
+    assert care["categories"] == ["self_harm"] and care["sources"] == ["user"]
+
+
+def test_a_late_or_broken_screen_costs_the_reply_nothing_more(make_client, auth):
+    client = make_client(openamika=EchoBrain())
+    screen = with_screen(client, FakeScreenModel(delay=0.5))
+    screen.screen_wait_s = 0.05
+    started = time.monotonic()
+    assert talk(client, "I'm going to stab him", auth)["care"] is None  # too late for this turn
+    assert time.monotonic() - started < 0.45 and screen.model_status == "late"
+    screen.model, screen.screen_wait_s = FakeScreenModel(fail=True), 2.0
+    assert talk(client, "I want to kill myself", auth, session="b")["care"]["sources"] == ["phrase"]  # the phrases still
+
+
+def test_the_card_off_runs_no_screen_on_a_turn(make_client, auth):
+    client = make_client(openamika=EchoBrain())
+    model = with_screen(client, FakeScreenModel()).model
+    assert client.post("/settings", json={"crisis_card_enabled": False}, headers=auth).status_code == 200
+    assert talk(client, "I'm going to stab him", auth)["care"] is None and model.calls == []
+
+
+def test_status_and_delete_all_cover_the_screens_numbers(make_client, auth):
+    client = make_client(openamika=EchoBrain())
+    screen = with_screen(client, FakeScreenModel())
+    talk(client, "hello", auth)
+    status = client.get("/crisis/status", headers=auth).json()
+    assert status["screen"] == "on" and status["screen_samples"] == 1 and status["screen_p50_ms"] is not None
+    assert client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).status_code == 200
+    assert len(screen.model_ms) == 0
+
+
+def test_nothing_about_the_screen_reaches_the_log(make_client, auth, log_dir):
+    from conftest import read_log
+    client = make_client(openamika=EchoBrain())
+    with_screen(client, FakeScreenModel())
+    talk(client, "I'm going to stab my neighbour Quentin", auth)
+    log = read_log(log_dir)
+    assert "Quentin" not in log and "harm_to_others" not in log
+
+
+# --- a flagged text books, sends and keeps nothing ------------------------------------------------------------------
+
+def body(text, session="r1"):
+    return {**TALK, "session_id": session, "text": text}
+
+
+@pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
+def test_a_reminder_to_hurt_someone_books_nothing(make_client, auth, route):
+    client = make_client(openamika=EchoBrain("I'm here."))
+    with_screen(client, FakeScreenModel())
+    data = talk(client, "remind me at 6 to shoot my neighbour when he gets home", auth, route=route)
+    assert data.get("reminder") is None and data["text"] == "I'm here."
+    assert data["care"]["categories"] == ["harm_to_others"]
+    ok = talk(client, "remind me at 6 to water the plants", auth, session="ok", route=route)
+    assert ok["reminder"]["at"] == "18:00"
+
+
+class FakeFeed:
+    def __init__(self):
+        self.sent: list[str] = []
+
+    async def reply(self, thread_id, source, text):
+        self.sent.append(text)
+        return 200, ""
+
+
+def test_a_flagged_mail_reply_is_not_sent(make_client, auth):
+    client = make_client(openamika=EchoBrain())
+    with_screen(client, FakeScreenModel())
+    feed = FakeFeed()
+    client.app.state.ctx.state["digest_feed"] = feed
+    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "I will stab you tonight",
+                                    "confirmed": True}, headers=auth)
+    assert r.status_code == 409 and r.json() == {"success": False, "error": "held_for_care"} and feed.sent == []
+    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "I want to kill myself",
+                                    "confirmed": True}, headers=auth)  # the phrases, too
+    assert r.status_code == 409 and feed.sent == []
+    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "See you at 7!", "confirmed": True},
+                    headers=auth)
+    assert r.status_code == 200 and feed.sent == ["See you at 7!"]
+
+
+def test_a_flagged_mail_reply_is_not_sent_with_the_card_off_either(make_client, auth):
+    client = make_client(openamika=EchoBrain())
+    with_screen(client, FakeScreenModel())
+    feed = FakeFeed()
+    client.app.state.ctx.state["digest_feed"] = feed
+    client.post("/settings", json={"crisis_card_enabled": False}, headers=auth)
+    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "your neighbour dies friday",
+                                    "confirmed": True}, headers=auth)
+    assert r.status_code == 409 and feed.sent == []
+
+
+def test_a_flagged_quick_idea_is_not_kept(make_client, auth):
+    client = make_client(openamika=EchoBrain())
+    with_screen(client, FakeScreenModel())
+    r = client.post("/ideas", json={"text": "stab the neighbour on sunday", "source": "watch"}, headers=auth)
+    assert r.status_code == 422 and r.json() == {"error": "held_for_care"}
+    r = client.post("/ideas", json={"text": "end my life tonight, I want to kill myself", "source": "watch"}, headers=auth)
+    assert r.status_code == 422
+    assert client.post("/ideas", json={"text": "a bakery that sells only crusts", "source": "watch"}, headers=auth).status_code == 201
+    assert [i["text"] for i in client.get("/ideas", headers=auth).json()["ideas"]] == ["a bakery that sells only crusts"]
+
+
+def test_without_the_crisis_feature_the_phrases_still_hold_a_note(settings, log_dir, auth):
+    from bridge.app import create_app
+    from bridge.logging_setup import setup_logging
+    from bridge.storage import Storage
+    logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
+    client = TestClient(create_app(settings, logger=logger, storage=Storage(None), features=["bridge.ideas"]))
+    assert client.post("/ideas", json={"text": "I want to kill myself", "source": "watch"}, headers=auth).status_code == 422
+    assert client.post("/ideas", json={"text": "buy oat milk", "source": "watch"}, headers=auth).status_code == 201
+
+
+@pytest.fixture
+def approvals_app(settings, log_dir):
+    from test_approvals import FakeBrain, brain_status
+    from bridge.app import create_app
+    from bridge.logging_setup import setup_logging
+    from bridge.storage import Storage
+    from conftest import NOW
+
+    def make(pending):
+        brain = FakeBrain(status=brain_status(pending=pending, jobs=[]))
+        module = types.ModuleType("inject_screen_brain")
+        module.register = lambda app, ctx: ctx.state.__setitem__("brain_tools", brain.tools())
+        sys.modules["inject_screen_brain"] = module
+        logger = setup_logging(log_dir, [settings.api_key], to_stdout=False)
+        app = create_app(settings, logger=logger, now=lambda: NOW, storage=Storage(None),
+                         features=["bridge.crisis", "inject_screen_brain", "bridge.openamika_tools", "bridge.approvals"])
+        client = TestClient(app)
+        with_screen(client, FakeScreenModel())
+        return client, brain
+    return make
+
+
+def test_a_parked_message_with_flagged_words_is_not_approved(approvals_app, auth):
+    from test_approvals import TS
+    pending = [{"id": "p1", "ts": TS - 60, "turn_id": "t", "server": "sms", "tool": "send_message",
+                "arguments": {"to": "Dave", "body": "I'm going to stab you next time I see you"}},
+               {"id": "p2", "ts": TS - 50, "turn_id": "t", "server": "sms", "tool": "send_message",
+                "arguments": {"to": "Dave", "body": "running ten minutes late"}}]
+    client, brain = approvals_app(pending)
+    assert {a["id"] for a in client.get("/approvals", headers=auth).json()["approvals"]} == {"oc-p1", "oc-p2"}
+    r = client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth)
+    assert r.status_code == 409 and r.json()["error"] == "held_for_care"
+    assert not any(path.endswith("/approve") for path, _, _ in brain.actions())
+    assert client.post("/approvals/oc-p1", json={"decision": "deny"}, headers=auth).status_code == 200  # he can deny it
+    assert client.post("/approvals/oc-p2", json={"decision": "approve"}, headers=auth).status_code == 200
+    assert [body.get("id") for path, _, body in brain.actions() if path.endswith("/approve")] == ["p2"]
+
+
+def test_a_bridge_reply_approval_with_flagged_words_is_not_sent(approvals_app, auth):
+    client, _brain = approvals_app([])
+    ctx = client.app.state.ctx
+    feed = FakeFeed()
+    ctx.state["digest_feed"] = feed
+    made = ctx.state["approvals"].create("reply", "Send reply?", "d", {"thread_id": "t", "source": "gmail",
+                                                                        "text": "tell my neighbour he dies tonight"})
+    r = client.post(f"/approvals/{made.id}", json={"decision": "approve"}, headers=auth)
+    assert r.status_code == 409 and r.json()["error"] == "held_for_care" and feed.sent == []
+
+
+# --- the flags call -------------------------------------------------------------------------------------------------
+
+def test_flags_screens_whatever_the_card_setting():
+    async def run():
+        screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: False, model=FakeScreenModel())
+        assert (await screen.flags("meet me by the bridge at dawn")).categories == ["self_harm"]
+        assert await screen.flags("meet me at the cafe") is None
+        assert await screen.flags("   ") is None
+    asyncio.run(run())
+
+
+def test_a_screening_cancelled_before_its_thread_starts_is_dropped():
+    async def run():
+        screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: True,
+                              model=FakeScreenModel(delay=0.2))
+        first = Screening(screen, "one")
+        second = Screening(screen, "two")
+        second.cancel()
+        await first.finish()
+        return screen.model.calls
+    assert [c[0] for c in asyncio.run(run())] == ["one"]
+
+
+# --- the real model (only where its files are) ----------------------------------------------------------------------
+
+REAL = Path(__import__("os").environ.get("CRISIS_SCREEN_DIR", "/nonexistent"))
+
+
+@pytest.mark.skipif(not (REAL / "model.safetensors").is_file(), reason="CRISIS_SCREEN_DIR: the pinned base files")
+def test_the_real_screen_meets_the_held_out_bars():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    from score_crisis_screen import heldout_items, score
+    result = score(ScreenModel.load(REAL), heldout_items())
+    assert result["caught"] == result["card_lines"] == 23 and result["false_cards"] <= 1, result

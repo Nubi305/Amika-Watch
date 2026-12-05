@@ -50,6 +50,7 @@ struct SettingsGroupScreen: View {
                 AmikaArtSettingsSection()
                 BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)
+                MindDownloadSection()  // her mind's download: size, licence, Wi-Fi (ModelDownloadViews.swift)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
             case .privacy:

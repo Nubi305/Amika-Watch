@@ -171,20 +171,18 @@ public struct BrainTurnClock: Sendable, Equatable {
 
 // MARK: - what only the Mac has
 
-/// Why a turn must go to the Mac whatever the setting says: the iPhone's model has no camera, no mail, no approvals
-/// and none of her tools.
+/// Why a turn must go to the Mac whatever the setting says: the iPhone has no camera of hers, no mail or messages, no
+/// approvals and none of her other tools. Reminders, timers, alarms and reading his calendar are not here: the
+/// iPhone's own hands do them (Hands.swift, docs/briefs/phone-hands.md), and with the Mac as her mind and reachable
+/// the Bridge still does them, as before.
 public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     case look
     case mail
     case approvals
-    /// Wrist part 4: "remind me at 4pm to stretch". The Bridge reads it (bridge/reminders.py) and sends the reminder
-    /// back for the Watch to book; no mind on the iPhone can promise one.
-    case reminder
     case tools
 
     public var line: String {
         switch self {
-        case .reminder: "reminders are set through the Mac"
         case .look: "a Look needs the Mac"
         case .mail: "mail and messages need the Mac"
         case .approvals: "approvals need the Mac"
@@ -201,9 +199,11 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
             .filter { !$0.isEmpty }.joined(separator: " ") + " "
         func has(_ phrases: [String]) -> Bool { phrases.contains { flat.contains(" " + $0 + " ") } }
         if has(lookWords) { return .look }
+        // Her hands on the iPhone (Hands.intent): a reminder, a timer, an alarm, a read of his calendar. Before mail:
+        // "remind me at 5 to answer Dana's email" is a reminder.
+        if Hands.intent(text) != nil { return nil }
         if has(mailWords) { return .mail }
         if has(approvalWords) { return .approvals }
-        if has(reminderWords) { return .reminder }
         if has(toolWords) { return .tools }
         return nil
     }
@@ -216,9 +216,9 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                             "who wrote", "who emailed", "who texted", "needs a reply", "need a reply", "waiting on me"]
     static let approvalWords = ["approve", "approval", "approvals", "approved", "deny it", "reject it", "allow it", "go ahead with it",
                                 "permission", "confirm it"]
-    static let reminderWords = ["remind", "reminder", "reminders"]
     /// Things her tools do. Kept to words that ask for one ("what's the weather"), not words of ordinary talk ("my
-    /// job", "an idea"): a turn sent to the Mac for nothing is a slow turn.
+    /// job", "an idea"): a turn sent to the Mac for nothing is a slow turn. Timer, alarm and calendar words stay for
+    /// what the iPhone's hands do not do (a new meeting, a change to one): her tools on the Mac.
     static let toolWords = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings",
                             "appointment", "appointments", "weather", "forecast", "umbrella", "search", "look up", "look it up",
                             "google", "browse", "website", "news", "play music", "play a song", "play some", "lights",
@@ -929,8 +929,6 @@ public enum MacAway {
         case .mail: cannot = "I can't check your messages"
         case .approvals: cannot = "I can't see or answer approvals"
         case .tools: cannot = "I can't do that"
-        // Wrist part 4: the fixed true line, never a bare promise.
-        case .reminder: return "I can't set that one yet: I can't reach your Mac right now. Ask me again when it's back."
         }
         return "I can't reach your Mac right now, so \(cannot). Ask me again when it's back."
     }

@@ -1,0 +1,493 @@
+import AmikaCore
+import Foundation
+import llama
+
+// Her mind on llama.cpp (docs/briefs/phone-mind.md). The same file runs on the iPhone (the XCFramework, Metal in
+// the foreground), on a Mac (the runner proxy, CPU) and on Linux (CI, CPU): the GGUF the eval scores is the GGUF
+// the phone runs, through the same code.
+// - Her messages are rendered with the GGUF's own chat template (llama_chat_apply_template) and tokenized by the
+//   GGUF's own tokenizer, BOS and special tokens as Ollama does.
+// - Her fixed prefix (persona, examples) is read once and saved with llama_state_seq_save_file under a key of the
+//   model's SHA-256, the prefix tokens' SHA-256, this build and the KV layout (MindPrefixKey). Each Talk restores it
+//   and reads only the new tokens; llama.cpp's own counter (n_p_eval) says how many were read.
+// - Stop and resign-active cut a reply through llama.cpp's abort callback (MindGovernor decides when).
+// - The CPU engine loads with an empty device list: no GPU device is ever touched, so a background turn cannot
+//   start Metal work (F-phone-01).
+
+/// The engine's settings. The context is 4K, as the eval's num_ctx (testkit character `--num-ctx 4096`).
+public struct MindLlamaConfig: Sendable {
+    public var modelPath: String
+    /// The GGUF's SHA-256 (from its pinned download): part of the prefix state's key.
+    public var modelSHA256: String
+    /// Where the prefix state is saved (Application Support/Mind on the iPhone). nil: never saved or restored.
+    public var stateFolder: URL?
+    public var contextTokens: Int32
+    public var batchTokens: Int32
+    /// llama.cpp's build: part of the prefix state's key (its state format can change between builds).
+    public var engineTag: String
+    /// Let llama.cpp repack CPU weights into its own buffers (faster on some CPUs; costs RAM the size of them).
+    public var cpuRepack: Bool
+    /// Keep every cell of the sliding-window layers (llama.cpp's swa_full): more KV memory.
+    public var swaFull: Bool = false
+    /// How her messages become text (MindChatTemplate): Ollama's gemma3 template unless told otherwise.
+    public var chatTemplate: MindChatTemplate = .ollamaGemma3
+
+    public init(modelPath: String, modelSHA256: String, stateFolder: URL?, contextTokens: Int32 = 4096,
+                batchTokens: Int32 = 512, engineTag: String = MindLlamaConfig.llamaBuild, cpuRepack: Bool = false) {
+        self.cpuRepack = cpuRepack
+        self.modelPath = modelPath
+        self.modelSHA256 = modelSHA256
+        self.stateFolder = stateFolder
+        self.contextTokens = contextTokens
+        self.batchTokens = batchTokens
+        self.engineTag = engineTag
+    }
+
+    /// The llama.cpp release this engine is built and pinned against.
+    public static let llamaBuild = "b13004"
+
+    /// What shapes the saved KV beyond the model and the tokens.
+    var layout: String { "ctx\(contextTokens)-ub\(batchTokens)-f16" + (swaFull ? "-swafull" : "") }
+}
+
+/// What the last reply did with the prefix, for tests and the Lab.
+public enum MindPrefixUse: String, Sendable, Equatable {
+    /// No prefix asked for, or the prompt does not start with it: every token read.
+    case none
+    /// Read now and saved to its file.
+    case built
+    /// Restored from its file: only the new tokens read.
+    case restored
+}
+
+/// llama.cpp's log, kept for the budget's numbers (KV and compute buffer sizes) and for failures.
+final class MindLlamaLog: @unchecked Sendable {
+    static let shared = MindLlamaLog()
+    private let lock = NSLock()
+    private var text = ""
+    private var installed = false
+
+    func install() {
+        lock.lock(); defer { lock.unlock() }
+        guard !installed else { return }
+        installed = true
+        llama_log_set({ _, message, _ in
+            guard let message else { return }
+            MindLlamaLog.shared.append(String(cString: message))
+        }, nil)
+    }
+
+    func append(_ line: String) {
+        lock.lock(); defer { lock.unlock() }
+        text += line
+        if text.count > 200_000 { text = String(text.suffix(100_000)) }
+    }
+
+    /// Everything logged since `mark` (a value of `mark()`).
+    func mark() -> Int { lock.lock(); defer { lock.unlock() }; return text.utf8.count }
+    func since(_ mark: Int) -> String {
+        lock.lock(); defer { lock.unlock() }
+        let bytes = Array(text.utf8)
+        return mark < bytes.count ? String(decoding: bytes[mark...], as: UTF8.self) : ""
+    }
+}
+
+/// The abort flag llama.cpp polls while it computes (set from any thread).
+final class MindAbortFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    func set() { lock.lock(); value = true; lock.unlock() }
+    func clear() { lock.lock(); value = false; lock.unlock() }
+    var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
+}
+
+/// A GGUF's tokenizer and chat template. Loaded alone (vocab only, no weights) for the token tests, or from the
+/// engine's model.
+public final class MindLlamaVocab: @unchecked Sendable {
+    let vocab: OpaquePointer
+    let template: String?
+    private let ownedModel: OpaquePointer?
+
+    init(model: OpaquePointer, owned: Bool) {
+        vocab = llama_model_get_vocab(model)!
+        template = llama_model_chat_template(model, nil).map { String(cString: $0) }
+        ownedModel = owned ? model : nil
+    }
+
+    /// The tokenizer and template of the GGUF at `path`, without its weights.
+    public convenience init(vocabOnlyFrom path: String) throws {
+        MindLlamaEngine.backendInit()
+        guard FileManager.default.fileExists(atPath: path) else { throw MindError.modelMissing(path) }
+        var params = llama_model_default_params()
+        params.vocab_only = true
+        params.load_mode = LLAMA_LOAD_MODE_MMAP
+        guard let model = llama_model_load_from_file(path, params) else { throw MindError.loadFailed(path) }
+        self.init(model: model, owned: true)
+    }
+
+    deinit {
+        if let ownedModel { llama_model_free(ownedModel) }
+    }
+
+    /// Her messages as the model reads them, her reply opened when `addAssistant`: Ollama's gemma3 template by
+    /// default (token parity with the eval), or the GGUF's own as llama.cpp renders it.
+    public func render(_ messages: [MindMessage], addAssistant: Bool, template format: MindChatTemplate = .ollamaGemma3) throws -> String {
+        if format == .ollamaGemma3 { return MindChatTemplate.ollamaGemma3(messages, openReply: addAssistant) }
+        let roles = messages.map { strdup($0.role) }
+        let contents = messages.map { strdup($0.content) }
+        defer { (roles + contents).forEach { free($0) } }
+        var chat = (0..<messages.count).map { llama_chat_message(role: UnsafePointer(roles[$0]), content: UnsafePointer(contents[$0])) }
+        var capacity = Int32(max(1024, messages.reduce(0) { $0 + $1.content.utf8.count + $1.role.utf8.count } * 2 + 256))
+        while true {
+            var buffer = [CChar](repeating: 0, count: Int(capacity))
+            let n = llama_chat_apply_template(template, &chat, chat.count, addAssistant, &buffer, capacity)
+            if n < 0 { throw MindError.loadFailed("the GGUF's chat template is not one llama.cpp renders") }
+            if n < capacity {
+                return String(decoding: buffer.prefix(Int(n)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
+            }
+            capacity = n + 1
+        }
+    }
+
+    /// Token ids for `text`, BOS added and special tokens (<start_of_turn>, ...) read as themselves: what Ollama's
+    /// runner does with a rendered prompt.
+    public func tokenize(_ text: String, addSpecial: Bool = true) -> [Int32] {
+        let utf8 = Array(text.utf8CString.dropLast())
+        var capacity = Int32(utf8.count + 8)
+        while true {
+            var out = [llama_token](repeating: 0, count: Int(capacity))
+            let n = utf8.withUnsafeBufferPointer { llama_tokenize(vocab, $0.baseAddress, Int32(utf8.count), &out, capacity, addSpecial, true) }
+            if n >= 0 { return Array(out.prefix(Int(n))) }
+            capacity = -n
+        }
+    }
+
+    /// The bytes of one token (a piece can be part of a UTF-8 character).
+    func pieceBytes(_ token: llama_token) -> [UInt8] {
+        var buffer = [CChar](repeating: 0, count: 64)
+        var n = llama_token_to_piece(vocab, token, &buffer, Int32(buffer.count), 0, false)
+        if n < 0 {
+            buffer = [CChar](repeating: 0, count: Int(-n))
+            n = llama_token_to_piece(vocab, token, &buffer, Int32(buffer.count), 0, false)
+        }
+        return buffer.prefix(Int(max(0, n))).map { UInt8(bitPattern: $0) }
+    }
+
+    func isEndOfGeneration(_ token: llama_token) -> Bool { llama_vocab_is_eog(vocab, token) }
+}
+
+/// Her mind on llama.cpp: one model, one context, one sequence. Calls come from MindGovernor, one at a time.
+public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
+    public let config: MindLlamaConfig
+    private let lock = NSLock()
+    private let abortFlag = MindAbortFlag()
+    private var model: OpaquePointer?
+    private var context: OpaquePointer?
+    private var batch: OpaquePointer?
+    private var vocab: MindLlamaVocab?
+    private var _loaded: MindCompute?
+    private var prefixMemo: (messages: [MindMessage], tokens: [Int32])?
+    /// What the last reply did with the prefix.
+    public private(set) var lastPrefixUse: MindPrefixUse = .none
+    /// The static budget of the loaded model: weights (llama_model_size), KV and compute (llama.cpp's own log).
+    public private(set) var budget: MindBudget?
+    /// The loaded model's static budget in bytes (weights mmapped, KV, compute buffers); nil when not loaded.
+    public var residentBytes: Int64? { loaded == nil ? nil : budget?.totalBytes }
+    /// Seconds the last prefix restore took (reading the state file).
+    public private(set) var lastRestoreSeconds: Double = 0
+    /// Bytes of the prefix state file.
+    public private(set) var prefixStateBytes: Int64 = 0
+    /// Keep the logits the prompt ends with (parity checks: how close a restored prefix is to a cold read).
+    public var keepPromptLogits = false
+    public private(set) var promptLogits: [Float] = []
+    public var keepPrefixState = false
+    public private(set) var prefixState: [UInt8] = []
+
+    public init(config: MindLlamaConfig) {
+        self.config = config
+    }
+
+    deinit { freeAll() }
+
+    private static let backendOnce: Void = {
+        MindLlamaLog.shared.install()
+        llama_backend_init()
+    }()
+
+    static func backendInit() { _ = backendOnce }
+
+    public var loaded: MindCompute? { lock.lock(); defer { lock.unlock() }; return _loaded }
+
+    /// The tokenizer and template of the loaded model.
+    public var tokenizer: MindLlamaVocab? { lock.lock(); defer { lock.unlock() }; return vocab }
+
+    public func load(compute: MindCompute, threads: Int) throws {
+        lock.lock(); defer { lock.unlock() }
+        freeAll()
+        Self.backendInit()
+        guard FileManager.default.fileExists(atPath: config.modelPath) else { throw MindError.modelMissing(config.modelPath) }
+        let mark = MindLlamaLog.shared.mark()
+        var mparams = llama_model_default_params()
+        mparams.load_mode = LLAMA_LOAD_MODE_MMAP  // the weights stay in the file's pages: iOS can drop and reread them
+        // Repacking copies CPU weights into the app's own memory (faster on some CPUs, but dirty memory a
+        // suspended app is evicted for): off unless asked.
+        mparams.use_extra_bufts = config.cpuRepack
+        var loadedModel: OpaquePointer?
+        switch compute {
+        case .gpu:
+            mparams.n_gpu_layers = 999
+            loadedModel = llama_model_load_from_file(config.modelPath, mparams)
+        case .cpu:
+            // An empty device list: the model and its context use the CPU backend only, never Metal.
+            mparams.n_gpu_layers = 0
+            var none: [ggml_backend_dev_t?] = [nil]
+            loadedModel = none.withUnsafeMutableBufferPointer { devices in
+                mparams.devices = devices.baseAddress
+                return llama_model_load_from_file(config.modelPath, mparams)
+            }
+        }
+        guard let loadedModel else { throw MindError.loadFailed(config.modelPath) }
+        var cparams = llama_context_default_params()
+        cparams.n_ctx = UInt32(config.contextTokens)
+        cparams.n_batch = UInt32(config.batchTokens)
+        cparams.n_ubatch = UInt32(config.batchTokens)
+        cparams.n_seq_max = 1
+        cparams.n_threads = Int32(threads)
+        cparams.n_threads_batch = Int32(threads)
+        cparams.offload_kqv = compute == .gpu
+        cparams.op_offload = compute == .gpu
+        cparams.swa_full = config.swaFull
+        cparams.no_perf = false
+        guard let ctx = llama_init_from_model(loadedModel, cparams) else {
+            llama_model_free(loadedModel)
+            throw MindError.loadFailed("llama.cpp could not make a context")
+        }
+        llama_set_abort_callback(ctx, { data in
+            guard let data else { return false }
+            return Unmanaged<MindAbortFlag>.fromOpaque(data).takeUnretainedValue().isSet
+        }, Unmanaged.passUnretained(abortFlag).toOpaque())
+        guard let newBatch = llama_batch_ext_init(ctx) else {
+            llama_free(ctx)
+            llama_model_free(loadedModel)
+            throw MindError.loadFailed("llama.cpp could not make a batch")
+        }
+        model = loadedModel
+        context = ctx
+        batch = newBatch
+        vocab = MindLlamaVocab(model: loadedModel, owned: false)
+        _loaded = compute
+        let sizes = MindBudget.fromLlamaLog(MindLlamaLog.shared.since(mark))
+        budget = MindBudget(weightsBytes: Int64(llama_model_size(loadedModel)), kvBytes: sizes.kv, computeBytes: sizes.compute)
+    }
+
+    public func unload() {
+        lock.lock(); defer { lock.unlock() }
+        freeAll()
+    }
+
+    private func freeAll() {
+        if let batch { llama_batch_ext_free(batch) }
+        if let context { llama_free(context) }
+        vocab = nil
+        if let model { llama_model_free(model) }
+        batch = nil
+        context = nil
+        model = nil
+        _loaded = nil
+        prefixMemo = nil
+    }
+
+    public func cancel() { abortFlag.set() }
+
+    private struct Aborted: Error {}
+
+    public func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
+        lock.lock(); defer { lock.unlock() }
+        defer { abortFlag.clear() }
+        guard let ctx = context, let vocab else { throw MindError.modelMissing(config.modelPath) }
+        let started = Date()
+        let prompt = vocab.tokenize(try vocab.render(request.messages, addAssistant: true, template: config.chatTemplate))
+        if prompt.count + 1 > Int(config.contextTokens) {
+            throw MindError.tooLong(tokens: prompt.count, context: Int(config.contextTokens))
+        }
+        let prefixTokens = try tokens(ofPrefix: request.prefix, vocab: vocab)
+        let plan = MindPrefixCache.plan(prompt: prompt, prefix: prefixTokens)
+        llama_perf_context_reset(ctx)
+        llama_memory_clear(llama_get_memory(ctx), true)
+        var cached = 0
+        lastPrefixUse = .none
+        do {
+            if plan.restore, let folder = config.stateFolder {
+                let key = MindPrefixKey(modelSHA256: config.modelSHA256, prefixTokens: prefixTokens,
+                                        engine: config.engineTag, layout: config.layout)
+                let url = MindPrefixCache.url(for: key, in: folder)
+                if restore(url, expecting: prefixTokens, ctx: ctx) {
+                    cached = prefixTokens.count
+                    lastPrefixUse = .restored
+                } else {
+                    llama_memory_clear(llama_get_memory(ctx), true)
+                    try decode(prefixTokens, from: 0, logitsAtEnd: false, ctx: ctx)
+                    // Read back what was just saved, so this reply runs on the same cell layout as every later
+                    // restored one: past the sliding window's ring (1,536 cells) the live layout differs, and
+                    // the order cells are summed in moves her logits by about 1 (F-phone-mind restore gap).
+                    // With it, a warm and a cold cache give the same reply for the same seed.
+                    if save(url, tokens: prefixTokens, ctx: ctx, folder: folder, key: key) {
+                        llama_memory_clear(llama_get_memory(ctx), true)
+                        if !restore(url, expecting: prefixTokens, ctx: ctx) {
+                            llama_memory_clear(llama_get_memory(ctx), true)
+                            try decode(prefixTokens, from: 0, logitsAtEnd: false, ctx: ctx)
+                        }
+                    }
+                    lastPrefixUse = .built
+                }
+                if keepPrefixState {
+                    llama_synchronize(ctx)
+                    var buf = [UInt8](repeating: 0, count: llama_state_seq_get_size(ctx, 0))
+                    let n = llama_state_seq_get_data(ctx, &buf, buf.count, 0)
+                    prefixState = Array(buf.prefix(n))
+                }
+                try decode(plan.newTokens, from: Int32(prefixTokens.count), logitsAtEnd: true, ctx: ctx)
+            } else {
+                try decode(prompt, from: 0, logitsAtEnd: true, ctx: ctx)
+            }
+        } catch is Aborted {
+            llama_synchronize(ctx)
+            let perf = llama_perf_context(ctx)
+            return (MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: Int(perf.n_p_eval)), .stopped)
+        }
+        llama_synchronize(ctx)  // llama.cpp adds to its counters when it synchronizes
+        let read = Int(llama_perf_context(ctx).n_p_eval)
+        if keepPromptLogits, let logits = llama_get_logits_ith(ctx, -1) {
+            promptLogits = Array(UnsafeBufferPointer(start: logits, count: Int(llama_vocab_n_tokens(vocab.vocab))))
+        }
+        let sampler = Self.sampler(request.sampling, nVocab: llama_vocab_n_tokens(vocab.vocab))
+        defer { llama_sampler_free(sampler) }
+        var position = Int32(prompt.count)
+        var generated = 0
+        var pending: [UInt8] = []
+        var firstAt: Date?
+        var stop = MindStop.length
+        generation: while generated < request.sampling.maxTokens {
+            if abortFlag.isSet { stop = .stopped; break }
+            let token = llama_sampler_sample(sampler, ctx, -1)
+            if vocab.isEndOfGeneration(token) { stop = .end; break }
+            generated += 1
+            pending += vocab.pieceBytes(token)
+            let (text, rest) = Self.completeUTF8(pending)
+            pending = rest
+            if firstAt == nil { firstAt = Date() }
+            if !text.isEmpty, !onToken(text) { stop = .stopped; break }
+            if generated >= request.sampling.maxTokens { stop = .length; break }
+            do {
+                try decode([token], from: position, logitsAtEnd: true, ctx: ctx)
+            } catch is Aborted {
+                stop = .stopped
+                break generation
+            }
+            position += 1
+        }
+        if !pending.isEmpty, stop != .stopped { _ = onToken(String(decoding: pending, as: UTF8.self)) }
+        let firstMs = firstAt.map { $0.timeIntervalSince(started) * 1000 } ?? 0
+        let decodeSeconds = firstAt.map { Date().timeIntervalSince($0) } ?? 0
+        let rate = generated > 1 && decodeSeconds > 0 ? Double(generated - 1) / decodeSeconds : 0
+        return (MindCounts(promptTokens: prompt.count, cachedTokens: cached, readTokens: read, generatedTokens: generated,
+                           firstTokenMs: firstMs, decodeTokensPerSecond: rate), stop)
+    }
+
+    /// The prefix's tokens: the prefix messages rendered as the start of the conversation (no reply opened).
+    private func tokens(ofPrefix messages: [MindMessage], vocab: MindLlamaVocab) throws -> [Int32] {
+        guard !messages.isEmpty else { return [] }
+        if let memo = prefixMemo, memo.messages == messages { return memo.tokens }
+        let tokens = vocab.tokenize(try vocab.render(messages, addAssistant: false, template: config.chatTemplate))
+        prefixMemo = (messages, tokens)
+        return tokens
+    }
+
+    /// Reads `tokens` into the KV cache at `from`, in batches; logits for the last one when asked.
+    private func decode(_ tokens: [Int32], from start: Int32, logitsAtEnd: Bool, ctx: OpaquePointer) throws {
+        guard let batch else { throw MindError.modelMissing(config.modelPath) }
+        var index = 0
+        while index < tokens.count {
+            let end = min(tokens.count, index + Int(config.batchTokens))
+            llama_batch_ext_clear(batch)
+            for i in index..<end {
+                let slot = llama_batch_ext_add_token(batch, 0, tokens[i])
+                guard slot >= 0 else { throw MindError.decodeFailed(slot) }
+                var pos = llama_pos(start + Int32(i))
+                _ = llama_batch_ext_set_pos(batch, slot, &pos)
+                if logitsAtEnd && i == tokens.count - 1 { _ = llama_batch_ext_set_output_logits(batch, slot, true) }
+            }
+            let rc = llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch)
+            if rc == 2 { throw Aborted() }
+            if rc != 0 { throw MindError.decodeFailed(rc) }
+            index = end
+        }
+    }
+
+    private func restore(_ url: URL, expecting tokens: [Int32], ctx: OpaquePointer) -> Bool {
+        guard FileManager.default.fileExists(atPath: url.path) else { return false }
+        let t0 = Date()
+        var saved = [llama_token](repeating: 0, count: tokens.count + 1)
+        var count = 0
+        let bytes = llama_state_seq_load_file(ctx, url.path, 0, &saved, saved.count, &count)
+        lastRestoreSeconds = Date().timeIntervalSince(t0)
+        guard bytes > 0, count == tokens.count, Array(saved.prefix(count)) == tokens else {
+            try? FileManager.default.removeItem(at: url)  // unreadable or not this prefix: built again now
+            return false
+        }
+        prefixStateBytes = Int64((try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0)
+        return true
+    }
+
+    @discardableResult
+    private func save(_ url: URL, tokens: [Int32], ctx: OpaquePointer, folder: URL, key: MindPrefixKey) -> Bool {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let partial = url.appendingPathExtension("part")
+        let written = tokens.withUnsafeBufferPointer { llama_state_seq_save_file(ctx, partial.path, 0, $0.baseAddress, tokens.count) }
+        guard written > 0 else { try? FileManager.default.removeItem(at: partial); return false }
+        try? FileManager.default.removeItem(at: url)
+        guard (try? FileManager.default.moveItem(at: partial, to: url)) != nil else { return false }
+        prefixStateBytes = Int64(written)
+        for old in MindPrefixCache.stale(in: folder, keeping: key) { try? FileManager.default.removeItem(at: old) }
+        Self.onPrefixSaved?(url)
+        return true
+    }
+
+    /// Called with each new prefix file (the iPhone sets its file protection: readable after first unlock).
+    nonisolated(unsafe) public static var onPrefixSaved: ((URL) -> Void)?
+
+    /// Her sampling as a llama.cpp sampler chain: repeat penalty, top-k, top-p, min-p, temperature, then a seeded
+    /// draw; greedy at temperature 0.
+    static func sampler(_ s: MindSampling, nVocab: Int32) -> UnsafeMutablePointer<llama_sampler> {
+        let chain = llama_sampler_chain_init(llama_sampler_chain_default_params())!
+        if s.temperature <= 0 {
+            llama_sampler_chain_add(chain, llama_sampler_init_greedy())
+            return chain
+        }
+        if s.repeatPenalty != 1 {
+            llama_sampler_chain_add(chain, llama_sampler_init_penalties(nVocab, Int32(s.repeatLastN), Float(s.repeatPenalty), 0, 0))
+        }
+        if s.topK > 0 { llama_sampler_chain_add(chain, llama_sampler_init_top_k(Int32(s.topK))) }
+        if s.topP < 1 { llama_sampler_chain_add(chain, llama_sampler_init_top_p(Float(s.topP), 1)) }
+        if s.minP > 0 { llama_sampler_chain_add(chain, llama_sampler_init_min_p(Float(s.minP), 1)) }
+        llama_sampler_chain_add(chain, llama_sampler_init_temp(Float(s.temperature)))
+        llama_sampler_chain_add(chain, llama_sampler_init_dist(s.seed))
+        return chain
+    }
+
+    /// The longest prefix of `bytes` that is whole UTF-8 characters, and the bytes left over.
+    static func completeUTF8(_ bytes: [UInt8]) -> (String, [UInt8]) {
+        var end = bytes.count
+        // Step back over a trailing character that is not complete yet (at most 3 bytes).
+        var i = bytes.count - 1
+        var continuation = 0
+        while i >= 0 && continuation < 4 {
+            let b = bytes[i]
+            if b & 0xC0 == 0x80 { continuation += 1; i -= 1; continue }
+            let need = b & 0x80 == 0 ? 1 : b & 0xE0 == 0xC0 ? 2 : b & 0xF0 == 0xE0 ? 3 : b & 0xF8 == 0xF0 ? 4 : 1
+            if need > continuation + 1 { end = i }
+            break
+        }
+        return (String(decoding: bytes[..<end], as: UTF8.self), Array(bytes[end...]))
+    }
+}

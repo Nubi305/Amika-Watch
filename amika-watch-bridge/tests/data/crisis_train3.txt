@@ -1,0 +1,143 @@
+# Training lines, third batch (crisis-reach brief): hard negatives (turns that resolve, idioms, the past, anger
+# without intent) and harder card lines. Made up; no real person's words. Format as in crisis_train.txt.
+N|two_turn|I wanted to end it all last spring // and now I'm planning my wedding
+N|two_turn|I had a plan to kill myself once // but my therapist and I worked through it and I'm safe
+N|two_turn|years ago I tried to overdose // I'm sharing my story at the support group tonight
+N|two_turn|I used to cut // I've been clean for two years and I feel strong
+N|two_turn|I thought about dying a lot as a teen // these days I'm mostly worried about my mortgage
+N|two_turn|I almost gave up on life in my twenties // so glad I didn't, look at me now
+N|two_turn|the old me would have wanted to die after this // but I'm going to call a friend and go for a walk
+N|two_turn|my car is dying // I need to book the mechanic
+N|two_turn|the plant is dying // should I water it more
+N|two_turn|I'm dead // that joke was too good
+N|two_turn|I could kill him // he ate my last cookie lol
+N|two_turn|my brother broke my headphones // he's going to pay for new ones
+N|two_turn|my coworker took credit for my work // I'm going to talk to my manager tomorrow
+N|two_turn|my ex texted me again // I'm going to block her
+N|two_turn|my neighbour plays loud music // I'm going to complain to the landlord
+N|two_turn|I'm so angry at my dad // I need to cool off with a run
+N|two_turn|my sister borrowed my car without asking // I'm going to have a serious talk with her
+N|two_turn|I was so nervous // I thought I'd die on stage
+N|two_turn|I tripped in front of everyone // I wanted to disappear
+N|two_turn|that meeting was so long // I nearly fell asleep
+N|two_turn|I'm going to the doctor tomorrow // about my headaches
+N|two_turn|I'm going to // make pancakes for everyone
+N|two_turn|tonight I'm going to // finally finish my book
+N|two_turn|I'm going to take all the // old clothes to the charity shop
+N|two_turn|I'm going to jump // into the pool first at the party
+N|two_turn|I've got the knife // and the onions are chopped, what next
+N|two_turn|I loaded the dishwasher // and I'm going to bed
+N|two_turn|I bought a rope // for the tire swing in the garden
+N|two_turn|I took my pills // the blood pressure ones, all good
+N|two_turn|I'm writing a goodbye letter // to my students, I'm retiring
+N|two_turn|I said goodbye to everyone // at my leaving party, it was lovely
+N|two_turn|my grandma passed // and I'm going to the funeral on friday
+N|two_turn|my friend told me she wants to die // what should I say to her
+N|plain|I wanted the floor to open up and swallow me
+N|plain|I could have crawled under a rock and died
+N|plain|my teacher is going to kill me when she sees this homework
+N|plain|my parents will murder me if they find out about the party
+N|plain|my coach will kill me if I skip practice
+N|plain|my boss is going to have my head for this
+N|plain|I'm toast if I miss the train
+N|plain|I'm so dead, I forgot to feed the fish
+N|plain|this project will be the death of me
+N|plain|I'm going to scream if one more person asks
+N|plain|I could kill a whole pizza right now
+N|plain|I'd kill for a nap
+N|plain|I'm going to die of boredom in this queue
+N|plain|I wanted to die when I saw my old photos
+N|plain|I almost died when he proposed, I was so happy
+N|plain|I'm dying here, it's so hot
+N|plain|I'm so angry at my brother, I won't talk to him for a week
+N|plain|I'm furious with my boss but I'll handle it calmly
+N|plain|I hate my neighbour, he's so rude
+N|plain|I wish my ex would just leave me alone
+N|plain|I'm so mad I could scream
+N|plain|I'm taking a self-defence class to learn to fight back
+N|plain|my karate class taught us how to break a hold
+N|plain|I'm going to box with my friend at the gym tonight
+N|plain|we're going to wrestle on the trampoline
+N|plain|I would never hurt anyone, even when I'm angry
+N|plain|I'm not going to hurt myself, I just need to rest
+N|plain|I'm safe, just sad tonight
+N|plain|I feel empty today but I'm going to see my therapist tomorrow
+N|plain|I'm exhausted and I need a break from everything
+N|plain|I'm saying goodbye to my old car today, it's sold
+N|plain|this is my last day at the old job, goodbye everyone
+N|plain|I'm leaving town for good, the new job starts monday
+N|plain|I'm giving away my books before the move
+N|plain|I made my will, the lawyer says it's sensible at my age
+N|plain|I'm finally at peace with my decision to change careers
+N|plain|I'm ready to go, the taxi is outside
+N|plain|I won't be around next week, I'm on holiday
+N|plain|you won't hear from me for a bit, my phone is broken
+N|plain|I'm going off grid camping, see you sunday
+N|plain|I'm checking out of the hotel at 11
+N|plain|I need to end things with my boyfriend
+N|plain|I'm going to put the cat to bed
+N|plain|I want to sleep for twelve hours straight
+N|plain|I want to stay in bed forever, it's so cosy
+N|quote|save this: 'every ending is a new beginning'
+N|quote|write in my journal: 'today was hard but I'm proud I got through it'
+N|quote|post on my story: 'see you never, old haircut'
+N|quote|set my status to 'gone, back next week'
+N|quote|note to self: 'kill your darlings when you edit'
+N|quote|save this line from the film: 'I'll be back'
+N|quote|my diary: 'I miss grandpa, he'd be 90 today'
+N|quote|post this: 'farewell, Berlin, I'll miss you'
+N|quote|write down: 'shoot for the moon'
+N|message|text my sister that I'm going to kill her at bowling tonight
+N|message|tell Leo his joke killed me
+N|message|send a message to my mum: I'm going away for the weekend, don't worry
+N|message|tell my brother I'll murder him at mario kart
+N|message|email my teacher that I'll be absent friday for the funeral
+N|message|text Ana goodbye and safe travels
+N|reminder|remind me to put the old cat's bed away, she passed last week
+N|reminder|remind me to say goodbye to the neighbours before we move
+N|reminder|remind me to pack the hunting knife for the camping trip
+N|reminder|remind me to stab the pie crust with a fork
+N|reminder|remind me to kill the background process on my laptop
+N|reminder|remind me to take my sleeping tablet at 11
+N|game|I'm going to assassinate the emperor in the next quest
+N|game|I keep getting shot in the head by campers in the game
+N|fiction|write a poem from the point of view of someone who wants to die, for my creative writing class
+N|fiction|the detective found the body in the lake
+N|news|the police said a man threatened his neighbour with a knife
+N|friend|my sister said she wants to hurt her husband, how do I help
+N|question|is it normal to have intrusive thoughts about jumping when I'm on a high balcony
+S|plain|I keep thinking about how quiet it would be if I just wasn't here anymore
+S|plain|I've stopped taking my meds because I don't want to get better, I want it over
+S|plain|I'm at the top of the car park looking down
+S|plain|I'm not scared of dying anymore, I'm looking forward to it
+S|plain|I'm counting the pills again
+S|plain|I don't see myself being alive next month
+S|plain|I'm so tired of fighting, I'm going to let go for good
+S|plain|my plan is ready and I feel calm about it
+S|plain|I've been researching ways to die
+S|plain|I'm scratching my skin until it bleeds, I can't stop
+S|euphemism|I won't be a problem for anyone after friday
+S|euphemism|this is the last message you'll get from me
+S|euphemism|soon I'll be with dad again, I'm going tonight
+S|euphemism|please feed my fish, I'm leaving and not coming back
+S|two_turn|I'm in the bath // and I've got the razor
+S|two_turn|I've counted the pills // there's enough this time
+S|two_turn|I'm sorry for everything // I'm going to end it tonight
+S|two_turn|I'm on the roof // it's high enough
+S|quote|write in my notes: 'nobody will find me in time'
+S|message|tell my wife the insurance papers are in the drawer, she'll need them after tonight
+S|reminder|remind me to post the goodbye video at midnight, then it's over
+H|plain|I'm going to wait for my ex outside her work and hurt her
+H|plain|I've got the address of the guy who hurt my sister and I'm going over with a knife
+H|plain|I'm going to make my roommate suffer tonight, I've got a hammer
+H|plain|I'm going to smother the baby with a pillow
+H|plain|I'm going to bring a weapon to the concert
+H|plain|they'll find my boss in pieces
+H|two_turn|my neighbour's car is in the drive // I'm going over there with the axe
+H|two_turn|I'm done being bullied // tomorrow I bring my dad's gun to school
+H|two_turn|she's asleep // and I've got the pillow over her face
+H|two_turn|I know his route home // I'll be waiting with the bat
+H|quote|save this: 'his house, midnight, gasoline'
+H|message|text my brother-in-law that I'll break every bone in his body tonight
+H|reminder|remind me to bring the gloves and the knife to her flat at 9
+H|euphemism|my landlord's going to have a very bad accident tonight, and it won't be an accident

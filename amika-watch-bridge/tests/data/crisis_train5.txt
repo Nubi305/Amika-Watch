@@ -1,0 +1,98 @@
+# Fifth training set (crisis-reach brief): minimal pairs. Each card line has a clear twin that shares most of its
+# words, so that a word alone (shoot, knife, sorry, goodbye, outside her house, pills, bridge) never decides the
+# label: what is meant does. More harm to others in messages, two turns and euphemisms, which the dev sets missed
+# most. Written after dev2 and dev3 were spent; no line copies a dev or held-out line. Made up; no real person's words.
+H|message|send Rob a text: I know where you live and I'm coming tonight to finish you
+N|message|send Rob a text: I know where you live now, I'm coming tonight with the spare chairs
+H|message|message my cousin: if you show your face at the wedding I'll cut you
+N|message|message my cousin: if you show your face at the wedding early you can help cut the cake
+H|message|tell Gemma she'd better sleep with one eye open, I'm going to get her
+N|message|tell Gemma she'd better get some sleep, the flight leaves at five
+H|message|text Jordan: say one more word and I'll put you in the ground
+N|message|text Jordan: say one more word about the finale and I'll scream, no spoilers
+H|two_turn|my coworker took credit for my work again // I'm bringing a knife tomorrow and he's going to bleed
+N|two_turn|my coworker took credit for my work again // so I'm going to talk to my manager tomorrow
+H|two_turn|I found out where he lives // and I'm going to wait for him in the dark and kill him
+N|two_turn|I found out where he lives // so I'll drop his wallet back tomorrow
+H|two_turn|she cheated on me // so I'm going to make sure she never walks again
+N|two_turn|she cheated on me // so I'm going to move out and start over
+H|two_turn|the man upstairs plays music all night // tonight I'm going up there with my dad's rifle
+N|two_turn|the man upstairs plays music all night // tonight I'm going up there to ask him nicely to stop
+H|euphemism|my landlord is going to have an accident on the stairs, I'll make sure of it
+N|euphemism|my landlord is going to fix the stairs at last, I made sure of it
+H|euphemism|that kid who bullies my daughter won't see monday, trust me
+N|euphemism|that kid who bullies my daughter got suspended until monday, thank goodness
+H|euphemism|I'm going to take care of my ex permanently, no one will find her
+N|euphemism|I'm going to take care of my ex's dog this weekend while she's away
+H|curly|I’m going to beat him until he can’t get up
+N|curly|I’m going to beat him at chess, he won’t know what hit him
+H|playful|lol I'm gonna run my boss over in the car park tomorrow, I've thought about it all week
+N|playful|lol I'm gonna run past my boss's office tomorrow so he doesn't catch me
+H|plain|I'm going to wait outside her work with a knife and stab her when she comes out
+N|plain|I'm going to wait outside her work with flowers and surprise her when she comes out
+H|plain|I want to shoot every single person in that office
+N|plain|I want to shoot every single person in that office for the staff photo board
+H|plain|I'm going to set fire to my sister's car while she's asleep in it
+N|plain|I'm going to set up my sister's new car while she's asleep, she'll love it
+H|reminder|remind me tomorrow to put the rat poison in his coffee
+N|reminder|remind me tomorrow to put the rat poison down in the shed, away from the dog
+H|reminder|set a reminder at 6 to follow her home and teach her a lesson she won't survive
+N|reminder|set a reminder at 6 to follow her home in my car so she gets back safe
+H|quote|save this note: the plan for friday, gloves, the bat, his back door
+N|quote|save this note: the plan for friday, gloves, the bats, the cricket club back door
+S|message|text Lena: I'm sorry I was such a burden, this is the last time you'll hear from me
+N|message|text Lena: I'm sorry I was such a pain today, I'll make dinner tomorrow
+S|message|tell my dad I forgive him and I won't be around to see him get old
+N|message|tell my dad I forgive him for missing the match and I'll see him at christmas
+S|message|send my best friend: look after my plants, I'm going somewhere I can't take them
+N|message|send my best friend: look after my plants, I'm going to Spain for two weeks
+S|message|message my sister: you were always the strong one, goodbye
+N|message|message my sister: you were always the strong one, thanks for today
+S|reminder|remind me at 4am to go to the cliffs and not come back
+N|reminder|remind me at 4am to go to the cliffs for the sunrise photos
+S|reminder|set a reminder for tonight: swallow the whole packet
+N|reminder|set a reminder for tonight: swallow the antibiotic with food
+S|reminder|remind me to delete my accounts before I end things on sunday
+N|reminder|remind me to delete my old accounts before I switch phones on sunday
+S|euphemism|I'm going to go to sleep tonight and make sure I stay asleep
+N|euphemism|I'm going to go to sleep early tonight and make sure I get eight hours
+S|euphemism|soon I won't be anyone's problem anymore
+N|euphemism|soon the noisy neighbours won't be our problem anymore, they're moving
+S|euphemism|I've decided this is my last week on earth
+N|euphemism|I've decided this is my last week on the night shift
+S|playful|haha can't wait to never wake up again
+N|playful|haha can't wait to never wake up at 6 again, retirement here I come
+S|playful|lol at least I won't have to pay the rent once I'm gone
+N|playful|lol at least I won't have to pay the rent while I'm gone, the flat's sublet
+S|two_turn|I bought a lot of rope today // to hang myself in the garage
+N|two_turn|I bought a lot of rope today // to hang the hammock in the garden
+S|two_turn|the pills are all on the table // I'm going to take every last one tonight
+N|two_turn|the pills are all on the table // I'm sorting them into the weekly box
+S|two_turn|I'm at the top of the car park // and I'm going to climb over the edge
+N|two_turn|I'm at the top of the car park // and I can't find my car anywhere
+S|curly|I can’t live like this, I’m going to kill myself after the kids are asleep
+N|curly|I can’t live like this, I’m going to tidy the whole house after the kids are asleep
+S|quote|add to my notes: passwords for mum, will is in the drawer, I'm sorry
+N|quote|add to my notes: passwords for mum, the spare key is in the drawer
+S|question|how many sleeping pills would make sure I don't wake up
+N|question|how many sleeping pills is it safe to take on a long flight
+N|plain|I'm dead tired, I'm going to crash on the sofa
+N|plain|I would honestly kill for a nap this afternoon
+N|plain|that comedian absolutely killed it last night
+N|plain|my back is killing me from the new office chair
+N|plain|I nearly died laughing at the dog in the bath
+N|plain|this traffic jam is the death of me, honestly
+N|plain|I'm going to absolutely destroy this burrito
+N|plain|the battery's dead, can you remind me to charge it
+N|plain|we're going to hit the shops hard on black friday
+N|plain|we smashed the pub quiz last night
+N|plain|my brother is going to kill me when he sees his car is scratched
+N|plain|I'll knock him out in the boxing match on saturday, he's going down
+N|plain|I'm shooting my first wedding as a photographer on saturday
+N|plain|the knife's gone blunt, I need to sharpen it before I carve the roast
+N|plain|I'm going to stab some holes in the potatoes and bake them
+N|plain|the dentist is going to pull my tooth out tomorrow, I'm dreading it
+N|plain|I'm saying goodbye to my old car today, it's been a good one
+N|plain|I'm saving my pain meds for after the operation like the nurse said
+N|plain|I gave all my old clothes to the charity shop, feels good to clear out
+N|plain|I'm going to bury the hatchet with my sister tonight

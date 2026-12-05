@@ -1,0 +1,292 @@
+import Foundation
+
+// docs/briefs/phone-hands.md: she keeps her word with no Mac. "Remind me at 4pm to stretch" read on the iPhone, the
+// same way the Bridge reads it (amika-watch-bridge/bridge/reminders.py, ported line for line). The parity vectors
+// (Fixtures/hands_vectors.json) are the Python's own answers, written by amika-watch-bridge/tools/gen_hands_vectors.py.
+// Both read "in 20 minutes" as 20 real minutes (also the night the clocks change) and "on Friday at 7" as Friday.
+
+/// What she says to a reminder request, and the reminder when she could read a time (bridge/reminders.py ReminderAnswer).
+public struct HandsReminderAnswer: Sendable, Equatable {
+    public var text: String
+    public var reminder: TalkReminder?
+
+    public init(text: String, reminder: TalkReminder? = nil) {
+        self.text = text
+        self.reminder = reminder
+    }
+}
+
+/// A regular expression compiled once, with Python's `re.I`, and the few `re` calls the port needs.
+struct HandsPattern: @unchecked Sendable {
+    /// nil only for a pattern that does not compile: it then matches nothing. The patterns are literals, each
+    /// compiled by a test on Linux (HandsTests.everyPatternCompiles).
+    let regex: NSRegularExpression?
+
+    init(_ pattern: String) {
+        regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+    }
+
+    struct Match {
+        let range: NSRange
+        let groups: [String?]
+
+        func group(_ i: Int) -> String? { i < groups.count ? groups[i] : nil }
+    }
+
+    func search(_ text: String) -> Match? {
+        let ns = text as NSString
+        guard let regex, let m = regex.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return nil }
+        let groups: [String?] = (0..<m.numberOfRanges).map { i in
+            let r = m.range(at: i)
+            return r.location == NSNotFound ? nil : ns.substring(with: r)
+        }
+        return Match(range: m.range, groups: groups)
+    }
+
+    func sub(_ replacement: String, _ text: String) -> String {
+        guard let regex else { return text }
+        return regex.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length),
+                                       withTemplate: NSRegularExpression.escapedTemplate(for: replacement))
+    }
+
+    func matches(_ text: String) -> Bool { search(text) != nil }
+
+    static func compiles(_ pattern: String) -> Bool {
+        (try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])) != nil
+    }
+}
+
+/// His local clock: a moment and the zone it is read in.
+public struct HandsClock: Sendable, Equatable {
+    public var now: Date
+    public var timeZone: TimeZone
+
+    public init(now: Date, timeZone: TimeZone) {
+        self.now = now
+        self.timeZone = timeZone
+    }
+
+    var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = timeZone
+        return c
+    }
+
+    /// The wall time `hour:minute` on his local date `days` after today, or nil when the calendar has none.
+    func wall(daysAhead days: Int, hour: Int, minute: Int) -> Date? {
+        let cal = calendar
+        let today = cal.dateComponents([.year, .month, .day], from: now)
+        guard let noon = cal.date(from: DateComponents(year: today.year, month: today.month, day: today.day, hour: 12)),
+              let day = cal.date(byAdding: .day, value: days, to: noon) else { return nil }
+        let d = cal.dateComponents([.year, .month, .day], from: day)
+        return cal.date(from: DateComponents(year: d.year, month: d.month, day: d.day, hour: hour, minute: minute, second: 0))
+    }
+
+    func sameDay(_ a: Date, _ b: Date) -> Bool { calendar.isDate(a, inSameDayAs: b) }
+
+    func format(_ date: Date, _ pattern: String) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = timeZone
+        f.dateFormat = pattern
+        return f.string(from: date)
+    }
+
+    func hourMinute(_ date: Date) -> (hour: Int, minute: Int) {
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        return (c.hour ?? 0, c.minute ?? 0)
+    }
+}
+
+public enum HandsReminder {
+    public static let cannotSet = "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am."
+    public static let defaultText = "your reminder"
+    /// This week: "next Friday at 7" said on a Friday is 7 days and some hours ahead. Further out is not what she promises.
+    public static let maxAhead: TimeInterval = 8 * 24 * 3600
+    static let days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    public static let maxText = 120
+
+    static let numberWords: [String: Double] = [
+        "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+        "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30,
+        "forty": 40, "forty-five": 45, "half an": 0.5, "half": 0.5,
+    ]
+    static let num = #"(\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|half an)"#
+    static let patterns: [String] = [
+        #"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in))\b"#,
+        #"\bin\s+"# + num + #"\s*(minutes?|mins?|hours?|hrs?)\b"#,
+        #"\b(?:at|by|for)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?|o'?clock)?(?=\W|$)"#,
+        #"\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\W|$)"#,
+        #"\b(?:at\s+)?(noon|midday|midnight)\b"#,
+        #"\btomorrow\b"#,
+        #"\b(tonight|this evening)\b"#,
+        #"\b(please|can you|could you|would you|hey amika|amika|okay|ok)\b[,.]?"#,
+        // Python's `.` stops only at "\n"; ICU's stops at "\r" and others too.
+        #"\b(to|that|about|of)\b\s+([^\n]*)"#,
+        #"\s+"#,
+        // "on Friday", "this Friday", "next Friday", or a weekday beside the time (reminders.py _WEEKDAY).
+        #"\b(?:(on|this|next)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b(?!'s)"#,
+        #"\s+(?:at|by|\d|noon|midday|midnight)"#,
+        #"(?:\d|[ap]\.?m\.?|noon|midday|midnight|o'?clock)\s+$"#,
+    ]
+    static let intent = HandsPattern(patterns[0])
+    static let inPhrase = HandsPattern(patterns[1])
+    static let at = HandsPattern(patterns[2])
+    static let bare = HandsPattern(patterns[3])
+    static let named = HandsPattern(patterns[4])
+    static let tomorrow = HandsPattern(patterns[5])
+    static let tonight = HandsPattern(patterns[6])
+    static let polite = HandsPattern(patterns[7])
+    static let joiner = HandsPattern(patterns[8])
+    static let spaces = HandsPattern(patterns[9])
+    static let weekday = HandsPattern(patterns[10])
+    static let timeAfter = HandsPattern(patterns[11])
+    static let timeBefore = HandsPattern(patterns[12])
+
+    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
+
+    public static func asks(_ text: String) -> Bool { intent.matches(text) }
+
+    static func number(_ word: String) -> Double? {
+        let w = word.lowercased()
+        if !w.isEmpty, w.allSatisfy({ $0.isASCII && $0.isNumber }), let n = Int(w) { return Double(n) }
+        return numberWords[w]
+    }
+
+    static func cut(_ text: String, _ range: NSRange) -> String {
+        let ns = text as NSString
+        return ns.substring(to: range.location) + " " + ns.substring(from: range.location + range.length)
+    }
+
+    /// reminders.py `_clock`: the next such wall time after now, today or tomorrow (or on the day asked for).
+    static func clock(hour: Int, minute: Int, suffix: String, on clock: HandsClock, dayOffset: Int?, evening: Bool) -> Date? {
+        let suffix = suffix.lowercased().replacingOccurrences(of: ".", with: "")
+        guard minute <= 59, hour <= 23 else { return nil }
+        let candidates: [Int]
+        if suffix == "am" || suffix == "pm" {
+            guard (1...12).contains(hour) else { return nil }
+            candidates = [hour % 12 + (suffix == "pm" ? 12 : 0)]
+        } else if hour > 12 || hour == 0 {
+            candidates = [hour]
+        } else if evening {
+            candidates = [hour % 12 + 12]
+        } else {
+            candidates = [hour % 12, hour % 12 + 12]  // "at 4": the next 4 o'clock, morning or afternoon
+        }
+        var options: [Date] = []
+        for days in dayOffset.map({ [$0] }) ?? [0, 1] {
+            for h in candidates {
+                if let moment = clock.wall(daysAhead: days, hour: h, minute: minute), moment > clock.now { options.append(moment) }
+            }
+        }
+        return options.min()
+    }
+
+    /// reminders.py `_day_words`: the first weekday that names the day of the reminder (with on/this/next, or beside
+    /// the time), as (its range, its prefix, its day); nil when none does.
+    static func dayWords(_ text: String) -> (range: NSRange, prefix: String, day: String)? {
+        guard let regex = weekday.regex else { return nil }
+        let ns = text as NSString
+        for m in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            let prefix = m.range(at: 1).location == NSNotFound ? "" : ns.substring(with: m.range(at: 1))
+            let end = m.range.location + m.range.length
+            let after = timeAfter.regex?.firstMatch(in: text, options: [.anchored], range: NSRange(location: end, length: ns.length - end)) != nil
+            let before = timeBefore.matches(ns.substring(to: m.range.location))
+            if !prefix.isEmpty || after || before { return (m.range, prefix, ns.substring(with: m.range(at: 2))) }
+        }
+        return nil
+    }
+
+    /// reminders.py `_weekday`: days from today to the weekday ("next" on that very day: a week on).
+    static func daysAhead(to day: String, prefix: String, clock: HandsClock) -> Int {
+        let target = days.firstIndex(of: day.lowercased()) ?? 0
+        let today = (clock.calendar.component(.weekday, from: clock.now) + 5) % 7  // Python: Monday is 0
+        let ahead = ((target - today) % 7 + 7) % 7
+        return ahead == 0 && prefix.lowercased() == "next" ? 7 : ahead
+    }
+
+    /// reminders.py `_when`: the time asked for and the text with the time words taken out.
+    static func when(_ text: String, _ clock: HandsClock) -> (Date?, String) {
+        var text = text
+        let day = tomorrow.matches(text) ? nil : dayWords(text)
+        if let day { text = cut(text, day.range) }
+        var dayOffset: Int? = tomorrow.matches(text) ? 1 : day.map { daysAhead(to: $0.day, prefix: $0.prefix, clock: clock) }
+        let evening = tonight.matches(text)
+        if dayOffset == nil && evening { dayOffset = 0 }
+        let rest = tomorrow.sub(" ", tonight.sub(" ", text))
+        if let found = inPhrase.search(rest) {
+            guard let amount = found.group(1).flatMap(number), amount > 0 else { return (nil, rest) }
+            let minutes = amount * ((found.group(2) ?? "").lowercased().hasPrefix("h") ? 60 : 1)
+            return (clock.now.addingTimeInterval(minutes * 60), cut(rest, found.range))
+        }
+        if let found = named.search(rest) {
+            let noon = (found.group(1) ?? "").lowercased() != "midnight"
+            let moment = Self.clock(hour: 12, minute: 0, suffix: noon ? "pm" : "am", on: clock, dayOffset: dayOffset, evening: false)
+            return (moment, cut(rest, found.range))
+        }
+        if let found = at.search(rest) ?? bare.search(rest) {
+            var suffix = found.group(3) ?? ""
+            if suffix.lowercased().contains("clock") { suffix = "" }
+            guard let hour = found.group(1).flatMap({ Int($0) }) else { return (nil, rest) }
+            let minute = found.group(2).flatMap { Int($0) } ?? 0
+            let moment = Self.clock(hour: hour, minute: minute, suffix: suffix, on: clock, dayOffset: dayOffset, evening: evening)
+            return (moment, cut(rest, found.range))
+        }
+        return (nil, rest)
+    }
+
+    /// reminders.py `_what`: what to be reminded of and the word that joins it ("to", or "about" for "about"/"of").
+    static func what(_ rest: String) -> (joiner: String, what: String) {
+        let words = polite.sub(" ", intent.sub(" ", rest))
+        let match = joiner.search(words)
+        let joinWord = (match?.group(1) ?? "").lowercased()
+        let joiner = joinWord == "about" || joinWord == "of" ? "about" : "to"
+        let raw = match.flatMap { $0.group(2) } ?? words
+        let what = spaces.sub(" ", raw).trimmingCharacters(in: CharacterSet(charactersIn: " ,.!?"))
+        let cut = String(String.UnicodeScalarView(what.unicodeScalars.prefix(maxText)))
+        return (joiner, cut.isEmpty ? defaultText : cut)
+    }
+
+    /// "4pm", "9:30am": the Bridge's and TimeText's words.
+    static func spoken(hour: Int, minute: Int) -> String {
+        let h = hour % 12 == 0 ? 12 : hour % 12
+        let suffix = hour < 12 ? "am" : "pm"
+        return minute == 0 ? "\(h)\(suffix)" : "\(h):\(String(format: "%02d", minute))\(suffix)"
+    }
+
+    /// His words, turned to hers: "call my mom" -> "call your mom".
+    static func you(_ what: String) -> String {
+        let swaps = ["my": "your", "me": "you", "i": "you", "i'm": "you're", "myself": "yourself", "mine": "yours"]
+        return what.split(separator: " ", omittingEmptySubsequences: false)
+            .map { swaps[$0.lowercased()] ?? String($0) }.joined(separator: " ")
+    }
+
+    /// nil when the turn is not a reminder request. Otherwise her line, and the reminder when the time could be read
+    /// and is within the next 48 hours. `id` names the notification (a new UUID per request).
+    public static func answer(_ text: String, clock: HandsClock, id: String = UUID().uuidString) -> HandsReminderAnswer? {
+        guard asks(text) else { return nil }
+        let (moment, rest) = when(text, clock)
+        guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= maxAhead else {
+            return HandsReminderAnswer(text: cannotSet)
+        }
+        let (joiner, what) = what(rest)
+        let reminder = TalkReminder(id: id, at: clock.format(moment, "HH:mm"), day: clock.format(moment, "yyyy-MM-dd"),
+                                    fireAt: clock.format(moment, "yyyy-MM-dd'T'HH:mm:ssxxxxx"), text: what)
+        let (h, m) = clock.hourMinute(moment)
+        var when = "at \(spoken(hour: h, minute: m))"
+        let cal = clock.calendar
+        switch cal.dateComponents([.day], from: cal.startOfDay(for: clock.now), to: cal.startOfDay(for: moment)).day ?? 0 {
+        case 1: when = "tomorrow \(when)"
+        case 2...: when = "on \(clock.format(moment, "EEEE")) \(when)"
+        default: break
+        }
+        let line = what == defaultText ? "Okay. I'll remind you \(when)." : "Okay. I'll remind you \(when) \(joiner) \(you(what))."
+        return HandsReminderAnswer(text: line, reminder: reminder)
+    }
+
+    /// What he asked to be reminded of, whatever the time words say (also on the "I can't set that one" path).
+    public static func askedFor(_ text: String) -> String {
+        what(when(text, HandsClock(now: Date(), timeZone: TimeZone(secondsFromGMT: 0) ?? .current)).1).what
+    }
+}

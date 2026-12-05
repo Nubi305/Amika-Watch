@@ -172,7 +172,7 @@ DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilityS
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2219 agent","01e77706:L2221 tool","01e77706:L2232 agent","01e77706:L2233 tool","01e77706:L2243 tool","01e77706:L2271 tool"],"by":["claude-code"]} -->
 
-## F-apps-33 Settings is one Form of about 20 sections; 16 UI test files open it
-PhoneSettingsView is one Form (struct at AmikaPhone/Views/PhoneViews.swift line 450, about 137 lines) of about 20 sections. Sections include the Bridge section, Delete All (DeleteAllSection), Debug Info, Mail Accounts and the WatchLinkRows. 16 files in AmikaPhoneUITests tap the Settings tab (app.tabBars.buttons["Settings"]) and then look for rows by identifier: deleteAllButton, mailAccountsLink, debugInfoLink, crisisCardToggle, pairBridgeButton, pairingInstructions, faceIDLockToggle, talkModePicker, alwaysListeningToggle, liteVoiceDownload, themePicker and others. Not measured: the agent's estimate of about 43 slow drags to reach the bottom of Settings at accessibilityXXXL.
+## F-apps-33 lint_isolation rejects beginBackgroundTask closures in @MainActor code that are not @Sendable
+`.github/scripts/lint_isolation.py` failed on `AmikaPhone/Services/PhonePocket.swift:101` and `:264` with: closure passed to beginBackgroundTask from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`). Fixed by writing the expiration handler as `{ @Sendable [weak self] in` and hopping to the main actor inside it.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2452 tool","01e77706:L2462 tool","01e77706:L2467 tool","01e77706:L2478 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["01e77706:L2452 tool","01e77706:L2462 tool","01e77706:L2467 tool","01e77706:L2478 tool"],"by":["claude-code","person"]} -->

@@ -1,0 +1,435 @@
+#!/usr/bin/env python3
+"""Records her memory's behaviour as vectors the Swift port (AmikaCore MemoryStore.swift) replays for parity.
+
+How: the brain's memory tests and the week, follow-up and memory-long eval tests run under pytest with this file as a
+plugin (`-p memory_vectors`). It swaps `amika_brain.memory.MemoryStore` for a subclass that writes down every call a
+test, the brain or an eval makes on a store (its arguments, the clock at that moment, what it returned) and a digest of
+every row of the store after it. Calls to the module's word rules from a test (event_date, facts_from, ...) are written
+down too. All the text is the tests' and the eval scripts' own, all made up: nothing of the user's.
+
+    python3 tools/memory_vectors.py                 # writes AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/*.json
+
+Tests that run on the real clock record different times on each run, so a new recording is not byte for byte the old.
+
+Each vector file holds scenarios (one per test); a scenario holds ops in the order they happened:
+- open:  a store opened at a path label, with keep_turns, max_facts and budget_tokens; `seed_sql` when the file was
+         there before (a copy, an older file a test made): its SQL dump, so the replay starts from the same rows.
+- call:  a method of a store: name, args, kwargs, `now` (the store's clock, held for the call), `ret`, `dump` (the
+         SHA-256 of every row after it, `canonical_dump`), `raises` when it raised.
+- load:  the rows changed between two calls by something that is not a store method (a test's own SQL): the rows.
+- fn:    a module function a test called, with its args and what it returned.
+A store that has an embedding model set (recall by meaning, off by default) marks its calls `embed`: the replay
+skips them and counts them.
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+import hashlib
+import json
+import os
+import sqlite3
+import struct
+import subprocess  # nosec B404: runs pytest on this checkout's own tests
+import sys
+import threading
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "memory"
+PY = ROOT / "amika-watch-bridge" / ".venv" / "bin" / "python"
+TZ = "America/New_York"  # not UTC: a day worked out in the wrong zone shows (and DST is crossed in the scripts)
+SUITES = {
+    # name: (working directory, test paths)
+    "brain": ("amika-brain", ["tests/test_memory.py", "tests/test_memory_life.py", "tests/test_memory_diet.py",
+                              "tests/test_follow_up.py", "tests/test_honest_memory.py"]),
+    "evals": (".", ["testkit/evals/tests/test_week.py", "testkit/evals/tests/test_follow_up_eval.py",
+                    "testkit/evals/tests/test_memory_long.py"]),
+}
+METHODS = ("add_turn", "cut_turn", "drop_turn", "recent_turns", "learn", "retire", "history", "people", "learn_from",
+           "threads", "forget_thread", "due_thread", "mark_asked", "learn_inferred", "facts", "recall", "counts", "wipe",
+           "close", "fill_vectors")
+FUNCTIONS = ("stem", "stems", "words", "one_line", "tokens", "event_date", "event_day", "when_label", "is_diet",
+             "diet_rank", "asks_about_food", "chunks_from", "facts_from", "thread_of", "opens_with_greeting",
+             "follow_up_moment", "thread_due", "follow_up_line", "people_from", "unsaid", "stated_name")
+READS = ("facts", "threads", "history", "people", "recent_turns", "counts")  # what they return follows from the rows
+TABLES = (("turns", "id, turn_id, at, kind, user_text, reply_text, reply_raw", "id"),
+          ("facts", "id, key, kind, text, at, event_on, person, vec", "id"),
+          ("fact_history", "id, key, kind, text, at, replaced_at", "id"),
+          ("threads", "id, key, text, said_at, event_on, state, asked_at, settled_at", "id"),
+          ("meta", "name, value", "name"))
+
+
+# ------------------------------------------------------------------------------------------------ rows
+def cell(value) -> str:
+    """One value, typed, in a form the Swift side writes the same: N, i<int>, f<IEEE-754 bits>, s<UTF-8 hex>, b<hex>."""
+    if value is None:
+        return "N"
+    if isinstance(value, bool):
+        return f"i{int(value)}"
+    if isinstance(value, int):
+        return f"i{value}"
+    if isinstance(value, float):
+        return "f" + struct.pack(">d", value).hex()
+    if isinstance(value, str):
+        return "s" + value.encode("utf-8", "surrogatepass").hex()
+    return "b" + bytes(value).hex()
+
+
+def canonical_dump(db: sqlite3.Connection) -> str:
+    lines = []
+    for table, columns, order in TABLES:
+        lines.append(f"#{table}")
+        for row in db.execute(f"SELECT {columns} FROM {table} ORDER BY {order}"):  # nosec B608: names from TABLES
+            lines.append("|".join(cell(v) for v in row))
+    lines.append("#sqlite_sequence")
+    for row in db.execute("SELECT name, seq FROM sqlite_sequence ORDER BY name"):
+        lines.append("|".join(cell(v) for v in row))
+    return "\n".join(lines) + "\n"
+
+
+def digest(db: sqlite3.Connection) -> str:
+    return hashlib.sha256(canonical_dump(db).encode()).hexdigest()
+
+
+def stamp(op: dict, db: sqlite3.Connection) -> str:
+    """Put the rows' digest on an op; with MEMORY_VECTORS_TEXT=1 (debugging a mismatch) the rows themselves too."""
+    text = canonical_dump(db)
+    op["dump"] = hashlib.sha256(text.encode()).hexdigest()
+    if os.environ.get("MEMORY_VECTORS_TEXT") == "1":
+        op["dump_text"] = text
+    return op["dump"]
+
+
+def rows_of(db: sqlite3.Connection) -> dict:
+    out = {}
+    for table, columns, order in TABLES:
+        out[table] = [[cell(v) for v in row] for row in db.execute(f"SELECT {columns} FROM {table} ORDER BY {order}")]  # nosec B608
+    out["sqlite_sequence"] = [[cell(v) for v in row] for row in db.execute("SELECT name, seq FROM sqlite_sequence")]
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ values
+def plain(value):
+    """A value as JSON: dataclasses as dicts, a date as {"date": iso}, sets sorted."""
+    from dataclasses import fields, is_dataclass
+
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        return value if value == value and abs(value) != float("inf") else repr(value)
+    if isinstance(value, date):
+        return {"date": value.isoformat()}
+    if is_dataclass(value):
+        out = {f.name: plain(getattr(value, f.name)) for f in fields(value)}
+        if hasattr(value, "block"):
+            out["block"] = value.block()
+        return out
+    if isinstance(value, dict):
+        return {str(k): plain(v) for k, v in value.items()}
+    if isinstance(value, (set, frozenset)):
+        return sorted(plain(v) for v in value)
+    if isinstance(value, (list, tuple)):
+        return [plain(v) for v in value]
+    if isinstance(value, Path):
+        return str(value)
+    raise TypeError(type(value).__name__)
+
+
+class Recorder:
+    def __init__(self, out: Path):
+        self.out = out
+        self.lock = threading.RLock()
+        self.local = threading.local()
+        self.scenarios: list[dict] = []
+        self.ops: list[dict] | None = None
+        self.stores: dict[int, dict] = {}  # id(store) -> {"n": n, "dump": last digest}
+        self.paths: dict[str, str] = {}
+
+    def depth(self) -> int:
+        return getattr(self.local, "depth", 0)
+
+    def begin(self, name: str) -> None:
+        self.ops = []
+        self.stores, self.paths = {}, {}
+        self.scenarios.append({"id": name, "tz": TZ, "ops": self.ops})
+
+    def label(self, path) -> str:
+        key = str(Path(path).expanduser().resolve())
+        return self.paths.setdefault(key, f"p{len(self.paths)}")
+
+    def emit(self, op: dict) -> None:
+        if self.ops is not None:
+            self.ops.append(op)
+
+    def write(self) -> None:
+        """Every scenario with ops. Kept smaller: a module function called again with the same arguments is written
+        once per file, and a read whose answer follows from the rows (facts, threads, history, ...) keeps its answer
+        only the first time in a scenario: the rows' digest after every op already holds the rest."""
+        self.out.parent.mkdir(parents=True, exist_ok=True)
+        kept = [s for s in self.scenarios if s["ops"]]
+        seen: set[str] = set()
+        for scenario in kept:
+            reads: set[str] = set()
+            ops = []
+            for op in scenario["ops"]:
+                if op["op"] == "fn":
+                    sig = json.dumps([op["name"], op["args"], op["kwargs"]], sort_keys=True)
+                    if sig in seen:
+                        continue
+                    seen.add(sig)
+                elif op["op"] == "call" and op["name"] in READS:
+                    if op["name"] in reads:
+                        op.pop("ret", None)
+                    reads.add(op["name"])
+                ops.append(op)
+            scenario["ops"][:] = ops
+        self.out.write_text(json.dumps({"version": 1, "scenarios": kept}, ensure_ascii=False, separators=(",", ":")) + "\n",
+                            encoding="utf-8")
+
+
+REC: Recorder | None = None
+
+
+def install(rec: Recorder) -> None:
+    from amika_brain import memory
+
+    base = memory.MemoryStore
+
+    class Recording(base):  # type: ignore[misc, valid-type]
+        def __init__(self, path, *args, **kwargs):
+            names = ("keep_turns", "max_facts", "repo_root", "clock", "budget_tokens")
+            given = dict(zip(names, args)) | kwargs
+            self._user_clock = given.get("clock", memory.time.time)
+            self._held = None
+            top = rec.depth() == 0
+            with rec.lock:
+                op = None
+                if top and rec.ops is not None:
+                    file = Path(path).expanduser()
+                    label = rec.label(file)
+                    live = any(s.get("label") == label and not s.get("closed") for s in rec.stores.values())
+                    op = {"op": "open", "store": len(rec.stores), "path": label,
+                          "keep_turns": given.get("keep_turns", 5000), "max_facts": given.get("max_facts", 2000),
+                          "budget_tokens": given.get("budget_tokens", memory.BUDGET_TOKENS),
+                          "now": float(self._user_clock())}
+                    if not file.exists():
+                        op["fresh"] = True  # removed since it was last open (week.py's memory-off nights): start empty
+                    elif not live:
+                        src = sqlite3.connect(file)
+                        op["seed_sql"] = "\n".join(src.iterdump())
+                        src.close()
+                rec.local.depth = rec.depth() + 1
+                self._held = op["now"] if op else None
+                try:
+                    super().__init__(path, *args, **kwargs)
+                except Exception as exc:
+                    if op is not None:
+                        op["raises"] = type(exc).__name__
+                        rec.emit(op)
+                    raise
+                finally:
+                    rec.local.depth = rec.depth() - 1
+                    self._held = None
+                if op is not None:
+                    rec.stores[id(self)] = {"n": op["store"], "label": op["path"], "dump": stamp(op, self.db)}
+                    rec.emit(op)
+
+        @property
+        def clock(self):
+            held = getattr(self, "_held", None)
+            return (lambda: held) if held is not None else self._user_clock
+
+        @clock.setter
+        def clock(self, value):
+            self._user_clock = value
+
+    def wrap(name):
+        method = getattr(base, name)
+
+        @functools.wraps(method)
+        def call(self, *args, **kwargs):
+            entry = rec.stores.get(id(self))
+            if rec.depth() > 0 or entry is None or rec.ops is None:
+                return method(self, *args, **kwargs)
+            with rec.lock:
+                if self.db is not None and not entry.get("closed"):
+                    now_digest = digest(self.db)
+                    if now_digest != entry["dump"]:
+                        rec.emit({"op": "load", "store": entry["n"], "rows": rows_of(self.db), "dump": now_digest})
+                op = {"op": "call", "store": entry["n"], "name": name, "args": plain(list(args)), "kwargs": plain(kwargs),
+                      "now": float(self._user_clock())}
+                if getattr(self, "embed", None) is not None:
+                    op["embed"] = True
+                rec.local.depth = 1
+                self._held = op["now"]
+                try:
+                    ret = method(self, *args, **kwargs)
+                except Exception as exc:
+                    op["raises"] = type(exc).__name__
+                    ret = None
+                    raised = exc
+                else:
+                    raised = None
+                finally:
+                    rec.local.depth = 0
+                    self._held = None
+                op["ret"] = plain(ret)
+                if name == "close":
+                    entry["closed"] = True
+                if self.db is not None:
+                    entry["dump"] = stamp(op, self.db)
+                rec.emit(op)
+                if raised is not None:
+                    raise raised
+                return ret
+
+        return call
+
+    for name in METHODS:
+        setattr(Recording, name, wrap(name))
+    Recording.__name__ = Recording.__qualname__ = "MemoryStore"
+    memory.MemoryStore = Recording
+
+    def wrap_fn(name):
+        fn = getattr(memory, name)
+
+        @functools.wraps(fn)
+        def call(*args, **kwargs):
+            if rec.depth() > 0 or rec.ops is None:
+                return fn(*args, **kwargs)
+            rec.local.depth = 1
+            try:
+                ret = fn(*args, **kwargs)
+            finally:
+                rec.local.depth = 0
+            try:
+                rec.emit({"op": "fn", "name": name, "args": plain(list(args)), "kwargs": plain(kwargs), "ret": plain(ret)})
+            except TypeError:
+                pass  # an argument the replay cannot take (a callable): not a vector
+            return ret
+
+        if hasattr(fn, "cache_clear"):
+            call.cache_clear = fn.cache_clear  # type: ignore[attr-defined]
+        return call
+
+    for name in FUNCTIONS:
+        setattr(memory, name, wrap_fn(name))
+
+
+# ------------------------------------------------------------------------------------------------ pytest plugin
+def pytest_configure(config):
+    global REC
+    out = os.environ.get("MEMORY_VECTORS_OUT")
+    if not out:
+        return
+    REC = Recorder(Path(out))
+    install(REC)
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_setup(item):
+    if REC is not None:
+        REC.begin(item.nodeid)
+
+
+def pytest_unconfigure(config):
+    if REC is not None:
+        REC.write()
+
+
+# ------------------------------------------------------------------------------------------------ CLI
+def record(out_dir: Path) -> list[Path]:
+    written = []
+    for suite, (cwd, tests) in SUITES.items():
+        out = out_dir / f"{suite}.json"
+        env = {**os.environ, "MEMORY_VECTORS_OUT": str(out), "TZ": TZ,
+               "PYTHONPATH": os.pathsep.join([str(ROOT / "tools"), str(ROOT / "amika-brain"), str(ROOT / "testkit" / "evals"),
+                                              os.environ.get("PYTHONPATH", "")]),
+               "PYTHONHASHSEED": "0"}
+        cmd = [str(PY if PY.exists() else sys.executable), "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "memory_vectors",
+               *tests]
+        code = subprocess.call(cmd, cwd=ROOT / cwd, env=env)  # nosec B603: this checkout's own tests
+        if code != 0:
+            raise SystemExit(f"{suite}: pytest exited {code}")
+        written.append(out)
+    return written
+
+
+LEARN_EXCHANGES = [  # made up
+    ("My sister Nora is moving to Leeds on the 14th. I'm helping with the van.", "Oh, that's a big move! Is she nervous?",
+     "2026-11-10T19:05:00"),
+    ("I can't eat peanuts, I'm allergic. Also, \"call me Sam\" \u2014 everyone does.\nNew line\there.",
+     "Got it, Sam. No peanuts. \U0001F95C", "2026-03-29T01:30:00"),
+    ("x" * 1300, "y" * 700, "2026-12-31T23:59:59"),
+    ("", "", "2027-01-01T00:00:00"),
+]
+LEARN_ANSWERS = [
+    '{"facts": ["He has a sister called Nora.", "Nora moves to Leeds on 2026-11-14."]}',
+    '{"facts": []}', '{"facts": "He likes tea."}', '["He likes tea."]', 'not json', '',
+    '{"facts": ["a", 1, null, "b", "c", "d", "e", "f", "g"]}', '  {"facts": ["He runs."], "other": 2}  ',
+    '{"facts": ["He said \\"hi\\" \\u00e9."]}', '{"nope": ["x"]}', 'null', '{"facts": ["One.", ["nested"]]}',
+]
+
+
+def record_learn(out: Path) -> Path:
+    """The learn call's prompt and the parse of its answer (ollama.py `OllamaMind.facts`), for made-up exchanges."""
+    import threading as _threading
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    sys.path.insert(0, str(ROOT / "amika-brain"))
+    from amika_brain.ollama import LEARN_TOKENS, OllamaMind
+
+    class Fake:
+        def __init__(self, raw):
+            self.raw, self.bodies = raw, []
+
+        def chat(self, body, stop=None, stats=None):
+            self.bodies.append(body)
+            yield self.raw
+
+    prompts, parses = [], []
+    for user, reply, now in LEARN_EXCHANGES:
+        mind = OllamaMind.__new__(OllamaMind)
+        mind.ollama, mind.learn_with_persona = Fake('{"facts": []}'), False
+        when = datetime.fromisoformat(now)
+        mind.clock = lambda when=when: when
+        mind.body = lambda messages, num_predict=None, json_format=False: {"messages": messages, "num_predict": num_predict,
+                                                                          "json": json_format}
+        mind.facts(user, reply, _threading.Event())
+        body = mind.ollama.bodies[0]
+        prompts.append({"user": user, "reply": reply, "now": when.replace(tzinfo=ZoneInfo(TZ)).timestamp(), "tz": TZ,
+                        "prompt": body["messages"][0]["content"], "num_predict": body["num_predict"], "json": body["json"]})
+    for raw in LEARN_ANSWERS:
+        mind = OllamaMind.__new__(OllamaMind)
+        mind.ollama, mind.learn_with_persona = Fake(raw), False
+        mind.clock = lambda: datetime(2026, 11, 10, 12)
+        mind.body = lambda messages, num_predict=None, json_format=False: {}
+        parses.append({"raw": raw, "facts": mind.facts("He said.", "She said.", _threading.Event())})
+    path = out / "learn.json"
+    path.write_text(json.dumps({"learn_tokens": LEARN_TOKENS, "prompts": prompts, "parses": parses}, ensure_ascii=False, indent=1) + "\n",
+                    encoding="utf-8")
+    return path
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--out", default=str(OUT))
+    args = parser.parse_args(argv)
+    for path in [*record(Path(args.out)), record_learn(Path(args.out))]:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if "scenarios" not in data:
+            print(f"{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {len(data['prompts'])} prompts, {len(data['parses'])} answers parsed")
+            continue
+        ops = sum(len(s["ops"]) for s in data["scenarios"])
+        print(f"{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {len(data['scenarios'])} scenarios, {ops} ops, "
+              f"{path.stat().st_size // 1024} KB")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
