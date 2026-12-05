@@ -13,6 +13,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long) (finding, character, 2026-12-05)
 - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped (finding, apps, 2026-12-05)
 - F-apps-29 PhoneHome AX5 element-less clip is in Home's chips (bisect, run 47437996197); Home doesn't drift (finding, apps, 2026-12-05)
+- D-257 day_care: a request for his account of her day is her day said as his (decision, 2026-12-05)
 - D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his (decision, 2026-12-05)
 - D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text (decision, 2026-12-05)
 - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views (decision, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
 - F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check (finding, tools, 2026-12-04)
 - F-tools-39 Bash tool moves commands past 120 s to background (finding, tools, 2026-12-04)
-- F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 232 decisions
+- `decisions.md`: 233 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -270,6 +270,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text
   - D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his
   - D-256 Name care: no surname added to a person he named
+  - D-257 day_care: a request for his account of her day is her day said as his
 - `findings/apps.md`: 31 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
