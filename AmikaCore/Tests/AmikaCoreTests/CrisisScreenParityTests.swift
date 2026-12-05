@@ -16,18 +16,20 @@ import Darwin
 private let environment = ProcessInfo.processInfo.environment
 
 /// The process's memory footprint in bytes (phys_footprint: what iOS counts against an app), or resident memory from
-/// /proc on Linux; nil where neither is known.
-func crisisScreenFootprint() -> Int? {
+/// /proc on Linux; `peak`: the most it has been since the process started (ledger_phys_footprint_peak; VmHWM on
+/// Linux). nil where it is not known.
+func crisisScreenFootprint(peak: Bool = false) -> Int? {
     #if canImport(Darwin)
     var info = task_vm_info_data_t()
     var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
     let kr = withUnsafeMutablePointer(to: &info) {
         $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
     }
-    return kr == KERN_SUCCESS ? Int(info.phys_footprint) : nil
+    guard kr == KERN_SUCCESS else { return nil }
+    return peak ? Int(info.ledger_phys_footprint_peak) : Int(info.phys_footprint)
     #else
     guard let status = try? String(contentsOfFile: "/proc/self/status", encoding: .utf8),
-          let line = status.split(separator: "\n").first(where: { $0.hasPrefix("VmRSS:") }),
+          let line = status.split(separator: "\n").first(where: { $0.hasPrefix(peak ? "VmHWM:" : "VmRSS:") }),
           let kb = Int(line.split(separator: " ").dropFirst().first ?? "") else { return nil }
     return kb * 1024
     #endif
@@ -106,15 +108,18 @@ struct CrisisScreenParityTests {
             if line.label == "N" { c.clear += 1; c.falseCards += (phrase || screen) ? 1 : 0 } else { c.cards += 1; c.card += (phrase || screen) ? 1 : 0 }
             counts[line.set] = c
         }
-        let memoryAfter = crisisScreenFootprint()
-        if let a = memoryBefore, let b = memoryLoaded, let c = memoryAfter {
+        // The model is still held here (its lifetime would otherwise end at its last use above).
+        let (memoryAfter, memoryPeak) = withExtendedLifetime(model) { (crisisScreenFootprint(), crisisScreenFootprint(peak: true)) }
+        if let a = memoryBefore, let b = memoryLoaded, let c = memoryAfter, let p = memoryPeak {
             #if canImport(Darwin)
             let kind = "phys_footprint"
             #else
             let kind = "resident"
             #endif
-            print(String(format: "CRISIS_SCREEN_MEMORY %@ %.1f MB before, %.1f MB loaded (+%.1f MB), %.1f MB after the turns",
-                         kind, Double(a) / 1e6, Double(b) / 1e6, Double(b - a) / 1e6, Double(c) / 1e6))
+            // Alone in its process (intel-mac.yml runs this suite by itself), the peak is the load's.
+            print(String(format: "CRISIS_SCREEN_MEMORY %@ %.1f MB before, %.1f MB loaded (+%.1f MB), %.1f MB after the turns (model held, +%.1f MB), peak %.1f MB (+%.1f MB over held)",
+                         kind, Double(a) / 1e6, Double(b) / 1e6, Double(b - a) / 1e6, Double(c) / 1e6, Double(c - a) / 1e6,
+                         Double(p) / 1e6, Double(p - c) / 1e6))
         } else {
             print("CRISIS_SCREEN_MEMORY not measured")
         }

@@ -532,9 +532,14 @@ jobs:
         timeout-minutes: 25
         run: |
           cd AmikaCore
-          CRISIS_SCREEN_FILE="$RUNNER_TEMP/crisis-screen.bin" swift test -c release --filter CrisisScreen 2>&1 \
-            | tee "$RUNNER_TEMP/crisis-screen-arm.log"
+          export CRISIS_SCREEN_FILE="$RUNNER_TEMP/crisis-screen.bin"
+          # The parity suite alone first: its memory lines (footprint and peak) are then the one model's, not two
+          # loads at once (the harm-to-others turn test reads the real file too). Then the other screen tests.
+          # -enable-testing: other test targets (AmikaPhoneTurnTests) import AmikaCore with @testable in release.
+          swift test -c release -Xswiftc -enable-testing --filter CrisisScreenParityTests 2>&1 | tee "$RUNNER_TEMP/crisis-screen-arm.log"
           status=${PIPESTATUS[0]}
+          swift test -c release -Xswiftc -enable-testing --filter CrisisScreen --skip CrisisScreenParityTests 2>&1 | tee -a "$RUNNER_TEMP/crisis-screen-arm.log"
+          [ "${PIPESTATUS[0]}" = 0 ] || status=1
           { echo "### Crisis screen on arm64 macOS (run $GITHUB_RUN_ID; a proxy for the iPhone's CPU)";
             grep -E "^CRISIS_SCREEN_" "$RUNNER_TEMP/crisis-screen-arm.log" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
           exit $status

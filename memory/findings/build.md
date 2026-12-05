@@ -479,3 +479,8 @@ On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not sho
 A full check_all run on claude/v15-phone-amika failed once at the evals pytest step: `FAILED testkit/evals/tests/test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow`, with `FAILED: evals pytest`; the Swift tests before it passed (1700 tests in 280 suites). `swift build --product amika-phone-turn` reported the product up to date, and then `python -m pytest -q testkit/evals/tests/test_brains.py -k swift_brain` gave 3 passed. The cause is not settled. The test is skipped when amika-phone-turn is not built (SWIFT_BUILT in test_brains.py:204).
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3197 tool","01e77706:L3200 tool","01e77706:L3209 tool","01e77706:L3217 tool"],"by":["claude-code"]} -->
+
+## F-build-97 swift test -c release needs -Xswiftc -enable-testing: AmikaPhoneTurnTests uses @testable
+crisis-reach round 4 (arm64 job in intel-mac.yml): a release-mode swift test of AmikaCore fails to build without -Xswiftc -enable-testing, because AmikaPhoneTurnTests imports with @testable. The arm64 job passes the flag (0f0f7703). Any other job or script that runs swift test -c release needs it too.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

@@ -436,7 +436,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 90 findings
+- `findings/build.md`: 91 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -527,6 +527,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-94 Thread.sleep is unavailable inside async Swift tests on Linux
   - F-build-95 On Linux a @MainActor test is not on the main thread
   - F-build-96 check_all evals test test_the_swift_brain_answers_the_harness_on_every_flow failed once, then passed after a rebuild
+  - F-build-97 swift test -c release needs -Xswiftc -enable-testing: AmikaPhoneTurnTests uses @testable
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -706,7 +707,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-102 Probes 47522393927 and 47525851874: Pairing and Pocket green; DT Settings clip is under the XXXL Demo banner; MindDownlo
   - F-ci-103 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
   - F-ci-104 Probe 47522393927: a Settings contrast failure measured 16.96:1 and still failed
-- `findings/crisis.md`: 13 findings
+- `findings/crisis.md`: 16 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -720,6 +721,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-12 Crisis screen memory and load on Linux (not the iPhone)
   - F-crisis-13 CrisisScreen(modelURL: nil) left status unset, so the phrases-only choice failed its test
   - F-crisis-14 Phone crisis screen memory on arm64: +294 MB peak at load, ~122 MB held
+  - F-crisis-15 Launch overlap: the crisis screen's read and her mind's load; one gap in PhonePocket.startTurn
+  - F-crisis-16 The arm64 crisis-screen memory reading of run 47515334589 is unreliable
+  - F-crisis-17 Phone crisis screen memory on arm64: +117 MB held, load peak +0 MB over held
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
