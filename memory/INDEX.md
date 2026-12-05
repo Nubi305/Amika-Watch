@@ -8,10 +8,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-47 sed with | as delimiter fails on a line that contains | (finding, tools, 2026-12-05)
 - F-tools-45 Cancelling stale queued CI runs is refused by the permission check (finding, tools, 2026-12-05)
 - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
 - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
+- F-safety-05 Crisis dev lines must not share any turn with the held-out set (finding, safety, 2026-12-05)
 - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0) (finding, safety, 2026-12-05)
 - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev (finding, safety, 2026-12-05)
 - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway (finding, mind, 2026-12-05)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b (finding, mind, 2026-12-05)
 - F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers (finding, merge, 2026-12-05)
 - F-mac-42 Desktop Mac app passed 18 of 18 Mac UI tests in run 47052876123 (finding, mac, 2026-12-05)
-- F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it (finding, general, 2026-12-05)
-- F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in… (finding, general, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 242 decisions
+- `decisions.md`: 244 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -280,6 +280,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-271 Crisis-reach: the Bridge's crisis screen is bge-small-en-v1.5 + LoRA, run in numpy, beside the backstop and any guard
   - D-272 Crisis-reach: fourth training set adds question lines and clear messages; dev3 is spent
   - D-273 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
+  - D-274 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
+  - D-275 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -623,12 +625,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
   - F-mind-04 Speculative decoding for gemma3 4B on the Intel runner: no gain with a 1B or 270M draft (run 47466626439)
   - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
-- `findings/safety.md`: 4 findings
+- `findings/safety.md`: 5 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
-- `findings/tools.md`: 37 findings
+  - F-safety-05 Crisis dev lines must not share any turn with the held-out set
+- `findings/tools.md`: 38 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -666,6 +669,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
   - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC
   - F-tools-45 Cancelling stale queued CI runs is refused by the permission check
+  - F-tools-47 sed with | as delimiter fails on a line that contains |
 - `findings/voice.md`: 13 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

@@ -1628,3 +1628,17 @@ Decision: `.github/workflows/intel-mac.yml` gets a `crisis_screen` input. When i
 Why: the workflow's header: "Sparing: one macOS runner, no Xcode; nightly and on demand only, never on a push (macOS runners are the scarce part: one runs at a time)."
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L614 tool","169e526f:L620 agent"],"by":["claude-code"]} -->
+
+## D-274 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
+Decision: setup-mac.sh has a step 7d that runs tools/get_crisis_screen_model.py --verify --dir ~/models; it downloads only when the files are missing, keeps only the pinned bytes, and a failed fetch prints one plain line that crisis care on this Mac uses the phrase list only. It never stops setup.
+Why: the lead's answer: "yes to the one non-fatal line in setup-mac.sh for tools/get_crisis_screen_model.py".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L923 agent","169e526f:L1051 agent"],"by":["claude-code"]} -->
+
+## D-275 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
+Decision: bridge/backstop.py is unchanged. The screen adds crisis cards beside it and never overrules a phrase hit.
+Why: the lead: "Keep the backstop as is; the screen only adds cards. On a crisis screen a miss costs more than a gentle card, and the screen must not overrule a phrase hit." The lead will decide if the blind bar fails only on backstop false cards.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L1051 agent"],"by":["claude-code"]} -->

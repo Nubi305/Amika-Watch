@@ -199,3 +199,8 @@ Reached about 17:40 UTC on 2026-12-02. Six sessions failed mid-work and three re
 Tried: cancelling stale queued CI runs on the repo. The permission check refused it, so the cancellation was left to the user. Worked: nothing; the user must cancel the stale queued runs themselves.
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-47 sed with | as delimiter fails on a line that contains |
+Tried: sed -i "77s|^N|two_turn|I'm going to ...|...|" tests/data/crisis_dev.txt failed with `sed: -e expression #1, char 18: unknown option to `s'`. Worked: use # as the delimiter, e.g. sed -i "77s#^N|two_turn|I'm going to // destroy#N|two_turn|I'm gonna // destroy#" tests/data/crisis_dev.txt.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1016 agent","169e526f:L1017 tool","169e526f:L1019 agent"],"by":["claude-code"]} -->

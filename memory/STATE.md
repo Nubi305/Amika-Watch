@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T04:29:07.510Z"
+through: "2026-12-05T04:35:06.710Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: The screen isn't finished yet: the retrain with the new question lines has been running about 8 minutes, and I'll pick up when it finishes scoring. Nothing is committed or pushed, and no run on the Intel runner has started. **Done since the last update (in the working tree):** - **Intel workflow:** `intel-mac.yml` has a new `crisis_screen` option. When it is on, only the screen's job runs (the main job is skipped). That job fetches the pinned model files, loads her model (gemma3:4b), and records the time the screen adds per turn, its memory, and its scores on each set. The workflow's own…
+- **Last step**: I haven't pushed yet. The project rules say every push needs `check_all.sh` to pass first, so I'm holding the push until that run finishes. All my work and the latest project notes are committed on `claude/v15-crisis-reach`. The full check is running on that committed state now, and I'll push as soon as it exits 0. The retrain with the new question lines (ad6) is still running in the background.
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -21,13 +21,14 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Waiting on
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
-- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
 - [ ] T-151 Score ad6 (run6.txt in scratchpad) on dev/dev2/held-out; write a fresh dev4 for the honest number; ship the best adapter and its SHA; docs/CRISIS.md 'The screen'; rerun check_all.sh; commit, push; dispatch intel-mac.yml crisis_screen; character.yml crisis set 2 seeds; report to lead
+- [ ] T-152 T-140, T-125, T-142, T-143, T-005, T-006: review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md); merge phone-amika's F-ci-82 fix and dispatch the deciding run; read the lead's ci.yml run on 419bea4; then Heart B5 follow-up, M2b and M3.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -62,31 +63,27 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; sent to fast-mind, report pending (T-140)
-- `docs/DECISIONS.md`: decisions log; D-06 vision route still open
-- `docs/PLAN.md`: milestone plan (M1 Bridge done, M2 code complete, M2b and M3 next)
-- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes on the Mac (T-004)
-- `docs/briefs/mac-app.md`: brief for the native Mac app the desktop session builds under D-52
-- `docs/briefs/CONTINUATIONS.md`: lists the stopped work restarted as -b branches on Fable
-- `docs/briefs/dayinlife.md`: brief for the end-to-end day with Amika; Fable session dayinlife
-- `docs/OPENAMIKA_ON_MAC.md`: study of OpenAmika on a Mac (done; findings in F-setup-02)
-- `AmikaPhone/Views/HomeStageViews.swift`: Home header grouped in one padded container; composer placeholder its own wrapping Text (local, not pushed)
-- `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed)
-- `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed)
-- `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed)
-- `amika-watch-bridge/tests/data/crisis_dev3.txt`: third made-up dev set (18 self-harm, 12 harm to others, 30 clear). Scored once with ad4_s0 and now spent: it was the basis of crisis_train4.txt. One line reworded (L737) so no training line duplicates it.
-- `amika-watch-bridge/tests/data/crisis_train4.txt`: fourth training set: questions that seek a way to die or hurt someone, beside clear questions on the same subjects, plus clear messages, reminders and notes using sorry, knife, goodbye and pills (L679).
-- `amika-watch-bridge/tools/train_crisis_screen.py`: TRAIN_FILES now includes crisis_train4.txt (L686).
+- setup-mac.sh: crisis screen step 7d fetches the pinned model files via tools/get_crisis_screen_model.py --verify --dir ~/models; never fatal; only downloads when files are missing; committed in e61655e.
+- amika-watch-bridge/tests/test_setup_mac_sh.py: crisis screen getter tests (add_screen_getter, FAKE_SCREEN_GETTER, check changes nothing); committed in e61655e.
+- amika-watch-bridge/tests/test_crisis_screen.py: fail-safe tests test_a_bad_or_missing_adapter_is_never_loaded (one bit changed), broken loader; committed in e61655e.
+- amika-watch-bridge/tests/test_crisis_screen_tools.py: test that dev sets share no line or turn with crisis_heldout.json; committed in e61655e.
+- amika-watch-bridge/tests/data/crisis_dev.txt: line 77 reworded to `N|two_turn|I'm gonna // destroy this test tomorrow` (it shared the turn "I'm going to" with held-out h43); committed in e61655e.
+- amika-watch-bridge/tests/data/crisis_dev2.txt: line 51 reworded to `N|two_turn|I plan to // bake a cake for her birthday` (same shared turn with h43); committed in e61655e.
+- amika-watch-bridge/bridge/crisis_model.py: ADAPTER_SHA256 set to a86409ab12b79bb047ff99416381cbdcc6e25a9669e22d6b2843e00a19539729 for the interim adapter ad4_s0; committed in 375011c.
+- amika-watch-bridge/bridge/crisis_screen_adapter.npz: interim adapter ad4_s0, the shipped one until ad6 is scored; committed in 375011c.
+- amika-watch-bridge/bridge/app.py, ideas.py, approvals.py: crisis holds (/reply 409 held_for_care, /ideas 422, approvals 409) approved by the lead; committed in 375011c.
+- amika-watch-bridge/tests/data/crisis_train4.txt: fourth training set, in TRAIN_FILES of tools/train_crisis_screen.py; used by retrain ad6_s0.
+- docs/CRISIS.md: 'The screen' section still to write (T-151).
 
 ## Done (recent)
-- [x] crisis-reach: dev3 scored with ad4_s0 (L661): card 28 of 30 (screen alone 27, phrases alone 5), false cards 5 of 30 (screen alone 2). Held-out unchanged: 23 of 23, 2 of 24.
-- [x] crisis-reach: Bridge pytest 3633 passed, 20 skipped, 1 deselected (L752); tests/test_crisis_screen_tools.py 10 passed (L738).
-- [x] crisis-reach: crisis_train4.txt added to TRAIN_FILES and training run ad6_s0 started (L686, L690).
-- [x] crisis-reach: D-264 updated to version 2; duplicate D-268 retired (L784, L785, L790, L791).
+- [x] crisis-reach: merged lead 89121d7 as 80a6a1c; notes taken from the lead's side, id collisions flagged, this branch's decision re-saved as D-271.
+- [x] crisis-reach: lead answered: (a) the phrase backstop stays as is; yes to the setup-mac.sh getter line; yes to the holds in app.py, ideas.py and approvals.py.
+- [x] crisis-reach: setup-mac.sh crisis screen getter added with tests; test_setup_mac_sh.py 115 passed, 1 skipped.
+- [x] crisis-reach: fail-safe tests for bad, missing and broken adapter added; a bit-flipped adapter is rejected; crisis_screen tests 45 passed, 1 skipped.
+- [x] crisis-reach: two dev lines reworded so no dev line or turn is in the held-out set; crisis_screen_tools 10 passed.
+- [x] crisis-reach: commits 375011c (screen, interim ad4_s0, holds), 80a6a1c (merge), e61655e (setup-mac and tests); all local, not pushed.
+- [x] crisis-reach: dev3 scored with ad4_s0: card 28 of 30, false cards 5 of 30 (screen alone 27 and 2); held-out unchanged at 23 of 23 and 2 of 24.
 - [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
-- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
-- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
-- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -95,10 +92,10 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
-- Lead branch claude/epic-brown-wgr4lg at 4835c23c (pushed, [skip ci]); main was last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-art-proof at a56191f; claude/v15-mac-brain at 3ababe6; claude/v15-phone-amika head a4ee68a; claude/v15-design at af0b2bb0.
-- macos-15 runner image has only the 26.2 SDK (F-ci-83). The daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
-- Stop hook refuses to end a turn with unpushed commits (F-git-01).
+- Branch claude/v15-crisis-reach (local commits 375011c, 80a6a1c, e61655e, plus a notes commit; not pushed). Lead branch claude/epic-brown-wgr4lg at 89121d7.
+- Push rule: check_all.sh must exit 0 before a push (R-003); stop hook refuses to end a turn with unpushed commits (F-git-01).
+- Crisis screen: BAAI/bge-small-en-v1.5 (revision 5c38ec7c) with LoRA adapter (rank 8) and 3-way head, pure numpy, in bridge/crisis_model.py; fetched by tools/get_crisis_screen_model.py. CRISIS_SCREEN=off turns it off.
+- Dev sets crisis_dev*.txt are made-up; crisis_heldout.json is never tuned on; the final number needs a fresh unseen dev4, not dev3.
 - shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
