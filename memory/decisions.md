@@ -2038,14 +2038,14 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1787 tool","fa7f166a:L1795 tool","fa7f166a:L1808 agent","fa7f166a:L1842 agent"],"by":["claude-code"]} -->
 
-## D-332 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
-Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and BrainMindModel.swift (BrainModel on phone-mind's MindGovernor) are committed on claude/v15-phone-turn, tested against fakes shaped like the real APIs. The real MemoryStore and MindGovernor are checked in a throwaway local worktree with both branches merged, and that worktree is never pushed. Why: the lead said not to merge phone-memory or phone-mind into this branch; the lead joins them at integration (lead's cross-session message, L943). Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L943 tool","722d2df1:L1004 agent","722d2df1:L1034 agent","722d2df1:L1079 agent","722d2df1:L1098 agent","722d2df1:L1125 tool"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"]} -->
-
 ## D-333 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
 Decision: the fake engine in BrainMindModelTests.swift waits (up to 10 s) after 3 tokens until it is stopped (`holdAfter`), instead of a 2 ms per-token delay. Why: check_all run bughz5d4f failed the barge-in tests under load (`(mind.stops → 0) == 1`); after the change the BrainMindModel suite passed in 5 standalone runs and check_all rc=0 (checkall4). Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1205 tool","722d2df1:L1208 agent","722d2df1:L1217 tool","722d2df1:L1233 tool"]} -->
+
+## D-334 Phone turn: real-store checks live on the branch
+Decision: the conformances (AmikaCore/Sources/AmikaCore/BrainStoreConformance.swift: empty extensions for MemoryStore, MemoryRecall, MemoryTurn and MindGovernor) and the real-store tests (BrainStoreRealTests.swift, BrainMindRealTests.swift) are committed on claude/v15-phone-turn, not in a throwaway worktree.
+Why: "phone-mind and phone-memory are both in the lead branch now, so the conformances and the real-store/governor tests can live in the branch instead of a throwaway worktree."
+Rejected: the throwaway local worktree (never pushed).
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1490 agent","722d2df1:L1491 agent","722d2df1:L1498 agent"],"by":["claude-code"]} -->

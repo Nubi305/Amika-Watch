@@ -338,8 +338,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-328 (reversed before push) Her prompt keeps llama.cpp's tokenization; Ollama's split was not adopted
   - D-329 Token bar closed: llama.cpp's tokenization stays for her prompt; Ollama's split is not adopted
   - D-330 ipa.yml keeps both the llama fetch and phone-ship's voice-file steps
-  - D-332 Phone turn adapters: BrainMemory and BrainModel are written on the branch against fakes; real-store checks run in a thro
   - D-333 Fake engine in BrainMindModelTests holds after 3 tokens until stopped
+  - D-334 Phone turn: real-store checks live on the branch
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -381,7 +381,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 73 findings
+- `findings/build.md`: 74 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -450,11 +450,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
   - F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
   - F-build-74 BrainMindModel: a Sendable error on Linux when a generic backend is captured in a @Sendable closure
-  - F-build-75 Phone turn adapters pass on the real MemoryStore and MindGovernor (local integration worktree)
+  - F-build-75 Phone turn adapters pass on the real MemoryStore and MindGovernor
   - F-build-76 BrainMindModelTests barge-in test races under check_all load
   - F-build-77 check_all.sh hung in Bridge pytest on the phone-turn merge and hit the 1 h limit
   - F-build-78 AmikaCore test helper names must be unique across test files
   - F-build-79 Bridge pytest rejects --timeout
+  - F-build-80 aStreamEndedEarlyStopsTheReply failed under the full AmikaCore suite; waits lengthened
 - `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -835,4 +836,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 89 superseded or retired entries
+- `ARCHIVE.md`: 90 superseded or retired entries

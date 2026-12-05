@@ -365,10 +365,10 @@ Writing BrainMindModel over phone-mind's MindGovernor, `swift test` on Linux (Sw
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1088 tool","722d2df1:L1091 agent","722d2df1:L1092 tool"]} -->
 
-## F-build-75 Phone turn adapters pass on the real MemoryStore and MindGovernor (local integration worktree)
-In a local, unpushed worktree merging phone-memory 074fe1c, claude/v15-phone-turn and phone-mind 9348a6a, with the conformances as empty extensions (MemoryStore: BrainMemoryBackend, MemoryRecall: BrainRecallShape, MemoryTurn: BrainStoredTurnShape, MindGovernor: BrainMindBackend): BrainStoreMemory kept, recalled and restored a turn on a real MemoryStore in a temp dir, and BrainMindModel ran her turn on a real MindGovernor over RecordingMindEngine; cancelling the turn's task while the reply is in the engine records engine .cancel and ends with MindStop.stopped. 22 tests in 5 suites passed (BrainMindReal, BrainStoreReal, BrainParity, BrainMindModel, MindGovernor). A break after reading a few tokens from a 10,000-token engine with no delay can see .end: the stream buffers and the engine finishes first; barge-in cancel is the path that stops the engine. Real llama.cpp and iOS build: not measured.
+## F-build-75 Phone turn adapters pass on the real MemoryStore and MindGovernor
+On claude/v15-phone-turn, merged with origin/claude/epic-brown-wgr4lg (e386c43), AmikaCore holds BrainStoreConformance.swift (empty extensions), BrainStoreRealTests.swift and BrainMindRealTests.swift. `swift test --filter "BrainMindReal|BrainStoreReal|BrainParity|BrainMindModel|BrainStoreMemory|BrainPhoneTurn|MindGovernor|MemoryStore"` gave 38 tests in 8 suites passed. Earlier, in a throwaway worktree with phone-memory 074fe1c and phone-mind 9348a6a, 22 tests in 5 suites passed. The barge-in cancel is the path that stops the engine; a break after a few tokens from a 10,000-token engine can see .end. Real llama.cpp and iOS build: not measured.
 
-<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["722d2df1:L1491 agent","722d2df1:L1498 agent","722d2df1:L1513 tool"],"by":["claude-code"]} -->
 
 ## F-build-76 BrainMindModelTests barge-in test races under check_all load
 Under check_all load, `aStreamEndedEarlyStopsTheReply` failed with `Expectation failed: (mind.stops → 0) == 1` and `(brainModel.last?.stop == .stopped → false)` in BrainMindModelTests.swift (check_all run bughz5d4f: 1524 Swift tests in 249 suites, 2 issues). The fake engine emitted tokens with a 2 ms delay and finished before the stop arrived. Standalone runs of the BrainMindModel suite passed, so only the load run showed it.
@@ -389,3 +389,8 @@ After merging the lead's branch, swift test failed with `invalid redeclaration o
 cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider -x --timeout=120 (unverified) failed with `python -m pytest: error: unrecognized arguments: --timeout=120`; pytest-timeout is not in the Bridge venv. Run without --timeout; the Bridge suite takes about 6 min (368.92 s).
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1314 agent","722d2df1:L1318 tool","722d2df1:L1365 tool"]} -->
+
+## F-build-80 aStreamEndedEarlyStopsTheReply failed under the full AmikaCore suite; waits lengthened
+Full `swift test` (checkall7: 1592 tests in 259 suites) recorded 2 issues: aStreamEndedEarlyStopsTheReply() at BrainMindModelTests.swift:78:9 `(mind.stops → 0) == 1` and at :79:9 `(brainModel.last?.stop == .stopped → false)`. Fix: the stream-end wait went from 200 x 5 ms to 3,000 x 10 ms, and the barge-in wait (comment "waits (up to 10 s) to be stopped") now allows 60 s. checkall8 then passed (1592 tests in 259 suites, rc=0). Related: F-build-76.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1440 tool","722d2df1:L1444 agent","722d2df1:L1467 tool"],"by":["claude-code"]} -->
