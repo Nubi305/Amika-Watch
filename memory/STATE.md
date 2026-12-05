@@ -1,17 +1,17 @@
 ---
 title: State
 type: state
-through: "2026-12-05T03:18:19.122Z"
+through: "2026-12-05T06:22:09.837Z"
 newest: 2026-12-05
 ---
 # State
 
-> About 4,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
+> About 5,000 tokens. Look a note up rather than read this whole: `node .context-librarian/cli.mjs search <words>`, `node .context-librarian/cli.mjs show <ID>`, `node .context-librarian/cli.mjs changes`.
 
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Lead at 4835c23c (pushed, [skip ci]): her-day rounds 4+5 (D-249..D-256, D-258; F-general-02 fixed: SegmentStream reads tags first) and fast-mind (not shipped; gemma3:4b stays, D-263; tools merged) are in. Deciding run 47457820967 on 8ea4dc20 red on wiring-thread only (F-ci-82), main not moved. T-051, T-072 and T-127 are done: desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not. listen-ahead (speculative end of turn) sent to fast-mind; her-day idle. Next steps: - Review fast-mind's listen-ahead report…
+- **Last step**: The full check run is still going. I'll commit and push only after it exits 0.
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -67,41 +67,44 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
+- `docs/LAB.md`: new section 14 "Pocket day" (how to run it on his phone, B7-B10) and a "Pocket entitlements" note: neither entitlement is signed yet; the decision on a paid account is the user's
+- `AmikaPhoneUITests/PocketUITests.swift`: new UI test for the pocket-day screen and a Talk that arrives in the background via `-AmikaUITestPocketTalk`; not compiled here
+- `AmikaPhone/Views/PocketLabView.swift`: new Lab screen for B7-B10 and the JSON export of numbers only; not compiled here
+- `AmikaPhone/Views/LabView.swift`: Pocket day section linking to PocketLabView (accessibility id pocketLink)
+- `AmikaPhone/Models/PhoneModel.swift`: calls `PhonePocket.shared.injectTalkForUITest()` at launch and `PhonePocket.shared.answeredHere(id)` when a turn starts on the phone
+- `AmikaPhone/Services/PhoneServices.swift`: `send` calls `PhonePocket.shared.sent(message)` so the last reply chunk ends the background task
+- `AmikaPhone/Services/PhonePocket.swift`: iPhone side of phone-pocket: background task per Watch Talk, pocket-day records, DEBUG simulator seam; expiration handlers marked `@Sendable` for lint_isolation
+- `AmikaCore/Tests/AmikaCoreTests/PocketTests.swift`: 26 Linux tests (engine by state, background task always ends, reload after eviction, pocket-day export); all pass with `swift test --filter Pocket`
+- `AmikaCore/Sources/AmikaCore/PocketLab.swift`: pocket-day record and summary (numbers only)
+- `AmikaCore/Sources/AmikaCore/PocketReload.swift`: reload of the chosen engine after iOS evicted the app; falls back to Apple lite on failure
+- `AmikaCore/Sources/AmikaCore/PocketWake.swift`: when the background task is held or ended
+- `AmikaCore/Sources/AmikaCore/PocketPolicy.swift`: engine choice by app state, battery, memory and thermal state (D-271)
+- `memory/decisions.md`, `memory/findings/phone.md`, `memory/INDEX.md`, `memory/.records.jsonl`: notes saved for phone-pocket (D-271, F-phone-06) and staged; memory/.records.jsonl has a large diff (about 2,843 lines)
+- `docs/briefs/phone-pocket.md`: the brief this worker follows (read, not edited)
 - `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; sent to fast-mind, report pending (T-140)
-- `docs/DECISIONS.md`: decisions log; D-06 vision route still open
-- `docs/PLAN.md`: milestone plan (M1 Bridge done, M2 code complete, M2b and M3 next)
-- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes on the Mac (T-004)
-- `docs/briefs/mac-app.md`: brief for the native Mac app the desktop session builds under D-52
-- `docs/briefs/CONTINUATIONS.md`: lists the stopped work restarted as -b branches on Fable
-- `docs/briefs/dayinlife.md`: brief for the end-to-end day with Amika; Fable session dayinlife
-- `docs/OPENAMIKA_ON_MAC.md`: study of OpenAmika on a Mac (done; findings in F-setup-02)
-- `AmikaPhone/Views/HomeStageViews.swift`: Home header grouped in one padded container; composer placeholder its own wrapping Text (local, not pushed)
-- `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed)
-- `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed)
-- `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed)
 
 ## Done (recent)
-- [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
-- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
+- [x] phone-pocket AmikaCore built: PocketPolicy, PocketWake, PocketReload, PocketLab; `swift test --filter Pocket` passes 26 tests on Linux (L232, L241)
+- [x] phone-pocket iPhone side written (PhonePocket.swift, PocketLabView.swift, Pocket day section in LabView, call sites in PhoneServices and PhoneModel); `swiftc -parse` passes on the new files (L280, L384); not compiled for iOS
+- [x] Apple capability check: Background modes, Data protection and Extended Virtual Addressing are listed; the table has no Increased Memory Limit or background inference row (only Increased Debugging Memory Limit) (L141, L145)
+- [x] Pocket day section and entitlement note added to docs/LAB.md (L335, L342)
+- [x] T-051 T-051, T-072 and T-127: desktop-c reached 18 of 18 Mac UI tests in run 47052876123; Mac app Touch Bar item closed; only its notes commit f6978657 is not merged
 - [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
-- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
+- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika
 - [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
-- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
-- [x] Lead merged lite and watch-interaction at 4bf6a56.
-- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
 
 ## Open questions
-- User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
+- User: vision route V1 or V2 (D-06)?
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
-- User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found on iOS 27.
+- User: buy the paid Apple Developer account ($99/yr)? It is the route for the Watch app on iOS 27 (way 3, TestFlight), and the only signing that can add increased-memory-limit and background inference for phone-pocket; without it both are absent and the policy treats them as absent.
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
-- Lead branch claude/epic-brown-wgr4lg at 4835c23c (pushed, [skip ci]); main was last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-art-proof at a56191f; claude/v15-mac-brain at 3ababe6; claude/v15-phone-amika head a4ee68a; claude/v15-design at af0b2bb0.
-- macos-15 runner image has only the 26.2 SDK (F-ci-83). The daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
-- Stop hook refuses to end a turn with unpushed commits (F-git-01).
-- shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
+- Phone-pocket branch: claude/v15-phone-pocket, based on 4849834. The new Pocket files and edits are staged or uncommitted, and nothing is pushed yet.
+- Tests: `cd AmikaCore && PATH=/opt/swift/usr/bin:$PATH swift test --filter Pocket` (Linux). Filter by type name; alternations run only one suite (F-build-03). Full check: `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` in the background, about 10 minutes.
+- Lint: lint_isolation requires `{ @Sendable` on framework callbacks in @MainActor code (docs/ISOLATION.md rule 1); beginBackgroundTask hit this at PhonePocket.swift:101 and :264.
+- Phone-pocket bars (docs/PHONE_FIRST.md): B7 Talk answered with the app not in front (5 of them after eviction), B9 battery at most 5% for 60 Talks and no `.serious` thermal state in 10 minutes, B10 static memory budget at most 4.5 GB (CI) and peak footprint on the phone. All phone-only bars are not measured yet.
+- Background rules the code follows (F-phone-01): no Metal (GPU) in the background; Neural Engine in the background needs com.apple.developer.background-tasks.continued-processing.inference (iOS 27); a suspended app over 150-200 MB is a jetsam target. The background task ends 3 s before backgroundTimeRemaining runs out, after 25 s without a chunk, or in the expiration handler.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.

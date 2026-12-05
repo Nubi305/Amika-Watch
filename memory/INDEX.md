@@ -281,7 +281,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
   - D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
   - D-271 Pocket engine policy: GPU in front, NE (entitled) then CPU in background, Apple lite last; threads halve at serious
-- `findings/apps.md`: 33 findings
+- `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -315,13 +315,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped
   - F-apps-31 Run 47457820967: 'Yes, 7 works.' measured 6.66:1 yet the element-less-style audit still failed; the Reply field grew dur
   - F-apps-32 Run 47457820967: Settings at accessibilityXXXL, Pair Bridge reach: iteration 1 failed after 1529 s, iteration 2 passed i
+  - F-apps-33 lint_isolation rejects beginBackgroundTask closures in @MainActor code that are not @Sendable
 - `findings/art.md`: 5 findings
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 49 findings
+- `findings/build.md`: 50 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -371,6 +372,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-53 test_pause_set recursion: monkeypatch lambda called the patched name
   - F-build-54 Swift pause-set replay works with PAUSE_SET_DIR on this PC
   - F-build-55 seam_routes test fails when the Swift client calls a door the Talk-path list lacks
+  - F-build-56 Swift 6.2 on Linux: an await on the right of || in a guard is an error
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly

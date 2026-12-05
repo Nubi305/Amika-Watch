@@ -55,6 +55,12 @@ public struct PocketTalkRecord: Codable, Sendable, Equatable {
     }
 }
 
+/// The app's memory limit at one launch.
+public struct PocketLimit: Codable, Sendable, Equatable {
+    public var t: Double
+    public var limitMB: Double
+}
+
 /// A battery and heat reading, taken every 10 minutes while the pocket day runs.
 public struct PocketSample: Codable, Sendable, Equatable {
     public var t: Double
@@ -90,6 +96,10 @@ public struct PocketSummary: Codable, Sendable, Equatable {
     /// B10: the peak memory footprint of the day, MB.
     public var peakFootprintMB: Double?
     public var tokensPerSecondMedian: Double?
+    /// The memory limit the app got at its launches (os_proc_available_memory + the footprint then), MB: the lowest
+    /// and highest seen. Above the default, increased-memory-limit took effect on his phone.
+    public var memoryLimitLowMB: Double?
+    public var memoryLimitHighMB: Double?
     /// Talks per engine (raw value -> count).
     public var engines: [String: Int]
 }
@@ -103,6 +113,8 @@ public struct PocketDay: Codable, Sendable, Equatable {
     public var startedAt: TimeInterval
     public private(set) var talks: [PocketTalkRecord] = []
     public private(set) var samples: [PocketSample] = []
+    /// The memory limit at each app launch while the day runs (and at its start), MB.
+    public private(set) var limits: [PocketLimit] = []
 
     public init(startedAt: TimeInterval) { self.startedAt = startedAt }
 
@@ -119,6 +131,14 @@ public struct PocketDay: Codable, Sendable, Equatable {
     public mutating func sample(_ sample: PocketSample) {
         samples.append(sample)
         if samples.count > Self.maxRecords { samples.removeFirst(samples.count - Self.maxRecords) }
+    }
+
+    /// os_proc_available_memory() plus the footprint at that moment: the app's limit, in MB. Readings that are not
+    /// there (0 on a simulator) are not recorded.
+    public mutating func launched(t: Double, availableBytes: UInt64?, footprintMB: Double?) {
+        guard let availableBytes, availableBytes > 0, let footprintMB else { return }
+        limits.append(PocketLimit(t: t, limitMB: Double(availableBytes) / 1_048_576 + footprintMB))
+        if limits.count > Self.maxRecords { limits.removeFirst(limits.count - Self.maxRecords) }
     }
 
     public func summary() -> PocketSummary {
@@ -142,6 +162,7 @@ public struct PocketDay: Codable, Sendable, Equatable {
             hottest: thermals.max(),
             peakFootprintMB: talks.compactMap(\.peakFootprintMB).max(),
             tokensPerSecondMedian: LabStats.percentile(talks.compactMap(\.tokensPerSecond), 50),
+            memoryLimitLowMB: limits.map(\.limitMB).min(), memoryLimitHighMB: limits.map(\.limitMB).max(),
             engines: engines)
     }
 
@@ -167,10 +188,11 @@ public struct PocketDay: Codable, Sendable, Equatable {
         public var summary: PocketSummary
         public var talks: [PocketTalkRecord]
         public var samples: [PocketSample]
+        public var limits: [PocketLimit]
     }
 
     public func export(now: TimeInterval) -> Export {
-        Export(durationS: max(0, now - startedAt), summary: summary(), talks: talks, samples: samples)
+        Export(durationS: max(0, now - startedAt), summary: summary(), talks: talks, samples: samples, limits: limits)
     }
 
     public func exportJSON(now: TimeInterval) throws -> Data {
@@ -202,6 +224,7 @@ public enum PocketDayText {
             ("pocket.b9.battery", "Battery used unplugged: \(points(s.batteryUsedPoints)); per 60 Talks: \(points(s.batteryPer60TalksPoints))"),
             ("pocket.b9.thermal", "Serious or worse: \(s.talks == 0 ? "not measured" : "\(s.seriousOrWorse)"); hottest: \(s.hottest?.name ?? "not measured")"),
             ("pocket.b10.peak", "Peak memory: \(s.peakFootprintMB.map { "\(Int($0.rounded())) MB" } ?? "not measured")"),
+            ("pocket.limit", "Memory limit at launch: \(s.memoryLimitLowMB.map { low in "\(Int(low.rounded()))-\(Int((s.memoryLimitHighMB ?? low).rounded())) MB" } ?? "not measured")"),
             ("pocket.tps", "Tokens per second (median): \(s.tokensPerSecondMedian.map { String(format: "%.1f", $0) } ?? "not measured")"),
         ]
     }

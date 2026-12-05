@@ -268,6 +268,26 @@ use would stop the app from installing, and the account is the user's decision. 
 - `com.apple.developer.background-tasks.continued-processing.gpu` (iOS 26+): GPU in a continued processing task.
   The page says iOS and iPadOS. An Apple engineer's forum answer says iPad only (F-phone-01).
 
+**The signing check, on your Mac (about 10 minutes).** It changes nothing for good: undo it with git when done.
+
+1. Open the project in Xcode with your iPhone plugged in. Under **Signing & Capabilities** for AmikaPhone, check
+   that the Team is your own Apple ID ("Personal Team").
+2. Open `Config/Entitlements/AmikaPhone.entitlements` and add, inside `<dict>`:
+   `<key>com.apple.developer.kernel.increased-memory-limit</key><true/>`
+3. Build and run on your iPhone (Product > Run).
+   - **Accepted:** the app installs and opens. Lab > Pocket day > This build then says "Increased memory limit:
+     signed". Start the pocket day, close the app, open it again. "Memory limit at launch" then shows the limit
+     iOS gave the app, and the export holds it.
+   - **Refused:** Xcode stops before installing, with a red signing error under Signing & Capabilities or in the
+     build log that names the capability or the entitlement. The exact wording has not been seen here: copy it word
+     for word into a note.
+4. Remove that line and repeat steps 2-3 with
+   `<key>com.apple.developer.background-tasks.continued-processing.inference</key><true/>` (needs iOS 27 on the phone).
+5. Put the file back (`git checkout Config/Entitlements/AmikaPhone.entitlements`) and tell us which were accepted.
+
+Whatever the result, staying on a free Apple ID or moving to the paid program is your decision. This check only
+shows what each allows.
+
 **Not measured:** whether a personal (free) team can sign either entitlement. The table does not answer it. Only a
 signing attempt in Xcode with his Apple ID settles it: add the key, build to his iPhone, and see whether Xcode's
 automatic signing accepts the profile. CI has no Apple ID, so CI cannot try it. The paid program ($99 a year)

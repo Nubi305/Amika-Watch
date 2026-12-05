@@ -360,6 +360,8 @@ struct PocketLabTests {
         day.sample(PocketSample(t: 1200, battery: 1.0, charging: true, thermal: .nominal))  // charged at lunch
         day.add(PocketTalkRecord(t: 1800, firstVoiceMs: 4500, locked: true, background: true, relaunched: false,
                                  engine: .foundationLite, fellBack: true, answered: true, taskEnd: .finished, battery: 0.98))
+        day.launched(t: 0, availableBytes: 6_000 * 1_048_576, footprintMB: 144)  // 6144 MB
+        day.launched(t: 700, availableBytes: 3_400 * 1_048_576, footprintMB: 3_000)  // 6400 MB
         return day
     }
 
@@ -378,6 +380,15 @@ struct PocketLabTests {
         #expect(s.peakFootprintMB == 3100)
         #expect(s.tokensPerSecondMedian == 12)
         #expect(s.engines == ["gpu": 1, "cpu": 2, "foundation_lite": 1])
+        #expect(s.memoryLimitLowMB == 6144 && s.memoryLimitHighMB == 6400)
+    }
+
+    @Test func theLimitIsOnlyRecordedWhenItWasRead() {
+        var day = PocketDay(startedAt: 0)
+        day.launched(t: 0, availableBytes: nil, footprintMB: 50)
+        day.launched(t: 0, availableBytes: 0, footprintMB: 50)
+        day.launched(t: 0, availableBytes: 1_048_576, footprintMB: nil)
+        #expect(day.limits.isEmpty && day.summary().memoryLimitLowMB == nil)
     }
 
     @Test func anEmptyDayIsNotMeasuredNotZero() {
@@ -410,7 +421,7 @@ struct PocketLabTests {
         let text = String(decoding: data, as: UTF8.self)
         #expect(!text.contains("1800000000") && !text.contains("startedAt"))
         let decoded = try JSONDecoder().decode(PocketDay.Export.self, from: data)
-        #expect(decoded.durationS == 3600 && decoded.talks.count == 4)
+        #expect(decoded.durationS == 3600 && decoded.talks.count == 4 && decoded.limits.count == 2)
     }
 
     @Test func samplesAreDueEveryTenMinutes() {

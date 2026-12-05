@@ -49,6 +49,7 @@ final class PhonePocket {
         if let data = UserDefaults.standard.data(forKey: PocketDay.storageKey),
            let saved = try? JSONDecoder().decode(PocketDay.self, from: data) {
             day = saved
+            recordLimit()  // a launch while the day runs: the limit iOS gave this one
         }
         UIDevice.current.isBatteryMonitoringEnabled = true
     }
@@ -188,7 +189,18 @@ final class PhonePocket {
 
     func startDay() {
         day = PocketDay(startedAt: Date().timeIntervalSince1970)
+        recordLimit()
         sampleIfDue()
+        save()
+    }
+
+    /// The memory limit now: os_proc_available_memory plus the footprint (numbers only), so his phone shows whether
+    /// increased-memory-limit took effect, whatever the docs say.
+    private func recordLimit() {
+        guard var current = day else { return }
+        current.launched(t: Date().timeIntervalSince1970 - current.startedAt, availableBytes: Self.availableMemory(),
+                         footprintMB: Self.footprintMB()?.now)
+        day = current
         save()
     }
 
