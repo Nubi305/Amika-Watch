@@ -4,6 +4,6 @@
 (`ollama-ids`, `linux`, `proxy`, `app`). A change to this file alone does not start ci.yml (its paths-ignore
 skips docs). At most one macOS job (`proxy`, `app`) at a time (R-010, R-011).
 
-jobs: app
+jobs: linux
 
-Run: app after the Amika.app path fix (ec11536).
+Run: linux (20-turn restore parity, logit gaps in the log).
