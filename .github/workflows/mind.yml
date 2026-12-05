@@ -143,6 +143,9 @@ jobs:
               --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --runs 5 --new 250 --threads 2 --repack $repack \
               --out "$RUNNER_TEMP/speed-repack$repack.json" 2> "$RUNNER_TEMP/speed-repack$repack.log"
             grep -E "^run " "$RUNNER_TEMP/speed-repack$repack.log" | sed "s/^/repack $repack: /" | tee -a "$GITHUB_STEP_SUMMARY"
+            # Load time, prefix size and the reported memory budget into the log (artifacts are out of reach).
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('repack', sys.argv[2], {k: d[k] for k in ('load_s','prefix_tokens_built','prefix_state_bytes','budget','threads')})" \
+              "$RUNNER_TEMP/speed-repack$repack.json" "$repack" | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - uses: actions/upload-artifact@v4
         if: always()
