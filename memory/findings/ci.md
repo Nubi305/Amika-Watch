@@ -451,7 +451,7 @@ In run 47490543858 the report's `# her brain:` heading read `gemma3:4b` for both
 ## F-ci-89 The job log of a running job returns 404 BlobNotFound until the job ends
 `gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs` returned `<Error><Code>BlobNotFound</Code>` with HTTP 404 while app job 145606773267 of run 47498404082 was still running. Read the job's log after the job completes; the step statuses are readable during the run through gh api .../runs/<id>/jobs.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1601 agent","fa7f166a:L1602 tool","fa7f166a:L1604 agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1601 agent","fa7f166a:L1602 tool","fa7f166a:L1604 agent"],"by":["agent"]} -->
 
 ## F-ci-90 The Watch app is also named Amika.app, so a find by name in the build folder can return the wrong app
 project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `find build/dd-sim -name "Amika.app"` therefore can return the Watch app. In mind.yml, the simulator app is now set to build/dd-sim/Build/Products/Debug-iphonesimulator/Amika.app and the device app is found under build/dd-ios/Build/Products as *-iphoneos/Amika.app.
