@@ -8,21 +8,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note (finding, tools, 2026-12-05)
 - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it (finding, general, 2026-12-05)
 - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in… (finding, general, 2026-12-05)
+- F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175) (finding, character, 2026-12-05)
 - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long) (finding, character, 2026-12-05)
+- F-build-48 amika-brain test runs can leave an untracked memory.sqlite3 (finding, build, 2026-12-05)
+- F-build-47 Full amika-brain tests run from a scratchpad copy fail 15 tests (finding, build, 2026-12-05)
+- F-build-46 Tests run from a scratchpad copy still load the repo's persona.py (finding, build, 2026-12-05)
 - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped (finding, apps, 2026-12-05)
 - F-apps-29 PhoneHome AX5 element-less clip is in Home's chips (bisect, run 47437996197); Home doesn't drift (finding, apps, 2026-12-05)
+- D-258 SegmentStream reads tags first, as parse_reply does: a tag is never said (decision, 2026-12-05)
 - D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his (decision, 2026-12-05)
 - D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text (decision, 2026-12-05)
 - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views (decision, 2026-12-05)
 - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words (finding, voice, 2026-12-04)
-- F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
-- F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
-- F-voice-08 The Bridge cleans text before splitting into sentences, so the voice's split must match it (finding, voice, 2026-12-04)
-- F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check (finding, tools, 2026-12-04)
-- F-tools-39 Bash tool moves commands past 120 s to background (finding, tools, 2026-12-04)
-- F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 232 decisions
+- `decisions.md`: 233 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -270,6 +270,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-254 Her day's tea and coffee words come from her boiling-water scene; scenes.json keeps the lead's text
   - D-255 day_care: a request for his account of her day ('Tell me about the dango.') is her day said as his
   - D-256 Name care: no surname added to a person he named
+  - D-258 SegmentStream reads tags first, as parse_reply does: a tag is never said
 - `findings/apps.md`: 31 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -308,7 +309,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 39 findings
+- `findings/build.md`: 42 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -348,7 +349,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-43 test_her_first_sentence_goes_out... now sees a second deep_done after the early change
   - F-build-44 Setting up the PC for the amika-brain and Bridge checks
   - F-build-45 check_all's evals pytest fails when a variant's examples.json differs from the shipped copy
-- `findings/character.md`: 75 findings
+  - F-build-46 Tests run from a scratchpad copy still load the repo's persona.py
+  - F-build-47 Full amika-brain tests run from a scratchpad copy fail 15 tests
+  - F-build-48 amika-brain test runs can leave an untracked memory.sqlite3
+- `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -424,6 +428,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-74 Her-day round 2 (e95aec5): follow-up 47444111341 and memory-long re-run 47436148662
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
+  - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
 - `findings/ci.md`: 75 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
@@ -597,7 +602,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 32 findings
+- `findings/tools.md`: 33 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -630,6 +635,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once
   - F-tools-39 Bash tool moves commands past 120 s to background
   - F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
+  - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note
 - `findings/voice.md`: 13 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
@@ -644,4 +650,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-09 The Bridge voices her later sentences only from deep_done
   - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
   - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
-- `ARCHIVE.md`: 78 superseded or retired entries
+- `ARCHIVE.md`: 79 superseded or retired entries

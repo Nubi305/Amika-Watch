@@ -703,3 +703,12 @@ Why: The brief's bar is 0 real inventions in the follow-up; this was the only on
 **Retired 2026-12-05:** Duplicate of D-255 (the librarian filed the same decision from the session summary).
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-259 SegmentStream (amikabrain/persona.py) cuts the reply at its tags first and reads quotes only…
+Decision: SegmentStream (amika_brain/persona.py) cuts the reply at its tags first and reads quotes only inside one tag's part, so a quote never runs across a tag. A closed quote after a tag is still given out at once, so the first-sound handover (D-099) is kept.
+Why: week run 47449961731 d3-04 was spoken as 'Oh, Sam! [casualcaring]' (stream output at L1364) while parse_reply gives two segments; the replay of 1531 stored raws showed 4 differing replies before the change and 0 after.
+Rejected: not stated.
+
+**Retired 2026-12-05:** Duplicate of D-258 (the librarian filed the same decision from the session summary).
+
+<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1364 agent","3ac173c4:L1360 tool","3ac173c4:L1412 agent"],"by":["claude-code"]} -->
