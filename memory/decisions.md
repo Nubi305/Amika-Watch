@@ -1665,3 +1665,10 @@ Why: the lead's message: "Free versus paid stays his decision. Report it, don't 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
+
+## D-275 Delete All stops a running pocket day and clears it from memory
+Decision: PhoneModel.wipeThisPhone calls PhonePocket.shared.deleteAll(), which stops a running pocket day at once and clears it from memory, not only its saved copy. AmikaCore test deleteAllStopsThePocketDay checks that call is in wipeThisPhone; it fails with the call removed.
+Why: the lead's round 2 request: "Delete All stops a running pocket day at once and clears it from memory. Add a test."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L583 agent","58cc6f4e:L594 agent","58cc6f4e:L603 agent","58cc6f4e:L604 tool"],"by":["claude-code"]} -->

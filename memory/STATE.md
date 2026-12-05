@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T06:41:16.598Z"
+through: "2026-12-05T07:09:58.834Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Checkpoint saved. The full check is rerunning after the Delete All fix. I'll push when it exits 0 and then report to the lead. (then ran Bash)
+- **Last step**: Item 1 is done but not pushed yet: `check_all.sh` is still running, and I'll push when it exits 0. Item 2 is waiting on phone-mind, whose branch has only notes so far and no `Mind` code to adapt to. Delete All now stops a running pocket day at once and clears it from memory, not just from storage. The changes: - `AmikaPhone/Services/PhonePocket.swift`: a new `deleteAll()`. - `AmikaPhone/Models/PhoneModel.swift`: one call to it inside `wipeThisPhone`. - A new test, `deleteAllStopsThePocketDay`, in the Pocket tests. It fails when that call is removed and passes with it, and all 28 Pocket tests…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -21,14 +21,16 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 
 ## Waiting on
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
-- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
-- [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-148 User: run the signing check in docs/LAB.md ('Pocket entitlements') on his Mac and report what a refusal says; the 'Not measured' entitlement row stays open until then.
+- [ ] T-149 Lead: confirm the 'Pocket day' link added to the existing Lab screen (a file outside phone-pocket's owned list, reported at L558); nothing waits on it beyond confirmation.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-148 User: run the signing check in docs/LAB.md on his Mac (plain steps there) and report what a refusal says; the 'Not measured' entitlement row stays open until then.
+- [ ] T-150 Lead: push phone-mind's `Mind` code with signatures to claude/v15-phone-mind. origin has only notes at fd7be72 (checked L588, L608); T-149 (the PocketMindHost adapter) is blocked until it lands.
+- [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
+- [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 
 ## Next
-- [ ] T-147 phone-pocket: push once check_all exits 0, then report to the lead (send_message @parent) with the app files changed and what is not measured
+- [ ] T-151 [blocked] phone-pocket round 2, item 2: write `PocketMindHost` adapter to phone-mind's real `Mind` API. Blocked on T-150. Once the branch has code: fetch claude/v15-phone-mind read-only, shape the adapter to its real API, test against a fake of that shape, do not merge their branch. Until then, report and stand by.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -63,40 +65,40 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `AmikaPhone/Views/PocketLabView.swift`: export now shares the JSON as text (ShareLink removed, no file written), because the DeleteAll audit failed on its `.write(to:` (L508).
-- `AmikaPhone/Services/PhonePocket.swift`: records the memory limit at each launch (os_proc_available_memory plus footprint) for the pocket day, as the lead asked (L435, L440 swiftc -parse ok).
-- `AmikaCore/Sources/AmikaCore/PocketLab.swift`: new launch memory-limit fields (lowest and highest MB seen, above the default) in the pocket-day summary (L436).
-- `docs/LAB.md`: section 'Pocket entitlements' now has the Mac signing check in plain steps (what he does, what a refusal looks like); the 'Not measured' line stays (L444, L448).
-- `memory/.records.jsonl`: modified in the working tree, not committed (large diff).
-- `memory/decisions.md`, `memory/findings/phone.md`, `memory/INDEX.md`: phone-pocket notes committed in 1925fd4 (D-271, F-phone-06).
-- Local commits on claude/v15-phone-pocket, unpushed: 1925fd4 (phone-pocket build) and f29b97e (memory limit at launch and signing check).
+- `AmikaPhone/Models/PhoneModel.swift`: wipeThisPhone now calls `PhonePocket.shared.deleteAll()` (one line, after the DeviceDiagnostics line), so Delete All stops a running pocket day. Uncommitted; in the check_all run bo6bmya66.
+- `AmikaPhone/Services/PhonePocket.swift`: new `deleteAll()` stops the running pocket day at once and clears it from memory, not only the saved copy. Uncommitted.
+- `AmikaCore/Tests/AmikaCoreTests/PocketTests.swift`: new test `deleteAllStopsThePocketDay` (source scan that wipeThisPhone contains `PhonePocket.shared.deleteAll()`). It fails with the call removed and passes with it; 28 Pocket tests pass. Uncommitted.
+- `memory/` (notes): committed in c6d2ed9 on claude/v15-phone-pocket, pushed with [skip ci].
+- `AmikaPhone/Views/PocketLabView.swift`: pocket-day JSON shared as text, no temp file (committed 885d2e3, because the DeleteAll audit failed on `.write(to:`).
+- `AmikaPhone/Services/PhonePocket.swift`: records the memory limit at each launch (os_proc_available_memory plus footprint) for the pocket day (committed f29b97e / 885d2e3).
+- `AmikaCore/Sources/AmikaCore/PocketLab.swift`: launch memory-limit fields (lowest and highest MB seen) in the pocket-day summary.
+- `docs/LAB.md`: 'Pocket entitlements' section with the Mac signing check in plain steps; 'Not measured' line stays.
 
 ## Done (recent)
+- [x] T-147 phone-pocket pushed at 885d2e3 after `check_all.sh` exited 0 (ALL PASSED, 1529 AmikaCore tests in 248 suites); reported to the lead at L558.
+- [x] Notes for phone-pocket pushed in c6d2ed9 (`[skip ci]`).
+- [x] Lead's round 2, item 1 (Delete All stops a running pocket day, with a test) written and checked locally: 28 Pocket tests pass; check_all running (bo6bmya66).
 - [x] phone-pocket AmikaCore (PocketPolicy, PocketWake, PocketReload, PocketLab): `swift test --filter Pocket` passed 27 tests in 4 suites (L449).
+- [x] Apple capability check: Background modes, Data protection and Extended Virtual Addressing listed; no Increased Memory Limit or background inference row (F-phone-06).
+- [x] T-051 T-051, T-072, T-127: desktop-c reached 18 of 18 Mac UI tests in run 47052876123; Mac app Touch Bar item closed; only its notes commit f6978657 is not merged.
 - [x] Lead's request handled: launch memory-limit recording in the pocket day and the Mac signing check written in docs/LAB.md (L435 to L448); committed f29b97e.
 - [x] First full check_all run failed on AmikaCore swift test: everyStoringCallInTheAppsIsAListedStore flagged PocketLabView's write; fixed by sharing the JSON as text (L498, L508). Rerun started (bvx68dn0c).
-- [x] phone-pocket iPhone side written (PhonePocket.swift, PocketLabView.swift, Pocket day section in LabView, call sites in PhoneServices and PhoneModel); `swiftc -parse` passes on the new files; not compiled for iOS.
-- [x] Apple capability check: Background modes, Data protection and Extended Virtual Addressing listed; no Increased Memory Limit or background inference row (only Increased Debugging Memory Limit).
-- [x] Pocket day section and entitlement note added to docs/LAB.md.
-- [x] T-051 T-051, T-072, T-127: desktop-c reached 18 of 18 Mac UI tests in run 47052876123; Mac app Touch Bar item closed; only its notes commit f6978657 is not merged.
-- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix; fast-mind not shipped, gemma3:4b stays (D-263).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)?
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
 - User: buy the paid Apple Developer account ($99/yr)? It is the route for the Watch app on iOS 27 (way 3, TestFlight) and the only signing that can add increased-memory-limit and background inference for phone-pocket; without it both are absent and the policy treats them as absent. Free versus paid stays his decision (lead's message, L432).
-- Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Phone-pocket branch: claude/v15-phone-pocket, based on 4849834. Local commits 1925fd4 and f29b97e are unpushed.
+- Phone-pocket branch: claude/v15-phone-pocket. Pushed head c6d2ed9 (notes) on top of 885d2e3; round-2 Delete All edits are uncommitted in the working tree.
+- phone-mind: branch claude/v15-phone-mind, origin head fd7be72 (notes only, 'Notes filed by context-librarian after the last turn of session fa7f166a', L609).
 - Tests: `cd AmikaCore && PATH=/opt/swift/usr/bin:$PATH swift test --filter Pocket` (Linux). Filter by type name; alternations run only one suite (F-build-03). Full check: `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` in the background, about 10 minutes; gate the push on its own exit code (F-tools-16).
-- Lint: lint_isolation requires `{ @Sendable` on framework callbacks in @MainActor code (docs/ISOLATION.md rule 1); beginBackgroundTask hit this at PhonePocket.swift:101 and :264.
-- Phone-pocket bars (docs/PHONE_FIRST.md): B7 Talk answered with the app not in front (5 of them after eviction); B9 battery at most 5% for 60 Talks and no `.serious` thermal state in 10 minutes; B10 static memory budget at most 4.5 GB (CI) and peak footprint on the phone. All phone-only bars are not measured yet.
-- Background rules (F-phone-01): no Metal (GPU) in the background; Neural Engine in the background needs com.apple.developer.background-tasks.continued-processing.inference (iOS 27); a suspended app over 150-200 MB is a jetsam target. The background task ends 3 s before backgroundTimeRemaining runs out, after 25 s without a chunk, or in the expiration handler.
-- [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702.
+- Full check: `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?`, about 10 minutes; run in the background (F-tools-31, F-tools-16); gate the push on its own exit code (also F-build-03)
+- Phone-pocket bars (docs/PHONE_FIRST.md): B7 Talk answered with the app not in front; B9 battery at most 5% for 60 Talks and no `.serious` thermal state in 10 minutes; B10 static memory budget at most 4.5 GB (CI) and peak footprint on the phone. All phone-only bars are not measured yet.
+- Intel run 47062525164 (61db26e, gemma3:4b): first word after a plain Talk 9.63 to 10.84 s. Crisis run 47130666201: CRISIS_NOTE alone named help in 0 to 2 of 10 lines on shipped and trust.
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
-- [as of 2026-12-03] Re-read per Talk on the design run: 145 to 242 tokens since the end of her persona, restores 22 to 316 ms, time per token 47 to 97 ms.
+- Mac: setup-mac.sh (D-023) picks B-hybrid at 16 GB+, B-lite under 16 GB or on Intel; never installs Ollama; not measured on a real Mac.
+- [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
 - [as of 2026-12-03] Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is now in `claude/v15-art-proof`.
 - [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
