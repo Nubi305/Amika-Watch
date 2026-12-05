@@ -687,9 +687,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-11 The phone's Swift crisis screen on the lead's blind set: card 29/30, false 3/29, the same decisions as Python
   - F-crisis-12 Crisis screen memory and load on Linux (not the iPhone)
   - F-crisis-13 CrisisScreen(modelURL: nil) left status unset, so the phrases-only choice failed its test
-  - F-crisis-14 Phone crisis screen memory on arm64: +294 MB peak at load, ~122 MB held
   - F-crisis-15 Launch overlap: the crisis screen's read and her mind's load; one gap in PhonePocket.startTurn
   - F-crisis-16 The arm64 crisis-screen memory reading of run 47515334589 is unreliable
+  - F-crisis-17 Phone crisis screen memory on arm64: +117 MB held, load peak +0 MB over held
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -916,4 +916,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
-- `ARCHIVE.md`: 90 superseded or retired entries
+- `ARCHIVE.md`: 91 superseded or retired entries

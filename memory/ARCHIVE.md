@@ -802,3 +802,10 @@ Decision: BrainStoreMemory.swift (BrainMemory on phone-memory's MemoryStore) and
 **Superseded 2026-12-05:** The lead's branch now holds phone-memory and phone-mind (e386c43), so the real-store checks no longer need a throwaway w
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L432 tool","58cc6f4e:L444 agent","58cc6f4e:L448 agent"],"by":["claude-code"]} -->
+
+## F-crisis-14 Phone crisis screen memory on arm64: +294 MB peak at load, ~122 MB held
+Run 47515334589 (intel-mac.yml crisis_screen_arm, macos-15 arm64 runner, task_info phys_footprint): 12.2 MB before the load, 306.6 MB right after CrisisScreenModel.load (+294.4 MB), 133.8 MB after 366 turns with the model still held. Load 0.41 s; a turn p50 20.8 / p95 33.6 ms. Parity: 366 lines, 0 decisions differ, max dP 0.0009. Cause of the load peak not measured (likely the file read plus float32 copies). On the iPhone itself and app launch time: not measured (real phone only).
+
+**Superseded 2026-12-05:** Run 47515334589's memory lines held two models (the turn test read the real file in the same process) and the whole-file; replaced by F-crisis-17
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
