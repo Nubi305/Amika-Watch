@@ -67,31 +67,44 @@ final class MindDownloadUITests: XCTestCase {
     @discardableResult
     private func reach(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         let element = app.descendants(matching: .any)[id].firstMatch
-        func clear() -> Bool {
-            guard element.exists && element.isHittable else { return false }
-            let top = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : 0
-            let bottom = AuditRules.tabBarFrame(app).minY
-            // Taller than the space between the bars (the ask's words at the largest size, probe run 47545200417:
-            // never 'clear', and the swipes ended with it out of the lazy list): its top below the bar is enough.
-            if element.frame.height >= bottom - top { return element.frame.minY >= top }
-            return element.frame.minY >= top && element.frame.maxY < bottom
-        }
-        for _ in 0..<8 where !clear() { app.swipeUp() }
-        for _ in 0..<16 where !clear() { app.swipeDown() }
-        for _ in 0..<2 where !clear() { app.swipeUp() }  // found just under the tab bar on the way up
+        let started = Date()
+        var swipes = 0
+        for _ in 0..<8 where !clear(app, element) { app.swipeUp(); swipes += 1 }
+        for _ in 0..<16 where !clear(app, element) { app.swipeDown(); swipes += 1 }
+        for _ in 0..<2 where !clear(app, element) { app.swipeUp(); swipes += 1 }  // just under the tab bar on the way up
+        // Probe run 47567043462 took 555 s from launch to the first audit and was stopped at 31 min: where it goes.
+        print("AUDIT-MIND-TIME reach \(id): \(swipes) swipe(s), \(Int(Date().timeIntervalSince(started))) s")
         XCTAssertTrue(element.exists, "\(id) must be reachable on the card's screen")
         return element
+    }
+
+    /// On screen and clear of the top bars and the tab bar.
+    private func clear(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+        guard element.exists && element.isHittable else { return false }
+        let top = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.frame.maxY : 0
+        let tabBar = AuditRules.tabBarFrame(app)
+        let bottom = tabBar.isEmpty ? app.windows.firstMatch.frame.maxY : tabBar.minY
+        // Taller than the space between the bars (the ask's words at the largest size, probe run 47545200417:
+        // never 'clear', and the swipes ended with it out of the lazy list): its top below the bar is enough.
+        if element.frame.height >= bottom - top { return element.frame.minY >= top }
+        return element.frame.minY >= top && element.frame.maxY < bottom
     }
 
     /// Every control of the card has a VoiceOver label, and the audit counts nothing on it. The card is taller than
     /// the screen at the largest size, so it is audited at each of its elements in turn (each scrolled into view).
     private func audit(_ app: XCUIApplication, ids: [String], prefix: String) {
         let counted = Counted()  // a box: Swift 6 refuses an audit handler that changes a local var (F-build-75)
-        for id in ids {
+        // An audit covers every element clear of the bars when it runs: one audit per screen position, not one per
+        // element (8 elements twice ran past the probe's 31-minute stop, run 47567043462).
+        var covered = Set<String>()
+        for id in ids where !covered.contains(id) {
+            let started = Date()
             let element = reach(app, id)
             XCTAssertFalse(element.label.isEmpty, "\(id) has no VoiceOver label")
             AuditRules.settle(app)
             let tabBar = AuditRules.tabBarFrame(app)
+            // What this audit covers: the elements clear of the bars as it starts (the audit scrolls the page itself).
+            let now = ids.filter { clear(app, app.descendants(matching: .any)[$0].firstMatch) }
             let card = ids.map { app.descendants(matching: .any)[$0].firstMatch }.filter { $0.exists }.map { $0.frame }
             add(AuditRules.evidence(app, "mind-\(prefix)-\(id)"))
             do {
@@ -113,6 +126,8 @@ final class MindDownloadUITests: XCTestCase {
             }
             // An element-less issue: every text and button on screen with its frame, and a fullres shot (AuditRules).
             if let shot = AuditRules.describeElementless(app, prefix: prefix, screen: "phone settings mind") { add(shot) }
+            covered.formUnion(now + [id])
+            print("AUDIT-MIND-TIME audit at \(id): \(Int(Date().timeIntervalSince(started))) s, covered \(now)")
         }
         for issue in counted.items { XCTFail("\(prefix): \(issue)") }
     }
