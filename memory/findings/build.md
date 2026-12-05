@@ -281,3 +281,8 @@ Two runs of `amika-brain/tools/record_turns.py` differed (`cmp` reported the fil
 The first recording (207 turns) fired the gates honesty 2, crisis 6, recall 4, story 1, canon 6, day 5, name 2 (`fired_totals`). A made-up 'gates' set pairs each pool reply with a message that arms its gate, at varied clock times. With it, 280 turns fire honesty 6, crisis 10, recall 10, story 4, canon 13, day 5, name 3. BrainParityTests asserts every gate fires at least once.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L354 agent","722d2df1:L377 agent","722d2df1:L382 tool"],"by":["claude-code"]} -->
+
+## F-build-59 record_turns.py: kept turns are found by turn_id after the run
+record_turns.py first left `kept` None on every turn: the Bridge's protect and speech_done run after the turn's run returns, so current['turn'] (unverified) was already cleared. Fix: kept is recorded from current['runs'] (unverified) by turn_id. After the fix, the 13 turns with no kept record were all error turns ('turn failed: EmptyReply'), which is correct: the Python does not keep a turn that has nothing to say aloud.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L441 agent","722d2df1:L460 agent","722d2df1:L469 tool","722d2df1:L474 agent"],"by":["claude-code"]} -->
