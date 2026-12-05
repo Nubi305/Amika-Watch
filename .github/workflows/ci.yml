@@ -97,6 +97,16 @@ jobs:
     runs-on: macos-15
     # 140: the iOS step is 115 (see there), plus about 15 for checkout, AmikaCore and the screenshot export.
     timeout-minutes: 140
+    # Two shards side by side (run 47474147288: the whole iPhone suite ran past its 115-minute step limit; the run
+    # before took 110 minutes, 101 of them UI tests, 42 in DynamicTypeUITests alone, run 47457820967). "dynamic" runs
+    # the classes listed in SLOW, "rest" skips exactly those, so every test class runs in one shard and a new class
+    # lands in "rest" by itself. Each shard builds the app for itself. Both must be green (D-019).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [dynamic, rest]
+    env:
+      SLOW: DynamicTypeUITests PhoneWiringUITests PairingUITests
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -108,6 +118,7 @@ jobs:
           xcodebuild -showsdks | grep -E "iphonesimulator|watchsimulator"
           .github/scripts/install_xcodegen.sh
       - name: AmikaCore swift test
+        if: matrix.shard == 'rest'
         timeout-minutes: 15
         run: cd AmikaCore && swift test
       - name: Generate project
@@ -131,9 +142,16 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build
+          # The shard's test classes (see SLOW at the job). grep and awk flush every line: run 47474147288 was stopped
+          # at its limit with its lines still in their buffers, so its log showed 10 of the tests that had run.
+          PICK=""
+          for c in $SLOW; do
+            if [ "${{ matrix.shard }}" = dynamic ]; then PICK="$PICK -only-testing:AmikaPhoneUITests/$c"; else PICK="$PICK -skip-testing:AmikaPhoneUITests/$c"; fi
+          done
+          echo "shard ${{ matrix.shard }}:$PICK"
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
-            -retry-tests-on-failure -test-iterations 2 \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | awk 'NR<=2500'
+            -retry-tests-on-failure -test-iterations 2 $PICK \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep --line-buffered -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | awk 'NR<=2500 { print; fflush() }'
       - name: Export screenshots
         if: always()
         run: |
@@ -162,7 +180,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: apple-results
+          name: apple-results-${{ matrix.shard }}
           path: |
             build/*.log
             build/screens-*

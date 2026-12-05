@@ -235,7 +235,7 @@ After a test run of the amika-brain suite (from the scratchpad copy, run from /h
 ## F-build-49 M2 Swift app targets cannot be compiled on this Linux PC
 The Watch and Phone app targets for M2 were written and only checked by parsing and type-checking view models; no Xcode is on this PC, so they are NOT compiled. The first real compile is docs/BUILD_ON_MAC.md (swift test, xcodegen, xcodebuild test for both schemes) on the user's Mac. Tested here at M2: AmikaCore 71 swift tests, Bridge 70 pytest (including /audio and both vision routes). Main is recorded as 753e18a (last fully tested) in that session.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1268 tool","f42112dc:L1293 agent","f42112dc:L1306 tool"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## F-build-50 Kokoro is not installed on this PC, so pause-set clips cannot be made here
 `ModuleNotFoundError: No module named 'kokoro_onnx'` from amika-watch-bridge/.venv/bin/python -c 'import kokoro_onnx, faster_whisper'; no ~/.cache/kokoro* or ~/.cache/huggingface. amika_brain/voice.py load_kokoro() needs the kokoro package (PyTorch) or amika_brain/onnx_voice.py's model files. So the pause set's Kokoro clips and any ears measurement must run on the Intel job or the user's Mac; not measured here.
