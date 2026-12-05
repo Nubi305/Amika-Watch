@@ -126,8 +126,8 @@ struct NonASCIIParityTests {
 struct PyPatternTests {
     @Test func groupOpenersAndFlagsAreKept() {
         let t = PyPattern.translate(#"(?i:hi)(?:x)(?<=a)(?<!b)(?=c)(?!d)(?<nm>e)(?P<pn>f)(?P=pn)"#, ignoreCase: true)
-        #expect(t.hasPrefix("(?i:[h][iI"))
-        #expect(t.contains("(?:[x])(?<=[a])(?<![b])(?=[c])(?![d])(?<nm>[e])(?<pn>[f])\\k<pn>"))
+        #expect(t.hasPrefix("(?i:[hH][iI"))
+        #expect(t.contains("(?:[xX])(?<=[aA])(?<![bB])(?=[cC])(?![dD])(?<nm>[eE])(?<pn>[fF])\\k<pn>"))
         let plain = PyPattern.translate(#"(?:x)(?P<pn>f)(?P=pn)"#)
         #expect(plain == #"(?:x)(?<pn>f)\k<pn>"#)
     }
@@ -168,5 +168,27 @@ struct PyPatternCaseTests {
 
     @Test func threeDotsBeforeAMark() {
         #expect(Honesty.normalise("so...\u{301}") == "so\u{2026}\u{301}")
+    }
+}
+
+@Suite("PyPattern: scoped IGNORECASE and classes")
+struct PyPatternScopeTests {
+    @Test func inlineFlagsScopeTheirGroup() {
+        #expect(PyRe(#"(?i:my) BOSS"#).found("MY BOSS"))
+        #expect(!PyRe(#"(?i:my) boss"#).found("MY BOSS"), "outside the group the case is exact")
+        #expect(!PyRe(#"(?-i:my) boss"#, [.i]).found("MY BOSS"))
+        #expect(PyRe(#"(?i)hello"#).found("HELLO"))
+    }
+
+    @Test func classesUnderIgnoreCaseAreCaseLocked() {
+        // ICU would close [\w'] over case and take U+0345 in; Python does not
+        #expect(PyRe(#"ai(?![\w'])"#, [.i]).found("AI\u{345}"))
+        #expect(PyRe(#"[a-c]+"#, [.i]).findall("ABCabc") == ["ABCabc"])
+        #expect(PyRe(#"[^a-c]+"#, [.i]).findall("ABxCd") == ["x", "d"])
+        #expect(PyRe(#"[s]"#, [.i]).found("\u{17F}") && PyRe(#"[k]"#, [.i]).found("\u{212A}"))
+    }
+
+    @Test func bracedEscapesAreKept() {
+        #expect(PyPattern.translate(#"\p{L}x"#, ignoreCase: true) == #"\p{L}[xX]"#)
     }
 }
