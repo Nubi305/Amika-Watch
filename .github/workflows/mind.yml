@@ -6,7 +6,7 @@
 # - proxy (macOS 15, arm64 M1, 3 vCPU): the same engine as a command-line tool, CPU only, 2 threads, 5 runs of 250
 #   new tokens after a restored prefix. A proxy for the iPhone, not the iPhone (F-phone-03): times x 0.59-0.63.
 # - app (macOS 15): tools/mind/fetch_llama_xcframework.sh with no cache (time and size), then AmikaPhone built with
-#   MindLlama linked, for the simulator and for iOS devices unsigned (build only, no tests).
+#   MindLlama linked, for the simulator (installed and launched) and for iOS devices unsigned (no tests).
 # Runs only when docs/mind/ changes on the phone-mind branch: its `jobs:` line names the jobs. A docs-only
 # push does not start ci.yml (paths-ignore), and a workflow off the default branch cannot be dispatched. macOS
 # runners are shared (R-010, R-011): at most one macOS job of this workflow at a time, never with a push in flight.
@@ -176,6 +176,27 @@ jobs:
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build-sim.log | grep -E "error:|BUILD|warning: .*(llama|Mind)" | awk 'NR<=60 { print; fflush() }'
           app=$(find build/dd-sim -name "Amika.app" -type d | head -1)
           ls "$app/Frameworks" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: AmikaPhone launches in the simulator (llama.framework loads)
+        run: |
+          app=$(find build/dd-sim -name "Amika.app" -type d | head -1)
+          bundle=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist")
+          SIM=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl install "$SIM" "$app"
+          out=$(xcrun simctl launch "$SIM" "$bundle")
+          echo "$out"
+          pid=${out##*: }
+          sleep 20
+          # A simulator app is a process of this Mac: still alive after 20 s means dyld loaded llama.framework and
+          # the app came up.
+          if ps -p "$pid" > /dev/null; then echo "launched: $bundle pid $pid alive after 20 s" | tee -a "$GITHUB_STEP_SUMMARY"; else
+            echo "launched: $bundle pid $pid NOT alive after 20 s" | tee -a "$GITHUB_STEP_SUMMARY"
+            ls ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -5
+            exit 1
+          fi
+          xcrun simctl io "$SIM" screenshot launch.png && sips -Z 300 -s format jpeg -s formatOptions 50 launch.png --out launch.jpg > /dev/null
+          echo "SCREENSHOT-BEGIN mind/launch.jpg"; base64 -i launch.jpg | fold -w 1000; echo "SCREENSHOT-END"
       - name: AmikaPhone for iOS devices, unsigned
         run: |
           set -o pipefail

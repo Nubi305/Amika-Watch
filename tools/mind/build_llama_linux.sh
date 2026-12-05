@@ -9,7 +9,9 @@ COMMIT=a105b192467c08611c1a00aec4f322bb947275ee
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$ROOT/AmikaCore/MindLlama/.llama"
 SRC="$OUT/src"
-if [ -f "$OUT/lib/libllama.so" ] && [ "$(cat "$OUT/COMMIT" 2>/dev/null)" = "$COMMIT" ]; then
+# The libraries find each other next to themselves ($ORIGIN), not in the deleted build folder (phone-eval's finding).
+STAMP="$COMMIT rpath-origin"
+if [ -f "$OUT/lib/libllama.so" ] && [ "$(cat "$OUT/COMMIT" 2>/dev/null)" = "$STAMP" ]; then
   echo "llama.cpp $TAG already built in $OUT"
   exit 0
 fi
@@ -18,10 +20,14 @@ mkdir -p "$OUT/include" "$OUT/lib"
 git clone -q --depth 1 --branch "$TAG" https://github.com/ggml-org/llama.cpp "$SRC"
 [ "$(git -C "$SRC" rev-parse HEAD)" = "$COMMIT" ] || { echo "tag $TAG is not commit $COMMIT"; exit 1; }
 cmake -S "$SRC" -B "$SRC/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF \
-  -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_CURL=OFF >/dev/null
+  -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_CURL=OFF \
+  -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN' >/dev/null
 cmake --build "$SRC/build" -j"$(nproc)" --target llama >/dev/null
 cp "$SRC"/include/llama.h "$SRC"/ggml/include/*.h "$OUT/include/"
 cp -a "$SRC"/build/bin/lib*.so* "$OUT/lib/"
-echo "$COMMIT" > "$OUT/COMMIT"
+for so in "$OUT"/lib/libllama.so "$OUT"/lib/libggml.so; do
+  readelf -d "$so" | grep -qE 'R(UN)?PATH.*\[\$ORIGIN\]' || { echo "$so: runpath is not \$ORIGIN"; readelf -d "$so" | grep -i path; exit 1; }
+done
+echo "$STAMP" > "$OUT/COMMIT"
 rm -rf "$SRC"
 echo "llama.cpp $TAG ($COMMIT) in $OUT"
