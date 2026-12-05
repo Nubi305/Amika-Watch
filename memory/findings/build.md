@@ -376,3 +376,9 @@ uninstall.ps1:71 ran '& taskkill.exe /T /F /PID ... 2>$null'; taskkill said 'The
 Why: install-windows failed in deciding run 47505213291 after passing in 47485494026, 47474147288 and 47457820967 with the sa
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-77 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
+tests/conftest.py's settings left MODEL_DIR unset, so the Bridge's lifespan loaded amika-watch-bridge/models/crisis-screen when present: on CI it never is, on the user's Mac it is (the Bridge downloads it). The settings fixture now sets MODEL_DIR to an empty folder beside the test's log dir, as CRISIS_GUARD is off. Tests that need the real files say so with CRISIS_SCREEN_DIR (test_crisis_screen.py, test_crisis_screen_tools.py), unchanged. Full Bridge pytest with the real model present: 3661 passed, 21 skipped.
+Why: check_all on 8b13a422 failed test_crisis.py's always-late-guard test (sources ['user','phrase'], not ['phrase']) after t
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
