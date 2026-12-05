@@ -444,3 +444,13 @@ check_all on c644e1bd/32b9dd4c failed test_brains.py::test_the_swift_brain_answe
 Why: check_all on the phone-turn round 3 merge failed evals pytest on an artifact, not on code
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-90 Thread.sleep is unavailable inside async Swift tests on Linux
+Thread.sleep(forTimeInterval:) (unverified) in an async test fails to compile on Linux Swift 6.2: "error: class method 'sleep' is unavailable from asynchronous contexts". Use a gate (a DispatchSemaphore that the test releases) instead.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2368 tool","722d2df1:L2375 agent"],"by":["claude-code"]} -->
+
+## F-build-91 On Linux a @MainActor test is not on the main thread
+On this Linux PC a `Thread.isMainThread` check in a @MainActor test does not show the main thread: the assertion "Expectation failed: (Self → TurnVerdictsTests).onMainThread()" failed. Test the off-main guarantee with a gate that holds until the main actor is free, and check the real thread only on the phone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2376 tool","722d2df1:L2386 agent"],"by":["claude-code"]} -->

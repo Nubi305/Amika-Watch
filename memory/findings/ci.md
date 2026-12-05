@@ -474,3 +474,8 @@ Dynamic shard: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL, one 'Text cli
 Rest shard: SettingsGroupsUITests light, Her Mind footer 'Amika's art downloads from your Mac...' Contrast nearly passed; dark, Privacy 'United States (default)' Text clipped (a UILabel). MindDownloadUITests both tests: the Moments footer 'At most 3 moments a day...' measured 3.33:1, element-less Text clipped on Her Mind, and mindDownloadCellular / modelsKeepOnDelete not reachable in Settings. PocketUITests: no pocket.b10.peak, no pocketTasks. Onboarding passed on retry only (Test Connection moved 20 pt during the audit; one audit timed out, -56). Main not moved.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-94 A push that changes only docs/compile/REQUEST.md starts compile.yml, not ci.yml
+A push to a `claude/**` branch that changes only `docs/compile/REQUEST.md` starts compile.yml (its paths filter) and no ci.yml run; compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress. Run 47516591664 on a320a2e succeeded (apple job) this way.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2228 agent","722d2df1:L2229 tool","722d2df1:L2249 agent","722d2df1:L2250 tool","722d2df1:L2256 agent"],"by":["claude-code"]} -->
