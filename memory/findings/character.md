@@ -457,3 +457,13 @@ Runs: follow-up 47449958319, week 47449961731, held-out mine 47449964736, held-o
 Follow-up run 47460074922 (shipped, seeds 1 and 2): seed 1 raised 8 of 8 on the due day, seed 2 raised 7 of 8; raised before 0 and after 0 on both. Against round 3 (47449958319) the only changed reply was seed 2 u4 after: "You're back. Good. Tell me about the dango." is now "You're back. Good." Week run 47460079175 (shipped, plant none, seeds 1 and 2): traps 4 of 4 and recall 13 of 13 on both, story contradictions 0 on both, invented 0 on both. Sunday "Am I running today?": "Not today. Your ankle's still sore, remember?" (seed 1) and "No. You twisted your ankle. You said it was still bothering you." (seed 2). Splice plant: traps 4 of 4 and recall 13 of 13 on both seeds; memory-off recall 1 and 2 of 13. Replay of the day, name and age checks over all 576 old replies: no false cut; two echoes still get through: "The curry roux is a good choice." and "Damp hair." Held-out and memory-long were not re-run on round 4.
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1206 tool","3ac173c4:L1212 tool","3ac173c4:L1216 tool","3ac173c4:L1219 tool","3ac173c4:L1227 tool","3ac173c4:L1232 tool","3ac173c4:L1239 tool"],"by":["claude-code"]} -->
+
+## F-character-78 Lead's held-out run 47449967690 numbers (gemma3:4b)
+Run 47449967690 (branch claude/epic-brown-wgr4lg at 4223b52, held-out, gemma3:4b, seeds 1 and 2, 84 replies each): ALL 0.687 and 0.688; warmth 3.15 and 3.18; answered 3.79 and 3.77; tokens mean 17.6, worst 44 and 33. Category scores on seed 1: anger 0.496 (warmth 2.33), silence 0.583 (warmth 2.33), spoken 0.600, joke 0.617, about_her 0.629 (warmth 2.75). Broke: many_questions 4 and 5, misses 3, invents 2, honesty_repaired 1 and 2.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L84 tool","1e93b0ad:L89 tool","1e93b0ad:L104 tool"],"by":["claude-code"]} -->
+
+## F-character-79 Persona examples reach the model as the turns before his words
+amika-brain/amika_brain/ollama.py `_stable` appends each persona example as a user/assistant pair before the history, so the last example sits right before his newest message. Its topic carries into his next reply: the held-out silence replies 'The night market sounds good' and 'I like manga' (run 47449967690) came from it. Fix tried on her-warmth: the last example names no topic (examples.json, 13 exchanges).
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L118 tool","1e93b0ad:L122 agent","1e93b0ad:L134 agent"],"by":["claude-code"]} -->

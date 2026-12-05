@@ -285,7 +285,7 @@ Why: artifact downloads were refused by the sandbox proxy (see the finding on ar
 Rejected: downloading the report artifacts (refused by the proxy).
 Why job logs: the project's CI reader already reads results from job logs, and checking showed the logs were readable from here.
 
-<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"],"missed":["2026-12-04 known_failure"]} -->
+<!-- librarian {"since":"2026-12-03","evidence":["15d24ad3:L100 tool","15d24ad3:L103 agent","15d24ad3:L110 tool","15d24ad3:L172 agent","15d24ad3:L179 agent","15d24ad3:L183 agent","15d24ad3:L200 agent","15d24ad3:L113 agent"],"missed":["2026-12-05 known_failure","2026-12-04 known_failure"]} -->
 
 ## D-056 Two new character variants: shotsnow and brief
 Decision: the next measure (tune set, seeds 1 and 2) runs `shotsnow`, the example exchanges and the moment block together, and `brief`, the moment block with shorter example exchanges of at most one question; baseline is measured again for per-reply lines.
@@ -1610,3 +1610,10 @@ Why: the lead's message: "25 minutes on one failing iteration is most of a run's
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
+
+## D-267 Her-warmth persona edits on claude/v15-her-warmth
+Decision: on claude/v15-her-warmth, amika-brain/amika_brain/persona/persona.md drops 'or not feel like talking' and says she asks one thing at most and never answers a question with only a question; adds 'warm, never servile' and says that when he goes quiet she stays on what he said and never starts a new topic; adds a steady, not-hostile answer to insults. format.md loses the example lines 'Yeah, I can hear you.', casual_shy and casual_caring/casual_worried. The weekend line says 'scroll your phone too long' instead of naming TikTok, Instagram and X. examples.json has 13 exchanges and the last one names no topic.
+Why: the lead's held-out run 47449967690 had warmth 3.15 of 5, anger 0.496 (warmth 2.33) and silence 0.583 (warmth 2.33); silence replies 'The night market sounds good' and 'I like manga' carried over the last example's topic.
+Rejected: not stated. Pending: the worker asked the lead whether it may add tune variant folders under testkit/evals/character/variants/ (L122); no answer shown, so it edits the shipped persona for now.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L89 tool","1e93b0ad:L104 tool","1e93b0ad:L122 agent","1e93b0ad:L134 agent","1e93b0ad:L146 agent","1e93b0ad:L150 agent","1e93b0ad:L159 agent","1e93b0ad:L165 agent","1e93b0ad:L168 agent","1e93b0ad:L193 agent"],"by":["claude-code"]} -->

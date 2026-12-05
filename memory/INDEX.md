@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 239 decisions
+- `decisions.md`: 240 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -277,6 +277,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-263 fast-mind: nothing ships; gemma3:4b stays the Intel tier's model
   - D-265 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling
   - D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
+  - D-267 Her-warmth persona edits on claude/v15-her-warmth
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -361,7 +362,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-47 Full amika-brain tests run from a scratchpad copy fail 15 tests
   - F-build-48 amika-brain test runs can leave an untracked memory.sqlite3
   - F-build-49 M2 Swift app targets cannot be compiled on this Linux PC
-- `findings/character.md`: 76 findings
+- `findings/character.md`: 78 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -438,6 +439,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
+  - F-character-78 Lead's held-out run 47449967690 numbers (gemma3:4b)
+  - F-character-79 Persona examples reach the model as the turns before his words
 - `findings/ci.md`: 77 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
