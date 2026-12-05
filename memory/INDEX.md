@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-59 A foreground until-wait past 600 s is moved to the background (again) (finding, tools, 2026-12-05)
 - F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50) (finding, tools, 2026-12-05)
 - F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved (finding, tools, 2026-12-05)
 - F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work (finding, tools, 2026-12-05)
 - F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background (finding, tools, 2026-12-05)
 - F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message (finding, tools, 2026-12-05)
-- F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 339 decisions
+- `decisions.md`: 346 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -377,6 +377,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-369 PhoneEval's mind is PhoneMind (MindGovernor + BrainMindModel), not EngineMind
   - D-370 Swift turn tests run their channel line on a thread of their own (OffPool.swift)
   - D-371 A Swift turn with no learn call refuses learn=on
+  - D-372 Proxy job selects Xcode 26 before building MindBench
+  - D-373 Guard test: every macOS job that runs swift or xcodebuild selects Xcode 26 first
+  - D-374 testflight.yml upload picks the newest Xcode 26 when no version is named
+  - D-375 Proxy speed job: cold turn then 5 restored runs, a time limit per repack, progress per run
+  - D-376 RUN.md runs linux and proxy now; app follows proxy
+  - D-377 The grammar sampler runs first in the llama.cpp chain, so one JSON object is the only possible reply
+  - D-378 Cross-turn KV reuse by LCP, off by default, falling back to the prefix restore
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -418,7 +425,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 85 findings
+- `findings/build.md`: 87 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -504,6 +511,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
   - F-build-90 PocketTests theReloadPathThroughTheAdapter failed once in a full AmikaCore run, passed on rerun
   - F-build-91 Bridge test_stop_ends_the_turn_within_500_ms took 657 ms once in a full check_all run; a full re-run passed
+  - F-build-92 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+  - F-build-93 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -584,7 +593,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 88 findings
+- `findings/ci.md`: 95 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -673,6 +682,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
   - F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
   - F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
+  - F-ci-95 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
+  - F-ci-96 mind.yml: phone-eval must stay the last job
+  - F-ci-97 macos-15 runner's default Xcode has Swift 6.1; MindLlama needs Swift tools 6.2
+  - F-ci-98 A macOS job without the Xcode 26 selection builds with Swift 6.1 and fails; a guard now catches it
+  - F-ci-99 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
+  - F-ci-100 mind.yml reads its job list from the jobs: line of docs/mind/RUN.md
+  - F-ci-101 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
 - `findings/crisis.md`: 13 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -796,7 +812,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-19 After git merge-file --union of memory/decisions.md on the merge with claude/epic-brown-wgr4lg,…
   - F-merge-21 Merging crisis-reach into claude/v15-phone-ship conflicted in four memory files; markers were removed keeping both sides
   - F-merge-22 Merging the lead's a5ca8056 conflicted in four memory/ files, and both sides used the same note ids
-- `findings/mind.md`: 16 findings
+- `findings/mind.md`: 24 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -813,6 +829,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
   - F-mind-17 phone-mind MindGovernor API at 5692162
   - F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
+  - F-mind-19 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
+  - F-mind-20 AmikaPhone with MindLlama builds for the simulator, launches there (llama.framework loads), and builds unsigned for iOS
+  - F-mind-21 Proxy speed (macos-15 CPU, 2 threads, 250 tokens, 5 runs): first token 13.5 s median on the runner; repack 1 ran past th
+  - F-mind-22 Local restored turn: the first token is prefill of the new tokens, not a restore fault
+  - F-mind-23 Held-out turns read 119 tokens after the cached prefix at p50 (p90 161, max 485); history and recall are rare, her day a
+  - F-mind-24 Cross-turn KV: what BrainSession's layout keeps append-only and what breaks it (estimate, nothing changed)
+  - F-mind-25 MindLlamaLog cut loses the budget mark after large model loads
+  - F-mind-26 Proxy first-token breakdown (run 47519931896): prefill 18.2 tok/s restored, 20.2 cold; restore 25–228 ms; repack 1 stopp
 - `findings/phone.md`: 27 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
@@ -850,7 +874,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
-- `findings/tools.md`: 50 findings
+- `findings/tools.md`: 51 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -901,6 +925,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
   - F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved
   - F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
+  - F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format

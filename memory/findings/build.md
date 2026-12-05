@@ -454,3 +454,13 @@ In a full check_all swift test run, 'Test run with 1667 tests in 271 suites fail
 check_all on the lead at 5248b50d (crisis-reach merge, no Bridge change since fb088c10): FAILED tests/test_streaming.py::test_stop_ends_the_turn_within_500_ms, AssertionError: Stop took 657 ms (bar 500), 1 failed, 3660 passed. The test passed 5 of 5 alone and test_streaming.py 26/26; a full Bridge re-run passed 3661, 21 skipped. Same class as F-build-25 (timing under load in a full run). The 500 ms bar is a product bar and stays; if it recurs, measure where the stop's time goes under load rather than widen it.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-92 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'; did you mean '-Wunreachable-code'?`. ggml chose clang's warning flags while `cc` is gcc in the container. Fixed in tools/mind/build_llama_linux.sh by pinning one compiler family for C and C++ (clang when present).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
+
+## F-build-93 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->

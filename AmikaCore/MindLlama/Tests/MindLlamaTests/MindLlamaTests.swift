@@ -15,6 +15,9 @@ enum TestModels {
     static let tiny = folder.appendingPathComponent("stories260K.gguf").path
     static let tinySHA = "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d"
     static let gemmaVocab = folder.appendingPathComponent("gemma3-vocab.gguf").path
+    /// Her GGUF (tools/mind/fetch_test_models.sh full; mind.yml's linux job), for the tests that need her weights.
+    static let her = folder.appendingPathComponent("gemma-3-4b-it-Q4_K_M.gguf").path
+    static let herSHA = "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863"
     static var present: Bool { FileManager.default.fileExists(atPath: tiny) && FileManager.default.fileExists(atPath: gemmaVocab) }
     static var required: Bool { ProcessInfo.processInfo.environment["AMIKA_MIND_REQUIRE_MODELS"] == "1" }
 
@@ -165,6 +168,7 @@ struct MindLlamaEngineTests {
         #expect(e.lastPrefixUse == .restored)
         #expect(counts.cachedTokens > 0)
         #expect(counts.readTokens == counts.promptTokens - counts.cachedTokens)  // llama.cpp's n_p_eval: only the new ones
+        #expect(e.lastRestoreSeconds > 0 && e.lastPrefillSeconds > 0)  // the bench's first-token breakdown
         #expect(restored == built)
         // A new engine (the app relaunched after eviction) restores the same file.
         e.unload()
@@ -247,11 +251,61 @@ struct MindLlamaEngineTests {
         #expect(next != .stopped)
     }
 
+    @Test func aGrammarMakesTheGreedyReplyOneJSONObjectAndEnds() throws {
+        // The tiny model writes stories, not JSON, so a reply that parses is the grammar's doing. Its grammar is
+        // bounded: the tiny model never closes an open-ended JSON string (it runs to max tokens), gemma3 does (below).
+        let e = try engine(nil)
+        let free = MindRequest(messages: prefix + [MindMessage(role: "user", content: "Tom")], prefixCount: 0, sampling: .greedy(maxTokens: 40))
+        let (freeText, _, _) = try say(e, free)
+        #expect((try? JSONSerialization.jsonObject(with: Data(freeText.utf8))) == nil)
+        var r = free
+        r.sampling.grammar = #"root ::= "{" " "? "\"name\"" " "? ":" " "? "\"" [a-zA-Z]{1,8} "\"" " "? "}""#
+        r.sampling.maxTokens = 60
+        let (text, _, stop) = try say(e, r)
+        #expect(stop == .end)  // the grammar ended, so only the end of the turn was left
+        let object = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
+        #expect(object?["name"] is String)
+        // With the open JSON grammar the tiny model's reply so far is still JSON's shape: an object, no fences.
+        r.sampling = .json(maxTokens: 30)
+        let (open, _, _) = try say(e, r)
+        #expect(open.hasPrefix("{") && !open.contains("```"))
+        // A reply without a grammar after these is the same as before them.
+        #expect(try say(e, free).0 == freeText)
+    }
+
+    // Her weights, in this serialized suite: the budget test reads llama.cpp's shared log, so no other load may overlap it.
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: TestModels.her)))
+    func aConstrainedGreedyLearnReplyOnGemma3IsOneJSONObject() throws {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.her, modelSHA256: TestModels.herSHA, stateFolder: nil,
+                                                        contextTokens: 1024, batchTokens: 256))
+        try e.load(compute: .cpu, threads: max(2, ProcessInfo.processInfo.activeProcessorCount))
+        defer { e.unload() }
+        // A made-up exchange in the shape of her memory's learn call: facts out as one JSON object.
+        let messages = [
+            MindMessage(role: "system", content: "Read the conversation and list the lasting facts the user said about themself. "
+                        + "Answer with JSON only: {\"facts\": [\"...\"]}."),
+            MindMessage(role: "user", content: "User: I moved to Lisbon last spring and I teach piano on Saturdays.\nAmika: Lisbon! Do you like it?"),
+        ]
+        var text = ""
+        let (_, stop) = try e.reply(MindRequest(messages: messages, prefixCount: 0, sampling: .json(maxTokens: 160))) { text += $0; return true }
+        #expect(stop == .end)
+        let object = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
+        #expect(object != nil && !text.contains("```"))
+        print("learn JSON on gemma3 4B:", text.replacingOccurrences(of: "\n", with: " "))
+    }
+    @Test func aGrammarLlamaCppCannotParseIsAnError() throws {
+        let e = try engine(nil)
+        var r = request("Tom", max: 4)
+        r.sampling.grammar = "root ::= ("
+        #expect(throws: MindError.badGrammar) { try e.reply(r) { _ in true } }
+    }
+
     @Test func noPrefixReadsEverything() throws {
         let e = try engine(folder())
         let r = MindRequest(messages: [MindMessage(role: "user", content: "Tom")], prefixCount: 0, sampling: .greedy(maxTokens: 3))
         let (_, counts, _) = try say(e, r)
         #expect(e.lastPrefixUse == .none && counts.cachedTokens == 0 && counts.readTokens == counts.promptTokens)
+        #expect(e.lastRestoreSeconds == 0 && e.lastPrefillSeconds > 0)  // a cold turn restores nothing
     }
 
     @Test func budgetComesFromLlamaCpp() throws {
@@ -278,6 +332,15 @@ final class Box: @unchecked Sendable { var count = 0 }
 
 @Suite("MindLlama: UTF-8 pieces")
 struct MindLlamaUTF8Tests {
+    @Test func aLogMarkHoldsWhenTheLogIsCut() {
+        let log = MindLlamaLog()
+        log.append(String(repeating: "x", count: MindLlamaLog.cap - 10))
+        let mark = log.mark()
+        log.append("llama_kv_cache: size = 1.00 MiB\n" + String(repeating: "y", count: 50))  // past the cap: the front is cut
+        #expect(log.since(mark).hasPrefix("llama_kv_cache: size = 1.00 MiB"))
+        #expect(log.since(log.mark()) == "")
+    }
+
     @Test func incompleteCharactersWaitForTheirLastByte() {
         let mi = Array("美".utf8)  // 3 bytes
         #expect(MindLlamaEngine.completeUTF8(Array(mi.prefix(2))) == ("", Array(mi.prefix(2))))

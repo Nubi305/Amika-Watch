@@ -25,6 +25,18 @@ struct MindTests {
         #expect(MindSampling.greedy().temperature == 0)
     }
 
+    @Test func onlyTheLearnCallsSamplingHasAGrammar() throws {
+        #expect(MindSampling.her(seed: 1).grammar == nil && MindSampling.greedy().grammar == nil)
+        let json = MindSampling.json(maxTokens: 300)
+        #expect(json.grammar == MindSampling.jsonObjectGrammar && json.temperature == 0 && json.maxTokens == 300)
+        #expect(MindSampling.jsonObjectGrammar.hasPrefix("root   ::= object\n"))
+        // A sampling saved before the grammar existed reads back with none.
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(MindSampling.her(seed: 7))) as! [String: Any]
+        old.removeValue(forKey: "grammar")
+        let read = try JSONDecoder().decode(MindSampling.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(read == MindSampling.her(seed: 7))
+    }
+
     @Test func requestClampsItsPrefixCount() {
         let m = [MindMessage(role: "system", content: "a"), MindMessage(role: "user", content: "b")]
         #expect(MindRequest(messages: m, prefixCount: 9, sampling: .greedy()).prefixCount == 2)

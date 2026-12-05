@@ -104,7 +104,7 @@ public enum DeleteAll {
         /// it when Settings > "Keep downloaded model files" is off (ModelKeep), and always forgets his consent.
         case phoneModels
         /// iPhone Application Support/Mind: her prefix KV state (AmikaPhone/Services/PhoneMind.swift; her persona,
-        /// nothing of his, rebuilt at the next reply). Deleted by PhoneMindFiles.deleteAll() in Delete All.
+        /// nothing of the user's, rebuilt at the next reply). Deleted by PhoneMindFiles.deleteAll() in Delete All.
         case mindState
         /// iPhone Application Support/Memory: her memory of him on the phone (phone-memory's MemoryStore: his turns, the
         /// facts and threads learned from them; AmikaPhone/Services/PhoneHerMind.swift). Deleted by
