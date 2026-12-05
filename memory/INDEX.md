@@ -728,7 +728,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
   - F-merge-16 Decision ids D-271 to D-273 are saved on three branches
   - F-merge-17 Lead merge into claude/v15-crisis-reach conflicts in intel-mac.yml and its workflow test when both add a skip input
-- `findings/mind.md`: 14 findings
+- `findings/mind.md`: 15 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -743,6 +743,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-13 Ollama 0.40.21 token file from run 47497508108: model parameters and shared prefix
   - F-mind-15 Token bar closed: llama.cpp matches gemma-3's reference tokenizer on 50/50 turns; Ollama differs by 26–50 tokens per tur
   - F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
+  - F-mind-17 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
 - `findings/phone.md`: 17 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter

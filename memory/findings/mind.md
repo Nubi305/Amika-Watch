@@ -110,3 +110,13 @@ On the 50 recorded eval turns (fixtures eval_turns.json, ollama_tokens.json from
 Run 47498404082 (mind.yml app job, job 145606773267, head 5692162): `xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS Simulator"` with CODE_SIGNING_ALLOWED=NO printed `** BUILD SUCCEEDED **` at 08:24:56. The step after the build then failed on the app path, and the launch and device build did not run (not measured). Ad-hoc codesign before simctl install was added and is not yet run.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1710 tool","fa7f166a:L1713 tool"],"by":["claude-code"]} -->
+
+## F-mind-17 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
+mind.yml linux, run 47504561699 (commit f5e4617; llama.cpp b13004 built with clang; gemma-3-4b-it-Q4_K_M.gguf sha256 882e8d2d…; 4 threads; greedy, 220 tokens; the first 20 recorded eval turns):
+- restored prefix vs the cold path (read, save, clear, restore): text equal 20/20; first-reply logits max_abs_diff 0 on 20/20.
+- restored vs one pass (whole prompt read in one go): text equal 12/20; first-token logits max_abs_diff 0.94–2.31 (spread 62–75), same top token 20/20.
+- every turn restored and read only its new tokens (107–188 of 2,443–2,524); restore 34–36 ms; prefix state file 169,526,636 bytes.
+- MindLlama swift test 16/16 in the same job, models required (the 50-turn reference-token test included).
+Why: mind.yml linux run 47504561699 (commit f5e4617, ubuntu-24.04 swift:6.2 container, 4 threads, CPU)
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
