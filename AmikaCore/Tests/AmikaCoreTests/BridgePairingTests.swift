@@ -77,3 +77,29 @@ struct BridgePairingTests {
         }
     }
 }
+
+@Suite("One meaning of paired, and the Chat half of the wipe fence")
+struct PairedOnceTests {
+    @Test("Delete All's paired is BridgePairing's: the same answer for every made-up saved address and key")
+    func deleteAllAgrees() {
+        let saved: [String?] = [nil, "", "  ", "http://192.168.1.10:8000", "https://mac.example.test", "192.168.1.10:8000", "ftp://x.test"]
+        for url in saved {
+            for key in ["", " ", "made-up-key"] {
+                #expect(DeleteAll.macPaired(savedBridgeURL: url, apiKey: key) == BridgePairing.isPaired(saved: url, apiKey: key),
+                        "\(String(describing: url)) \(key)")
+            }
+        }
+        #expect(DeleteAll.macPaired(savedBridgeURL: nil, apiKey: "", uiTestBridge: true))
+    }
+
+    @Test("A turn Delete All came during adds nothing to Chat (phone-hands' WipeFence)")
+    func chatFence() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let body = String(model[try #require(model.range(of: "func answerOnIPhone(")).lowerBound...])
+        let fence = try #require(body.range(of: "guard brain.current(id) else { return true }")).lowerBound
+        let chat = try #require(body.range(of: "chat.append(ChatLine(fromAmika: false, text: heard")).lowerBound
+        #expect(fence < chat)
+    }
+}

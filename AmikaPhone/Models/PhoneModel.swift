@@ -1505,6 +1505,7 @@ extension PhoneModel {
             await liteUnavailable(id: id, sessionId: sessionId, why: liteSwitch.reason ?? .pcAsleep, userText: heard, original: nil)
             return true
         }
+        guard brain.current(id) else { return true }  // Delete All came during this turn: Chat keeps nothing of it (WipeFence)
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label)) }
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care))
