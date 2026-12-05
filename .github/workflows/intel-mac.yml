@@ -955,7 +955,8 @@ jobs:
           (OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=-1 OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_DEBUG=1 \
             ollama serve > "$RUNNER_TEMP/ollama-listen.log" 2>&1 &)
           for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version > /dev/null && break; sleep 1; done
-          python tools/first_sound.py --model gemma3:4b --ear base.en --rounds 8 --listen both \
+          # new rounds: her model's server at niceness 10 (old rounds 0), so his ears come before a dropped turn's read
+          python tools/first_sound.py --model gemma3:4b --ear base.en --rounds 8 --listen both --nice-new 10 \
             --label "listen-ahead, run $GITHUB_RUN_ID" --summary "$GITHUB_STEP_SUMMARY" \
             --json "$RUNNER_TEMP/listen-ahead.json" || echo "not measured: first_sound.py failed"
           pkill -x ollama || true; sleep 2

@@ -29,7 +29,6 @@ What this adds to the protocol code it grows from:
 from __future__ import annotations
 
 import asyncio
-import inspect
 import collections
 import json
 import contextlib
@@ -643,8 +642,7 @@ class AmikaBrain(Brain):
                 turn.sent = sent  # type: ignore[attr-defined]  # in memory only: never written to the store
             # her first sentence goes out as soon as it is whole (SegmentStream split_first), unless her reply is held
             early = not proactive and not asked and not crisis and not unheld and not story and not canon
-            async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early,
-                                                    provisional):
+            async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
                 if day and not crisis:
                     fresh, fired = day_care.repair(fresh, day, his_words, greeting, day_asked, said)
                     if fired:
@@ -724,15 +722,10 @@ class AmikaBrain(Brain):
                 "raw": tagged(segments)}
 
     async def _segments(self, history: list[tuple[str, str]], text: str, context: str, stop: threading.Event,
-                        sent: Optional[str] = None, images: Optional[list[str]] = None, split_first: bool = False,
-                        provisional: bool = False):
+                        sent: Optional[str] = None, images: Optional[list[str]] = None, split_first: bool = False):
         """Her reply as (segments, more is coming), each list as soon as it is complete. A mind that can `stream` is
-        read as it writes; any other mind (the stand-in's, a test's) gives its whole reply at once. `provisional`
-        (listen-ahead): a mind that can read in pieces does, so a drop stops its read at once (OllamaMind.stream)."""
+        read as it writes; any other mind (the stand-in's, a test's) gives its whole reply at once."""
         extra = {**({"sent": sent} if sent else {}), **({"images": images} if images else {})}
-        if provisional and hasattr(self.mind, "stream") and getattr(self.mind, "preread_piece_tokens", None) \
-                and "piece_tokens" in inspect.signature(self.mind.stream).parameters:
-            extra["piece_tokens"] = self.mind.preread_piece_tokens
         if not hasattr(self.mind, "stream"):
             reply = await asyncio.to_thread(self.mind.reply, history, text, context, stop, **extra)
             yield ([] if stop.is_set() else parse_reply(reply)), False

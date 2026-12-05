@@ -37,9 +37,9 @@ And in new rounds a fourth way, `dropped`: a speculative turn on the first half 
 for `--went-on` seconds: the pause set's median from a provisional start to his going on), stopped as the Bridge's
 hang-up stops it, and his whole Talk at once (the worst case: in life his second half lies between). In "during" his
 clip reaches her ears `1.8 - guess` seconds sooner in new rounds, so the reading ahead is stopped that much earlier.
-A new round has two Talks of each of "none" and "dropped". A provisional turn reads its prompt in pieces first
-(`--spec-pieces`, default the brain's `preread_piece_tokens`), as brain.py `_segments` has it read: a drop then
-stops its read at the piece under way (llama-server does not stop a read under way, D-175).
+A new round has two Talks of each of "none" and "dropped". `--nice-new N`: in new rounds her model's server runs at
+niceness N (old rounds at 0; `sudo renice`), so his ears come before a dropped turn's read that llama-server goes on
+with (it does not stop a read under way, D-175; Intel run 47477661178: ears after a drop 7.72 s against 0.69 s).
 
 Not measured here: the hops between machines (Watch to iPhone to Bridge, the Bridge's sockets, its WAV resampling
 and the relay back to the Watch). His lines are spoken by Kokoro itself (af_heart) for the clips.
@@ -50,6 +50,7 @@ import argparse
 import json
 import re
 import statistics
+import subprocess
 import sys
 import threading
 import time
@@ -113,7 +114,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
              way: str = "none", last_context: str = "", lead_s: float = LEAD_S, clock: Optional[list] = None,
              ahead_at: Optional[datetime] = None, split_first: "bool | str" = True,
              calls: Optional[list] = None, start: str = "voice", listen: str = "old", guess_s: float = GUESS_S,
-             half_clip: bytes = b"", went_on_s: float = WENT_ON_S, spec_pieces: Optional[int] = None) -> dict[str, Any]:
+             half_clip: bytes = b"", went_on_s: float = WENT_ON_S) -> dict[str, Any]:
     """Reading ahead (`way`), then his clip heard, her reply written, her first sentence spoken; seconds from the
     start of each stage. `ahead_at`: her clock while she reads ahead (the last Talk's minute: the reading ahead
     follows her last reply, so its clock line is the next Talk's only when he speaks within that minute)."""
@@ -154,7 +155,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
         reader.start()
         time.sleep(lead_s)
         ahead_stop.set()  # his clip reaches her ears: the gateway's activity hook stops it
-    spec = speculative(ear, mind, half_clip, history, context, went_on_s, spec_pieces) if way == "dropped" else {}
+    spec = speculative(ear, mind, half_clip, history, context, went_on_s) if way == "dropped" else {}
     stopped_at = time.perf_counter()
     started = time.perf_counter()
     heard = ear.transcribe(clip)
@@ -184,9 +185,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
     gap_s = time.perf_counter() - started - stt_s  # after his ears, before her model is asked (the reader's join)
     talk_call = None if calls is None else len(calls)
     t0 = time.perf_counter()
-    # listen-ahead: a provisional turn reads its prompt in pieces (brain.py `_segments`), so a drop stops it at once
-    pieced = {"piece_tokens": spec_pieces} if listen == "new" and spec_pieces else {}
-    for delta in mind.stream(history, heard or "Hello.", context, threading.Event(), stats, **pieced):
+    for delta in mind.stream(history, heard or "Hello.", context, threading.Event(), stats):
         now = time.perf_counter() - t0
         first_token = now if first_token is None else first_token
         raw.append(delta)
@@ -243,7 +242,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
 
 
 def speculative(ear: Any, mind: OllamaMind, half_clip: bytes, history: list[tuple[str, str]], context: str,
-                went_on_s: float, pieces: Optional[int] = None) -> dict[str, Any]:
+                went_on_s: float) -> dict[str, Any]:
     """Listen-ahead's dropped turn: her ears on the first half of his line, her mind on what they heard for
     `went_on_s`, then stopped (the Bridge's hang-up: the brain's interrupt sets the turn's stop, which the stream
     checks). Returns its times; nothing of it reaches the history (the brain forgets a dropped turn)."""
@@ -254,8 +253,7 @@ def speculative(ear: Any, mind: OllamaMind, half_clip: bytes, history: list[tupl
 
     def think() -> None:
         try:
-            for delta in mind.stream([*history], heard or "Hello.", context, stop, stats,
-                                     **({"piece_tokens": pieces} if pieces else {})):
+            for delta in mind.stream([*history], heard or "Hello.", context, stop, stats):
                 wrote.append(delta)
         except MindError:
             stats["failed"] = True
@@ -347,14 +345,15 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
         recall_each_talk: bool = False, tails: Optional[tuple[str, ...]] = None,
         calls: Optional[list] = None, ways: tuple[str, ...] = WAYS,
         starts: tuple[str, ...] = ("voice",), listens: Optional[tuple[str, ...]] = None, guess_s: float = GUESS_S,
-        went_on_s: float = WENT_ON_S, spec_pieces: Optional[int] = None) -> list[dict[str, Any]]:
+        went_on_s: float = WENT_ON_S, renice: Optional[Callable[[str], Optional[int]]] = None) -> list[dict[str, Any]]:
     """`rounds` rounds of HISTORY_TALKS; within a round each Talk has one way (`WAYS`) in turn, and the next round
     starts one way on, so every way meets every place in the conversation once in three rounds. The reading ahead
     before a Talk is at the last Talk's minute (the Talks are a minute apart). `tails`: the round's tail in turn
     (`set_tail`; old hands over at her closing quote), so a slow or noisy runner falls on both alike (Intel run
     47284277246: two passes one after the other differed by up to 8x per token read). `calls`: the mind's Ollama
     requests so far (`count_calls`); each row keeps the index of its Talk's own request, for llama_log.py's join.
-    `listens`: listen-ahead's ways (`listen_of`), a round each in blocks of two; a new round adds the way "dropped"."""
+    `listens`: listen-ahead's ways (`listen_of`), a round each in blocks of two; a new round adds the way "dropped".
+    `renice(listen)`: sets her model server's niceness for the round and returns it (None: not set)."""
     rows = []
     clips = {text: clip_of(text) for text in HISTORY_TALKS}
     halves = {text: clip_of(first_half(text)) for text in HISTORY_TALKS} if listens and "new" in listens else {}
@@ -364,6 +363,7 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
         mine = ways + ("dropped", "none", "dropped") if listen == "new" and listens and ways == WAYS else \
             (ways + ("dropped",) if listen == "new" and listens else ways)
         history: list[tuple[str, str]] = []
+        nice = renice(listen) if renice else None
         base = datetime(2026, 12, 2, 21, 0) + timedelta(minutes=10 * r)
         last = ""
         tail = tails[r % len(tails)] if tails else None
@@ -378,11 +378,12 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
             way = mine[(i + r) % len(mine)]
             row = one_talk(ear, voice, mind, clips[text], history, context, way, last, lead_s, clock,
                            clock[0] - timedelta(minutes=1), split_first if tail != "old" else False, calls,
-                           start, listen, guess_s, halves.get(text, b""), went_on_s, spec_pieces)
+                           start, listen, guess_s, halves.get(text, b""), went_on_s)
             history.append((row["heard"] or text, row["reply"]))
             last = context
             rows.append({"round": r + 1, "talk": i + 1, "said": text, "clip_s": _seconds(clips[text]),
-                         **({"tail": tail} if tail else {}), **({"block": r // 2 + 1} if listens else {}), **row})
+                         **({"tail": tail} if tail else {}), **({"block": r // 2 + 1} if listens else {}),
+                         **({"nice": nice} if renice else {}), **row})
     return rows
 
 
@@ -431,6 +432,16 @@ def _med(rows: list[dict[str, Any]], key: Callable[[dict[str, Any]], Any]) -> Op
     return round(statistics.median(got), 2) if got else None
 
 
+def _nice_note(out: dict[str, Any]) -> str:
+    """The model server's niceness by round (`--nice-new`), or that it was not set."""
+    if out.get("nice_new") is None:
+        return ""
+    got = {(r.get("listen"), r.get("nice")) for r in out["rows"]}
+    if any(nice is None for _, nice in got):
+        return f"; her model's server at niceness {out['nice_new']} in new rounds: not measured (renice failed)"
+    return "; her model's server at niceness " + ", ".join(f"{nice} in {listen} rounds" for listen, nice in sorted(got, key=str))
+
+
 def report(out: dict[str, Any]) -> str:
     def n(v: Any) -> str:
         return "not measured" if v is None else str(v)
@@ -443,7 +454,7 @@ def report(out: dict[str, Any]) -> str:
              f"{' (old rounds: her closing quote)' if out.get('tail') == 'both' else ''}"
              f"{', what she remembers changes every Talk' if out.get('recall_each_talk') else ''}; reading ahead in pieces of "
              f"{out.get('piece_tokens') or 'one request (no pieces)'}{' tokens' if out.get('piece_tokens') else ''}, "
-             f"num_batch {out.get('num_batch') or 'Ollama default'}; her persona read {n((out.get('warm_up') or {}).get('read_s'))} s "
+             f"num_batch {out.get('num_batch') or 'Ollama default'}{_nice_note(out)}; her persona read {n((out.get('warm_up') or {}).get('read_s'))} s "
              f"for {n((out.get('warm_up') or {}).get('tokens'))} tokens ({n((out.get('warm_up') or {}).get('ms_per_token'))} ms per "
              "token: the runner's speed). Seconds; her reply's times count from when his words were heard. Reading ahead: none; before (it "
              f"finished before he spoke); during (he spoke {out.get('lead_s', LEAD_S)} s after it started, and it was "
@@ -601,6 +612,21 @@ def _spread(rows: list[dict[str, Any]]) -> str:
     return f"{round(got[0], 2)} to {round(got[-1], 2)}" if got else "not measured"
 
 
+def reniced_model(nice_new: int) -> Callable[[str], Optional[int]]:
+    """Sets the niceness of her model's server (`ollama serve` and its runner) for a round: `nice_new` in new rounds, 0
+    in old. Lowering it again needs root (`sudo -n`, as on a GitHub runner). Returns the niceness set, or None (not
+    measured: no such process, or no sudo)."""
+    def set_it(listen: str) -> Optional[int]:
+        nice = nice_new if listen == "new" else 0
+        found = subprocess.run(["pgrep", "-x", "ollama"], capture_output=True, text=True)
+        pids = found.stdout.split() if found.returncode == 0 else []
+        if not pids:
+            return None
+        done = subprocess.run(["sudo", "-n", "renice", str(nice), "-p", *pids], capture_output=True, text=True)
+        return nice if done.returncode == 0 else None
+    return set_it
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="first_sound")
     parser.add_argument("--ollama", default="http://127.0.0.1:11434")
@@ -633,9 +659,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                              "held), both (alternating blocks of two rounds; new rounds add the way 'dropped')")
     parser.add_argument("--guess", type=float, default=GUESS_S, help="new: his last word to her ears (s)")
     parser.add_argument("--went-on", type=float, default=WENT_ON_S, help="dropped: her mind's time before he goes on (s)")
-    parser.add_argument("--spec-pieces", type=int, default=None,
-                        help="new: a provisional turn's read in pieces of this many tokens (default: the brain's, "
-                             "preread_piece_tokens); 0: one request, as in run 47477661178")
+    parser.add_argument("--nice-new", type=int, default=None,
+                        help="new rounds: her model's server at this niceness (old rounds at 0; needs sudo)")
     parser.add_argument("--label", default="")
     parser.add_argument("--summary")
     parser.add_argument("--json")
@@ -668,7 +693,7 @@ def main(argv: Optional[list[str]] = None) -> int:
            "warm_up": dict(mind.persona_read), "lead_s": args.lead, "label": args.label,
            "piece_tokens": mind.preread_piece_tokens, "num_batch": mind.num_batch, "threads": mind.num_thread,
            "voice_threads": args.voice_threads,
-           "listen": args.listen, "guess_s": args.guess, "went_on_s": args.went_on, "spec_pieces": args.spec_pieces,
+           "listen": args.listen, "guess_s": args.guess, "went_on_s": args.went_on, "nice_new": args.nice_new,
            "tail": args.tail, "recall_each_talk": args.recall_each_talk, "ways": args.ways, "start": args.start,
            "first": args.first if args.tail != "old" else "quote",
            "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead,
@@ -677,7 +702,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                        ("voice", "written") if args.start == "both" else (args.start,),
                        None if args.listen == "old" else (LISTENS if args.listen == "both" else (args.listen,)),
                        args.guess, args.went_on,
-                       mind.preread_piece_tokens if args.spec_pieces is None else (args.spec_pieces or None))}
+                       reniced_model(args.nice_new) if args.nice_new is not None else None)}
     out["calls"] = len(calls)
     text = report(out)
     print(text)

@@ -91,3 +91,13 @@ Results:
 Confirm sooner (item 5) is not built: 25 Talks already cut by 1.5 s show the pause set gives no room to shorten it.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
+Intel run 47483169948 (claude/v15-fast-mind at 947d593, macos-15-intel, gemma3:4b CPU, ears base.en, Kokoro ONNX, 8 rounds, old/new in alternating blocks). New rounds read each provisional Talk's prompt in 16-token pieces (OllamaMind.stream piece_tokens, one token written per piece), so a drop stops at the piece under way.
+- Drop bars missed: a Talk right after a drop vs none, per block: -1.21, +7.64, -2.78, -1.0 s (median of blocks -1.1 s; bar: <= 0 in every block). Ears after a drop 1.77 s vs 1.02 s none (0.75 s more; bar <= 0.3). Run 47477661178 without pieces: 7.72 vs 0.69 s.
+- Stop landed (brain thread returned) median 0.07 s, worst 0.17 s; llama-server still finishes the piece under way.
+- Cost: every new-round Talk read ~295-315 tokens at 77-87 ms per token (24-25 s) against old rounds' 23 (before) to 247 (none) tokens at ~49 ms per token. The pieces walk the whole fresh part of the prompt, already cached or not, so "before" lost its cache (294 tokens against 23), and each piece adds a written token and a chat template tail. Sooner bars from round 1 went to -12 to -21 s (missed).
+- Backed out of brain.py/_segments and ollama.py stream. Next tried: her model's server at niceness 10 in new rounds (first_sound --nice-new, sudo renice).
+Why: From the run's listen-ahead job log (first_sound and llama_log tables)
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
