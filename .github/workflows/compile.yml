@@ -1,0 +1,59 @@
+# Compile the iPhone and Watch apps with every test target, and run nothing: the cheap macOS check a worker branch
+# gets before the lead's deciding run. Two UI-test files were first compiled by deciding run 47505213291 and failed
+# it (F-build-75); a Linux `swiftc -parse` cannot see Swift 6's isolation errors.
+# Start it on a branch: push a commit that changes only docs/compile/REQUEST.md, WITHOUT [skip ci] (ci.yml ignores a
+# docs-only push), or dispatch it once this file is on main. One macOS job (R-010, R-011): it is not a deciding run.
+name: Compile
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["docs/compile/REQUEST.md"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: compile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain (as ci.yml's apple job)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          .github/scripts/install_xcodegen.sh
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
+      - name: Generate project
+        run: xcodegen
+      - name: AmikaPhone with its unit and UI tests (build-for-testing, iOS Simulator)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build-for-testing -scheme AmikaPhone -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/phone.log \
+            | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+      - name: AmikaWatch with its tests (build-for-testing, watchOS Simulator)
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build-for-testing -scheme AmikaWatch -destination "generic/platform=watchOS Simulator" \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log \
+            | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
