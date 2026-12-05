@@ -512,6 +512,9 @@ public struct PhoneTurnsFiled: Codable, Sendable, Equatable {
 public struct PhoneTurnOutbox: Codable, Sendable, Equatable {
     public static let storageKey = "amika.phoneBrain.outbox"
     public static let capacity = 50
+    /// With no Mac to take them (her own mind, no Mac paired) the turns would wait for ever: none is kept longer than
+    /// a week, as Chat's cache (review fable-app item 12). A turn whose time cannot be read counts as now.
+    public static let maxAge: TimeInterval = 7 * 24 * 3600
 
     public private(set) var pending: [PhoneTurn] = []
     public private(set) var dropped = 0
@@ -520,10 +523,11 @@ public struct PhoneTurnOutbox: Codable, Sendable, Equatable {
 
     public var isEmpty: Bool { pending.isEmpty }
 
-    /// A turn with nothing said on either side is not kept.
-    public mutating func append(_ turn: PhoneTurn) {
+    /// A turn with nothing said on either side is not kept; nor one older than `maxAge`.
+    public mutating func append(_ turn: PhoneTurn, now: Date = Date()) {
         guard !turn.user.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !turn.amika.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !Self.stale(turn, now: now),
               !pending.contains(where: { $0.turnId == turn.turnId }) else { return }
         pending.append(turn)
         if pending.count > Self.capacity {
@@ -532,16 +536,28 @@ public struct PhoneTurnOutbox: Codable, Sendable, Equatable {
         }
     }
 
+    /// The turns older than `maxAge` go (at load and before an upload); they count as dropped.
+    public mutating func prune(now: Date = Date()) {
+        let before = pending.count
+        pending.removeAll { Self.stale($0, now: now) }
+        dropped += before - pending.count
+    }
+
+    static func stale(_ turn: PhoneTurn, now: Date) -> Bool {
+        guard let at = ISO8601.parse(turn.at) else { return false }
+        return now.timeIntervalSince(at) > maxAge
+    }
+
     /// Takes everything for one upload. Put it back with `restore` when the upload fails.
     public mutating func drain() -> [PhoneTurn] {
         defer { pending = [] }
         return pending
     }
 
-    public mutating func restore(_ turns: [PhoneTurn]) {
+    public mutating func restore(_ turns: [PhoneTurn], now: Date = Date()) {
         let newer = pending
         pending = []
-        for turn in turns + newer { append(turn) }
+        for turn in turns + newer { append(turn, now: now) }
     }
 
     public mutating func wipe() {
