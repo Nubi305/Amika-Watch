@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T06:07:05.748Z"
+through: "2026-12-05T14:07:13.283Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Phone-first goal: report and plan in docs/PHONE_FIRST.md (F-phone-01..05); user said Ok; 8 workers started 06:06 UTC from 48498344. Deciding run 47474147288 timed out on the iPhone UI step; suite sharded (F-ci-84), deciding run 47485494026 running. Next steps: - Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC):…
+- **Last step**: Nothing is pushed yet: the full check failed on one test from the lead's branch, not my code. A rerun is going in the background. The failing test is `aStreamEndedEarlyStopsTheReply` in `BrainMindModelTests`. It passed 5 of 5 when run alone, each in about 0.01 s. In the full run it gave up after waiting its 30 s limit, so it looks like the same kind of timing problem under load as phone-mind's governor test last round. It's the lead's file, so I haven't changed it; I'll include it in the report. If the rerun exits 0, I'll push my crisis-screen change, the merged lead branch and the notes…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -25,6 +25,7 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
+- [ ] T-152 Lead: merge the phone-pocket ready-step commit once T-148 pushes it to claude/v15-phone-pocket; the lead's push and deciding run wait on its full checks.
 
 ## Next
 - [ ] T-147 Watch the 8 phone-first workers (sessions in scratchpad phone_workers.txt: phone-mind GMu3, phone-turn mcdo, phone-memory YjMQ, phone-eval izg3, phone-bakeoff GptxM, phone-pocket miWY, phone-hands jtYi, phone-ship RcmG); crisis-reach round 2 = docs/briefs/phone-crisis.md after round 1; deciding run 47485494026 (check-in 07:02 UTC): green -> ff main 0cc07275, then push the lead (held commits up to 48498344)
@@ -55,39 +56,36 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [in progress] #19 Wave 3: memory-life, trust-care, look-her, own-voice (review and merge each)
 - [in progress] #20 Wave 4: install-week, mail-truth, intel-waits, wrist (review and merge each)
 - [in progress] #22 Wave 6: device-truth, watch-reply open; first-word, mouth-everywhere, phone-amika, her-tone (b23d9384, early deep_done not shipped) merged
-- [in progress] #27 listen-ahead merged locally 06e607f3 (ears 1.84→0.54 s; Intel first sound 1.96–2.97 s sooner); round 2: dropped-turn read cost; check_all running; push after run 47474147288
-- [to do] #28 crisis-reach (session_01E2FzvkFbWcPMVeTej6HUA2): Intel crisis screen; blind set kept by lead in scratchpad/blind (today 9/30, 1/29 false)
-- [to do] #30 her-warmth (session_01E2FzvmWicWbEU7sJVdYnx4): held-out +0.04, warmth +0.3, anger ≥0.60, silence ≥0.70, prompt no longer
-- [in progress] #31 Phone-first plan written (docs/PHONE_FIRST.md, 0a0f0784 local); waiting for the user's go to start 8 workers + crisis-reach round 2
-- [to do] #32 Deciding run 47485494026 on 0cc07275 (two iPhone shards + listen-ahead Swift); check-in 07:02 UTC
+- [in progress] #27 listen-ahead: brief committed (4835c23c, pushed), sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v); review on report
+- [done] #24 Deciding run 47457820967 on 8ea4dc20: RED on wiring-thread only (content moves 42 pt during audit); Home AX5 and Onboarding green; sent to phone-amika; main not moved
 - [done] #26 her-day rounds 4+5 merged and pushed (31415634, [skip ci]); deciding run waits for phone-amika's wiring-thread fix
 - [done] #25 Wave 8 done: fast-mind (not shipped, tools merged 04c156f3), her-day rounds 4+5 merged; lead pushed at 4835c23c
-- [done] #29 Deciding run 47474147288: apple timed out at 115 min (no test failure known); suite sharded (0cc07275); next deciding run 47485494026
-- … 15 done earlier
+- … 14 done earlier
 
 ## Files
-- `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; sent to fast-mind, report pending (T-140)
-- `docs/DECISIONS.md`: decisions log; D-06 vision route still open
-- `docs/PLAN.md`: milestone plan (M1 Bridge done, M2 code complete, M2b and M3 next)
-- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes on the Mac (T-004)
-- `docs/briefs/mac-app.md`: brief for the native Mac app the desktop session builds under D-52
-- `docs/briefs/CONTINUATIONS.md`: lists the stopped work restarted as -b branches on Fable
-- `docs/briefs/dayinlife.md`: brief for the end-to-end day with Amika; Fable session dayinlife
-- `docs/OPENAMIKA_ON_MAC.md`: study of OpenAmika on a Mac (done; findings in F-setup-02)
-- `AmikaPhone/Views/HomeStageViews.swift`: Home header grouped in one padded container; composer placeholder its own wrapping Text (local, not pushed)
-- `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed)
-- `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed)
-- `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed)
+- `AmikaCore/Sources/AmikaCore/PocketTurn.swift`: PocketTurn.start takes a ready step (PocketTurn.screenReady) that runs before her model is touched; the nil-mind path is unchanged.
+- `AmikaPhone/Services/PhonePocket.swift`: passes ready: PocketTurn.screenReady(PhoneCrisisScreen.shared) to PocketTurn.start so the crisis screen's file is read first; the mind stays attached behind a nil check.
+- `AmikaCore/Tests/AmikaCoreTests/PocketTests.swift`: 5 new ready-step tests and a FakeGovernor onLoad hook; 49 pocket tests passed in the standalone run.
+- `memory/STATE.md`: restored to the committed version with git checkout (L1309) after the librarian's background filing rewrote its task list; not to be committed in that rewritten form.
+- `memory/.records.jsonl`: notes filed by context-librarian; uncommitted in this session (with ARCHIVE.md, INDEX.md, decisions.md and findings/*.md, L1300).
+- `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; report pending (T-140).
+- `docs/DECISIONS.md`: decisions log; D-06 vision route still open.
+- `docs/PLAN.md`: milestone plan (M1 Bridge done, M2 code complete, M2b and M3 next).
+- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes on the Mac (T-004).
+- `AmikaPhone/Views/HomeStageViews.swift`: Home header grouped in one padded container and composer placeholder as its own Text (local, not pushed).
+- `AmikaPhone/Views/PhoneViews.swift`: HomeStage minHeight so status chips start under the tab bar (local, not pushed).
+- `AmikaPhoneUITests/PhoneHomeUITests.swift`: scrolls to top before look-window audits; HOME-CHIP check (local, not pushed).
+- `docs/PHONE_HOME.md`: Home docs updated for the composer changes (local, not pushed).
 
 ## Done (recent)
+- [x] T-148 phone-pocket ready step: PocketTurn.start runs PocketTurn.screenReady before her model; 49 pocket tests passed; committed on claude/v15-phone-pocket, not pushed.
+- [x] Merged the lead's branch (d047b645) into claude/v15-phone-pocket, not pushed (check run bx7grjcak reached AmikaCore swift test with 2 issues, see T-148).
+- [x] Flagged the context-librarian's STATE.md regression with `node .context-librarian/cli.mjs flag` (L1312) and restored memory/STATE.md with git checkout (L1309).
+- [x] T-150 phone-pocket round 3 (adapter behind a nil check, PocketTurn.swift) pushed as 484b346 after check_all passed 1642 tests in 267 suites; lead merged it as 8b13a422 with renumbered ids (D-334..D-336; D-337 is the 'they' rule).
 - [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
 - [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
-- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
+- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix; fast-mind not shipped, gemma3:4b stays (D-263).
 - [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
-- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
-- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
-- [x] Lead merged lite and watch-interaction at 4bf6a56.
-- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
@@ -96,10 +94,9 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
+- Full check: `bash .github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` (unverified). Run bx7grjcak: 1706 tests in 281 suites, 2 issues, `FAILED: AmikaCore swift test`. The previous full run passed 1642 tests in 267 suites.
 - Lead branch claude/epic-brown-wgr4lg at 4835c23c (pushed, [skip ci]); main was last fast-forwarded to 2ed4045e (E153). Other branches: claude/v15-phone-brain at 3d74b75; claude/v15-art-proof at a56191f; claude/v15-mac-brain at 3ababe6; claude/v15-phone-amika head a4ee68a; claude/v15-design at af0b2bb0.
-- macos-15 runner image has only the 26.2 SDK (F-ci-83). The daily ci.yml schedule runs on the lead and can cancel a dispatched run (F-ci-66); don't dispatch a deciding run on the lead between about 06:00 and 07:00 UTC.
-- Stop hook refuses to end a turn with unpushed commits (F-git-01).
+- Account weekly usage limit reached about 17:40 UTC 2026-12-02; reset Dec 5 01:00 UTC. Opus sessions stopped; D-264 moved stopped work to Fable -b branches (E104, E177).
 - shellcheck is not on the PATH; installed with `uv tool install shellcheck-py` at /root/.local/bin/shellcheck (0.11.0.1).
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.
