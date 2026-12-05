@@ -135,6 +135,24 @@ struct BrainLearnTests {
         #expect(mind.cuts == 1, "cut too, for a call still reading its prompt")
     }
 
+    @Test("A crisis turn takes the turn before it off the queue: neither half of a flagged pair is learned from")
+    func neitherHalfOfAPair() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let mind = FakeLearnMind { Self.answer($0) }
+        let learner = Self.learner(mind, store, idle: .seconds(30))  // both turns come within the quiet
+        await Self.talk(Self.sister, store, learner)
+        #expect(await learner.queued == 1)
+        await Self.talk(Self.work, store, learner, verdict: CareNotice(categories: [.selfHarm], sources: ["model"]))
+        #expect(await learner.queued == 0)
+        #expect(await learner.counts.skippedCrisis == 2)
+        // The Bridge's flag alone: the app passes the card it showed (PhoneModel answerOnIPhone).
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        #expect(model.contains("verdict: shown?.showsCard == true ? shown : verdict"))
+        #expect(mind.prompts.isEmpty)
+    }
+
     @Test("No call running: his turn cuts nothing in the mind")
     func nothingToCut() async throws {
         let store = try BrainMemoryStoreTests.store()

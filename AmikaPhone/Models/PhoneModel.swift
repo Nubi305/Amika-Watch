@@ -1477,7 +1477,9 @@ extension PhoneModel {
         _ = await producer.value
         brain.ended(id)
         screening?.cancel()
-        if relay.hasSentAnything { await herMind.replied(herEnding.kept, verdict: verdict) }  // her reply went out: learn later
+        // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1).
+        let shown = relay.careNotice
+        if relay.hasSentAnything { await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : verdict) }
         guard relay.hasSentAnything else {
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn
             // The Mac is not there either: Lite's error path (never a canned refusal in her voice).

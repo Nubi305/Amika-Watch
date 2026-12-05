@@ -93,14 +93,29 @@ public actor BrainLearner {
     /// `idle` of quiet.
     public func turnEnded(_ kept: BrainKeptTurn?, verdict: CareNotice?) {
         defer { if !queue.isEmpty { learnLater() } }  // what waited from before this turn is asked in the next quiet
+        if verdict?.kind == "crisis" {
+            // The screen reads the turn before with this one (fable-review-core C1): neither half of a flagged pair
+            // is learned from, so the turn before leaves the queue too.
+            let before = turnBefore(kept?.turnId)
+            let waiting = queue.count
+            queue.removeAll { $0.turnId == kept?.turnId || $0.turnId == before }
+            counts.skippedCrisis += 1 + (waiting - queue.count)
+            return
+        }
         guard let kept, kept.kind == "talk" else { return }
-        if verdict?.kind == "crisis" { counts.skippedCrisis += 1; return }
         // `_archive` learns only after its writes: a turn her memory does not have (a full disk) is not learned from.
         guard ((try? store.recentTurns(8)) ?? []).contains(where: { $0.turnId == kept.turnId }) else {
             counts.skippedNotKept += 1
             return
         }
         queue.append(Exchange(turnId: kept.turnId, user: kept.text, reply: kept.reply))
+    }
+
+    /// The turn her memory kept just before `turnId` (the newest kept turn when this one was not kept).
+    private func turnBefore(_ turnId: String?) -> String? {
+        let recent = (try? store.recentTurns(8)) ?? []
+        if let turnId, let i = recent.firstIndex(where: { $0.turnId == turnId }) { return i > 0 ? recent[i - 1].turnId : nil }
+        return recent.last?.turnId
     }
 
     /// He is talking (a new turn, typed, spoken or from the Watch; a barge-in): the mind is his. The call in flight
