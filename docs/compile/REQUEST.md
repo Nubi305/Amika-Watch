@@ -1,0 +1,9 @@
+# Compile request
+
+Changing this file alone, in a push without `[skip ci]`, starts `.github/workflows/compile.yml` on that branch:
+the iPhone and Watch apps are built for testing (every unit and UI test target compiled, nothing run). Use it before
+reporting a round that touches AmikaPhone, AmikaWatch or their test targets (F-build-75). ci.yml ignores a docs-only
+push, so no deciding run starts. Write one line below with the branch and why.
+
+- lead: first request (compile.yml added)
+- lead 831f580b: F-build-78 fix, phone-ship round 3, phone-turn round 2, before the next deciding run

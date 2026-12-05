@@ -11,7 +11,7 @@ The harness blocked `sleep 240` chained with a gh api call: "Blocked: sleep 240 
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
 <!-- librarian {"since":"2026-12-02","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure","2026-12-03 known_failure","2026-12-02 known_failure","2026-12-02 known_failure"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-05 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":["984b05f9:L557 tool","984b05f9:L559 agent"],"missed":["2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-04 known_failure","2026-12-03 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-git-01 The session stop hook refuses to end a turn with unpushed commits
 This session's stop hook requires unpushed commits to be pushed before a turn may end, so a push cannot be held to a set time. The agent's planned 20:15 UTC push went at 19:42 UTC instead.
@@ -131,7 +131,7 @@ Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in 
 ## F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
 A Monitor call without description failed: "The required parameter `description` is missing". The schema was not loaded, so the call was rejected. Fix: call ToolSearch with query select:Monitor first, then call Monitor with description and timeout_ms (the required fields) and command or ws.
 
-<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L680 tool","2e57cfcb:L686 agent","2e57cfcb:L687 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L680 tool","2e57cfcb:L686 agent","2e57cfcb:L687 tool"],"by":["claude-code"]} -->
 
 ## F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
 Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. The user must allow Bash edits, or the edit must be made another way.
@@ -168,7 +168,7 @@ After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cl
 ## F-tools-39 Bash tool moves commands past 120 s to background
 A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"by":["claude-code"]} -->
 
 ## F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
 Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
@@ -203,7 +203,7 @@ Tried: cancelling stale queued CI runs on the repo. The permission check refused
 ## F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
 gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified) for run 47448429000 failed: `Forbidden (agent proxy: no rule or network setting allows this host)` for productionresultssa9.blob.core.windows.net (HTTP 403 from the egress proxy). The artifact list itself (gh api .../runs/<id>/artifacts (unverified)) works. Use the job logs already saved in the scratchpad (for example fm-145443807085.log) to read run results.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"],"missed":["2026-12-05 known_failure"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"]} -->
 
 ## F-tools-47 A foreground wait longer than 600 s is moved to the background
 A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverified) and a timeout of 1500000 ms did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bgfd6c0ov)." Use a Monitor or a background run and wait for the notice.
@@ -249,3 +249,12 @@ Decoding the Ollama token file with awk to strip the log's prefix, then `base64 
 node .context-librarian/cli.mjs save --kind decision --topic phone --title ... "body" (unverified) with --reason placed after the title did not save the note (reply was usage text). Retrying with --reason "..." (unverified) before `--title` saved the decision.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1616 agent","722d2df1:L1620 agent","722d2df1:L1621 agent","722d2df1:L1622 tool"],"by":["claude-code"]} -->
+## F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
+A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swift: command not found`. Use `export PATH=/opt/swift/usr/bin:$PATH` first, as the existing note says.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"by":["claude-code"]} -->
+
+## F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
+A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->

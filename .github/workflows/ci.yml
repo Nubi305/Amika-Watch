@@ -131,6 +131,16 @@ jobs:
           key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
       - name: llama.xcframework
         run: tools/mind/fetch_llama_xcframework.sh
+      # The crisis screen's file (crisis-reach, phone-ship round 3): built from its pinned inputs, never committed,
+      # SHA-256 checked against CrisisScreenModel's pin, bundled at PhoneModels/voice/crisis so the UI tests run with the
+      # screen on. Cached by those inputs. Without it the app screens with the phrases alone.
+      - name: Crisis screen (cache)
+        uses: actions/cache@v4
+        with:
+          path: PhoneModels/voice/crisis
+          key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
+      - name: Crisis screen into the app
+        run: .github/scripts/build_crisis_screen.sh PhoneModels/voice
       - name: Generate project
         run: xcodegen
       - name: Pick simulators

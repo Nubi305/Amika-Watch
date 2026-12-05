@@ -82,6 +82,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [x] T-147 phone-turn: Swift turn equals the Python brain on all 280 recorded turns; context line equal on 328 texts, 464 lines, 40 calendars, 36 moment lines. check_all passed (AmikaCore 1511 tests, Bridge pytest 257); pushed f655f71; report sent to the lead (also D-273, R-003, F-tools-16)
 - [x] Merged origin/claude/epic-brown-wgr4lg (a5ca805) into claude/v15-phone-turn as e386c43; memory conflicts resolved by union.
 - [x] Merged claude/epic-brown-wgr4lg at 21eb30d into claude/v15-phone-turn; notes conflicts resolved (union, STATE both sides).
+- [x] T-051 desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not.
+- [x] T-072 and T-127: Mac app Touch Bar item closed by the same desktop-c result (no longer blocked).
+- [x] Lead pushed 4835c23c ([skip ci]): her-day rounds 4+5 (D-249..D-256, D-258) and the F-general-02 fix (SegmentStream reads tags first); fast-mind not shipped, gemma3:4b stays (D-263).
+- [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
+- [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
+- [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
+- [x] Lead merged lite and watch-interaction at 4bf6a56.
+- [x] C1: OpenAmika-on-Mac study finished (docs/OPENAMIKA_ON_MAC.md); D-53 and D-54 recorded.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).
