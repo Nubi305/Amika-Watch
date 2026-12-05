@@ -1,0 +1,379 @@
+// Her model files on the iPhone without a Mac (docs/briefs/phone-ship.md). The manifest (PhoneModels/phone_models.json)
+// ships in the app; her voice and VAD are bundled (PhoneModels/voice, fetched and SHA-256 checked by phone_models.py
+// in ipa.yml); her mind downloads once from the manifest's pinned URL (Hugging Face: the one public host allowed for
+// model weights), through a background URLSession, after he has seen its size and licence, over Wi-Fi unless he allows
+// cellular. AmikaCore ModelFetcher decides everything (resume, SHA-256, retry); this file is only URLSession and the
+// file attributes. Written on Linux; compiled and judged by the macOS CI. On his iPhone: not measured (download time,
+// whether iOS resumes after a force-quit, battery).
+import CryptoKit
+import Foundation
+import Network
+import AmikaCore
+import os
+
+enum PhoneModels {
+    /// The manifest the app was built with.
+    static let manifest: PhoneModelManifest? = {
+        guard let url = Bundle.main.url(forResource: "phone_models", withExtension: "json", subdirectory: "PhoneModels"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(PhoneModelManifest.self, from: data)
+    }()
+
+    /// The bundled voice folder (PhoneModels/voice), when the build fetched it.
+    static let bundledVoice: URL? = Bundle.main.resourceURL?.appendingPathComponent("PhoneModels/voice", isDirectory: true)
+
+    /// local path -> size of each bundled file present.
+    static func bundledSizes() -> [String: Int] {
+        guard let manifest, let root = bundledVoice else { return [:] }
+        var sizes: [String: Int] = [:]
+        for file in manifest.bundledFiles {
+            let path = root.appendingPathComponent(file.local).path
+            if let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? NSNumber)?.intValue {
+                sizes[file.local] = size
+            }
+        }
+        return sizes
+    }
+
+    /// Application Support/PhoneModels: her mind (and a voice downloaded by a build without the bundle).
+    static let directory: URL = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("PhoneModels", isDirectory: true)
+    }()
+
+    static let log = Logger(subsystem: "amika.phone", category: "models")
+
+    /// Ids and byte counts only (ModelFetchEvent): never a path, a URL or anything of his.
+    static func record(_ event: ModelFetchEvent) {
+        log.info("\(String(describing: event), privacy: .public)")
+    }
+}
+
+/// Out of iCloud and Finder backups, and readable once the phone has been unlocked after boot (a Watch turn with the
+/// phone locked in his pocket can still load her).
+struct ModelSealer: ModelFileSealer {
+    func seal(_ url: URL) throws {
+        var target = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try target.setResourceValues(values)
+        try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                                              ofItemAtPath: url.path)
+    }
+}
+
+/// CryptoKit's SHA-256 (hardware-accelerated) for the 2.5 GB file.
+struct CryptoHasher: ModelHasher {
+    private var hasher = SHA256()
+    mutating func update(_ data: Data) { hasher.update(data: data) }
+    mutating func finish() -> String { hasher.finalize().map { String(format: "%02x", $0) }.joined() }
+}
+
+/// A background URLSession: the download goes on while the app is suspended, and a cut one leaves resume data.
+/// One transfer at a time. A transfer that ends while no one waits (the app was relaunched) is kept in `landed` and
+/// handed to the next `transfer` call for the same request.
+final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownloadDelegate, @unchecked Sendable {
+    /// Two background sessions: a session's network rules are fixed when it is made, and resume data can't carry
+    /// new ones. Wi-Fi only (the default), and one that may use cellular once he allowed it.
+    static let wifiSessionID = "amika.models.download"
+    static let cellularSessionID = "amika.models.download.cellular"
+    static let shared = BackgroundModelTransport()
+
+    private let lock = NSLock()
+    private var waiting: [Int: (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)] = [:]
+    private var landed: Result<ModelTransfer, ModelTransportError>?
+    private var finishEvents: [String: () -> Void] = [:]
+    private var _allowsCellular = false
+    var allowsCellular: Bool {
+        get { lock.withLock { _allowsCellular } }
+        set { lock.withLock { _allowsCellular = newValue } }
+    }
+    // Made once, in init (a lazy var would race between the delegate queue and the caller).
+    private var wifiSession: URLSession!
+    private var cellularSession: URLSession!
+    private var session: URLSession { allowsCellular ? cellularSession : wifiSession }
+
+    override private init() {
+        super.init()
+        wifiSession = makeSession(Self.wifiSessionID, cellular: false)
+        cellularSession = makeSession(Self.cellularSessionID, cellular: true)
+    }
+
+    private func makeSession(_ id: String, cellular: Bool) -> URLSession {
+        let configuration = URLSessionConfiguration.background(withIdentifier: id)
+        configuration.isDiscretionary = false
+        configuration.sessionSendsLaunchEvents = true
+        configuration.allowsCellularAccess = cellular
+        configuration.allowsExpensiveNetworkAccess = cellular
+        configuration.allowsConstrainedNetworkAccess = cellular
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+    }
+
+    private let scratch: URL = FileManager.default.temporaryDirectory.appendingPathComponent("ModelTransfers", isDirectory: true)
+
+    /// AmikaPhoneApp's `.backgroundTask(.urlSession(...))`: iOS relaunched the app for one session's events.
+    func handleEvents(_ identifier: String) async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            lock.withLock { finishEvents[identifier] = { done.resume() } }
+            // Both sessions exist since `shared` was made, so their events arrive and end with urlSessionDidFinishEvents.
+        }
+    }
+
+    func transfer(_ request: ModelRequest, progress: @escaping @Sendable (Int) -> Void) async throws -> ModelTransfer {
+        if let earlier = lock.withLock({ () -> Result<ModelTransfer, ModelTransportError>? in
+            defer { landed = nil }
+            return landed
+        }) {
+            switch earlier {
+            case .success(let transfer): return transfer
+            case .failure(.interrupted(let data?)) where !isResume(request): return try await transfer(.resume(data, url(of: request)), progress: progress)
+            case .failure: break
+            }
+        }
+        // iOS kept the transfer going while the app was gone (it does unless he force-quit it): wait for that one.
+        for session in [wifiSession!, cellularSession!] {
+            if let running = await session.allTasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) {
+                return try await withCheckedThrowingContinuation { continuation in
+                    lock.withLock { waiting[running.taskIdentifier] = (continuation, 0, progress) }
+                }
+            }
+        }
+        let task: URLSessionDownloadTask
+        var startsAt = 0
+        switch request {
+        case .fresh(let url):
+            task = session.downloadTask(with: url)
+        case .resume(let data, _):
+            task = session.downloadTask(withResumeData: data)
+        case .range(let url, let from):
+            var ranged = URLRequest(url: url)
+            ranged.setValue("bytes=\(from)-", forHTTPHeaderField: "Range")
+            task = session.downloadTask(with: ranged)
+            startsAt = from
+        }
+        return try await withCheckedThrowingContinuation { continuation in
+            lock.withLock { waiting[task.taskIdentifier] = (continuation, startsAt, progress) }
+            task.resume()
+        }
+    }
+
+    /// Pause: the running transfer ends with resume data (ModelFetcher keeps it on disk).
+    func pause() {
+        for session in [wifiSession!, cellularSession!] {
+            session.getAllTasks { tasks in
+                for case let task as URLSessionDownloadTask in tasks { task.cancel(byProducingResumeData: { _ in }) }
+            }
+        }
+    }
+
+    private func isResume(_ request: ModelRequest) -> Bool {
+        if case .resume = request { return true }
+        return false
+    }
+
+    private func url(of request: ModelRequest) -> URL {
+        switch request {
+        case .fresh(let url), .resume(_, let url), .range(let url, _): return url
+        }
+    }
+
+    // MARK: URLSessionDownloadDelegate
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+                    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        let report = lock.withLock { waiting[downloadTask.taskIdentifier]?.progress }
+        report?(Int(totalBytesWritten))
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        // The file at `location` is deleted when this returns: move it now.
+        let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
+        let entry = lock.withLock { waiting.removeValue(forKey: downloadTask.taskIdentifier) }
+        guard (200..<300).contains(status) else {
+            finish(entry, .failure(.http(status)))
+            return
+        }
+        do {
+            try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+            let kept = scratch.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.moveItem(at: location, to: kept)
+            // 206: the bytes from the asked offset; 200: the whole file (a resume from resume data, or a server
+            // that ignored the range).
+            let startsAt = status == 206 ? Self.rangeStart(downloadTask.response) ?? entry?.startsAt ?? 0 : 0
+            finish(entry, .success(ModelTransfer(file: kept, startsAt: startsAt)))
+        } catch {
+            finish(entry, .failure(.network))
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard let error else { return }  // success was handled in didFinishDownloadingTo
+        let entry = lock.withLock { waiting.removeValue(forKey: task.taskIdentifier) }
+        let nsError = error as NSError
+        let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
+        if nsError.code == NSURLErrorCannotResumeDownload {
+            finish(entry, .failure(.resumeRejected))
+        } else {
+            finish(entry, .failure(.interrupted(resumeData: resumeData)))
+        }
+    }
+
+    func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        let done = lock.withLock { () -> (() -> Void)? in
+            guard let id = session.configuration.identifier else { return nil }
+            return finishEvents.removeValue(forKey: id)
+        }
+        DispatchQueue.main.async { done?() }
+    }
+
+    private func finish(_ entry: (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)?,
+                        _ result: Result<ModelTransfer, ModelTransportError>) {
+        guard let entry else {
+            lock.withLock { landed = result }  // no one waits: the app was relaunched; the next run picks it up
+            return
+        }
+        entry.continuation.resume(with: result.mapError { $0 as Error })
+    }
+
+    /// "Content-Range: bytes 1000-2499/2500" -> 1000.
+    static func rangeStart(_ response: URLResponse?) -> Int? {
+        guard let header = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Range"),
+              let range = header.split(separator: " ").last?.split(separator: "-").first else { return nil }
+        return Int(range)
+    }
+}
+
+/// Settings and Home: her mind's download. Asks first (size, licence, Wi-Fi), then fetches with AmikaCore ModelFetcher.
+@MainActor
+@Observable
+final class MindDownload {
+    static let shared = MindDownload()
+
+    private enum Keys {
+        static let consent = "amika.mind.consent"
+    }
+
+    private(set) var network: NetworkKind = .offline
+    private(set) var done: Int?
+    private(set) var running = false
+    private(set) var failure: ModelFetchFailure?
+    private(set) var ready = false
+    /// Settings > "Keep downloaded model files" (ModelKeep; survives Delete All).
+    var keepFiles = UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool ?? ModelKeep.defaultKeep {
+        didSet { UserDefaults.standard.set(keepFiles, forKey: ModelKeep.key) }
+    }
+
+    private var consent: MindDownloadConsent?  // observed: the gate (and the card) follow it
+    @ObservationIgnored private let monitor = NWPathMonitor()
+    @ObservationIgnored private var fetcher: ModelFetcher?
+
+    var mind: PhoneModelEntry? { Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind }
+
+    #if DEBUG
+    /// -AmikaUITest -AmikaSeedMindDownload ask|progress: a made-up 2.5 GB mind and no network at all, so
+    /// MindDownloadUITests can audit the card in each state (debug builds only).
+    static let seed: String? = {
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("-AmikaUITest"), let i = args.firstIndex(of: "-AmikaSeedMindDownload"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }()
+    #else
+    static let seed: String? = nil
+    #endif
+
+    private static let seededMind = PhoneModelEntry(
+        id: PhoneModelEntry.mindID, name: "Test mind", role: "mind", version: "test", licence: "Apache-2.0",
+        licenceURL: "https://huggingface.co/example/test-mind", delivery: .downloaded,
+        files: [PhoneModelFile(local: "mind/model.gguf", url: "https://huggingface.co/example/test-mind/model.gguf",
+                               sha256: String(repeating: "0", count: 64), size: 2_500_000_000)])
+    var total: Int { mind?.bytes ?? 0 }
+    var gate: MindDownloadGate { MindDownloadGate.decide(mind: mind, consent: consent, network: network) }
+    /// The file to load, once it is there and checked.
+    var file: URL? { ready ? mind?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil }
+
+    private init() {
+        if let seed = Self.seed {  // UI tests: a fixed state, nothing started, no network watched
+            network = .wifi
+            if seed == "progress" {
+                consent = MindDownloadConsent(sha256: Self.seededMind.files[0].sha256)
+                done = 1_050_000_000
+            }
+            return
+        }
+        consent = UserDefaults.standard.data(forKey: Keys.consent).flatMap { try? JSONDecoder().decode(MindDownloadConsent.self, from: $0) }
+        monitor.pathUpdateHandler = { @Sendable [weak self] path in
+            let kind: NetworkKind = path.status != .satisfied ? .offline
+                : (path.isExpensive || path.isConstrained) ? .cellular : .wifi
+            Task { @MainActor [weak self] in self?.networkChanged(kind) }
+        }
+        monitor.start(queue: DispatchQueue(label: "amika.models.network"))
+        Task { await refreshReady() }
+    }
+
+    /// He saw the size and licence and said yes.
+    func accept(allowCellular: Bool) {
+        guard let sha = mind?.files.first?.sha256 else { return }
+        consent = MindDownloadConsent(sha256: sha, allowCellular: allowCellular)
+        guard Self.seed == nil else { return }
+        if let data = try? JSONEncoder().encode(consent) { UserDefaults.standard.set(data, forKey: Keys.consent) }
+        start()
+    }
+
+    func start() {
+        guard Self.seed == nil, !running, !ready, case .go(let cellular) = gate, let manifest = PhoneModels.manifest, let mind,
+              let file = mind.files.first else { return }
+        running = true
+        failure = nil
+        BackgroundModelTransport.shared.allowsCellular = cellular
+        let fetcher = fetcher ?? ModelFetcher(model: mind.id, file: file, manifest: manifest, directory: PhoneModels.directory,
+                                              transport: BackgroundModelTransport.shared, sealer: ModelSealer(),
+                                              hasher: { CryptoHasher() }, log: { PhoneModels.record($0) },
+                                              progress: { bytes in Task { @MainActor in MindDownload.shared.done = bytes } })
+        self.fetcher = fetcher
+        Task {
+            let outcome = await fetcher.run()
+            running = false
+            switch outcome {
+            case .ready: ready = true; done = nil
+            case .interrupted: break  // resumes when the network allows (networkChanged) or he taps Resume
+            case .failed(let reason): failure = reason; done = nil
+            }
+        }
+    }
+
+    func pause() { BackgroundModelTransport.shared.pause() }
+
+    /// After two checksum failures: he asks to try again.
+    func retry() {
+        Task {
+            await fetcher?.reset()
+            failure = nil
+            start()
+        }
+    }
+
+    /// Delete All and Delete Lite Data: the files go only when Settings says so; his consent always goes.
+    func wipe() {
+        consent = nil
+        UserDefaults.standard.removeObject(forKey: Keys.consent)
+        guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }
+        pause()
+        try? FileManager.default.removeItem(at: PhoneModels.directory)
+        fetcher = nil
+        ready = false
+        done = nil
+    }
+
+    private func networkChanged(_ kind: NetworkKind) {
+        network = kind
+        if case .go = gate, !running, !ready, failure == nil, consent != nil { start() }
+    }
+
+    private func refreshReady() async {
+        guard let manifest = PhoneModels.manifest, let mind, let file = mind.files.first else { return }
+        let probe = ModelFetcher(model: mind.id, file: file, manifest: manifest, directory: PhoneModels.directory,
+                                 transport: BackgroundModelTransport.shared, sealer: ModelSealer())
+        ready = await probe.isReady()
+    }
+}

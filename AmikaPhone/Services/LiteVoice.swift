@@ -1,9 +1,11 @@
 // Lite Amika's own voice on the iPhone (docs/LITE.md, docs/REUSE.md section 1 item 2): Kokoro through FluidAudio on
 // the Neural Engine, instead of the Watch's system voice; Silero VAD on the iPhone mic stops her the moment you speak.
-// Models: downloaded from the Bridge (GET /models/files/{sha256}, with the API key), SHA-256 checked again here,
-// written where FluidAudio looks (AmikaCore LiteModelPlan decides what is missing). Nothing goes to Hugging Face from
-// the iPhone. If anything is missing or fails, or Kokoro crashed the app before (LiteVoiceGuard), the reply goes out
-// without audio and the Watch speaks it with the system voice, as before.
+// Models (phone-ship): bundled in the app (PhoneModels/voice, fetched and SHA-256 checked at build time, then signed
+// with the app), so no Bridge and no download is needed (AmikaCore LiteVoiceSource). A build without them downloads
+// the same pinned files from the manifest's URL (Hugging Face, the one public host allowed for model weights), or from
+// the Bridge when that fails and one is paired; each SHA-256 is checked here before it is written. If anything is
+// missing or fails, or Kokoro crashed the app before (LiteVoiceGuard), the reply goes out without audio and the Watch
+// speaks it with the system voice, as before.
 // Written on Linux; compiled and judged by the macOS CI. On a device: not measured (latency, memory, crash rate,
 // whether the iPhone mic hears the Watch's speaker as speech).
 import AVFoundation
@@ -40,13 +42,29 @@ final class LiteVoice {
     @ObservationIgnored var publishLab: (@MainActor (LabResult) -> Void)?
     @ObservationIgnored private let listener: BargeInListener
 
-    let modelsDirectory: URL = {
+    /// Downloaded voice files (a build without the bundled ones).
+    let downloadDirectory: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("LiteModels", isDirectory: true)
     }()
 
+    /// Every voice and VAD file is in the app (checked once per launch: the bundle does not change).
+    @ObservationIgnored private let bundled: Bool
+
+    private static func voiceIsBundled() -> Bool {
+        guard let manifest = PhoneModels.manifest else { return false }
+        return LiteVoiceSource.choose(manifest: manifest, bundledSizes: PhoneModels.bundledSizes(), verified: [:]) == .bundle
+    }
+
+    /// Where FluidAudio looks: the bundled voice, else the downloaded one.
+    var modelsDirectory: URL { bundled ? (PhoneModels.bundledVoice ?? downloadDirectory) : downloadDirectory }
+
+    /// Her voice came with the app (Settings says "In the app").
+    var isBundled: Bool { bundled }
+
     private init() {
         listener = BargeInListener()
+        bundled = Self.voiceIsBundled()
         verified = UserDefaults.standard.dictionary(forKey: Keys.verified) as? [String: String] ?? [:]
         guardState = UserDefaults.standard.data(forKey: Keys.guardState)
             .flatMap { try? JSONDecoder().decode(LiteVoiceGuard.self, from: $0) } ?? LiteVoiceGuard()
@@ -55,8 +73,8 @@ final class LiteVoice {
         refreshStatus()
     }
 
-    var voiceReady: Bool { !guardState.disabled && hasAll(LiteModelGroup.voice) }
-    var vadReady: Bool { hasAll(LiteModelGroup.vad) }
+    var voiceReady: Bool { !guardState.disabled && (bundled || hasAll(LiteModelGroup.voice)) }
+    var vadReady: Bool { bundled || hasAll(LiteModelGroup.vad) }
 
     @ObservationIgnored private var manifestLocals: [String: Set<String>] = [:]
 
@@ -69,34 +87,70 @@ final class LiteVoice {
 
     // MARK: - download
 
-    /// Fetches what is missing (her voice and the VAD, ~96 MB the first time). Wi-Fi is the user's call: started from
-    /// Settings, or after the Bridge answers again.
-    func download(from client: BridgeClient) async {
-        guard !downloading else { return }
+    /// The voice and VAD files of the app's manifest, as LiteModelFiles (group = the manifest's model id, which is the
+    /// Bridge's group), each with its pinned public URL.
+    private static func pinnedFiles() -> (LiteModelManifest, [String: URL])? {
+        guard let manifest = PhoneModels.manifest else { return nil }
+        var urls: [String: URL] = [:]
+        let files = manifest.models.filter { ["voice", "vad"].contains($0.role) && $0.isReady }.flatMap { model in
+            model.files.compactMap { file -> LiteModelFile? in
+                guard manifest.isFetchable(file), let url = URL(string: file.url) else { return nil }
+                urls[file.local] = url
+                return LiteModelFile(group: model.id, local: file.local, size: file.size, sha256: file.sha256,
+                                     repo: model.version, revision: "", path: file.url, ready: true)
+            }
+        }
+        let total = files.reduce(0) { $0 + $1.size }
+        return (LiteModelManifest(files: files, totalBytes: total, readyBytes: total), urls)
+    }
+
+    /// Fetches what is missing (her voice and the VAD, ~96 MB the first time) when the app was built without them:
+    /// from the pinned public URL, else from the Bridge when one is paired. Started from Settings (his call).
+    func download(bridge client: BridgeClient?) async {
+        guard !downloading, !bundled else { return }
+        if let (manifest, urls) = Self.pinnedFiles(), await download(manifest, fetch: { file in
+            guard let url = urls[file.local] else { throw LiteVoiceError.badManifest }
+            let (data, response) = try await URLSession(configuration: .ephemeral).data(from: url)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw LiteVoiceError.badManifest }
+            return data
+        }) { return }
+        guard let client else { return }
+        do {
+            let manifest = try await client.modelManifest()
+            _ = await download(manifest, fetch: { try await client.modelFile($0) })
+        } catch {
+            status = "Download stopped - try again later"
+        }
+    }
+
+    /// True when every file is there and checked.
+    private func download(_ manifest: LiteModelManifest, fetch: (LiteModelFile) async throws -> Data) async -> Bool {
         downloading = true
         defer { downloading = false; refreshStatus() }
         do {
-            let manifest = try await client.modelManifest()
             remember(manifest)
             let plan = LiteModelPlan(manifest: manifest, groups: LiteModelGroup.voice.union(LiteModelGroup.vad), verified: verified)
             var done = 0
             for file in plan.missing {
                 guard LiteModelPlan.isSafe(file.local) else { throw LiteVoiceError.badManifest }
                 status = "Downloading \(Int(Double(done) / Double(max(plan.bytes, 1)) * 100))%"
-                let data = try await client.modelFile(file)
+                let data = try await fetch(file)
                 guard SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == file.sha256 else {
                     throw LiteVoiceError.checksum
                 }
-                let target = url(file.local)
+                let target = downloadDirectory.appendingPathComponent(file.local)
                 try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try data.write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                try? ModelSealer().seal(target)  // out of backups, like her mind's file
                 verified[file.local] = file.sha256
                 UserDefaults.standard.set(verified, forKey: Keys.verified)
                 done += file.size
             }
             kokoro = nil  // new files: load again
+            return true
         } catch {
-            status = "Download stopped - try again when your Mac is on"
+            status = "Download stopped - try again later"
+            return false
         }
     }
 
@@ -111,6 +165,8 @@ final class LiteVoice {
         }
         if guardState.disabled {
             status = LiteText.voiceStoppedOnce
+        } else if bundled {
+            status = "In the app"
         } else if voiceReady {
             status = vadReady ? "Ready" : "Voice ready"
         } else if !downloading {
@@ -131,9 +187,11 @@ final class LiteVoice {
         refreshStatus()
     }
 
-    /// Deletes the model files (Delete Lite Data).
+    /// Delete Lite Data and Delete All: the downloaded voice files go only when Settings > "Keep downloaded model
+    /// files" is off (ModelKeep). Bundled ones are part of the app and stay.
     func wipe() {
-        try? FileManager.default.removeItem(at: modelsDirectory)
+        guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }
+        try? FileManager.default.removeItem(at: downloadDirectory)
         verified = [:]
         UserDefaults.standard.removeObject(forKey: Keys.verified)
         kokoro = nil

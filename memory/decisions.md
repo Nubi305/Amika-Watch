@@ -1630,3 +1630,15 @@ Why: the lead's two musts on the listen-ahead design: 'The crisis screen still r
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
+
+## D-271 Hugging Face is the one public host allowed for the phone's model weights (for the lead to confirm)
+PhoneModels/phone_models.json lists allowed_hosts [huggingface.co]; every file URL is https://huggingface.co/{repo}/resolve/{revision}/{path} at the Bridge's pinned revision, and the app fetches only https on an allowed host (PhoneModelManifest.isFetchable) and checks SHA-256 before use. FluidAudio's own registry stays at models.invalid (AmikaVoiceKit.swift), so FluidAudio still downloads nothing itself. Rejected: keeping the Bridge as the only source (needs the Mac); a self-hosted mirror (a host to run and pay for). Awaiting the lead's confirmation.
+Why: No Bridge means no Mac to relay the files; HF serves the exact pinned files (checked: KokoroVocoder weight.bin SHA-256 m
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-272 Kokoro and Silero VAD ship inside the iPhone app; her mind downloads; model files survive Delete All by default
+phone_models.py fetch PhoneModels/voice runs in ipa.yml before the archive (SHA-256 checked); project.yml adds PhoneModels as a folder reference; LiteVoice uses the bundle when every file is there at its pinned size (LiteVoiceSource), else downloads the same pins from Hugging Face, else the Bridge. Her mind (GGUF, pending phone-bakeoff) downloads through a background URLSession after Settings shows size and licence, Wi-Fi only unless he allows cellular; resume data and Range resumes; SHA-256 checked, mismatch retried once. Settings > Keep downloaded model files (ModelKeep, on by default, in DeleteAll.keptKeys) decides whether Delete All / Delete Lite Data remove downloaded model files; his consent always goes. Rejected: Kokoro as a download (no Bridge, and it fits).
+Why: They add 81.5 MB zipped to an .ipa last measured at 17.7 MB (artifact of run 47296653817), so about 99 MB, under the 200
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

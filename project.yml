@@ -27,7 +27,14 @@ targets:
   AmikaPhone:
     type: application
     platform: iOS
-    sources: [AmikaPhone, Shared]
+    sources:
+      - AmikaPhone
+      - Shared
+      # Her model files (phone-ship): the manifest, and the voice and VAD that phone_models.py fetches into
+      # PhoneModels/voice before an archive (ipa.yml). A folder reference: copied as is, at Amika.app/PhoneModels.
+      - path: PhoneModels
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - package: AmikaVoiceKit
