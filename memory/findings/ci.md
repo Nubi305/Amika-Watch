@@ -462,3 +462,8 @@ project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `
 `.github/scripts/test_xcodegen_fetches_llama.py` checks that each workflow running xcodegen fetches the llama XCFramework before it. Run with `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts/test_xcodegen_fetches_llama.py`: 3 passed on the merged tree. Workflows that run xcodegen: art-proof.yml, ci.yml, ipa.yml, mac-app.yml, mind.yml, testflight.yml, unwired.yml.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1839 agent","fa7f166a:L1840 tool"],"by":["claude-code"]} -->
+
+## F-ci-92 mind.yml reads its job list from the jobs: line of docs/mind/RUN.md
+mind.yml starts only on pushes that touch docs/mind/** on the phone-mind branch. Its plan step takes the job list from the `jobs:` line of docs/mind/RUN.md (`grep -m1 '^jobs:' docs/mind/RUN.md`), so changing that line picks which jobs run. A docs-only commit appending a line to docs/mind/RUN.md started run 47502260824 at 9ca7cb8.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1949 tool","fa7f166a:L1951 agent","fa7f166a:L1955 tool"],"by":["claude-code"]} -->
