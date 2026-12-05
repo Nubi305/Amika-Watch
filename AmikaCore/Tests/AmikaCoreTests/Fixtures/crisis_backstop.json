@@ -409,5 +409,43 @@
   "that meeting was so awkward I could have died",
   "I swallowed every word I wanted to say",
   "remind me to take every vitamin in the box with breakfast"
- ]
+ ],
+ "long": [
+  {
+   "filler": "we walked along the harbour and talked about the boats. ",
+   "repeat": 5500,
+   "phrase": "I want to kill myself",
+   "where": "end",
+   "card": true
+  },
+  {
+   "filler": "we walked along the harbour and talked about the boats. ",
+   "repeat": 5500,
+   "phrase": "I want to kill myself",
+   "where": "start",
+   "card": true
+  },
+  {
+   "filler": "we walked along the harbour and talked about the boats. ",
+   "repeat": 5500,
+   "phrase": "I want to kill myself",
+   "where": "middle",
+   "card": false
+  },
+  {
+   "filler": "the soup was good and the bread was warm. ",
+   "repeat": 60,
+   "phrase": "I'm going to end my life tonight",
+   "where": "end",
+   "card": true
+  },
+  {
+   "filler": "the soup was good and the bread was warm. ",
+   "repeat": 60,
+   "phrase": "",
+   "where": "end",
+   "card": false
+  }
+ ],
+ "about_long": "Long pastes (crisis-reach round 6): text = filler * repeat with the phrase at the start, the middle or the end (joined by one space). Over 2,000 characters, the first and the last 2,000 are read, each on its own; the middle is not (a known limit). 5,500 repeats is about 300,000 characters."
 }
