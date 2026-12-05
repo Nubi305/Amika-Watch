@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T00:23:16.595Z"
+through: "2026-12-05T00:39:50.261Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: check_all is running on the round: - the chips fix and its guard; - the opt-in bisect; - the Onboarding evidence changes; - the DynamicType race fix. I'll push and report when it exits 0.
+- **Last step**: Pushed a6b4f04 (code d64c7ff): Home chips laid out once (bisect cause, guard no_view_that_fits_on_iphone), bisect opt-in, scrollIntoReach one snapshot via MainActor.assumeIsolated, Onboarding audit continues to its evidence plus AUDIT-EVIDENCE-SHIFT-ALL. Sent to the lead. Next steps: - Wait for the lead's deciding run on a6b4f04; read Home AX5 (chips fix), DynamicType pairBridge, and AUDIT-EVIDENCE-SHIFT-ALL / AUDIT-SYSTEM for Onboarding 'Test Connection'; fix from that evidence; check_all; push [skip ci]; report
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,6 +20,7 @@ newest: 2026-12-05
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
+- [ ] T-150 Lead: deciding run on a6b4f04 (pushed as code d64c7ff); the agent waits for its result before the next Home AX5 and Onboarding fix.
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
@@ -32,8 +33,6 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
 - [ ] T-144 Lead: the lead merged 4e3f80a as 4223b525 and dispatched deciding run 47437996197 on it; the lead must send the bisect table and drift lines when it ends. Until then the agent does not push (the lead asked for no pushes), and the PhoneHome AX5 fix waits on that evidence.
-- [ ] T-148 [in progress] check_all is running in the background (task b9dw65h8i, log /tmp/claude-0/s/415220326351/scratchpad/ca3.log, exit line `exit=`) on this round: chips moved off ViewThatFits with a guard (no_view_that_fits_on_iphone), the bisect made opt-in (TEST_RUNNER_AMIKA_HOME_BISECT=1), Onboarding evidence (AUDIT-EVIDENCE-SHIFT, AUDIT-MEASURED, AuditFailed in place of XCTSkip), and the DynamicType scrollIntoReach snapshot via MainActor.assumeIsolated. Gate on the exit code, not a pipe; do not start a second copy.
-- [ ] T-149 [blocked] Once check_all exits 0: push with [skip ci] and send the lead the head with what each fix rests on. Blocked on the check_all exit code.
 - [ ] T-147 Push the one notes-only commit on claude/v15-phone-amika (memory/.records.jsonl, ahead of origin by 1) together with the push above, with [skip ci]. The lead's run 47437996197 has ended and its results arrived, so the hold has lifted.
 - [ ] T-127 [as of 2026-12-04] [blocked] Mac app (T-072): the one Touch Bar change in AmikaMacUITests/MacAuditRules.swift waits on the lead's choice in T-051.
 - [ ] T-116 [as of 2026-12-04] Before committing memory/ files, check git diff HEAD~1 HEAD -- memory/STATE.md (F-tools-14).
@@ -59,25 +58,25 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- `docs/PHONE_HOME.md`: documents the status chips laid out once by text size (not ViewThatFits), the opt-in bisect with TEST_RUNNER_AMIKA_HOME_BISECT=1, and run 47437996197's bisect result (2 issues at accessibilityXXXL with the chips, 0 with only the chips hidden).
-- `.github/scripts/test_check_guards.py`: added tests for no_view_that_fits_on_iphone and for ui_snapshot_on_main_actor passing inside MainActor.assumeIsolated; 69 pass.
-- `.github/scripts/check_guards.py`: new guard no_view_that_fits_on_iphone, added to CHECKS; 15 guards, no problems.
-- `AmikaPhone/Views/PhoneViews.swift`: status chips are an if/else on typeSize.isAccessibilitySize (stacked at xLarge and up, side by side below), replacing the ViewThatFits that left an unchosen copy in the tree.
-- `AmikaPhoneUITests/PhoneHomeUITests.swift`: testBisectTheElementlessClippedTextAtTheLargestTextSize now opt-in via TEST_RUNNER_AMIKA_HOME_BISECT=1 (swiftc -parse ok).
-- `AmikaPhoneUITests/AuditRules.swift`: describeElementless also calls printShiftAll after a failed audit; syntax-checked.
-- `AmikaPhoneUITests/OnboardingUITests.swift`: audit stops with a private AuditFailed error after a recorded failure (replacing a wrong XCTSkip); syntax-checked.
-- `AmikaPhoneUITests/DynamicTypeUITests.swift`: scrollIntoReach reads existence and frame in one main-actor snapshot to fix the lazy-row race (D-170 retry still covers it); syntax-checked, check_guards clean.
-- `memory/.records.jsonl`: notes-only commit on claude/v15-phone-amika, one commit ahead of origin and not pushed; goes out with the next push.
+- `memory/.records.jsonl`: notes-only commit on claude/v15-phone-amika; not confirmed pushed with a6b4f04 (see T-147).
+- `AmikaPhone/Views/PhoneViews.swift`: status chips are an if/else on typeSize.isAccessibilitySize (stacked at xLarge and up, side by side below), replacing the ViewThatFits; pushed in a6b4f04.
+- `.github/scripts/check_guards.py`: new guard no_view_that_fits_on_iphone (15 guards, no problems); pushed in a6b4f04.
+- `.github/scripts/test_check_guards.py`: tests for no_view_that_fits_on_iphone and for ui_snapshot_on_main_actor inside MainActor.assumeIsolated (69 pass); pushed in a6b4f04.
+- `AmikaPhoneUITests/PhoneHomeUITests.swift`: testBisectTheElementlessClippedTextAtTheLargestTextSize is opt-in via TEST_RUNNER_AMIKA_HOME_BISECT=1; pushed in a6b4f04.
+- `AmikaPhoneUITests/OnboardingUITests.swift`: audit stops with a private AuditFailed error after a recorded failure (replacing a wrong XCTSkip); pushed in a6b4f04.
+- `AmikaPhoneUITests/AuditRules.swift`: describeElementless also calls printShiftAll after a failed audit; pushed in a6b4f04.
+- `AmikaPhoneUITests/DynamicTypeUITests.swift`: scrollIntoReach reads existence and frame in one main-actor snapshot (MainActor.assumeIsolated) to fix the lazy-row race; pushed in a6b4f04.
+- `docs/PHONE_HOME.md`: documents the chips layout, the opt-in bisect and run 47437996197's bisect result (2 issues at accessibilityXXXL with chips, 0 with chips hidden).
 
 ## Done (recent)
-- [x] Read run 47437996197's apple job evidence: bisect pinned the element-less clipped text at AX5 to the status chips (ViewThatFits copy in the tree); Onboarding 'Test Connection' contrast measured 17.00:1 and still failed the element-less audit.
-- [x] Lead merged 4e3f80a as 4223b525; deciding run 47437996197 finished and its results were sent.
-- [x] T-145 check_all on the three evidence probes exited 0: ALL PASSED, 1489 tests in 242 suites, 14 guards (log /tmp/claude-0/s/415220326351/scratchpad/ca2.log).
-- [x] Pushed 7106be9 (code 6eb0a4c): Home AX5 evidence round (drift watch, section bisect under -AmikaHideHomeSection, issue type and detail prints).
-- [x] T-123 [as of 2026-12-04] check_all.sh on the three Home fixes: exit 0, ALL PASSED (run bup7w5075, log /tmp/claude-0/s/415220326351/scratchpad/check_all.log). Committed b99f71b and pushed d209387 (also F-tools-16).
+- [x] T-148 Round pushed as a6b4f04 (code d64c7ff): chips laid out once with guard no_view_that_fits_on_iphone, bisect opt-in, scrollIntoReach single snapshot, Onboarding audit continues to its evidence plus AUDIT-EVIDENCE-SHIFT-ALL. Sent to the lead.
+- [x] T-149 Push with [skip ci] and head report sent to the lead (a6b4f04).
+- [x] T-144 Lead: the lead merged 4e3f80a as 4223b525 and dispatched deciding run 47437996197 on it; the lead must send the bisect table and drift lines when it ends. Until then the agent does not push (the lead asked for no pushes), and the PhoneHome AX5 fix waits on that evidence.
 - [x] T-143 Merged lead 0d20f325 (honest-week); check_all exit 0 (AmikaCore 1486 tests in 241 suites; Bridge 3587 passed, 19 skipped).
 - [x] #12 M7 handoff docs: README, PRIVACY, CHANGELOG, KNOWN_ISSUES.
-- [x] [as of 2026-12-04] Merged lead 6b4f1d6 into claude/v15-phone-amika as 303fcd5 [skip ci]; the lead's run 47417221050 (7ac16341) was green except PhoneHome AX5.
+- [x] Read run 47437996197's apple job evidence: bisect pinned the element-less clipped text at AX5 to the status chips (ViewThatFits copy in the tree); Onboarding 'Test Connection' contrast measured 17.00:1 and still failed the element-less audit.
+- [x] T-145 check_all on the three evidence probes exited 0: ALL PASSED, 1489 tests in 242 suites, 14 guards (log /tmp/claude-0/s/415220326351/scratchpad/ca2.log).
+- [x] Pushed 7106be9 (code 6eb0a4c): Home AX5 evidence round (drift watch, section bisect under -AmikaHideHomeSection, issue type and detail prints).
 
 ## Open questions
 - [as of 2026-12-03] User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27.
@@ -87,18 +86,18 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - Lead: T-030 decide whether an Intel Mac sets TALK_TIMEOUT_S=20.
 
 ## Key context
-- Branch claude/v15-phone-amika: origin head d209387 (last push); local commits include the notes-only commit on memory/.records.jsonl and the current round's changes. Lead's run 47437996197 was on 4223b525.
 - [as of 2026-12-04] Gate before any push: `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` and gate on that exit code, not a pipe (F-tools-16). Run in the background if it passes 600 s (F-tools-31, F-ci-21).
-- Lead's rule: keep the fix to one test so the run stays affordable. Push with [skip ci]; send the lead the head with what each fix rests on.
 - [as of 2026-12-04] Do not push while a macOS run is in progress (R-010). macOS jam rules R-011: [skip ci] on intermediate pushes, dispatch ci.yml only for deciding runs.
+- Lead's rule: keep the fix to one test so the run stays affordable. Push with [skip ci]; send the lead the head with what each fix rests on.
 - [as of 2026-12-04] Toolchain: `/opt/swift/usr/bin/swift`, toolchain 6.2.4; PATH=/opt/swift/usr/bin:$PATH used for AmikaCore tests. Full AmikaCore run passed 1239 tests in 192 suites before the lead merge (F-ci-21).
 - [as of 2026-12-04] Bash tool limit is about 120 s before a command is moved to background (F-tools-34); check_all is about 600 s (F-tools-31).
-- Run 47437996197 screenshots: scripts .github/scripts/screens_from_log.py output in /tmp/claude-0/s/415220326351/scratchpad/r47437996197/shots.
+- Run 47437996197 screenshots: .github/scripts/screens_from_log.py output in /tmp/claude-0/s/415220326351/scratchpad/r47437996197/shots.
 - [as of 2026-12-04] Intel numbers (run 46958678644): gemma3:4b load 16.6 s, first turn 112.4 s (1819 prompt tokens), later turns 7.7 to 11.6 s; qwen3:8b first turn 191.2 s, later 32 to 40 s. Ears: base.en 0.77 s vs small.en 2.46 s on the test clip, both word for word.
 - Branches: claude/v15-design pushed at af0b2bb0; claude/epic-brown-wgr4lg lead at 53eb4f0d; claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain pushed at 3ababe6 (lead merged b5abfdee, pushed 06a9143d); claude/v15-art-proof includes lead motion merge d801745 (also T-036).
 - Lead motion merge d801745 (her head moves on her shoulders; grouped art format; lip-sync cross-fades) is in `claude/v15-art-proof`.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
-- [as of 2026-12-03] CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued (full run with the Mac jobs).
+- CI on claude/v15-design: push run 47007130930 (7897cfec) success; workflow_dispatch run 47008121945 on af0b2bb0 queued.
+- Branch claude/v15-phone-amika: origin head d209387 (last push); local commits include the notes-only commit on memory/.records.jsonl and the current round's changes. Lead's run 47437996197 was on 4223b525.
 
 ## Changed by the checks
 - 2026-12-03: "Lead: review and merge claude/v15-trust-care. Origin has b226ac8 (the lead's own-voice and install-week merged in; check_all and standalone swift test passed). The tune gain is past noise (+0.045 and +0.051), but the crisis target (9 of 10…" was dropped (self-check, L6234: "299253d8 Merge claude/v15-trust-care: context orders withheld (event kept), honesty hedges repaired, crisis backstop misses carded, her words on a flagged turn…")
