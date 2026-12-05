@@ -31,7 +31,7 @@ Her page is at least as tall as Home's visible area, so what follows starts unde
 faded band just above it (run 47296620287 named a status chip at y 769 over a bar at 791). Below her page, the rest
 of Home as before (Our Story now in the card style of the approvals and Sparks buttons, not the system bordered
 style, the likeliest cause of run 47329011475's unnamed clipped text at the largest size; not measured): the digest's error or waiting row, the status chips, Last look, Always
-Listening, helpers (Sparks, approvals) and Our Story.
+Listening, helpers (Sparks, approvals) and Our Story. The status chips are laid out once, stacked from text size xLarge up and side by side below it, not with ViewThatFits: its unchosen copy stays in the accessibility tree, and run 47437996197's bisect showed that copy holds the element-less clipped text at accessibilityXXXL (2 issues, 0 with only the chips hidden; check_guards `no_view_that_fits_on_iphone`). The bisect test is opt-in: `TEST_RUNNER_AMIKA_HOME_BISECT=1`.
 
 ## Accessibility
 

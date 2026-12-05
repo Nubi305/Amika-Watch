@@ -13,3 +13,7 @@ With a stub Ollama (no model), her-day round 2 built byte-identical prompts to t
 Week run 47449961731 (seed 2, splice, d3-04): raw [casual_concerned]"Oh, Sam! That's awful. Are you okay?“[casual_caring]”Let me get you something to help with the pain.” was spoken as 'Oh, Sam! [casualcaring]'. persona.parse_reply parses it right (two segments); persona.SegmentStream (the streamed path) does not, fed in 4-char chunks: split_first False gives only '[casualcaring]'. persona.py is the same as the lead's 4223b52, so this predates her-day; it is outside her-day's files and was reported to the lead, not fixed.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+## F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in…
+A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in the accessibility tree. Run 47437996197's section bisect showed that copy holds the element-less 'Text clipped' at accessibilityXXXL: 2 issues with the chips shown, 0 with only the chips hidden. The same cause was seen earlier as the Digest chip clip in run 47040633621. Not measured on a device; CI bisect only.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1854 tool","01e77706:L1863 tool","01e77706:L1866 tool","01e77706:L1869 agent","01e77706:L2057 agent"],"by":["claude-code"]} -->

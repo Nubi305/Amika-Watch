@@ -31,12 +31,27 @@ final class OnboardingUITests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         AuditRules.settle(app, timeout: 5)
         add(AuditRules.evidence(app, "onboarding-\(screen)"))
+        // The audit's failure stopped the test where it was (continueAfterFailure is false here), so in run
+        // 47437996197 nothing after it ran: no AUDIT-SYSTEM, no screenshot after. Continue through the audit and
+        // what describes it; the failure still fails the test, and it stops right after.
+        continueAfterFailure = true
+        let failuresBefore = testRun?.totalFailureCount ?? 0
         let audited = Result { try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT-ONBOARDING", screen: screen, tabBar: .zero)
         } }
-        // Right after the audit: springboard and a full screenshot when an issue failed (AuditRules).
+        // Right after the audit: springboard, every shifted text and a full screenshot when an issue failed.
         if let shot = AuditRules.describeElementless(app, prefix: "AUDIT-ONBOARDING", screen: screen) { add(shot) }
+        continueAfterFailure = false
         try audited.get()
+        if (testRun?.totalFailureCount ?? 0) > failuresBefore {
+            throw AuditFailed(screen: screen)
+        }
+    }
+
+    /// Stops the test after an audit failure already recorded above (the step's later taps would only add noise).
+    private struct AuditFailed: Error, CustomStringConvertible {
+        let screen: String
+        var description: String { "the audit of \(screen) failed (lines above); stopping here" }
     }
 
     /// At the largest text size: nothing clipped on this step (no ignore rules for this one).
