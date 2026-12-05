@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal (finding, voice, 2026-12-05)
 - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
 - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-59 A foreground until-wait past 600 s is moved to the background (again) (finding, tools, 2026-12-05)
 - F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50) (finding, tools, 2026-12-05)
 - F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved (finding, tools, 2026-12-05)
 - F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again (finding, tools, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work (finding, tools, 2026-12-05)
 - F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background (finding, tools, 2026-12-05)
 - F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message (finding, tools, 2026-12-05)
-- F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived (finding, tools, 2026-12-05)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 344 decisions
+- `decisions.md`: 345 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -382,6 +382,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-374 testflight.yml upload picks the newest Xcode 26 when no version is named
   - D-375 Proxy speed job: cold turn then 5 restored runs, a time limit per repack, progress per run
   - D-376 RUN.md runs linux and proxy now; app follows proxy
+  - D-377 The grammar sampler runs first in the llama.cpp chain, so one JSON object is the only possible reply
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -863,7 +864,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
-- `findings/tools.md`: 50 findings
+- `findings/tools.md`: 51 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -914,6 +915,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
   - F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved
   - F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
+  - F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
 - `findings/voice.md`: 17 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

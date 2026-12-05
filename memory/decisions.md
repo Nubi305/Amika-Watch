@@ -2335,3 +2335,10 @@ Why: the agent's stated reason: "The app run follows once proxy is done, since o
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3000 tool","fa7f166a:L3010 agent"]} -->
+
+## D-377 The grammar sampler runs first in the llama.cpp chain, so one JSON object is the only possible reply
+Decision: MindSampling carries an optional grammar. MindLlamaEngine applies llama.cpp's grammar sampler first in the sampler chain, so no other sampler picks a token before it. A grammar llama.cpp cannot parse throws MindError.badGrammar. The learn call uses MindSampling.json.
+Why: the lead's JSON grammar item: one JSON object, as Ollama's `format: "json"` gives the Python brain.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3394 agent","fa7f166a:L3485 tool"],"by":["claude-code"]} -->
