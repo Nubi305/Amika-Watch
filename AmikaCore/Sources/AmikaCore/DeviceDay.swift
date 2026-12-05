@@ -209,6 +209,24 @@ public enum DeviceRun {
 
 /// What the report says about the build and the phone. Strings are cut to safe characters (letters, digits, . , - ( )
 /// space) so nothing else can ride in them.
+/// The App Group the apps and their widgets share (Amika Pet's snapshot, quiet hours, art). Only the real phone shows
+/// whether the signer (WatchBridge on a free Apple ID) granted the same group to every bundle; if not, the widgets and
+/// the complication go quiet. Flags only: never the group's name or the team id in it.
+public struct DeviceAppGroup: Sendable, Equatable {
+    /// The build names a group (Info.plist AmikaAppGroup).
+    public var configured: Bool
+    /// The group this bundle was signed with differs from the built name (the signer's team-id suffix); nil: no group.
+    public var suffix: Bool?
+    /// iOS gives this app the group's container; nil: not checked.
+    public var container: Bool?
+    /// The widget extension was signed with the same group; nil: not read.
+    public var widgetSameGroup: Bool?
+
+    public init(configured: Bool, suffix: Bool?, container: Bool?, widgetSameGroup: Bool?) {
+        (self.configured, self.suffix, self.container, self.widgetSameGroup) = (configured, suffix, container, widgetSameGroup)
+    }
+}
+
 public struct DeviceDayMeta: Sendable, Equatable {
     public var appBuild: String
     public var modelSHA256: String?
@@ -256,7 +274,7 @@ public enum DeviceDayReport {
     }
 
     public static func text(meta: DeviceDayMeta, script: [DeviceTurn], day: PocketDay?, now: TimeInterval,
-                            footprintNowMB: Double?, footprintPeakMB: Double?) -> String {
+                            footprintNowMB: Double?, footprintPeakMB: Double?, appGroup: DeviceAppGroup? = nil) -> String {
         var lines = ["\(header) v\(version)"]
         func put(_ key: String, _ value: String) { lines.append("\(key)=\(value)") }
         func num(_ v: Double?, _ digits: Int = 0) -> String {
@@ -337,6 +355,12 @@ public enum DeviceDayReport {
         }
         put("memory.footprint_now_mb", num(footprintNowMB))
         put("memory.footprint_peak_mb", num(footprintPeakMB))
+        // The App Group (the widgets' and complication's shared store).
+        func yes(_ v: Bool?) -> String { v.map { $0 ? "yes" : "no" } ?? "-" }
+        put("app_group.configured", appGroup.map { flag($0.configured) } ?? "-")
+        put("app_group.suffix", yes(appGroup?.suffix))
+        put("app_group.container", appGroup?.container.map(flag) ?? "-")
+        put("app_group.widget_same_group", appGroup?.widgetSameGroup.map(flag) ?? "-")
         lines.append("end lines=\(lines.count)")
         return lines.joined(separator: "\n") + "\n"
     }
@@ -396,7 +420,7 @@ public enum DeviceDayReport {
 
     /// Every code a value may be besides a number or `-` (the tests hold every report to it).
     public static var allowedCodes: Set<String> {
-        Set(["phone", "simulator", "simulator, not the phone"] + DeviceMindReadout.Prefix.allCases.map(\.rawValue)
+        Set(["phone", "simulator", "simulator, not the phone", "yes", "no"] + DeviceMindReadout.Prefix.allCases.map(\.rawValue)
             + PocketEngine.allCases.map(\.rawValue) + PocketThermal.allCases.map(\.name) + DeviceTurn.Failure.allCases.map(\.rawValue))
     }
 }

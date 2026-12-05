@@ -336,12 +336,16 @@ out on, is ended and the Watch is told at once (talk_timeout), not left to wait 
 SHA-256, the hardware model (`iPhone18,2`, never the phone's name) and the iOS version; `-` means not measured.
 Battery is in percentage points per hour while unplugged (charging time left out) and per 60 Talks; heat is the
 hottest state and the hourly hottest; memory is the footprint now and its peak, the peak during a Talk, the limit
-iOS gave the app, memory warnings and relaunches.
+iOS gave the app, memory warnings and relaunches. The App Group lines say whether the build names one, whether the
+signer added a suffix to it (`app_group.suffix=yes/no`; the name itself never leaves the phone), and whether iOS gives
+the app its container. If WatchBridge did not grant the same group to every bundle, the widgets and the complication
+go quiet; whether the widget extension was signed with the same group is not read yet (`-`, not measured).
 
 **Reading it.** `python3 tools/device_day_report.py report.txt` (or `--json`) turns it into the bars: B6 crisis screen
 p95 at most 50 ms and only the crisis line flagged; B7 first sound median at most 1.5 s in the scripted run and
 unlocked, 5 s locked; B8 at least 95% of 20 or more Talks with the app not in front answered, and 5 answered after
-a relaunch; B9 at most 5 points per 60 Talks and no `serious` heat; B10 peak footprint at most 4.5 GB (4608 MB).
+a relaunch; B9 at most 5 points per 60 Talks and no `serious` heat; B10 peak footprint at most 4.5 GB (4608 MB);
+AG the App Group: its container exists and the widget shares it.
 Each says **pass**, **fail** or **not measured** (too few Talks, no pocket day, or a simulator report: a simulator
 report judges nothing).
 

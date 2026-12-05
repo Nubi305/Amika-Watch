@@ -57,7 +57,7 @@ final class PhoneDeviceDay {
         let footprint = PhonePocket.footprintMB()
         return DeviceDayReport.text(meta: Self.meta(), script: turns, day: PhonePocket.shared.day,
                                     now: Date().timeIntervalSince1970, footprintNowMB: footprint?.now,
-                                    footprintPeakMB: footprint?.peak)
+                                    footprintPeakMB: footprint?.peak, appGroup: Self.appGroup())
     }
 
     /// Delete All: the run's numbers go with the pocket day.
@@ -85,6 +85,18 @@ final class PhoneDeviceDay {
         let build = info?["CFBundleVersion"] as? String ?? "?"
         return DeviceDayMeta(appBuild: "\(version) (\(build))", modelSHA256: MindDownload.shared.mind?.files.first?.sha256,
                              device: deviceModel(), os: UIDevice.current.systemVersion, simulator: simulator)
+    }
+
+    /// The App Group as this app was signed with it (PetStore.groupID): whether the signer added a suffix to the built
+    /// name and whether iOS gives the app its container. Flags only; the name never leaves the phone. The widget
+    /// extension's own group is not read yet: not measured.
+    static func appGroup() -> DeviceAppGroup {
+        let built = Bundle.main.object(forInfoDictionaryKey: "AmikaAppGroup") as? String
+        guard let built, let signed = PetStore.groupID else {
+            return DeviceAppGroup(configured: built != nil, suffix: nil, container: nil, widgetSameGroup: nil)
+        }
+        let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signed) != nil
+        return DeviceAppGroup(configured: true, suffix: signed != built, container: container, widgetSameGroup: nil)
     }
 
     /// "iPhone18,2": the hardware model, never the phone's name.

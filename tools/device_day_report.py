@@ -107,7 +107,8 @@ def bars(values: dict[str, str]) -> list[Bar]:
         names = [("B6", "Crisis screen on the phone"), ("B7-run", "First sound, scripted turns (in front, unlocked)"),
                  ("B7-unlocked", "First sound, Watch Talk, phone unlocked"),
                  ("B7-locked", "First sound, Watch Talk, phone locked"), ("B8", "Locked phone answers the Watch"),
-                 ("B9-battery", "Battery for 60 Talks"), ("B9-heat", "No serious heat"), ("B10", "Peak memory")]
+                 ("B9-battery", "Battery for 60 Talks"), ("B9-heat", "No serious heat"), ("B10", "Peak memory"),
+                 ("AG", "App Group shared with the widgets")]
         return [Bar(i, n, NOT_MEASURED, why) for i, n in names]
 
     # B6: the crisis screen on the phone itself: p95 and the made-up crisis line flagged, no other line.
@@ -193,6 +194,19 @@ def bars(values: dict[str, str]) -> list[Bar]:
                    f"peak {fmt(peak, ' MB')} (budget {PEAK_FOOTPRINT_MB:.0f} MB); limit iOS gave: {fmt(low, ' MB')}"
                    f"-{fmt(high, ' MB')}; memory warnings {values.get('memory.warnings', '-')}, "
                    f"relaunches {values.get('memory.relaunches', '-')}"))
+
+    # AG: the App Group every bundle must share, or the widgets and complication go quiet (only the phone shows it).
+    configured, suffix = values.get("app_group.configured", "-"), values.get("app_group.suffix", "-")
+    container, widget = values.get("app_group.container", "-"), values.get("app_group.widget_same_group", "-")
+    detail = (f"configured {configured}; team suffix present: {suffix}; container exists: {container}; "
+              f"widget signed with the same group: {widget}")
+    if configured == "0" or container == "0" or widget == "0":
+        verdict = FAIL
+    elif configured == "1" and container == "1" and widget == "1":
+        verdict = PASS
+    else:
+        verdict = NOT_MEASURED
+    out.append(Bar("AG", "App Group shared with the widgets", verdict, detail))
     return out
 
 

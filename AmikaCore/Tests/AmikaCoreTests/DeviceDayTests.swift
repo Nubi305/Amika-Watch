@@ -328,10 +328,21 @@ struct DeviceDayParserTests {
         }
         let meta = DeviceDayMeta(appBuild: "1.5 (42)", modelSHA256: String(repeating: "0f", count: 32), device: "iPhone18,2",
                                  os: "27.2.1", simulator: false)
-        let text = DeviceDayReport.text(meta: meta, script: script, day: day, now: 64 * 700, footprintNowMB: 3000, footprintPeakMB: 3300)
+        let group = DeviceAppGroup(configured: true, suffix: true, container: true, widgetSameGroup: true)
+        let text = DeviceDayReport.text(meta: meta, script: script, day: day, now: 64 * 700, footprintNowMB: 3000, footprintPeakMB: 3300,
+                                        appGroup: group)
         let v = try verdicts(text)
-        #expect(v.count == 8)
+        #expect(v.count == 9)
         #expect(v.values.allSatisfy { $0 == "pass" }, "\(v)")
+        #expect(text.contains("app_group.suffix=yes\n") && text.contains("app_group.container=1\n"))
+        // A widget signed with another group (WatchBridge did not grant it to every bundle) fails; unread, not measured.
+        var other = group
+        other.widgetSameGroup = false
+        #expect(try verdicts(DeviceDayReport.text(meta: meta, script: script, day: day, now: 64 * 700, footprintNowMB: 3000,
+                                                  footprintPeakMB: 3300, appGroup: other))["AG"] == "fail")
+        other.widgetSameGroup = nil
+        #expect(try verdicts(DeviceDayReport.text(meta: meta, script: script, day: day, now: 64 * 700, footprintNowMB: 3000,
+                                                  footprintPeakMB: 3300, appGroup: other))["AG"] == "not measured")
         // The same report from the simulator judges nothing.
         var sim = meta
         sim.simulator = true

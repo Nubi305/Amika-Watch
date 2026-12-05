@@ -28,6 +28,8 @@ def report(**overrides: str) -> str:
         "memory.limit_low_mb": "6100", "memory.limit_high_mb": "6144", "memory.talk_peak_mb": "3300",
         "memory.warnings": "0", "memory.relaunches": "6",
         "memory.footprint_now_mb": "3000", "memory.footprint_peak_mb": "3350",
+        "app_group.configured": "1", "app_group.suffix": "yes", "app_group.container": "1",
+        "app_group.widget_same_group": "1",
     }
     for i in range(1, 11):
         values[f"script.t{i}.prefix"] = "restored" if i == 1 else "reused"
@@ -63,6 +65,15 @@ def test_each_bar_fails_on_its_own_number():
     assert verdicts(report(battery__per_60_talks_points="5.5"))["B9-battery"] == "fail"
     assert verdicts(report(thermal__serious_or_worse="2", thermal__hottest="serious"))["B9-heat"] == "fail"
     assert verdicts(report(memory__footprint_peak_mb="4700"))["B10"] == "fail"
+    assert verdicts(report(app_group__container="0"))["AG"] == "fail"
+    assert verdicts(report(app_group__widget_same_group="0"))["AG"] == "fail"
+    assert verdicts(report(app_group__configured="0", app_group__suffix="-", app_group__container="-"))["AG"] == "fail"
+
+
+def test_the_app_group_unread_is_not_measured():
+    assert verdicts(report(app_group__widget_same_group="-"))["AG"] == "not measured"
+    assert verdicts(report(**{k: None for k in ["app_group__configured", "app_group__suffix", "app_group__container",
+                                                "app_group__widget_same_group"]}))["AG"] == "not measured"
 
 
 def test_bars_on_their_edges_pass():
