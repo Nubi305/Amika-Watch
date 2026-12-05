@@ -284,3 +284,65 @@ between the two is only stopped by the folder being gone.
 left by an app that ended between `take()` and `assemble` goes at the next transfer. One transfer runs at a time and
 the fetcher finishes `assemble` before it asks for the next, so the sweep cannot remove a file still being read.
 Read only; its test was not run here.
+
+## Round 4: phone-mind (9da9e7a9) and phone-pocket (1788875), reviewed at 19:00 UTC
+
+Read on `origin/claude/v15-phone-mind` and `origin/claude/v15-phone-pocket`. My round 1 tests were run here on Linux
+against each tree: finding 5's test passes on phone-mind's, finding 7's on phone-pocket's (the others fail there only
+because those branches do not hold the other workers' fixes). Nothing measured on a device; the MindLlama tests need
+llama.cpp and a model and were not run here.
+
+### Finding 5, main-thread calls behind a load (phone-mind 856893ff, 3f89de1b, 24466ba6)
+**Closed.** The load runs with the governor's lock released; `stop()`, resign-active, thermal, memory warning and the
+idle unload read the governor's own record (`loadedNow`) and return at once. A Stop during a load ends that reply
+before the engine runs it; a load that lands after resign-active, or that the policy no longer wants, is unloaded.
+**Open, small (read only, not measured):**
+- Resign-active no longer waits for a GPU load in progress: it asks the engine to cancel it (`cancelLoad`) and
+  unloads what lands. If llama.cpp does not abort the load promptly, Metal work of hers continues for a moment after
+  the handler returned. Inactive is not yet background, so this may never matter; only the phone can show it.
+- A memory warning during a load or a reply does nothing (`memoryWarning` returns false while busy). That is the
+  moment of finding 3; phone-pocket's check before the load is what stands in front of it.
+- A Talk waiting behind the learn call is not stopped by `stop()` (by design); after his Stop it still takes the
+  engine and reads its prompt until the first token is refused.
+
+### The reply-room item under finding 13 (phone-mind 1324d58c)
+**Closed.** `MindLlamaEngine.fitted` keeps room for the whole reply (`contextTokens - maxTokens - 1`), drops the
+oldest exchange after her prefix until the prompt fits, and throws `tooLong` only when nothing is left to drop.
+**Note for the merge:** with this, phone-hands' `BrainFittingModel` (b62acd8) retries can no longer help: when the
+engine throws `tooLong` it has already dropped everything, so each shorter retry fails the same way (up to four
+cheap attempts). Harmless; one of the two can go.
+
+### Finding 7, the background task (phone-pocket 0e45c6e)
+**Closed.** The idle clock now moves on progress (her mind ready, each snapshot, each sentence's voice), the limit is
+30 s (cold-load budget + voice + 4 s), and every turn the task lets go is told at once with `talk_timeout`, on
+`.idle`, `.outOfTime` and `.expired`.
+**Open, small:** a cold load itself reports nothing until it ends, so a load slower than about 30 s still loses the
+task; the Watch is now told. How long a cold load takes on his phone is not measured.
+
+### Finding 3, the pocket plan (phone-pocket 0e45c6e)
+**Closed on this branch.** `PocketTurn.herMindReady(mindMade:plan:)` is read before the answerer: low memory for a
+fresh load, critical heat with nothing resident, or a nearly flat battery put the turn on Lite or the Mac and nothing
+is loaded. A model already resident still answers.
+**Open for the merge with phone-turn (bug; read only):** phone-turn's `herTurnForAway` (its `PhoneModel.swift:1431`)
+asks `herMind.ready`, not the plan. After both land, a Mac-request turn with the Mac away would run her model through
+`MacAway.withHer` although the plan said not to load it. It must use the same `herReady`.
+**New, small:** when the plan gives nothing usable (low memory, Lite unavailable, no Mac), the turn falls to the
+Bridge path and he reads a Bridge error; nothing says memory was the reason.
+
+### Finding 4, the first turn after a relaunch (phone-pocket 0e45c6e)
+**Closed.** `answerOnIPhone` awaits `MindDownload.readyChecked()` before `prepareIfReady`, and `talk_start` makes her
+mind through `herMindWhenReady`, so PocketReload's pre-load can run on that turn. The check reads the record, not
+the file's hash, so the wait is short (not measured).
+
+### Finding 11, the pocket day's count (phone-pocket 0e45c6e)
+**Closed.** A reply counts as sent only after WatchConnectivity took it; a drop is counted with its reason, and a
+later send failure turns the recorded Talk into `not_delivered`.
+
+### Also read
+- The nit under 13 (task begun after a main-actor hop): `PocketHandover` holds an expiring activity from the
+  message's arrival until PhonePocket has its task. Closed as far as reading can tell.
+- 1788875: the Device day now reports whether the signed App Group differs from the built one and whether its
+  container exists, which is the check suggested under finding 10. Whether the widget is in the same group stays
+  unknown (`widgetSameGroup: nil`).
+- Not reviewed: c44c687 (Device day), 41be0823 (docs), and phone-mind's B-1/B-2/B-3/B-6 and P-2, which are the
+  core review's items.
