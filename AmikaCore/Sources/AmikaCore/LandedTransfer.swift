@@ -33,6 +33,7 @@ public struct LandedTransferStore: Sendable {
         let fm = FileManager.default
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         discard()
+        sweep(keeping: nil)
         let kept = directory.appendingPathComponent(UUID().uuidString)
         try fm.moveItem(at: location, to: kept)
         try? seal(kept)
@@ -44,18 +45,22 @@ public struct LandedTransferStore: Sendable {
     public func keepInterrupted(resumeData: Data) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         discard()
+        sweep(keeping: nil)
         try write(Record(file: nil, startsAt: 0, finalURL: nil, resumeData: resumeData))
     }
 
     /// The kept transfer, once; the record goes. Nil when there is none, or its file is gone (already used, or removed
-    /// with the model files).
+    /// with the model files). Every other file in the folder goes: one taken earlier whose app ended before the model
+    /// was put together has no record, and would otherwise stay (up to 2.5 GB).
     public func take() -> Result<ModelTransfer, ModelTransportError>? {
         guard let data = try? Data(contentsOf: recordURL),
               let record = try? JSONDecoder().decode(Record.self, from: data) else {
             try? FileManager.default.removeItem(at: recordURL)
+            sweep(keeping: nil)
             return nil
         }
         try? FileManager.default.removeItem(at: recordURL)
+        sweep(keeping: record.file)
         if let name = record.file {
             let file = directory.appendingPathComponent(name)
             guard FileManager.default.fileExists(atPath: file.path) else { return nil }
@@ -72,6 +77,15 @@ public struct LandedTransferStore: Sendable {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
         }
         try? FileManager.default.removeItem(at: recordURL)
+    }
+
+    /// Removes every file here but the record and `name`.
+    func sweep(keeping name: String?) {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: directory.path) else { return }
+        for other in names where other != "landed.json" && other != name {
+            try? fm.removeItem(at: directory.appendingPathComponent(other))
+        }
     }
 
     private func write(_ record: Record) throws {

@@ -98,6 +98,27 @@ struct LandedTransferTests {
         #expect(!FileManager.default.fileExists(atPath: store.recordURL.path))
     }
 
+    @Test func aFileTakenButNeverUsedIsSweptAtTheNextTakeOrKeep() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("landed-\(UUID().uuidString)")
+        let store = LandedTransferStore(directory: dir)
+        // Taken, then the app ended before the fetcher moved it: no record, the file stays.
+        _ = try store.keep(file: try Self.sessionFile(Data("big".utf8)), startsAt: 0, finalURL: nil)
+        guard case .success(let orphan)? = store.take() else { Issue.record("no record"); return }
+        #expect(FileManager.default.fileExists(atPath: orphan.file.path))
+        // The next launch's take() finds no record and sweeps it.
+        #expect(store.take() == nil)
+        #expect(!FileManager.default.fileExists(atPath: orphan.file.path))
+        // keep() sweeps too, and take() keeps only the recorded file.
+        _ = try store.keep(file: try Self.sessionFile(Data("a".utf8)), startsAt: 0, finalURL: nil)
+        guard case .success(let second)? = store.take() else { Issue.record("no record"); return }
+        let third = try store.keep(file: try Self.sessionFile(Data("b".utf8)), startsAt: 0, finalURL: nil)
+        #expect(!FileManager.default.fileExists(atPath: second.file.path))
+        try Data("stray".utf8).write(to: dir.appendingPathComponent("stray"))
+        guard case .success(let kept)? = store.take() else { Issue.record("no record"); return }
+        #expect(kept.file == third.file)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path) == [third.file.lastPathComponent])
+    }
+
     @Test func theAppKeepsTheFileOnDiskInsideTheCallbackNotInTmpOrMemory() throws {
         let source = try String(contentsOf: ModelFetchTests.repo.appendingPathComponent("AmikaPhone/Services/ModelDownloads.swift"),
                                 encoding: .utf8)
