@@ -496,7 +496,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 112 findings
+- `findings/build.md`: 113 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -609,6 +609,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-102 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
   - F-build-103 Adding a requirement to a protocol (MindEngine) needs a clean AmikaCore build: incremental swift test crashes other modu
   - F-build-104 aStreamEndedEarlyStopsTheReply fails in full runs but passes alone
+  - F-build-105 The Watch's Int is 32 bits (arm64_32): only a device build sees it
 - `findings/character.md`: 79 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
