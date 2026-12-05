@@ -345,3 +345,41 @@ Open, all bugs, none on a crisis rule. Failing tests: `FableRound3ParityTests` (
 - The rest of the 55 and the 545 are `py_capitalize`, `py_lower` and `stem` on final sigma and title case, one `emotion`,
   one `stream`, and in memory newer emoji in the cases sampled (the ICU's Unicode version; 480 of the 545 are in `sentences`, `oneLine`,
   `statements`, `chunksFrom`), final sigma in `bare` (54) and one overflow date. Apple's ICU is not measured.
+
+## Round 4
+
+parity-guard's 10e7903 (inline `(?i:...)` by group, "?" by code point, the seed-8 honesty cases), run on the lead's
+eedb04b9 in a worktree with this branch's judge. Linux only; Apple's ICU is not measured.
+
+| What | Round 3 (8b66b87) | Now (eedb04b9) | Started to differ |
+| --- | --- | --- | --- |
+| Rule vectors, seed 7 | 55 | 29 | 0 |
+| Rule vectors, seed 8 | 61 | 32 | |
+| Rule vectors, seed 9 (new) | not run | 30 | |
+| Whole turns, seeds 11, 12, 13 | 0 | 0 | 0 |
+| Memory and the learn call | 545 | 545 | 0 |
+
+`FableRound3ParityTests` (3 tests) pass at eedb04b9, with this branch's other parity tests as taken (10 Swift Testing
+tests, 17 XCTests). **The three round-3 items are closed.** parity-guard reported 29 on seed 8; this run gives 32.
+Every crisis, guard, bridge, untrusted, context-line, honesty, recall, story, canon and day kind is at 0 on all three seeds.
+
+What still differs, by kind (seed 7 / 8 / 9):
+
+| Kind | 7 | 8 | 9 | Her rule or a helper |
+| --- | --- | --- | --- | --- |
+| `py_capitalize` | 16 | 20 | 16 | Helper (title case, final sigma) |
+| `py_lower` | 4 | 7 | 4 | Helper (final sigma: "Σ" at a word's end is "ς" in Python) |
+| `stem` | 4 | 2 | 2 | Helper's effect on her stems (`BrainWords.stem`, final sigma only) |
+| `parse` | 3 | 3 | 4 | **Her rule**: the reply reader's tone |
+| `stream` | 1 | 0 | 1 | **Her rule**: seed 9's is `parse`'s cause; seed 7's splits "Hi there! Okay" in one piece where Python gives two (cause not found) |
+| `emotion` | 1 | 0 | 0 | **Her rule**: the tag's register |
+| `lean`, `split`, `now_block` | 0 | 0 | 1 each | **Her rule**: the context line's reader (one input) |
+
+The her-rule cases share one cause: Swift compares by Character, so a combining mark joins the character before it,
+and Python compares code points. All are bugs; none is on a crisis rule. Failing tests: `FableRound4ParityTests` (3 tests).
+- `BrainReply.swift:90`: `text.contains("!")`. "Really!" with a mark after it is `casual_neutral`; Python `casual_happy`.
+  The same fix as "?" on the line above it was given.
+- `BrainReply.swift:49`: `t.hasPrefix(r + "_")`. `[polite/⃣shy]` is `casual_neutral`; Python `polite_neutral`.
+- `BrainPersona.swift:224`: `first.hasPrefix("[Context: ")`. When the first field starts with a mark the line is not
+  read: it stays whole in her prompt and its time is not taken. The phone writes that field itself, so this needs a
+  damaged time text.
