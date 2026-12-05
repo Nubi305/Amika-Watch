@@ -747,7 +747,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-13 Ollama 0.40.21 token file from run 47497508108: model parameters and shared prefix
   - F-mind-15 Token bar closed: llama.cpp matches gemma-3's reference tokenizer on 50/50 turns; Ollama differs by 26–50 tokens per tur
   - F-mind-16 AmikaPhone simulator build with MindLlama linked succeeds on macOS (run 47498404082)
-- `findings/phone.md`: 17 findings
+- `findings/phone.md`: 18 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -765,6 +765,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-17 Pinned GGUF candidates for her phone mind: files, sizes and SHA-256 (fetched and checked here)
   - F-phone-18 llama.cpp b13004 local test: gemma3 files write text; Gemma 4 files printed nothing
   - F-phone-19 Local speed of gemma3 Q4_K_M in llama-server: a background job makes it 10x slower
+  - F-phone-20 crisis-reach's CrisisScreenChoice API for round 3 (claude/v15-crisis-reach 30c28a7)
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
