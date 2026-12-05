@@ -487,7 +487,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-75 Lead follow-up run 47445632404 (4223b52): seed 1 8/8, seed 2 7/8; her-day's only persona difference is the 'for tea' lin
   - F-character-76 Her-day round 3 numbers on claude/v15-her-day at 0df49b9 (follow-up, week, held-out, memory-long)
   - F-character-77 Her-day round 4 numbers on claude/v15-her-day at 2dd0823 (follow-up 47460074922, week 47460079175)
-- `findings/ci.md`: 78 findings
+- `findings/ci.md`: 79 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -566,6 +566,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves
   - F-ci-83 macos-15 runner image has only the 26.2 SDK
   - F-ci-84 The iPhone UI suite outgrew its 115-minute step; now two shards
+  - F-ci-85 Run 47485494026 (0cc07275): DynamicType failed both iterations, each miss 8-13 min; the dynamic shard hit 115 min
 - `findings/crisis.md`: 5 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
