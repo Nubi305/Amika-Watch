@@ -429,27 +429,28 @@ After phone-turn round 2 (pushed 57a1ac6, epic-brown merged to a5ca805), check_a
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
-## F-build-87 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
-The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'; did you mean '-Wunreachable-code'?`. ggml chose clang's warning flags while `cc` is gcc in the container. Fixed in tools/mind/build_llama_linux.sh by pinning one compiler family for C and C++ (clang when present).
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
-
-## F-build-88 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
-Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->
 ## F-build-87 amika-phone-turn cannot find libllama through its RUNPATH
 On this build the libllama that amika-phone-turn links against is not found through its RUNPATH. Run amika-phone-turn with LD_LIBRARY_PATH set to the llama.cpp lib directory. Reported to the lead.
 
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"],"by":["person"]} -->
 
 ## F-build-88 check_all on claude/v15-phone-eval after the lead's merge: 1632 Swift tests pass; one evals test broke and was fixed
 check_all after merging 30e0f524 (7196de25): 1632 Swift tests in 265 suites passed. The evals pytest step failed once with `1 failed, 359 passed` (a KeyError in test_phone_names_the_phones_pinned_gguf), because the lead's pick job's first step has no run. Fixed by reading every step's run in .github/scripts/test_character_workflow.py; 17 tests then pass.
 
-<!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1464 tool","8072da25:L1469 agent","8072da25:L1475 agent","8072da25:L1480 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"],"by":["person"]} -->
 
 ## F-build-89 Evals' Swift-brain test ran a stale release amika-phone-turn left by an earlier local build
 check_all on c644e1bd/32b9dd4c failed test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow: the report named the stub pieces ('persona + recall, no gates (stub)'). SWIFT_BUILT prefers AmikaCore/.build/release/amika-phone-turn (brains.DEFAULT_SWIFT), and the one on disk was built at 09:42, before phone-eval's Core.swift; the debug binary (rebuilt by check_all's swift step, which runs after evals pytest) was not the one used. Rebuilding the release product locally is the workaround; phone-eval owns the fix: the test uses a binary no older than AmikaCore's Swift sources, or check_all builds the product before evals pytest.
 Why: check_all on the phone-turn round 3 merge failed evals pytest on an artifact, not on code
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-90 The mind.yml linux job's llama.cpp build failed with cc: error: unrecognized command-line option…
+The mind.yml linux job's llama.cpp build failed with `cc: error: unrecognized command-line option '-Wunreachable-code-break'; did you mean '-Wunreachable-code'?`. ggml chose clang's warning flags while `cc` is gcc in the container. Fixed in tools/mind/build_llama_linux.sh by pinning one compiler family for C and C++ (clang when present).
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2085 tool","fa7f166a:L2091 agent","fa7f166a:L2096 tool"]} -->
+
+## F-build-91 Removing .build/x8664-unknown-linux-gnu/debug/MindLlama.build made swift test in…
+Removing `.build/x86_64-unknown-linux-gnu/debug/MindLlama.build` made `swift test` in AmikaCore/MindLlama fail with `error: unable to load output file map` (output-file-map.json noEntry), then `error: fatalError`. What worked: `rm -rf .build` in AmikaCore/MindLlama, then `swift test` passed 16 tests in 4 suites.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2103 agent","fa7f166a:L2104 tool","fa7f166a:L2108 agent","fa7f166a:L2109 tool"]} -->

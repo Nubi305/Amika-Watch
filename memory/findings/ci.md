@@ -463,15 +463,17 @@ project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1839 agent","fa7f166a:L1840 tool"],"by":["claude-code"]} -->
 
-## F-ci-92 mind.yml reads its job list from the jobs: line of docs/mind/RUN.md
-mind.yml starts only on pushes that touch docs/mind/** on the phone-mind branch. Its plan step takes the job list from the `jobs:` line of docs/mind/RUN.md (`grep -m1 '^jobs:' docs/mind/RUN.md`), so changing that line picks which jobs run. A docs-only commit appending a line to docs/mind/RUN.md started run 47502260824 at 9ca7cb8.
+## F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
+Run 47503796982 (held-out, python vs swift): every swift shard failed in setup. The GGUF sha checked OK and llama.cpp b13004 and amika-phone-turn-mind built; the hello was answered, but | head -1 closed the pipe before the brain wrote its bye reply, and Channel's FileHandle write try! crashed (Illegal instruction). Fixed: read the whole answer into a variable, show its first line; a test forbids a pipe to head in swift_brain.sh. The run was cancelled; no scores from it.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1949 tool","fa7f166a:L1951 agent","fa7f166a:L1955 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L1949 tool","fa7f166a:L1951 agent","fa7f166a:L1955 tool"],"by":["claude-code"]} -->
 
-## F-ci-93 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
-Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for generic/platform=iOS Simulator with `error: cannot find 'NSURLErrorCannotResumeDownload' in scope` at AmikaPhone/Services/ModelDownloads.swift:218:28. The line compares nsError.code to that constant. It came in with phone-ship round 2 (82fd86e). Not fixed on phone-mind: the lead owns that file. Unverified idea: compare against `URLError.Code.cannotResumeDownload.rawValue`.
+## F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
+Lead deciding run 47514814572 on b797eff0: changes, bridge, install-lint, latency, install-macos, install-windows, silero-vad, phone-memory and apple-watch green; apple (dynamic) and apple (rest) red, both failing each test in both iterations. Compile errors had stopped every run since 0f71ec15 (the Settings root list of groups), so these screens met the UI tests here first.
+Dynamic shard: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL, one 'Text clipped' with no element (label '', frame zero) on Settings' root list once scrolled to its last row (About & Debug); the audit at its top found none. Before the restructure the same test passed with Settings scrolled far down (key 'Appearance', AUDIT-DT-SCALE 85.67), so a collapsed large title or the minimised tab bar alone is not the cause (inference). PairingUITests.testSettingsPairBridgeOpensTheScanner :47: Pair Bridge was the Bridge section's last row, below the fold of the lazy Form.
+Rest shard: SettingsGroupsUITests light, Her Mind footer 'Amika's art downloads from your Mac...' Contrast nearly passed; dark, Privacy 'United States (default)' Text clipped (a UILabel). MindDownloadUITests both tests: the Moments footer 'At most 3 moments a day...' measured 3.33:1, element-less Text clipped on Her Mind, and mindDownloadCellular / modelsKeepOnDelete not reachable in Settings. PocketUITests: no pocket.b10.peak, no pocketTasks. Onboarding passed on retry only (Test Connection moved 20 pt during the audit; one audit timed out, -56). Main not moved.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2000 tool","fa7f166a:L2009 tool","fa7f166a:L2013 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L2000 tool","fa7f166a:L2009 tool","fa7f166a:L2013 agent"],"by":["agent"]} -->
 
 ## F-ci-94 mind.yml's concurrency group is mind-${{ github.ref }} with cancel-in-progress: false
 mind.yml's concurrency group is `mind-${{ github.ref }}` with `cancel-in-progress: false`. A new run on the same branch waits for the running one to finish, so a Linux run in progress is not cancelled when the app job is triggered.
@@ -499,14 +501,15 @@ Limits: the guard reads the workflow steps only, not the scripts they call (setu
 
 ## F-ci-98 A push that starts mind.yml and carries code changes also starts ci.yml and compile.yml
 On 0757177 a single push, which merged the lead's b797eff and changed MindLlama code and RUN.md, started five workflows: Mind 47519931896, CI 47519931862, Compile 47519931833, Swift coverage 47519931873 and amika-brain 47519931852. `[skip ci]` would have stopped Mind too, so it could not be used. CI and Compile are macOS runs, so they went against R-011 and the one-macOS-run rule; both were cancelled within a minute. Next time, push the code with `[skip ci]` first, then push a commit that changes only docs/mind/RUN.md (ci.yml's paths-ignore skips docs).
-## F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
-Run 47503796982 (held-out, python vs swift): every swift shard failed in setup. The GGUF sha checked OK and llama.cpp b13004 and amika-phone-turn-mind built; the hello was answered, but | head -1 closed the pipe before the brain wrote its bye reply, and Channel's FileHandle write try! crashed (Illegal instruction). Fixed: read the whole answer into a variable, show its first line; a test forbids a pipe to head in swift_brain.sh. The run was cancelled; no scores from it.
-
-<!-- librarian {"since":"2026-12-05","evidence":[]} -->
-
-## F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
-Lead deciding run 47514814572 on b797eff0: changes, bridge, install-lint, latency, install-macos, install-windows, silero-vad, phone-memory and apple-watch green; apple (dynamic) and apple (rest) red, both failing each test in both iterations. Compile errors had stopped every run since 0f71ec15 (the Settings root list of groups), so these screens met the UI tests here first.
-Dynamic shard: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL, one 'Text clipped' with no element (label '', frame zero) on Settings' root list once scrolled to its last row (About & Debug); the audit at its top found none. Before the restructure the same test passed with Settings scrolled far down (key 'Appearance', AUDIT-DT-SCALE 85.67), so a collapsed large title or the minimised tab bar alone is not the cause (inference). PairingUITests.testSettingsPairBridgeOpensTheScanner :47: Pair Bridge was the Bridge section's last row, below the fold of the lazy Form.
-Rest shard: SettingsGroupsUITests light, Her Mind footer 'Amika's art downloads from your Mac...' Contrast nearly passed; dark, Privacy 'United States (default)' Text clipped (a UILabel). MindDownloadUITests both tests: the Moments footer 'At most 3 moments a day...' measured 3.33:1, element-less Text clipped on Her Mind, and mindDownloadCellular / modelsKeepOnDelete not reachable in Settings. PocketUITests: no pocket.b10.peak, no pocketTasks. Onboarding passed on retry only (Test Connection moved 20 pt during the audit; one audit timed out, -56). Main not moved.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-99 mind.yml reads its job list from the jobs: line of docs/mind/RUN.md
+mind.yml starts only on pushes that touch docs/mind/** on the phone-mind branch. Its plan step takes the job list from the `jobs:` line of docs/mind/RUN.md (`grep -m1 '^jobs:' docs/mind/RUN.md`), so changing that line picks which jobs run. A docs-only commit appending a line to docs/mind/RUN.md started run 47502260824 at 9ca7cb8.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1949 tool","fa7f166a:L1951 agent","fa7f166a:L1955 tool"]} -->
+
+## F-ci-100 Mind app job: NSURLErrorCannotResumeDownload is not in scope in ModelDownloads.swift (Xcode 26.3 simulator build)
+Run 47502260824 (9ca7cb8, mind.yml app job) failed to compile AmikaPhone for generic/platform=iOS Simulator with `error: cannot find 'NSURLErrorCannotResumeDownload' in scope` at AmikaPhone/Services/ModelDownloads.swift:218:28. The line compares nsError.code to that constant. It came in with phone-ship round 2 (82fd86e). Not fixed on phone-mind: the lead owns that file. Unverified idea: compare against `URLError.Code.cannotResumeDownload.rawValue`.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2000 tool","fa7f166a:L2009 tool","fa7f166a:L2013 agent"]} -->
