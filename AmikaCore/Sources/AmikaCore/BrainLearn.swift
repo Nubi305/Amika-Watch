@@ -11,6 +11,10 @@ import Foundation
 // - a reply that is not JSON, not an object or has no list stores nothing (`facts` returns []); the exchange is done;
 // - the model failing drops what is queued (`_to_learn.clear()`); a wipe drops it all (`epoch`).
 // The phone's own rule (the lead's round 5): a turn the crisis screen flagged is never learned from.
+// The phone's own queue (item 15): what waits is saved in her memory folder (LearnQueueFile), so a suspension, the app
+// being killed or a relaunch loses nothing; it is asked in the foreground once her mind is loaded (`resume`). A call
+// cut by a new turn goes back on the queue and is asked once more; cut again, it is dropped and counted. Leaving the
+// foreground (`pause`) stops a call without spending its retry.
 
 /// The model side of one learn call: `prompt` as the only user message, no persona, JSON grammar, greedy, at most
 /// `maxTokens`. `keepGoing` is asked after every token; false stops the reply. `cut()` ends a call that is reading
@@ -50,6 +54,10 @@ public struct BrainLearnCounts: Sendable, Equatable {
     public var failed = 0
     public var skippedCrisis = 0
     public var skippedNotKept = 0
+    /// Cut by a new turn on its retry too: dropped (item 15).
+    public var droppedAfterCut = 0
+    /// More waiting than LearnQueueFile.cap: the oldest dropped.
+    public var droppedOverCap = 0
     public var promptTokens = 0
     public var seconds = 0.0
 
@@ -68,14 +76,16 @@ extension MemoryLearnCall {
 }
 
 public actor BrainLearner {
-    struct Exchange: Sendable { var turnId: String; var user: String; var reply: String }
+    typealias Exchange = LearnQueueFile.Entry
 
     private let mind: BrainLearnMind
     private let store: MemoryStore
     private let idle: Duration
     private let now: @Sendable () -> Date
     private let zone: TimeZone
-    private var queue: [Exchange] = []
+    private let file: LearnQueueFile?
+    /// Saved on every change (not in init: what is loaded is already on disk).
+    private var queue: [Exchange] = [] { didSet { file?.save(queue) } }
     private var running: Task<Void, Never>?
     private var last: Task<Void, Never>?
     private var stop = LearnStop()
@@ -83,10 +93,30 @@ public actor BrainLearner {
     public private(set) var counts = BrainLearnCounts()
 
     /// `idle`: brain.py `learn_idle_s`, 20 s of quiet before the call.
+    /// `file`: where the queue is kept between launches (nil: in memory only). What it holds is loaded here and
+    /// asked after `resume()`.
     public init(mind: BrainLearnMind, store: MemoryStore, idle: Duration = .seconds(20),
-                now: @escaping @Sendable () -> Date = { Date() }, zone: TimeZone = .current) {
-        (self.mind, self.store, self.idle, self.now, self.zone) = (mind, store, idle, now, zone)
+                now: @escaping @Sendable () -> Date = { Date() }, zone: TimeZone = .current, file: LearnQueueFile? = nil) {
+        (self.mind, self.store, self.idle, self.now, self.zone, self.file) = (mind, store, idle, now, zone, file)
+        queue = file?.load() ?? []
     }
+
+    /// Her mind is loaded and the app is in front (a launch, a return from the background): what waits is asked
+    /// after `idle` of quiet.
+    public func resume() {
+        paused = false
+        if !queue.isEmpty { learnLater() }
+    }
+
+    /// The app leaves the foreground: a call in flight stops and stores nothing, and its exchange waits on disk with
+    /// its retry unspent (the phone, not he, cut it).
+    public func pause() {
+        paused = true
+        stopLearning(spendsRetry: false)
+    }
+
+    /// Out of the foreground: turns are still queued (and saved), none is asked until `resume`.
+    private var paused = false
 
     /// Her turn ended and its reply went out: `kept` is the turn her session kept (nil when she said nothing), `verdict`
     /// the turn's one crisis verdict. A kept Talk that was not flagged is queued, and the learn call is asked after
@@ -109,6 +139,10 @@ public actor BrainLearner {
             return
         }
         queue.append(Exchange(turnId: kept.turnId, user: kept.text, reply: kept.reply))
+        if queue.count > LearnQueueFile.cap {
+            counts.droppedOverCap += queue.count - LearnQueueFile.cap
+            queue.removeFirst(queue.count - LearnQueueFile.cap)
+        }
     }
 
     /// The turn her memory kept just before `turnId` (the newest kept turn when this one was not kept).
@@ -141,7 +175,8 @@ public actor BrainLearner {
 
     var queued: Int { queue.count }
 
-    private func stopLearning() {
+    private func stopLearning(spendsRetry: Bool = true) {
+        stop.spendsRetry = spendsRetry
         stop.set()
         if running != nil { mind.cut() }  // the call may be reading its prompt: no token comes to stop it there
         running?.cancel()
@@ -149,7 +184,7 @@ public actor BrainLearner {
     }
 
     private func learnLater() {
-        guard running == nil else { return }
+        guard running == nil, !paused else { return }
         let stop = LearnStop()
         self.stop = stop
         let epoch = epoch
@@ -171,14 +206,14 @@ public actor BrainLearner {
                     try mind.learn(prompt: prompt, maxTokens: MemoryLearnCall.maxTokens) { !stop.isSet }
                 }.value
             } catch {
-                if stop.isSet || epoch != self.epoch { counts.stopped += 1; return }
+                if stop.isSet || epoch != self.epoch { counts.stopped += 1; cutShort(first, stop, epoch); return }
                 counts.failed += 1  // the model is busy or gone: her memory keeps what the rules found
                 queue.removeAll()
                 return
             }
             counts.promptTokens += reply.promptTokens
             counts.seconds += reply.seconds
-            if stop.isSet || epoch != self.epoch { counts.stopped += 1; return }  // a new message came: nothing stored
+            if stop.isSet || epoch != self.epoch { counts.stopped += 1; cutShort(first, stop, epoch); return }  // nothing stored
             queue.removeFirst()
             guard let found = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
             if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), said: first.user) {
@@ -188,10 +223,30 @@ public actor BrainLearner {
     }
 }
 
+extension BrainLearner {
+    /// A call on `exchange` was stopped: by a new turn, it goes back to wait for one retry, and a second cut drops it;
+    /// by the app leaving the foreground, it waits as it was. A wipe (another epoch) has dropped it already.
+    fileprivate func cutShort(_ exchange: Exchange, _ stop: LearnStop, _ epoch: Int) {
+        guard epoch == self.epoch, stop.spendsRetry, let i = queue.firstIndex(where: { $0.turnId == exchange.turnId }) else { return }
+        if queue[i].cuts >= 1 {
+            queue.remove(at: i)
+            counts.droppedAfterCut += 1
+        } else {
+            queue[i].cuts += 1
+        }
+    }
+}
+
 /// The stop flag a learn call reads after every token (brain.py's `threading.Event`).
 final class LearnStop: @unchecked Sendable {
     private let lock = NSLock()
     private var flag = false
+    private var _spendsRetry = true
+    /// Whether this stop counts as a cut of the exchange (a new turn) or not (the app left the foreground).
+    var spendsRetry: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _spendsRetry }
+        set { lock.lock(); _spendsRetry = newValue; lock.unlock() }
+    }
     var isSet: Bool { lock.lock(); defer { lock.unlock() }; return flag }
     func set() { lock.lock(); flag = true; lock.unlock() }
 }

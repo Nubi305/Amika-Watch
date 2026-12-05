@@ -41,3 +41,20 @@ struct TurnOverlapTests {
         #expect(body.contains("text: TurnOverlap.busyLine"))
     }
 }
+
+@Suite("A spoken turn not heard on the iPhone")
+struct PhoneTurnNotHeardTests {
+    @Test("Its clock is dropped, and the pocket day records it only once he was heard here (phone-hands' ask)")
+    func notTimedNotRecorded() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let body = String(model[try #require(model.range(of: "func answerOnIPhone(")).lowerBound...])
+        let started = try #require(body.range(of: "brain.started(id, brain: .iPhone)")).lowerBound
+        let heard = try #require(body.range(of: "LiteListener.transcribe(pcm")).lowerBound
+        let untimed = try #require(body.range(of: "brain.untimed(id)  // not heard here")).lowerBound
+        let pocket = try #require(body.range(of: "PhonePocket.shared.answeredHere(id)")).lowerBound
+        #expect(started < heard, "the speed clock includes hearing him")
+        #expect(heard < untimed && untimed < pocket)
+    }
+}

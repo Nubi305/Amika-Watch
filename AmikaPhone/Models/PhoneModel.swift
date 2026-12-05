@@ -1382,12 +1382,15 @@ extension PhoneModel {
         guard brain.answerer(text: nil, herMindReady: herMind.ready, liteAvailable: liteAvailability.isAvailable,
                              macAway: macAway).choice.brain == .iPhone else { return false }
         brain.started(id, brain: .iPhone)  // his message is whole: on a spoken turn the clock includes hearing it here
-        PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered
         var spoken: String?
         if text == nil, let pcm {
-            guard let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate), !words.isEmpty else { return false }
+            guard let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate), !words.isEmpty else {
+                brain.untimed(id)  // not heard here: no speed of the iPhone's mind, and the next path answers it
+                return false
+            }
             spoken = words
         }
+        PhonePocket.shared.answeredHere(id)  // the pocket day records which mind answered (once he was heard here)
         let heard = text ?? spoken ?? ""
         // A Look, mail, approvals, her tools when he asks for them: the Mac's, whatever the setting says (MacNeed).
         // With the Mac away no mind here can do it: she says so with a fixed true line, no model asked (MacAway).

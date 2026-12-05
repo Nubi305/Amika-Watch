@@ -66,6 +66,7 @@ final class HerTurnEnding: @unchecked Sendable {
 import MindLlama
 import Observation
 import os
+import UIKit
 
 @MainActor
 @Observable
@@ -106,11 +107,35 @@ final class PhoneHerMind {
                         sampling: .her(seed: UInt32.random(in: 0...UInt32.max)))
         }
         self.store = store
-        learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store)
+        // What waited for her learn call before a suspension or a relaunch is in her memory folder (item 15).
+        let learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store,
+                                   file: LearnQueueFile(folder: PhoneMemoryFiles.folder()))
+        self.learner = learner
+        watchForeground()
+        // Made for a Watch turn in the background: it waits for the foreground.
+        let inFront = UIApplication.shared.applicationState == .active
+        Task { if inFront { await learner.resume() } else { await learner.pause() } }
         turn = BrainOnIPhone.turn(persona: persona, store: store, model: model, screen: PhoneCrisisScreen.shared) {
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")
+    }
+
+    @ObservationIgnored private var watching: [NSObjectProtocol] = []
+
+    /// Her learn call runs in the foreground only (the GPU is not hers in the background): leaving it stops a call
+    /// with its retry unspent, the exchange waiting on disk; coming back asks what waits after the quiet.
+    private func watchForeground() {
+        guard watching.isEmpty else { return }
+        let center = NotificationCenter.default
+        watching = [
+            center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+                Task { @MainActor in await PhoneHerMind.shared.learner?.pause() }
+            },
+            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+                Task { @MainActor in await PhoneHerMind.shared.learner?.resume() }
+            },
+        ]
     }
 
     /// He is talking (any turn, typed, spoken or from the Watch): her learn call stops, nothing of it is stored.
