@@ -1597,3 +1597,16 @@ Why: gemma3n:e2b was the only candidate near the speed bar (28.8% and 22.6% lowe
 Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculative decoding with gemma-3-1b or gemma-3-270m (no gain, bar missed).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L752 agent","f42112dc:L763 agent"],"by":["claude-code"]} -->
+
+## D-265 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling
+Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and frame in one MainActor.assumeIsolated snapshot. If the row vanishes between checks, the test keeps scrolling rather than failing.
+Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->
+
+## D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
+Decision: ThreadScreen's Reply field (AmikaPhone/Views/DigestWiringViews.swift) is rebuilt when dynamicTypeSize changes (`.id(dynamicTypeSize)`); the wiring test asserts the Reply field's height is unchanged across the audit. In AmikaPhoneUITests/DynamicTypeUITests.swift scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s), each direction is capped at 64, and a miss fails fast.
+Why: the lead's message: "25 minutes on one failing iteration is most of a run's slack: make the reach fail fast and find why the Pair button isn't reached on the first try." Run 47457820967: the empty Reply field grew from one line to about three during the audit, and every button below it moved 42 pt (AUDIT-EVIDENCE-SHIFT-ALL dy=42).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->

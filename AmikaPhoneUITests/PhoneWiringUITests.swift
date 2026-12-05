@@ -190,7 +190,13 @@ final class PhoneWiringUITests: XCTestCase {
         XCTAssertTrue(done.waitForExistence(timeout: 5), "no Mark Done on the thread screen")
         XCTAssertTrue(element(app, "threadAction-snooze").exists)
         XCTAssertTrue(element(app, "threadAction-muteSender").exists)
+        // Run 47457820967: the empty Reply field grew from one line to about three during the audit (its Dynamic
+        // Type check), and everything below moved 42 pt. The field keeps its height across the audit.
+        let reply = element(app, "replyField")
+        let replyBefore = reply.frame
         try audit(app, "thread")
+        print("AUDIT-THREAD-REPLY before=\(replyBefore) after=\(reply.frame)")
+        XCTAssertEqual(reply.frame.height, replyBefore.height, accuracy: 1, "the Reply field changed height during the audit")
         done.tap()
         XCTAssertTrue(labelled(app, "Marked done").waitForExistence(timeout: 10), "no result line after Mark Done")
         XCTAssertFalse(labelled(app, "Dinner Friday?").exists, "the thread is still in the digest")

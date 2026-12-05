@@ -35,7 +35,10 @@ enum AuditRules {
         // evidence screenshots were the same, so the screen moved between this screenshot and the audit. Each text's
         // and button's frame now, to print beside the frame the audit names (AUDIT-EVIDENCE-SHIFT).
         flag.framesAtEvidence = [:]
-        for item in app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex where item.exists {
+        // Text fields and views too (run 47457820967: the thread's empty Reply field grew during the audit).
+        let recorded = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+            + app.textFields.allElementsBoundByIndex + app.textViews.allElementsBoundByIndex
+        for item in recorded where item.exists {
             let label = item.label
             if !label.isEmpty, flag.framesAtEvidence[label] == nil { flag.framesAtEvidence[label] = item.frame }
         }
@@ -125,6 +128,7 @@ enum AuditRules {
         guard !flag.framesAtEvidence.isEmpty else { return }
         var same = 0
         let items = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+            + app.textFields.allElementsBoundByIndex + app.textViews.allElementsBoundByIndex
         var seen = Set<String>()
         for item in items where item.exists {
             let label = item.label
