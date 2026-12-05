@@ -36,7 +36,9 @@ step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/t
 # The art pack tests (ci.yml bridge job): they hold the iPhone and Watch ArtProofCheck.swift to one text, which a
 # merge broke unseen here (lead run 47296620287, F-ci-69).
 step "art pytest"           $PY -m pytest -q -p no:cacheprovider art
-step "app files parse"      bash -c 'for f in $(git diff --name-only origin/claude/epic-brown-wgr4lg -- "*.swift" | grep -v "^AmikaCore/"); do [ -f "$f" ] && '"$SWIFT"'/swiftc -parse "$f" || exit 1; done'
+# A file the diff names but the tree lacks (deleted here, or added on the lead and not merged yet) is skipped, not a
+# failure: "[ -f ] && swiftc || exit 1" stopped check_all on a branch that had fetched the lead and not merged it.
+step "app files parse"      bash -c 'for f in $(git diff --name-only origin/claude/epic-brown-wgr4lg -- "*.swift" | grep -v "^AmikaCore/"); do [ -f "$f" ] || continue; '"$SWIFT"'/swiftc -parse "$f" || exit 1; done'
 if [ "${1:-}" != "quick" ]; then
   step "Bridge pytest"      bash -c "cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider"
   # Pass only on swift test's own exit code 0, a passing summary and no failing one: a failed run's last lines can

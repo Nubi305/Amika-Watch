@@ -474,3 +474,8 @@ Dynamic shard: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL, one 'Text cli
 Rest shard: SettingsGroupsUITests light, Her Mind footer 'Amika's art downloads from your Mac...' Contrast nearly passed; dark, Privacy 'United States (default)' Text clipped (a UILabel). MindDownloadUITests both tests: the Moments footer 'At most 3 moments a day...' measured 3.33:1, element-less Text clipped on Her Mind, and mindDownloadCellular / modelsKeepOnDelete not reachable in Settings. PocketUITests: no pocket.b10.peak, no pocketTasks. Onboarding passed on retry only (Test Connection moved 20 pt during the audit; one audit timed out, -56). Main not moved.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
+compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md (plus workflow_dispatch) and runs the apple and apple-watch compile of both apps. ci.yml's paths-ignore is docs/**, memory/**, **/*.md and AMIKA_WATCH_SPEC.md, so a push that only changes those does not start ci.yml. A push whose range includes code (such as a merged lead branch) starts ci.yml, so push the code merge alone with [skip ci] first. Run 47518887652 on c64d606 passed (apple job success).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
