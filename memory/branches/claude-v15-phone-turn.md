@@ -549,3 +549,14 @@ Rejected: `.complete` (the file stays shut while the phone is locked, so the Wat
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2315 agent","722d2df1:L2320 tool","722d2df1:L2323 tool","722d2df1:L2329 agent","722d2df1:L2398 agent"]} -->
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L2315 agent","722d2df1:L2320 tool","722d2df1:L2323 tool","722d2df1:L2329 agent","722d2df1:L2398 agent"]} -->
+
+## F-phone-turn-17700 A main-actor call to a nonisolated async method of a non-Sendable class is an Xcode error the Linux build misses unless
+PhoneModel.swift:1526 'sending herTurn risks causing data races': herTurn came from PhoneHerMind.shared.turn (a @MainActor property) and BrainPhoneTurn.heardKept was a plain async method. A Linux test reproduces it only when the value is read from a @MainActor class's property (a local is a disconnected region and compiles). Fix used: nonisolated(nonsending) on heardKept (Swift 6.2), so it runs on the caller's executor. Test: HeardKeptMainActorRound10Tests in PhoneTurnRound10Tests.swift.
+Why: Compile run 47566985901 (ee8ce3c) failed on it; Linux check_all passed
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-phone-memory-17700 MemoryStore.learn: an unchanged rewrite moves a fact's time with no fact_history row
+memory.py's rule: fact_history gets a row only when the text changes. So takeBack(writtenAt:) used to delete a fact he had said earlier if a later write repeated it. Round 10 keeps the earlier time in memory (the newest 64 writes) and restores it; after a relaunch such a fact is still deleted. Other learnFrom side effects (retire, settled threads, moved events) are not undone by takeBack. That is why the app now learns from his words only once the verdict is final (MemoryStoreBrainMemory learnsAtKeep false + BrainLearner learnsHisWords true).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
