@@ -2271,3 +2271,13 @@ Why: run 47514814572 clipped "United States (default)" in Privacy & Data in dark
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3040 tool","01e77706:L3101 agent","01e77706:L3118 agent"],"by":["claude-code"]} -->
+
+## D-368 Settings root uses an inline title at accessibility text sizes (experiment)
+Decision: PhoneSettingsView (AmikaPhone/Views/PhoneViews.swift) reads dynamicTypeSize and sets .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic). Why: lead's probe run 47522393927 screenshots show the large title and the first row (Voice & Listening) scrolled up under the Demo Mode banner at the largest size; the audit's element-less clip could be either, so this is an experiment to name it, not a fix yet. Rejected: not stated. Not measured: no run yet on this code.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3301 agent","01e77706:L3369 agent","01e77706:L3379 agent"],"by":["claude-code"]} -->
+
+## D-369 Bridge address field rebuilt at each text size (unproven guess)
+Decision: BridgeSettingsSection (AmikaPhone/Views/SettingsGroupViews.swift) puts .id(typeSize) on the address field, the same method as D-266. Why: 'Wrong IP? Use the Mac's current address, or Re-scan' failed 'Contrast failed' in probe run 47522393927 though it measured 16.96:1 at rest. The agent guessed the field grows during the audit's text-size change, but the AUDIT-EVIDENCE-SHIFT line for Settings-bridge shows the same frame at evidence and at audit, which weakens that guess. Rejected: not stated. Not measured.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3315 agent","01e77706:L3316 tool","01e77706:L3321 tool","01e77706:L3350 agent"],"by":["claude-code"]} -->

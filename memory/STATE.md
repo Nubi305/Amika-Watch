@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T13:24:25.963Z"
+through: "2026-12-05T13:44:42.747Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Still unpushed: the full local check (`check_all`) failed once, in one evals test (`test_the_swift_brain_answers_the_harness_on_every_flow`). That test exercises a Swift tool from the lead's code (the phone's brain); none of my changes touch it. Its report showed placeholder parts where it expected the real ones (`BrainSession`, `MemoryStore`). Rebuilding that tool was already up to date, and rerunning just that test then passed (3 passed), so the cause isn't settled. I've started the full check again and will push only if it exits 0.
+- **Last step**: The fixes for the lead's probe are committed locally as `8a974ba`, but not pushed yet. A rerun of the full check (`check_all`) passed on `d548ed9`. I've started it again on `8a974ba`, and I'll push and report the commit to the lead once it exits 0. What the probe (run 47522393927) showed, and what I changed: 1. **Settings root clipped text at the largest text size.** The probe screenshot shows a faded large "Settings" title half-visible under the bar, with the first row (Voice & Listening) also under it. Either one could be the clipped text the audit reports without naming. To tell which,…
 
 ## Goal (pinned)
 **Outcome:** Build Amika Watch v1 as specified in AMIKA_WATCH_SPEC.md: Amika (the OpenAmika companion) on Apple Watch and iPhone, through a Python FastAPI Bridge on the PC that runs OpenAmika.
@@ -20,7 +20,7 @@ newest: 2026-12-05
 _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes or clears it)._
 
 ## Waiting on
-- [ ] T-150 Lead: send the evidence from probe run 47522393927 (the failing lines and the Settings root screenshot), promised about 40 minutes after 12:58 UTC; the agent's fixes for the Settings failures wait on it (also D-290, D-248, D-265, D-260, D-266)
+- [ ] T-156 Lead: merge claude/v15-phone-amika at 8a974ba once the agent pushes it, and send one probe on DynamicType, MindDownload and SettingsGroups; the deciding run waits until that probe is green on all of them.
 - [ ] T-051 [as of 2026-12-03] Lead: choose one option for the Touch Bar 'Element has no description' finding in run 47051041042 (dbb0d99): (1) skip Touch Bar elements narrowly, logged (the agent recommends this); (2) keep focus off the text field when the window opens; (3) keep failing. The agent then makes one change, runs once and reports; the lead merges claude/v15-desktop-c only at 18 of 18.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
@@ -28,9 +28,9 @@ _Pinned 2026-12-02 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-151 [in progress] Full local check is re-running in the background as task bbe82vnof (`bash .github/scripts/check_all.sh`, output to /tmp/claude-0/s/415220326351/scratchpad/checkall.log). The first run on 4209c86+d548ed9 failed once in the evals pytest step (test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow); rebuilding amika-phone-turn and rerunning that test passed (3 passed), so the cause is not settled. If the rerun exits 0: push claude/v15-phone-amika with `[skip ci]`, confirm with `git ls-remote origin claude/v15-phone-amika`, and report the commits to the lead.…
-- [ ] T-154 Read the lead's probe run 47522393927 log and screenshots once they arrive. Name the clipped text on the Settings root list at the largest text size and the element-less clips in the Her Mind download test; fix each at its cause, widen no audit rule (D-210), and use palette colours for contrast.
-- [ ] T-155 The lead's bar: run a probe on claude/v15-phone-amika that runs the four failing tests green (apple dynamic and apple rest failures, wc-pair failure, and the Her Mind download test's failures in run 47514814572). Report the probe run ids and the commit list in the final message. The wc-pair failure has not been examined yet.
+- [ ] T-151 [in progress] Full local check on 8a974ba is running as background task bz98h0ck3 (`bash .github/scripts/check_all.sh`, log at /tmp/claude-0/s/415220326351/scratchpad/checkall.log; the EXIT=<code> line ends its task output file). If it exits 0: git push origin claude/v15-phone-amika (unverified) (the commit message has [skip ci]), confirm with `git ls-remote origin claude/v15-phone-amika`, then report commit 8a974ba to the lead.
+- [ ] T-154 Settle the Settings root clip from the lead's next probe: the inline title at accessibility sizes shows whether the large title or the first row is the clipped text. Fix the Her Mind clip (MindDownloadUITests.swift:75) and the 'Wrong IP?' contrast failure at their causes; widen no audit rule (D-210); use palette colours.
+- [ ] T-155 [blocked] Run the four failing tests green (apple dynamic and rest, wc-pair, and the Her Mind download test) on claude/v15-phone-amika. Blocked on the lead's merge and probe of 8a974ba. wc-pair has not been examined yet. Report probe run ids and the commit list in the final message.
 - [ ] T-125 Wait for the lead's deciding run on 9b7191e; read AUDIT-THREAD-REPLY, AUDIT-EVIDENCE-SHIFT-ALL for wiring-thread and DynamicType timing/Pair reach; fix from that evidence; check_all; push [skip ci]; report
 - [ ] T-152 If run 47485494026's 'dynamic' shard runs long, tune the drags as the agent told the lead: fast drags with a slow final approach, or a shorter hold. The slow-drag cost (about 43 drags to reach the bottom of Settings at accessibilityXXXL) is an estimate, not measured.
 
@@ -60,24 +60,23 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - … 7 done earlier
 
 ## Files
-- AmikaPhoneUITests/MindDownloadUITests.swift: reach() searches below, then above; prints on-screen elements and adds describeElementless shot when text is clipped. Committed locally in d548ed9 with the memory notes ([skip ci]), not pushed.
-- memory/STATE.md, memory/.records.jsonl: notes commits; included in d548ed9 (local); last pushed as 5eb19a0.
-- Shared/CrisisCardView.swift: CrisisSettingsRows shows the Helpline country title above the picker; committed in 4209c86, not pushed.
-- AmikaPhone/Views/PhoneBrainViews.swift: Her mind footer draws .amikaText; committed in 4209c86, not pushed.
-- AmikaPhone/Interaction/HeartRelay.swift, AmikaPhone/Views/DayContextViews.swift, AmikaPhone/Views/LiteViews.swift, AmikaPhone/Views/ModelDownloadViews.swift, AmikaPhone/Views/PresenceSettingsSection.swift, AmikaPhone/Views/SettingsGroupViews.swift, AmikaPhone/Views/VoiceSettingsViews.swift: every Settings section footer uses .amikaText (palette text, not system grey); committed in 4209c86, not…
-- AmikaPhone/Services/Notifications.swift: AppNavigator gains settingsPath and openDeleteAll(); pushed in 5bd74e9.
-- AmikaPhoneUITests/ResilienceUITests.swift: storage banner test checks Settings tab, Privacy & Data, Delete All row; pushed in 5bd74e9.
-- docs/PHONE_HOME.md: documents the banner's direct Delete All path; pushed in 5bd74e9.
+- AmikaPhone/Views/PhoneViews.swift: PhoneSettingsView uses an inline navigation title at accessibility text sizes (an experiment to name the clipped text on the Settings root); committed in 8a974ba, not pushed.
+- AmikaPhone/Views/SettingsGroupViews.swift: BridgeSettingsSection's address field is rebuilt per text size with .id(typeSize); committed in 8a974ba, not pushed.
+- AmikaPhoneUITests/DynamicTypeUITests.swift: auditClipped logs whether the app is in front and any system alerts, activates the app and retries once on a -902 error; committed in 8a974ba, not pushed.
+- AmikaPhoneUITests/SettingsGroupsUITests.swift: continueAfterFailure is set so each failed group audit prints its evidence; every group is audited; committed in 8a974ba, not pushed.
+- AmikaPhoneUITests/MindDownloadUITests.swift: reach() looks below then above and prints on-screen elements when text is clipped; committed in d548ed9, not pushed; the lead's probe 47522393927 ran older code.
+- Shared/CrisisCardView.swift and AmikaPhone/Views/PhoneBrainViews.swift, plus the palette-footer views: committed in 4209c86, not pushed.
+- AmikaPhone/Services/Notifications.swift, AmikaPhoneUITests/ResilienceUITests.swift, docs/PHONE_HOME.md: pushed in 5bd74e9.
 
 ## Done (recent)
+- [x] T-150 Read the lead's probe run 47522393927 (apple job 145681414394) and its screenshots: pairing passed; failures named in context (also D-290, D-248, D-265, D-260, D-266)
+- [x] Local commit 8a974ba on claude/v15-phone-amika (not pushed): the probe round fixes above.
+- [x] Full check_all exited 0 on d548ed9 and 4209c86 (task bbe82vnof, L3389), after one earlier failure in an evals test that did not reproduce on rerun.
 - [x] Local commit d548ed9 on claude/v15-phone-amika: MindDownloadUITests reach looks below and above and prints on-screen elements when text is clipped; notes committed with it. Not pushed.
 - [x] Local commit 4209c86 (not pushed): Settings footers in palette text, and the Helpline country title above its picker.
 - [x] Storage banner's Delete All opens Settings > Privacy & Data directly (commit 5bd74e9, pushed with notes 5eb19a0).
 - [x] Pushed claude/v15-phone-amika to f1590af: Settings root of seven groups, merge of the lead's 30e0f524 as 006e3a9, and the three UI test files switched to SettingsNav.
 - [x] Read run 47514814572: apple (dynamic) and apple (rest) failed, and so did wc-pair.
-- [x] Notes commit e859946 pushed (L2916).
-- [x] Merged the lead's origin/claude/epic-brown-wgr4lg (fb088c1) into claude/v15-phone-amika (L3028).
-- [x] T-153 Lead's D-290 MindDownloadSection merged into the Settings Her Mind group (AmikaPhone/Views/SettingsGroupViews.swift), L2832.
 
 ## Open questions
 - User: buy the paid Apple Developer account ($99/yr) for way 3 (TestFlight)? Without it the Watch app has no free install route found yet on iOS 27. [as of 2026-12-03]
@@ -86,16 +85,17 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-02._
 - User: T-003 vision route V1 or V2 (D-06) is still unasked; the agent must ask the user, per the notes. [as of 2026-12-04]
 
 ## Key context
-- Branches: lead's origin/claude/epic-brown-wgr4lg (fb088c1 merged in). Working claude/v15-phone-amika; push only that branch. Lead's rules: push only `[skip ci]` while the lead runs (R-010: do not push while a macOS run is in progress; R-011: runner jam limits).
-- Lead's bar for the four failing tests: fix at the cause, widen no audit rule (D-210), contrast uses palette colours (as DeleteAllSection does), every change gets its tests (R-003).
+- Lead's probe run 47522393927 (apple job 145681414394, fb088c10): DynamicTypeUITests.swift:142 testKeyTextsAtAccessibilityXXXL failed with the -902 'Invalid target app 16275'; MindDownloadUITests.swift:75 testTheProgressShowsOnTheCardAndPassesTheAudit 'Text clipped'; PocketUITests testPocketDayShowsAndExportsNumbersOnly ('no pocket.b10.peak') and testTalkInTheBackgroundGetsItsReply failed, and…
+- Probe SettingsGroups results: dark audit 'Text clipped' on Settings-privacy 'United States (default)' (already fixed in 4209c86, so the probe ran older code); light audit 'Contrast failed' on Settings-bridge 'Wrong IP? Use the Mac's current address, or Re-scan', measured 16.96:1 at the audit yet still a failure.
+- Probe screenshots (shots1, from screens_from_log.py): at accessibility sizes the Settings root's large title and its first row (Voice & Listening) scroll up under the Demo Mode banner; which one is the clipped text is not yet shown.
+- The Settings root's Demo Mode banner is DemoModeBanner (AmikaPhone/Views/DemoModeBanner.swift), applied by demoModeBanner(_:) to each tab (D-129).
+- check_all: `bash .github/scripts/check_all.sh`; check_guards: `python3 .github/scripts/check_guards.py` (15 guards, no problems on 8a974ba); parse: `/opt/swift/usr/bin/swiftc -parse`. Linux Swift toolchain at /opt/swift/usr/bin, not on PATH (F-build-65).
+- The first check_all run (d548ed9+4209c86) failed once in test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow (the Swift phone brain's tool; the agent's changes don't touch it); a rebuild and rerun passed (3 passed), and the full rerun exited 0.
+- Settings root: PhoneSettingsView (AmikaPhone/Views/PhoneViews.swift); 7 group rows with ids settingsGroup.<bridge|hourly|voice|mind|privacy|appearance|about>, each pushing SettingsGroupScreen (AmikaPhone/Views/SettingsGroupViews.swift). UI tests open a group with `SettingsNav.open(.group, in:)` (AmikaPhoneUITests/SettingsNav.swift); do not tap app.tabBars.buttons["Settings"] directly.
+- Lead's rules: push only `[skip ci]` while the lead runs (R-010: do not push while a macOS run is in progress; R-011: runner jam limits). The lead's bar: fix at the cause, widen no audit rule (D-210), contrast uses palette colours, every change gets its tests (R-003).
 - Run 47514814572 (first CI run of Settings groups, head 5eb19a0 era): apple (dynamic) failure 145657982010, apple (rest) failure 145657982025, wc-pair failure 145657982027. Settings footers measured 3.33:1 contrast in the Her Mind screen (AUDIT-MEASURED AUDIT-MIND-ASK-default, L3142). Clipped text in MindDownloadUITests with no element name (AUDIT-MIND-ASK-default 'Text clipped').
-- Lead's probe run 47522393927 (compile.yml probe step, D-364). Its probe runs only the iPhone UI tests the request names, once, after the build.
-- check_all: `bash .github/scripts/check_all.sh`; check_guards: `python3 .github/scripts/check_guards.py`; parse: `/opt/swift/usr/bin/swiftc -parse`. Linux Swift toolchain at `/opt/swift/usr/bin`, not on PATH (F-build-65).
-- Settings root: PhoneSettingsView (AmikaPhone/Views/PhoneViews.swift); 7 group rows with ids settingsGroup.<bridge|hourly|voice|mind|privacy|appearance|about>, each pushing SettingsGroupScreen in AmikaPhone/Views/SettingsGroupViews.swift. UI tests open a group with `SettingsNav.open(.group, in:)` (AmikaPhoneUITests/SettingsNav.swift); do not tap app.tabBars.buttons["Settings"] directly.
-- DynamicType reach budget 90 s; test testAReachForAMissingIdentifierGivesUpWithinTheBudget. The Settings reach test has failed about 10 runs (F-ci-37, F-ci-39, F-ci-48, F-ci-53, F-apps-19, F-apps-32).
 - Lead's deciding run 47485494026 ran the 'dynamic' shard (DynamicType, PhoneWiring, Pairing) and the 'rest' shard from commit 0cc07275. Run 47474147288 hit its 115-minute iOS step limit; DynamicTypeUITests alone took 42 min in an earlier run.
 - Bash tool moves commands past about 120 s to background (F-tools-31, F-tools-39); foreground waits past 600 s are moved too (F-tools-47, F-tools-50). Use a background run and read its output file (also F-tools-42, F-tools-34)
-- Check output of the background check_all run: the EXIT=<code> line is printed at the end of its output file (task bbe82vnof).
 - Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min [as of 2026-12-03].
 
 ## Changed by the checks
