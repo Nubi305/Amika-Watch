@@ -1513,3 +1513,9 @@ Why: run 47437996197's bisect pinned the element-less clipped text at AX5 to the
 Rejected: keeping ViewThatFits with its copy hidden: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1878 agent","01e77706:L1879 agent","01e77706:L1880 tool","01e77706:L1887 tool","01e77706:L2057 agent"],"by":["claude-code"]} -->
+
+## D-248 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling
+Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and frame in one MainActor.assumeIsolated snapshot. If the row vanishes between checks, the test keeps scrolling rather than failing.
+Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
+
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->

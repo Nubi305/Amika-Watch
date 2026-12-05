@@ -11,6 +11,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in… (finding, general, 2026-12-05)
 - F-apps-30 XCTSkip after a recorded audit failure would mark a failed test as skipped (finding, apps, 2026-12-05)
 - F-apps-29 PhoneHome AX5 element-less clip is in Home's chips (bisect, run 47437996197); Home doesn't drift (finding, apps, 2026-12-05)
+- D-248 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling (decision, 2026-12-05)
 - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views (decision, 2026-12-05)
 - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words (finding, voice, 2026-12-04)
 - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-36 git fetch with a short commit id fails; use the full hash from git log (finding, tools, 2026-12-04)
 - F-tools-35 screens_from_log.py turns a job log's screenshots into files (finding, tools, 2026-12-04)
 - F-tools-34 A lead merge can renumber this session's decision ids; check with show (finding, tools, 2026-12-04)
-- F-tools-32 Monitor tool needs description and timeout_ms; load its schema first (finding, tools, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 224 decisions
+- `decisions.md`: 225 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -262,6 +262,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-245 Home UI test reach() reveals the target fully between the banner and the tab bar
   - D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints)
   - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
+  - D-248 DynamicType scrollIntoReach: one main-actor snapshot per check; a vanished row means keep scrolling
 - `findings/apps.md`: 31 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
