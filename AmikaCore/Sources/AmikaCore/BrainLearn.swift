@@ -1,0 +1,170 @@
+import Foundation
+
+// Her learn call on the iPhone (phone-turn round 5; brain.py `_archive` → `_learn_later` → `_learn`, ollama.py `facts`).
+// After a Talk is kept, in a quiet moment, her mind is asked what the exchange says about him (MemoryLearnCall's prompt,
+// JSON only, greedy, at most MemoryLearnCall.maxTokens); what parses goes to MemoryStore.learnInferred(said: his words).
+// brain.py's rules, kept here:
+// - only a Talk her memory kept (`_archive`: kind "talk", after add_turn and learn_from wrote; a failed write learns nothing);
+// - after `learn_idle_s` (20 s) of quiet; oldest exchange first, one at a time;
+// - a new message stops the call in flight at once and nothing of it is stored; the exchange stays queued and is asked
+//   again after that turn (`_stop_learning` from `_drop_unprotected` and barge-in);
+// - a reply that is not JSON, not an object or has no list stores nothing (`facts` returns []); the exchange is done;
+// - the model failing drops what is queued (`_to_learn.clear()`); a wipe drops it all (`epoch`).
+// The phone's own rule (the lead's round 5): a turn the crisis screen flagged is never learned from.
+
+/// The model side of one learn call: `prompt` as the only user message, no persona, JSON grammar, greedy, at most
+/// `maxTokens`. `keepGoing` is asked after every token; false stops the reply.
+public protocol BrainLearnMind: AnyObject, Sendable {
+    func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply
+}
+
+/// What one learn call gave, with its cost (prompt tokens read, the part of them from the cache, the time).
+public struct BrainLearnReply: Sendable, Equatable {
+    public var text: String
+    public var promptTokens: Int
+    public var cachedTokens: Int
+    public var seconds: Double
+
+    public init(text: String, promptTokens: Int = 0, cachedTokens: Int = 0, seconds: Double = 0) {
+        (self.text, self.promptTokens, self.cachedTokens, self.seconds) = (text, promptTokens, cachedTokens, seconds)
+    }
+}
+
+/// What the learner did, for the log and the report (counts only, never his words).
+public struct BrainLearnCounts: Sendable, Equatable {
+    public var asked = 0
+    public var factsStored = 0
+    public var malformed = 0
+    public var stopped = 0
+    public var failed = 0
+    public var skippedCrisis = 0
+    public var skippedNotKept = 0
+    public var promptTokens = 0
+    public var seconds = 0.0
+
+    public init() {}
+}
+
+extension MemoryLearnCall {
+    /// ollama.py `facts`' parse with the failure told apart: nil when the reply is not a JSON object with a "facts"
+    /// list (it stores nothing and is counted); else its strings, at most five (MemoryLearnCall.parse).
+    public static func parseChecked(_ raw: String) -> [String]? {
+        guard let data = raw.data(using: .utf8),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              object["facts"] is [Any] else { return nil }
+        return parse(raw)
+    }
+}
+
+public actor BrainLearner {
+    struct Exchange: Sendable { var turnId: String; var user: String; var reply: String }
+
+    private let mind: BrainLearnMind
+    private let store: MemoryStore
+    private let idle: Duration
+    private let now: @Sendable () -> Date
+    private let zone: TimeZone
+    private var queue: [Exchange] = []
+    private var running: Task<Void, Never>?
+    private var last: Task<Void, Never>?
+    private var stop = LearnStop()
+    private var epoch = 0
+    public private(set) var counts = BrainLearnCounts()
+
+    /// `idle`: brain.py `learn_idle_s`, 20 s of quiet before the call.
+    public init(mind: BrainLearnMind, store: MemoryStore, idle: Duration = .seconds(20),
+                now: @escaping @Sendable () -> Date = { Date() }, zone: TimeZone = .current) {
+        (self.mind, self.store, self.idle, self.now, self.zone) = (mind, store, idle, now, zone)
+    }
+
+    /// Her turn ended and its reply went out: `kept` is the turn her session kept (nil when she said nothing), `verdict`
+    /// the turn's one crisis verdict. A kept Talk that was not flagged is queued, and the learn call is asked after
+    /// `idle` of quiet.
+    public func turnEnded(_ kept: BrainKeptTurn?, verdict: CareNotice?) {
+        defer { if !queue.isEmpty { learnLater() } }  // what waited from before this turn is asked in the next quiet
+        guard let kept, kept.kind == "talk" else { return }
+        if verdict?.kind == "crisis" { counts.skippedCrisis += 1; return }
+        // `_archive` learns only after its writes: a turn her memory does not have (a full disk) is not learned from.
+        guard ((try? store.recentTurns(8)) ?? []).contains(where: { $0.turnId == kept.turnId }) else {
+            counts.skippedNotKept += 1
+            return
+        }
+        queue.append(Exchange(turnId: kept.turnId, user: kept.text, reply: kept.reply))
+    }
+
+    /// He is talking (a new turn, typed, spoken or from the Watch; a barge-in): the mind is his. The call in flight
+    /// stops and stores nothing; what is queued waits for the next quiet moment.
+    public func turnStarted() {
+        stopLearning()
+    }
+
+    /// Delete All: nothing queued is learned, and nothing in flight is stored.
+    public func wipe() {
+        epoch += 1
+        queue.removeAll()
+        stopLearning()
+    }
+
+    /// For tests: waits until no learn call is running or winding down after a stop.
+    public func settled() async {
+        while let last {
+            await last.value
+            if self.last == last { self.last = nil }
+        }
+    }
+
+    var queued: Int { queue.count }
+
+    private func stopLearning() {
+        stop.set()
+        running?.cancel()
+        running = nil
+    }
+
+    private func learnLater() {
+        guard running == nil else { return }
+        let stop = LearnStop()
+        self.stop = stop
+        let epoch = epoch
+        let task = Task { await self.learn(epoch: epoch, stop: stop) }
+        running = task
+        last = task
+    }
+
+    private func learn(epoch: Int, stop: LearnStop) async {
+        defer { if self.stop === stop { running = nil } }
+        do { try await Task.sleep(for: idle) } catch { return }
+        while let first = queue.first, epoch == self.epoch, !stop.isSet {
+            let prompt = MemoryLearnCall.prompt(userText: first.user, replyText: first.reply, now: now(), zone: zone)
+            let mind = mind
+            counts.asked += 1
+            let reply: BrainLearnReply
+            do {
+                reply = try await Task.detached(priority: .utility) {
+                    try mind.learn(prompt: prompt, maxTokens: MemoryLearnCall.maxTokens) { !stop.isSet }
+                }.value
+            } catch {
+                if stop.isSet || epoch != self.epoch { counts.stopped += 1; return }
+                counts.failed += 1  // the model is busy or gone: her memory keeps what the rules found
+                queue.removeAll()
+                return
+            }
+            counts.promptTokens += reply.promptTokens
+            counts.seconds += reply.seconds
+            if stop.isSet || epoch != self.epoch { counts.stopped += 1; return }  // a new message came: nothing stored
+            queue.removeFirst()
+            guard let found = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
+            if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), said: first.user) {
+                counts.factsStored += stored
+            }
+        }
+    }
+}
+
+/// The stop flag a learn call reads after every token (brain.py's `threading.Event`).
+final class LearnStop: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    var isSet: Bool { lock.lock(); defer { lock.unlock() }; return flag }
+    func set() { lock.lock(); flag = true; lock.unlock() }
+}
