@@ -26,7 +26,10 @@ public final class TurnVerdicts {
     /// ignored the words).
     public func verdict(_ id: String, _ text: String) async -> CareNotice? {
         if let known = made.first(where: { $0.id == id })?.words[text] { return strongest(id, known) }
-        let care = await Self.offMain(text, screen)
+        // Other words for a turn already screened: read with the turn before it, not with its own first reading.
+        // (Only when it is the newest turn screened: the screen's last reading is then that turn's.)
+        let rereading = made.last?.id == id
+        let care = await Self.offMain(text, rereading: rereading, screen)
         if let i = made.firstIndex(where: { $0.id == id }) {
             if made[i].words[text] == nil { made[i].words[text] = .some(care) }  // a second caller with these words may have won
             return strongest(id, made[i].words[text] ?? care)
@@ -62,7 +65,9 @@ public final class TurnVerdicts {
     public func forget() { made = [] }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
-    nonisolated public static func offMain(_ text: String, _ screen: @escaping Screen) async -> CareNotice? {
-        await Task.detached(priority: .userInitiated) { await screen(text) }.value
+    nonisolated public static func offMain(_ text: String, rereading: Bool = false, _ screen: @escaping Screen) async -> CareNotice? {
+        await Task.detached(priority: .userInitiated) {
+            await CrisisScreen.$rereading.withValue(rereading) { await screen(text) }
+        }.value
     }
 }

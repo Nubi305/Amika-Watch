@@ -589,6 +589,33 @@ public final class MemoryStore: @unchecked Sendable {
         return settled
     }
 
+    /// Takes back the facts and threads one write left (fable-review-core round 3, C-2: the first half of a crisis pair
+    /// was learned from before the second half came). A write is found by its time: learnFrom and learnInferred give
+    /// every fact and thread one `at`, so a fact whose `at` is still `at` is that write's, and one written over since
+    /// is another turn's and stays. A fact the write replaced gets its old text back (fact_history, `replaced_at`);
+    /// a new one goes. Returns how many facts and threads were taken back.
+    @discardableResult
+    public func takeBack(writtenAt at: Double) throws -> Int {
+        lock.lock(); defer { lock.unlock() }
+        return try atomically {
+            var count = 0
+            for row in try read("SELECT key FROM facts WHERE at = ?", [.real(at)]) {
+                let key = row[0]
+                if let old = try read("SELECT id, kind, text, at FROM fact_history WHERE key = ? AND replaced_at = ? ORDER BY id DESC LIMIT 1",
+                                      [key, .real(at)]).first {
+                    try write("UPDATE facts SET kind = ?, text = ?, at = ?, vec = NULL WHERE key = ?", [old[1], old[2], old[3], key])
+                    try write("DELETE FROM fact_history WHERE id = ?", [old[0]])
+                } else {
+                    try write("DELETE FROM facts WHERE key = ?", [key])
+                }
+                count += 1
+            }
+            count += Int(try read("SELECT COUNT(*) FROM threads WHERE said_at = ?", [.real(at)])[0][0].int ?? 0)
+            try write("DELETE FROM threads WHERE said_at = ?", [.real(at)])
+            return count
+        }
+    }
+
     /// "Forget that": the thread he spoke of last is deleted, with the words of his that hold it. No history kept.
     @discardableResult
     public func forgetThread(at: Double? = nil) throws -> Bool {

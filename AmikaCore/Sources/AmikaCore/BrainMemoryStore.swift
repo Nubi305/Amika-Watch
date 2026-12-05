@@ -38,6 +38,8 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     /// stated (`stated_name`, "" when none). `at`: the store's time for the turn (its clock's now when nil).
     @discardableResult
     public func keepOrThrow(_ turn: BrainKeptTurn, at: Double? = nil) throws -> String {
+        // One time for the turn and what his words taught her: a crisis pair takes them back by it (MemoryStore.takeBack).
+        let at = at ?? store.clock()
         try store.addTurn(turnId: turn.turnId, userText: turn.text, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind, at: at)
         guard turn.kind == "talk" else { return "" }
         _ = try store.learnFrom(turn.text, at: at)
