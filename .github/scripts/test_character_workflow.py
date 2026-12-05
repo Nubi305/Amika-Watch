@@ -177,3 +177,9 @@ def test_the_swift_setup_checks_the_gguf_and_pins_llama_cpp():
     assert 'LLAMA_CPP_REF="${LLAMA_CPP_REF:-b13004}"' in script and "--branch \"$LLAMA_CPP_REF\"" in script
     assert 'llama_release.py" --tag "$LLAMA_CPP_REF" --platform ubuntu-x64' in script
     assert "--parallel 1" in script and not re.search(r"secrets\.|API_KEY|token", script, re.I)
+
+
+def test_the_report_names_each_brain_not_only_its_model():
+    # 47490543858: python and python-pipe both headed "her brain: gemma3:4b"; the slug carries the brain
+    report = "\n".join(str(s.get("run", "")) for s in load()["jobs"]["report"]["steps"])
+    assert 'echo "# her brain: $model ($slug)"' in report

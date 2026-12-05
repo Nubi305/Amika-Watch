@@ -14,7 +14,9 @@ public final class LlamaServerMind: EvalMind {
 
     public init(baseURL: URL, model: String, timeout: TimeInterval = 900) {
         self.url = baseURL.appendingPathComponent("v1/chat/completions")
-        self.name = "llama-server \(model)"
+        // phone-mind (via the lead): the phone always runs from a restored prefix (MindLlamaEngine), which differs from
+        // llama-server's one-pass prefill on gemma3 (same top token, logit gap about 1.2-1.5). Wiring only until then.
+        self.name = "llama-server \(model) (one-pass prefill: wiring only, not the phone's engine path)"
         self.model = model
         self.timeout = timeout
     }

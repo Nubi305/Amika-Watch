@@ -160,6 +160,9 @@ import Testing
         #expect(reply.raw == "[happy]\"Hi!\"" && reply.stats["eval_count"] == 4 && reply.stats["prompt_eval_count"] == 812)
         #expect(reply.stats["eval_duration"] == 120_500_000 && reply.stats["prompt_eval_duration"] == 900_000_000)
         #expect(throws: MindError.self) { try LlamaServerMind.read(["error": "no"]) }
+        // its scores must never pass for the phone's: the name (the run's meta pieces.mind) says so
+        let name = LlamaServerMind(baseURL: URL(string: "http://127.0.0.1:8080")!, model: "her.gguf").name
+        #expect(name.contains("one-pass prefill") && name.contains("not the phone's engine path"))
     }
 
     @Test func aMindThatIsNotThereIsAnErrorNotAHang() {

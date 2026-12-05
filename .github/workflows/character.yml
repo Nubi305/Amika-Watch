@@ -240,7 +240,7 @@ jobs:
           for pair in $slugs; do
             slug="${pair%%=*}"; model="${pair#*=}"; first="${first:-$slug}"
             out="$root/$slug"; mkdir -p "$out"
-            echo "# her brain: $model" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "# her brain: $model ($slug)" | tee -a "$GITHUB_STEP_SUMMARY"
             for variant in ${VARIANTS//,/ }; do
               merged=()
               for seed in ${SEEDS//,/ }; do
