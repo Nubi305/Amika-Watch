@@ -51,7 +51,9 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     public func keepOrThrow(_ turn: BrainKeptTurn, at: Double? = nil, flagged: Bool = false, learns: Bool = true) throws -> String {
         // One time for the turn and what his words taught her: a crisis pair takes them back by it (MemoryStore.takeBack).
         let at = at ?? store.clock()
-        try store.addTurn(turnId: turn.turnId, userText: turn.text, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind, at: at)
+        // Learned later (`learns` false): owed, in the keep's own transaction (fable-review-core round 8).
+        try store.addTurn(turnId: turn.turnId, userText: turn.text, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind, at: at,
+                          owed: turn.kind == "talk" && !flagged && !learns)
         guard turn.kind == "talk", !flagged else { return "" }
         if learns { _ = try store.learnFrom(turn.text, at: at, turnId: turn.turnId) }
         return MemoryRules.statedName(turn.text)

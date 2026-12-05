@@ -177,6 +177,7 @@ public final class MemoryStore: @unchecked Sendable {
             state TEXT, asked_at REAL, settled_at REAL,
             UNIQUE (wid, tbl, key)
         );
+        CREATE TABLE IF NOT EXISTS owed (turn_id TEXT PRIMARY KEY, at REAL NOT NULL);
         """
     static let takeBackLog = """
         CREATE TEMP TABLE IF NOT EXISTS recording (wid INTEGER NOT NULL, written_at REAL NOT NULL, turn_id TEXT,
@@ -389,10 +390,16 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// memory.py `add_turn`: keeps one exchange (his words, her reply as heard and as written with its tags), at
     /// `at` or the clock's now; only the newest `keepTurns` turns are kept. `kind`: "talk", or "note" when she spoke first.
+    /// `owed`: what his words state is learned later, once no crisis verdict can still come (fable-review-core round
+    /// 8): the turn is marked owed in the same transaction, and `learnOwed` learns it (at the verdict, at a drop, or at
+    /// the next launch); a flagged turn's mark is cleared without learning (`clearOwed`).
     public func addTurn(turnId: String, userText: String, replyText: String, replyRaw: String, kind: String = "talk",
-                        at: Double? = nil) throws {
+                        at: Double? = nil, owed: Bool = false) throws {
         lock.lock(); defer { lock.unlock() }
         try atomically {
+            if owed {
+                try write("INSERT OR REPLACE INTO owed (turn_id, at) VALUES (?, ?)", [.text(Py.prefix(turnId, 80)), .real(at ?? clockFunction())])
+            }
             try write("INSERT INTO turns (turn_id, at, kind, user_text, reply_text, reply_raw) VALUES (?, ?, ?, ?, ?, ?)",
                       [.text(Py.prefix(turnId, 80)), .real(at ?? clockFunction()), .text(kind), .text(Py.prefix(userText, 4000)),
                        .text(Py.prefix(replyText, 4000)), .text(Py.prefix(replyRaw, 4000))])
@@ -408,9 +415,49 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// Barge-in: he heard none of a reply that was already kept.
+    /// What he stated in it stays, as memory.py's `drop_turn` after `_archive` (fable-review-core round 8): a turn
+    /// still owed is learned from first. Only a turn not flagged is ever owed.
     public func dropTurn(turnId: String) throws {
         lock.lock(); defer { lock.unlock() }
-        try write("DELETE FROM turns WHERE turn_id = ?", [.text(Py.prefix(turnId, 80))])
+        try atomically {
+            try learnOwed(turnId: turnId)
+            try write("DELETE FROM turns WHERE turn_id = ?", [.text(Py.prefix(turnId, 80))])
+        }
+    }
+
+    /// Learns what his words state in turn `turnId` (learnFrom at the turn's own time, recorded for a take-back) when it
+    /// is owed, and clears the mark, in one transaction. Returns whether it was owed.
+    @discardableResult
+    public func learnOwed(turnId: String) throws -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        let id = Py.prefix(turnId, 80)
+        return try atomically {
+            guard !(try read("SELECT 1 FROM owed WHERE turn_id = ?", [.text(id)])).isEmpty else { return false }
+            if let row = try read("SELECT user_text, at FROM turns WHERE turn_id = ? AND kind = 'talk' ORDER BY id DESC LIMIT 1",
+                                  [.text(id)]).first {
+                _ = try learnFrom(row[0].text ?? "", at: row[1].real ?? clockFunction(), turnId: turnId)
+            }
+            try write("DELETE FROM owed WHERE turn_id = ?", [.text(id)])
+            return true
+        }
+    }
+
+    /// A flagged turn: nothing of it is learned, and it is owed no more.
+    public func clearOwed(turnId: String) throws {
+        lock.lock(); defer { lock.unlock() }
+        try write("DELETE FROM owed WHERE turn_id = ?", [.text(Py.prefix(turnId, 80))])
+    }
+
+    /// The turns still owed, oldest first (a launch after the app ended between a keep and its verdict). A mark whose
+    /// turn is gone (past `keepTurns`) is cleared.
+    public func owedTurns() throws -> [MemoryTurn] {
+        lock.lock(); defer { lock.unlock() }
+        try write("DELETE FROM owed WHERE turn_id NOT IN (SELECT turn_id FROM turns)")
+        return try read("SELECT t.turn_id, t.at, t.kind, t.user_text, t.reply_text, t.reply_raw FROM owed o JOIN turns t "
+                        + "ON t.turn_id = o.turn_id ORDER BY o.at, t.id").map {
+            MemoryTurn(turnId: $0[0].text ?? "", at: $0[1].real ?? 0, kind: $0[2].text ?? "", userText: $0[3].text ?? "",
+                       replyText: $0[4].text ?? "", replyRaw: $0[5].text ?? "")
+        }
     }
 
     /// memory.py `recent_turns`: the newest `count` turns, oldest first (her history in the prompt).

@@ -144,10 +144,9 @@ struct Round10QuestionsTests {
     }
 
     /// (a) The app keeps a turn with learnsAtKeep false and learns from it once the verdict is final (turnEnded). If
-    /// the app is killed between the two, the turn is in her history and nothing is learned from it, at the next
-    /// launch or later: a stated loss. Learning it then would mean learning without the verdict, which may have
-    /// flagged it (a flagged turn teaches her nothing); the turn's words stay in her history, which her prompt reads.
-    @Test("Killed between the keep and turnEnded: the turn is kept, and nothing is learned from it (a stated loss)")
+    /// the app is killed between the two, the turn is owed (marked in the keep's transaction), and the next launch
+    /// learns what his words state and queues the exchange for her learn call (fable-review-core round 8).
+    @Test("Killed between the keep and turnEnded: the next launch learns the turn and queues it")
     func killedBetweenKeepAndVerdict() async throws {
         let now = BrainLearnTests.now.timeIntervalSince1970
         let (path, store) = try TakeBackRecordTests.folderStore { now }
@@ -156,18 +155,39 @@ struct Round10QuestionsTests {
         let turn = BrainKeptTurn(turnId: "k1", text: "I adopted a dog named Pip last week.", reply: "Pip!", raw: "Pip!")
         _ = MemoryStoreBrainMemory(store: store, learnsAtKeep: false).keep(turn)
         #expect(try store.facts().isEmpty)
+        #expect(try store.owedTurns().map(\.turnId) == ["k1"])
         store.close()  // the app is killed here: turnEnded never runs
         let again = try MemoryStore(path: path, clock: { now }, zone: BrainMemoryStoreTests.zone)
-        let mind = BrainLearnTests.FakeLearnMind { _ in #"{"facts": ["He has a dog named Pip."]}"# }
-        let learner = BrainLearner(mind: mind, store: again, idle: .milliseconds(10), now: { BrainLearnTests.now },
+        let mind = BrainLearnTests.FakeLearnMind { _ in #"{"facts": []}"# }
+        let learner = BrainLearner(mind: mind, store: again, idle: .seconds(60), now: { BrainLearnTests.now },
                                    zone: BrainLearnTests.zone, file: LearnQueueFile(folder: folder), learnsHisWords: true)
         await learner.resume()
-        try await Task.sleep(for: .milliseconds(100))
-        await learner.settled()
-        #expect(try again.recentTurns(4).map(\.turnId) == ["k1"])
-        #expect(try again.facts().isEmpty)
-        #expect(await learner.queuedExchanges().isEmpty)
-        #expect(mind.prompts.isEmpty)
+        #expect(try again.facts().contains { $0.text.contains("Pip") })
+        #expect(try again.owedTurns().isEmpty)
+        #expect(await learner.queuedExchanges().map(\.turnId) == ["k1"])
+        // A second resume (back from the background) learns nothing twice.
+        await learner.pause()
+        await learner.resume()
+        #expect(await learner.queuedExchanges().map(\.turnId) == ["k1"])
+        await learner.wipe()
+    }
+
+    @Test("A flagged verdict clears the owed mark and learns nothing; Delete All takes the marks with the file")
+    func flaggedClearsOwed() async throws {
+        let (_, this, verdict) = try FableRound3CrisisTests.pair()
+        let store = try BrainMemoryStoreTests.store()
+        let learner = BrainLearnTests.learner(BrainLearnTests.FakeLearnMind { _ in #"{"facts": []}"# }, store, idle: .seconds(60))
+        let turn = BrainKeptTurn(turnId: "f1", text: "My sister Wren lives in Galway. " + this, reply: "I'm here.", raw: "I'm here.")
+        _ = MemoryStoreBrainMemory(store: store, learnsAtKeep: false).keep(turn)
+        #expect(try store.owedTurns().count == 1)
+        await learner.turnEnded(turn, verdict: verdict)
+        #expect(try store.owedTurns().isEmpty)
+        #expect(try store.facts().isEmpty)
+        _ = MemoryStoreBrainMemory(store: store, learnsAtKeep: false).keep(BrainKeptTurn(turnId: "f2", text: "I adopted a dog named Pip.",
+                                                                                         reply: "Pip!", raw: "Pip!"))
+        try store.deleteAll()
+        #expect(try store.owedTurns().isEmpty)
+        await learner.wipe()
     }
 }
 

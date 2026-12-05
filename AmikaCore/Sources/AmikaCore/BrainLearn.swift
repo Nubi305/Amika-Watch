@@ -118,7 +118,28 @@ public actor BrainLearner {
     /// after `idle` of quiet.
     public func resume() {
         paused = false
+        if learnsHisWords && !owedLearned { learnOwedAtLaunch() }
         if !queue.isEmpty { learnLater() }
+    }
+
+    /// The first resume after a launch has learned what was owed (fable-review-core round 8).
+    private var owedLearned = false
+
+    /// Turns kept before the app ended whose turnEnded never came: what his words state is learned now, and the
+    /// exchange is queued for her learn call. A crisis verdict for one that comes later still takes it back (the
+    /// take-back record, within the pair window).
+    private func learnOwedAtLaunch() {
+        owedLearned = true
+        for turn in (try? store.owedTurns()) ?? [] {
+            guard (try? store.learnOwed(turnId: turn.turnId)) == true, turn.kind == "talk" else { continue }
+            if !queue.contains(where: { $0.turnId == turn.turnId }) {
+                queue.append(Exchange(turnId: turn.turnId, user: turn.userText, reply: turn.replyText))
+            }
+        }
+        if queue.count > LearnQueueFile.cap {
+            counts.droppedOverCap += queue.count - LearnQueueFile.cap
+            queue.removeFirst(queue.count - LearnQueueFile.cap)
+        }
     }
 
     /// The app leaves the foreground: a call in flight stops and stores nothing, and its exchange waits on disk with
@@ -151,7 +172,10 @@ public actor BrainLearner {
             // nothing; a verdict that came later than its keep (the Bridge's card) finds what that keep wrote.
             // Round 6 (reach): the turn before only when the screen read it with this one (`pairedWith`), or when
             // the verdict cannot tell (the Bridge's).
-            if let kept { counts.takenBack += (try? store.takeBack(turnId: kept.turnId)) ?? 0 }
+            if let kept {
+                try? store.clearOwed(turnId: kept.turnId)  // flagged: owed no more, nothing learned
+                counts.takenBack += (try? store.takeBack(turnId: kept.turnId)) ?? 0
+            }
             if let before, verdict?.readAlone != true {
                 counts.takenBack += (try? store.takeBack(turnId: before.turnId)) ?? 0
             }
@@ -159,13 +183,13 @@ public actor BrainLearner {
         }
         guard let kept, kept.kind == "talk" else { return }
         // `_archive` learns only after its writes: a turn her memory does not have (a full disk) is not learned from.
-        guard let own = ((try? store.recentTurns(8)) ?? []).last(where: { $0.turnId == kept.turnId }) else {
+        guard ((try? store.recentTurns(8)) ?? []).contains(where: { $0.turnId == kept.turnId }) else {
             counts.skippedNotKept += 1
             return
         }
         // What his words state, at the turn's own time (a crisis pair takes it back by that time), now that the
         // verdict is in. A failed write learns nothing more, as a failed keep.
-        if learnsHisWords { _ = try? store.learnFrom(kept.text, at: own.at, turnId: kept.turnId) }
+        if learnsHisWords { _ = try? store.learnOwed(turnId: kept.turnId) }  // owed since its keep (round 8)
         queue.append(Exchange(turnId: kept.turnId, user: kept.text, reply: kept.reply))
         if queue.count > LearnQueueFile.cap {
             counts.droppedOverCap += queue.count - LearnQueueFile.cap
