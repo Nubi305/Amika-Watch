@@ -2054,3 +2054,9 @@ Rejected: the throwaway local worktree (never pushed).
 Lead's addendum (2026-12-05): the app never builds a BrainPhoneTurn; with the Mac away PhoneHands.line gets no crisis verdict (asks only the Bridge). phone-turn owns the wiring in PhoneModel.swift and PhoneHands.swift: once per turn, before Hands, verdict = await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(heard) (cardEnabled true on purpose: holds apply whatever the card switch). Pass it to PhoneHands.line (e.g. screened: CareNotice?, used when the Bridge gave nothing) -> Hands.reply's care; the card uses the Bridge verdict if it screened, else CrisisScreenChoice.care(verdict:userText:cardEnabled: settings.crisisCard). Use crisis-reach's API (merge its commit when the lead names it), don't write a second. Tests: flagged turn with Bridge away books nothing and shows the card; card off -> holds still apply. Don't touch SettingsGroupViews.swift (crisis-reach's).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-336 (lead): one memory adapter, phone-eval's MemoryStoreBrainMemory; keep BrainMindModel
+Lead decision D-352 (2026-12-05), part of round 3: use phone-eval's MemoryStoreBrainMemory (AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift, claude/v15-phone-eval b8e810d, 5 tests; scored the held-out run 47508063289) in the app. Port any case from BrainStoreMemoryTests/BrainStoreRealTests it lacks, then delete BrainStoreMemory, BrainMemoryBackend, BrainRecallShape, BrainStoredTurnShape and their conformances. Keep BrainMindModel (phone-eval moves its eval onto it). Also F-build-78: an AmikaCore struct built by the app needs a public init; run .github/scripts/lint_core_access.py before compile.yml. Start round 3 only when the lead says its branch is pushed.
+Why: One adapter: the one the held-out score was measured with.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
