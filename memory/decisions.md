@@ -1505,31 +1505,31 @@ Decision: the element-less clipped text on iPhone Home at accessibilityXXXL is h
 Why: the lead's cross-session message: "Lead: run 47417221050 (7ac16341). Everything is green except PhoneHome AX5." and the lead asked for the probes: "Keep it to one test so the run stays affordable."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1658 tool","01e77706:L1660 agent","01e77706:L1701 agent","01e77706:L1705 agent","01e77706:L1736 agent","01e77706:L1752 agent","01e77706:L1753 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"],"by":["claude-code"]} -->
 
 ## D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
 Decision: AmikaPhone/Views/PhoneViews.swift lays the status chips out with an if on typeSize.isAccessibilitySize (stacked at xLarge and up, side by side below), not ViewThatFits. .github/scripts/check_guards.py adds no_view_that_fits_on_iphone, which fails on ViewThatFits in iPhone views.
 Why: run 47437996197's bisect pinned the element-less clipped text at AX5 to the chips, and the ViewThatFits copy stays in the tree (see the finding above).
 Rejected: keeping ViewThatFits with its copy hidden: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1878 agent","01e77706:L1879 agent","01e77706:L1880 tool","01e77706:L1887 tool","01e77706:L2057 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"],"by":["claude-code"]} -->
 
 ## D-249 Bridge clean_spoken follows D-238 for starred spans
 amika-watch-bridge/bridge/emotion.py: **bold** keeps its words; a single *starred* span after a word in the same sentence is said, one at the start, after sentence punctuation or alone is dropped ('*smiles* Hi.' says 'Hi.'). Fixes F-voice-11.
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"],"by":["agent"]} -->
 
 ## D-250 canon_care: a replaced answer leaves no lead-in fragment
 An ellipsis followed by a small letter stays inside its sentence ('Just... nineteen.' is one sentence), and a kept lead-in ending in an ellipsis or dash just before a cut sentence goes with it. Replay: d1-05 'Nineteen. Just... nineteen.' now 'Eighteen.' on both week seed-1 plants that had it.
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L506 agent","f42112dc:L516 agent","f42112dc:L549 agent","f42112dc:L550 tool","f42112dc:L636 agent","f42112dc:L645 tool","f42112dc:L652 agent","f42112dc:L738 tool","f42112dc:L763 agent","f42112dc:L742 agent"],"by":["agent"]} -->
 
 ## D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
 Decision: the failed memory (2, on) job of run 47436148662 is re-run with rerun-failed-jobs, not scored.
 Why: the failure was the Ollama download (tar "premature end"), before the eval, so it says nothing about the model.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L496 agent","3ac173c4:L497 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L752 agent","f42112dc:L763 agent"],"by":["claude-code"]} -->
 
 ## D-252 day_care cuts short echoes of her day; offers stay
 day_care.given: a sentence of 2 words or fewer (fillers aside) that shares a word of her day, has no you, and is asked back ('?') or noted ('I see') is cut, unless an offer: an offer word (want, some, more, ready...), a one-word drink ('Tea?'), her reply already speaking of her day as hers, or he asked her something (asks_her). A 'You're/You were/You look' line sharing one day word is cut. Three-letter day words count (bed, tea), not three-letter stems of longer words. scenes.json weekday early morning now says 'boiling water for tea'. Replayed over all 576 replies of runs 47384609642, 47384627380, 47384643859: 11 cuts on spoken text, all read as real echoes; the earlier false cut 'Do you want me to dim the lamp?' now stays. Miss: 'Damp hair.' (no question mark). Rejected: cutting every short day-word question (cut 'Curry tonight?', 'Miso soup?' offers and 'Scroll. Mostly.' answers).
@@ -1602,7 +1602,7 @@ Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculati
 Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and frame in one MainActor.assumeIsolated snapshot. If the row vanishes between checks, the test keeps scrolling rather than failing.
 Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->
 
 ## D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
 Decision: ThreadScreen's Reply field (AmikaPhone/Views/DigestWiringViews.swift) is rebuilt when dynamicTypeSize changes (`.id(dynamicTypeSize)`); the wiring test asserts the Reply field's height is unchanged across the audit. In AmikaPhoneUITests/DynamicTypeUITests.swift scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s), each direction is capped at 64, and a miss fails fast.
@@ -1610,13 +1610,6 @@ Why: the lead's message: "25 minutes on one failing iteration is most of a run's
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
-
-## D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
-Decision: speculative end of turn (docs/briefs/listen-ahead.md). AmikaCore: VoiceActivity.pauseToGuess at 0.5 s fires once per pause; SpeculativeTurn state machine (guess, voice again, final chunk -> start, drop, confirm, sendWhole), 11 swift tests; HeldTalk and confirmTalk (POST /talk/confirm) in StreamEvents.swift. At the guess the iPhone POSTs the clip so far to /audio/stream with provisional: true. The Bridge (streaming.py) holds transcript, text, sentence, protect and chat_history writes until POST /talk/confirm. The iPhone sends on the final chunk when no voice came since the guess. 'He went on': the iPhone closes the held stream through the Stop path (the Watch is not told); the next guess carries the whole clip. Brain 'no trace': provisional message -> recall(mark=False), marking at protect; cut note and window restored on a drop. The Watch is unchanged: 1.5 s + 0.3 s stays the confirmed end.
-Why: the first sound waits 1.8 s after his last word (docs/briefs/listen-ahead.md).
-Status (2026-12-05): pushed to claude/v15-fast-mind at 2820801 (check_all ALL PASSED, L2006). Measured on the pause set (F-voice-13) and on the Intel runner (F-mind-07, run 47477661178): ears 0.544 s after his last word vs 1.836 s; 0 early; first sound 1.96 to 2.97 s sooner than old. Not measured: the real Watch microphone, the WatchConnectivity hop, the network hold and confirm, the user's devices.
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1389 agent","f42112dc:L1405 agent","f42112dc:L1458 agent","f42112dc:L1463 tool","f42112dc:L2015 tool","f42112dc:L2058 tool","f42112dc:L2066 tool","f42112dc:L2070 tool","f42112dc:L2128 agent","f42112dc:L2162 tool"],"by":["agent","claude-code"]} -->
 
 ## D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
 Decision: the judge reports Talks that the Watch's own 1.5 s end cuts inside his pause (old and new alike) as their own row, not as listen-ahead early starts; the early bar (0) counts only listen-ahead's own early starts.
@@ -1637,3 +1630,10 @@ Why: llama-server keeps reading a dropped turn's prompt after the client stops (
 Rejected: 16-token pieces for a provisional turn (missed the bars, D-270). Where the niceness lives in the product is not decided; the lead was asked (L2581).
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2554 agent","f42112dc:L2581 agent","f42112dc:L2586 agent"],"by":["claude-code"]} -->
+
+## D-272 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
+Decision: speculative end of turn (docs/briefs/listen-ahead.md). AmikaCore: VoiceActivity.pauseToGuess at 0.5 s fires once per pause; SpeculativeTurn state machine (guess, voice again, final chunk -> start, drop, confirm, sendWhole), 11 swift tests; HeldTalk and confirmTalk (POST /talk/confirm) in StreamEvents.swift. At the guess the iPhone POSTs the clip so far to /audio/stream with provisional: true. The Bridge (streaming.py) holds transcript, text, sentence, protect and chat_history writes until POST /talk/confirm. The iPhone sends on the final chunk when no voice came since the guess. 'He went on': the iPhone closes the held stream through the Stop path (the Watch is not told); the next guess carries the whole clip. Brain 'no trace': provisional message -> recall(mark=False), marking at protect; cut note and window restored on a drop. The Watch is unchanged: 1.5 s + 0.3 s stays the confirmed end.
+Why: the first sound waits 1.8 s after his last word (docs/briefs/listen-ahead.md).
+Status (2026-12-05): pushed to claude/v15-fast-mind at 2820801 (check_all ALL PASSED, L2006). Measured on the pause set (F-voice-13) and on the Intel runner (F-mind-07, run 47477661178): ears 0.544 s after his last word vs 1.836 s; 0 early; first sound 1.96 to 2.97 s sooner than old. Not measured: the real Watch microphone, the WatchConnectivity hop, the network hold and confirm, the user's devices.
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->

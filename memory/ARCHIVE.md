@@ -694,7 +694,7 @@ memory.recall line(): a 'He said' fact with no event day, said before today, tha
 
 **Superseded 2026-12-04:** Round 2 removed the persona line; it changed every prompt; replaced by D-253
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"],"by":["agent"]} -->
 
 ## D-257 day_care: a request for his account of her day is her day said as his
 day_care._ASKS_HIM: a sentence starting 'Tell me about/how' or 'How was/were/did/is the/that' that shares her day's words is cut unless her reply already speaks of her day as hers (_own excludes such requests). Case: follow-up run 47449958319 seed 2 u4 after 'You're back. Good. Tell me about the dango.' (in the lead's run too). Round 4 follow-up 47460074922: that sentence cut, every other reply identical to round 3.
@@ -720,7 +720,7 @@ Rejected: not stated.
 
 **Retired 2026-12-05:** Ended. The weekly limit reset on Dec 5 01:00 UTC (F-tools-44), and worker sessions run on Opus again (R-007).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1389 agent","f42112dc:L1405 agent","f42112dc:L1458 agent","f42112dc:L1463 tool","f42112dc:L2015 tool","f42112dc:L2058 tool","f42112dc:L2066 tool","f42112dc:L2070 tool","f42112dc:L2128 agent","f42112dc:L2162 tool"],"by":["agent","person"]} -->
 
 ## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
 Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
@@ -729,7 +729,7 @@ Rejected: editing openamika_live.py talk_stream and _message now, before the lea
 
 **Superseded 2026-12-05:** The lead approved the openamika_live.py change (L1898), so the provisional keyword now goes to talk_stream and _message
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code","person"]} -->
 
 ## D-270 Listen-ahead: a provisional turn reads its prompt in 16-token pieces, so a dropped turn stops at once
 Decision: in amika-brain, OllamaMind.stream reads a provisional (listen-ahead) turn's prompt in pieces of 16 tokens (the same pieces as preread), so a stop lands between pieces. An ordinary, confirmed turn still reads in one request.
