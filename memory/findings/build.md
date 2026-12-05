@@ -394,3 +394,8 @@ cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovide
 Full `swift test` (checkall7: 1592 tests in 259 suites) recorded 2 issues: aStreamEndedEarlyStopsTheReply() at BrainMindModelTests.swift:78:9 `(mind.stops → 0) == 1` and at :79:9 `(brainModel.last?.stop == .stopped → false)`. Fix: the stream-end wait went from 200 x 5 ms to 3,000 x 10 ms, and the barge-in wait (comment "waits (up to 10 s) to be stopped") now allows 60 s. checkall8 then passed (1592 tests in 259 suites, rc=0). Related: F-build-76.
 
 <!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L1440 tool","722d2df1:L1444 agent","722d2df1:L1467 tool"],"by":["claude-code"]} -->
+
+## F-build-81 AmikaCore test count after phone-turn round 2
+After phone-turn round 2 (pushed 57a1ac6, epic-brown merged to a5ca805), check_all reported ALL PASSED with AmikaCore 1639 tests in 268 suites. Earlier full runs on this branch: 1592 tests in 259 suites (checkall8).
+
+<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
