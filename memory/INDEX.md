@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-tools-41 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
 - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once (finding, tools, 2026-12-05)
+- F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression (finding, mind, 2026-12-05)
 - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway (finding, mind, 2026-12-05)
 - F-mind-04 Speculative decoding for gemma3 4B on the Intel runner: no gain with a 1B or 270M draft (run 47466626439) (finding, mind, 2026-12-05)
 - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719) (finding, mind, 2026-12-05)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-250 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job (decision, 2026-12-05)
 - D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views (decision, 2026-12-05)
 - D-246 iPhone Home AX5 clip: evidence probes instead of an app change (drift watch, section bisect, fuller prints) (decision, 2026-12-05)
-- F-voice-11 Bridge clean_spoken fallback reads starred words as plain words (finding, voice, 2026-12-04)
 
 ## Every entry
 
@@ -581,12 +581,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-10 Merging origin/claude/epic-brown-wgr4lg while memory/ is modified aborts; committing memory/ first then merging gave con
   - F-merge-11 After merging the lead's notes, check memory/ for conflict markers before any push
   - F-merge-12 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
-- `findings/mind.md`: 5 findings
+- `findings/mind.md`: 6 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
   - F-mind-04 Speculative decoding for gemma3 4B on the Intel runner: no gain with a 1B or 270M draft (run 47466626439)
   - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway
+  - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
