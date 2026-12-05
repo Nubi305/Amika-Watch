@@ -720,7 +720,7 @@ Rejected: not stated.
 
 **Retired 2026-12-05:** Ended. The weekly limit reset on Dec 5 01:00 UTC (F-tools-44), and worker sessions run on Opus again (R-007).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L81 tool","169e526f:L119 tool","169e526f:L165 tool","169e526f:L263 tool","169e526f:L548 tool"],"by":["agent","person"]} -->
 
 ## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
 Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
@@ -729,4 +729,11 @@ Rejected: editing openamika_live.py talk_stream and _message now, before the lea
 
 **Superseded 2026-12-05:** The lead approved the openamika_live.py change (L1898), so the provisional keyword now goes to talk_stream and _message
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L211 agent","169e526f:L417 agent","169e526f:L421 agent","169e526f:L428 agent","169e526f:L432 agent","169e526f:L433 tool"],"by":["claude-code","person"]} -->
+
+## F-apps-33 Clients: /reply 409 keeps the draft with Retry; /ideas 4xx (except 401, 403, 408, 429) is dropped, not resent
+The Watch and iPhone: a /reply refused with 409 keeps the draft and offers Retry (AmikaCore WatchReplyDesk, comments at Ideas.swift). Quick Idea: BridgeClient / Ideas.swift treat 400 to 499 except 401, 403, 408 and 429 as permanent, so the relay drops the idea rather than resend it. Read in AmikaCore/Sources/AmikaCore/Ideas.swift (L410) and WatchReplyDesk.swift (L416). Not tested on a device.
+
+**Removed 2026-12-05:** deleted from findings/apps.md by hand
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L410 tool","169e526f:L416 agent"]} -->
