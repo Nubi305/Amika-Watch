@@ -1,8 +1,8 @@
 import Foundation
 
 // Delete All My Amika Data on the devices (spec 20.2, docs/DECISIONS.md D-29, red team RT-13 in docs/SECURITY.md).
-// The iPhone asks the Bridge to delete (DELETE /data, which also deletes the backups), then wipes every store it keeps
-// itself, then tells the Watch (WC `delete_all`) to do the same. Everything Amika keeps goes; only the way to reach
+// The iPhone wipes every store it keeps itself and tells the Watch (WC `delete_all`) to do the same, then, when a Mac
+// is paired, asks the Bridge to delete (DELETE /data, which also deletes the backups): review fable-app item 14. Everything Amika keeps goes; only the way to reach
 // the Bridge stays (its address here, its key in the Keychain), so the user is not unpaired by deleting their data.
 
 public enum DeleteAll {
@@ -14,7 +14,8 @@ public enum DeleteAll {
     /// review N3; the Bridge key stays in the Keychain, so an unlocked app would still reach the Bridge), and which
     /// Delete All the Watch already did (so the queued copy of the same one does not wipe again), and whether to keep
     /// the downloaded model files (ModelKeep: the wipe must do what that setting says). None is Amika's data.
-    public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey, ModelKeep.key]
+    public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey, ModelKeep.key,
+                                               DiagnosticPayloadReader.deletedAtKey]
     /// The Watch keeps the id of the last `delete_all` it carried out. The iPhone sends it twice (now and queued:
     /// review N6), and a copy that arrives later must not wipe what came after.
     public static let handledKey = "amika.watchDeleteAllID"
@@ -60,6 +61,31 @@ public enum DeleteAll {
     /// The Bridge did not answer (the PC is off): this iPhone and the Watch are wiped all the same.
     public static let bridgeUnreachable = Outcome(
         line: "This iPhone and the Watch are wiped, but the Bridge could not be reached - delete again when the Mac is on")
+    /// No Mac was ever paired: nothing of his is anywhere else, and nothing is asked of a Mac that is not there.
+    public static let noMac = Outcome(line: "All Amika data deleted from this iPhone and the Watch. No Mac is paired, so there is nothing else to delete")
+
+    /// A Mac is paired when he saved its address and its key (pairing by QR or by hand); the address alone is the
+    /// default placeholder until then. The UI tests' in-app Bridge counts as paired.
+    public static func macPaired(savedBridgeURL: String?, apiKey: String, uiTestBridge: Bool = false) -> Bool {
+        // One meaning of "paired" in the app: BridgePairing's, which every Bridge request is guarded by (privacy A).
+        uiTestBridge || BridgePairing.isPaired(saved: savedBridgeURL, apiKey: apiKey)
+    }
+
+    /// Review fable-app item 14: this iPhone is wiped first, at once (the app holds a background task meanwhile), and
+    /// the Watch told; only then is the Mac asked, and only if one is paired. Leaving the app while the Mac is slow, or
+    /// absent, no longer leaves her memory, Chat and the outbox on the phone. The line says what happened:
+    /// no Mac (`noMac`), the Mac's own answer (`outcome(of:)`), or the Mac unreachable (`bridgeUnreachable`).
+    /// The Bridge's wipe comes after the iPhone's, so nothing the iPhone held can reach it afterwards (review N7).
+    @MainActor
+    public static func run(macPaired: Bool, wipeHere: () async -> Void, askMac: () async throws -> DeleteDataResponse) async -> Outcome {
+        await wipeHere()
+        guard macPaired else { return noMac }
+        do {
+            return outcome(of: try await askMac())
+        } catch {
+            return bridgeUnreachable
+        }
+    }
 
     /// Every key of the app's own UserDefaults domain (and of its App Group) except `keptKeys`: whatever key a future
     /// piece adds, it goes too, without being listed anywhere.
@@ -110,6 +136,10 @@ public enum DeleteAll {
         /// facts and threads learned from them; AmikaPhone/Services/PhoneHerMind.swift). Deleted by
         /// PhoneHerMind.shared.wipe() in Delete All (the store closed, then PhoneMemoryFiles.deleteAll()).
         case memory
+        /// iPhone Application Support/Private, out of backups: the turns waiting for her brain, Chat's cache, what her
+        /// hands booked and his cached core facts (AmikaCore PrivateFiles; AmikaPhone/Services/PhonePrivateFiles.swift).
+        /// Deleted by PhonePrivateFiles.deleteAll() in Delete All (each owner also removes its own file when it wipes).
+        case privateFiles
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -150,6 +180,7 @@ public enum DeleteAll {
         "AmikaPhone/Services/ModelDownloads.swift FileManager.default.urls(for:": .phoneModels,
         "AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:": .mindState,
         "AmikaPhone/Services/PhoneHerMind.swift FileManager.default.urls(for:": .memory,
+        "AmikaPhone/Services/PhonePrivateFiles.swift FileManager.default.urls(for:": .privateFiles,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.
