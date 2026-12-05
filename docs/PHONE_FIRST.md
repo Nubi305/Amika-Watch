@@ -94,9 +94,9 @@ Watch ──WatchConnectivity──▶ iPhone app
 | Worker | Builds | Files it owns | Its bars |
 |---|---|---|---|
 | **phone-mind** | llama.cpp in the app (pinned XCFramework); an AmikaCore `Mind` protocol with a Linux llama.cpp backend for tests; the persona-prefix save/restore; the model download manager; foreground Metal ↔ background CPU; `increased-memory-limit` | new AmikaCore `Mind*`, AmikaPhone `Services/PhoneMind*`, project.yml (package), entitlements | Prompt tokens identical to the eval's for 50 recorded cases. Greedy output with a restored prefix identical to a cold prefill. Only the new tokens read (llama_log). No Metal call after resign-active (test). Simulator run on the CPU. arm64-runner proxy for first token (2 threads, × GB6 ratio, labelled proxy) |
-| **phone-brain** | Her turn in Swift: the context line (time, place, quiet hours, day context, UNTRUSTED marking, medical and crisis notes), the prompt from the same `persona/` files, parse/SegmentStream/emotion tags, the history window, every gate | new AmikaCore `Brain*` files, generators under `tools/` | 100% parity with the Python brain on every recorded eval turn: the context → prompt bytes, raw → spoken text, and each gate's fired counts. `swift test` on Linux |
+| **phone-turn** | Her turn in Swift: the context line (time, place, quiet hours, day context, UNTRUSTED marking, medical and crisis notes), the prompt from the same `persona/` files, parse/SegmentStream/emotion tags, the history window, every gate | new AmikaCore `Brain*` files, generators under `tools/` | 100% parity with the Python brain on every recorded eval turn: the context → prompt bytes, raw → spoken text, and each gate's fired counts. `swift test` on Linux |
 | **phone-memory** | `memory.py` in Swift on SQLite: turns, facts, fact history, threads, follow-ups, recall, filing by rules, Delete All; an optional one-time import from the Mac's store | new AmikaCore `Memory*` | Recall identical to Python's for the same store and message on every week and memory-long script; the store identical after the same turns; recall ≤ 20 ms with 10k facts (runner proxy) |
-| **phone-eval** | A Linux `amika-phone-brain` executable that the character harness drives like the Python brain (clock, memory seeding, counters); the prompt saved in eval artifacts | testkit adapter, character.yml `brain` input | **The user's bars on the Swift brain itself** (below, B1-B5), 2 seeds, same window as the Python gemma3:4b |
+| **phone-eval** | A Linux `amika-phone-turn` executable that the character harness drives like the Python brain (clock, memory seeding, counters); the prompt saved in eval artifacts | testkit adapter, character.yml `brain` input | **The user's bars on the Swift brain itself** (below, B1-B5), 2 seeds, same window as the Python gemma3:4b |
 | **phone-bakeoff** | Pinned-GGUF models in character.yml (`ollama create` from a SHA-256 file); Gemma 4 E4B/E2B and the reserve through all five sets; runner-proxy speed | character.yml model input, `tools/` | Picks the phone's model: a challenger must pass B1-B5 and be faster. Otherwise gemma3:4b's own GGUF must pass B1 against Ollama's gemma3:4b |
 | **phone-crisis** (crisis-reach, round 2) | Its bge-small + LoRA screen on the phone: the LoRA merged, a WordPiece tokenizer, CPU-only Core ML or Accelerate; a flagged turn books no reminder, sends no message and saves no note on the phone path too | AmikaCore `CrisisScreen*`, model files, its tools | Identical card decisions to the Mac screen on held-out, dev and the lead's blind set (so no regression); probabilities within 0.02; p95 ≤ 50 ms on the runner CPU; works with the network off and in the background |
 | **phone-pocket** | The locked phone: the WatchConnectivity wake with a background task; the engine by app state; the jetsam reload path; the thermal policy; a Lab "pocket day" screen that measures on his phone and exports numbers only (no words of his) | AmikaPhone `Services/PhonePocket*`, Lab views | CI: engine-choice tests, a simulator background test. **Phone:** B7-B10 |
@@ -130,10 +130,10 @@ needs no Bridge. Then a deciding CI run, and the build goes to his phone with th
 ## 8. Order
 
 1. **Now, in parallel:**
-   - phone-brain, phone-memory, phone-mind, phone-bakeoff, phone-hands, phone-ship;
+   - phone-turn, phone-memory, phone-mind, phone-bakeoff, phone-hands, phone-ship;
    - phone-eval's adapter;
    - phone-crisis once crisis-reach's Mac screen meets its bars.
-2. **Then:** phone-pocket (needs phone-mind) and phone-eval's full runs (need phone-brain and phone-memory).
+2. **Then:** phone-pocket (needs phone-mind) and phone-eval's full runs (need phone-turn and phone-memory).
 3. **Then:** the lead's integration, a deciding run, and his phone: the Lab's pocket day gives B7-B10.
 
 ## 9. Still his to decide
