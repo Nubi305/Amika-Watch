@@ -1505,31 +1505,31 @@ Decision: the element-less clipped text on iPhone Home at accessibilityXXXL is h
 Why: the lead's cross-session message: "Lead: run 47417221050 (7ac16341). Everything is green except PhoneHome AX5." and the lead asked for the probes: "Keep it to one test so the run stays affordable."
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1658 tool","01e77706:L1660 agent","01e77706:L1701 agent","01e77706:L1705 agent","01e77706:L1736 agent","01e77706:L1752 agent","01e77706:L1753 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"],"by":["claude-code"]} -->
 
 ## D-247 Status chips on Home are laid out once by text size, and a guard bans ViewThatFits on iPhone views
 Decision: AmikaPhone/Views/PhoneViews.swift lays the status chips out with an if on typeSize.isAccessibilitySize (stacked at xLarge and up, side by side below), not ViewThatFits. .github/scripts/check_guards.py adds no_view_that_fits_on_iphone, which fails on ViewThatFits in iPhone views.
 Why: run 47437996197's bisect pinned the element-less clipped text at AX5 to the chips, and the ViewThatFits copy stays in the tree (see the finding above).
 Rejected: keeping ViewThatFits with its copy hidden: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L1878 agent","01e77706:L1879 agent","01e77706:L1880 tool","01e77706:L1887 tool","01e77706:L2057 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"],"by":["claude-code"]} -->
 
 ## D-249 Bridge clean_spoken follows D-238 for starred spans
 amika-watch-bridge/bridge/emotion.py: **bold** keeps its words; a single *starred* span after a word in the same sentence is said, one at the start, after sentence punctuation or alone is dropped ('*smiles* Hi.' says 'Hi.'). Fixes F-voice-11.
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"],"by":["agent"]} -->
 
 ## D-250 canon_care: a replaced answer leaves no lead-in fragment
 An ellipsis followed by a small letter stays inside its sentence ('Just... nineteen.' is one sentence), and a kept lead-in ending in an ellipsis or dash just before a cut sentence goes with it. Replay: d1-05 'Nineteen. Just... nineteen.' now 'Eighteen.' on both week seed-1 plants that had it.
 
-<!-- librarian {"since":"2026-12-04","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L506 agent","f42112dc:L516 agent","f42112dc:L549 agent","f42112dc:L550 tool","f42112dc:L636 agent","f42112dc:L645 tool","f42112dc:L652 agent","f42112dc:L738 tool","f42112dc:L763 agent","f42112dc:L742 agent"],"by":["agent"]} -->
 
 ## D-251 Re-run a memory-long job that failed on the Ollama download instead of counting it
 Decision: the failed memory (2, on) job of run 47436148662 is re-run with rerun-failed-jobs, not scored.
 Why: the failure was the Ollama download (tar "premature end"), before the eval, so it says nothing about the model.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L496 agent","3ac173c4:L497 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L752 agent","f42112dc:L763 agent"],"by":["claude-code","person"]} -->
 
 ## D-252 day_care cuts short echoes of her day; offers stay
 day_care.given: a sentence of 2 words or fewer (fillers aside) that shares a word of her day, has no you, and is asked back ('?') or noted ('I see') is cut, unless an offer: an offer word (want, some, more, ready...), a one-word drink ('Tea?'), her reply already speaking of her day as hers, or he asked her something (asks_her). A 'You're/You were/You look' line sharing one day word is cut. Three-letter day words count (bed, tea), not three-letter stems of longer words. scenes.json weekday early morning now says 'boiling water for tea'. Replayed over all 576 replies of runs 47384609642, 47384627380, 47384643859: 11 cuts on spoken text, all read as real echoes; the earlier false cut 'Do you want me to dim the lamp?' now stays. Miss: 'Damp hair.' (no question mark). Rejected: cutting every short day-word question (cut 'Curry tonight?', 'Miso soup?' offers and 'Scroll. Mostly.' answers).

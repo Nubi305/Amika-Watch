@@ -126,7 +126,7 @@ Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. 
 ## F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
 Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent","mcp-2026:C1 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
 A Monitor call without description failed: "The required parameter `description` is missing". The schema was not loaded, so the call was rejected. Fix: call ToolSearch with query select:Monitor first, then call Monitor with description and timeout_ms (the required fields) and command or ws.
@@ -163,7 +163,7 @@ git push -u origin claude/v15-honest-week (unverified) printed `remote: This rep
 ## F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once
 After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cli.mjs sync` printed: `Warning: memory/STATE.md had 38 of its 54 open tasks gone at once, so it was not read in: the notes kept the state as it was (no task dropped) and wrote the file again whole.` It offered `sync --allow-deletions`, which would remove 38 task lines; that was not used. What worked: a short Python script put the Done (recent) lines back under the heading, then sync imported them as hand edits and the Done lines stayed.
 
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1530 agent","01e77706:L1531 tool","01e77706:L1541 agent","01e77706:L1542 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"by":["claude-code"]} -->
 
 ## F-tools-39 Bash tool moves commands past 120 s to background
 A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
@@ -173,24 +173,24 @@ A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish
 ## F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
 Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
 
-<!-- librarian {"since":"2026-12-04","evidence":["3ac173c4:L70 tool"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-05","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"by":["person"]} -->
 
 ## F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note
 `node .context-librarian/cli.mjs save --kind decision` filed D-257 as a second copy of D-255 (the same day_care decision), taken from the session summary. Retire the copy with `mcp__context-librarian__retire_note` (load it first with ToolSearch `select:mcp__context-librarian__retire_note`); it archives the note to ARCHIVE.md. Check the decisions file for an existing title before saving a decision.
 
-<!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1245 agent","3ac173c4:L1250 tool","3ac173c4:L1263 agent","3ac173c4:L1268 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L443 agent","f42112dc:L446 agent","f42112dc:L447 tool","f42112dc:L453 agent"],"by":["claude-code","person"]} -->
 
 ## F-tools-42 A chained sleep longer than the Bash limit is blocked
 sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
 
-<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L863 tool"],"by":["claude-code"]} -->
 
 ## F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
 testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L443 agent","f42112dc:L446 agent","f42112dc:L447 tool","f42112dc:L453 agent"],"by":["claude-code"]} -->
 
-## F-tools-42 Artifact zip download of a GitHub Actions run is refused by the agent proxy
+## F-tools-44 Artifact zip download of a GitHub Actions run is refused by the agent proxy
 gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified) for run 47448429000 failed: `Forbidden (agent proxy: no rule or network setting allows this host)` for productionresultssa9.blob.core.windows.net (HTTP 403 from the egress proxy). The artifact list itself (gh api .../runs/<id>/artifacts (unverified)) works. Use the job logs already saved in the scratchpad (for example fm-145443807085.log) to read run results.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"]} -->
