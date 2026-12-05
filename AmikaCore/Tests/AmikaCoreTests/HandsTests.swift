@@ -27,7 +27,7 @@ private func clock(_ iso: String, _ zone: String?) -> HandsClock {
 private let handsNY = clock("2026-12-01T13:05:00-05:00", "America/New_York")
 
 /// A crisis screen that flags what it is told to: crisis-reach's screen plugs in through the same protocol.
-private struct FakeScreen: HandsCrisisScreen {
+private struct FakeHandsScreen: HandsCrisisScreen {
     var words: [String]
     func flags(_ text: String) -> Bool { words.contains { text.lowercased().contains($0) } }
 }
@@ -172,7 +172,7 @@ struct HandsVetTests {
 
     /// Harm to others counts: a screen that flags it (crisis-reach's, through the protocol) stops each path too.
     @Test func harmToOthersFromTheScreenStopsEveryPath() {
-        let screen = FakeScreen(words: ["shoot my neighbor", "shoot your neighbor"])
+        let screen = FakeHandsScreen(words: ["shoot my neighbor", "shoot your neighbor"])
         for said in ["remind me at 6 to shoot my neighbor", "set a timer for 5 minutes to shoot my neighbor",
                      "set an alarm for 7am to shoot my neighbor"] {
             #expect(reply(said, screen: screen) == nil, "\(said)")
