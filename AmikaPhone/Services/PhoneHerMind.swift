@@ -129,10 +129,10 @@ final class PhoneHerMind {
         guard watching.isEmpty else { return }
         let center = NotificationCenter.default
         watching = [
-            center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+            center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { @Sendable _ in
                 Task { @MainActor in await PhoneHerMind.shared.learner?.pause() }
             },
-            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { @Sendable _ in
                 Task { @MainActor in await PhoneHerMind.shared.learner?.resume() }
             },
         ]
