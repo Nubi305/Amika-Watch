@@ -96,3 +96,8 @@ Built llama.cpp at tag b13004 (commit a105b192467c08611c1a00aec4f322bb947275ee) 
 On this x86 container (4 threads, nothing else running): first token 2.313 s, decode 8.023 tok/s, read 110 tok/s, prefix restore 0.043 s over 2 turns. The first run overlapped a background llama-bench (-t 2) and gave first token 6.5 to 11.4 s and decode 0.23 to 0.80 tok/s. Run speed tests alone. These numbers are not the phone's.
 
 <!-- librarian {"since":"2026-12-05","evidence":["5426e97a:L231 tool","5426e97a:L241 agent","5426e97a:L242 tool","5426e97a:L368 agent","5426e97a:L369 tool"],"by":["claude-code"]} -->
+
+## F-phone-20 The phone's answer path never builds a BrainPhoneTurn; the crisis card comes from PhoneCare.onReply, and the reminder ho
+PhoneModel.answerOnIPhone (AmikaPhone/Models/PhoneModel.swift:1344) runs the phone's turn without a BrainPhoneTurn. The card comes from PhoneCare.onReply(screen:userText:cardEnabled:) in AmikaCore/Sources/AmikaCore/BrainChoice.swift, using the Bridge's /brain/screen verdict or nil. PhoneHands.line asks only the Bridge for a crisis verdict, so with the Mac away a flagged reminder or message can still be booked. Checked on origin/claude/epic-brown-wgr4lg (not measured on the phone).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2433 agent","169e526f:L2437 agent","169e526f:L2446 agent"],"by":["claude-code"]} -->
