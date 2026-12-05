@@ -406,3 +406,39 @@ the bound is the builder's to choose.
 **To know, not a defect:** the model now pairs this turn only with a turn before of 12 pieces or fewer (about ten words).
 After a longer first half the pair is read by the phrase list alone. The fix's reason is that the model learned no longer
 pairs; how many pairs this loses with the real model: not measured here.
+
+## Round 5
+
+The lead's efab6119 (Delete All empties `BrainWords`' stem cache) and 2bdfeed1 (Delete All with no store open empties
+the stem caches), run on the lead at 47162d18 in a worktree. Linux only; the app (AmikaPhone) is read only.
+
+| Finding | Fix commit | Verdict |
+| --- | --- | --- |
+| P-1 (round 2's remainder: `BrainWords`) | efab6119 | Closed for a quiet phone; open with a turn in flight |
+| P-1 (no store open) | 2bdfeed1 | Closed (read only) |
+
+**Closed.** `BrainWords.forgetCachedText` (`BrainCare.swift:33-39`) empties the gates' cache and
+`MemoryRules.forgetCachedText` calls it, so Delete All, a store closed and a memory warning all reach it;
+`PhoneMemoryFiles.deleteAll` calls it with no store open. `BrainWordsCacheTests` (2) and `MemoryStoreTests` pass
+(16 tests with the two). This branch's source check `FableRound2MemoryTests.theGatesStemCacheIsEmptiedToo` is met.
+Other statics in AmikaCore were searched for a cache of the user's words: none found beside these two. The verdicts
+(`TurnVerdicts`, which now keeps the words as keys) and the screen's last turn are emptied by Delete All
+(`PhoneModel.swift`, `wipeThisPhone`).
+
+The failing tests below use names that exist only on the lead, so they are not in this branch's test target:
+`docs/reviews/tests-on-lead/FableRound5CacheTests.swift`, to be put in `AmikaCore/Tests/AmikaCoreTests/` (2 tests, both
+fail at 47162d18).
+
+**Open, privacy: a turn in flight at Delete All puts the user's words back.** `PhoneHerMind.swift:158-166` sets
+`turn = nil` and goes on; nothing stops the turn or waits for it (`deleteAllMyData`, `PhoneModel.swift:900`, does not
+stop a reply either). The turn's gates run after the caches were emptied and stem the message again. Test
+`aTurnInFlightLeavesNothing`: after the store is closed and the caches emptied, the turn ends and "velmorra" and
+"dulcibrass" are in a stem cache. They stay until the next Delete All, close or memory warning.
+
+**New, privacy (app wiring, read only): a turn Delete All came during can be handed to the new learner.**
+`PhoneModel.swift:1513` calls `herMind.replied` before `:1520` checks `brain.current(id)` (the WipeFence). `herMind.wipe`
+leaves no learner, but the next turn makes her mind again (`:1377`, `prepareIfReady`: the model file is kept by default).
+A reply still running through Delete All, ended by the next turn, then gives its exchange (the user's words from before
+Delete All) to the new learner: written to `learn-queue.json` in the new folder and learned into the new memory. Test
+`theFenceComesBeforeTheLearner` (a source check). Whether this order happens on the phone: not measured; it needs a reply
+that outlasts Delete All and a new turn before it ends.
