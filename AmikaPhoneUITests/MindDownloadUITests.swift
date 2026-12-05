@@ -63,7 +63,7 @@ final class MindDownloadUITests: XCTestCase {
     /// Every control of the card has a VoiceOver label, and the audit counts nothing on it. The card is taller than
     /// the screen at the largest size, so it is audited at each of its elements in turn (each scrolled into view).
     private func audit(_ app: XCUIApplication, ids: [String], prefix: String) {
-        var counted: [String] = []
+        let counted = Counted()  // a box: Swift 6 refuses an audit handler that changes a local var (F-build-75)
         for id in ids {
             let element = reach(app, id)
             XCTAssertFalse(element.label.isEmpty, "\(id) has no VoiceOver label")
@@ -82,13 +82,17 @@ final class MindDownloadUITests: XCTestCase {
                         return true
                     }
                     if AuditRules.handle(issue, prefix: prefix, screen: "phone settings mind", tabBar: tabBar) { return true }
-                    counted.append("\(issue.compactDescription) label='\(issue.element?.label ?? "")' id='\(issue.element?.identifier ?? "")'")
+                    counted.items.append("\(issue.compactDescription) label='\(issue.element?.label ?? "")' id='\(issue.element?.identifier ?? "")'")
                     return true
                 }
             } catch {
-                counted.append("audit could not run: \(error)")
+                counted.items.append("audit could not run: \(error)")
             }
         }
-        for issue in counted { XCTFail("\(prefix): \(issue)") }
+        for issue in counted.items { XCTFail("\(prefix): \(issue)") }
+    }
+
+    private final class Counted: @unchecked Sendable {  // only touched on the test's thread
+        var items: [String] = []
     }
 }

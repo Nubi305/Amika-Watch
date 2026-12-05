@@ -68,9 +68,9 @@ final class LiteChatUITests: XCTestCase {
         for _ in 0..<4 where !(check.exists && check.isHittable) { app.swipeUp() }
         check.tap()
         let result = app.staticTexts["liteVoiceCheckResult"]
-        let spoke = NSPredicate(format: "label BEGINSWITH %@", "Spoke")
-        expectation(for: spoke, evaluatedWith: result)
-        waitForExpectations(timeout: 60)
+        // XCTWaiter, not waitForExpectations: Swift 6 refuses to send the test case there (Xcode 26.3, F-build-75).
+        let spoke = expectation(for: NSPredicate(format: "label BEGINSWITH %@", "Spoke"), evaluatedWith: result)
+        XCTAssertEqual(XCTWaiter.wait(for: [spoke], timeout: 60), .completed, "the voice check never said Spoke")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "phone-voice-bundled"
         shot.lifetime = .keepAlways
