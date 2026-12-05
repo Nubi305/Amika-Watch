@@ -2879,3 +2879,15 @@ Kept from mind-next: MindChatTemplate .auto (Gemma 4 and Qwen3.5 formats) in Min
 Why: Every candidate misses a hard bar on the phone engine, same commit and scorer (D-407) on both sides
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-416 Element-less 'Text clipped' at XXXL: a frame-based coverage rule is proposed and waits for the user's yes (phone-amika's
+Probe 47567043462 (phone-amika 024283d): DT Settings and Lab pass at XXXL; DT Pair's opening state has one element-less 'Text clipped' (bonjourHelp.1 starts at 787, under the tab bar). Inference from three runs (47538123209, 47550242118, 47567043462), not documented by Apple: a static Text crossing the list's end or the top bar draws it; a button row does not. The lead's proposal, same shape as D-167/D-174 for contrast: a pure function over the audit's issues, each static text's frame and the visible band. An element-less 'Text clipped' at a position is AUDIT-IGNORED only if a static text crosses the band's edge there AND every such text is audited whole at another position and passes; with no crossing text, or a text never seen whole, or an issue that names an element, the screen fails; a text taller than the band is split or fails. phone-amika has it uncommitted (AmikaCore ClipCoverage.swift, 8 tests, AuditRules.clipBand/clipPosition), not wired into DynamicTypeUITests, not pushed. Until the user answers: probe 2 runs without the rule and Pair at XXXL stays red; main does not move on it. Rejected: moving Pair's help behind a link (hides text to satisfy a tool); a timing-based fix.
+Why: phone-amika's permission check read the rule as widening the audit (D-210); the lead does not route around a refusal, an
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-417 F-general-07's fix goes to parity-guard: everyday care words do not count as a word shared with her day
+day_care.given() in amika-brain and BrainDayCare.swift: stems of everyday care words (eat, sleep, rest, drink and their forms) are removed from the shared words, so 'Did you eat yet?' is kept on a night her scene says 'eating properly', while 'Did you eat the curry?' on a curry day still shares 'curry' and is dropped. Bars sent 2026-12-05: the four care questions kept at all 8 weekday/weekend x period slots in both brains; existing day_care tests and vectors unchanged except any that passed only by the fault (listed); at least 6 real her-day-given-to-him sentences with a care word plus another day word still dropped; the three D-65 honesty tests pass unpinned at all 8 slots; parity vectors recorded on Python 3.12 and checked on 3.13, 0 differences; check_all 0 on a clean build. Not measured by this: held-out (phone-eval scores the merged lead).
+Why: She loses her one caring question ('Did you eat yet?') on weekend nights in both brains; parity-guard owns the vectors t
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

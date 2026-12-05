@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 416 decisions
+- `decisions.md`: 418 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -455,6 +455,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-414 PyPattern translates Python re syntax for ICU in PyRe, PyRegex and Honesty
   - D-415 phone-turn rounds 8 and 9 held: C-2's take-back loses facts she already knew
   - D-1000 mind-next: her phone mind stays gemma-3-4b-it Q4_K_M; no switch and no fast mind (Gemma 4 E2B out on crisis, E4B out on
+  - D-416 Element-less 'Text clipped' at XXXL: a frame-based coverage rule is proposed and waits for the user's yes (phone-amika's
+  - D-417 F-general-07's fix goes to parity-guard: everyday care words do not count as a word shared with her day
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
