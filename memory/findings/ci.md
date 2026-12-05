@@ -422,3 +422,8 @@ Run 47457820967 on lead 8ea4dc20 (phone-amika's chips laid out once D-247, snaps
 The apps target needs the 26.5 SDK, and the macos-15 runner image (macos-15-arm64) has only 26.2 (lead probe, 2026-12-05). So the apple job stays on macos-26.
 
 <!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-84 Character tune shard failed on the Ollama download: tar premature end
+Run 47490135780 (round 3 tune, seeds 1 and 2): the job `run (warmth-r3b, 1, 4/6, gemma3:4b, gemma3-4b-warmth-r3b-s1-4)` failed while installing Ollama. Its log shows `/*stdin*\ : Read error (39) : premature end` and `tar: Error is not recoverable: exiting now`; the shard uploaded no artifact (`No files were found with the provided path: /home/runner/work/_temp/character/`). The run ends as failure and that variant's seed 1 numbers are incomplete. Rerun the shard if a variant that needs it is kept.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L528 tool","1e93b0ad:L530 tool","1e93b0ad:L548 agent"],"by":["claude-code"]} -->

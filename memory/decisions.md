@@ -1640,3 +1640,10 @@ Rejected: not stated.
 Decision: two round-2 variants on claude/v15-her-warmth, committed locally and not pushed: warmth-r2a (prompt 8,528 characters) and warmth-r2b (8,555 characters). Each rewords the joke or story line in persona.md and shortens her upbringing line ('you split the world in two...') so the prompt stays under the 8,581 characters it was. Why: round 1 spoken fell to 0.600/0.567 against the lead's 0.683/0.667, and the README records the length bar. Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L373 agent","1e93b0ad:L384 agent","1e93b0ad:L385 tool","1e93b0ad:L391 agent"]} -->
+
+## D-272 Her-warmth rounds 3 and 4: r3a and r3b built on r2b; round 4 warms the example replies; losing variants deleted
+Decision: on claude/v15-her-warmth, round 3 builds on warmth-r2b. warmth-r3a replaces 'you don't flatter, you don't say what you don't mean' with 'you speak briefly and mean it: no flattery, no big words, but he always hears that you care', and shortens 'as ordinary as breathing, not a superpower' to 'ordinary'. warmth-r3b is r3a plus a calm, personal good-news example. Round 4 (warmth-r4, 8,550 characters) keeps r3a's prompt and warms the example replies: 'Welcome back. Come sit, I'll make tea. That bad?', 'Call him. You miss him, I can tell.', 'A week? That's too long. Please see a doctor, okay? I worry.' warmth-quiet-last, warmth-r2a and warmth-r3b are deleted; r2b and r3a stay as controls.
+Why: round 3 (run 47490135780) moved ALL no more than seed noise (r2b 0.713 / 0.707, r3a 0.706 / 0.738, r3b 0.723 / 0.700) and warmth stayed near 3.2, so changing the prompt lines had stopped moving the score; the agent judged the example replies set her tone. Deleting the losers: the agent's stated reason was that the lead asked for variants that lost to be removed (the lead's message is not in this transcript).
+Rejected: more prompt-line edits (round 3 showed no gain beyond noise).
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L471 agent","1e93b0ad:L521 agent","1e93b0ad:L524 agent","1e93b0ad:L538 agent","1e93b0ad:L546 agent","1e93b0ad:L548 agent"],"by":["claude-code"]} -->

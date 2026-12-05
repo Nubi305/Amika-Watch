@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 244 decisions
+- `decisions.md`: 245 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -282,6 +282,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
   - D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
   - D-271 Her-warmth round 2 variants warmth-r2a and warmth-r2b
+  - D-272 Her-warmth rounds 3 and 4: r3a and r3b built on r2b; round 4 warms the example replies; losing variants deleted
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -372,7 +373,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-53 test_pause_set recursion: monkeypatch lambda called the patched name
   - F-build-54 Swift pause-set replay works with PAUSE_SET_DIR on this PC
   - F-build-55 seam_routes test fails when the Swift client calls a door the Talk-path list lacks
-- `findings/character.md`: 79 findings
+- `findings/character.md`: 80 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -452,7 +453,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 Lead's held-out run 47449967690 numbers (gemma3:4b)
   - F-character-79 Persona examples reach the model as the turns before his words
   - F-character-80 Her-warmth round 1: spoken regresses and the honesty answer still dodges
-- `findings/ci.md`: 77 findings
+  - F-character-81 Her-warmth rounds 2 and 3 tune numbers (runs 47485904273 and 47490135780)
+- `findings/ci.md`: 78 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
@@ -530,6 +532,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-81 memory-long's Ollama download can fail with tar "premature end"
   - F-ci-82 Deciding run 47457820967 (8ea4dc20): Home AX5 and Onboarding green; wiring-thread fails because the thread screen moves
   - F-ci-83 macos-15 runner image has only the 26.2 SDK
+  - F-ci-84 Character tune shard failed on the Ollama download: tar premature end
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
