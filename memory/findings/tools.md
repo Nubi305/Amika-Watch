@@ -204,11 +204,12 @@ Tried: cancelling stale queued CI runs on the repo. The permission check refused
 gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified) for run 47448429000 failed: `Forbidden (agent proxy: no rule or network setting allows this host)` for productionresultssa9.blob.core.windows.net (HTTP 403 from the egress proxy). The artifact list itself (gh api .../runs/<id>/artifacts (unverified)) works. Use the job logs already saved in the scratchpad (for example fm-145443807085.log) to read run results.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L863 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L863 tool"],"missed":["2026-12-05 known_failure"]} -->
 
 ## F-tools-47 A foreground wait longer than 600 s is moved to the background
 A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverified) and a timeout of 1500000 ms did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bgfd6c0ov)." Use a Monitor or a background run and wait for the notice.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
@@ -218,12 +219,13 @@ A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) 
 ## F-tools-49 SendMessage to the lead is refused: use mcp__claude-code-remote__send_message
 SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name — there is only one team per session`. The error text says to message that session with mcp__claude-code-remote__send_message and the session_id instead.
 
-<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L712 agent","722d2df1:L713 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L60 agent","fa7f166a:L61 tool","fa7f166a:L64 agent","fa7f166a:L65 tool","fa7f166a:L67 agent","fa7f166a:L71 tool","fa7f166a:L105 agent"],"by":["claude-code"]} -->
 
 ## F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
 Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1436 tool","fa7f166a:L1440 agent","fa7f166a:L1441 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
 `gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.
@@ -266,3 +268,8 @@ Waiting for a check_all output with a foreground until grep -q '^exit=' <output 
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L1705 agent","8072da25:L1706 tool","8072da25:L1871 agent","8072da25:L1872 tool"]} -->
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1436 tool","fa7f166a:L1440 agent","fa7f166a:L1441 tool"]} -->
+
+## F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
+A foreground until grep -q "check_all exit" ...; do sleep 15; done (unverified) with timeout 2400000 was moved to the background at 600 s: "Command did not complete within its 600s timeout and was moved to the background (ID: bblcmt9xj)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3515 agent","fa7f166a:L3517 tool"],"by":["claude-code"]} -->

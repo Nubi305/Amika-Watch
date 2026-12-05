@@ -81,6 +81,14 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - [x] Deciding run 47457820967 on 8ea4dc20 was red on PhoneWiringUITests.testMarkDoneFromTheThreadScreen only (F-ci-82); main not moved; sent to phone-amika.
 - [x] listen-ahead brief committed (4835c23c) and sent to fast-mind (session_01E2FzvjmoRQ44FwZv6ezC5v).
 - [x] Lead at 419bea4 holds talkloop, alerts, redteam, listening, lab, heart, design, pairing and installer; the lead merged heart (D-49 verified; B5 follow-up), design f248378 with pairing 22904fb, installer c8870e9 and lab 698eb8f during the account limit (E178).
+- [x] 540888c9 pushed: the JSON grammar (ea6d2431) and the merge of the lead's fb088c10. check_all passed (AmikaCore 1,701 tests, MindLlama 20 of 20, guards clean) after rebuilding the stale release amika-phone-turn (F-build-89). The lead and phone-eval were told.
+- [x] T-171 Proxy run 47519931896 (head 0757177) finished: repack 0 restored prefill 18.2 tok/s, first token median 13.8 s, cold 127.9 s; repack 1 hit its 600 s limit with no output, not measured. Reported to the lead at L3394 (F-mind-26).
+- [x] Answered the lead's cross-session questions 2 and 3 (L3056 was answer 1): cross-turn KV estimate F-mind-24, and Metal not measured on the macos-15 runner (T-174).
+- [x] Notes commit e86b1187 pushed with F-mind-23 and F-mind-24 to claude/v15-phone-mind (L3406).
+- [x] T-174 Send the lead answers 2 and 3 of the cross-session question: 2 is the cross-turn KV estimate (F-mind-24; nothing changed, about 148 tokens per turn instead of up to 485 at p50 with a full history); 3 is Metal (none on the macos-15 arm64 runner; GPU prefill stays not measured, real phone only). Answer 1 was already sent at L3056.
+- [x] (part): the lead's JSON grammar item is built and committed locally as ea6d2431; MindLlama tests pass 20 of 20 (L3485) (also R-003, R-010, R-011)
+- [x] Answered the lead's first question on first-token time (L3056): restore is used (250 new tokens read, 2,336 cached); restore 40 to 61 ms; cold turn 2,586 tokens in 81,771 ms; restored turn about 10.9 s at about 23 tok/s, which is prefill of the 250 new tokens.
+- [x] Lead's JSON grammar item built locally (L3243 to L3346): optional grammar on MindSampling, badGrammar error, learn-call JSON check on gemma3 4B. Not pushed.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open (T-003).

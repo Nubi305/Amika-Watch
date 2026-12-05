@@ -5,7 +5,7 @@ import Foundation
 /// the context window, and llama.cpp's compute buffers. The KV size follows llama.cpp's own layout (llama-kv-cache):
 /// full-attention layers keep `contextTokens` cells, sliding-window layers min(context, window + ubatch) rounded up
 /// to 256. The compute buffer is what llama.cpp's log reports for the loaded model ("compute buffer size").
-/// The peak footprint on his phone is not this: only the phone can measure it (phone-pocket's Lab).
+/// The peak footprint on the user's phone is not this: only the phone can measure it (phone-pocket's Lab).
 public struct MindBudget: Codable, Sendable, Equatable {
     public struct Shape: Codable, Sendable, Equatable {
         public var layers: Int

@@ -75,7 +75,7 @@ Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm ove
 ## F-mind-09 Ollama 0.40.21 returns the rendered prompt via _debug_render_only
 POST /api/chat with `_debug_render_only` true makes Ollama return DebugInfo.rendered_template (JSON key `rendered_template`) without calling the model. Source: api/types.go and server/routes.go in ollama v0.40.21. Used by tools/mind/ollama_tokens.py to get the prompt Ollama feeds gemma3:4b. Not yet run against a live Ollama.
 
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L153 agent","fa7f166a:L156 agent","fa7f166a:L157 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L153 agent","fa7f166a:L156 agent","fa7f166a:L157 tool","fa7f166a:L1189 tool","fa7f166a:L1194 tool","fa7f166a:L1196 agent","fa7f166a:L1199 agent","fa7f166a:L1285 tool"],"by":["claude-code","person"]} -->
 
 ## F-mind-10 Greedy parity on gemma3 4B runs about 1 minute per turn on 4 CPU cores
 `MindBench parity` with --count 3 --max 40 --threads 4 took 3m18s real (user 12m57s), with 2 of 3 calls equal to the cold read. The 20-turn run was started in the background (task bjehvx6rs) and killed at L497 because it had no logit data for diagnosis.
@@ -114,9 +114,125 @@ Run 47498404082 (mind.yml app job, job 145606773267, head 5692162): `xcodebuild 
 ## F-mind-17 phone-mind MindGovernor API at 5692162
 claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
 
-<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
 
 ## F-mind-18 MindGovernorTests resignActiveCutsAGPUReplyAndNoGPUWorkFollows is a race
 The test marks read after resign returns, so the CPU retry can land before the mark. It failed once in check_all (run 1) on phone-pocket round 3 and passed 5/5 when run alone. Fix or rerun; do not treat a single failure as a real regression until it repeats.
 
-<!-- librarian {"since":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
+
+## F-mind-19 20-turn greedy parity on gemma3 4B: restored == cold 20/20 (logits identical); restored vs one pass 12/20 equal text, ma
+mind.yml linux, run 47504561699 (commit f5e4617; llama.cpp b13004 built with clang; gemma-3-4b-it-Q4_K_M.gguf sha256 882e8d2d…; 4 threads; greedy, 220 tokens; the first 20 recorded eval turns):
+- restored prefix vs the cold path (read, save, clear, restore): text equal 20/20; first-reply logits max_abs_diff 0 on 20/20.
+- restored vs one pass (whole prompt read in one go): text equal 12/20; first-token logits max_abs_diff 0.94–2.31 (spread 62–75), same top token 20/20.
+- every turn restored and read only its new tokens (107–188 of 2,443–2,524); restore 34–36 ms; prefix state file 169,526,636 bytes.
+- MindLlama swift test 16/16 in the same job, models required (the 50-turn reference-token test included).
+Why: mind.yml linux run 47504561699 (commit f5e4617, ubuntu-24.04 swift:6.2 container, 4 threads, CPU)
+
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
+
+## F-mind-20 AmikaPhone with MindLlama builds for the simulator, launches there (llama.framework loads), and builds unsigned for iOS
+Run 47506549279: uncached llama.xcframework fetch 238 s (152 s in run 47498404082), 71,788 KiB: ios-arm64 14,044 KiB (release zip), ios-arm64_x86_64-simulator 28,848 KiB (built from a105b192), macos-arm64_x86_64 28,888 KiB. xcodegen, then AmikaPhone for generic/platform=iOS Simulator: BUILD SUCCEEDED, Frameworks: llama.framework. Ad-hoc signed, installed and launched: com.yourname.amikawatch pid alive after 20 s. AmikaPhone for generic/platform=iOS, unsigned: BUILD SUCCEEDED, Frameworks: llama.framework, llama binary sha256 b0ded87733e322d86775dd364fd0ed6911608aa5b670ef650c3ebc0732a24b11. Not measured: a signed install on the user's phone, Metal, memory, speed on the phone.
+Why: mind.yml app run 47506549279 (commit 7f58911, merge b8fd750 of the lead's a5ca805), Xcode 26.3, macOS runner
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["person"]} -->
+
+## F-mind-21 Proxy speed (macos-15 CPU, 2 threads, 250 tokens, 5 runs): first token 13.5 s median on the runner; repack 1 ran past th
+Run 47514218560, mind.yml job proxy, head dc1376f, Xcode 26 selected. MindBench ran gemma3 4B on the CPU, restored the persona prefix (2,336 tokens cached; 2,586 built), and read 250 new tokens per turn.
+
+Repack 0, runs 1–5:
+- first token: 12,543, 17,767, 13,508, 13,591 and 12,543 ms (median 13,508);
+- generation: 3.00, 2.99, 2.76, 2.62 and 3.18 tok/s (median 2.99).
+
+Other measurements:
+- load_s 37.13;
+- prefix_state_bytes 169,526,636;
+- budget: weights 2,483,218,432, compute 568,883,937, kv 0, total 3,052,102,369 bytes.
+
+Proxy figures (runner time × 0.59–0.63, the brief's M1 → A19 Pro scale), labelled as a proxy and not the user's phone:
+- first token about 8.0–8.5 s at the median (7.4–11.2 s across the runs);
+- about 197–211 ms per generated token (4.7–5.1 tok/s).
+
+Repack 1 printed nothing in 36 minutes: repack 0 ended at 11:32:27, and the job hit timeout-minutes 45 at 12:08:49 and was cancelled. Repack 1 is not measured, and the cause (slow or stuck) is not known. Not measured anywhere: the user's phone, Metal, peak memory and battery.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-22 Local restored turn: the first token is prefill of the new tokens, not a restore fault
+Local run on this container, `MindBench speed` with 2 runs, 250 new tokens, 4 threads, gemma-3-4b-it Q4_K_M (check_all running at the same time, so rough):
+- cold turn: read 2,586 tokens in 81,771 ms (31.6 tok/s); first token 81,808 ms.
+- restored turns: restore 40 and 61 ms; read 250 (cached 2,336) in about 10,800 ms (23 tok/s); first token about 10,880 ms.
+A restored turn reads only the new tokens, so the slow first token is prefill of those tokens, not an unused restore.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L2991 tool","fa7f166a:L2916 tool"],"by":["claude-code"]} -->
+
+## F-mind-23 Held-out turns read 119 tokens after the cached prefix at p50 (p90 161, max 485); history and recall are rare, her day a
+Data: the 50 held-out prompts in AmikaCore/MindLlama/Tests/MindLlamaTests/Fixtures/eval_turns.json (the character eval's held-out set, shipped variant, recorded by tools/mind/record_turns.py). They are tokenized by the gemma-3 reference tokenizer, which agrees with llama.cpp b13004 on 50/50 turns. Each section's tokens are counted as cumulative token differences across the rendered prompt; the sections add up exactly to the total.
+
+The cached prefix is 2,332 tokens. Tokens after it, across the 50 turns:
+
+| Section | p50 | p90 | max | mean | Turns using it |
+|---|---|---|---|---|---|
+| Total after the prefix | 119 | 161 | 485 | 134.0 | 50 |
+| History (earlier exchanges) | 0 | 32 | 342 | 11.8 | 7 |
+| Recall ("What you remember about him" lines) | 0 | 0 | 35 | 1.9 | 3 |
+| Context (framing line, device, weekday and time, calendar, scheduled-note and care notes) | 33 | 52 | 91 | 36.8 | 50 |
+| Her own day (one paragraph) | 63 | 63 | 63 | 61.1 | 50 |
+| The user's message (after "[He says:]") | 13 | 19 | 47 | 14.5 | 50 |
+| Chat template | 8 | 8 | 8 | 8.0 | 50 |
+
+For the first 20 calls, the reads match parity run 47504561699 (107–188 tokens).
+
+Call 36 is the only full window: 12 exchanges of history make 342 tokens (about 28.5 per exchange), and the turn reads 485 tokens. 43 of the 50 turns have no history at all, so p50 understates a long conversation.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-24 Cross-turn KV: what BrainSession's layout keeps append-only and what breaks it (estimate, nothing changed)
+Layout (BrainTurn.swift `messages`, the same as ollama.py): the system prompt and examples (the cached prefix), then the history window of exchanges, then one user message holding the now-block (framing, her own day, device, time, context, recall) followed by the user's message.
+
+The context and recall come after the history, so they do not by themselves break an append-only cache.
+
+What does break it:
+1. With exactHistory false (the held-out layout: history keeps the user's raw words), turn N's now-block is not in turn N+1's history. Turn N+1 therefore diverges at the start of turn N's user message. It must read turn N's raw message, her reply N, and its own now-block plus message: about 28.5 + 119 ≈ 148 tokens at p50 (F-mind-23 figures). Reading from the prefix with a full 12-turn window costs about 485 (call 36).
+2. The history window (brainHistoryWindow, maxTurns 12) keeps its start until it would hold 13 turns, then cuts to the newest 6. That turn reads from the prefix end: about 6 × 28.5 + 119 ≈ 290 tokens, once every 7 turns.
+3. History holds her reply as tagged text (raw). The tokens llama.cpp sampled may tokenize differently from that text, which would diverge inside reply N (not measured).
+4. Her own day (63 tokens) and the context are rebuilt every turn, so they are always new tokens, even when unchanged for hours.
+
+With exactHistory true (ollama.py exact_history), turn N's sent message stays in history and the cache stays append-only, except at window cuts and reply re-tokenization. History then carries every old now-block, about 96 more tokens per exchange.
+
+Today the engine clears the KV every reply and restores only the persona prefix. Cross-turn KV is not built, and nothing in the layout was changed (the layout is shared with the Python brain and the held-out bar).
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-25 MindLlamaLog cut loses the budget mark after large model loads
+llama.cpp's log in MindLlamaEngine.swift is capped at 200,000 characters. Loading gemma3 writes enough that the cap cut the text, and then `budgetComesFromLlamaCpp` failed with `budget.weightsBytes > 0 && budget.kvBytes > 0` false, because the budget was read as zero. Fix: the log counts bytes cut from the front, so a mark taken before a cut still works. Test: the full MindLlama suite passes 20 of 20.
+
+<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3326 tool","fa7f166a:L3345 agent","fa7f166a:L3346 tool"],"by":["claude-code"]} -->
+
+## F-mind-26 Proxy first-token breakdown (run 47519931896): prefill 18.2 tok/s restored, 20.2 cold; restore 25–228 ms; repack 1 stopp
+Run 47519931896, mind.yml job proxy, head 0757177: macos-15 runner, Apple M1 (Virtual), 3 CPUs, 7.5 GB; CPU, 2 threads; gemma3 4B Q4_K_M.
+
+Repack 0:
+
+| Run | Restore | Tokens read | Prefill | First token | Decode |
+|---|---|---|---|---|---|
+| Cold | 0 ms | 2,586 | 127,775 ms (20.2 tok/s) | 127,891 ms | 2.90 tok/s |
+| Restored 1–5 | 228 / 100 / 39 / 70 / 25 ms | 250 (2,336 cached) | 15.2–19.7 tok/s, median 18.2 | 12,769–16,614 ms, median 13,818 | 2.61–3.38 tok/s |
+
+Also: load 27.79 s; prefix state 169,526,636 bytes.
+
+First token is almost all prefill. With the prefix restored, the turn reads 250 tokens instead of 2,586, which is 9.3× quicker to the first token.
+
+Repack 1 was killed by SIGALRM (exit 142) at its 600 s limit and printed no run line, not even the cold turn. It is not measured, and whether it was slow or hung is not known. The phone keeps repack 0.
+
+Proxy first token (runner time × 0.59–0.63; proxy, not the user's phone): tokens after the prefix (F-mind-23) ÷ 18.2 tok/s:
+
+| Turn | Tokens | Runner | Proxy |
+|---|---|---|---|
+| p50 | 119 | ≈ 6.5 s | ≈ 3.9–4.1 s |
+| p90 | 161 | ≈ 8.8 s | ≈ 5.2–5.6 s |
+| Full 12-turn history | 485 | ≈ 26.6 s | ≈ 15.7–16.8 s |
+| Cross-turn KV estimate (F-mind-24) | ≈ 148 | ≈ 8.1 s | ≈ 4.8–5.1 s |
+
+Not counted: the restore (under 0.25 s) and the speech after the first token. Not measured: Metal and GPU prefill (the runner's GPU is paravirtual, so the real phone only), peak memory, battery.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
