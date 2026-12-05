@@ -19,6 +19,26 @@ final class PocketUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["pocketHeadline"].waitForExistence(timeout: 5))
     }
 
+    /// The list builds rows lazily: a row below the fold is not in the tree until scrolled to (lead run 47514814572:
+    /// "no pocket.b10.peak" and no pocketTasks, the B7 rows above them found). Swipes toward the element, first down
+    /// the list (or up, `downFirst: false`), then the other way, until it exists with its centre on screen.
+    @discardableResult
+    private func reveal(_ app: XCUIApplication, _ element: XCUIElement, downFirst: Bool = true) -> Bool {
+        let window = app.windows.firstMatch.frame
+        func onScreen() -> Bool {
+            guard element.waitForExistence(timeout: 1) else { return false }
+            let f = element.frame
+            return !f.isEmpty && window.contains(CGPoint(x: f.midX, y: f.midY))
+        }
+        for down in [downFirst, !downFirst] {
+            for _ in 0..<6 where !onScreen() {
+                if down { app.swipeUp() } else { app.swipeDown() }
+            }
+            if onScreen() { return true }
+        }
+        return false
+    }
+
     private func screenshot(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "phone-\(name)"
@@ -35,19 +55,23 @@ final class PocketUITests: XCTestCase {
         if app.buttons["pocketStop"].exists { app.buttons["pocketStop"].tap() }
         for id in ["pocket.b7.unlocked", "pocket.b7.locked", "pocket.b8.background", "pocket.b10.peak"] {
             let row = app.staticTexts[id]
-            XCTAssertTrue(row.waitForExistence(timeout: 5), "no \(id)")
+            XCTAssertTrue(reveal(app, row), "no \(id)")
+            guard row.exists else { continue }
             XCTAssertTrue(row.label.contains("not measured"), "\(id) shows a number before any Talk: \(row.label)")
         }
-        app.buttons["pocketStart"].tap()
+        let start = app.buttons["pocketStart"]
+        XCTAssertTrue(reveal(app, start, downFirst: false), "no Start the pocket day")
+        start.tap()
         XCTAssertTrue(app.staticTexts["pocketHeadline"].label.contains("running"))
         let export = app.buttons["pocketExport"]
-        for _ in 0..<4 where !export.isHittable { app.swipeUp() }
+        XCTAssertTrue(reveal(app, export), "no Export the day as JSON")
         export.tap()
         let json = app.staticTexts["pocketJSON"]
-        XCTAssertTrue(json.waitForExistence(timeout: 5), "no exported JSON shown")
+        XCTAssertTrue(reveal(app, json), "no exported JSON shown")
         XCTAssertTrue(json.label.contains("amika_pocket_day"), json.label)
         screenshot(app, "pocket-export")
-        app.buttons["pocketStop"].firstMatch.tap()
+        let stop = app.buttons["pocketStop"].firstMatch
+        if reveal(app, stop, downFirst: false) { stop.tap() }
     }
 
     /// A typed Watch Talk handed over 4 s after launch, with the app already sent to the background: her reply's last
@@ -62,17 +86,18 @@ final class PocketUITests: XCTestCase {
         app.activate()
         openPocket(app)
         let tasks = app.staticTexts["pocketTasks"]
-        XCTAssertTrue(tasks.waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app, tasks), "no pocketTasks line at the list's end")
+        guard tasks.exists else { return }
         print("POCKET \(tasks.label)")
         XCTAssertTrue(tasks.label.contains("replied background=true"), "the reply did not go out in the background: \(tasks.label)")
         XCTAssertTrue(tasks.label.contains("tasks ended: finished"), "the background task did not end on the reply: \(tasks.label)")
         XCTAssertTrue(tasks.label.contains("open: 0"), "a background task was left open: \(tasks.label)")
         XCTAssertTrue(tasks.label.contains("background=true"), tasks.label)
         let export = app.buttons["pocketExport"]
-        for _ in 0..<4 where !export.isHittable { app.swipeUp() }
+        XCTAssertTrue(reveal(app, export, downFirst: false), "no Export the day as JSON")
         export.tap()
         let json = app.staticTexts["pocketJSON"]
-        XCTAssertTrue(json.waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app, json), "no exported JSON shown")
         XCTAssertFalse(json.label.contains("Made-up"), "the user's words are in the export")
         XCTAssertFalse(json.label.contains("pocket-ui-test"), "a turn id is in the export")
         screenshot(app, "pocket-background-talk")

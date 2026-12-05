@@ -466,7 +466,7 @@ project.yml gives the Watch app PRODUCT_NAME Amika, the same as the phone app. `
 ## F-ci-92 swift_brain.sh smoke check piped the brain into head -1: broken pipe, exit 132 (run 47503796982)
 Run 47503796982 (held-out, python vs swift): every swift shard failed in setup. The GGUF sha checked OK and llama.cpp b13004 and amika-phone-turn-mind built; the hello was answered, but | head -1 closed the pipe before the brain wrote its bye reply, and Channel's FileHandle write try! crashed (Illegal instruction). Fixed: read the whole answer into a variable, show its first line; a test forbids a pipe to head in swift_brain.sh. The run was cancelled; no scores from it.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":[]} -->
 
 ## F-ci-93 Run 47514814572 (b797eff0): both iPhone shards red; Settings restructure and phone-first screens audited for the first t
 Lead deciding run 47514814572 on b797eff0: changes, bridge, install-lint, latency, install-macos, install-windows, silero-vad, phone-memory and apple-watch green; apple (dynamic) and apple (rest) red, both failing each test in both iterations. Compile errors had stopped every run since 0f71ec15 (the Settings root list of groups), so these screens met the UI tests here first.
@@ -474,3 +474,8 @@ Dynamic shard: DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL, one 'Text cli
 Rest shard: SettingsGroupsUITests light, Her Mind footer 'Amika's art downloads from your Mac...' Contrast nearly passed; dark, Privacy 'United States (default)' Text clipped (a UILabel). MindDownloadUITests both tests: the Moments footer 'At most 3 moments a day...' measured 3.33:1, element-less Text clipped on Her Mind, and mindDownloadCellular / modelsKeepOnDelete not reachable in Settings. PocketUITests: no pocket.b10.peak, no pocketTasks. Onboarding passed on retry only (Test Connection moved 20 pt during the audit; one audit timed out, -56). Main not moved.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-ci-94 compile.yml runs on a push that changes docs/compile/REQUEST.md; ci.yml ignores docs and memory pushes
+compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md (plus workflow_dispatch) and runs the apple and apple-watch compile of both apps. ci.yml's paths-ignore is docs/**, memory/**, **/*.md and AMIKA_WATCH_SPEC.md, so a push that only changes those does not start ci.yml. A push whose range includes code (such as a merged lead branch) starts ci.yml, so push the code merge alone with [skip ci] first. Run 47518887652 on c64d606 passed (apple job success).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2795 tool","169e526f:L2801 tool","169e526f:L2804 agent","169e526f:L2810 tool","169e526f:L2818 tool","169e526f:L2821 agent"],"by":["claude-code"]} -->
