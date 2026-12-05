@@ -38,7 +38,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
-- `decisions.md`: 406 decisions
+- `decisions.md`: 407 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -445,6 +445,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-404 Linux parity job prints logit gaps to its log and fails on swift test failure
   - D-405 The user approved the memory.py role fix, the junk-fact filter and her-warmth's pushes to its branch
   - D-406 Delete All wipes the iPhone first; the Mac is asked after, only if paired; waiting words live in backup-excluded files
+  - D-407 The user's yes to two scorer changes: D-243's ordinary first words, and "Don't say that." counted as minimizing in a cri
 - `findings/apps.md`: 35 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
