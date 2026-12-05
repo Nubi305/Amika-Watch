@@ -1,0 +1,128 @@
+# Review of the app code since 48498344 (brief: docs/briefs/fable-review-app.md)
+
+Scope: `git diff 48498344..HEAD -- AmikaPhone AmikaWatch Shared` at 928c686, and the AmikaCore logic those files call.
+Nothing was fixed. Nothing here was run on an iPhone or a Watch: every device effect below is **not measured**.
+
+"Reproduced" means a test in `AmikaCore/Tests/AmikaCoreTests/FableAppReviewTests.swift` fails on Linux (Swift 6.2,
+`swift test --filter FableAppReviewTests`: 4 tests, 12 issues). Those tests fail on purpose, so `swift test` is red on
+this branch until the fixes land. "Read only" means found by reading the code; the app does not build on Linux.
+All example words are made up.
+
+## Ranked findings
+
+### 1. Ordinary talk is sent to a Mac that is not there (bug; reproduced)
+`AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift:44`, `BrainChoice.swift:195` (MacNeed.of), `AmikaPhone/Models/PhoneModel.swift:1366,1389`.
+With her mind ready, any turn that holds a word of MacNeed's lists goes to the Mac, whatever the setting.
+- State: her mind downloaded, no Mac (the goal's setup), app just launched (LiteSwitch starts `.full`, so `macAway` is false).
+- He says "My sister sent me a message and I cried" (`.mail`), "I had a long meeting today and I feel drained",
+  "The news about my uncle made me sad" or "I could not turn off my thoughts last night" (`.tools`).
+- Result: `answerOnIPhone` returns false at :1389; the turn waits out the Bridge's timeouts against
+  `http://192.168.1.10:8000` (longer than a background Watch turn has), then Lite answers or the Watch shows
+  "Bridge offline". Once the switch is in lite mode she says the fixed line "I can't reach your Mac right now, so I
+  can't check your messages. Ask me again when it's back." to all of the above.
+Test: `ordinaryTalkStaysWithHerMind`.
+
+### 2. The ML screen's verdict does not reach the card on several routes (crisis; part reproduced)
+a. Reproduced. `PhoneModel.swift:1432-1435` → `BrainChoice.swift:877` (PhoneBrainTurn.run) → `StreamRelay.swift:73`.
+   On the iPhone's own turn the verdict rides only on `done`. A turn that breaks after her first sentence
+   (`.failed(sentAnything: true)`), or that he stops or barges into, closes through `StreamRelay.careNotice`: the
+   phrase backstop alone. Words only the ML screen flags get no card. Test: `aBrokenTurnKeepsTheScreensVerdict`.
+b. Read only. `PhoneModel.swift:608` (`onPhone` → `CrisisBackstop.screened`, `CrisisBackstop.swift:188`) takes phrases
+   and the Bridge's `care` only. It is the one screen for every Lite reply (`relayLite` :615), the refused and
+   did-not-hear replies (:800, :830) and the error reply (`liteUnavailable` :841, called at :1458 with the verdict in
+   scope). `turnVerdict` is already computed on these routes (:809, :1383) and used only for her hands.
+   State: her mind not downloaded yet, Lite answers, he says something only the ML screen flags → no card.
+c. Read only. The Apple-model branch of `answerOnIPhone` passes no verdict to its prompt (her own mind gets the
+   crisis note); the card still comes with `done`.
+
+### 3. PocketPolicy's plan is never obeyed (bug; read only)
+`AmikaPhone/Services/PhonePocket.swift:254` (plan stored in `lastPlan`), `PhoneModel.swift:1359-1400`, `MindGovernor.swift:133`.
+The plan (low free memory, critical heat, low battery → Lite or no load) is recorded for the Lab and nothing else
+reads it; `MindGovernor.enterEngine` loads the GGUF regardless.
+State: free-account signature (see 10), little memory free, Watch Talk with the phone locked → the 2.5–2.9 GB load
+starts anyway → iOS ends the app, the Watch hears nothing until its 40 s timeout.
+
+### 4. First turn after a background relaunch misses her mind (bug; read only)
+`AmikaPhone/Services/PhoneHerMind.swift:90`, `ModelDownloads.swift:312-329`, `AmikaPhoneApp.swift` init.
+`prepareIfReady` reads `MindDownload.shared.file`, whose `ready` is set by an async Task started in MindDownload's
+init; nothing touches MindDownload or `prepareIfReady` at launch.
+State: iOS relaunches the app in the background for a Watch Talk → first `prepareIfReady` sees no file → that turn
+goes to Lite or the Bridge path. `PhonePocket.mind` is nil until then, so PocketReload's pre-load at `talk_start`
+cannot run on the turn it exists for. Not checked: whether a view touches MindDownload in a background launch.
+
+### 5. Main-thread calls wait behind a model load (bug; reproduced)
+`AmikaCore/Sources/AmikaCore/MindGovernor.swift:133-149` (the lock is held through `engine.load`), callers
+`AmikaPhone/Services/PhoneMind.swift:75-87`.
+`stop()`, `appWillResignActive`, `setThermal`, `memoryWarning`, `unloadIfIdle` wait for the whole load.
+State: a cold load is running and he locks the phone or taps Stop → the main thread is held for the rest of the
+load; `resignWaitSeconds` (2 s) does not bound it. Test: `mainThreadCallsDoNotWaitForALoad` (1.5 s load → 1.5 s wait).
+Also read only: `prepareIfReady` opens the SQLite store and reads the persona on the main actor before every turn's
+first use.
+
+### 6. A turn that arrives while the last one is still stopping is swallowed (bug; read only)
+`PhoneModel.swift:1392-1396`. After a 1 s wait, `streaming.isBusy` → `return true`: the turn counts as answered,
+nothing is sent, the Watch gets no error, and her hands may already have been booked at :1386. StreamingRelay's
+`stopGrace` is 2 s and a phone-mind reply is cancelled only after the relay ends (`producer.cancel()` :1447).
+State: he taps Stop on the Watch and asks again within a second or two, or a Watch Talk arrives while the iPhone
+answers a typed turn → silence for 40 s. The Mac path (`streamToWatch`) returns false here and falls back.
+
+### 7. The background task is given back while she is still answering (bug; reproduced)
+`AmikaCore/Sources/AmikaCore/PocketWake.swift:35,72`. `idleLimit` (25 s) counts only chunks in and out.
+State: his question's last chunk at 0 s, cold load (PocketReload.loadBudget 20 s) + prompt + first sentence + Kokoro
+(6 s) → `.end(.idle)` at 25 s, the app is suspended mid-reply, nobody tells the Watch. On `.outOfTime` and
+`.expired` no error reply goes to the Watch either. Test: `aTurnStillBeingAnsweredKeepsItsBackgroundTask`.
+
+### 8. His words go to the default LAN address when no Mac was ever paired (privacy; read only)
+`PhoneModel.swift:26,114-124,1398-1399`. `client()` has no "paired" guard (empty key accepted) and the default URL is
+`http://192.168.1.10:8000`. On every phone-mind turn while the switch is `.full` (each launch starts there),
+`brainScreen(heard)` POSTs his words in plain HTTP to whatever answers at that address on the current network
+(`blocksPlainHTTP` only stops known public Wi-Fi).
+
+### 9. A finished model download can be lost (data loss; read only)
+`AmikaPhone/Services/ModelDownloads.swift:114,247-254`. A background download that ends with nobody waiting is moved
+to `tmp/ModelTransfers/<UUID>` and remembered only in memory (`landed`).
+State: the 2.5 GB download ends while the app is suspended, the app is ended before `MindDownload.start()` runs
+again → the file is orphaned in tmp (iOS may purge it) and the download starts over. The relaunch for URLSession
+events does not touch MindDownload.
+
+### 10. Free-account install: the App Group name in Info.plist is not the one signed (bug; read only, not measured)
+`Shared/PetStore.swift:17`, Info.plist key `AmikaAppGroup` in the app, Watch app, widgets and complication;
+`Config/Entitlements/AmikaPhone.entitlements:13`.
+WatchBridge renames the group to `group.<bundle id>.<TEAM ID>`; the code reads `group.<prefix>.amikawatch` from
+Info.plist. `UserDefaults(suiteName:)` then returns a store the extensions cannot see and `containerURL` returns nil:
+the complication and widgets show no pet or mood, the art pack falls back to the app's own folder. No crash found
+(all optional). phone-ship's fix had not landed on `claude/epic-brown-wgr4lg` when this was written (last commit seen
+73a7e5b). `com.apple.developer.kernel.increased-memory-limit` is probably dropped by a free profile: see 3.
+
+### 11. The pocket day counts replies that were never delivered (measurement, R-002; read only)
+`AmikaPhone/Services/PhoneServices.swift:40`. `PhonePocket.shared.sent(message)` runs before the reachability check
+that drops the message, so B8's "answered" and first-voice times include replies the Watch never got.
+
+### 12. Delete All and what is left (privacy/data loss; read only)
+- `AmikaPhone/Services/PhoneBrain.swift` `file` has no wipe guard: a turn in flight during Delete All files his
+  words into the outbox (UserDefaults) and Chat after the wipe (`PhoneModel.swift:1465`).
+- The outbox (up to 50 turns of his words) and the chat cache are in UserDefaults, which is backed up; her memory
+  store is excluded from backup. With her own mind and no Mac the outbox never drains.
+- `MindDownload.wipe` (:374) keeps the model when "keep" is set: by design, noted only.
+
+### 13. Smaller (nit; read only)
+- `MindLlamaEngine.swift:380` throws `MindError.tooLong`; nothing handles it (4096 context, 12-turn window): the turn
+  fails with no words and goes to the Mac/Lite path.
+- `PhoneModel.swift:1373`: a failed transcription returns false after the turn was marked started.
+- `PhoneServices.swift:200-225`: the background task begins after a hop to the main actor (a race with suspension;
+  unproven).
+- `PhoneHands.swift:90`: an alarm's or timer's notification body is the booking's text, on the lock screen.
+- Resign-active cuts a foreground GPU reply mid-sentence when he locks the phone (by design; the Watch gets the
+  broken-stream ending, see 2a for its card).
+
+## Checked and found in order
+- Log lines in scope carry ids, sizes and states, not his words; no path or text in `PhoneHerMind`'s errors.
+- The Watch ignores replies of an older turn (`r.id == talkId`).
+- `MemoryStore` refuses writes after `close()`; her memory and prefix state are `completeUntilFirstUserAuthentication`
+  and excluded from backup; before first unlock the store's open fails and Lite answers.
+- Settings changes are pushed (`onChange(of: model.settings)`).
+- Model resume: the record is dropped when the pinned SHA-256 changes; a file counts as ready only when verified.
+
+## Not reviewed
+LiteVoice's diff, the helpline country rows, DeviceDiagnostics, ModelDownloadViews, the Settings rows for Delete All, BrainLearn while
+suspended, `resideload.sh`.
