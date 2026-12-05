@@ -642,7 +642,9 @@ struct PocketMindAdapterTests {
 
 @Suite("Pocket: a turn with and without phone-mind")
 struct PocketTurnTests {
-    private let clock: @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    // A clock that stands still: no load counts as late (PocketReload.loadBudget) because the machine is busy with
+    // check_all's other suites (phone-mind saw it fail at 39.5 s on the real clock).
+    private let clock: @Sendable () -> TimeInterval = { 1_000 }
 
     /// No mind attached (today's build): lite is the only engine, nothing is loaded, nothing is readied, and the
     /// record keeps today's rule. The same plan as PocketPolicy on today's readings.
@@ -865,7 +867,9 @@ struct PocketDeliveryTests {
 /// fable-app review items 3 and 4: the first Talk after a background relaunch uses her mind; the plan is obeyed.
 @Suite("Pocket: the turn path obeys the plan and finds her mind")
 struct PocketTurnPathTests {
-    private let clock: @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    // A clock that stands still: no load counts as late (PocketReload.loadBudget) because the machine is busy with
+    // check_all's other suites (phone-mind saw it fail at 39.5 s on the real clock).
+    private let clock: @Sendable () -> TimeInterval = { 1_000 }
 
     /// iOS relaunches the app for a Watch Talk: the first event is talk_start, and the launch's check of her file
     /// (on disk and verified) ends a moment later. The turn waits for it, makes her mind, and answers with it.
