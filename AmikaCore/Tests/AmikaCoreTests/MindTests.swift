@@ -121,3 +121,22 @@ struct MindChatTemplateTests {
         #expect(prefix.hasSuffix("Hello!<end_of_turn>\n"))
     }
 }
+
+@Suite("Her prefix state goes with Delete All")
+struct MindDeleteAllTests {
+    @Test func wipeThisPhoneDeletesHerPrefixState() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let start = try #require(model.range(of: "func wipeThisPhone("))
+        let body = model[start.upperBound...].prefix { _ in true }
+        let end = body.range(of: "\n    }\n")?.lowerBound ?? body.endIndex
+        #expect(body[..<end].contains("PhoneMindFiles.deleteAll()"))
+        let mind = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneMind.swift"), encoding: .utf8)
+        // PhoneMindFiles stands outside `#if canImport(MindLlama)`: Delete All compiles whatever is linked.
+        let files = try #require(mind.range(of: "enum PhoneMindFiles"))
+        let gate = try #require(mind.range(of: "#if canImport(MindLlama)"))
+        #expect(files.lowerBound < gate.lowerBound)
+        #expect(DeleteAll.knownStoringCalls["AmikaPhone/Services/PhoneMind.swift FileManager.default.urls(for:"] == .mindState)
+    }
+}

@@ -1,4 +1,6 @@
-# llama.cpp built here for Linux (tools/mind/build_llama_linux.sh) and the test models (tools/mind/fetch_test_models.sh).
+# llama.cpp built here for Linux (tools/mind/build_llama_linux.sh), its XCFramework (tools/mind/fetch_llama_xcframework.sh)
+# and the test models (tools/mind/fetch_test_models.sh).
 .llama/
 .models/
 .build/
+Vendor/

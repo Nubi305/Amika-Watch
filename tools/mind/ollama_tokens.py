@@ -48,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         messages = data["prefix"] + turn["tail"]
         options = {"num_ctx": 4096, "temperature": 0, "num_predict": 1, "seed": 0}
         rendered = post("/api/chat", {"model": args.model, "messages": messages, "stream": False, "options": options,
-                                      "_debug_render_only": True})["debug_info"]["rendered_template"]
+                                      "_debug_render_only": True})["_debug_info"]["rendered_template"]
         gen = post("/api/generate", {"model": args.model, "prompt": rendered, "template": "{{ .Prompt }}", "stream": False,
                                      "options": options, "keep_alive": "30m"})
         rows.append({"call": turn["call"], "rendered_sha256": hashlib.sha256(rendered.encode()).hexdigest(),

@@ -1,6 +1,6 @@
 // swift-tools-version: 6.2
 // MindLlama: her mind's llama.cpp engine (docs/briefs/phone-mind.md). One Swift engine, three places:
-// - iOS and macOS: llama.cpp's XCFramework, pinned by build and SHA-256 (the binary target `llama`);
+// - iOS and macOS: llama.cpp's XCFramework, pinned by build and SHA-256 (the binary target `llama`, Vendor/);
 // - Linux: the same llama.cpp build from source (tools/mind/build_llama_linux.sh), as the system library `llama`.
 // The module name is `llama` in both, so MindLlamaEngine.swift is the same file everywhere: the score CI gives is
 // the phone's engine's score. A package of its own, apart from AmikaCore: AmikaCore stays Foundation only, and the
@@ -14,11 +14,10 @@ let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 let llama: Target = .systemLibrary(name: "llama", path: "Sources/llama")
 let linkLlama: [LinkerSetting] = [.unsafeFlags(["-L\(here)/.llama/lib", "-Xlinker", "-rpath", "-Xlinker", "\(here)/.llama/lib"])]
 #else
-// llama.cpp b13004 (a105b192467c08611c1a00aec4f322bb947275ee), MIT. The release's zip holds ios-arm64 and macOS only.
-let llama: Target = .binaryTarget(
-    name: "llama",
-    url: "https://github.com/ggml-org/llama.cpp/releases/download/b13004/llama-b13004-xcframework.zip",
-    checksum: "cac206964a11eb406a6e9d92a251d70758c54192bcf18ab515be17b3a225749a")
+// llama.cpp b13004 (a105b192467c08611c1a00aec4f322bb947275ee), MIT: Vendor/llama.xcframework, made by
+// tools/mind/fetch_llama_xcframework.sh (git-ignored): the release zip's ios-arm64 and macOS slices, pinned by
+// SHA-256, and a simulator slice built from the same commit (the release has none, F-phone-06; D-271).
+let llama: Target = .binaryTarget(name: "llama", path: "Vendor/llama.xcframework")
 let linkLlama: [LinkerSetting] = []
 #endif
 
