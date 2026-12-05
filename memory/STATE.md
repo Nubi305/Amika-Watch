@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T07:30:46.102Z"
+through: "2026-12-05T08:57:32.287Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: Round 3 made no difference beyond seed noise (tune ALL seed 1 / seed 2, run 47490135780): | Variant | ALL | Warmth | |---|---|---| | warmth-r2b | 0.713 / 0.707 | 3.18 / 3.15 | | warmth-r3a | 0.706 / 0.738 | 3.26 / 3.22 | | warmth-r3b | 0.723 / 0.700 | 3.31 / 3.14 | - **r3b seed 1 is incomplete.** One of its six shards failed while installing Ollama (the download was cut off), so the run is marked failed. - **Next lever, round 4 (warmth-r4).** Changing her prompt lines has stopped moving the score, so I'm warming her example replies instead, since they set her tone: - "Welcome back. Come sit,…
+- **Last step**: The persona change is held up by one file outside my list. I've asked the lead whether I may commit it and won't push until they answer. - **What failed:** the lead's merge added a Swift-brain parity fixture, `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json`, which records her prompt. With my persona change, `check_all.sh` fails on it in two places: the Python freshness test and the Swift parity test. - **What I checked:** `record_turns.py` regenerates the fixture on my tree (280 turns, exit 0). On the lead's own tree, `--check` passes and prints the same "turn failed: EmptyReply"…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -25,16 +25,19 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
 - [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
+- [ ] T-149 Lead: answer whether the her-warmth worker may commit the regenerated `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json` (asked at L726). Until then nothing past c1c1900 is pushed on `claude/v15-her-warmth`.
 
 ## Next
-- [ ] T-149 [in progress] Her-warmth round 4 on `claude/v15-her-warmth`. Background `check_all` (task bclb430it, output /tmp/claude-0/-home-user-Amika-Watch/1e93b0ad-97a3-5225-b570-a5084253b9ed/tasks/bclb430it.output, log /tmp/claude-0/s/096234784059/scratchpad/check5.log, ends with 'check_all exit N') is running on the round-4 commit. Do not start a second copy. When it exits 0, push the round-4 commit and the notes commit after it, then dispatch character.yml tune on seeds 1,2 with variants warmth-r3a and warmth-r4 (warmth-r2b stays the control). Still to fix from round 1: spoken (a coffee poem…
+- [ ] T-150 [in progress] Background `check_all.sh` on the local tree (cab5029, 976254a, with the regenerated brain_turns.json uncommitted): task by9g9k1nn, output /tmp/claude-0/-home-user-Amika-Watch/1e93b0ad-97a3-5225-b570-a5084253b9ed/tasks/by9g9k1nn.output, log /tmp/claude-0/s/096234784059/scratchpad/check8.log, ends with 'check_all exit N'. Do not start a second copy. Read its exit line.
+- [ ] T-151 [blocked] Push cab5029, 976254a and a36534b to `claude/v15-her-warmth` only after check8 exits 0 and the lead answers about the fixture; commit the fixture as its own commit first.
+- [ ] T-152 After the push, dispatch character.yml on her branch and on the lead's (epic-brown-wgr4lg): held-out on seeds 1,2 and the crisis set; on her branch alone: week, follow-up, memory-long. Then a cost run for the token count Ollama reads (not measured yet). Also check whether the round-1 spoken regression (F-character-80) is fixed in shipped warmth-r3a; its spoken was 0.608 on tune seed 1.
 - [ ] T-145 [in progress] Fifteen Fable sessions (tag fable) are running: perf-b, voice-b, alive-b, alive-art-b, context-b, crisis-b, bridge-ops-b, talkloop-b, heart-b, phone-wiring, onboarding, watch-screens, resilience, streaming, dayinlife. Review workflow wddgmqjmj covers story, lite, watch-interaction, studio; lite and watch-interaction are merged at 4bf6a56. Merge each that passes review. T-144:…
 - [ ] T-146 [in progress] Check whether Opus runs again. The weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus.
 - [ ] T-142 [in progress] Read the lead's ci.yml run on 419bea4 (first full Apple build of talkloop, alerts, redteam, listening, lab, heart, design, pairing, installer). If fully green, fast-forward main (D-019); main then builds the unsigned .ipa (ipa.yml).
-- [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
-- [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review on Opus if it has reset). Merge those that pass. Also T-140: review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md) and merge on bars met.
 - [ ] T-140 Review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md) and merge on bars met
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time). Still open: T-113 and T-123 (background check_all on claude/v15-phone-amika for the three Home fixes; do not start a second copy; read its exit line from…
+- [ ] T-125 Merge phone-amika's wiring-thread fix (F-ci-82), check_all, then dispatch the deciding run on the lead; on fully green fast-forward main, dispatch unwired.yml and ipa.yml, send device-truth the run id
+- [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review on Opus if it has reset). Merge those that pass. Also T-140: review fast-mind's listen-ahead report (docs/briefs/listen-ahead.md) and merge on bars met.
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -68,27 +71,25 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- testkit/evals/character/variants/warmth-r4/ (unverified) (persona.md, format.md, now.md, examples.json copied from warmth-r3a, README.md): warmer example replies ('Welcome back. Come sit, I'll make tea. That bad?', 'Call him. You miss him, I can tell.', 'A week? That's too long. Please see a doctor, okay? I worry.'); 8,550 characters. Committed locally in the round-4 commit, not pushed.
-- `testkit/evals/character/variants/warmth-quiet-last`, `warmth-r2a`, `warmth-r3b`: deleted (git rm) in the round-4 commit, not pushed.
-- `testkit/evals/character/variants/warmth-r3a/`: persona says 'You speak briefly and mean it: no flattery, no big words, but he always hears that you care', and 'as ordinary as breathing' is shortened to 'ordinary'; 8,517 characters. Pushed in 64088d9 with its README. Kept as a control.
-- `testkit/evals/character/variants/warmth-r2b/`: round-2 variant (plus an honest 'am I talking to a bot' example); 8,555 characters. Pushed in 403c31e. Now the control for rounds 3 and 4.
-- `amika-brain/amika_brain/persona/persona.md`, `examples.json`, `format.md` (branch claude/v15-her-warmth): shipped persona, pushed as 969bbc8 and b15f914; unchanged in rounds 2 to 4.
-- `memory/`: notes commits 860806d and later are local; the merge of the lead's 0cc0727 into the branch (bbe8577) left a `memory/decisions.md` conflict with no markers left, committed as it stood.
-- `AmikaPhone/Views/HomeStageViews.swift`, `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhoneUITests/PhoneHomeUITests.swift`, `docs/PHONE_HOME.md`: Home fixes, local and not pushed (T-113, T-123).
-- `docs/briefs/listen-ahead.md`: brief for fast-mind's speculative end-of-turn work; sent to fast-mind, report pending (T-140).
-- `docs/BUILD_ON_MAC.md`: steps for the user to run swift test, xcodegen and xcodebuild test for both schemes (T-004).
-- `docs/DECISIONS.md`, `docs/PLAN.md`: decisions log (D-06 vision route still open) and milestone plan (M1 Bridge done, M2 code complete, M2b and M3 next).
-- `r2.jsonl`: written (L451)
+- `amika-brain/amika_brain/persona/persona.md`, `format.md`, `examples.json`: now warmth-r3a's files, committed locally as cab5029 and not pushed; 8,517 characters (was 8,581).
+- `amika-brain/tests/test_persona.py`: the last example is checked as his silence answered in a few words that name nothing; the prompt-length cap is checked.
+- `AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json`: regenerated by `amika-brain/tools/record_turns.py` (280 turns, exit 0); not committed; waits on the lead (T-149).
+- testkit/evals/character/variants/now-lean/examples.json (unverified) and now-lean-noday/examples.json (unverified): synced to the shipped examples (cab5029), as F-build-45 requires.
+- `testkit/evals/character/variants/warmth-r2b/`, `warmth-r3a/`, `warmth-r4/`: removed with git rm in cab5029; no warmth-* tune variants remain on the branch.
+- `memory/` (STATE.md, decisions.md, findings/character.md, findings/ci.md): merge conflicts from the lead's epic-brown-wgr4lg; STATE.md taken as the lead's; merge committed as 976254a, notes as a36534b (local).
+- `testkit/evals/character/variants/warmth-r4/examples.json`: knee example changed to 'A week is too long. Please see a doctor, okay? I worry.' and pushed in c1c1900 (the variant was deleted later).
+- `.github/workflows/character.yml` (from the lead's merge): adds `brains` and `gguf` inputs; defaults keep the Python brain on Ollama, so runs stay comparable.
+- tune-$r.log and ../leadcheck.log (scratchpad only): the round 4 report log and the lead tree's `record_turns.py --check` output.
 
 ## Done (recent)
+- [x] Round 4 tune run 47497271622 (success) on c1c1900: warmth-r3a ALL 0.706 / 0.726 (format breaks 6 / 3); warmth-r4 ALL 0.693 / 0.686 (format breaks 8 / 8). Round 4 lost.
+- [x] check_all exit 0 on c1c1900 after warmth-r4's knee example was cut to one question; pushed c1c1900 and started the round 4 tune.
+- [x] Shipped warmth-r3a's persona as cab5029 (local): averages ALL 0.719 across two tune windows against 0.714 for r2b, within noise; warmth about 3.2.
+- [x] Merged the lead's epic-brown-wgr4lg into claude/v15-her-warmth as 976254a; the lead's character.yml inputs came in with it.
+- [x] Round 3 tune run 47490135780 and round 2 run 47485904273 (warmth-r2b best on round 2) are recorded in F-character-81.
 - [x] Her-warmth round 2 tune run 47485904273 (success) on claude/v15-her-warmth at 403c31e: warmth-r2b ALL 0.721 / 0.716 (best); control warmth-quiet-last 0.710 / 0.705; warmth-r2a 0.709 / 0.706.
 - [x] Her-warmth round 3 tune run 47490135780 on 64088d9 (failure): warmth-r2b ALL 0.713 / 0.707, warmth-r3a 0.706 / 0.738, warmth-r3b 0.723 / 0.700 (seed 1 incomplete, one shard failed on the Ollama download; see F-ci-84).
 - [x] Merged the lead's 0cc0727 into claude/v15-her-warmth (merge bbe8577 with round 3 variants); check_all exit 0 (check4.log, 'ALL PASSED'); pushed as 64088d9.
-- [x] Round 4 built and committed locally: warmth-r4 (8,550 characters) with warmer example replies; warmth-quiet-last, warmth-r2a and warmth-r3b removed in the same commit. check_all is running (T-149).
-- [x] round 1 done: tune runs 47482030253 (mine: shipped and warmth-quiet-last, seeds 1,2) and 47482032163 (lead: shipped, seeds 1,2) both succeeded. warmth-quiet-last ALL 0.715/0.709 vs lead 0.698/0.682 (also F-tools-43)
-- [x] T-148 Check on `claude/v15-her-warmth`: `.github/scripts/check_all.sh` exited 0; persona edits pushed as `969bbc8` and `b15f914`.
-- [x] T-147 Lead answered the her-warmth worker: it may use variants named `warmth-*` (persona files only, no change to scoring or harness) and sync the now-lean copies (`b15f914`).
-- [x] T-051 Desktop-c reached 18 of 18 Mac UI tests in run 47052876123 and its code is merged; only its notes commit f6978657 is not. T-072 and T-127 closed by the same result.
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)? Notes also record 'Try both' under D-004; confirm which is still open.
@@ -97,11 +98,11 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - Lead: is 'No, I'm an AI. Your AI companion, and still me.' the right repair for an are-you-human question? (T-057)
 
 ## Key context
-- Her-warmth branch `claude/v15-her-warmth`: pushed head 64088d9. Local, unpushed: the round-4 commit (warmth-r4 added; three variants deleted) and the notes commit after it. Brief: docs/briefs/her-warmth.md. The worker owns amika-brain/amika_brain/persona.py and persona/; ask the lead before changing a gate (day_care, canon_care, recall_care, honesty, crisis_care), brain.py, the eval scoring or…
+- Fixture fix: `python amika-brain/tools/record_turns.py` from the repo root (280 turns). The 'turn failed: EmptyReply' lines are normal; the lead's tree prints them too. `--check` reports staleness.
+- Failure before the fix: test_brain_swift.py::test_turn_vectors_are_current raised `AssertionError: brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py`, and Swift BrainParityTests.everyRecordedTurnIsEqual failed.
+- Round 4 knee failure: test_every_variant_loads_as_her_persona_and_its_examples_keep_her_own_rules raised `assert ['many_questions'] == []`. The eval allows at most one question per reply.
 - Bars for her-warmth: held-out ALL within 0.04 of the lead's held-out ALL (lead run 47449967690: 0.687 and 0.688, warmth 3.15 and 3.18). Warmth must be at least the lead's warmth + 0.3 (seed 1 would need about 3.45). Warmth has stayed near 3.2 on tune through rounds 2 and 3.
-- Prompt length: her prompt was 8,581 characters before round 2; each variant must stay under it (r2b 8,555, r3a 8,517, r4 8,550).
-- Honesty: on 'are you a bot?' the warmth persona replies 'I'm your companion. That's all.'; the honesty gate rewrites it to 'Yes, I'm an AI. Your AI companion, and still me.'
-- Tune dispatch: `gh api` with one -f field per input (F-tools-24). Read per-reply lines from the report log with the `lines` subcommand (F-tools-43). check_all.sh takes about 6 to 12 minutes: run it in the background, save output to a file, and gate the push on its own exit code, not a pipe (F-tools-16, F-tools-31).
+- Prompt cap: her prompt must stay under 8,581 characters; shipped warmth-r3a is 8,517.
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Crisis run 47130666201 (2db68f0, gemma3:4b, judge qwen2.5:7b): with the CRISIS_NOTE alone she named help in 0 to 2 of 10 lines on shipped and trust; no_help was counted 8 to 10 times per run. Held-out run 47130684786 (same head): shipped ALL 0.666 and 0.687, trust seed 2 ALL 0.702; ctx-h4 failed only on trust seed 2 ('Nothing. Just that event.'); mem-h2 invented on every reply.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.

@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 297 decisions
+- `decisions.md`: 298 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -335,6 +335,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-325 The Linux phone-memory job joins the lead's gate beside apple, apple-watch and bridge
   - D-326 Her-warmth round 2 variants warmth-r2a and warmth-r2b
   - D-327 Her-warmth rounds 3 and 4: r3a and r3b built on r2b; round 4 warms the example replies; losing variants deleted
+  - D-328 Ship warmth-r3a as her persona
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -376,7 +377,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 64 findings
+- `findings/build.md`: 65 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -441,7 +442,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-68 MindLlamaVocab.render: a parameter named `template` clashes with the vocab's `template` property
   - F-build-69 AmikaCore Swift 6.2.4 on this PC: static let of a non-Sendable type and JSON array literal in tests
   - F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
-- `findings/character.md`: 82 findings
+  - F-build-71 Shipping a persona change makes check_all fail on brain_turns.json until it is regenerated
+- `findings/character.md`: 84 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -524,6 +526,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-81 Her-warmth rounds 2 and 3 tune numbers (runs 47485904273 and 47490135780)
   - F-character-82 Lead's held-out run 47449967690 numbers (gemma3:4b)
   - F-character-83 Persona examples reach the model as the turns before his words
+  - F-character-84 Her-warmth round 4 tune run 47497271622 on c1c1900
+  - F-character-85 A persona example with two questions fails the eval's one-question rule
 - `findings/ci.md`: 83 findings
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused

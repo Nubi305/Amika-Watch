@@ -2012,3 +2012,10 @@ Why: round 3 (run 47490135780) moved ALL no more than seed noise (r2b 0.713 / 0.
 Rejected: more prompt-line edits (round 3 showed no gain beyond noise).
 
 <!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L471 agent","1e93b0ad:L521 agent","1e93b0ad:L524 agent","1e93b0ad:L538 agent","1e93b0ad:L546 agent","1e93b0ad:L548 agent"]} -->
+
+## D-328 Ship warmth-r3a as her persona
+Decision: amika-brain's shipped persona (persona.md, format.md, examples.json) is warmth-r3a's files, 8,517 characters, committed locally as cab5029 on claude/v15-her-warmth.
+Why: across two tune windows r3a averages ALL 0.719 against 0.714 for r2b, which is level within seed noise; r3a's warmth sits around 3.2. Round 4 (warmth-r4) lost on tune run 47497271622 at ALL 0.693 / 0.686 with 8 / 8 format breaks.
+Rejected: warmth-r2b (level with r3a; the choice between them is a judgement call); warmth-r4 (lost on round 4).
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L622 tool","1e93b0ad:L643 agent","1e93b0ad:L636 agent"],"by":["claude-code"]} -->

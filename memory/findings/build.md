@@ -342,3 +342,8 @@ Tried: a test passing an array literal to JSON([...]) (unverified) failed with "
 During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed with {False: 0.044, True: 0.055} against the bar per[True] < per[False] * 1.25 (0.055). It is a CPU-seconds-per-frame comparison, run while the other suites load the machine. Alone, it passed 5 of 5, and the whole art suite rerun passed 257/257. No art files changed in the merges. A margin or a median of several runs would make it robust; not changed (the art owner's file).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-71 Shipping a persona change makes check_all fail on brain_turns.json until it is regenerated
+After the persona change to warmth-r3a (cab5029) and the lead's merge (976254a), check_all failed in two places: amika-brain test_brain_swift.py::test_turn_vectors_are_current with `AssertionError: brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py`, and Swift BrainParityTests.everyRecordedTurnIsEqual. Fix: `python amika-brain/tools/record_turns.py` on the tree regenerates AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json (280 turns, exit 0). Its fired totals changed (crisis 10 to 14, recall 10 to 11). The 'turn failed: EmptyReply' lines it prints are normal; the lead's tree prints them too, and its `--check` reports 'brain_turns.json is current (280 turns)'. The file sits outside the worker's list, so the lead was asked before committing (L726).
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L697 tool","1e93b0ad:L699 tool","1e93b0ad:L709 tool","1e93b0ad:L713 tool","1e93b0ad:L718 agent","1e93b0ad:L726 agent"],"by":["claude-code"]} -->

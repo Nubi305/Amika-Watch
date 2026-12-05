@@ -487,3 +487,13 @@ Run 47449967690 (branch claude/epic-brown-wgr4lg at 4223b52, held-out, gemma3:4b
 amika-brain/amika_brain/ollama.py `_stable` appends each persona example as a user/assistant pair before the history, so the last example sits right before his newest message. Its topic carries into his next reply: the held-out silence replies 'The night market sounds good' and 'I like manga' (run 47449967690) came from it. Fix tried on her-warmth: the last example names no topic (examples.json, 13 exchanges).
 
 <!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L118 tool","1e93b0ad:L122 agent","1e93b0ad:L134 agent"]} -->
+
+## F-character-84 Her-warmth round 4 tune run 47497271622 on c1c1900
+Tune run 47497271622 (success) on claude/v15-her-warmth at c1c1900, seeds 1 and 2, control warmth-r3a, variant warmth-r4. warmth-r3a ALL 0.706 / 0.726, format breaks 6 / 3, warmth 3.18 on seed 1. warmth-r4 (warmer example replies) ALL 0.693 / 0.686, format breaks 8 / 8. Warmer example replies did not help.
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L622 tool","1e93b0ad:L643 agent"],"by":["claude-code"]} -->
+
+## F-character-85 A persona example with two questions fails the eval's one-question rule
+A warmth-r4 knee example, 'A week? That's too long. Please see a doctor, okay? I worry.', failed test_every_variant_loads_as_her_persona_and_its_examples_keep_her_own_rules at testkit/evals/tests/test_character.py:484 with `assert ['many_questions'] == []`. The eval allows at most one question per reply. Fix: 'A week is too long. Please see a doctor, okay? I worry.' Then check_all passed (334 passed).
+
+<!-- librarian {"since":"2026-12-05","evidence":["1e93b0ad:L568 tool","1e93b0ad:L570 agent","1e93b0ad:L594 tool"],"by":["claude-code"]} -->
