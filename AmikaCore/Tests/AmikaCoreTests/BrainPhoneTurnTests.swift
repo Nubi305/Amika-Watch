@@ -113,4 +113,17 @@ struct RecordedLine {
         #expect(got.care?.notes == ["medical"] && got.care?.kind != "crisis")
         #expect(got.turn.segments.map(\.text) == ["Please see a doctor."])
     }
+
+    /// A verdict made once, before the hands: the screen is not asked again, and the verdict reaches her context.
+    @Test func aVerdictMadeOnceIsNotScreenedAgain() async throws {
+        let model = ReplayModel()
+        model.deltas = [#"[intimate_caring]"I'm here. I'm staying."#, "\""]
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: ReplayMemory(restored: []),
+                                   model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 23) }
+        let screen = FakeScreen { _ in false }
+        let got = await BrainPhoneTurn(session: session, screen: screen)
+            .talk("words", verdict: CareNotice(categories: [.selfHarm], sources: ["phrase"]), context: BrainTalkContext(time: "23:00"))
+        #expect(screen.read.isEmpty)
+        #expect(got.contextLine.hasSuffix(BrainRules.bridgeCrisisNote) && got.care?.kind == "crisis")
+    }
 }

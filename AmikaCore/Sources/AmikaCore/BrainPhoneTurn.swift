@@ -41,7 +41,15 @@ public final class BrainPhoneTurn {
     public func talk(_ text: String, context: BrainTalkContext, includeHealth: Bool = false, extra: [String] = [],
                      medicalQuestion: Bool? = nil, turnId: String = UUID().uuidString,
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainPhoneTurnResult {
-        let care = await screen.screen(text)
+        await talk(text, verdict: await screen.screen(text), context: context, includeHealth: includeHealth, extra: extra,
+                   medicalQuestion: medicalQuestion, turnId: turnId, listener: listener)
+    }
+
+    /// The same Talk with the screen's verdict already made: the phone screens once per turn, before the hands and her
+    /// brain, and gives both the one verdict (a flagged turn books nothing; she answers with CRISIS_NOTE).
+    public func talk(_ text: String, verdict care: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
+                     extra: [String] = [], medicalQuestion: Bool? = nil, turnId: String = UUID().uuidString,
+                     listener: ((BrainEvent) -> Void)? = nil) async -> BrainPhoneTurnResult {
         let medical = medicalQuestion ?? MedicalRule.isMedical(text)
         let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
                                           crisis: care?.kind == "crisis")
