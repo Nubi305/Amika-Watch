@@ -85,12 +85,15 @@ struct ParityReport {
     }
 }
 
-func replayBrainVectors() async throws -> ParityReport {
+/// Runs one recorded turn; the default is the session's own turn with the recorded context line.
+typealias TurnDriver = (BrainSession, _ turn: [String: Any], _ turnId: String) async throws -> BrainTurnResult
+
+func replayBrainVectors(sets: Set<String>? = nil, drive: TurnDriver? = nil) async throws -> ParityReport {
     let data = try BrainVectors.load()
     let systems = data["systems"] as? [String] ?? []
     let examples = data["examples"] as? [String] ?? []
     var report = ParityReport()
-    for conv in data["conversations"] as? [[String: Any]] ?? [] {
+    for conv in data["conversations"] as? [[String: Any]] ?? [] where sets?.contains(conv["set"] as? String ?? "") ?? true {
         let turns = conv["turns"] as? [[String: Any]] ?? []
         let name = "\(conv["set"] ?? "")/\(conv["id"] ?? "")"
         let persona = try BrainPersona(folder: BrainVectors.personaFolder, userName: turns.first?["user_name"] as? String ?? "",
@@ -111,8 +114,13 @@ func replayBrainVectors() async throws -> ParityReport {
             memory.names = [after != before ? after : ""]
             model.deltas = turn["deltas"] as? [String] ?? []
             memory.asked = []
-            let got = await session.turn(turn["text"] as? String ?? "", context: turn["context"] as? String ?? "",
+            let got: BrainTurnResult
+            if let drive {
+                got = try await drive(session, turn, "t\(index)")
+            } else {
+                got = await session.turn(turn["text"] as? String ?? "", context: turn["context"] as? String ?? "",
                                          proactive: turn["proactive"] as? Bool ?? false, turnId: "t\(index)")
+            }
             if let recall, let asked = memory.asked.first,
                asked.note != (recall["note"] as? Bool ?? false) || asked.mark != (recall["mark"] as? Bool ?? true) {
                 report.miss("recall-args", label)
