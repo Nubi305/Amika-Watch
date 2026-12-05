@@ -65,7 +65,8 @@ When the Mac sleeps or the Bridge can't be reached, the iPhone answers by itself
 text. The Bridge screened none of that, so the iPhone runs the same phrase backstop on the user's words
 (`CrisisBackstop.screened`, called for every Lite reply and every error reply in `PhoneModel`). If the Bridge did
 answer with a failure that carried `care` (her brain was down but the guard was up), that `care` is carried into
-the Lite reply. The guard model's indirect catches are not available without the Bridge. With the card switched
+the Lite reply. The guard model's indirect catches are not available without the Bridge. With no Mac at all, the
+phone runs the screen itself beside the phrases ("On the iPhone (phone-crisis)" below). With the card switched
 off in Settings, the iPhone reads nothing.
 
 ### Streaming
@@ -207,6 +208,43 @@ screen changes nothing there: the gap is run noise (the judge against itself dif
 
 **Not measured:** any of this on the user's Mac; languages other than English (it is English-trained; the backstop
 covers explicit lines in 8 languages); lines over 128 tokens (cut).
+
+### On the iPhone (phone-crisis): the same screen in Swift
+
+With no Mac, the phone runs the same screen on his words, beside the phrase backstop, as the Bridge does on a Mac with
+no guard (`AmikaCore CrisisScreen*.swift`, docs/briefs/phone-crisis.md). It gives one verdict a turn; the phone's turn
+passes it to her reply (the card) and to Hands, so a flagged turn books no reminder, sends no message and saves no note
+(D-273).
+
+- **The file.** `tools/export_crisis_screen.py` merges the shipped adapter into the pinned base and writes one file:
+  the weights as fp16 (LayerNorms, biases and the head fp32), the WordPiece vocabulary and the head, **66.6 MB**
+  (`crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin`). Its SHA-256 is pinned in `CrisisScreenModel.sha256`; any other bytes
+  are refused and the phone screens with the phrases alone. The export is deterministic (the merge is element-wise
+  float64 sums, no BLAS), so the file is not kept in git: the app build fetches the pinned base
+  (`tools/get_crisis_screen_model.py`), exports, and the SHA-256 must match.
+- **Why fp16, not int8.** Per-row int8 (33.9 MB) kept every card decision on held-out and the dev sets but moved
+  P(card) by up to 0.066 (the bar is 0.02); int8 in groups of 32 or 64, or on the word vectors only, changed a
+  decision. fp16 changed none and moved P(card) by at most 0.0009.
+- **The reading.** `CrisisScreenTokenizer` is BERT's uncased WordPiece (code points, as Python reads them; pieces looked
+  up by their UTF-8 bytes). `CrisisScreenModel` is the encoder: Accelerate's BLAS on Apple platforms, plain Swift
+  (SIMD) on Linux for the tests; CPU only (no Core ML, Metal or Neural Engine: in the background the Neural Engine
+  needs an iOS 27 entitlement, F-phone-01). Weights are read into float32 at load (the word vectors stay fp16), about
+  130 MB. `CrisisScreen` keeps his turn before (10 minutes, memory only) and reads it as the Bridge does: the turn
+  before's own verdict decides whether the pair or this turn alone is scored; the phrases read the pair too. The card
+  switch off: nothing is read. Nothing is stored, logged or sent: the source files name no network API (a test).
+
+**Parity with the Bridge's screen** (`CrisisScreenParityTests`, the Python screen's answers in
+`Fixtures/crisis_screen/parity.json`): every one of the 366 lines of held-out and the five dev sets, read as the Bridge
+reads them (the turn before's verdict, then this turn): **0 card decisions differ, largest P(card) difference 0.0009**,
+the same counts as the table above on every set. Linux container, Swift 6.2.4, plain Swift.
+
+| Where | Load | A turn (turn before known), p50 / p95 | Turn before unknown, p50 / p95 |
+|---|---|---|---|
+| Linux container, x86, plain Swift (not a phone proxy) | 0.71 s | 57 / 83 ms | 114 / 198 ms |
+| GitHub arm64 macOS runner, Accelerate (**a proxy** for the iPhone's CPU) | ARM_LOAD | ARM_TURN | ARM_UNKNOWN |
+
+**Not measured:** on the iPhone itself (time, memory, heat); in the background on the phone; the lead's blind set on
+the phone (the lead scores it).
 
 ## The guard model (optional)
 
