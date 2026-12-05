@@ -406,3 +406,23 @@ with a screen that stalls 5 s returned the phrase backstop's card within the wai
 ### Not reviewed
 Round 9's core changes beyond the app's wiring (BrainSession's flagged turns, the learn call's tests): the core
 review's items.
+
+## Device day readings (phone-pocket 15eb3a2, in its head 7d8e830), 20:55 UTC
+
+Asked: wrong "pass" or "fail" readings in the report. Read only; nothing run, nothing measured on a device.
+(108db53 is a merge of the lead; the change itself is 15eb3a2.)
+
+- **Wrong pass, narrow (bug; read only):** `DeviceAppGroup.widgetSameGroup` (`DeviceDay.swift:261`) compares
+  resolved names. A widget profile that is there but grants no App Group gives `grantedGroups == []`, which
+  `AppGroupResolver.resolve` turns into the built name. With the app granted the built name (the Xcode route, a paid
+  team), the report says `widget_same_group 1` and bar AG passes, while the widget has no container. When the
+  profile exists, the reading should also require that the widget's granted groups hold the resolved name. On the
+  WatchBridge route the same gap reads as 0 (the app's name carries the suffix), which is right.
+- **Small (read only):** `GovernorRunMind.reply` (`PhoneDeviceDay.swift:183`) reads `governor.lastTurn` after
+  `governor.reply` returned. A Talk of his that runs in between gives the script turn that Talk's record (both have
+  a prefix). Only when he talks during the script.
+- **Small (read only):** `MindTurnRecord.metal` is a plain Bool from llama.cpp's load log. If the log's wording
+  does not match on his build, a GPU turn reads `metal 0` beside `compute gpu`. `metal_turns` is a fact, not a bar,
+  so no verdict is wrong; the line would mislead. Whether the log matches on iOS 27 is not measured.
+- **In order:** the appex name (`AmikaWidgets.appex`) matches `project.yml`; the widget's Info.plist carries
+  `AmikaAppGroup`; a learn call's record is not taken for the turn; AG fails on any 0 and passes only on three 1s.
