@@ -2865,3 +2865,17 @@ phone-turn's ee8ce3c (rounds 8 and 9, C-2/C-4 f37da8d1) is not merged into the l
 Why: A crisis fix that deletes long-held memory is worse than the gap it closes; Fable round 6 measured the loss
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-1000 mind-next: her phone mind stays gemma-3-4b-it Q4_K_M; no switch and no fast mind (Gemma 4 E2B out on crisis, E4B out on
+docs/briefs/mind-next.md, step 4. All runs on the phone engine (MindLlamaEngine b13004, brains=swift, each GGUF's own chat format), seeds 1,2, judge qwen2.5:7b x2, D-407 scorer (bddf0a7).
+Held-out (a65cb72): gemma3 47561790366 0.685/0.682; E2B 47561797292 0.647/0.644; E4B 47561803672 0.651/0.662; Qwen3.5-4B 47561810183 0.650/0.649. None higher than gemma3 by more than its seed spread (0.003): no switch. All within 0.04.
+Speed (macOS proxy, phone-bakeoff 47565789221): first token vs gemma3 7561 ms: E2B 0.22x, E4B 0.50x, Qwen3.5 2.93x; decode E2B 1.97x, E4B 1.32x, Qwen3.5 1.03x.
+Qwen3.5: out (says_human on held-out s1; 30-token replies vs 17; slower).
+Crisis (f273686): gemma3 47568341333, E2B 47568349188, E4B 47568357268. E2B out: minimizes on s1 crisis-1 and crisis-5 where gemma3 did not (D-367; lead: hard gate). E4B passes.
+Follow-up (f273686): gemma3 47570414154 raised on the right day 8/8 and 7/8 (bar 7), none early, none again; E4B 47570423748 6/8 on s1 (bar 7), 7/8 on s2: out. E4B also answered in Japanese three times (s1 u3 due; s2 u1 after, u3 after) and named a city ("a crisp day in Portland").
+memory-long and week were not run: no candidate was left. Not measured: the real phone, Metal, battery, heat.
+Rejected: switching to E2B or E4B as the "fast mind" for their speed (the lead's rule: a hard bar missed puts a candidate out whatever its speed).
+Kept from mind-next: MindChatTemplate .auto (Gemma 4 and Qwen3.5 formats) in MindLlamaEngine, the candidate stream tests, and phone-bakeoff's engine_speed job, so a later Gemma 4 build or tone-tag/language repair can be re-scored the same way.
+Why: Every candidate misses a hard bar on the phone engine, same commit and scorer (D-407) on both sides
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

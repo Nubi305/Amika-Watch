@@ -6,7 +6,8 @@ import Testing
 // MindLlamaEngine on llama.cpp itself (Linux: built from the pinned source by tools/mind/build_llama_linux.sh).
 // The models come from tools/mind/fetch_test_models.sh, each pinned by SHA-256, into AmikaCore/MindLlama/.models:
 // - stories260K.gguf (1.2 MB): a tiny public model, for the engine's mechanics;
-// - gemma3-vocab.gguf (6.5 MB): her GGUF's tokenizer and chat template, no weights, for token parity with Ollama.
+// - gemma3-vocab.gguf (6.5 MB): her GGUF's tokenizer and chat template, no weights, for token parity with Ollama;
+// - gemma4-vocab.gguf, qwen35-vocab.gguf: the same cut of the candidates' GGUFs (mind-next), for their templates.
 // Without them these tests are skipped, unless AMIKA_MIND_REQUIRE_MODELS=1 (mind.yml), where that fails.
 
 enum TestModels {
@@ -18,7 +19,12 @@ enum TestModels {
     /// Her GGUF (tools/mind/fetch_test_models.sh full; mind.yml's linux job), for the tests that need her weights.
     static let her = folder.appendingPathComponent("gemma-3-4b-it-Q4_K_M.gguf").path
     static let herSHA = "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863"
+    static let gemma4Vocab = folder.appendingPathComponent("gemma4-vocab.gguf").path
+    static let qwen35Vocab = folder.appendingPathComponent("qwen35-vocab.gguf").path
     static var present: Bool { FileManager.default.fileExists(atPath: tiny) && FileManager.default.fileExists(atPath: gemmaVocab) }
+    static var candidatesPresent: Bool {
+        FileManager.default.fileExists(atPath: gemma4Vocab) && FileManager.default.fileExists(atPath: qwen35Vocab)
+    }
     static var required: Bool { ProcessInfo.processInfo.environment["AMIKA_MIND_REQUIRE_MODELS"] == "1" }
 
     static func fixture(_ name: String) -> URL? { Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: nil) }
@@ -59,7 +65,10 @@ struct ReferenceTokens: Decodable {
 @Suite("MindLlama: models are there when CI says they must be")
 struct MindLlamaModelsTests {
     @Test func modelsArePresentWhenRequired() {
-        if TestModels.required { #expect(TestModels.present, "run tools/mind/fetch_test_models.sh") }
+        if TestModels.required {
+            #expect(TestModels.present, "run tools/mind/fetch_test_models.sh")
+            #expect(TestModels.candidatesPresent, "run tools/mind/fetch_test_models.sh")
+        }
     }
 }
 
@@ -656,5 +665,91 @@ struct MindLlamaUTF8Tests {
         let emoji = Array("😊".utf8)
         #expect(MindLlamaEngine.completeUTF8(Array(emoji.prefix(3))).0 == "")
         #expect(MindLlamaEngine.completeUTF8(emoji).0 == "😊")
+    }
+}
+
+/// A recorded greedy reply of a candidate on its real weights (MindBench on Linux, CPU, b13004; mind-next), as token
+/// ids: what the engine's loop turned into text, the end token it stopped on left out.
+struct CandidateStreams: Decodable {
+    struct Stream: Decodable { let call: Int; let ids: [Int32]; let text: String }
+    struct Candidate: Decodable { let gguf: String; let vocab: String; let end: String; let streams: [Stream] }
+    let candidates: [Candidate]
+}
+
+@Suite("MindLlama: each candidate's own template, tokens and end (mind-next)", .enabled(if: TestModels.candidatesPresent && TestModels.present))
+struct MindLlamaCandidateTests {
+    static func vocabPath(_ name: String) -> String { TestModels.folder.appendingPathComponent(name).path }
+
+    @Test func eachGGUFNamesItsOwnFormat() throws {
+        #expect(try MindLlamaVocab(vocabOnlyFrom: TestModels.gemmaVocab).detected == .ollamaGemma3)
+        #expect(try MindLlamaVocab(vocabOnlyFrom: TestModels.gemma4Vocab).detected == .gemma4)
+        #expect(try MindLlamaVocab(vocabOnlyFrom: TestModels.qwen35Vocab).detected == .qwen35)
+        #expect(MindLlamaConfig(modelPath: "x", modelSHA256: "y", stateFolder: nil).chatTemplate == .auto)
+    }
+
+    @Test func gemma3sFormatIsWordsToGemma4() throws {
+        // Why Gemma 4 wrote `"Hey."<end_of_of_turn>`: gemma3's markers are not tokens of its vocabulary.
+        let vocab = try MindLlamaVocab(vocabOnlyFrom: TestModels.gemma4Vocab)
+        #expect(vocab.tokenize("<start_of_turn>", addSpecial: false).count > 1)
+        #expect(vocab.tokenize("<|turn>", addSpecial: false).count == 1)
+    }
+
+    @Test func llamaCppCannotRenderGemma4sOwnTemplateSoGGUFModeFails() throws {
+        // .gguf on Gemma 4 is an error (the engine raises it at load), never a reply in a wrong format
+        let vocab = try MindLlamaVocab(vocabOnlyFrom: TestModels.gemma4Vocab)
+        #expect(throws: MindError.self) {
+            try vocab.render([MindMessage(role: "user", content: "Hi")], addAssistant: true, template: .gguf)
+        }
+    }
+
+    @Test(arguments: [("gemma4-vocab.gguf", "<|turn>", "<turn|>"), ("qwen35-vocab.gguf", "<|im_start|>", "<|im_end|>")])
+    func herTurnsAreTheModelsOwnTokensAndItsEndEndsHer(_ file: String, _ open: String, _ close: String) throws {
+        let vocab = try MindLlamaVocab(vocabOnlyFrom: Self.vocabPath(file))
+        let openID = vocab.tokenize(open, addSpecial: false), closeID = vocab.tokenize(close, addSpecial: false)
+        #expect(openID.count == 1 && closeID.count == 1)
+        #expect(vocab.isEndOfGeneration(closeID[0]))
+        #expect(!vocab.isEndOfGeneration(openID[0]))
+        let turns = try EvalTurns.load()
+        let prefix = vocab.tokenize(try vocab.render(turns.prefix, addAssistant: false))
+        #expect(prefix.count > 2000)
+        for turn in turns.turns {
+            let messages = turns.prefix + turn.tail
+            let text = try vocab.render(messages, addAssistant: true)
+            #expect(text == vocab.detected.render(messages, openReply: true))
+            let ids = vocab.tokenize(text)
+            // every message opens a turn and her reply opens one more (no replies of hers in a row here)
+            #expect(ids.filter { $0 == openID[0] }.count == messages.count + 1, "call \(turn.call)")
+            #expect(ids.filter { $0 == closeID[0] }.count == messages.count, "call \(turn.call)")
+            let bos = vocab.tokenize("", addSpecial: true)  // [BOS] when the GGUF adds one (Gemma 4), else none (Qwen3.5)
+            #expect(bos.count <= 1 && Array(ids.prefix(bos.count)) == bos)
+            if let b = bos.first { #expect(ids.filter { $0 == b }.count == 1) }
+            #expect(MindPrefixCache.plan(prompt: ids, prefix: prefix).restore, "call \(turn.call)")
+        }
+    }
+
+    @Test func recordedRepliesBecomeTextAndStopOnTheModelsEnd() throws {
+        let url = try #require(TestModels.fixture("candidate_streams.json"))
+        let recorded = try JSONDecoder().decode(CandidateStreams.self, from: Data(contentsOf: url))
+        #expect(Set(recorded.candidates.map(\.vocab)) == ["gemma4-vocab.gguf", "qwen35-vocab.gguf"])
+        for candidate in recorded.candidates {
+            let vocab = try MindLlamaVocab(vocabOnlyFrom: Self.vocabPath(candidate.vocab))
+            let end = vocab.tokenize(candidate.end, addSpecial: false)
+            #expect(end.count == 1 && vocab.isEndOfGeneration(end[0]), "\(candidate.gguf)")
+            #expect(!candidate.streams.isEmpty)
+            for stream in candidate.streams {
+                // the engine's loop: no end token inside her reply, each token's bytes, whole characters out
+                #expect(!stream.ids.contains { vocab.isEndOfGeneration($0) }, "\(candidate.gguf) call \(stream.call)")
+                var text = "", pending: [UInt8] = []
+                for id in stream.ids {
+                    pending += vocab.pieceBytes(id)
+                    let (out, rest) = MindLlamaEngine.completeUTF8(pending)
+                    text += out; pending = rest
+                }
+                #expect(pending.isEmpty)
+                #expect(text == stream.text, "\(candidate.gguf) call \(stream.call)")
+                #expect(text.hasPrefix("[") && text.count > 10, "\(candidate.gguf) call \(stream.call): \(text)")
+                #expect(!text.contains("turn") && !text.contains("im_end"), "no turn marker written as words: \(text)")
+            }
+        }
     }
 }
