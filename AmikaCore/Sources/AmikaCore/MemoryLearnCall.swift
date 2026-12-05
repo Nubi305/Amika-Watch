@@ -41,7 +41,7 @@ public enum MemoryLearnCall {
 /// is kept (as U+FFFD: a Swift string cannot hold one), control characters in a string and trailing commas are
 /// errors, and anything after the value but white space is an error. Nesting is read without recursion (no stack to
 /// run out of on a phone thread); deeper than `maxDepth` open lists and objects is nothing, as Python 3.13 raises
-/// RecursionError there.
+/// RecursionError there (3.12, amika-brain's target, raises it sooner; her reply is at most 200 tokens, far under both).
 enum PyJSON {
     static let maxDepth = 9998
 
