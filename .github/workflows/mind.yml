@@ -94,7 +94,10 @@ jobs:
       - name: MindLlama swift test
         env:
           AMIKA_MIND_REQUIRE_MODELS: "1"
-        run: cd AmikaCore/MindLlama && swift test 2>&1 | tail -40
+        shell: bash
+        run: |
+          set -o pipefail
+          cd AmikaCore/MindLlama && swift test 2>&1 | tail -40
       - name: Greedy parity on gemma3 4B, 20 turns
         run: |
           cd AmikaCore/MindLlama && swift build -c release --product MindBench
@@ -104,6 +107,8 @@ jobs:
             --turns Tests/MindLlamaTests/Fixtures/eval_turns.json --count 20 --threads "$(nproc)" --out "$RUNNER_TEMP/parity.json" 2> "$RUNNER_TEMP/parity.log"
           grep -E "^call " "$RUNNER_TEMP/parity.log" | tee -a "$GITHUB_STEP_SUMMARY"
           python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print({k: d[k] for k in ('equal_cold','equal_one_pass','of','restored','restored_reading_only_new','prefix_state_bytes')})" "$RUNNER_TEMP/parity.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Each turn's logit gaps and restore time into the log (artifacts are out of reach from the sessions).
+          python3 -c "import json,sys; [print('gap call', t['call'], 'vs_cold', t['first_logits_vs_cold'], 'vs_one_pass', t['first_logits_vs_one_pass'], 'restore_ms', t['restore_ms'], 'read', t['read_tokens_restored'], 'of', t['prompt_tokens']) for t in json.load(open(sys.argv[1]))['turns']]" "$RUNNER_TEMP/parity.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
