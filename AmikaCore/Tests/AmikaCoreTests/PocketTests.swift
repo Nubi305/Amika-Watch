@@ -277,7 +277,9 @@ private final class FakeMind: PocketMindHost, @unchecked Sendable {
     }
 
     func loadedEngine() async -> PocketEngine? { loaded }
-    func load(_ engine: PocketEngine, threads: Int) async throws {
+    /// The mind's own refusal of the GPU (app not active, phone hot): it loads the CPU instead.
+    var refusesGPU = false
+    func load(_ engine: PocketEngine, threads: Int) async throws -> PocketEngine {
         loads.append((engine, threads))
         events.append("load")
         clock.now += loadSeconds
@@ -285,7 +287,8 @@ private final class FakeMind: PocketMindHost, @unchecked Sendable {
             loaded = nil
             throw CancellationError()
         }
-        loaded = engine
+        loaded = engine == .gpu && refusesGPU ? .cpu : engine
+        return loaded!
     }
     func leaveGPU() async { if loaded == .gpu { loaded = nil } }
 }
@@ -331,6 +334,16 @@ struct PocketReloadTests {
         let late = await PocketReload.prepare(plan, mind: slow, backends: [.cpu, .foundationLite], now: { clock.now })
         #expect(late.engine == .foundationLite && late.fellBack && late.loadMs == 25_000)
         #expect(slow.loaded == .cpu, "the model stays loaded for the next turn")
+    }
+
+    @Test func whatTheMindLoadedIsWhatAnswers() async {
+        let clock = FakeClock()
+        let mind = FakeMind(clock: clock)
+        mind.refusesGPU = true
+        let plan = PocketPolicy.plan(PocketConditions(app: .foreground))
+        #expect(plan.engine == .gpu)
+        let ready = await PocketReload.prepare(plan, mind: mind, backends: [.gpu, .cpu], now: { clock.now })
+        #expect(ready.engine == .cpu && ready.fellBack)
     }
 
     @Test func liteAndNoneLoadNothing() async {
@@ -470,5 +483,102 @@ private struct SplitMix {
         z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
         z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
         return z ^ (z >> 31)
+    }
+}
+
+/// MindGovernor's shape (claude/v15-phone-mind 5692162): the GPU only while the app is active and the phone is not
+/// hot (serious or worse), else the CPU; a load blocks, and returns what it loaded on.
+private final class FakeGovernor: PocketGovernorPort, @unchecked Sendable {
+    let lock = NSLock()
+    var appActive = true
+    var gpuAvailable = true
+    var thermal: PocketThermal = .nominal
+    var loaded: PocketEngine?
+    var loads: [(PocketEngine, Int)] = []
+    var leaves = 0
+    var threadsSeen: [Bool] = []  // was each blocking call off the main thread
+    var fails = false
+
+    var pocketAvailable: [PocketEngine] { gpuAvailable ? [.gpu, .cpu] : [.cpu] }
+    var pocketLoaded: PocketEngine? { lock.withLock { loaded } }
+    var pocketResidentBytes: Int64? { lock.withLock { loaded == nil ? nil : 2_600_000_000 } }
+    func pocketLoad(_ engine: PocketEngine, threads: Int) throws -> PocketEngine {
+        try lock.withLock {
+            threadsSeen.append(!Thread.isMainThread)
+            Thread.sleep(forTimeInterval: 0.01)  // it blocks
+            if fails { loaded = nil; throw CancellationError() }
+            let got: PocketEngine = engine == .gpu && appActive && gpuAvailable && thermal < .serious ? .gpu : .cpu
+            loads.append((got, threads))
+            loaded = got
+            return got
+        }
+    }
+    func pocketLeaveGPU() { lock.withLock { leaves += 1; appActive = false; if loaded == .gpu { loaded = nil } } }
+    func pocketSetThermal(_ thermal: PocketThermal) { lock.withLock { self.thermal = thermal } }
+}
+
+@Suite("Pocket: the adapter to phone-mind's governor")
+struct PocketMindAdapterTests {
+    @Test func loadsWhatTheGovernorAllowsAndSaysSo() async throws {
+        let governor = FakeGovernor()
+        let adapter = PocketMindAdapter(governor: governor)
+        let first = try await adapter.load(.gpu, threads: 4)
+        let loadedFirst = await adapter.loadedEngine()
+        #expect(first == .gpu && loadedFirst == .gpu)
+        await adapter.leaveGPU()
+        let afterLeave = await adapter.loadedEngine()
+        #expect(governor.leaves == 1 && afterLeave == nil)
+        // Not active any more: the GPU asked for, the CPU loaded.
+        let second = try await adapter.load(.gpu, threads: 2)
+        #expect(second == .cpu)
+        #expect(governor.loads.map(\.1) == [4, 2])
+        #expect(governor.threadsSeen.allSatisfy { $0 })
+    }
+
+    @Test func heatReachesTheGovernor() async throws {
+        let governor = FakeGovernor()
+        let adapter = PocketMindAdapter(governor: governor)
+        adapter.setThermal(.serious)
+        _ = await adapter.loadedEngine()  // the same serial queue: the heat was set before this returns
+        let got = try await adapter.load(.gpu, threads: 2)
+        #expect(got == .cpu)
+    }
+
+    @Test func refusesWhatIsNotPhoneMinds() async {
+        let adapter = PocketMindAdapter(governor: FakeGovernor())
+        for engine in [PocketEngine.neuralEngine, .foundationLite, .none] {
+            await #expect(throws: PocketMindError.notAMindEngine(engine)) { try await adapter.load(engine, threads: 2) }
+        }
+    }
+
+    @Test func backendsAndBytesComeFromTheGovernor() async throws {
+        let governor = FakeGovernor()
+        let adapter = PocketMindAdapter(governor: governor)
+        #expect(adapter.backends(liteAvailable: true) == [.gpu, .cpu, .foundationLite])
+        governor.gpuAvailable = false
+        #expect(adapter.backends(liteAvailable: false) == [.cpu])
+        #expect(adapter.modelBytes == PocketPolicy.defaultModelBytes)  // never loaded: the default
+        try await adapter.load(.cpu, threads: 4)
+        await adapter.leaveGPU()
+        #expect(adapter.modelBytes == 2_600_000_000)  // the measured size stays known after an unload
+    }
+
+    /// The whole reload path through the adapter: evicted, the first Talk in the background loads on the CPU; a
+    /// failed load falls back to lite.
+    @Test func theReloadPathThroughTheAdapter() async {
+        let governor = FakeGovernor()
+        governor.appActive = false
+        let adapter = PocketMindAdapter(governor: governor)
+        let backends = adapter.backends(liteAvailable: true)
+        let loaded = await adapter.loadedEngine()
+        let plan = PocketPolicy.plan(PocketConditions(app: .background, backends: backends, loaded: loaded,
+                                                      modelBytes: adapter.modelBytes))
+        #expect(plan.engine == .cpu && plan.reload)
+        let ready = await PocketReload.prepare(plan, mind: adapter, backends: backends, now: { ProcessInfo.processInfo.systemUptime })
+        #expect(ready.engine == .cpu && !ready.fellBack && ready.loadMs != nil)
+        governor.loaded = nil
+        governor.fails = true
+        let failed = await PocketReload.prepare(plan, mind: adapter, backends: backends, now: { ProcessInfo.processInfo.systemUptime })
+        #expect(failed.engine == .foundationLite && failed.fellBack)
     }
 }
