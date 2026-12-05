@@ -1569,3 +1569,31 @@ persona.SegmentStream reads her reply tags first, as parse_reply does: the reply
 Why: F-general-02: the stream spoke '[casualcaring]' where parse_reply read the reply right.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-260 fast-mind bake-off: voice_gaps runs only the shipped way (`--ways old`)
+Decision: amika-brain/tools/voice_gaps.py (unverified) takes --ways old|both (unverified); the bake-off uses `old` only, so it does not spend half its Talks on the unshipped 'new' way.
+Why: the agent's own reason, before the change: so the bake-off doesn't spend half its Talks on the unshipped way.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L174 agent","f42112dc:L175 agent","f42112dc:L179 agent","f42112dc:L180 tool"]} -->
+
+## D-261 fast-mind bake-off: screen candidates before spending Intel runner time
+Decision: the bake-off drops a candidate early when it fails format or writing speed (`mind_bakeoff.screen`), and pairs each candidate with the baseline gemma3:4b on the same runner. The agent planned to spend scarce Intel time only on survivors.
+Why: the brief says to drop a candidate early when it clearly fails speed or format and say why; Intel runner time is scarce (the macOS runner jam, R-011).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L191 agent","f42112dc:L209 agent","f42112dc:L245 agent"]} -->
+
+## D-262 fast-mind fallback: speculative decoding for gemma3:4b through llama-server, with a draft model, as an Intel job
+Decision: when no candidate meets every bar, the next try is speculative decoding: gemma3:4b keeps the answers and a small draft model (gemma-3-1b, gemma-3-270m) guesses ahead, run through llama.cpp's server. Tested by amika-brain/tools/draft_check.py (plain server and draft server, Talk by Talk in turn; bar: her first sentence handed to her voice 30% sooner) in a `draft` job of intel-mac.yml, dispatched with inputs[draft]=true. Result (run 47466626439, llama.cpp b13002, 4 threads): first segment handed 7.438 s plain vs 7.626 s with gemma-3-1b (2.5% later); 7.384 s plain vs 7.521 s with gemma-3-270m. Bar missed for both; draft acceptance not measured. Earlier attempts 47459876777, 47461657719 and 47464363943 measured nothing (F-mind-03). Not shipped; see F-mind-04.
+Why: no candidate meets every bar (F-mind-02); the brief's fallback is speculative decoding.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L506 agent","f42112dc:L516 agent","f42112dc:L549 agent","f42112dc:L550 tool","f42112dc:L636 agent","f42112dc:L645 tool","f42112dc:L652 agent","f42112dc:L738 tool","f42112dc:L763 agent","f42112dc:L742 agent"],"by":["claude-code"]} -->
+
+## D-263 fast-mind: nothing ships; gemma3:4b stays the Intel tier's model
+Decision: no free model replaces gemma3:4b on the Intel tier. gemma3:4b stays the model (D-030, D-024 unchanged); the fast-mind brief's speed bar is not met by any candidate, and speculative decoding is not shipped.
+Why: gemma3n:e2b was the only candidate near the speed bar (28.8% and 22.6% lower) and it failed the crisis screen (run 47448473085) and follow-up (run 47448495870: 3 and 1 of 8). Speculative decoding gave no speed-up (run 47466626439).
+Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculative decoding with gemma-3-1b or gemma-3-270m (no gain, bar missed).
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L752 agent","f42112dc:L763 agent"],"by":["claude-code"]} -->

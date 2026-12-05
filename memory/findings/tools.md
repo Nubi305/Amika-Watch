@@ -179,3 +179,13 @@ Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folder
 `node .context-librarian/cli.mjs save --kind decision` filed D-257 as a second copy of D-255 (the same day_care decision), taken from the session summary. Retire the copy with `mcp__context-librarian__retire_note` (load it first with ToolSearch `select:mcp__context-librarian__retire_note`); it archives the note to ARCHIVE.md. Check the decisions file for an existing title before saving a decision.
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1245 agent","3ac173c4:L1250 tool","3ac173c4:L1263 agent","3ac173c4:L1268 tool"],"by":["claude-code"]} -->
+
+## F-tools-42 A chained sleep longer than the Bash limit is blocked
+sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
+
+<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"]} -->
+
+## F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
+testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.
+
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L443 agent","f42112dc:L446 agent","f42112dc:L447 tool","f42112dc:L453 agent"],"by":["claude-code"]} -->

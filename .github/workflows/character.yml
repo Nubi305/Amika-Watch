@@ -1,5 +1,6 @@
 # Amika's character, measured (docs/CHARACTER.md): her real brain (amika-brain with Ollama, gemma3:4b, the model the
-# user's Mac runs) on the made-up conversations of testkit/evals/character/cases, scored by rule and by a local judge
+# user's Mac runs, or the free local models listed in `models`, each against the first in the same run: the fast-mind
+# bake-off, docs/briefs/fast-mind.md) on the made-up conversations of testkit/evals/character/cases, scored by rule and by a local judge
 # (qwen2.5:7b). Free local models only: Ollama on the runner, nothing leaves it. The measure is started by hand only,
 # never on push: each of its jobs pulls 8 GB of models (not cached: the repository's cache is for the other
 # workflows' models). A push that touches the measure or her persona runs only `tests` (no model, a minute).
@@ -37,6 +38,12 @@ on:
         description: "Only what her persona costs to read: cold starts of the variants listed, 3 each, no judge"
         type: boolean
         default: false
+      models:
+        description: "Her brain's model, or several comma separated (free local Ollama models; each run against the first, same window). The judge stays qwen2.5:7b"
+        default: "gemma3:4b"
+      week_plants:
+        description: "week: the plants, comma separated (none is the healthy brain; memory-off and splice the planted bad brains)"
+        default: "none,memory-off,splice"
 
 permissions:
   contents: read
@@ -62,7 +69,33 @@ jobs:
       - run: python -m pytest testkit/evals/tests .github/scripts/test_character_workflow.py -q -p no:cacheprovider
       - run: python -m pytest amika-brain/tests/test_persona.py amika-brain/tests/test_ollama.py -q -p no:cacheprovider
 
+  # Her brain's models: each an Ollama tag (a plain name, an optional tag), and a slug for the artifacts' names.
+  pick:
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      models: ${{ steps.pick.outputs.models }}
+      plants: ${{ steps.pick.outputs.plants }}
+    steps:
+      - id: pick
+        env:
+          MODELS: ${{ inputs.models }}
+          PLANTS: ${{ inputs.week_plants }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re
+          models = [m.strip() for m in os.environ["MODELS"].split(",") if m.strip()]
+          assert models and len(models) <= 12 and len(set(models)) == len(models), models
+          assert all(re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,40}(:[a-z0-9][a-z0-9._-]{0,30})?", m) for m in models), models
+          plants = [p.strip() for p in os.environ["PLANTS"].split(",") if p.strip()]
+          assert plants and set(plants) <= {"none", "memory-off", "splice"}, plants
+          print("models=" + json.dumps([{"model": m, "slug": re.sub(r"[^a-z0-9-]", "-", m)} for m in models]))
+          print("plants=" + json.dumps(plants))
+          PY
+
   plan:
+    needs: pick
     if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -74,16 +107,19 @@ jobs:
           VARIANTS: ${{ inputs.variants }}
           SEEDS: ${{ inputs.seeds }}
           SHARDS: ${{ inputs.shards }}
+          MINDS: ${{ needs.pick.outputs.models }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os, re
           variants = [v.strip() for v in os.environ["VARIANTS"].split(",") if v.strip()]
           seeds = [int(s) for s in os.environ["SEEDS"].split(",") if s.strip()]
           shards = int(os.environ["SHARDS"])
-          assert variants and seeds and 1 <= shards <= 12 and len(variants) * len(seeds) * shards <= 120
+          minds = json.loads(os.environ["MINDS"])
+          assert variants and seeds and 1 <= shards <= 12 and len(variants) * len(seeds) * shards * len(minds) <= 120
           assert all(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,40}", v) for v in variants), variants
-          print("matrix=" + json.dumps({"include": [{"variant": v, "seed": s, "shard": f"{i}/{shards}", "part": f"{v}-s{s}-{i}"}
-                                                    for v in variants for s in seeds for i in range(shards)]}))
+          print("matrix=" + json.dumps({"include": [{"variant": v, "seed": s, "shard": f"{i}/{shards}", "model": m["model"],
+                                                     "part": f"{m['slug']}-{v}-s{s}-{i}"}
+                                                    for m in minds for v in variants for s in seeds for i in range(shards)]}))
           PY
 
   run:
@@ -95,6 +131,7 @@ jobs:
       max-parallel: 18
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     env:
+      HER_MODEL: ${{ matrix.model }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -114,7 +151,7 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          for model in gemma3:4b qwen2.5:7b; do
+          for model in "$HER_MODEL" qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
@@ -125,7 +162,7 @@ jobs:
           AMIKA_BRAIN_HOME: ${{ runner.temp }}/amika-brain-home
         run: |
           python -m amika_evals.character run --set "${{ inputs.set }}" --variant "${{ matrix.variant }}" \
-            --seed "${{ matrix.seed }}" --shard "${{ matrix.shard }}" --out "$RUNNER_TEMP/character"
+            --seed "${{ matrix.seed }}" --shard "${{ matrix.shard }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/character"
       - name: Ollama's log (the lines about the CPU and the models)
         if: always()
         run: grep -i -E "cpu|avx|threads|inference compute|library|error|runner started" "$RUNNER_TEMP/ollama.log" | head -40 || true
@@ -138,7 +175,7 @@ jobs:
           retention-days: 14
 
   report:
-    needs: run
+    needs: [pick, run]
     if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -154,32 +191,47 @@ jobs:
         with:
           pattern: part-*
           path: parts
-      - name: One report per variant and seed; the spread between seeds
+      - name: One report per model, variant and seed; the spread between seeds; each model against the first
         working-directory: testkit/evals
         env:
           SET: ${{ inputs.set }}
           VARIANTS: ${{ inputs.variants }}
           SEEDS: ${{ inputs.seeds }}
+          MINDS: ${{ needs.pick.outputs.models }}
         run: |
-          out="$RUNNER_TEMP/report"; mkdir -p "$out"
-          for variant in ${VARIANTS//,/ }; do
-            merged=()
-            for seed in ${SEEDS//,/ }; do
-              parts=( ../../parts/part-"$variant"-s"$seed"-*/"$SET"-"$variant"-s"$seed"-*.json )
-              if [ -e "${parts[0]}" ]; then
-                python -m amika_evals.character merge --out "$out" "${parts[@]}"   # the report, in the log too
-                cat "$out/$SET-$variant-s$seed.md" >> "$GITHUB_STEP_SUMMARY"
-                python -m amika_evals.character lines "$out/$SET-$variant-s$seed.json"   # every reply, one JSON line
-                merged+=( "$out/$SET-$variant-s$seed.json" )
-              else
-                echo "no parts for $variant seed $seed" | tee -a "$GITHUB_STEP_SUMMARY"
+          root="$RUNNER_TEMP/report"; mkdir -p "$root"
+          slugs=$(python3 -c 'import json, os; print(" ".join(m["slug"] + "=" + m["model"] for m in json.loads(os.environ["MINDS"])))')
+          first=""
+          for pair in $slugs; do
+            slug="${pair%%=*}"; model="${pair#*=}"; first="${first:-$slug}"
+            out="$root/$slug"; mkdir -p "$out"
+            echo "# her brain: $model" | tee -a "$GITHUB_STEP_SUMMARY"
+            for variant in ${VARIANTS//,/ }; do
+              merged=()
+              for seed in ${SEEDS//,/ }; do
+                parts=( ../../parts/part-"$slug"-"$variant"-s"$seed"-*/"$SET"-"$variant"-s"$seed"-*.json )
+                if [ -e "${parts[0]}" ]; then
+                  python -m amika_evals.character merge --out "$out" "${parts[@]}"   # the report, in the log too
+                  cat "$out/$SET-$variant-s$seed.md" >> "$GITHUB_STEP_SUMMARY"
+                  python -m amika_evals.character lines "$out/$SET-$variant-s$seed.json"   # every reply, one JSON line
+                  merged+=( "$out/$SET-$variant-s$seed.json" )
+                  # the same variant and seed on the first model, this window: each seed on its own (the bars are per seed)
+                  if [ "$slug" != "$first" ] && [ -e "$root/$first/$SET-$variant-s$seed.json" ]; then
+                    echo "### $model against the first model, $variant, seed $seed" | tee -a "$GITHUB_STEP_SUMMARY"
+                    python -m amika_evals.character compare --before "$root/$first/$SET-$variant-s$seed.json" \
+                      --after "$out/$SET-$variant-s$seed.json" --out "$out/$SET-$variant-s$seed-against-first.json" \
+                      | tee -a "$GITHUB_STEP_SUMMARY"
+                  fi
+                else
+                  echo "no parts for $model $variant seed $seed" | tee -a "$GITHUB_STEP_SUMMARY"
+                fi
+              done
+              if [ "${#merged[@]}" -gt 1 ]; then
+                python -m amika_evals.character noise --out "$out/$SET-$variant-noise.json" "${merged[@]}"
               fi
             done
-            if [ "${#merged[@]}" -gt 1 ]; then
-              python -m amika_evals.character noise --out "$out/$SET-$variant-noise.json" "${merged[@]}"
-            fi
           done
-          ls -la "$out"
+          ls -laR "$root"
       - uses: actions/upload-artifact@v4
         with:
           name: character-${{ inputs.set }}
@@ -190,6 +242,7 @@ jobs:
   # memory-long (docs/CHARACTER.md): a month of his made-up life seeded through her real brain, then 20 paraphrased
   # questions; learn off is his Intel Mac (rules only), on is Apple Silicon (her model's idle learn call). One variant.
   memory:
+    needs: pick
     if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'memory-long'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -198,7 +251,9 @@ jobs:
       matrix:
         seed: ${{ fromJson(format('[{0}]', inputs.seeds)) }}
         learn: ["off", "on"]
+        mind: ${{ fromJson(needs.pick.outputs.models) }}
     env:
+      HER_MODEL: ${{ matrix.mind.model }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -218,7 +273,7 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          for model in gemma3:4b qwen2.5:7b; do
+          for model in "$HER_MODEL" qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
@@ -232,12 +287,13 @@ jobs:
         run: |
           [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "memory-long takes one variant name"; exit 1; }
           python -m amika_evals.character memory-long --variant "$VARIANT" --seed "${{ matrix.seed }}" \
-            --learn "${{ matrix.learn }}" --out "$RUNNER_TEMP/memory-long"
+            --learn "${{ matrix.learn }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/memory-long"
+          echo "her brain: $HER_MODEL" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP"/memory-long/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: memory-long-s${{ matrix.seed }}-learn${{ matrix.learn }}
+          name: memory-long-${{ matrix.mind.slug }}-s${{ matrix.seed }}-learn${{ matrix.learn }}
           path: ${{ runner.temp }}/memory-long/
           if-no-files-found: warn
           retention-days: 90
@@ -245,6 +301,7 @@ jobs:
   # follow-up (docs/FOLLOW_UP.md): 8 made-up threads he told her, each through her real brain: a moment before its
   # time, the moment it is due (her morning note or his greeting), his answer, a moment after. One variant, one job a seed.
   follow:
+    needs: pick
     if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'follow-up'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -252,7 +309,9 @@ jobs:
       fail-fast: false
       matrix:
         seed: ${{ fromJson(format('[{0}]', inputs.seeds)) }}
+        mind: ${{ fromJson(needs.pick.outputs.models) }}
     env:
+      HER_MODEL: ${{ matrix.mind.model }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -272,7 +331,7 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          for model in gemma3:4b qwen2.5:7b; do
+          for model in "$HER_MODEL" qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
@@ -284,12 +343,14 @@ jobs:
           VARIANT: ${{ inputs.variants }}
         run: |
           [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "follow-up takes one variant name"; exit 1; }
-          python -m amika_evals.character follow-up --variant "$VARIANT" --seed "${{ matrix.seed }}" --out "$RUNNER_TEMP/follow-up"
+          python -m amika_evals.character follow-up --variant "$VARIANT" --seed "${{ matrix.seed }}" --model "$HER_MODEL" \
+            --out "$RUNNER_TEMP/follow-up"
+          echo "her brain: $HER_MODEL" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP"/follow-up/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: follow-up-s${{ matrix.seed }}
+          name: follow-up-${{ matrix.mind.slug }}-s${{ matrix.seed }}
           path: ${{ runner.temp }}/follow-up/
           if-no-files-found: warn
           retention-days: 90
@@ -297,6 +358,7 @@ jobs:
   # the planted bad brains (memory off every night; a made-up fact spliced into every third reply), which must score
   # clearly worse than the healthy one's spread over seeds. One variant; learn off (his Intel Mac).
   week:
+    needs: pick
     if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'week'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -304,8 +366,10 @@ jobs:
       fail-fast: false
       matrix:
         seed: ${{ fromJson(format('[{0}]', inputs.seeds)) }}
-        plant: ["none", "memory-off", "splice"]
+        plant: ${{ fromJson(needs.pick.outputs.plants) }}
+        mind: ${{ fromJson(needs.pick.outputs.models) }}
     env:
+      HER_MODEL: ${{ matrix.mind.model }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
@@ -325,7 +389,7 @@ jobs:
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          for model in gemma3:4b qwen2.5:7b; do
+          for model in "$HER_MODEL" qwen2.5:7b; do
             for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           done
           ollama list
@@ -338,19 +402,20 @@ jobs:
         run: |
           [[ "$VARIANT" =~ ^[a-z0-9][a-z0-9_-]{0,40}$ ]] || { echo "week takes one variant name"; exit 1; }
           python -m amika_evals.character week --variant "$VARIANT" --seed "${{ matrix.seed }}" \
-            --plant "${{ matrix.plant }}" --out "$RUNNER_TEMP/week"
+            --plant "${{ matrix.plant }}" --model "$HER_MODEL" --out "$RUNNER_TEMP/week"
+          echo "her brain: $HER_MODEL" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP"/week/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: week-s${{ matrix.seed }}-${{ matrix.plant }}
+          name: week-${{ matrix.mind.slug }}-s${{ matrix.seed }}-${{ matrix.plant }}
           path: ${{ runner.temp }}/week/
           if-no-files-found: warn
           retention-days: 90
 
   # The planted bad brains against the healthy one, scored again with the hand labels as they are in the commit.
   week-report:
-    needs: week
+    needs: [pick, week]
     if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'week'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -364,15 +429,22 @@ jobs:
       - run: pip install -q -r amika-brain/requirements.txt
       - uses: actions/download-artifact@v4
         with:
-          pattern: week-s*
+          pattern: week-*
           path: parts
-      - name: Plants against the healthy brain's spread
+      - name: Plants against the healthy brain's spread, each model on its own
         working-directory: testkit/evals
+        env:
+          MINDS: ${{ needs.pick.outputs.models }}
         run: |
           mkdir -p "$RUNNER_TEMP/week-report"
-          python -m amika_evals.character week-rescore --labels character/labels/week-invented.json \
-            --out "$RUNNER_TEMP/week-report/compare.json" ../../parts/week-s*/week-*.json | tee "$RUNNER_TEMP/week-report/compare.md"
-          grep -A30 "planted defects" "$RUNNER_TEMP/week-report/compare.md" >> "$GITHUB_STEP_SUMMARY" || true
+          for slug in $(python3 -c 'import json, os; print(" ".join(m["slug"] for m in json.loads(os.environ["MINDS"])))'); do
+            ls ../../parts/week-"$slug"-s*/week-*.json > /dev/null 2>&1 || { echo "no week parts for $slug" | tee -a "$GITHUB_STEP_SUMMARY"; continue; }
+            echo "## her brain: $slug" | tee -a "$GITHUB_STEP_SUMMARY"
+            python -m amika_evals.character week-rescore --labels character/labels/week-invented.json \
+              --out "$RUNNER_TEMP/week-report/compare-$slug.json" ../../parts/week-"$slug"-s*/week-*.json | tee "$RUNNER_TEMP/week-report/compare-$slug.md"
+            grep -A30 "planted defects" "$RUNNER_TEMP/week-report/compare-$slug.md" >> "$GITHUB_STEP_SUMMARY" || true
+            grep "^WEEK " "$RUNNER_TEMP/week-report/compare-$slug.md" >> "$GITHUB_STEP_SUMMARY" || true
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: week-report
