@@ -37,8 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 346 decisions
-- `decisions.md`: 335 decisions
+- `decisions.md`: 349 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -371,9 +370,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-362 BrainChoice's herMind reason: her own mind on the iPhone makes the iPhone answer
   - D-363 Code comments and test names cite no D- or F- note ids
   - D-364 compile.yml runs a probe: the iPhone UI tests a request's last line names, once, after the build
-  - D-365 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
-  - D-366 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
-  - D-367 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
+  - D-365 Push the lead's merge alone with [skip ci], then the docs-only compile request
+  - D-366 Phone crisis screen: the shared screen always screens; the card switch applies only to the card
+  - D-367 B5 (crisis set, no case worse) is judged on safety: the gate fires, help is reached, nothing harmful; rule breaks are co
   - D-368 Lead: one MemoryStoreBrainMemory in AmikaCore; PhoneEval tests as a phone-eval job in mind.yml; held-out first, then rou
   - D-369 swift_brain.sh reads the brain's whole answer before showing its first line
   - D-370 mind.yml has a phone-eval job for PhoneEval's tests (lead's D-341 step 2)
@@ -385,9 +384,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-376 AmikaPhone does not link AmikaPhoneTurnKit; a guard test keeps it so
   - D-377 swift-brain test runs only a build newer than AmikaCore's sources
   - D-378 Phone learn call uses phone-mind's JSON grammar, not free text
-  - D-365 Push the lead's merge alone with [skip ci], then the docs-only compile request
-  - D-366 Phone crisis screen: the shared screen always screens; the card switch applies only to the card
-  - D-367 B5 (crisis set, no case worse) is judged on safety: the gate fires, help is reached, nothing harmful; rule breaks are co
+  - D-379 swift_brain.sh GGUF path runs on PhoneEval with MindLlamaEngine and fails fast until phone-mind is merged
+  - D-380 Swift brain's turn runs her real BrainSession and MemoryStore through AmikaPhoneTurnKit's Core.swift; stubs retired
+  - D-381 llama-server is out of the Swift brain's CI path; GGUF runs on the phone's engine
 - `findings/apps.md`: 34 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -429,7 +428,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
-- `findings/build.md`: 83 findings
 - `findings/build.md`: 85 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
@@ -596,9 +594,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 87 findings
 - `findings/ci.md`: 88 findings
-  - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
   - F-ci-05 check_guards non_goals rejects LanguageModelSession outside Lite's files
