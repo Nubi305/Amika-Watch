@@ -154,7 +154,7 @@ extension BrainPhoneTurn {
             // His Stop or barge-in ends the stream: what had reached him by then is what he heard (D-2).
             let heard = HeardWords()
             // After the turn before has ended on her session (B-4): it may still be keeping its words.
-            let task = chain.then {
+            let task = chain.then { await MemoryRules.forgettingAgainIfEmptied {
                 // Stopped while it waited its place (review round 2, B-4): it reads nothing of her memory and asks
                 // her model nothing.
                 if Task.isCancelled {
@@ -181,7 +181,7 @@ extension BrainPhoneTurn {
                 } else {
                     go.finish()
                 }
-            }
+            } }
             go.onTermination = { ending in
                 if case .cancelled = ending { heard.stop(at: spoken.sent) }
                 task.cancel()

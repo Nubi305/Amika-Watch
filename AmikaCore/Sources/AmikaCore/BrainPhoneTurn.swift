@@ -43,7 +43,7 @@ public final class BrainPhoneTurn {
     /// applied after her turn has ended on the session. Words he did not hear leave her history and memory.
     public func heard(_ turnId: String, words: Int) {
         let box = UncheckedBox(self)
-        chain.then { box.value.session.heard(turnId, words: words) }
+        chain.then { await MemoryRules.forgettingAgainIfEmptied { () -> Void in box.value.session.heard(turnId, words: words) } }
     }
 
     /// The same cut, for the app once the relay ended (a Stop while she still spoke a reply her model had finished):
@@ -80,11 +80,15 @@ public final class BrainPhoneTurn {
     public func talk(_ text: String, verdict care: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
                      extra: [String] = [], medicalQuestion: Bool? = nil, turnId: String = UUID().uuidString,
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainPhoneTurnResult {
-        let medical = medicalQuestion ?? MedicalRule.isMedical(text)
-        let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
-                                          crisis: care?.kind == "crisis")
-        let turn = await session.turn(text, context: line, turnId: turnId, listener: listener)
-        return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
+        // Delete All (or a store closed, a memory warning) while this turn runs: its gates stem his words after the
+        // caches were emptied, so they are emptied again when it ends (review fable-core round 5, P-1).
+        await MemoryRules.forgettingAgainIfEmptied {
+            let medical = medicalQuestion ?? MedicalRule.isMedical(text)
+            let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
+                                              crisis: care?.kind == "crisis")
+            let turn = await session.turn(text, context: line, turnId: turnId, listener: listener)
+            return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
+        }
     }
 }
 

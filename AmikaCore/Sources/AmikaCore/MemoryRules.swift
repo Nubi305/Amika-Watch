@@ -410,6 +410,7 @@ public enum MemoryRules {
         let lock = NSLock()
         var stem: [String: String] = [:]
         var stems: [String: Set<String>] = [:]
+        var forgets = 0
         var observer: NSObjectProtocol?
     }
     private static let cache = Cache()
@@ -420,8 +421,22 @@ public enum MemoryRules {
         cache.lock.lock()
         cache.stem = [:]
         cache.stems = [:]
+        cache.forgets += 1
         cache.lock.unlock()
         BrainWords.forgetCachedText()
+    }
+
+    /// How many times the caches were emptied (Delete All, a store closed, a memory warning). Her turn reads it as it
+    /// starts and again when it ends: a turn in flight across an emptying stemmed his words again after it, so it
+    /// empties them once more (review fable-core round 5, P-1).
+    public static var forgets: Int { cache.lock.withLock { cache.forgets } }
+
+    /// `work` (her turn), then the caches emptied again if they were emptied while it ran.
+    public static func forgettingAgainIfEmptied<T>(_ work: () async -> T) async -> T {
+        let before = forgets
+        let result = await work()
+        if forgets != before { forgetCachedText() }
+        return result
     }
 
     /// Whether the stem caches hold `word` in any of their keys (Delete All's test: none of his).
