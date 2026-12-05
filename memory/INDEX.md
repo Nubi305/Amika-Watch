@@ -9,6 +9,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-tools-47 sed with | as delimiter fails on a line that contains | (finding, tools, 2026-12-05)
+- F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25 (finding, voice, 2026-12-05)
+- F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers (finding, voice, 2026-12-05)
+- F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived (finding, tools, 2026-12-05)
+- F-tools-47 A foreground wait longer than 600 s is moved to the background (finding, tools, 2026-12-05)
+- F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy (finding, tools, 2026-12-05)
 - F-tools-45 Cancelling stale queued CI runs is refused by the permission check (finding, tools, 2026-12-05)
 - F-tools-44 Account weekly usage limit reached 2026-12-02; resets Dec 5 01:00 UTC (finding, tools, 2026-12-05)
 - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand (finding, tools, 2026-12-05)
@@ -16,6 +21,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-safety-05 Crisis dev lines must not share any turn with the held-out set (finding, safety, 2026-12-05)
 - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0) (finding, safety, 2026-12-05)
 - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev (finding, safety, 2026-12-05)
+- F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us (finding, mind, 2026-12-05)
+- F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression (finding, mind, 2026-12-05)
 - F-mind-05 llama.cpp help grep matched the removed option's line; --draft-max was passed anyway (finding, mind, 2026-12-05)
 - F-mind-04 Speculative decoding for gemma3 4B on the Intel runner: no gain with a 1B or 270M draft (run 47466626439) (finding, mind, 2026-12-05)
 - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719) (finding, mind, 2026-12-05)
@@ -38,6 +45,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
 - `decisions.md`: 246 decisions
+- `decisions.md`: 242 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -284,6 +292,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-275 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
   - D-276 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
   - D-277 Crisis-reach round 1 stays portable for the Swift phone port
+  - D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
+  - D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
+  - D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
 - `findings/apps.md`: 33 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -325,6 +336,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
 - `findings/build.md`: 44 findings
+- `findings/build.md`: 49 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -369,6 +381,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-48 amika-brain test runs can leave an untracked memory.sqlite3
   - F-build-49 M2 Swift app targets cannot be compiled on this Linux PC
   - F-build-50 Installing torch from the pytorch CPU index fails in this scratchpad
+  - F-build-50 Kokoro is not installed on this PC, so pause-set clips cannot be made here
+  - F-build-51 A defaulted request field is dumped as its default and breaks test_contract; use exclude_if
+  - F-build-52 Voice deps for pause_set and first_sound install on Python 3.12, not 3.13
+  - F-build-53 test_pause_set recursion: monkeypatch lambda called the patched name
+  - F-build-54 Swift pause-set replay works with PAUSE_SET_DIR on this PC
+  - F-build-55 seam_routes test fails when the Swift client calls a door the Talk-path list lacks
 - `findings/character.md`: 76 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -612,7 +630,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
   - F-memory-eval-05 learn-on seed differences: runner CPU link is a hypothesis, not shown
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
-- `findings/merge.md`: 13 findings
+- `findings/merge.md`: 14 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -626,7 +644,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-12 merging the lead's branch into claude/v15-honest-week conflicted in memory/decisions.md and memory/STATE.md
   - F-merge-13 Merging the lead's notes into a branch can give two decisions one number
   - F-merge-14 Lead merges into claude/v15-phone-amika conflict in memory/decisions.md when both sides add decision numbers
-- `findings/mind.md`: 5 findings
+  - F-merge-15 Merging the lead branch gave two note ids each for F-build-49 and F-tools-44
+- `findings/mind.md`: 7 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
   - F-mind-03 Speculative-decoding draft job on Intel: two failures before any measurement (runs 47459876777, 47461657719)
@@ -639,6 +658,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
 - `findings/tools.md`: 38 findings
+  - F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
+  - F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
+- `findings/safety.md`: 2 findings
+  - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
+  - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
+- `findings/tools.md`: 40 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -678,6 +703,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-45 Cancelling stale queued CI runs is refused by the permission check
   - F-tools-47 sed with | as delimiter fails on a line that contains |
 - `findings/voice.md`: 13 findings
+  - F-tools-46 Artifact zip download of a GitHub Actions run is refused by the agent proxy
+  - F-tools-47 A foreground wait longer than 600 s is moved to the background
+  - F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
+- `findings/voice.md`: 15 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code
   - F-voice-03 Intel Mac voice numbers: her own voice is slower than real time, Kokoro fp32 is not
@@ -692,3 +721,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse
   - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words
 - `ARCHIVE.md`: 86 superseded or retired entries
+  - F-voice-12 Pause-set judge, local Linux with base.en: listen-ahead numbers
+  - F-voice-13 Listen-ahead pause set: ears start 0.544 s after his last word (was 1.836 s), 0 early; the Watch's own 1.5 s end cuts 25
+- `ARCHIVE.md`: 81 superseded or retired entries

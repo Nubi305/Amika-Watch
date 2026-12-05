@@ -52,6 +52,11 @@ final class PhoneModel {
     private var replyRelays: [(id: String, relay: ReplyRelay)] = []
     /// Per talk id: the iPhone hears the end of speech and tells the Watch (speech_ended), which may miss it on its own.
     @ObservationIgnored private var speechEnds: [String: PhoneSpeechEnd] = [:]
+    // Listen-ahead (docs/briefs/listen-ahead.md, AmikaCore SpeculativeTurn): her ears and mind start at his pause
+    @ObservationIgnored private var speculative: [String: SpeculativeTurn] = [:]
+    @ObservationIgnored private var speculativeChunks: [String: [Int: Data]] = [:]
+    @ObservationIgnored private var heldTalks: [String: HeldTalk] = [:]
+    @ObservationIgnored private var confirmedTalks: [String: HeldTalk] = [:]
     private var digestETag: String?
     private var ticker: Timer?
     // Lite Amika (docs/LITE.md): the on-device fallback when the PC is asleep.
@@ -337,6 +342,7 @@ final class PhoneModel {
             assemblers[chunk.id] = entry
             if chunk.streams { streamingIds.insert(chunk.id) }  // v1.5 streaming
             talkRates[chunk.id] = chunk.sampleRate
+            if chunk.streams { listenAhead(chunk) }
             if chunk.isFinal {
                 speechEnds[chunk.id] = nil
             } else {
@@ -433,6 +439,38 @@ final class PhoneModel {
         }
     }
 
+    /// Listen-ahead: at his pause the clip so far goes to the Mac as a provisional turn (held there); when he goes on it
+    /// is closed unread, and at the Watch's confirmed end it is the one that answers (`answerAudio`).
+    private func listenAhead(_ chunk: TalkChunk) {
+        var turn = speculative[chunk.id] ?? SpeculativeTurn()
+        speculativeChunks[chunk.id, default: [:]][chunk.chunkIndex] = chunk.audioData
+        let actions = turn.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal,
+                               sampleRate: chunk.sampleRate)
+        speculative[chunk.id] = turn.finished ? nil : turn
+        for action in actions {
+            switch action {
+            case .start(let attempt, let count):
+                heldTalks.removeValue(forKey: chunk.id)?.cancel()
+                guard let bridge = try? client() else { continue }
+                let pcm = (0..<count).reduce(into: Data()) { $0.append(speculativeChunks[chunk.id]?[$1] ?? Data()) }
+                heldTalks[chunk.id] = HeldTalk(attempt: attempt, source: bridge.audioStream(AudioRequest(
+                    sessionId: chunk.sessionId, pcm: pcm, context: context(), sampleRate: chunk.sampleRate, provisional: true)))
+            case .confirm:
+                if let held = heldTalks.removeValue(forKey: chunk.id) { confirmedTalks[chunk.id] = held }
+            case .drop, .sendWhole:
+                heldTalks.removeValue(forKey: chunk.id)?.cancel()
+            }
+        }
+        if turn.finished { speculativeChunks[chunk.id] = nil }
+    }
+
+    private func dropListenAhead(_ id: String) {
+        speculative[id] = nil
+        speculativeChunks[id] = nil
+        heldTalks.removeValue(forKey: id)?.cancel()
+        confirmedTalks.removeValue(forKey: id)?.cancel()
+    }
+
     private func checkAssemblers() {
         let now = Date().timeIntervalSince1970
         for (id, entry) in assemblers {
@@ -453,6 +491,7 @@ final class PhoneModel {
                 assemblers[id] = nil
                 talkRates[id] = nil
                 finishedTalks.insert(id)
+                dropListenAhead(id)
                 streamingIds.remove(id)  // v1.5 streaming: the id is not kept after its turn timed out (review r2 N7)
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
                 petCancelled()
@@ -470,12 +509,21 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
+        var held = confirmedTalks.removeValue(forKey: id)  // listen-ahead: the turn the Mac started at his pause
+        defer { held?.cancel() }  // answered another way: the held turn is closed unread
+        heldTalks.removeValue(forKey: id)?.cancel()
+        speculative[id] = nil
+        speculativeChunks[id] = nil
         if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: nil, pcm: pcm, sampleRate: sampleRate, fromWatch: true) { return }  // phone brain (docs/PHONE_BRAIN.md)
         if case .lite(let why) = await liteRoute() {
             await liteAudio(id: id, sessionId: sessionId, pcm: pcm, why: why, sampleRate: sampleRate)
             return
         }
-        if streams, await streamToWatch(id: id, sessionId: sessionId, text: nil, pcm: pcm, sampleRate: sampleRate) { return }  // v1.5 streaming
+        if streams {  // v1.5 streaming
+            let mine = held
+            held = nil
+            if await streamToWatch(id: id, sessionId: sessionId, text: nil, pcm: pcm, sampleRate: sampleRate, held: mine) { return }
+        }
         petWaitingOnBridge()
         let decision: TurnDecision
         var original: TalkResponse?  // what the Watch got before lite: relayed unchanged when lite can't run
@@ -1037,7 +1085,9 @@ extension PhoneModel {
     /// False when nothing of hers went out (Bridge or brain down, or the turn became a Look that failed to start):
     /// the caller then answers the old way, which also decides about Lite Amika.
     fileprivate func streamToWatch(id: String, sessionId: String, text: String?, pcm: Data?,
-                                   sampleRate: Int = AudioFormat.uploadSampleRate) async -> Bool {
+                                   sampleRate: Int = AudioFormat.uploadSampleRate, held: HeldTalk? = nil) async -> Bool {
+        var held = held  // listen-ahead: used only once his end is confirmed at the Mac; otherwise closed unread
+        defer { held?.cancel() }
         if streaming.isBusy {
             stopAmika()  // he talked over her: the older turn ends first (the Bridge answers a Stop within milliseconds)
             for _ in 0..<20 where streaming.isBusy { try? await Task.sleep(for: .milliseconds(50)) }
@@ -1047,7 +1097,13 @@ extension PhoneModel {
         petWaitingOnBridge()
         lab.talkMark(id, "bridge_sent")
         PhoneBrain.shared.started(id, brain: .mac)  // the Mac's first word and first sound (docs/PHONE_BRAIN.md)
-        let events = pcm.map { bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context(), sampleRate: sampleRate)) }
+        var confirmed: AsyncThrowingStream<StreamEvent, Error>?
+        if let started = held, pcm != nil, (try? await bridge.confirmTalk(sessionId: sessionId)) == true {
+            confirmed = started.events  // her ears and mind began at his pause; her voice is let go now
+            held = nil
+        }
+        let events = confirmed
+            ?? pcm.map { bridge.audioStream(AudioRequest(sessionId: sessionId, pcm: $0, context: context(), sampleRate: sampleRate)) }
             ?? bridge.talkStream(TalkRequest(sessionId: sessionId, text: text ?? "", context: context()))
         var look: CameraSide?
         var first = true

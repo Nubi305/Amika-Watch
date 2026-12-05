@@ -720,53 +720,13 @@ Rejected: not stated.
 
 **Retired 2026-12-05:** Ended. The weekly limit reset on Dec 5 01:00 UTC (F-tools-44), and worker sessions run on Opus again (R-007).
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L81 tool","169e526f:L119 tool","169e526f:L165 tool","169e526f:L263 tool","169e526f:L548 tool"],"by":["agent","person"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["mcp-2026:C1 agent"],"by":["agent","person"]} -->
 
-## D-267 Crisis-reach: a flagged text is held before it is sent on /reply and in parked approvals
-Decision: /reply refuses flagged words before any send with 409 `held_for_care` (bridge/app.py, L421). A parked approval whose words are flagged is refused with 409 `held_for_care` (bridge/approvals.py, L428 to L433). The shared check is held_for_care() (unverified) in bridge/crisis.py (L417). Her reply is not changed.
-Why: the brief: the reminder, message and note paths stop only where a flagged turn must stop (docs/briefs/crisis-reach.md, "Files you own").
-Rejected: none stated. Quick Idea (bridge/ideas.py) is not yet held; the lead was asked whether the touched files are in scope (L211).
+## D-267 Bridge listen-ahead hold lives in streaming.py; the provisional flag goes to the client only if it takes it
+Decision: the provisional hold is in amika-watch-bridge/bridge/streaming.py (Hold class, POST /talk/confirm, release on a new turn or Stop). The `provisional` keyword is passed to client.talk_stream only when its signature has that parameter (inspect.signature), so openamika_live.py is not changed.
+Why: the brief (docs/briefs/listen-ahead.md) names streaming.py and the Bridge's Talk route as the agent's files; the lead's answer on openamika_live.py was not given (asked at L1012).
+Rejected: editing openamika_live.py talk_stream and _message now, before the lead answers.
 
-**Removed 2026-12-05:** deleted from decisions.md by hand
+**Superseded 2026-12-05:** The lead approved the openamika_live.py change (L1898), so the provisional keyword now goes to talk_stream and _message
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L211 agent","169e526f:L417 agent","169e526f:L421 agent","169e526f:L428 agent","169e526f:L432 agent","169e526f:L433 tool"],"by":["claude-code"]} -->
-
-## D-268 Intel crisis screen: bge-small + LoRA adapter, numpy only, beside the backstop and any guard
-The Bridge's crisis screen for every tier (bridge/crisis_model.py): BAAI/bge-small-en-v1.5 (MIT, revision 5c38ec7c..., files pinned by size+SHA-256, fetched by tools/get_crisis_screen_model.py) plus a LoRA adapter (rank 8) and a 3-way head (none/self_harm/harm_to_others) in git (bridge/crisis_screen_adapter.npz, pinned by ADAPTER_SHA256). Inference is pure numpy (own WordPiece tokenizer and safetensors reader), no torch, no network. Runs on a 1-thread executor from turn start; finish waits at most SCREEN_WAIT_S=2 s more; card source 'user'. Added to the phrase backstop and to the guard where one runs (not swapped). Two turns: turn before known clear -> the pair is read alone; unknown -> pair, unless the turn before alone already flags, then the last turn alone. A flagged turn (any category) holds /reply (409 held_for_care), /ideas (422), approvals of brain calls/jobs and Bridge replies (409), books no reminder. CRISIS_SCREEN=off disables. Rejected: frozen embeddings + logistic regression (weak on dev), full fine-tune (overfit, no better than LoRA), seed ensembles (no gain). Training: tools/train_crisis_screen.py (torch in a separate venv) on made-up tests/data/crisis_train*.txt with framing augmentation; dev sets crisis_dev*.txt; never tuned on crisis_heldout.json.
-Why: Intel has no guard (D-187); a small encoder runs in ~35-90 ms on CPU (this container) while generative guards took >30 s
-
-**Retired 2026-12-05:** Duplicate of D-264 (same decision); its extra details (holds on reply/ideas/approvals, pair logic, rejected options) are
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent"]} -->
-
-## D-269 Crisis-reach: the crisis screen reads a turn pair the way the phrase backstop does
-Decision: score(text, previous, previous_flagged) scores the turn before on its own first. The pair is read only when that turn alone does not flag, and the pair's score is used only if it is higher than the turn's own. Scoring code and tools/score_crisis_screen.py follow this order.
-Why: after training with framing copies, fresh dev2 showed 9 false cards, mostly two-turn lines at p about 0.99. The agent wrote: "Something looks off in the pair reading itself" (L518). Scoring the pair alone (L519) showed the pair reading was the source.
-Rejected: keeping the earlier pair reading (ad4 rescored with it: dev2 5 of 30 false at L548, against 9 before).
-
-**Removed 2026-12-05:** deleted from decisions.md by hand
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L518 agent","169e526f:L519 agent","169e526f:L525 agent","169e526f:L527 agent","169e526f:L536 agent","169e526f:L548 tool"]} -->
-
-## D-270 Crisis-reach: training adds the same words in note, message, reminder and two-turn framings
-Decision: tools/train_crisis_screen.py augment() adds copies of each training line in note, message, reminder and two-turn framings, with made-up names and times, so the framing alone does not decide the label.
-Why: the agent's comment in the edit: a fresh dev set showed that "save this: '...'" and any two turns leaned to the card (L320). dev2 false cards were mostly quote and two-turn lines (L305).
-Rejected: training on the lines as written only (L305 false cards on quote, reminder and two-turn framings).
-
-**Removed 2026-12-05:** deleted from decisions.md by hand
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L305 tool","169e526f:L320 agent","169e526f:L322 agent","169e526f:L326 tool"]} -->
-
-## F-apps-33 Clients: /reply 409 keeps the draft with Retry; /ideas 4xx (except 401, 403, 408, 429) is dropped, not resent
-The Watch and iPhone: a /reply refused with 409 keeps the draft and offers Retry (AmikaCore WatchReplyDesk, comments at Ideas.swift). Quick Idea: BridgeClient / Ideas.swift treat 400 to 499 except 401, 403, 408 and 429 as permanent, so the relay drops the idea rather than resend it. Read in AmikaCore/Sources/AmikaCore/Ideas.swift (L410) and WatchReplyDesk.swift (L416). Not tested on a device.
-
-**Removed 2026-12-05:** deleted from findings/apps.md by hand
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L410 tool","169e526f:L416 agent"]} -->
-
-## F-tools-46 A chained sleep with cat and ls was blocked in the foreground (repeat of F-tools-26)
-Tried: sleep 120; cat .../run4.txt; ls -la .../*.npz (unverified) to wait for a background training run. The harness refused it: "Blocked: sleep 120 followed by: cat /tmp/claude-0/s/578307323653/scratchpad/run4.txt head ls -la /tmp/claude-0/s/578307323653/scratchpad/*.npz". Worked instead: read the background task's output file and the notification; no sleep chaining.
-
-**Removed 2026-12-05:** deleted from findings/tools.md by hand
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L392 agent","169e526f:L393 tool"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1012 agent","f42112dc:L1222 agent","f42112dc:L1248 agent","f42112dc:L1253 agent"],"by":["claude-code"]} -->

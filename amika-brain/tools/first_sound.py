@@ -28,6 +28,16 @@ does, to tell when the reading ahead begins against the end of her audio on the 
 voice has been quiet for `preread_idle_s` (1 s), and the Watch plays her sentences one after another from her first
 sound (the hops and the Watch's own playback are not measured here).
 
+Listen-ahead (`--listen both`, docs/briefs/listen-ahead.md): her first sound from his last word, two ways in
+alternating blocks of two rounds (old then new, then new then old; compared only within a block, F-mind-06):
+  old     the Watch's confirmed end: his clip reaches her ears 1.8 s after his last word (WATCH_WAIT_S)
+  new     the iPhone's provisional end: her ears and mind start `--guess` seconds after his last word (the pause set's
+          median, tools/pause_set.py), and her voice is held until the confirmed end (1.8 s); the hold is counted
+And in new rounds a fourth way, `dropped`: a speculative turn on the first half of his line (her ears, then her mind
+for `--went-on` seconds: the pause set's median from a provisional start to his going on), stopped as the Bridge's
+hang-up stops it, and his whole Talk at once (the worst case: in life his second half lies between). In "during" his
+clip reaches her ears `1.8 - guess` seconds sooner in new rounds, so the reading ahead is stopped that much earlier.
+
 Not measured here: the hops between machines (Watch to iPhone to Bridge, the Bridge's sockets, its WAV resampling
 and the relay back to the Watch). His lines are spoken by Kokoro itself (af_heart) for the clips.
 """
@@ -58,8 +68,11 @@ WAYS = ("none", "before", "during")
 # her reply was written; his words reach her ears after her audio, his clip and the Watch's 1.5 s silence and 0.3 s
 # tail. The reading ahead starts at `start`: "voice" (her brain today: once her voice has been quiet PREREAD_IDLE_S)
 # or "written" (as soon as her reply is written, beside her voice), and is stopped as his words reach her ears.
-ALL_WAYS = WAYS + ("next",)
+ALL_WAYS = WAYS + ("next", "dropped")
 WATCH_WAIT_S = 1.8
+GUESS_S = 0.55  # listen-ahead: his last word to her ears, the pause set's median (tools/pause_set.py: 0.544 s)
+WENT_ON_S = 0.8  # listen-ahead: a provisional start to his going on, the pause set's median (0.8 s)
+LISTENS = ("old", "new")
 LEAD_S = 2.0
 PREREAD_IDLE_S = 1.0  # AmikaBrain's default: quiet this long after her voice before it reads ahead
 # persona/now.md before the first-word brief (--tail old): what changes and what she remembers after her clock, the reading ahead only
@@ -96,12 +109,18 @@ def _secs(ns: Any) -> Optional[float]:
 def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[tuple[str, str]], context: str,
              way: str = "none", last_context: str = "", lead_s: float = LEAD_S, clock: Optional[list] = None,
              ahead_at: Optional[datetime] = None, split_first: "bool | str" = True,
-             calls: Optional[list] = None, start: str = "voice") -> dict[str, Any]:
+             calls: Optional[list] = None, start: str = "voice", listen: str = "old", guess_s: float = GUESS_S,
+             half_clip: bytes = b"", went_on_s: float = WENT_ON_S) -> dict[str, Any]:
     """Reading ahead (`way`), then his clip heard, her reply written, her first sentence spoken; seconds from the
     start of each stage. `ahead_at`: her clock while she reads ahead (the last Talk's minute: the reading ahead
     follows her last reply, so its clock line is the next Talk's only when he speaks within that minute)."""
-    if way not in ALL_WAYS or start not in ("voice", "written"):
+    if way not in ALL_WAYS or start not in ("voice", "written") or listen not in LISTENS:
         raise ValueError(way)
+    if way == "dropped" and listen != "new":
+        raise ValueError("a speculative turn is listen-ahead's (new) only")
+    wait_s = WATCH_WAIT_S if listen == "old" else guess_s  # his last word to her ears
+    if listen == "new":
+        lead_s = max(0.2, lead_s - (WATCH_WAIT_S - guess_s))  # his clip reaches her ears that much sooner
     ahead: dict[str, Any] = {}
     reader: Optional[threading.Thread] = None
     ahead_stop = threading.Event()
@@ -132,6 +151,7 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
         reader.start()
         time.sleep(lead_s)
         ahead_stop.set()  # his clip reaches her ears: the gateway's activity hook stops it
+    spec = speculative(ear, mind, half_clip, history, context, went_on_s) if way == "dropped" else {}
     stopped_at = time.perf_counter()
     started = time.perf_counter()
     heard = ear.transcribe(clip)
@@ -196,6 +216,12 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
     # plays her sentences one after another from her first sound (no gaps assumed): negative means while it plays
     ahead_at = max(voice_done_s, written_s) + PREREAD_IDLE_S
     after_audio = None if first_sound_s is None else ahead_at - (first_sound_s + audio_total)
+    # from his last word: her ears start `wait_s` after it; her voice is ready after her ears, the join and her first
+    # sound; listen-ahead holds it until the Watch's confirmed end
+    ready = None if first_sound_s is None else wait_s + stt_s + gap_s + first_sound_s
+    word_to_sound = None if ready is None else (ready if listen == "old" else max(ready, WATCH_WAIT_S))
+    listened = {"listen": listen, "word_to_ears_s": _r(wait_s), "word_to_sound_s": _r(word_to_sound),
+                "held_s": _r(word_to_sound - ready) if ready is not None else None, **spec}
     return {"way": way, "ahead_s": ahead.get("took_s"), "ahead_read_s": _secs(ahead.get("prompt_eval_duration")),
             "ahead_failed": bool(ahead.get("failed")), "ahead_stopped_s": reader_stopped_s,
             "ahead_pieces": ahead.get("pieces"), "ahead_tokens": ahead.get("prompt_eval_count"),
@@ -206,7 +232,37 @@ def one_talk(ear: Any, voice: Any, mind: OllamaMind, clip: bytes, history: list[
             "handed_s": _r(handed), "tts_s": _r(spoken.get("tts_s")), "first_sound_s": _r(spoken.get("sound_s")),
             "written_s": round(written_s, 2), "first_sentence": spoken.get("text", ""), "audio_s": _r(spoken.get("audio_s")),
             "reply": reply, "reply_tokens": stats.get("eval_count"), "talk_call": talk_call, **breakdown(stats, first_token, handed, deltas_to_hand),
-            "gap_s": _r(gap_s), "tts_alone_s": _r(tts_alone), **({"start": start} if way == "next" else {}), **tail}
+            "gap_s": _r(gap_s), "tts_alone_s": _r(tts_alone), **({"start": start} if way == "next" else {}), **tail,
+            **listened}
+
+
+def speculative(ear: Any, mind: OllamaMind, half_clip: bytes, history: list[tuple[str, str]], context: str,
+                went_on_s: float) -> dict[str, Any]:
+    """Listen-ahead's dropped turn: her ears on the first half of his line, her mind on what they heard for
+    `went_on_s`, then stopped (the Bridge's hang-up: the brain's interrupt sets the turn's stop, which the stream
+    checks). Returns its times; nothing of it reaches the history (the brain forgets a dropped turn)."""
+    began = time.perf_counter()
+    heard = ear.transcribe(half_clip) if half_clip else ""
+    ears_s = time.perf_counter() - began
+    stop, stats, wrote = threading.Event(), {}, []
+
+    def think() -> None:
+        try:
+            for delta in mind.stream([*history], heard or "Hello.", context, stop, stats):
+                wrote.append(delta)
+        except MindError:
+            stats["failed"] = True
+
+    thread = threading.Thread(target=think, daemon=True)
+    thread.start()
+    thread.join(went_on_s)
+    finished = not thread.is_alive()  # her whole reply written before he went on (no stop needed)
+    stop.set()
+    stopped = time.perf_counter()
+    thread.join()
+    return {"spec_heard": heard, "spec_ears_s": _r(ears_s), "spec_mind_s": _r(went_on_s),
+            "spec_stop_landed_s": _r(time.perf_counter() - stopped), "spec_wrote": len(wrote),
+            "spec_finished": finished}
 
 
 def her_tail(voice: Any, last_reply: str, clip_s: float, start: str, read_ahead: Callable[[], None],
@@ -283,16 +339,21 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
         clip_of: Callable[[str], bytes] = lambda text: b"", lead_s: float = LEAD_S, split_first: "bool | str" = True,
         recall_each_talk: bool = False, tails: Optional[tuple[str, ...]] = None,
         calls: Optional[list] = None, ways: tuple[str, ...] = WAYS,
-        starts: tuple[str, ...] = ("voice",)) -> list[dict[str, Any]]:
+        starts: tuple[str, ...] = ("voice",), listens: Optional[tuple[str, ...]] = None, guess_s: float = GUESS_S,
+        went_on_s: float = WENT_ON_S) -> list[dict[str, Any]]:
     """`rounds` rounds of HISTORY_TALKS; within a round each Talk has one way (`WAYS`) in turn, and the next round
     starts one way on, so every way meets every place in the conversation once in three rounds. The reading ahead
     before a Talk is at the last Talk's minute (the Talks are a minute apart). `tails`: the round's tail in turn
     (`set_tail`; old hands over at her closing quote), so a slow or noisy runner falls on both alike (Intel run
     47284277246: two passes one after the other differed by up to 8x per token read). `calls`: the mind's Ollama
-    requests so far (`count_calls`); each row keeps the index of its Talk's own request, for llama_log.py's join."""
+    requests so far (`count_calls`); each row keeps the index of its Talk's own request, for llama_log.py's join.
+    `listens`: listen-ahead's ways (`listen_of`), a round each in blocks of two; a new round adds the way "dropped"."""
     rows = []
     clips = {text: clip_of(text) for text in HISTORY_TALKS}
+    halves = {text: clip_of(first_half(text)) for text in HISTORY_TALKS} if listens and "new" in listens else {}
     for r in range(rounds):
+        listen = listen_of(r, listens) if listens else "old"
+        mine = ways + ("dropped",) if listen == "new" and listens else ways
         history: list[tuple[str, str]] = []
         base = datetime(2026, 12, 2, 21, 0) + timedelta(minutes=10 * r)
         last = ""
@@ -305,15 +366,30 @@ def run(ear: Any, voice: Any, mind: OllamaMind, clock: list, rounds: int = 3,
             context = NOW_CONTEXT.replace("2026-12-02T21:00", clock[0].strftime("%Y-%m-%dT%H:%M"))
             if recall_each_talk and i % 2:
                 context = context.replace(NOW_RECALL, OTHER_RECALL)
-            way = ways[(i + r) % len(ways)]
+            way = mine[(i + r) % len(mine)]
             row = one_talk(ear, voice, mind, clips[text], history, context, way, last, lead_s, clock,
                            clock[0] - timedelta(minutes=1), split_first if tail != "old" else False, calls,
-                           start)
+                           start, listen, guess_s, halves.get(text, b""), went_on_s)
             history.append((row["heard"] or text, row["reply"]))
             last = context
             rows.append({"round": r + 1, "talk": i + 1, "said": text, "clip_s": _seconds(clips[text]),
-                         **({"tail": tail} if tail else {}), **row})
+                         **({"tail": tail} if tail else {}), **({"block": r // 2 + 1} if listens else {}), **row})
     return rows
+
+
+def listen_of(r: int, listens: tuple[str, ...]) -> str:
+    """Round r's listen-ahead way: blocks of two rounds, the order flipped every other block (old new, new old, ...),
+    so a runner that slows or speeds up falls on both alike."""
+    if len(listens) == 1:
+        return listens[0]
+    order = listens if (r // 2) % 2 == 0 else tuple(reversed(listens))
+    return order[r % 2]
+
+
+def first_half(text: str) -> str:
+    """The words he says before his pause (way "dropped"): the first half of the line, at least one word."""
+    words = text.split()
+    return " ".join(words[: max(1, len(words) // 2)])
 
 
 def set_tail(mind: OllamaMind, tail: str) -> None:
@@ -414,6 +490,8 @@ def report(out: dict[str, Any]) -> str:
                 + (f" ({min(worst)} to {max(worst)})" if worst else "")
                 + f" | {sum(1 for w in worst if w > 0.1)} | {n(_med(mine, lambda r: r.get('ahead_began_s')))} | "
                 f"{n(_med(mine, lambda r: r.get('ahead_window_s')))} |")
+    if any("block" in r for r in rows):
+        lines += ["", listen_report(rows)]
     landed = [r["stop_landed_s"] for r in rows if r.get("stop_landed_s") is not None]
     after = [r["ahead_after_audio_s"] for r in rows if r.get("ahead_after_audio_s") is not None]
     if landed:
@@ -426,6 +504,57 @@ def report(out: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def listen_report(rows: list[dict[str, Any]]) -> str:
+    """Listen-ahead, from his last word to her first sound: old and new compared only within a block (F-mind-06), per
+    way; then a Talk right after a dropped speculative turn against one without (new rounds, within a block)."""
+    def n(v: Any) -> str:
+        return "not measured" if v is None else str(v)
+
+    blocks = sorted({r["block"] for r in rows if "block" in r})
+    lines = [f"### Listen-ahead: his last word to her first sound (old: ears at {WATCH_WAIT_S} s; new: ears at the "
+             "provisional end, her voice held until the confirmed end)", "",
+             "| block | way | old Talks | old median | new Talks | new median | sooner (old - new) | held (new, median) |",
+             "|---|---|---|---|---|---|---|---|"]
+    sooner: dict[str, list[float]] = {}
+    for b in blocks:
+        for way in WAYS:
+            old = [r for r in rows if r.get("block") == b and r["way"] == way and r.get("listen") == "old"]
+            new = [r for r in rows if r.get("block") == b and r["way"] == way and r.get("listen") == "new"]
+            o, w = _med(old, lambda r: r.get("word_to_sound_s")), _med(new, lambda r: r.get("word_to_sound_s"))
+            d = None if o is None or w is None else round(o - w, 2)
+            if d is not None:
+                sooner.setdefault(way, []).append(d)
+            lines.append(f"| {b} | {way} | {len(old)} | {n(o)} | {len(new)} | {n(w)} | {n(d)} | "
+                         f"{n(_med(new, lambda r: r.get('held_s')))} |")
+    lines += ["", "| way | blocks | sooner, median of the blocks | worst block | bar |", "|---|---|---|---|---|"]
+    for way in WAYS:
+        got = sooner.get(way, [])
+        med = round(statistics.median(got), 2) if got else None
+        bar = ">= 1.0 s sooner" if way in ("none", "before") else "no worse (>= 0)"
+        ok = None if med is None else (med >= 1.0 if way in ("none", "before") else med >= 0)
+        lines.append(f"| {way} | {len(got)} | {n(med)} | {n(min(got) if got else None)} | {bar}: "
+                     f"{ {True: 'met', False: 'missed', None: 'not measured'}[ok]} |")
+    after: list[float] = []
+    lines += ["", "A Talk right after a dropped speculative turn (her ears on the first half of his line, her mind for "
+              f"the went-on time, stopped; his whole Talk at once), against a Talk without one, new rounds:", "",
+              "| block | dropped Talks | their median | none Talks | its median | slower (dropped - none) | "
+              "stop landed (median) |", "|---|---|---|---|---|---|---|"]
+    for b in blocks:
+        drop = [r for r in rows if r.get("block") == b and r["way"] == "dropped"]
+        none = [r for r in rows if r.get("block") == b and r["way"] == "none" and r.get("listen") == "new"]
+        d_, n_ = _med(drop, lambda r: r.get("word_to_sound_s")), _med(none, lambda r: r.get("word_to_sound_s"))
+        diff = None if d_ is None or n_ is None else round(d_ - n_, 2)
+        if diff is not None:
+            after.append(diff)
+        lines.append(f"| {b} | {len(drop)} | {n(d_)} | {len(none)} | {n(n_)} | {n(diff)} | "
+                     f"{n(_med(drop, lambda r: r.get('spec_stop_landed_s')))} |")
+    med = round(statistics.median(after), 2) if after else None
+    lines += ["", f"After a dropped turn, median of the blocks: {n(med)} s slower (bar: no slower, <= 0: "
+              f"{ {True: 'met', False: 'missed', None: 'not measured'}[None if med is None else med <= 0]}). "
+              "In life his second half lies between the drop and his whole Talk; here it does not (the worst case)."]
+    return "\n".join(lines)
+
+
 def _tails(rows: list[dict[str, Any]]) -> list[Optional[str]]:
     found = list(dict.fromkeys(r.get("tail") for r in rows))
     return found if len(found) > 1 else [None]
@@ -434,7 +563,8 @@ def _tails(rows: list[dict[str, Any]]) -> list[Optional[str]]:
 def label(r: dict[str, Any]) -> str:
     """A row's way, with its start when it is "next" ("next written"), after its tail when the rounds took tails in
     turn ("new next written")."""
-    return " ".join(x for x in (r.get("tail"), r["way"], r.get("start") if r["way"] == "next" else None) if x)
+    return " ".join(x for x in (r.get("tail"), r.get("listen") if "block" in r else None, r["way"],
+                                r.get("start") if r["way"] == "next" else None) if x)
 
 
 def _groups(rows: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
@@ -480,6 +610,11 @@ def main(argv: Optional[list[str]] = None) -> int:
                              "her reply is written, or both in turn by round")
     parser.add_argument("--recall-each-talk", action="store_true",
                         help="what she remembers changes every Talk (the reading ahead's guess is always wrong)")
+    parser.add_argument("--listen", choices=("old", "new", "both"), default="old",
+                        help="listen-ahead: old (ears at the Watch's 1.8 s end), new (at the provisional end, voice "
+                             "held), both (alternating blocks of two rounds; new rounds add the way 'dropped')")
+    parser.add_argument("--guess", type=float, default=GUESS_S, help="new: his last word to her ears (s)")
+    parser.add_argument("--went-on", type=float, default=WENT_ON_S, help="dropped: her mind's time before he goes on (s)")
     parser.add_argument("--label", default="")
     parser.add_argument("--summary")
     parser.add_argument("--json")
@@ -512,12 +647,15 @@ def main(argv: Optional[list[str]] = None) -> int:
            "warm_up": dict(mind.persona_read), "lead_s": args.lead, "label": args.label,
            "piece_tokens": mind.preread_piece_tokens, "num_batch": mind.num_batch, "threads": mind.num_thread,
            "voice_threads": args.voice_threads,
+           "listen": args.listen, "guess_s": args.guess, "went_on_s": args.went_on,
            "tail": args.tail, "recall_each_talk": args.recall_each_talk, "ways": args.ways, "start": args.start,
            "first": args.first if args.tail != "old" else "quote",
            "rows": run(ear, voice, mind, clock, args.rounds, clip_of, args.lead,
                        {"sentence": True, "clause": "clause", "quote": False}[args.first],
                        args.recall_each_talk, tails, calls, WAYS if args.ways == "three" else ("next",),
-                       ("voice", "written") if args.start == "both" else (args.start,))}
+                       ("voice", "written") if args.start == "both" else (args.start,),
+                       None if args.listen == "old" else (LISTENS if args.listen == "both" else (args.listen,)),
+                       args.guess, args.went_on)}
     out["calls"] = len(calls)
     text = report(out)
     print(text)

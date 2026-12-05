@@ -29,3 +29,45 @@ Intel run 47466626439 (macos-15-intel, 4 threads, llama.cpp b13002 llama-server,
 Run 47464363943 (68b03ff's parent 06ba3d2 era): the draft job checked `grep -q -- "--draft-max"` against llama-server --help and passed `--draft-max 16`. On b13002 that help line only says the option was removed, so the server failed with `error while handling argument "--draft-max": the argument has been removed. use --spec-draft-n-max or --spec-ngram-mod-n-max`. Fixed in the job: `--spec-draft-n-max` is checked first, and a line containing `removed` no longer counts as the option being listed. Not measured after the fix.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L708 agent","f42112dc:L709 tool","f42112dc:L716 agent"],"by":["claude-code"]} -->
+
+## F-mind-06 Run 47448429000's 'during' 14.36 s vs 'none' 10.21 s is pooling over a runner that slowed, not a regression
+gemma3:4b in fast-mind run 47448429000 (job log of the gemma3n:e2b pair; macos-15-intel, base.en, Kokoro ONNX, tail new, pieces of 16; 2 blocks x 2 rounds, 4 Talks per way per block). The pooled medians (during 14.36, none 10.21) mix two blocks run at different runner speeds: her persona read 24.4 ms/token in block 1 and 42.0 ms/token in block 2.
+- Block 1: during 9.56 s, none 9.56 s (equal).
+- Block 2: during 16.79 s, none 14.47 s. The runner slowed after Talk 1, and all 4 during Talks fell in the slow stretch: none's Talk 1 read the prompt in 6.65 s, later reads took 8-16 s.
+- Each during Talk against the next none Talk in the same round: median -0.36 s (8 pairs: -1.77, -1.74, -1.03, -0.43, -0.28, +1.53, +5.56, +5.72). The two large ones are both round 1's Talk 6:
+  - In block 1, the first sentence was handed 7.25 s after the first token (writing, not reading).
+  - In block 2, it read for 16.01 s.
+- gemma3n:e2b on the same runner, during vs none: 7.63 vs 7.72 s and 7.85 vs 8.07 s (not slower in either block).
+- Inside a during Talk:
+  - The reading ahead was stopped after 2-3 pieces (32-48 tokens). The client's stop landed 0.0-0.18 s after his clip reached her ears.
+  - Its prompt read was about 0.88x the next none Talk's.
+  - Her ears took 1.22 vs 0.55 s (block 1): about 0.7 s of CPU contention, consistent with the 16-token piece in flight finishing in Ollama.
+- The protect wait in brain._read_ahead is not in this measurement: first_sound.py calls mind.preread directly.
+- The ~55 tokens (F-mac-34): this run cannot count them. Ollama's prompt_eval_count counts the whole prompt (~2650 in every way, F-mac-40), and no llama_log ran. 'before' read the prompt in 0.93 s median (block 1); at 45-100 ms per token that is about 10-20 tokens, not 55. A llama_log pass is needed to say which tokens they are.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-07 Listen-ahead on Intel run 47477661178: first sound 1.96 s (none), 2.97 s (before), 2.38 s (during) sooner; hold never us
+Intel-mac run 47477661178, job listen-ahead: first_sound.py --listen both --rounds 8. Hardware: i7-8700B, 4 cores, gemma3:4b, Kokoro ONNX, base.en. Old and new ran in alternating blocks, compared within a block.
+
+How much sooner new was than old, median of 4 blocks:
+- none: 1.96 s sooner (worst block 0.26)
+- before: 2.97 s sooner (worst block 1.47)
+- during: 2.38 s sooner (worst block 1.67)
+
+Why:
+- Her voice hold was 0.0 s in every new Talk. Her first sound is 4 to 12 s after her ears start, so it never waits for the confirm.
+- The real gain is the 1.25 s earlier ears plus block drift. Block 1 old ran on a cold runner: old none 24.67 s.
+
+A Talk right after a dropped speculative turn was 1.29 s sooner than none (median of blocks; block 4 was 0.97 s slower). Why:
+- llama-server keeps reading the dropped prompt after the client stop (the stop lands in 0.07 s client-side).
+- That read slows the next Talk's ears (7.72 s vs 0.69 s), then serves as its cache: 12 tokens read vs 250.
+
+Tokens read after the cache, from llama_log:
+- before: 23 (21 to 24); F-mac-34 said ~55, F-mind-06 estimated 10 to 20
+- none: ~250
+- during: 198 to 224
+
+Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm over the network, the user's devices.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

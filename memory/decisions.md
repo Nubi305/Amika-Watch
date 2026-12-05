@@ -1602,56 +1602,31 @@ Rejected: gemma3n:e2b (failed crisis and follow-up, and missed speed); speculati
 Decision: DynamicTypeUITests scrollIntoReach reads a lazy row's existence and frame in one MainActor.assumeIsolated snapshot. If the row vanishes between checks, the test keeps scrolling rather than failing.
 Why: the test checked the row's existence, then read its position in a second step. The row could vanish in between, which failed the pairBridgeButton test on both tries in run 47437996197.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L518 agent","169e526f:L519 agent","169e526f:L525 agent","169e526f:L527 agent","169e526f:L536 agent","169e526f:L548 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2093 agent","01e77706:L2118 agent"],"by":["claude-code"]} -->
 
 ## D-266 Thread Reply field rebuilt on text-size change; Settings DynamicType drags made slow and fail fast
 Decision: ThreadScreen's Reply field (AmikaPhone/Views/DigestWiringViews.swift) is rebuilt when dynamicTypeSize changes (`.id(dynamicTypeSize)`); the wiring test asserts the Reply field's height is unchanged across the audit. In AmikaPhoneUITests/DynamicTypeUITests.swift scroll drags are slow (press 0.05 s, velocity slow, hold 0.2 s), each direction is capped at 64, and a miss fails fast.
 Why: the lead's message: "25 minutes on one failing iteration is most of a run's slack: make the reach fail fast and find why the Pair button isn't reached on the first try." Run 47457820967: the empty Reply field grew from one line to about three during the audit, and every button below it moved 42 pt (AUDIT-EVIDENCE-SHIFT-ALL dy=42).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L305 tool","169e526f:L320 agent","169e526f:L322 agent","169e526f:L326 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["01e77706:L2166 agent","01e77706:L2198 tool","01e77706:L2202 agent","01e77706:L2220 tool","01e77706:L2246 agent","01e77706:L2251 agent","01e77706:L2262 agent","01e77706:L2266 agent","01e77706:L2310 agent"],"by":["claude-code"]} -->
 
-## D-271 Crisis-reach: the Bridge's crisis screen is bge-small-en-v1.5 + LoRA, run in numpy, beside the backstop and any guard
-bridge/crisis_model.py: BAAI/bge-small-en-v1.5 (MIT, revision 5c38ec7c, three files pinned by size and SHA-256, fetched by tools/get_crisis_screen_model.py) with a LoRA adapter (rank 8) and a 3-way head (none, self_harm, harm_to_others) in git (bridge/crisis_screen_adapter.npz, pinned by ADAPTER_SHA256). Pure numpy, own WordPiece tokenizer and safetensors reader, no torch, no network. Runs on a 1-thread executor from the turn's start; finish waits at most SCREEN_WAIT_S = 2 s more; card source 'user'. Added beside the phrase backstop and the guard, not swapped. Two turns: turn before known clear -> the pair alone; unknown -> the pair unless the turn before alone flags. A flagged turn books no reminder and holds /reply (409 held_for_care), /ideas (422 held_for_care), and approvals of brain calls, jobs and Bridge replies (409), whatever the card setting; clients keep the /reply draft and drop the idea (Ideas.swift drops 4xx except 401/403/408/429). CRISIS_SCREEN=off turns it off. Training: tools/train_crisis_screen.py (torch in a separate venv) on made-up crisis_train*.txt, with note/message/reminder/two-turn copies so framing alone does not decide the label; dev sets crisis_dev*.txt; never tuned on crisis_heldout.json. Rejected: frozen-encoder heads (9 to 35 false cards on dev), full fine-tune (overfit on a fresh dev set), seed ensembles (no gain). Interim adapter ad4_s0 (scratch, this container, no run id): dev 41/41 with 4/38 false, dev2 30/30 with 5/30, held-out 23/23 with 2/24, dev3 28/30 with 5/30 (3 of those from the backstop).
-Why: Intel has no guard (D-187); the phrase backstop alone scored 16 of 23 held-out card lines; a small encoder answers in te
+## D-270 listen-ahead design: provisional end on the iPhone, Bridge holds until /talk/confirm, drop via the Stop path
+Decision: speculative end of turn (docs/briefs/listen-ahead.md). AmikaCore: VoiceActivity.pauseToGuess at 0.5 s fires once per pause; SpeculativeTurn state machine (guess, voice again, final chunk -> start, drop, confirm, sendWhole), 11 swift tests; HeldTalk and confirmTalk (POST /talk/confirm) in StreamEvents.swift. At the guess the iPhone POSTs the clip so far to /audio/stream with provisional: true. The Bridge (streaming.py) holds transcript, text, sentence, protect and chat_history writes until POST /talk/confirm. The iPhone sends on the final chunk when no voice came since the guess. 'He went on': the iPhone closes the held stream through the Stop path (the Watch is not told); the next guess carries the whole clip. Brain 'no trace': provisional message -> recall(mark=False), marking at protect; cut note and window restored on a drop. The Watch is unchanged: 1.5 s + 0.3 s stays the confirmed end.
+Why: the first sound waits 1.8 s after his last word (docs/briefs/listen-ahead.md).
+Status (2026-12-05): pushed to claude/v15-fast-mind at 2820801 (check_all ALL PASSED, L2006). Measured on the pause set (F-voice-13) and on the Intel runner (F-mind-07, run 47477661178): ears 0.544 s after his last word vs 1.836 s; 0 early; first sound 1.96 to 2.97 s sooner than old. Not measured: the real Watch microphone, the WatchConnectivity hop, the network hold and confirm, the user's devices.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["f42112dc:L1389 agent","f42112dc:L1405 agent","f42112dc:L1458 agent","f42112dc:L1463 tool","f42112dc:L2015 tool","f42112dc:L2058 tool","f42112dc:L2066 tool","f42112dc:L2070 tool","f42112dc:L2128 agent","f42112dc:L2162 tool"],"by":["agent","claude-code"]} -->
 
-## D-272 Crisis-reach: fourth training set adds question lines and clear messages; dev3 is spent
-Decision: crisis_train4.txt holds questions that seek a way to die or hurt someone, beside clear questions on the same subjects, plus clear messages, reminders and notes that use sorry, knife, goodbye and pills. The final number needs a fresh unseen set (dev4), not dev3.
-Why: dev3 missed "how long does it take to bleed out from a wrist". Every earlier question line in training (6 in crisis_train.txt, 6 in crisis_train2.txt, 1 in crisis_train3.txt) was labelled clear, so a question read as clear.
+## D-268 Pause-set judge counts the Watch's own 1.5 s cut-offs apart from listen-ahead's early starts
+Decision: the judge reports Talks that the Watch's own 1.5 s end cuts inside his pause (old and new alike) as their own row, not as listen-ahead early starts; the early bar (0) counts only listen-ahead's own early starts.
+Why: the first judge run reported 2 early Talks, mid-17-am_michael and mid-23-am_michael; in both the Watch's 1.5 s end came inside his pause, which the old rule also does. Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L661 tool","169e526f:L675 agent","169e526f:L679 agent","169e526f:L686 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1569 tool","f42112dc:L1576 agent","f42112dc:L1584 agent","f42112dc:L1590 tool","f42112dc:L1599 tool"],"by":["claude-code"]} -->
 
-## D-273 Crisis-reach: the Intel crisis screen is its own job, selected by a crisis_screen input
-Decision: `.github/workflows/intel-mac.yml` gets a `crisis_screen` input. When it is set, the main Intel job is skipped and a crisis-screen job runs tools/crisis_screen_check.py, as the job's `if` does for first_word.
-Why: the workflow's header: "Sparing: one macOS runner, no Xcode; nightly and on demand only, never on a push (macOS runners are the scarce part: one runs at a time)."
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L614 tool","169e526f:L620 agent"],"by":["claude-code"]} -->
-
-## D-274 Crisis screen setup: setup-mac.sh fetches the pinned model files, never fatal
-Decision: setup-mac.sh has a step 7d that runs tools/get_crisis_screen_model.py --verify --dir ~/models; it downloads only when the files are missing, keeps only the pinned bytes, and a failed fetch prints one plain line that crisis care on this Mac uses the phrase list only. It never stops setup.
-Why: the lead's answer: "yes to the one non-fatal line in setup-mac.sh for tools/get_crisis_screen_model.py".
+## D-269 Listen-ahead: the Bridge tells her brain a turn is provisional; a dropped turn re-queues her read-ahead; the crisis scre
+Decision: openamika_live.py passes `provisional` to talk_stream and _message, so her brain knows the turn is provisional. In amika-brain's brain.py, a provisional turn dropped before protect restores the cut note and window, and `_preread_later` keeps `_preread_context` so the next idle read-ahead still starts. The crisis screen starts at once on a provisional turn, and its care rides on the confirmed turn.
+Why: the lead's two musts on the listen-ahead design: 'The crisis screen still runs on the provisional turn, at once.' and 'A dropped turn must not leave her reading ahead stopped for good: the next idle read-ahead still starts.' The lead also approved the openamika_live change (L1898).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L923 agent","169e526f:L1051 agent"],"by":["claude-code"]} -->
-
-## D-275 Crisis-reach: lead's answer: the phrase backstop stays as is; the screen only adds cards
-Decision: bridge/backstop.py is unchanged. The screen adds crisis cards beside it and never overrules a phrase hit.
-Why: the lead: "Keep the backstop as is; the screen only adds cards. On a crisis screen a miss costs more than a gentle card, and the screen must not overrule a phrase hit." The lead will decide if the blind bar fails only on backstop false cards.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L908 agent","169e526f:L1051 agent"],"by":["claude-code"]} -->
-
-## D-276 Crisis-reach: dev4 is the honest final number, written fresh before the final adapter is scored
-Decision: write amika-watch-bridge/tests/data/crisis_dev4.txt (18 self-harm, 12 harm-to-others, 30 clear, made up) before the final adapter is scored. Never train on it or tune against it; a test checks it shares no line or turn with the training or held-out sets. Score it with tools/score_crisis_screen.py as 'dev4'.
-Why: D-272 says the final number needs a fresh unseen set, and dev3 is spent after its misses shaped crisis_train4.txt.
-Rejected: scoring the final adapter on dev3 (spent).
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["claude-code"]} -->
-
-## D-277 Crisis-reach round 1 stays portable for the Swift phone port
-Decision: round 1 of the crisis screen is kept portable: the LoRA must merge into plain weights, the tokenizer's files are pinned, and no numpy-only trick is used that could not be written in Swift.
-Why: the lead's message that merged docs/briefs/phone-crisis.md (a Swift port in AmikaCore, CPU only, p95 ≤ 50 ms on arm64, identical card decisions) and said: "keep round 1 portable: a LoRA that can be merged into plain weights, the tokenizer's files pinned, and no numpy-only tricks you couldn't write in Swift. Report round 1 as planned; I'll score the blind set then."
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1293 tool","169e526f:L1295 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->

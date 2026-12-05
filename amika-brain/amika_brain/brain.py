@@ -132,6 +132,10 @@ class AmikaBrain(Brain):
         self._cut_note = ""  # barge-in: where he cut her off, for the next message's context (barge.note)
         self.cuts = 0  # replies cut to what he heard (a count)
         self._told = False  # an `interrupt` came since the last message
+        # listen-ahead (docs/briefs/listen-ahead.md): turns the Bridge started at his provisional end. Until the Bridge
+        # keeps one (`protect`, once his end is confirmed) it leaves no trace when dropped: no follow-up marked asked, the
+        # cut note and the history window as they were.
+        self._provisional: set[str] = set()
         self.app.router.add_get("/standin/history", self._history_seen)
         base_message = self.sio.handlers["/"]["message"]
 
@@ -142,7 +146,18 @@ class AmikaBrain(Brain):
             if isinstance(data, dict) and str(data.get("my_partial") or "").strip() and not self._told:
                 self._interrupt(None, "", str(data["my_partial"]))
             self._told = False
+            if isinstance(data, dict) and data.get("provisional") is True and data.get("turn_id"):
+                self._provisional.add(str(data["turn_id"]))
             return await base_message(sid, data)
+
+        base_protect = self.sio.handlers["/"]["protect"]
+
+        @self.sio.on("protect")
+        async def protect(sid, data=None):
+            got = await base_protect(sid, data)
+            if self.history:
+                await self._kept(self.history[-1])
+            return got
 
         @self.sio.on("interrupt")
         async def interrupt(sid, data=None):
@@ -227,6 +242,8 @@ class AmikaBrain(Brain):
     def _drop_unprotected(self) -> None:
         self._stop_learning()  # he is talking: the mind is his
         self._stop_preread()
+        for turn in [t for t in self.history if not t.protected]:
+            self._undo_provisional(turn)
         super()._drop_unprotected()
 
     # ------------------------------------------------------------------------------------------------ barge-in
@@ -278,7 +295,39 @@ class AmikaBrain(Brain):
             self._archive(turn)
         return "cut"
 
+    async def _kept(self, turn: Turn) -> None:
+        """A provisional turn is kept (his end confirmed, the Bridge protected it): what it held back is done now, the
+        follow-up it raised marked asked (memory.py `recall`, mark)."""
+        if turn.turn_id not in self._provisional:
+            return
+        self._provisional.discard(turn.turn_id)
+        if getattr(turn, "follow_up_due", False):
+            try:
+                await asyncio.to_thread(lambda: self.store.recall(turn.text, self.max_turns, mark=True))
+            except Exception as exc:
+                log.warning("memory read failed: %s", type(exc).__name__)
+
+    def _undo_provisional(self, turn: Turn) -> None:
+        """A provisional turn dropped before it was kept: as if it never began (its cut note back, the window as it
+        was; nothing was marked or written)."""
+        if turn.turn_id not in self._provisional or turn.protected:
+            return
+        self._provisional.discard(turn.turn_id)
+        self._cut_note = self._cut_note or getattr(turn, "cut_note_taken", "")
+        if hasattr(turn, "window_before"):
+            self._window_first = turn.window_before  # type: ignore[attr-defined]
+        # his ears stopped the reading ahead for this turn, which never reaches its `end`: the reading ahead is
+        # queued again (it waits for the next quiet moment), so a drop never leaves it stopped for good
+        context = getattr(self, "_preread_context", None)
+        if context is not None:
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                return
+            self._preread_later(context)
+
     def _forget_turn(self, turn: Turn) -> None:
+        self._undo_provisional(turn)
         if turn in self.history:
             self.history.remove(turn)
         if turn.archived:
@@ -353,6 +402,7 @@ class AmikaBrain(Brain):
     def _preread_later(self, context: str) -> None:
         if not self.preread:
             return
+        self._preread_context = context  # a dropped provisional turn starts it again from here (`_undo_provisional`)
         self._stop_preread()
         self._preread_task = asyncio.get_running_loop().create_task(self._read_ahead(self.epoch, context))
 
@@ -544,9 +594,14 @@ class AmikaBrain(Brain):
                     return
                 images = [turn.image]
             # on her own note, his threads come up only at their time (memory.py `recall`, `note`)
-            recall = await asyncio.to_thread(lambda: self.store.recall(turn.text, self.max_turns, note=proactive))
+            provisional = turn.turn_id in self._provisional
+            recall = await asyncio.to_thread(lambda: self.store.recall(turn.text, self.max_turns, note=proactive,
+                                                                        mark=not provisional))
+            turn.follow_up_due = bool(provisional and recall.follow_up)  # type: ignore[attr-defined]
             # trust-care: an outside field that gives orders is withheld here too, whatever the Bridge did with it
             cut_note, self._cut_note = ("", self._cut_note) if proactive else (self._cut_note, "")
+            turn.cut_note_taken = cut_note  # type: ignore[attr-defined]
+            turn.window_before = self._window_first  # type: ignore[attr-defined]
             full_context = "\n\n".join(part for part in (context_guard.guard(context).strip(), cut_note, recall.block())
                                         if part)
             text = (NOTE_LEAD + turn.text) if proactive else turn.text
