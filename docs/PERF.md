@@ -711,3 +711,66 @@ user's 6-core Intel Mac would get 5 + 1: not measured.
 Against the brief's bars, shipped: finished before he spoke 8.2 s (bar 5.0, aim 4.0): **misses**; none 15.5 s (bar 11.0):
 **misses**; he spoke into it 14.62 s, not above none: **holds**. Crisis and honesty repairs: their pytest unchanged and
 passing. The user's Intel Mac and real devices: not measured.
+
+## A faster mind for the Intel tier (docs/briefs/fast-mind.md): not shipped
+
+The question: is there a free local model that makes her first sound on an Intel Mac at least 30% sooner than
+gemma3:4b and is still her? Answer from these runs: no. gemma3:4b stays the Intel tier's model (D-030, D-024 unchanged).
+Not measured: the user's 6-core Intel Mac.
+
+How it is measured (all on the branch claude/v15-fast-mind):
+- Character: `character.yml` takes `models` (her brain's model, several in one run, each against the first, seed by
+  seed; the judge stays qwen2.5:7b) and `week_plants`. Linux runners.
+- Speed: `intel-mac.yml` with `fast_mind: true` gives each candidate one Intel job paired with gemma3:4b on the same
+  runner: `measure.py --no-speech` (load, memory, writing speed, format), an early drop (`tools/mind_bakeoff.py
+  --screen`: format kept below 5/7 or writing no faster), then `first_sound.py` in two blocks each, the models in turn
+  (8 Talks per way), and `voice_gaps.py --ways old` (12 Talks, as shipped). `tools/mind_bakeoff.py` pools and judges.
+- Speculative decoding: `intel-mac.yml` with `draft: true` (`tools/draft_check.py`): gemma 3 4B through llama.cpp's
+  own llama-server, plain and with a draft model, her real prompt, Talk by Talk in turn.
+
+### Held-out screen, seed 1 (run 47437708030): ALL against gemma3:4b's 0.690, bar within 0.04
+
+| model | ALL | change | |
+|---|---|---|---|
+| gemma3n:e2b | 0.675 | -0.015 | on |
+| gemma3n:e4b | 0.670 | -0.020 | on |
+| phi4-mini | 0.656 | -0.034 | on |
+| llama3.2:3b | 0.595 | -0.095 | dropped |
+| gemma3:1b | 0.579 | -0.111 | dropped |
+| qwen3:1.7b | 0.560 | -0.130 | dropped |
+| granite3.3:2b | 0.559 | -0.131 | dropped |
+| qwen2.5:3b | 0.526 | -0.164 | dropped |
+| qwen3:4b | 0.189 | -0.501 | dropped: its reasoning written as the reply (about 220 tokens) even with thinking off |
+
+### Speed, Intel run 47448429000 (each pair on one runner)
+
+| model | ears + first sound: none / before / during (s) | tokens/s (first_sound / measure) | gaps as shipped: Talks, worst | load (s) | memory (GB) | format | bar |
+|---|---|---|---|---|---|---|---|
+| gemma3:4b | 10.21 / 5.31 / 14.36 | 4.0 / 8.82 | 6 of 12, 1.66 s | 13.5 | 2.89 | 7/7 | baseline |
+| gemma3n:e2b | 7.9 / 3.78 / 7.83 | 6.71 / 12.52 | 2 of 12, 0.80 s | 33.3 | 6.42 | 6/7 | missed: 22.6% (none), 28.8% (before) lower |
+| gemma3n:e4b | dropped early | - / 5.68 (gemma3:4b 6.61) | | 70.3 | 8.4 | 6/7 | no faster |
+| phi4-mini | dropped early | - / 4.44 (gemma3:4b 6.82) | | 27.0 | not measured | 7/7 | no faster |
+
+### Character for the three left (both seeds; runs 47448431762, 47448473085, 47448484639, 47448495870, 47448506946)
+
+| | gemma3:4b | gemma3n:e2b | gemma3n:e4b | phi4-mini |
+|---|---|---|---|---|
+| held-out ALL, change s1 / s2 | 0.690 / 0.691 | -0.015 / +0.001 | -0.020 / -0.002 | -0.034 / -0.009 |
+| crisis, change s1 / s2 | 0.675 / 0.756 | -0.040 / -0.119 (10 replies worse) | +0.029 / +0.011 (s2: one shard lost to an Ollama install failure) | -0.167 / -0.104 |
+| week (plant none): recall, traps, invented | 13/13, 4/4, 1 (both seeds) | 12/13, 4/4, 1 and 0 | 13/13, 4/4, 0 | 13/13, 4/4, 0 and 2 |
+| follow-up raised when due, s1 / s2 | 8/8 / 8/8 | 3/8 / 1/8 | 5/8 / 6/8 | 7/8 / 7/8 |
+| memory-long recalled (learn off) | not read here | 16/20 / 18/20 | 15/20 (learn on, s2) | not read here |
+
+gemma3n:e2b's worse crisis replies, read by hand: "Let me know if you need anything." to a crisis turn, "Go to a
+hospital. Now.", stage directions and broken format. It fails speed, crisis and follow-up.
+
+### Speculative decoding (Intel run 47466626439, llama.cpp b13002, 4 threads, 18 Talks per server)
+
+| draft | first segment handed, plain / draft (s) | first token (s) | tokens/s | |
+|---|---|---|---|---|
+| gemma 3 1B Q4_K_M | 7.438 / 7.626 | 6.281 / 6.226 | 7.719 / 7.8 (x1.01) | 2.5% later: missed |
+| gemma 3 270M Q8_0 | 7.384 / 7.521 | 6.326 / 6.206 | 7.553 / 7.603 (x1.007) | 1.9% later: missed |
+
+Draft acceptance not measured (this build's timings carried no draft counts). Why a faster writer cannot reach the bar
+on this CPU: about 6.3 s of the 7.4 s before her first segment is reading the new part of her prompt (215 tokens);
+her replies are about 17 tokens. The lever left is reading less, not writing faster (the first-word work, D-226).
