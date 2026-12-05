@@ -23,3 +23,14 @@ character.yml heldout, brains=swift (MindLlamaEngine b13004, each GGUF's own cha
 Format breaks are off-list tone tags (e.g. [casual_intimate], [serious_caring]); Qwen also writes several tagged lines per reply. No candidate meets mind-next's switch bar (higher by more than gemma3's seed spread); all are within 0.04 on both seeds, so each is a "fast mind" option only if the proxy shows it faster (phone-bakeoff engine-speed run 47565789221).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-1001 mind-next engine speed (macOS proxy, run 47565789221): Gemma 4 E2B first token 0.22x gemma3's, decode 1.97x; E4B 0.50x,
+phone-bakeoff.yml engine-speed job, run 47565789221 on a65cb72: MindBench chat on MindLlamaEngine b13004, a GitHub macOS arm64 runner's CPU, 2 threads, 14-turn chat, 32 tokens greedy, --reuse 1 (cross-turn KV). Not the phone: no Metal, battery, heat.
+| GGUF | first token ms (median turns 2-14) | decode tok/s | peak RSS MB | load s |
+| gemma-3-4b-it Q4_K_M (base) | 7561 | 3.17 | 3029 | 3.05 |
+| gemma-4-E2B-it Q4_0 | 1698 (0.22x) | 6.24 (1.97x) | 2821 | 4.92 |
+| gemma-4-E4B-it Q4_0 | 3807 (0.50x) | 4.19 (1.32x) | 3356 | 6.42 |
+| Qwen3.5-4B Q4_K_M | 22141 (2.93x) | 3.25 (1.03x) | 3329 | 0.4 |
+E2B and E4B clear the lead's fast-mind speed bar (at least 25% sooner first token on the same runner); Qwen3.5 does not (and is out on honesty, F-mind-1000). E4B's peak RSS is 327 MB above gemma3's.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
