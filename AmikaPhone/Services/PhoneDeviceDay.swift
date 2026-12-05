@@ -95,8 +95,9 @@ final class PhoneDeviceDay {
         guard let built, let signed = PetStore.groupID else {
             return DeviceAppGroup(configured: built != nil, suffix: nil, container: nil, widgetSameGroup: nil)
         }
-        let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signed) != nil
-        return DeviceAppGroup(configured: true, suffix: signed != built, container: container, widgetSameGroup: nil)
+        // The group's container, read through the art pack's own lookup (ArtPackFiles.groupRoot): nothing is written.
+        return DeviceAppGroup(configured: true, suffix: signed != built, container: ArtPackFiles.groupRoot != nil,
+                              widgetSameGroup: nil)
     }
 
     /// "iPhone18,2": the hardware model, never the phone's name.
