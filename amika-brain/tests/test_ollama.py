@@ -152,10 +152,9 @@ def test_facts_are_asked_in_json_mode(fake_ollama):
     # its own user message, in JSON mode at temperature 0, without her persona: not a turn in her voice
     assert body["format"] == "json" and body["options"]["temperature"] == 0.0 and [m["role"] for m in body["messages"]] == ["user"]
     assert "Sakurai" not in body["messages"][0]["content"] and "Answer with JSON only" in body["messages"][0]["content"]
-    # another person's fact names them, not him (F-phone-35: "He lives in Denver." for his sister); the example's
-    # names are in no eval case
-    assert ('A fact about someone else in his life names them ("His friend Tomas lives in Brno.", not "He lives in Brno.").'
-            in body["messages"][0]["content"])
+    # no "another person's fact names them" sentence: tried for F-phone-35, it made gemma file more of other people's
+    # facts as his, not fewer, on both brains (memory-long learn-on run 47566193152 against 47564293092)
+    assert "names them" not in body["messages"][0]["content"] and "Tomas" not in body["messages"][0]["content"]
     fake_ollama.facts = lambda body: "not a list"
     assert mind_for(fake_ollama).facts("x", "y", threading.Event()) == []
 
