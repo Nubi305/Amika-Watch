@@ -126,8 +126,10 @@ struct NonASCIIParityTests {
 struct PyPatternTests {
     @Test func groupOpenersAndFlagsAreKept() {
         let t = PyPattern.translate(#"(?i:hi)(?:x)(?<=a)(?<!b)(?=c)(?!d)(?<nm>e)(?P<pn>f)(?P=pn)"#, ignoreCase: true)
-        #expect(t.hasPrefix("(?i:h[iI"))
-        #expect(t.contains("(?:x)(?<=a)(?<!b)(?=c)(?!d)(?<nm>e)(?<pn>f)\\k<pn>"))
+        #expect(t.hasPrefix("(?i:[h][iI"))
+        #expect(t.contains("(?:[x])(?<=[a])(?<![b])(?=[c])(?![d])(?<nm>[e])(?<pn>[f])\\k<pn>"))
+        let plain = PyPattern.translate(#"(?:x)(?P<pn>f)(?P=pn)"#)
+        #expect(plain == #"(?:x)(?<pn>f)\k<pn>"#)
     }
 
     @Test func pythonCaseFixesForI() {
@@ -140,5 +142,31 @@ struct PyPatternTests {
         // U+0345 is a mark, not a word character in Python, with or without IGNORECASE
         #expect(PyRe(#"\bhaha\b"#, [.i]).found("\u{345}Haha"))
         #expect(BrainCrisisCare.flagged(BrainRules.crisisMark + "\u{301}"))
+    }
+}
+
+@Suite("PyPattern: IGNORECASE as Python's re")
+struct PyPatternCaseTests {
+    @Test func noFullCaseFolding() {
+        #expect(!PyRe(#"\bst\b"#, [.i]).found("\u{FB06}"), "Python: 'st' does not match the ligature")
+        #expect(!PyRe(#"\bss\b"#, [.i]).found("\u{DF}"))
+        #expect(PyRe(#"\bstay\b"#, [.i]).found("STAY"))
+        #expect(PyRe(#"\bs\b"#, [.i]).found("\u{17F}"), "Python: s matches long s")
+    }
+
+    @Test func rangesOverIHoldDotlessAndDottedI() {
+        #expect(PyRe(#"[a-z]+"#, [.i]).findall("ch\u{131}ll") == ["ch\u{131}ll"])
+        #expect(PyRe(#"[a-z]+"#, [.i]).findall("CH\u{130}LL") == ["CH\u{130}LL"])
+        #expect(PyRe(#"[a-h]+"#, [.i]).findall("ch\u{131}ll") == ["ch"])
+        #expect(PyRe(#"[a-z]+"#).findall("ch\u{131}ll") == ["ch", "ll"])
+    }
+
+    @Test func escapesKeepTheirDigits() {
+        #expect(PyRe(#"caf\xe9"#, [.i]).found("CAF\u{E9}"))
+        #expect(PyRe(#"été"#).found("\u{E9}t\u{E9}"))
+    }
+
+    @Test func threeDotsBeforeAMark() {
+        #expect(Honesty.normalise("so...\u{301}") == "so\u{2026}\u{301}")
     }
 }

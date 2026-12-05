@@ -107,8 +107,9 @@ public enum Honesty {
     /// The text as the rule reads it: curly apostrophes to ', three dots to one character, every run of white space
     /// to one space. The same steps as `normalise` in honesty.py.
     public static func normalise(_ text: String) -> String {
-        text.replacingOccurrences(of: "\u{2019}", with: "'").replacingOccurrences(of: "\u{2018}", with: "'")
-            .replacingOccurrences(of: "...", with: "\u{2026}")
+        // by code unit (.literal): a combining mark after the last dot must not hide the three dots, as in Python
+        text.replacingOccurrences(of: "\u{2019}", with: "'", options: .literal).replacingOccurrences(of: "\u{2018}", with: "'", options: .literal)
+            .replacingOccurrences(of: "...", with: "\u{2026}", options: .literal)
             .pySplit().joined(separator: " ")  // Python's str.split(): U+001C to U+001F are space too
     }
 

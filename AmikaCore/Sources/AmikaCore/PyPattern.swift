@@ -36,6 +36,8 @@ enum PyPattern {
         var i = 0
         var inClass = false
         var classStart = false // just after "[" or "[^": a "]" here is literal in Python
+        var classCoversI = false // the class holds i or I, or a range over one (IGNORECASE adds ı and İ)
+        var prevInClass: Unicode.Scalar?
         func put(_ s: String) { out += s }
         while i < chars.count {
             let c = chars[i]
@@ -43,6 +45,13 @@ enum PyPattern {
                 let n = chars[i + 1]
                 i += 2
                 classStart = false
+                prevInClass = nil
+                // \xhh, \uhhhh, \Uhhhhhhhh: the digits copied whole as ICU's \x{...} (never read as letters)
+                if let width = ["x": 2, "u": 4, "U": 8][n], i + width <= chars.count {
+                    put(#"\x{"# + String(String.UnicodeScalarView(chars[i..<i + width])) + "}")
+                    i += width
+                    continue
+                }
                 if inClass {
                     switch n {
                     case "w": put(word)
@@ -69,20 +78,27 @@ enum PyPattern {
             if inClass {
                 if c == "]", !classStart {
                     inClass = false
+                    if ignoreCase, classCoversI { put(#"\x{131}\x{130}"#) }
                     put("]")
                 } else if c == "[" || c == "&" || c == "]" || c == "~" {
                     put("\\" + String(c))
-                } else if ignoreCase, c == "i" || c == "I" {
-                    put(String(c) + #"\x{131}\x{130}"#)
                 } else {
+                    if c == "-", let low = prevInClass, i + 1 < chars.count, chars[i + 1] != "]" {
+                        let high = chars[i + 1]
+                        if (low.value <= 0x69 && high.value >= 0x69) || (low.value <= 0x49 && high.value >= 0x49) { classCoversI = true }
+                    }
+                    if c == "i" || c == "I" { classCoversI = true }
                     put(String(c))
                 }
+                prevInClass = c
                 classStart = false
                 i += 1
                 continue
             }
             if c == "[" {
                 inClass = true
+                classCoversI = false
+                prevInClass = nil
                 put("[")
                 i += 1
                 if i < chars.count, chars[i] == "^" { put("^"); i += 1 }
@@ -112,7 +128,9 @@ enum PyPattern {
             if c == "(", i + 2 < chars.count, chars[i + 1] == "?", chars[i + 2] == "P" {
                 // (?P<name>...) and (?P=name)
                 if i + 3 < chars.count, chars[i + 3] == "<" {
-                    put("(?<"); i += 4; continue
+                    var j = i + 4, name = ""
+                    while j < chars.count, chars[j] != ">" { name.unicodeScalars.append(chars[j]); j += 1 }
+                    put("(?<" + name + ">"); i = Swift.min(j + 1, chars.count); continue
                 }
                 if i + 3 < chars.count, chars[i + 3] == "=" {
                     var j = i + 4, name = ""
@@ -122,6 +140,10 @@ enum PyPattern {
             }
             if ignoreCase, c == "i" || c == "I" {
                 put(#"[iI\x{131}\x{130}]"#)
+            } else if ignoreCase, c.isASCII, c.properties.isAlphabetic {
+                // one letter as a one-letter class: ICU folds a literal run in full ("st" matches "ﬆ", "ss"
+                // matches "ß"); a set folds one code point at a time, as Python's `re` does
+                put("[" + String(c) + "]")
             } else {
                 put(String(c))
             }
