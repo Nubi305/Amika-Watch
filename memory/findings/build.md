@@ -7,7 +7,7 @@ type: findings
 ## F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
 `swift: command not found` on this Linux PC. Fixed by downloading Swift 6.2.4 from download.swift.org (the tarball talkloop.yml also fetches), checking the signature with gpg against swift.org/keys/all-keys.asc (Good signature), and unpacking it into the session scratchpad. `swift --version` then reported 6.2.4. CI builds AmikaCore in the container swift:6.2-noble (.github/workflows/ci.yml:484).
 
-<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"missed":["2026-12-05 known_failure","2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":["e544daad:L221 tool","e544daad:L224 agent","e544daad:L225 tool","e544daad:L228 tool","e544daad:L232 agent","e544daad:L233 tool"],"missed":["2026-12-03 known_failure","2026-12-03 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
 Bridge and amika-brain tests need a venv with the dev requirements. Bridge pytest collection failed with `ModuleNotFoundError: No module named 'segno'` (bridge/pairing.py), after earlier `No module named cryptography` and `numpy`. Fix: `.venv/bin/pip install -q -r requirements-dev.txt`; then 701 passed. `uv sync --locked --quiet` in amika-watch-bridge/ leaves the venv without pytest (`No module named pytest`); `uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-dev.txt` fills it. Installing with pip and `-r requirements.txt -r requirements-dev.txt -r ../amika-brain/requirements.txt` failed with `ERROR: ResolutionImpossible`, and the imports still failed with `ModuleNotFoundError: No module named 'cryptography'`; the uv line above installed the packages and the imports passed. System Python 3.13 has no aiohttp: amika-brain pytest fails at tests/conftest.py:14 with `ModuleNotFoundError: No module named 'aiohttp'`. `pip install -q -r amika-watch-bridge/requirements-dev.txt` fails with `ERROR: Cannot uninstall pyparsing 3.1.1, RECORD file not found. Hint: The package was installed by debian.` What worked: a venv in the session scratchpad; amika-brain pytest then gave 252 passed, 1 skipped. On 2026-12-03 a half-filled amika-watch-bridge/.venv made .github/scripts/check_all.sh fail with 32 collection errors and `ModuleNotFoundError: No module named 'cryptography'`; filling it with pip from the scratchpad venv's freeze list let check_all.sh run clean.
@@ -270,12 +270,12 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 ## F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
 static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L126 agent","fa7f166a:L127 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"by":["claude-code"]} -->
 
 ## F-build-57 An alternation --filter ran 18 suites here
 `swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
 
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["fa7f166a:L827 tool","fa7f166a:L835 tool","fa7f166a:L837 agent","fa7f166a:L838 agent"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L267 tool","812182fb:L298 tool"],"by":["claude-code"]} -->
 
 ## F-build-60 Her turn's type BrainRecall clashes with BrainChoice.swift; use BrainRecalled
 `swift build` in AmikaCore failed with `error: invalid redeclaration of 'BrainRecall'` because `AmikaCore/Sources/AmikaCore/BrainChoice.swift:324` already declares `BrainRecall` (POST /brain/recall). Her turn's type is named `BrainRecalled`, and its care type `BrainRecallCare`. Check each new Brain*.swift name against existing AmikaCore names before writing it. After the renames and the closure fix in BrainText.swift, `swift build` reported no errors (L326).
@@ -339,11 +339,23 @@ Tried: a test passing an array literal to JSON([...]) (unverified) failed with "
 <!-- librarian {"since":"2026-12-05","evidence":["8072da25:L298 tool","8072da25:L300 agent","8072da25:L339 tool","8072da25:L341 agent"],"by":["claude-code"]} -->
 
 ## F-build-70 art test_pose_timing_leaves_out_the_preview_renders fails on its edge when check_all loads the CPU
-During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed with {False: 0.044, True: 0.055} against the bar per[True] < per[False] * 1.25 (0.055). It is a CPU-seconds-per-frame comparison, run while the other suites load the machine. Alone, it passed 5 of 5, and the whole art suite rerun passed 257/257. No art files changed in the merges. A margin or a median of several runs would make it robust; not changed (the art owner's file).
+During the lead's check_all at 9c7e81d7, art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed with {False: 0.044, True: 0.055} against the bar per[True] < per[False] * 1.25 (0.055). It is a CPU-seconds-per-frame comparison, run while the other suites load the machine. Alone, it passed 5 of 5, and the whole art suite rerun passed 257/257. No art files changed in the merges. It failed the same way again at f8af6c6e ({False: 0.042, True: 0.055}). Fixed by the lead: each mode runs three times and the fastest is compared. With all 4 cores busy it passed 2 of 2, and the art suite passed 257/257.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["agent","person"]} -->
 
 ## F-build-71 MindLlama swift test after a merge: cannot find 'ModelKeep' / 'Hands' in scope (stale build)
 After merging the lead's 5800f0f, `swift test` in AmikaCore/MindLlama failed with `error: cannot find 'ModelKeep' in scope` (AmikaCore/Sources/AmikaCore/DeleteAll.swift:17) and `error: cannot find 'Hands' in scope` (BrainChoice.swift:204), then `error: emit-module command failed with exit code 1`. Both symbols exist in the source (ModelFetch.swift, Hands.swift) and Package.swift has no conditional compilation. Cause: stale SwiftPM build plan in AmikaCore/MindLlama/.build. What worked: removing the cached AmikaCore debug build products under .build/x86_64-unknown-linux-gnu/debug (AmikaCore.build, description.json, Modules/AmikaCore.*) and .build/debug.yaml; the rerun passed 16 tests in 4 suites.
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1851 tool","fa7f166a:L1860 tool","fa7f166a:L1868 tool","fa7f166a:L1871 agent","fa7f166a:L1873 tool"],"by":["claude-code"]} -->
+
+## F-build-72 iOS has no error code for a refused download resume: NSURLErrorCannotResumeDownload doesn't exist
+Neither NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists (both fail swiftc -typecheck; the first failed Xcode 26.3's iOS build). A refused resume is now read from the task itself: ModelTransportError.ended(resumed:resumeData:cancelled:) in AmikaCore says a transfer started from resume data that fails without new resume data, and wasn't cancelled, was refused (start over once); BackgroundModelTransport keeps the ids of tasks it started from resume data. Tested in ModelFetchTests (5 cases). Lesson: an Apple-only constant in AmikaPhone is only checked by the macOS apple job, so a phone-ship merge can break the lead's compile silently on Linux.
+Why: The lead at e1ebe3a8 failed to compile AmikaPhone on Xcode 26.3 (phone-mind's app run 47502260824): ModelDownloads.swift
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-73 MindGovernorTests resign-active test raced: the CPU reload can land before the test reads its mark
+resignActiveCutsAGPUReplyAndNoGPUWorkFollows took mark = engine.calls.count after appWillResignActive returned and looked for .load(.cpu, 4) after it. appWillResignActive broadcasts and unlocks before returning, so the reply thread can reload on the CPU before the test thread reads mark; the stats (retriedOnCPU == 1) passed in the failing run, which shows the retry happened. The CPU check now counts from the last .cancel; the no-GPU-after-resign check keeps mark.
+Why: Failed once in a full AmikaCore swift test on the lead (1628 tests, 1 issue) while check_all quick ran beside it; 0/30 a
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->

@@ -286,13 +286,13 @@ final class OnboardingUITests: XCTestCase {
         let app = launch(["-AmikaResetOnboarding", "-AmikaUITestDeleteBusy"])
         skipToDemoMode(app)
 
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.about, in: app)
         tap(app, "showSetupAgain")
         waitForTitle(app, "Meet Amika on your wrist")
         skipToDemoMode(app)
 
         // Delete All (the busy Bridge stand-in, then forced): the result stays readable; leaving Settings starts over.
-        app.tabBars.buttons["Settings"].tap()
+        SettingsNav.open(.privacy, in: app)
         tap(app, "deleteAllButton")
         let alert = app.alerts["Delete All My Amika Data?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
