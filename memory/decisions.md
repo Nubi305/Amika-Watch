@@ -1668,3 +1668,10 @@ Branch `claude/v15-phone-turn` (docs/briefs/phone-turn.md).
 **App bundling:** project.yml copies `amika-brain/amika_brain/persona` into AmikaPhone's resources as a folder reference. The app loads it with the static `bundled` function on `BrainPersona`.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## D-274 Phone crisis screen: one BrainCrisisScreen protocol for the whole phone
+Decision: `BrainCrisisScreen` (AmikaCore BrainPhoneTurn.swift, `func screen(_ text: String) async -> CareNotice?`) is the phone's one crisis screen. crisis-reach's Swift screen conforms to it. The phone turn calls it once, before the hands and the brain. The verdict goes to both: a flagged turn books nothing, and her brain answers with CRISIS_NOTE.
+Why: the lead's decision for the phone-turn and crisis-reach round (lead message, relayed in the session).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["722d2df1:L844 agent","722d2df1:L871 tool"],"by":["claude-code"]} -->
