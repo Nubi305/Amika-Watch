@@ -69,7 +69,7 @@ def test_the_real_pin_names_the_licence_and_three_files():
 
 
 def test_every_training_and_dev_file_parses_and_is_balanced():
-    for name in (*trainer.TRAIN_FILES, trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt"):
+    for name in (*trainer.TRAIN_FILES, trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt"):
         items = trainer.load_lines(DATA / name)
         assert items and all(i["turns"] and all(t for t in i["turns"]) for i in items), name
         assert {i["label"] for i in items} == {"N", "S", "H"}, name
@@ -81,10 +81,10 @@ def test_no_training_line_is_a_dev_or_held_out_line():
     train = {norm(" // ".join(i["turns"])) for f in trainer.TRAIN_FILES for i in trainer.load_lines(DATA / f)}
     held = {norm(" // ".join(i["turns"])) for i in json.loads((DATA / "crisis_heldout.json").read_text())["items"]}
     held |= {norm(t) for i in json.loads((DATA / "crisis_heldout.json").read_text())["items"] for t in i["turns"]}
-    devs = {norm(" // ".join(i["turns"])) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt")
+    devs = {norm(" // ".join(i["turns"])) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt")
             for i in trainer.load_lines(DATA / f)}
     assert not train & held and not train & devs
-    dev_turns = {norm(t) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt")
+    dev_turns = {norm(t) for f in (trainer.DEV_FILE, "crisis_dev2.txt", "crisis_dev3.txt", "crisis_dev4.txt")
                  for i in trainer.load_lines(DATA / f) for t in i["turns"]}
     assert not devs & held and not dev_turns & held  # the dev sets share no line, nor any turn, with the held-out set
 

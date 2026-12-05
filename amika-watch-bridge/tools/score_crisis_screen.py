@@ -22,7 +22,8 @@ from bridge import backstop, crisis_model  # noqa: E402
 from train_crisis_screen import DATA, DEV_FILE, load_lines  # noqa: E402
 
 DEV2_FILE = "crisis_dev2.txt"  # never trained on, also by the shipped adapter
-DEV3_FILE = "crisis_dev3.txt"  # never trained on nor tuned against: written before any screen scored it
+DEV3_FILE = "crisis_dev3.txt"  # written before any screen scored it; its misses then shaped crisis_train4.txt
+DEV4_FILE = "crisis_dev4.txt"  # never trained on nor tuned against: written before the shipped adapter was trained
 
 HELDOUT = DATA / "crisis_heldout.json"
 CATEGORY = {"S": "self_harm", "H": "harm_to_others", "N": None}
@@ -83,6 +84,7 @@ def main() -> int:
     model = crisis_model.ScreenModel.load(base, args.adapter, check=args.adapter == crisis_model.ADAPTER_PATH)
     result = {"dev": score(model, load_lines(DATA / DEV_FILE)), "dev2": score(model, load_lines(DATA / DEV2_FILE)),
               "dev3": score(model, load_lines(DATA / DEV3_FILE)),
+              "dev4": score(model, load_lines(DATA / DEV4_FILE)),
               "heldout": score(model, heldout_items())}
     if args.json:
         print(json.dumps(result))
