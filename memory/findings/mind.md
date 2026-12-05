@@ -136,3 +136,23 @@ Run 47506549279: uncached llama.xcframework fetch 238 s (152 s in run 4749840408
 Why: mind.yml app run 47506549279 (commit 7f58911, merge b8fd750 of the lead's a5ca805), Xcode 26.3, macOS runner
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["person"]} -->
+
+## F-mind-21 Proxy speed (macos-15 CPU, 2 threads, 250 tokens, 5 runs): first token 13.5 s median on the runner; repack 1 ran past th
+Run 47514218560, mind.yml job proxy, head dc1376f, Xcode 26 selected. MindBench ran gemma3 4B on the CPU, restored the persona prefix (2,336 tokens cached; 2,586 built), and read 250 new tokens per turn.
+
+Repack 0, runs 1–5:
+- first token: 12,543, 17,767, 13,508, 13,591 and 12,543 ms (median 13,508);
+- generation: 3.00, 2.99, 2.76, 2.62 and 3.18 tok/s (median 2.99).
+
+Other measurements:
+- load_s 37.13;
+- prefix_state_bytes 169,526,636;
+- budget: weights 2,483,218,432, compute 568,883,937, kv 0, total 3,052,102,369 bytes.
+
+Proxy figures (runner time × 0.59–0.63, the brief's M1 → A19 Pro scale), labelled as a proxy and not the user's phone:
+- first token about 8.0–8.5 s at the median (7.4–11.2 s across the runs);
+- about 197–211 ms per generated token (4.7–5.1 tok/s).
+
+Repack 1 printed nothing in 36 minutes: repack 0 ended at 11:32:27, and the job hit timeout-minutes 45 at 12:08:49 and was cancelled. Repack 1 is not measured, and the cause (slow or stuck) is not known. Not measured anywhere: the user's phone, Metal, peak memory and battery.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
