@@ -1838,7 +1838,8 @@ Why: D-296 says the final number needs a fresh unseen set, and dev3 is spent aft
 Rejected: scoring the final adapter on dev3 (spent).
 
 <!-- librarian {"since":"2026-12-05","evidence":[]} -->
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["claude-code"]} -->
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":[],"by":["claude-code"]} -->
 
 ## D-301 Crisis-reach round 1 stays portable for the Swift phone port
 Decision: round 1 of the crisis screen is kept portable: the LoRA must merge into plain weights, the tokenizer's files are pinned, and no numpy-only trick is used that could not be written in Swift.
@@ -2039,46 +2040,42 @@ Rejected: downloading the ollama-tokens artifact with gh api (refused by the pro
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L801 tool","5e21f526:L984 agent","5e21f526:L997 agent"],"by":["claude-code"]} -->
 
-## D-332 Crisis-screen ci.yml step goes in its own commit for the lead to review
-Decision: the crisis-screen build step for ci.yml's apple job is a separate commit on claude/v15-phone-ship, not mixed with app changes.
-Why: the lead's message: 'ci.yml is the lead's: put the step in a separate commit and I'll review it.'
+## D-332 phone-crisis: the phone's screen file is fp16 (66.6 MB), built at app build time, not kept in git
+tools/export_crisis_screen.py exports bge-small with the shipped adapter merged (float64 element-wise sums, no BLAS) as fp16, SHA-256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef, the same bytes on Linux and the arm64 macOS runner (run 47500222673). ipa.yml / ci.yml get it from the getter and the export. Parity: 366 held-out and dev lines, 0 decisions differ. arm64 runner (proxy): a turn p50 23.1 ms, p95 40.7 ms.
+Why: int8 per row (33.9 MB) moved P(card) by up to 0.066 (bar 0.02); int8 in groups of 32/64 or on the word vectors only flip
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L801 tool"],"by":["agent"]} -->
+
+## D-333 compile.yml: a worker branch compiles both apps with every test target before the lead's deciding run
+New .github/workflows/compile.yml (one macos-15 job, 45 min limit): xcodebuild build-for-testing for AmikaPhone (generic iOS Simulator) and AmikaWatch (generic watchOS Simulator), nothing run. It starts on a claude/** branch when a push changes docs/compile/REQUEST.md without [skip ci] (ci.yml ignores docs-only pushes), or by dispatch once on main. Workers whose round touches AmikaPhone, AmikaWatch or their test targets run it and give its run id, or report 'not compiled'. Rejected: dispatching ci.yml on worker branches (R-011), a compile step inside ci.yml (would not reach worker branches that push [skip ci]). test_compile_workflow.py holds its shape.
+Why: Deciding run 47505213291 was spent on two UI-test compile errors (F-build-75) and the lead's 47502260824-era build on on
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L873 agent","5e21f526:L874 agent","5e21f526:L875 tool"],"by":["agent"]} -->
+
+## D-334 phone-pocket adapter: PocketMindHost wraps phone-mind's MindGovernor through its own protocol; phone-mind's types stay o
+Decision: AmikaCore/Sources/AmikaCore/PocketMindAdapter.swift defines PocketMindHost over a PocketGovernorPort protocol in phone-pocket's own types. The governor's blocking calls run on a background queue, never on the caller's thread. The adapter reports what was actually loaded (the governor loads CPU when the GPU is not allowed). The conformance to phone-mind's MindGovernor is AmikaCore/Sources/AmikaCore/PocketMindGovernor.swift, with tests in AmikaCore/Tests/AmikaCoreTests/PocketMindGovernorTests.swift; both moved out of AmikaCore/Integration/phone-mind/ into the build in 48d8672, once the lead's branch carried phone-mind's MindGovernor.
+Why: first, write the adapter against phone-mind's real API and test it against a fake engine without merging their branch. Then the lead's branch (110 commits ahead) already held MindGovernor.swift.
+Rejected: merging claude/v15-phone-mind alone to compile the conformance here (not done; the lead's merge brought the code in instead).
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"],"by":["claude-code"]} -->
+
+## D-335 phone-pocket: merge the lead's branch before reporting round 2 item 2
+Decision: merged origin/claude/epic-brown-wgr4lg (110 commits ahead) into claude/v15-phone-pocket as 48d8672 and pushed with [skip ci]. check_all.sh exited 0 on the merged tree (1638 tests in 266 suites).
+Why: the agent's own rule was to merge the lead's branch in before reporting; the lead's branch already held phone-mind's MindGovernor (AmikaCore/Sources/AmikaCore/MindGovernor.swift), so the conformance could move into the build.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L801 tool","5e21f526:L984 agent","5e21f526:L997 agent"],"by":["claude-code"]} -->
 
-## D-333 claude/v15-crisis-reach merged into claude/v15-phone-ship to bundle its crisis file
-Decision: merge origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship (ce62d53) so the export tool and the Swift screen are present to build the file.
-Why: the agent found the export tool 'exists only on crisis-reach's branch' (tools/export_crisis_screen.py and CrisisScreen.swift were missing on the phone-ship branch).
-Rejected: not stated.
+## D-336 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
+Decision: PhonePocket holds a PocketMindAdapter only after attachMind(PhoneMind.governor); nil until PhoneMind exists. Each Talk goes through AmikaCore PocketTurn.start: with no mind, lite is the only engine, nothing is loaded and the record keeps today's rule (answeredHere -> foundation_lite, else none); with a mind, its engines, what it has loaded and her measured size reach PocketPolicy, PocketReload readies the chosen engine before the turn, and the record names the engine made ready. The Lab's plan line reads the same view (planNow). Why: the lead's message: "wire PocketMindAdapter into PhonePocket now behind the nil check ... with a test that the nil path keeps today's behaviour and the non-nil path uses the adapter." Rejected: wiring PhoneMind's creation from here; who creates PhoneMind is phone-mind/phone-ship's (after the model download).
 
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L873 agent","5e21f526:L874 agent","5e21f526:L875 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"],"by":["agent"]} -->
 
-## D-334 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
-Decision: the honest number for the shipped adapter is crisis_dev5.txt (18 self-harm, 12 harm to others, 30 clear, made up), written after the shipped adapter (the ad4 + ad7 merge, D-278) was chosen and scored once: card 30 of 30, false cards 2 of 30 (both the screen's). dev4 was written fresh earlier, but its errors were seen while ad6, ad7 and the merge were tried, so it no longer counts as unseen (dev4: 25 of 30, false 4 of 30). Held-out 23 of 23, false 1 of 24, but the merge was chosen with the held-out set in view. Same counts on the Intel runner, run 47491950792.
-Why: each dev set stops being honest once its errors shape the next adapter; only a set scored once after the choice says how the screen does on lines it was not tuned on.
+## D-337 Notes, comments and docs refer to the user as they, not he/his
+In notes, code comments, test messages and docs, the user is 'they' ('their words', 'heard them stop'), never he/his. Quotes of someone's words stay as written. Amika herself stays 'she/her'.
+Why: The lead asked the workers on 2026-12-05 (phone-pocket filed it as R-012, a user rule; it is the lead's convention, so i
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"]} -->
-
-## D-335 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
-Decision: `.github/scripts/build_crisis_screen.sh` builds the fp16 crisis file from pinned inputs; `PhoneModels/phone_models.json` lists it as built_by, bundled. The app never downloads it. A missing or corrupt file leaves the phrase screen alone and the app logs the status only.
-Why: the lead's answer: 'It is built in CI, not committed.' and 'A missing or corrupt file never stops the app: the phrase screen takes over, and it's logged by status only.'
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool","5e21f526:L984 agent","5e21f526:L997 agent"]} -->
-
-## D-336 Phone crisis screen ships fp16 weights, not int8
-Decision: the phone's crisis screen (AmikaCore CrisisScreenModel.swift, file from tools/export_crisis_screen.py) ships fp16 weights (66605760 bytes). int8 is not shipped.
-Why: the int8 experiment (qexp.py, group sizes emb 384, lin 384, all 64, all 32) showed some variants flip a card decision, and the int8 embeddings alone are off by 0.022 and flip one decision. fp16 changes no card decision on 366 lines; largest P(card) gap 0.0009.
-Rejected: int8 (about 34 MB), which missed the 0.02 probability bar.
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"]} -->
-
-## D-337 Export merges LoRA in float64 element-wise sums, not BLAS
-Decision: tools/export_crisis_screen.py merges the shipped adapter into the bge-small weights with float64 element-wise sums, not BLAS matrix products.
-Why: the agent's change so the merge produces the same bytes on every machine; BLAS summation order differs between CPUs.
-Rejected: the BLAS merge (the earlier version).
-
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"],"by":["agent"]} -->
 
 ## D-338 Lead: the phone screen gives a verdict only; the phone-path holds are the lead's
 Decision (the lead's, answering the agent's questions): the crisis screen on the phone gives a verdict only. The holds on the phone path are the lead's at integration: the lead wires Hands to the verdict and tests that a flagged turn books nothing, as D-273 says.
@@ -2106,41 +2103,46 @@ Why: the lead's correction: "do NOT dispatch ci.yml on your branch (R-011 keeps 
 Rejected: dispatching ci.yml on claude/v15-phone-ship (the earlier plan).
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1221 tool"],"by":["claude-code"]} -->
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1787 tool","fa7f166a:L1795 tool","fa7f166a:L1808 agent","fa7f166a:L1842 agent"],"by":["claude-code"]} -->
 
-## D-332 phone-crisis: the phone's screen file is fp16 (66.6 MB), built at app build time, not kept in git
-tools/export_crisis_screen.py exports bge-small with the shipped adapter merged (float64 element-wise sums, no BLAS) as fp16, SHA-256 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef, the same bytes on Linux and the arm64 macOS runner (run 47500222673). ipa.yml / ci.yml get it from the getter and the export. Parity: 366 held-out and dev lines, 0 decisions differ. arm64 runner (proxy): a turn p50 23.1 ms, p95 40.7 ms.
-Why: int8 per row (33.9 MB) moved P(card) by up to 0.066 (bar 0.02); int8 in groups of 32/64 or on the word vectors only flip
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["5e21f526:L1221 tool"],"by":["claude-code","person"]} -->
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
-
-## D-333 compile.yml: a worker branch compiles both apps with every test target before the lead's deciding run
-New .github/workflows/compile.yml (one macos-15 job, 45 min limit): xcodebuild build-for-testing for AmikaPhone (generic iOS Simulator) and AmikaWatch (generic watchOS Simulator), nothing run. It starts on a claude/** branch when a push changes docs/compile/REQUEST.md without [skip ci] (ci.yml ignores docs-only pushes), or by dispatch once on main. Workers whose round touches AmikaPhone, AmikaWatch or their test targets run it and give its run id, or report 'not compiled'. Rejected: dispatching ci.yml on worker branches (R-011), a compile step inside ci.yml (would not reach worker branches that push [skip ci]). test_compile_workflow.py holds its shape.
-Why: Deciding run 47505213291 was spent on two UI-test compile errors (F-build-75) and the lead's 47502260824-era build on on
-
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
-
-## D-334 phone-pocket adapter: PocketMindHost wraps phone-mind's MindGovernor through its own protocol; phone-mind's types stay o
-Decision: AmikaCore/Sources/AmikaCore/PocketMindAdapter.swift defines PocketMindHost over a PocketGovernorPort protocol in phone-pocket's own types. The governor's blocking calls run on a background queue, never on the caller's thread. The adapter reports what was actually loaded (the governor loads CPU when the GPU is not allowed). The conformance to phone-mind's MindGovernor is AmikaCore/Sources/AmikaCore/PocketMindGovernor.swift, with tests in AmikaCore/Tests/AmikaCoreTests/PocketMindGovernorTests.swift; both moved out of AmikaCore/Integration/phone-mind/ into the build in 48d8672, once the lead's branch carried phone-mind's MindGovernor.
-Why: first, write the adapter against phone-mind's real API and test it against a fake engine without merging their branch. Then the lead's branch (110 commits ahead) already held MindGovernor.swift.
-Rejected: merging claude/v15-phone-mind alone to compile the conformance here (not done; the lead's merge brought the code in instead).
-
-<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L704 agent","58cc6f4e:L708 agent","58cc6f4e:L759 agent","58cc6f4e:L802 agent","58cc6f4e:L812 agent","58cc6f4e:L822 agent","58cc6f4e:L894 agent"],"by":["claude-code"]} -->
-
-## D-335 phone-pocket: merge the lead's branch before reporting round 2 item 2
-Decision: merged origin/claude/epic-brown-wgr4lg (110 commits ahead) into claude/v15-phone-pocket as 48d8672 and pushed with [skip ci]. check_all.sh exited 0 on the merged tree (1638 tests in 266 suites).
-Why: the agent's own rule was to merge the lead's branch in before reporting; the lead's branch already held phone-mind's MindGovernor (AmikaCore/Sources/AmikaCore/MindGovernor.swift), so the conformance could move into the build.
+## D-342 Crisis-screen ci.yml step goes in its own commit for the lead to review
+Decision: the crisis-screen build step for ci.yml's apple job is a separate commit on claude/v15-phone-ship, not mixed with app changes.
+Why: the lead's message: 'ci.yml is the lead's: put the step in a separate commit and I'll review it.'
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L806 agent","58cc6f4e:L807 agent","58cc6f4e:L812 agent","58cc6f4e:L887 tool","58cc6f4e:L894 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool"]} -->
 
-## D-336 phone-pocket goes through PocketTurn; the mind is attached behind a nil check
-Decision: PhonePocket holds a PocketMindAdapter only after attachMind(PhoneMind.governor); nil until PhoneMind exists. Each Talk goes through AmikaCore PocketTurn.start: with no mind, lite is the only engine, nothing is loaded and the record keeps today's rule (answeredHere -> foundation_lite, else none); with a mind, its engines, what it has loaded and her measured size reach PocketPolicy, PocketReload readies the chosen engine before the turn, and the record names the engine made ready. The Lab's plan line reads the same view (planNow). Why: the lead's message: "wire PocketMindAdapter into PhonePocket now behind the nil check ... with a test that the nil path keeps today's behaviour and the non-nil path uses the adapter." Rejected: wiring PhoneMind's creation from here; who creates PhoneMind is phone-mind/phone-ship's (after the model download).
+## D-343 claude/v15-crisis-reach merged into claude/v15-phone-ship to bundle its crisis file
+Decision: merge origin/claude/v15-crisis-reach (b944788) into claude/v15-phone-ship (ce62d53) so the export tool and the Swift screen are present to build the file.
+Why: the agent found the export tool 'exists only on crisis-reach's branch' (tools/export_crisis_screen.py and CrisisScreen.swift were missing on the phone-ship branch).
+Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L873 agent","5e21f526:L874 agent","5e21f526:L875 tool"]} -->
 
-## D-337 Notes, comments and docs refer to the user as they, not he/his
-In notes, code comments, test messages and docs, the user is 'they' ('their words', 'heard them stop'), never he/his. Quotes of someone's words stay as written. Amika herself stays 'she/her'.
-Why: The lead asked the workers on 2026-12-05 (phone-pocket filed it as R-012, a user rule; it is the lead's convention, so i
+## D-344 Crisis-reach: dev5 is the honest final number (dev4's errors were seen while choosing)
+Decision: the honest number for the shipped adapter is crisis_dev5.txt (18 self-harm, 12 harm to others, 30 clear, made up), written after the shipped adapter (the ad4 + ad7 merge, D-278) was chosen and scored once: card 30 of 30, false cards 2 of 30 (both the screen's). dev4 was written fresh earlier, but its errors were seen while ad6, ad7 and the merge were tried, so it no longer counts as unseen (dev4: 25 of 30, false 4 of 30). Held-out 23 of 23, false 1 of 24, but the merge was chosen with the held-out set in view. Same counts on the Intel runner, run 47491950792.
+Why: each dev set stops being honest once its errors shape the next adapter; only a set scored once after the choice says how the screen does on lines it was not tuned on.
 
-<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1155 agent","169e526f:L1157 agent","169e526f:L1164 agent","169e526f:L1165 tool"]} -->
+
+## D-345 Crisis screen file is built in CI, never committed; bundled in the app, never downloaded
+Decision: `.github/scripts/build_crisis_screen.sh` builds the fp16 crisis file from pinned inputs; `PhoneModels/phone_models.json` lists it as built_by, bundled. The app never downloads it. A missing or corrupt file leaves the phrase screen alone and the app logs the status only.
+Why: the lead's answer: 'It is built in CI, not committed.' and 'A missing or corrupt file never stops the app: the phrase screen takes over, and it's logged by status only.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L801 tool","5e21f526:L984 agent","5e21f526:L997 agent"]} -->
+
+## D-346 Phone crisis screen ships fp16 weights, not int8
+Decision: the phone's crisis screen (AmikaCore CrisisScreenModel.swift, file from tools/export_crisis_screen.py) ships fp16 weights (66605760 bytes). int8 is not shipped.
+Why: the int8 experiment (qexp.py, group sizes emb 384, lin 384, all 64, all 32) showed some variants flip a card decision, and the int8 embeddings alone are off by 0.022 and flip one decision. fp16 changes no card decision on 366 lines; largest P(card) gap 0.0009.
+Rejected: int8 (about 34 MB), which missed the 0.02 probability bar.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1967 agent","169e526f:L1991 agent","169e526f:L1993 tool"]} -->
+
+## D-347 Export merges LoRA in float64 element-wise sums, not BLAS
+Decision: tools/export_crisis_screen.py merges the shipped adapter into the bge-small weights with float64 element-wise sums, not BLAS matrix products.
+Why: the agent's change so the merge produces the same bytes on every machine; BLAS summation order differs between CPUs.
+Rejected: the BLAS merge (the earlier version).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1947 agent","169e526f:L1951 agent","169e526f:L1957 agent"]} -->
