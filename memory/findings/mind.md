@@ -71,3 +71,8 @@ Tokens read after the cache, from llama_log:
 Not measured: the real Watch mic and the WC hop, the Bridge hold and confirm over the network, the user's devices.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-mind-08 phone-mind MindGovernor API at 5692162
+claude/v15-phone-mind at 5692162 (45 files): MindGovernor(engine: MindEngine, policy:, appActive:, clock:) (unverified) wraps a `MindEngine` (load(compute:threads:), unload(), cancel(), reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu}. Governor methods: load(_:threads:) returns what it loaded, leaveGPU(), appDidBecomeActive(), setThermal(_:), unloadIfIdle(), memoryWarning() -> Bool, loadedCompute, residentBytes. compute(appActive:thermal:) is GPU only when the app is active, the GPU exists and thermal is below serious. Its tests use RecordingMindEngine and TestClock.
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L690 tool","58cc6f4e:L752 agent"],"by":["claude-code"]} -->

@@ -1672,3 +1672,10 @@ Why: the lead's round 2 request: "Delete All stops a running pocket day at once 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L583 agent","58cc6f4e:L594 agent","58cc6f4e:L603 agent","58cc6f4e:L604 tool","58cc6f4e:L624 tool","58cc6f4e:L629 tool"],"by":["claude-code"]} -->
+
+## D-276 phone-pocket adapter: PocketMindHost wraps phone-mind's MindGovernor through its own protocol; phone-mind's types stay o
+Decision: AmikaCore/Sources/AmikaCore/PocketMindAdapter.swift defines PocketMindHost over a PocketGovernorPort protocol in phone-pocket's own types. The governor's blocking calls run on a background queue, never on the caller's thread. The adapter reports what was actually loaded (the governor loads CPU when the GPU is not allowed). The conformance to phone-mind's MindGovernor is kept in AmikaCore/Integration/phone-mind/, outside the build, until their branch lands.
+Why: not stated beyond the plan to write the adapter against phone-mind's real API, test it against a fake engine, and not merge their branch.
+Rejected: merging claude/v15-phone-mind to compile the conformance here (not done).
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L704 agent","58cc6f4e:L708 agent","58cc6f4e:L759 agent"],"by":["claude-code"]} -->

@@ -82,3 +82,8 @@ Merging the lead's 3141563 (from claude/epic-brown-wgr4lg, 31 commits ahead) int
 After merging origin/claude/epic-brown-wgr4lg into claude/v15-fast-mind (b712a52): F-build-49 and F-tools-44 each name two different notes (this branch's exclude_if contract finding and the lead's M2 Swift finding; this branch's artifact-zip proxy finding and the lead's weekly usage limit). Both kept, not renumbered; flagged with context-librarian flag_problem (id 483). Conflicts in memory/ notes were resolved by removing the markers; STATE.md was taken from the lead and its dropped Done lines restored.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1803 tool","f42112dc:L1806 agent","f42112dc:L1810 agent","f42112dc:L1813 agent","f42112dc:L1826 agent"],"by":["claude-code"]} -->
+
+## F-merge-16 phone-mind into phone-pocket: PhoneModel.swift wipeThisPhone conflict
+Merging origin/claude/v15-phone-mind into claude/v15-phone-pocket conflicts in AmikaPhone/Models/PhoneModel.swift at wipeThisPhone: one side has `PhonePocket.shared.deleteAll()`, the other `PhoneMindFiles.deleteAll()`. Both lines stay. The merge also conflicts in memory/findings/phone.md, memory/decisions.md, memory/findings/build.md and memory/STATE.md (notes only).
+
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L733 tool","58cc6f4e:L743 tool","58cc6f4e:L746 agent"],"by":["claude-code"]} -->

@@ -1,7 +1,7 @@
 ---
 title: State
 type: state
-through: "2026-12-05T07:22:32.994Z"
+through: "2026-12-05T08:30:29.342Z"
 newest: 2026-12-05
 ---
 # State
@@ -11,7 +11,7 @@ newest: 2026-12-05
 > Maintained by context-librarian. Your edits are kept: they are read back before every update. Tick a task's box to close it.
 
 ## Where we left off
-- **Last step**: I pushed the project notes (89082f2), so nothing is left uncommitted. I'm still waiting for phone-mind's code to reach origin before writing the adapter.
+- **Last step**: The adapter is written and tested, but nothing from this round is committed or pushed yet. The full check is running, and I'll push and report to the lead once it exits 0. - **On my branch:** `PocketMindAdapter` connects phone-mind's `MindGovernor` to my code through a small protocol in my own types. It runs the governor's blocking calls off the main thread. It reports what was actually loaded: the governor loads the CPU when the GPU isn't allowed. It also remembers the model's memory size llama.cpp reported and passes the phone's heat through. 34 pocket tests pass, 5 of them on the adapter.…
 
 ## Goal (pinned)
 **Outcome:** Amika on iPhone + Apple Watch first, no Mac needed: her brain, memory, voice and crisis screening run on the iPhone 17 Pro Max (iOS 27.2.1); the Watch talks to the iPhone with no Bridge in between; the Mac path keeps working as an optional bigger brain later.
@@ -22,15 +22,13 @@ _Pinned 2026-12-05 by the user; the librarian doesn't change it (`goal` changes 
 ## Waiting on
 - [ ] T-026 [as of 2026-12-02] User: on the Mac, run `python -m amika_brain --check` in amika-brain/ and `python -m amika_brain.measure --models gemma3:4b`; nothing on the user's Mac is measured yet, and the README's Measured section waits on it.
 - [ ] T-148 User: run the signing check in docs/LAB.md ('Pocket entitlements') on his Mac and report what a refusal says; the 'Not measured' entitlement row stays open until then.
-- [ ] T-149 Lead: confirm the 'Pocket day' link added to the existing Lab screen (a file outside phone-pocket's owned list, reported at L558); nothing waits on it beyond confirmation.
 - [ ] T-032 [as of 2026-12-03] Lead: review claude/v15-phone-brain at 3d74b75 once its macOS CI run passes; the iPhone-mind code is first compiled there.
-- [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
-- [ ] T-150 Lead or phone-mind: push phone-mind's `Mind` code to claude/v15-phone-mind. A phone-mind message (L654-era cross-session note) says the code is at fd0979b; origin was last seen at fd7be72 (notes only). Confirmation pending from background check btri545hf. T-151 waits on it (also T-149)
 - [ ] T-087 [as of 2026-12-03] Lead: say when the macOS runner jam has cleared (lead's message, L6085). Until then ci.yml is dispatched only for a deciding run and the Intel runner only for a measurement needed now.
 - [ ] T-063 [as of 2026-12-03] Lead: merge claude/v15-mac-brain and give amika-brain's decision a number that does not collide: it was saved as D-023, which E25 (setup-mac) already uses.
+- [ ] T-030 [as of 2026-12-03] Lead: decide whether an Intel Mac sets TALK_TIMEOUT_S=20; on the Intel runner gemma3:4b turns took 7.7 to 11.6 s against the Bridge's 10 s limit.
 
 ## Next
-- [ ] T-151 [in progress] phone-pocket round 2, item 2: write `PocketMindHost` adapter to phone-mind's real `Mind` API. Background check btri545hf polls `git ls-remote origin claude/v15-phone-mind` for `fd0979b`. When it lands: fetch the branch read-only, shape the adapter to the real API, test against a fake `MindEngine`, do not merge their branch, push with `[skip ci]`, then report to the lead. [blocked] until fd0979b is on origin (also T-150)
+- [ ] T-151 [in progress] phone-pocket round 2, item 2: the `PocketMindHost` adapter is written and tested against a fake governor, but not committed. Check background check_all (task b76ob1l5e; output /tmp/claude-0/-home-user-Amika-Watch/58cc6f4e-d4dd-5d14-a9fb-26caea732ed9/tasks/b76ob1l5e.output; log /tmp/claude-0/s/723310578297/scratchpad/check_all.log, ends with an exit line). If exit 0: commit the adapter, PocketReload, test and Integration files on claude/v15-phone-pocket, push with `[skip ci]`, and report to the lead. Do not merge claude/v15-phone-mind (also T-150)
 
 ## Still open, off the lists
 _Left off Waiting on and Next with no Done line: still open until the notes show each finished or called off, or you take it out._
@@ -44,8 +42,8 @@ _Left off Waiting on and Next with no Done line: still open until the notes show
 - [ ] T-146 [in progress] Check whether Opus runs again; the weekly limit reset at Dec 5 01:00 UTC, which has passed. If Opus runs, revert D-264 to R-007 for new work and re-review the stopped reviews (lite, story) on Opus if they fail on Fable.
 - [ ] T-141 Review the remaining round 3 fixes from alive, artpack, alive-art, watch-interaction, perf, voice, story, context, crisis, studio, bridge-ops, ci-guards and lite (lite's and story's reviewers died in the limit; re-review now that the Opus limit has reset Dec 5 01:00 UTC). Merge those that pass review.
 - [ ] T-143 Heart B5 follow-up and the talkloop name-memory failure, on the lead's next steps. Then T-005 (M2b: Look from Watch when the iPhone is locked, real-device check) and T-006 (M3: WidgetKit complication, hourly notifications, spoken time).
+- [ ] T-149 Lead: confirm the 'Pocket day' link added to the existing Lab screen (a file outside phone-pocket's owned list, reported at L558); nothing waits on it beyond confirmation.
 - [ ] T-124 [as of 2026-12-04] Run .github/scripts/check_all.sh > <log> 2>&1; echo exit=$? (unverified) on the fixed code and gate on that exit code, not a pipe (F-tools-16).
-- [ ] T-116 [as of 2026-12-04] Before committing memory/ files, check git diff HEAD~1 HEAD -- memory/STATE.md (F-tools-14).
 
 ## Tasks (the agent's own list)
 _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
@@ -65,38 +63,38 @@ _Copied from the agent's task tool calls in session ca86516d, 2026-12-05._
 - … 14 done earlier
 
 ## Files
-- `memory/` (notes): committed 89082f2 on claude/v15-phone-pocket, pushed with [skip ci]; earlier notes at c6d2ed9.
-- `AmikaPhone/Models/PhoneModel.swift`: wipeThisPhone calls `PhonePocket.shared.deleteAll()` so Delete All stops a running pocket day. Committed and pushed in 1c962d2 (lead's round 2, item 1).
-- `AmikaPhone/Services/PhonePocket.swift`: new `deleteAll()` stops the running pocket day at once and clears it from memory, not only the saved copy. Committed and pushed in 1c962d2.
-- `AmikaCore/Tests/AmikaCoreTests/PocketTests.swift`: new test `deleteAllStopsThePocketDay` (source scan that wipeThisPhone contains `PhonePocket.shared.deleteAll()`); fails with the call removed, passes with it. Committed and pushed in 1c962d2.
-- `AmikaPhone/Views/PocketLabView.swift`: pocket-day JSON shared as text, no temp file (committed 885d2e3, because the DeleteAll audit failed on `.write(to:`).
-- `AmikaPhone/Services/PhonePocket.swift`: records the memory limit at each launch (os_proc_available_memory plus footprint) for the pocket day (committed f29b97e / 885d2e3).
-- `AmikaCore/Sources/AmikaCore/PocketLab.swift`: launch memory-limit fields (lowest and highest MB seen) in the pocket-day summary.
-- `docs/LAB.md`: 'Pocket entitlements' section with the Mac signing check in plain steps; 'Not measured' line stays.
+- `AmikaCore/Sources/AmikaCore/PocketMindAdapter.swift`: new, uncommitted. `PocketMindHost` adapter over a `PocketGovernorPort` protocol; runs the governor's blocking calls on a background queue and reports what was actually loaded.
+- `AmikaCore/Tests/AmikaCoreTests/PocketTests.swift`: uncommitted. Adds `FakeGovernor` and 5 adapter tests; `swift test --filter Pocket` passed 34 tests in 5 suites.
+- `AmikaCore/Sources/AmikaCore/PocketReload.swift`: uncommitted. `load` made `async throws`, and the `||` await hoisted into `let current` (L694).
+- `AmikaCore/Integration/phone-mind/` (PocketMindGovernor.swift, PocketMindGovernorTests.swift, README.md): new, untracked and outside the build. The `MindGovernor` conformance; compiled only in a scratch merge with phone-mind at 5692162 (1,566 AmikaCore tests passed). Move into the build after phone-mind's branch lands.
+- `memory/`: notes committed at 89082f2 on claude/v15-phone-pocket; uncommitted `memory/.records.jsonl` change (L655).
+- `AmikaCore/Integration/phone-mind/README.md`: written (L759)
+- `AmikaCore/Tests/AmikaCoreTests/PocketMindGovernorTests.swift`: written (L755)
+- `AmikaCore/Sources/AmikaCore/PocketMindGovernor.swift`: written (L755)
 
 ## Done (recent)
+- [x] T-150 phone-mind's `Mind` code is on origin at 5692162 (fetched at L678; fd0979b is an ancestor), so the Mind code is no longer missing (also T-151, T-149)
 - [x] Phone-pocket round 2, item 1 (Delete All stops a running pocket day and clears it from memory, with a test): pushed to claude/v15-phone-pocket at 1c962d2 with [skip ci]. `.github/scripts/check_all.sh` exited 0 (ALL PASSED, 1530 AmikaCore tests in 248 suites). Reported to the lead.
+- [x] Scratch merge of claude/v15-phone-mind 5692162 into phone-pocket: 1,566 AmikaCore tests passed (L756). The worktree was removed; nothing from the merge was pushed.
 - [x] Notes for phone-pocket pushed in 89082f2 (`[skip ci]`).
 - [x] T-147 phone-pocket pushed at 885d2e3 after `check_all.sh` exited 0 (ALL PASSED, 1529 AmikaCore tests in 248 suites); reported to the lead at L558.
 - [x] phone-pocket AmikaCore (PocketPolicy, PocketWake, PocketReload, PocketLab): `swift test --filter Pocket` passed 27 tests in 4 suites (L449).
 - [x] Apple capability check: Background modes, Data protection and Extended Virtual Addressing listed; no Increased Memory Limit or background inference row (F-phone-06).
 - [x] T-051 T-051, T-072, T-127: desktop-c reached 18 of 18 Mac UI tests in run 47052876123; Mac app Touch Bar item closed; only its notes commit f6978657 is not merged.
-- [x] Lead's request handled: launch memory-limit recording in the pocket day and the Mac signing check written in docs/LAB.md (L435 to L448); committed f29b97e.
-- [x] First full check_all run failed on AmikaCore swift test (DeleteAllTests flagged PocketLabView's write); fixed by sharing the JSON as text (L498, L508).
 
 ## Open questions
 - User: vision route V1 or V2 (D-06)?
 - User: should Amika, asked sincerely whether she is an AI, admit it? D-065 (D-033 in the notes) has her never deny it.
-- User: buy the paid Apple Developer account ($99/yr)? It is the route for the Watch app on iOS 27 (way 3, TestFlight) and the only signing that can add increased-memory-limit and background inference for phone-pocket. Without it both are absent and the policy treats them as absent. Free versus paid stays his decision (lead's message, L432).
+- User: buy the paid Apple Developer account ($99/yr)? It is the only route for the increased-memory-limit and background-inference entitlements for phone-pocket; free versus paid stays his decision (lead's message, L432).
 
 ## Key context
 - Phone-pocket branch: claude/v15-phone-pocket. Head 89082f2 (notes) on top of 1c962d2 (Delete All round 2). Working tree has an uncommitted `memory/.records.jsonl` change as of L655.
-- phone-mind: branch claude/v15-phone-mind; origin was fd7be72 (notes only) at L608. Phone-mind's cross-session message describes the API it will push: memoryWarning() -> Bool (unverified); `availableCompute: [MindCompute]`, `loadedCompute: MindCompute?`, `residentBytes: Int64?` (weights plus KV plus compute, from llama.cpp's sizes); `MindCompute` is {gpu, cpu} only (neural_engine and…
-- Tests: `cd AmikaCore && PATH=/opt/swift/usr/bin:$PATH swift test --filter Pocket` (Linux). Filter by type name; alternations run only one suite (F-build-03). Full check: `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?` in the background, about 10 minutes; gate the push on its own exit code (F-tools-16).
+- phone-mind: origin claude/v15-phone-mind at 5692162; its `MindGovernor` wraps a `MindEngine` (load(compute:threads:), unload, cancel, reply(_:onToken:), residentBytes). `MindCompute` is {gpu, cpu} only.
+- Merge conflict in a scratch merge: AmikaPhone/Models/PhoneModel.swift in wipeThisPhone. Keep both `PhonePocket.shared.deleteAll()` and `PhoneMindFiles.deleteAll()`.
+- Pocket tests: `cd AmikaCore && PATH=/opt/swift/usr/bin:$PATH swift test --filter Pocket`.
 - Full check: `.github/scripts/check_all.sh > <log> 2>&1; echo exit=$?`, about 10 minutes; run in the background (F-tools-31, F-tools-16); gate the push on its own exit code, on a stable tree (F-ci-31) (also F-build-03)
-- Apple's supported-capabilities table has no Increased Memory Limit or background inference row; both entitlements are treated as absent until the provisioning profile has them (F-phone-06).
-- macOS runner jam (R-011): until the lead clears it, `[skip ci]` on intermediate pushes and ci.yml dispatch only for a deciding run.
-- Branches (as of 2026-12-03): claude/v15-design at af0b2bb0; claude/epic-brown-wgr4lg (lead) at 53eb4f0d; claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6; claude/v15-art-proof at a56191f.
+- macOS runner jam (R-011): `[skip ci]` on intermediate pushes; ci.yml dispatch only for a deciding run.
+- Apple's capability table has no Increased Memory Limit or background-inference row; both are treated as absent (F-phone-06).
 - [as of 2026-12-03] Branches: claude/v15-design pushed at af0b2bb0 (the notes commit on top of 7897cfec); local HEAD is a merge of origin/claude/epic-brown-wgr4lg with the Settings scroll fix, not pushed. Lead branch claude/epic-brown-wgr4lg at 53eb4f0d (includes 7897cfec, per the lead). claude/v15-phone-brain at 3d74b75; claude/v15-mac-brain at 3ababe6 (pushed with the keep_alive JSON-number fix 8b26da9; also T-036)
 - [as of 2026-12-03] Intel run 47062525164 (61db26e, gemma3:4b, 4 threads, one slot): first word after a plain Talk 9.63 to 10.84 s; after learn with the old body 10.25 to 12.22 s; after learn with persona first 17.11 to 27.49 s. Its Measure step took 13.4 min; the persona/calls step took 19.6 min.
 - [as of 2026-12-03] Branch claude/v15-art-proof is at a56191f, pushed; it holds the lead's 07c9fd7 merge, 634d468, 982d006 and a56191f.

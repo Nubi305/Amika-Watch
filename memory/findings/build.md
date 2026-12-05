@@ -268,6 +268,6 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1603 tool","f42112dc:L1608 agent","f42112dc:L1609 tool"],"by":["claude-code"]} -->
 
 ## F-build-56 Swift 6.2 on Linux: an await on the right of || in a guard is an error
-`guard plan.reload || (await mind.loadedEngine()) != plan.engine` in AmikaCore/Sources/AmikaCore/PocketReload.swift:44 failed with `error: 'async' call in an autoclosure that does not support concurrency`. The right side of || is an autoclosure. Fixed by awaiting into a `let current` first and then testing `plan.reload || current != plan.engine`.
+Swift 6.2 on Linux: an await inside an autoclosure is a compile error. `guard plan.reload || (await mind.loadedEngine()) != plan.engine` in AmikaCore/Sources/AmikaCore/PocketReload.swift:44 failed with `error: 'async' call in an autoclosure that does not support concurrency`. The right side of || is an autoclosure. The same error appears inside #expect(...) (unverified) in AmikaCore/Tests/AmikaCoreTests/PocketTests.swift (`macro expansion #expect:1:53`). Fixed by awaiting into a `let` first, then testing the value.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["58cc6f4e:L220 tool","58cc6f4e:L225 agent","58cc6f4e:L718 tool","58cc6f4e:L721 agent"],"by":["claude-code"]} -->
