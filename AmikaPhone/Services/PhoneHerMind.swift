@@ -109,7 +109,9 @@ final class PhoneHerMind {
         }
         self.store = store
         learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store)
-        turn = BrainOnIPhone.turn(persona: persona, store: store, model: model, screen: PhoneCrisisScreen.shared) {
+        // A prompt over her context is asked again with less history (review fable-app item 13), not dropped.
+        let fitting = BrainFittingModel(model, prefixCount: persona.prefixMessages)
+        turn = BrainOnIPhone.turn(persona: persona, store: store, model: fitting, screen: PhoneCrisisScreen.shared) {
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")
