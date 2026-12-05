@@ -1630,3 +1630,17 @@ Why: the lead's two musts on the listen-ahead design: 'The crisis screen still r
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1864 tool","f42112dc:L1898 agent","f42112dc:L1899 agent","f42112dc:L1942 agent","f42112dc:L1963 tool","f42112dc:L1968 tool"],"by":["claude-code"]} -->
+
+## D-271 Pocket engine policy: GPU in front, NE (entitled) then CPU in background, Apple lite last; threads halve at serious
+AmikaCore PocketPolicy.plan picks the engine for a Watch Talk.
+- In front: GPU, Neural Engine, CPU, foundation_lite.
+- In the background: the GPU never. Neural Engine only with the continued-processing.inference entitlement and a backend, then CPU, then foundation_lite (labelled lite), else none.
+- An engine is refused when os_proc_available_memory is under the turn's bytes plus the model's (the model's only when it isn't already loaded on that engine).
+- Critical heat: no fresh load of her model and no GPU (a resident CPU/NE model still answers on 1 thread), else lite.
+- Battery at or under 5% unplugged with nothing loaded: lite first.
+- Threads: min(4, cores-2). Halved at serious or in Low Power Mode, 1 at critical.
+- reload = her model's engine differs from the one loaded.
+PocketWake holds one UIApplication background task from a turn's first sign to its last reply chunk. It ends 3 s before backgroundTimeRemaining runs out, after 25 s without a chunk, or in the expiration handler.
+Why: F-phone-01: no Metal in the background; NE in the background needs the iOS 27 entitlement; jetsam evicts large suspended
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
