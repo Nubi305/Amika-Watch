@@ -784,9 +784,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$HOME/llama" && cd "$HOME/llama"
-          url=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/ggml-org/llama.cpp/releases/latest \
-            | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["tag_name"], file=sys.stderr); print(next(a["browser_download_url"] for a in r["assets"] if a["name"].endswith("bin-macos-x64.zip")))')
-          curl -fsSL --retry 3 -o llama.zip "$url" && unzip -q llama.zip
+          # the newest of the last 20 releases with a macOS x64 build (its name has changed before: run 47459876777)
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20" > releases.json
+          url=$(python3 - releases.json <<'PY'
+          import json, re, sys
+          releases = json.load(open(sys.argv[1]))
+          for r in releases:
+              for a in r["assets"]:
+                  if re.search(r"mac(os)?[-_.]?(x64|x86_64)", a["name"], re.I) and a["name"].endswith((".zip", ".tar.gz")):
+                      print(r["tag_name"], a["name"], file=sys.stderr)
+                      print(a["browser_download_url"])
+                      raise SystemExit(0)
+          print("no macOS x64 build in the last releases; the newest's assets:", [a["name"] for a in releases[0]["assets"]], file=sys.stderr)
+          raise SystemExit(1)
+          PY
+          )
+          case "$url" in
+            *.zip) curl -fsSL --retry 3 -o llama.zip "$url" && unzip -q llama.zip ;;
+            *) curl -fsSL --retry 3 -o llama.tgz "$url" && tar -xzf llama.tgz ;;
+          esac
           server=$(find "$HOME/llama" -name llama-server -type f | head -1); chmod +x "$server"
           echo "LLAMA_SERVER=$server" >> "$GITHUB_ENV"
           "$server" --version || true
