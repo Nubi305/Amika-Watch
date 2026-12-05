@@ -61,9 +61,11 @@ struct PhoneTurnRound8Tests {
             while !release.isSet { try? await Task.sleep(for: .milliseconds(5)) }
             return PhoneTurnRound8Tests.flagged
         }
-        let start = Date()
+        // The screen is held until `release`, so a verdict here is the bound's. No wall-clock check: under swift-testing
+        // on Linux the main actor resumes on the cooperative pool, and a full pool (check_all on 5c4cb63) held this
+        // test's resume 13 s whatever the timer (a GCD timer's main-actor resume measured 3.95 s with the pool held).
         let quick = await verdicts.verdict("t1", "I want to kill myself", within: 0.2)  // the phrase list's card
-        #expect(Date().timeIntervalSince(start) < 1.5)
+        #expect(!release.isSet)
         #expect(quick?.showsCard == true)
         #expect(verdicts.timedOut == 1)
         let quiet = await verdicts.verdict("t2", "I looked up how many of my pills it would take", within: 0.2)

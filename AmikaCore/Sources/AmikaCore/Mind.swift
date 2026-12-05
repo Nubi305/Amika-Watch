@@ -10,6 +10,11 @@ import Foundation
 // engine runs where, and when the GPU may be used, is MindGovernor's (MindGovernor.swift).
 
 /// One chat message as her brain sends it to Ollama's /api/chat: role "system", "user" or "assistant".
+/// One reply's handle on MindGovernor: `stop(ticket)` cuts that reply and no other.
+public struct MindTicket: Hashable, Sendable {
+    let id: Int
+}
+
 public struct MindMessage: Codable, Sendable, Equatable {
     public var role: String
     public var content: String
@@ -104,6 +109,18 @@ public struct MindRequest: Sendable, Equatable {
     public var prefix: [MindMessage] { Array(messages.prefix(prefixCount)) }
 }
 
+/// What a reply did with her fixed prefix (the Lab shows it per turn).
+public enum MindPrefixUse: String, Codable, Sendable, Equatable {
+    /// No prefix asked for, or the prompt does not start with it: every token read.
+    case none
+    /// Read now and saved to its file.
+    case built
+    /// Restored from its file: only the new tokens read.
+    case restored
+    /// Kept from the last reply (cross-turn reuse): only the tokens after the longest common prefix read.
+    case reused
+}
+
 /// What a reply cost, in llama.cpp's own counts (llama_perf_context's n_p_eval and n_eval).
 public struct MindCounts: Codable, Sendable, Equatable {
     /// Every token of the prompt, BOS included.
@@ -129,6 +146,73 @@ public struct MindCounts: Codable, Sendable, Equatable {
     }
 }
 
+/// One reply as the engine ran it, for the app's readouts (the Lab, the Device day report) and MindBench: what was
+/// done with her prefix, what was read, where the time went, and what it ran on. Numbers only, never words.
+public struct MindTurnRecord: Codable, Sendable, Equatable {
+    /// Leading messages of the request that are her fixed prefix; 0 for a request with none (the learn call).
+    public var prefixCount: Int
+    /// What the reply did with her prefix: restored from its file, reused from the last reply, built, or none.
+    public var prefixUse: MindPrefixUse
+    /// Every token of the prompt, BOS included.
+    public var promptTokens: Int
+    /// Prompt tokens not read now (restored or kept from the last reply).
+    public var cachedTokens: Int
+    /// Prompt tokens read for this reply (llama.cpp's n_p_eval).
+    public var readTokens: Int
+    public var generatedTokens: Int
+    /// Cross-turn reuse: finding the common prefix with the KV held and dropping the rest (0 when reuse is off).
+    public var keepMs: Double
+    /// Reading her prefix's state file back (0 unless restored or built).
+    public var restoreMs: Double
+    /// Wall time reading the prompt tokens after the prefix (after the restored or kept part; all of them otherwise).
+    public var prefillMs: Double
+    /// llama.cpp's own time for every prompt token read this reply (its t_p_eval_ms; a built prefix included).
+    public var llamaPrefillMs: Double
+    /// From the engine's reply call to the first token: after any load (that is `loadMs`).
+    public var firstTokenMs: Double
+    /// Decoding speed after the first token; 0 with fewer than 2 tokens.
+    public var decodeTokensPerSecond: Double
+    /// What the engine was loaded for (the governor's choice: the GPU in the foreground, the CPU in the background).
+    public var compute: MindCompute
+    /// llama.cpp put the model's buffers on Metal (its load log names an MTL buffer). False on the CPU.
+    public var metal: Bool
+    /// The context's KV buffers as llama.cpp allocated them (both sequences when the side sequence is on).
+    public var kvBytes: Int64
+    /// The reply ran in the second sequence (a learn call beside her conversation's KV, MindLlamaConfig.sideSequence).
+    public var sideSequence: Bool
+    public var stop: MindStop
+    /// The model load (or the unload and load to switch GPU and CPU) this reply waited for before the engine ran it;
+    /// nil when it was already loaded. Set by MindGovernor; nil from the engine.
+    public var loadMs: Double?
+
+    public init(prefixCount: Int, prefixUse: MindPrefixUse, promptTokens: Int, cachedTokens: Int, readTokens: Int,
+                generatedTokens: Int, keepMs: Double, restoreMs: Double, prefillMs: Double, llamaPrefillMs: Double,
+                firstTokenMs: Double, decodeTokensPerSecond: Double, compute: MindCompute, metal: Bool, kvBytes: Int64,
+                sideSequence: Bool, stop: MindStop, loadMs: Double? = nil) {
+        self.prefixCount = prefixCount
+        self.prefixUse = prefixUse
+        self.promptTokens = promptTokens
+        self.cachedTokens = cachedTokens
+        self.readTokens = readTokens
+        self.generatedTokens = generatedTokens
+        self.keepMs = keepMs
+        self.restoreMs = restoreMs
+        self.prefillMs = prefillMs
+        self.llamaPrefillMs = llamaPrefillMs
+        self.firstTokenMs = firstTokenMs
+        self.decodeTokensPerSecond = decodeTokensPerSecond
+        self.compute = compute
+        self.metal = metal
+        self.kvBytes = kvBytes
+        self.sideSequence = sideSequence
+        self.stop = stop
+        self.loadMs = loadMs
+    }
+
+    /// Her own turn (her prefix asked for), not the learn call.
+    public var isTalk: Bool { prefixCount > 0 }
+}
+
 /// Why a reply ended.
 public enum MindStop: String, Codable, Sendable, Equatable {
     /// The model ended its turn (gemma's <end_of_turn>).
@@ -149,7 +233,8 @@ public enum MindError: Error, Equatable, Sendable {
     /// No GGUF at the path (phone-ship's download has not finished), or llama.cpp could not load it.
     case modelMissing(String)
     case loadFailed(String)
-    /// The prompt does not fit the context window.
+    /// The prompt does not fit the context window with room for the whole reply (its maxTokens), even with every
+    /// message between her prefix and the newest one left out.
     case tooLong(tokens: Int, context: Int)
     /// llama.cpp returned an error while reading or generating.
     case decodeFailed(Int32)
@@ -174,8 +259,24 @@ public protocol MindEngine: AnyObject, Sendable {
     func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop)
     /// What the loaded model holds in memory (weights, KV cache, compute buffers), nil when not loaded or unknown.
     var residentBytes: Int64? { get }
+    /// The last reply as it ran (MindTurnRecord); nil before one, after one that threw, or from an engine that
+    /// does not keep one (a fake). Read by the governor right after `reply` returns.
+    var lastTurn: MindTurnRecord? { get }
+    /// Ends a `load` in progress as soon as it can (llama.cpp's load progress callback); it then throws. Returns at
+    /// once, from any thread. Clears when the next load starts.
+    func cancelLoad()
+    /// Forgets a `cancel` no reply has taken (one that came after the reply ended). Called by the governor when the
+    /// reply has left the engine, so a late Stop never cuts the next reply.
+    func clearCancel()
+    /// Delete All: forget every token of the last prompt and reply it holds (KV, held tokens); the model may stay
+    /// loaded. Called by the governor only when no reply is inside the engine.
+    func forget()
 }
 
 public extension MindEngine {
     var residentBytes: Int64? { nil }
+    var lastTurn: MindTurnRecord? { nil }
+    func cancelLoad() {}
+    func clearCancel() {}
+    func forget() {}
 }

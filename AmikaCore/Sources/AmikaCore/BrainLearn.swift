@@ -61,6 +61,8 @@ public struct BrainLearnCounts: Sendable, Equatable {
     public var droppedAfterCut = 0
     /// More waiting than LearnQueueFile.cap: the oldest dropped.
     public var droppedOverCap = 0
+    /// Facts and threads taken back from the turn before a crisis turn (round 3, C-2).
+    public var takenBack = 0
     /// The governor cut the call (resign-active), not he: the exchange waits as it was (D-1).
     public var cutByPhone = 0
     /// The reply reached maxTokens before its JSON closed: nothing stored, the exchange done (asking again, greedy,
@@ -136,8 +138,17 @@ public actor BrainLearner {
             // is learned from, so the turn before leaves the queue too.
             let before = turnBefore(kept?.turnId)
             let waiting = queue.count
-            queue.removeAll { $0.turnId == kept?.turnId || $0.turnId == before }
+            queue.removeAll { $0.turnId == kept?.turnId || $0.turnId == before?.turnId }
             counts.skippedCrisis += 1 + (waiting - queue.count)
+            // Round 3 (C-2): the screen pairs turns up to CrisisScreen.pairWindow apart, the learn call runs after
+            // `idle`: the turn before may have been learned from already. What it taught her is taken back: the
+            // facts its keep wrote (learnFrom, at the turn's own time) and those its learn call stored (at the time
+            // recorded here). Only that turn's writes: a fact written over since is another turn's and stays.
+            if let before {
+                var takenBack = (try? store.takeBack(writtenAt: before.at)) ?? 0
+                if let learned = learnedAt[before.turnId] { takenBack += (try? store.takeBack(writtenAt: learned)) ?? 0 }
+                counts.takenBack += takenBack
+            }
             return
         }
         guard let kept, kept.kind == "talk" else { return }
@@ -153,11 +164,29 @@ public actor BrainLearner {
         }
     }
 
-    /// The turn her memory kept just before `turnId` (the newest kept turn when this one was not kept).
-    private func turnBefore(_ turnId: String?) -> String? {
+    /// The turn her memory kept just before `turnId` (the newest kept turn when this one was not kept), when it came
+    /// within CrisisScreen.pairWindow: an older one was not read with this turn (round 3's nit: a turn queued for hours
+    /// was dropped unlearned).
+    private func turnBefore(_ turnId: String?) -> MemoryTurn? {
         let recent = (try? store.recentTurns(8)) ?? []
-        if let turnId, let i = recent.firstIndex(where: { $0.turnId == turnId }) { return i > 0 ? recent[i - 1].turnId : nil }
-        return recent.last?.turnId
+        let before: MemoryTurn?
+        if let turnId, let i = recent.firstIndex(where: { $0.turnId == turnId }) {
+            before = i > 0 ? recent[i - 1] : nil
+        } else {
+            before = recent.last
+        }
+        guard let before, now().timeIntervalSince1970 - before.at <= CrisisScreen.pairWindow else { return nil }
+        return before
+    }
+
+    /// The time each recent turn's learn call stored its facts at (MemoryStore.learnInferred's `at`), so a crisis
+    /// pair can take them back. The newest few only; in memory.
+    private var learnedAt: [String: Double] = [:]
+    private var learnedOrder: [String] = []
+    private func noteLearned(_ turnId: String, at: Double) {
+        learnedAt[turnId] = at
+        learnedOrder.append(turnId)
+        if learnedOrder.count > 16 { learnedAt[learnedOrder.removeFirst()] = nil }
     }
 
     /// He is talking (a new turn, typed, spoken or from the Watch; a barge-in): the mind is his. The call in flight
@@ -248,8 +277,10 @@ public actor BrainLearner {
             queue.removeFirst()
             if reply.stop == .length, MemoryLearnCall.parseChecked(reply.text) == nil { counts.cutAtLength += 1; continue }
             guard let found = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
-            if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), said: first.user) {
+            let at = store.clock()
+            if !found.isEmpty, let stored = try? store.learnInferred(found.map(MemoryJSON.string), at: at, said: first.user) {
                 counts.factsStored += stored
+                noteLearned(first.turnId, at: at)
             }
         }
     }
@@ -291,7 +322,8 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
     public let governor: MindGovernor
     private let clock: @Sendable () -> Date
     private let lock = NSLock()
-    private var inside = false
+    /// The running learn call's ticket (MindGovernor.ticket): its cut stops that reply and no other.
+    private var ticket: MindTicket?
 
     public init(_ governor: MindGovernor, clock: @escaping @Sendable () -> Date = { Date() }) {
         (self.governor, self.clock) = (governor, clock)
@@ -304,7 +336,8 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
     public func learn(prompt: String, maxTokens: Int, keepGoing: @escaping @Sendable () -> Bool) throws -> BrainLearnReply {
         let start = clock()
         var text = ""
-        lock.lock(); inside = true; lock.unlock()
+        let ticket = governor.ticket()
+        lock.lock(); self.ticket = ticket; lock.unlock()
         // fable-review-core B-5: a stop asked through `keepGoing` alone (no cut) reaches the prompt read too. A
         // watcher on a thread of its own reads it while the call is in the governor and cuts through `cut()`, which
         // does nothing once the call is out.
@@ -318,9 +351,9 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
         watcher.start()
         defer {
             done.set()
-            lock.lock(); inside = false; lock.unlock()
+            lock.lock(); self.ticket = nil; lock.unlock()
         }
-        let (counts, why) = try governor.reply(Self.request(prompt, maxTokens: maxTokens)) { token in
+        let (counts, why) = try governor.reply(Self.request(prompt, maxTokens: maxTokens), ticket: ticket) { token in
             text += token
             return keepGoing()
         }
@@ -329,15 +362,14 @@ public final class MindGovernorLearnMind: BrainLearnMind, @unchecked Sendable {
                                generatedTokens: counts.generatedTokens, stop: why)
     }
 
-    /// He is talking while the learn call is in the governor: MindGovernor.stop(), which reaches llama.cpp's abort
-    /// callback (MindLlamaEngine), so a prompt being read is cut too. Round 6, learn-cost run 47537903977 (Linux, 4
-    /// threads, the runner proxy, median of 10): her first token 2,180 ms later than with no learn call with the
-    /// per-token stop alone, 24 ms later with this. Only while this call is inside MindGovernor.reply: her next turn
-    /// starts after heard() returns, so it is not in the engine yet. Not closed (phone-mind's governor): while this
-    /// call waits for the engine, another reply in it would be cut; and a stop that lands after the engine returned but
-    /// before the governor marks the reply out leaves the engine's abort set, so the next reply ends at once.
+    /// He is talking while the learn call is in the governor: MindGovernor.stop(ticket) (phone-mind 24466ba), which
+    /// reaches llama.cpp's abort callback (MindLlamaEngine) when the call is in the engine, so a prompt being read is
+    /// cut too, and ends it before it reads anything when it still waits or loads. Round 6, learn-cost run 47537903977
+    /// (Linux, 4 threads, the runner proxy, median of 10; measured with the untargeted stop): her first token 2,180 ms
+    /// later than with no learn call with the per-token stop alone, 24 ms later with this. The ticket names this call
+    /// only: a cut while it waits behind another reply leaves that reply whole, and a cut after it ended does nothing.
     public func cut() {
-        lock.lock(); defer { lock.unlock() }
-        if inside { governor.stop() }
+        lock.lock(); let ticket = ticket; lock.unlock()
+        if let ticket { governor.stop(ticket) }
     }
 }

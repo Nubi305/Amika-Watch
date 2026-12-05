@@ -150,7 +150,9 @@ final class PhoneHerMind {
     }
 
     /// Delete All: her memory of him goes (the store closed, then its files), and her turn with its history. Her mind
-    /// (the model) stays loaded: it holds nothing of his; her prefix state goes with PhoneMindFiles.deleteAll.
+    /// (the model) stays loaded. Its weights hold nothing of his, but its state does: her persona carries his name and
+    /// city, and the KV cache her last prompt. That goes with PhoneMindFiles.deleteAll, which PhoneModel's Delete All
+    /// calls: the prefix files, and every mind alive forgets its prompt (phone-mind's MindGovernor.forget, review P-2).
     func wipe() {
         turn = nil
         let learner = learner
