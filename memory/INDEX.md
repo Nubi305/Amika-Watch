@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it (finding, general, 2026-12-05)
 - F-voice-11 Bridge clean_spoken fallback reads starred words as plain words (finding, voice, 2026-12-04)
 - F-voice-10 Intel run 47347853827: sending later segments as written made the gaps worse (finding, voice, 2026-12-04)
 - F-voice-09 The Bridge voices her later sentences only from deep_done (finding, voice, 2026-12-04)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first (finding, tools, 2026-12-04)
 - F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background (finding, tools, 2026-12-04)
 - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines (finding, tools, 2026-12-04)
-- F-tools-29 GitHub artifact zip download is blocked by the agent proxy; job logs work (finding, tools, 2026-12-04)
 
 ## Every entry
 
@@ -511,8 +511,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-08 Crisis held-out set: backstop-only score after the framing rules (tools/score_heldout.py)
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
-- `findings/general.md`: 1 finding
+- `findings/general.md`: 2 findings
   - F-general-01 Follow-up replies drift when any earlier prompt in the run differs
+  - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
 - `findings/install-and-setup.md`: 5 findings
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
